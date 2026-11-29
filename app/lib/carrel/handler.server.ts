@@ -35,7 +35,7 @@ function carrelApi(
   return createSiteApi({
     adapter: createCarrelAdapter(env, options),
     key: env.CARREL_SITE_KEY,
-    limiter: env.CARREL_RATE_LIMIT,
+    limiter: env.RATE_LIMITER,
     store,
     // A changed live page tells IndexNow and the pages it links to, under ctx.waitUntil (workers/app.ts passes ctx);
     // IndexNow sends nothing for a request from another origin (workers.dev, a preview). A schedule the cron puts live

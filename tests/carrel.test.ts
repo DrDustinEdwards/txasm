@@ -4,6 +4,7 @@ import { Miniflare } from "miniflare";
 import { createSiteApi, stripMetadata, type PublishEvent } from "@dustinedwards/site-api";
 import { runConformance } from "@dustinedwards/site-api/conformance";
 import { d1SiteApiStore } from "@dustinedwards/site-api/store";
+import { memoryLimiter } from "@dustinedwards/site-api/testing";
 import { createCarrelAdapter } from "../app/lib/carrel/adapter.server";
 import { applyMigrations } from "./d1";
 
@@ -199,7 +200,7 @@ before(async () => {
   api = createSiteApi({
     adapter: createCarrelAdapter(env),
     key: KEY,
-    limiter: { limit: async () => ({ success: true }) },
+    limiter: memoryLimiter(),
     store: d1SiteApiStore(db),
     hooks: [{ name: "spy", run: (event) => void heard.push(event) }],
     log: () => {},
