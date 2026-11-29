@@ -89,6 +89,7 @@ const site = defineSite<Env>({
     operatorJobTools({
       db: env.DB,
       jobs: () => allCronJobs(env),
+      lock: env.CRON_LOCK,
       backupStatus: () => backupStatus(env),
       files: ["uploads"],
     }),
