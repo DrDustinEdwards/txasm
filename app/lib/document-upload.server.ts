@@ -13,7 +13,7 @@ import {
   type DocumentCategory,
 } from "~/lib/vocab";
 import { concatBytes } from "@dustinedwards/site-runtime/encoding";
-import { parseYear } from "~/lib/form.server";
+import { optionalId, parseYear } from "~/lib/form.server";
 import { type MultipartPart, partText, readMultipart } from "@dustinedwards/site-runtime/body";
 
 export function toCategory(value: string | null): DocumentCategory | undefined {
@@ -24,11 +24,6 @@ export function toCategory(value: string | null): DocumentCategory | undefined {
 
 export function optionalText(value: FormDataEntryValue | null): string {
   return String(value ?? "").trim();
-}
-
-export function optionalId(value: FormDataEntryValue | null): string | null {
-  const raw = String(value ?? "").trim();
-  return raw.length > 0 ? raw : null;
 }
 
 export function seasonValue(value: FormDataEntryValue | null): "spring" | "fall" | null {

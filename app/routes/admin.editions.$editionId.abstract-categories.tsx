@@ -1,8 +1,10 @@
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { EditionPageHead } from "~/components/edition-page-head";
+import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.abstract-categories";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -68,17 +70,13 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
-  const error = actionData?.error ?? null;
+  const status = useActionStatus(actionData);
 
   return (
     <Stack gap={7}>
       <EditionPageHead title="Abstract categories" edition={edition} />
 
-      {error ? (
-        <p role="alert" className="cap-alert">
-          {error}
-        </p>
-      ) : null}
+      <FormStatus status={status} />
 
       {categories.length === 0 ? (
         <p>No categories yet.</p>
@@ -101,13 +99,10 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
                     />
                   </div>
                   <div className="tiny-field">
-                    <TextField
+                    <SortOrderField
                       id={`sort-${category.id}`}
-                      label="Sort"
-                      name="sortOrder"
-                      type="number"
-                      step="1"
                       defaultValue={category.sortOrder}
+                      label="Sort"
                     />
                   </div>
                   <button type="submit" className="cap-btn">
@@ -138,14 +133,7 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
             required
             placeholder="Environmental Microbiology"
           />
-          <TextField
-            id="sortOrder"
-            label="Sort order"
-            name="sortOrder"
-            type="number"
-            step="1"
-            defaultValue={0}
-          />
+          <SortOrderField id="sortOrder" />
           <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
             {submitting ? "Adding..." : "Add category"}
           </button>

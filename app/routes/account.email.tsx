@@ -1,5 +1,3 @@
-import { Stack } from "capsomer/react/stack";
-import { Title } from "capsomer/react/text";
 import { PRIVATE_PAGE_HEADERS } from "@dustinedwards/site-runtime/edge-cache";
 import { ButtonLink } from "capsomer/react/link";
 import {
@@ -11,7 +9,7 @@ import { signalCurrentUserDetails } from "@dustinedwards/site-runtime/sign-in-cl
 import { useEffect } from "react";
 import { data } from "react-router";
 import type { Route } from "./+types/account.email";
-import { MessagePage } from "~/components/message-page";
+import { ConfirmLinkForm, MessagePage } from "~/components/message-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -117,25 +115,10 @@ export default function EmailChangeConfirm({ loaderData, actionData }: Route.Com
   }
 
   return (
-    <div className="cap-column cap-stack" data-width="narrow" data-gap="6">
-      <Stack gap={3}>
-        <Title as="h1" size={2}>
-          Confirm the email change
-        </Title>
-      </Stack>
-      {/* A plain form: it posts to this URL, token and all, and the browser follows the redirect. */}
-      <Stack as="form" method="post">
-        {actionData?.limited ? (
-          <p role="alert" className="cap-field-error">
-            Too many tries. Wait a minute, then try again.
-          </p>
-        ) : null}
-        <div>
-          <button type="submit" className="cap-btn" data-variant="primary">
-            Confirm
-          </button>
-        </div>
-      </Stack>
-    </div>
+    <ConfirmLinkForm
+      title="Confirm the email change"
+      button="Confirm"
+      limited={Boolean(actionData?.limited)}
+    />
   );
 }

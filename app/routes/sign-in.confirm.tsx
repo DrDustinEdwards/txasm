@@ -1,6 +1,4 @@
 import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
-import { Stack } from "capsomer/react/stack";
-import { Title } from "capsomer/react/text";
 import { PRIVATE_PAGE_HEADERS } from "@dustinedwards/site-runtime/edge-cache";
 import {
   SIGN_IN_LINK_WORDS,
@@ -10,7 +8,7 @@ import {
 import { ButtonLink } from "capsomer/react/link";
 import { data } from "react-router";
 import type { Route } from "./+types/sign-in.confirm";
-import { MessagePage } from "~/components/message-page";
+import { ConfirmLinkForm, MessagePage } from "~/components/message-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -74,23 +72,10 @@ export default function SignInConfirm({ loaderData, actionData }: Route.Componen
   }
 
   return (
-    <div className="cap-column cap-stack" data-width="narrow" data-gap="6">
-      <Title as="h1" size={2}>
-        Sign in to TXASM
-      </Title>
-      {/* A plain form: it posts to this URL, token and all, and the browser follows the redirect. */}
-      <Stack as="form" method="post">
-        {actionData?.limited ? (
-          <p role="alert" className="cap-field-error">
-            Too many tries. Wait a minute, then try again.
-          </p>
-        ) : null}
-        <div>
-          <button type="submit" className="cap-btn" data-variant="primary">
-            Sign in
-          </button>
-        </div>
-      </Stack>
-    </div>
+    <ConfirmLinkForm
+      title="Sign in to TXASM"
+      button="Sign in"
+      limited={Boolean(actionData?.limited)}
+    />
   );
 }

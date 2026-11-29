@@ -134,9 +134,7 @@ export function programDays(sessions: ProgramSessionResolved[]): ProgramDay[] {
   );
 }
 
-// Edition stages at which the program is public. scheduled and complete are the
-// active late stages; archived meetings keep a public program for the archive
-// (CLAUDE.md: keep historical editions queryable).
+// The stages with a public program; archived meetings keep theirs.
 export const PROGRAM_PUBLIC_STATUSES: readonly EditionStatus[] = [
   "scheduled",
   "complete",
@@ -315,8 +313,6 @@ async function resolveProgram(
     }));
 }
 
-// An edition's sessions in order, each with its items in order, resolved. No
-// sessions is an empty program, without the item and book-code reads.
 export async function loadResolvedProgram(
   db: DB,
   editionId: string,

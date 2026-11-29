@@ -1,8 +1,10 @@
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { Link } from "capsomer/react/link";
+import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.awards";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
@@ -70,7 +72,7 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
-  const error = actionData?.error ?? null;
+  const status = useActionStatus(actionData);
 
   return (
     <Stack gap={7}>
@@ -80,11 +82,7 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
         </Title>
       </Stack>
 
-      {error ? (
-        <p role="alert" className="cap-banner" data-tone="info">
-          {error}
-        </p>
-      ) : null}
+      <FormStatus status={status} />
 
       {awards.length === 0 ? (
         <p className="cap-muted">No awards yet.</p>
@@ -171,19 +169,9 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
               Bio and description support italics, superscript, and subscript.
             </Text>
           </Stack>
-          <Stack gap={2} className="short-field">
-            <label htmlFor="sortOrder" className="cap-field-label">
-              Sort order
-            </label>
-            <input
-              id="sortOrder"
-              name="sortOrder"
-              type="number"
-              step="1"
-              defaultValue={0}
-              className="cap-input"
-            />
-          </Stack>
+          <div className="short-field">
+            <SortOrderField id="sortOrder" />
+          </div>
           <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
             {submitting ? "Adding..." : "Add award"}
           </button>

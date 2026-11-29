@@ -1,3 +1,4 @@
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
@@ -72,7 +73,7 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
-  const error = actionData?.error ?? null;
+  const status = useActionStatus(actionData);
 
   const chairs = grants.filter((g) => g.role === "chair");
   const reviewers = grants.filter((g) => g.role === "reviewer");
@@ -85,11 +86,7 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
         </p>
       </EditionPageHead>
 
-      {error ? (
-        <p role="alert" className="cap-alert">
-          {error}
-        </p>
-      ) : null}
+      <FormStatus status={status} />
 
       <RoleList title="Chairs" empty="No chairs yet." grants={chairs} />
       <RoleList title="Reviewers" empty="No reviewers yet." grants={reviewers} />
