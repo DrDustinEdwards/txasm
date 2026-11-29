@@ -1,6 +1,7 @@
 import { standardFiles } from "@drdustinedwards/site-helpers/files";
 import { markdownCopies } from "@drdustinedwards/site-helpers/markdown-copy";
 import { operatorJobTools } from "@dustinedwards/site-runtime/cron";
+import { tickerFor } from "@dustinedwards/site-runtime/cron-lock/durable-object";
 import { renderHtml } from "@dustinedwards/site-runtime/render-html";
 import { isSiteApiRequest } from "@dustinedwards/site-api";
 import { WorkerEntrypoint } from "cloudflare:workers";
@@ -130,7 +131,10 @@ setPageRenderer((path, env) => renderHtml(site, new Request(`${SITE_ORIGIN}${pat
 
 export class Renderer extends siteRenderer(WorkerEntrypoint<Env>, site) {}
 
+export class CronTicker extends tickerFor((env) => cronJobs(env, new Date())) {}
+
 export default siteWorker(site) satisfies ExportedHandler<Env>;
 
 // The sign-in's per-address limits (RATE_LIMITER, app/lib/auth.server.ts).
 export { RateLimiter } from "@dustinedwards/site-runtime/rate-limit/durable-object";
+export { CronLock } from "@dustinedwards/site-runtime/cron-lock/durable-object";
