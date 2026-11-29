@@ -1,5 +1,6 @@
 import { seriesPlace } from "capsomer/behavior/series-nav";
 import { SEASON_LABELS, type DocumentCategory, type Season } from "./vocab";
+import type { getDataAccess } from "./data-access";
 
 // Public URL structure for the document archive, kept in one place so the index
 // and per-document pages agree. Newsletters keep the live path; abstract books
@@ -36,13 +37,31 @@ export function documentSubtitle(doc: ArchiveDoc): string {
   return parts.join(" · ");
 }
 
-export function neighbors(
-  list: Array<{ slug: string; title: string }>,
+type Documents = ReturnType<typeof getDataAccess>["documents"];
+
+// One archived document's page: the document, where its series lives, and its neighbors in that series.
+// A slug from another category, or a category with no public series, is a 404.
+export async function loadArchiveDocument(
+  documents: Documents,
+  category: DocumentCategory,
   slug: string,
-  basePath: string,
-): { prev: { title: string; href: string } | null; next: { title: string; href: string } | null } {
-  const { previous, next } = seriesPlace(list, slug, (d) => d.slug);
+) {
+  const doc = await documents.getBySlug(slug);
+  const series = CATEGORY_PATHS[category];
+  if (!doc || doc.category !== category || !series) {
+    throw new Response("Document not found.", { status: 404 });
+  }
+  const list = await documents.listByCategory(category);
+  const { basePath, title: backTitle } = series;
+  const { previous, next } = seriesPlace(list, doc.slug, (d) => d.slug);
   const link = (d: { slug: string; title: string } | undefined) =>
     d ? { title: d.title, href: `${basePath}/${d.slug}` } : null;
-  return { prev: link(previous), next: link(next) };
+  const { title, season, year, editor } = doc;
+  return {
+    doc: { slug: doc.slug, title, season, year, editor },
+    basePath,
+    backTitle,
+    prev: link(previous),
+    next: link(next),
+  };
 }

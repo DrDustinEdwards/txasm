@@ -72,6 +72,7 @@ export interface AwardRecipientView {
   institution: string | null;
   mentor: string | null;
   editionId: string | null;
+  sortOrder: number;
 }
 
 export interface AwardYearGroup {
@@ -277,6 +278,7 @@ const recipientColumns = {
   institution: schema.awardRecipient.institution,
   mentor: schema.awardRecipient.mentor,
   editionId: schema.awardRecipient.editionId,
+  sortOrder: schema.awardRecipient.sortOrder,
 };
 
 function recipientsForAward(db: DB, awardId: string): Promise<AwardRecipientView[]> {

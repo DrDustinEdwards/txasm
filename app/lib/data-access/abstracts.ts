@@ -23,10 +23,7 @@ import {
   ValidationError,
 } from "./core";
 
-// The three organizing axes: topic (categoryId), level, and format. bodyText is
-// the single freeform body. The four section fields are still accepted for now
-// but are optional and unused by default. The level and format vocabularies live
-// in ./vocab and are imported above.
+// Topic (categoryId), level and format organize an abstract; bodyText is its body, the four sections optional.
 export interface AbstractInput {
   editionId: string;
   title: string;
@@ -99,9 +96,7 @@ async function wordLimitFor(db: DB, edition: { abstractWordLimit: number | null 
   return settings?.defaultAbstractWordLimit ?? DEFAULT_WORD_LIMIT;
 }
 
-// Shared guard: the abstract exists and the actor may edit it now. A chair of
-// the meeting may edit any time; the submitter may edit only before the
-// submission deadline. Returns the row.
+// The abstract, if the actor may edit it now: a chair any time, the submitter only before the deadline.
 async function requireEditableAbstract(db: DB, actor: Actor, abstractId: string) {
   const row = await db.query.abstract.findFirst({
     where: eq(schema.abstract.id, abstractId),
@@ -115,9 +110,6 @@ async function requireEditableAbstract(db: DB, actor: Actor, abstractId: string)
 
 export function createAbstracts(db: DB) {
   return {
-    // Read scoping: chair/admin see any abstract in the edition, the submitter
-    // sees their own, an assigned reviewer sees assigned abstracts. Everyone
-    // else is denied.
     async get(actor: Actor, abstractId: string) {
       const row = await db.query.abstract.findFirst({
         where: eq(schema.abstract.id, abstractId),
@@ -242,8 +234,7 @@ export function createAbstracts(db: DB) {
       return created;
     },
 
-    // Edit until deadline. Sanitizes the title (em only) and section text
-    // (em, sup, sub) on every write. editionId and status are not editable here.
+    // Sanitizes the title (em) and sections (em, sup, sub) on every write.
     async update(actor: Actor, abstractId: string, patch: Partial<AbstractInput>) {
       const row = await requireEditableAbstract(db, actor, abstractId);
 
@@ -359,9 +350,6 @@ export function createAbstracts(db: DB) {
       return { affiliations: affiliations.length, authors: authors.length, links: links.length };
     },
 
-    // Move a draft to submitted. Only the submitter, only before the deadline,
-    // and only with a title, at least one author, a non-empty body within the
-    // meeting's word limit, a chosen level, and a chosen topic.
     async submit(actor: Actor, abstractId: string) {
       const row = await db.query.abstract.findFirst({
         where: eq(schema.abstract.id, abstractId),

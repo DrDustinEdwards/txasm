@@ -2,7 +2,7 @@ import type { Route } from "./+types/newsletters.$slug";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { ArchiveDocument } from "~/components/archive-document";
-import { neighbors } from "~/lib/document-nav";
+import { loadArchiveDocument } from "~/lib/document-nav";
 import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import documentPage from "~/styles/document-page.css?url";
@@ -25,34 +25,9 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
 // differ, so existing links and search results survive DNS cutover.
 export async function loader({ context, params }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const doc = await da.documents.getBySlug(params.slug);
-  if (!doc || doc.category !== "newsletter") {
-    throw new Response("Newsletter not found.", { status: 404 });
-  }
-  const list = await da.documents.listByCategory("newsletter");
-  const { prev, next } = neighbors(list, doc.slug, "/newsletters");
-  return {
-    doc: {
-      slug: doc.slug,
-      title: doc.title,
-      season: doc.season,
-      year: doc.year,
-      editor: doc.editor,
-    },
-    prev,
-    next,
-  };
+  return loadArchiveDocument(da.documents, "newsletter", params.slug);
 }
 
 export default function NewsletterPage({ loaderData }: Route.ComponentProps) {
-  const { doc, prev, next } = loaderData;
-  return (
-    <ArchiveDocument
-      doc={doc}
-      basePath="/newsletters"
-      backTitle="Newsletters"
-      prev={prev}
-      next={next}
-    />
-  );
+  return <ArchiveDocument {...loaderData} />;
 }

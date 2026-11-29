@@ -1,16 +1,18 @@
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { MoneyField, TextField } from "capsomer/react/field";
 import { Link } from "capsomer/react/link";
+import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.categories.$categoryId";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
-import { getDataAccess, type RegistrationCategoryPatch } from "~/lib/data-access";
+import { getDataAccess } from "~/lib/data-access";
 import { parseMoneyInput } from "@dustinedwards/site-runtime/money";
 import { readForm } from "@dustinedwards/site-runtime/body";
-import { formError, FORM_LIMIT } from "~/lib/form.server";
+import { formError, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Edit category"));
@@ -32,28 +34,22 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
   const label = String(form.get("label") ?? "").trim();
   const currency = String(form.get("currency") ?? "usd");
-  const sortOrder = Number(String(form.get("sortOrder") ?? "0").trim() || "0");
   const active = form.get("active") != null;
   const amountCents = parseMoneyInput(String(form.get("fee") ?? ""), currency);
 
   if (amountCents === null) {
     return { error: "Enter a fee of zero or more dollars." };
   }
-  if (!Number.isInteger(sortOrder)) {
-    return { error: "Sort order must be a whole number." };
-  }
-
-  const patch: RegistrationCategoryPatch = {
-    label,
-    amountCents,
-    currency,
-    sortOrder,
-    active,
-  };
 
   try {
     const { env } = context.get(cloudflareContext);
-    await getDataAccess(env).registrationCategories.update(actor, params.categoryId, patch);
+    await getDataAccess(env).registrationCategories.update(actor, params.categoryId, {
+      label,
+      amountCents,
+      currency,
+      sortOrder: parseSortOrder(form.get("sortOrder")),
+      active,
+    });
   } catch (error) {
     return formError(error);
   }
@@ -66,7 +62,7 @@ export default function EditCategory({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
-  const error = actionData?.error ?? null;
+  const status = useActionStatus(actionData);
 
   return (
     <div className="form-page cap-stack" data-gap="6">
@@ -75,11 +71,7 @@ export default function EditCategory({ loaderData }: Route.ComponentProps) {
         <p>Type: {category.key}</p>
       </Stack>
 
-      {error ? (
-        <p role="alert" className="cap-alert">
-          {error}
-        </p>
-      ) : null}
+      <FormStatus status={status} />
 
       <Stack as={Form} method="post" noValidate>
         <TextField
@@ -104,14 +96,7 @@ export default function EditCategory({ loaderData }: Route.ComponentProps) {
           type="text"
           defaultValue={category.currency.toUpperCase()}
         />
-        <TextField
-          id="sortOrder"
-          label="Sort order"
-          name="sortOrder"
-          type="number"
-          step="1"
-          defaultValue={category.sortOrder}
-        />
+        <SortOrderField id="sortOrder" defaultValue={category.sortOrder} />
         <div className="cap-cluster">
           <input id="active" name="active" type="checkbox" defaultChecked={category.active} />
           <label htmlFor="active" className="small strong">

@@ -64,7 +64,7 @@ export type {
   ProgramBookData,
 } from "./data-access/program-model";
 export type { PublicAbstractSummary } from "./data-access/public-abstracts";
-export type { EditionPatch, RegistrationCategoryPatch } from "./data-access/editions";
+export type { EditionPatch } from "./data-access/editions";
 export type { SponsorPublic, SpeakerPublic } from "./data-access/speakers-sponsors";
 export type { AwardRecipientView } from "./data-access/awards";
 export type { Officer, PastOfficer, PastOfficerTab } from "./data-access/officers";

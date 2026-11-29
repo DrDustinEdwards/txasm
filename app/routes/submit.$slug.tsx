@@ -1,3 +1,4 @@
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
@@ -7,8 +8,8 @@ import type { Route } from "./+types/submit.$slug";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireUser } from "~/lib/auth.server";
-import { orNotFound, getActor, getDataAccess, submissionWindow } from "~/lib/data-access";
+import { requireActor } from "~/lib/auth.server";
+import { orNotFound, getDataAccess, submissionWindow } from "~/lib/data-access";
 import { DATE_TIME } from "~/lib/format";
 import { formError } from "~/lib/form.server";
 import { formatDate } from "capsomer/behavior/time";
@@ -22,9 +23,8 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
-  const user = await requireUser(request);
+  const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
-  const actor = await getActor(env, user);
   const da = getDataAccess(env);
 
   const edition = await orNotFound(da.editions.get(params.slug));
@@ -51,9 +51,8 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
-  const user = await requireUser(request);
+  const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
-  const actor = await getActor(env, user);
   const da = getDataAccess(env);
 
   const edition = await orNotFound(da.editions.get(params.slug));
@@ -74,7 +73,7 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
-  const error = actionData?.error ?? null;
+  const status = useActionStatus(actionData);
 
   return (
     <div className="cap-column cap-stack" data-gap="6">
@@ -94,11 +93,7 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
         </Text>
       </Stack>
 
-      {error ? (
-        <p role="alert" className="cap-alert">
-          {error}
-        </p>
-      ) : null}
+      <FormStatus status={status} />
 
       {notYet ? (
         <Banner tone="info">

@@ -1,3 +1,4 @@
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Field, TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
@@ -10,7 +11,6 @@ import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import {
   createDocument,
-  optionalId,
   optionalText,
   seasonValue,
   toCategory,
@@ -27,7 +27,7 @@ import {
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
-import { formError, parseYear, FORM_LIMIT } from "~/lib/form.server";
+import { formError, optionalId, parseYear, FORM_LIMIT } from "~/lib/form.server";
 import { multipartBoundary } from "@dustinedwards/site-runtime/body";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 
@@ -192,7 +192,7 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
-  const error = actionData?.error ?? null;
+  const status = useActionStatus(actionData);
 
   return (
     <Stack gap={7}>
@@ -200,11 +200,7 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
         <h1 className="page-title">Documents</h1>
       </Stack>
 
-      {error ? (
-        <p role="alert" className="cap-banner" data-tone="info">
-          {error}
-        </p>
-      ) : null}
+      <FormStatus status={status} />
 
       <nav aria-label="Filter by category" className="cap-cluster">
         <ButtonLink

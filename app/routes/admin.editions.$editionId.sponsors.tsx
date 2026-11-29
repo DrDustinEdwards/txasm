@@ -1,9 +1,11 @@
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { Disclosure } from "capsomer/react/disclosure";
 import { EditionPageHead } from "~/components/edition-page-head";
+import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.sponsors";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -25,6 +27,15 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return { edition, sponsors };
 }
 
+function readInput(form: FormData) {
+  return {
+    name: String(form.get("name") ?? ""),
+    tier: String(form.get("tier") ?? ""),
+    url: String(form.get("url") ?? ""),
+    sortOrder: parseSortOrder(form.get("sortOrder")),
+  };
+}
+
 export async function action({ request, context, params }: Route.ActionArgs) {
   const { actor } = await requireChair(request, params.editionId);
   const da = getDataAccess(context.get(cloudflareContext).env);
@@ -40,23 +51,12 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     }
 
     if (intent === "create") {
-      await da.sponsors.create(actor, {
-        editionId: params.editionId,
-        name: String(form.get("name") ?? ""),
-        tier: String(form.get("tier") ?? ""),
-        url: String(form.get("url") ?? ""),
-        sortOrder: parseSortOrder(form.get("sortOrder")),
-      });
+      await da.sponsors.create(actor, { editionId: params.editionId, ...readInput(form) });
       return redirect(back);
     }
 
     if (intent === "update") {
-      await da.sponsors.update(actor, String(form.get("sponsorId") ?? ""), {
-        name: String(form.get("name") ?? ""),
-        tier: String(form.get("tier") ?? ""),
-        url: String(form.get("url") ?? ""),
-        sortOrder: parseSortOrder(form.get("sortOrder")),
-      });
+      await da.sponsors.update(actor, String(form.get("sponsorId") ?? ""), readInput(form));
       return redirect(back);
     }
   } catch (error) {
@@ -102,14 +102,7 @@ function SponsorFields({ sponsor }: { sponsor?: Sponsor }) {
           ))}
         </datalist>
       </Stack>
-      <TextField
-        id={`sort-${idBase}`}
-        label="Sort order"
-        name="sortOrder"
-        type="number"
-        step="1"
-        defaultValue={sponsor?.sortOrder ?? 0}
-      />
+      <SortOrderField id={`sort-${idBase}`} defaultValue={sponsor?.sortOrder} />
       <div className="span-2">
         <TextField
           id={`url-${idBase}`}
@@ -129,17 +122,13 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
-  const error = actionData?.error ?? null;
+  const status = useActionStatus(actionData);
 
   return (
     <Stack gap={7}>
       <EditionPageHead title="Sponsors" edition={edition} />
 
-      {error ? (
-        <p role="alert" className="cap-alert">
-          {error}
-        </p>
-      ) : null}
+      <FormStatus status={status} />
 
       {sponsors.length === 0 ? (
         <p>No sponsors yet.</p>

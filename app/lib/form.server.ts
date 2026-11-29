@@ -24,6 +24,12 @@ export function formError(error: unknown, extra?: { abstractId: string }) {
 /** A form of text fields: sign-in, an abstract, a review, an admin setting. */
 export const FORM_LIMIT = 1024 * 1024;
 
+// A select's or text field's value, trimmed; null when blank.
+export function optionalId(value: FormDataEntryValue | null): string | null {
+  const raw = String(value ?? "").trim();
+  return raw.length > 0 ? raw : null;
+}
+
 export function parseSortOrder(value: FormDataEntryValue | null): number {
   const raw = String(value ?? "0").trim() || "0";
   const n = Number(raw);

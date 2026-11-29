@@ -1,10 +1,5 @@
-// The single source of truth for every controlled vocabulary and tunable
-// default in the app (house rule: no hardcoding, no scattered magic strings).
-// Each set is a readonly array plus its union type plus a label map, so routes,
-// components, and the data-access layer reference these instead of retyping
-// string literals. This module imports nothing server-only, so it is safe on
-// both sides of the boundary. The Drizzle enum columns in app/db/schema.ts must
-// stay in sync with the arrays here.
+// Every controlled vocabulary and default: a readonly array, its union type and a label map each. Safe on both
+// sides of the server boundary. The enum columns in app/db/schema.ts mirror these arrays.
 
 export const DEFAULT_WORD_LIMIT = 250;
 export const DEFAULT_CURRENCY = "usd";
@@ -85,9 +80,7 @@ export const ABSTRACT_FORMAT_LABELS: Record<AbstractFormat, string> = {
   poster: "Poster",
 };
 
-// Book abstract code vocabulary. A code is a level letter plus a format letter
-// plus a running number (for example UO1, GP3, PP2). These maps are the single
-// source of the letters, so code generation never hardcodes them.
+// A book abstract code is a level letter, a format letter and a running number (UO1, GP3, PP2).
 export const LEVEL_CODE_LETTERS: Record<AbstractLevel, string> = {
   undergraduate: "U",
   graduate: "G",
@@ -105,9 +98,7 @@ export const FORMAT_CODE_LETTERS: Record<AbstractFormat, string> = {
   poster: "P",
 };
 
-// A stored code is either a printed code lifted from the book or one this app
-// generated deterministically from seed order. code_source keeps the two apart
-// so a generated code is never presented as the printed record.
+// A code is printed (lifted from the book) or generated; a generated one is never shown as the printed record.
 const CODE_SOURCES = ["printed", "generated"] as const;
 export type CodeSource = (typeof CODE_SOURCES)[number];
 export const PRESENTATION_PREFERENCES = ["oral", "poster", "either"] as const;
@@ -118,8 +109,7 @@ export const PRESENTATION_PREFERENCE_LABELS: Record<PresentationPreference, stri
   either: "Either",
 };
 
-// The decided oral/poster placement on an accepted abstract. Same values as the
-// format, kept as its own name for the decision and program domains.
+// The decided oral/poster placement on an accepted abstract.
 export const PRESENTATION_TYPES = ["oral", "poster"] as const;
 export type PresentationType = (typeof PRESENTATION_TYPES)[number];
 export const PRESENTATION_TYPE_LABELS: Record<PresentationType, string> = {
@@ -198,11 +188,7 @@ export function speakerRoleLabel(role: SpeakerRole | null): string {
   return role ? (SPEAKER_ROLE_LABELS[role] ?? "Other") : "";
 }
 
-// Documents. One model for every branch PDF, generated or uploaded: newsletters,
-// abstract books, programs, and anything else, optionally tied to a meeting.
-// Category and status back the Drizzle enum columns on the document table; keep
-// them in sync. genStatus (the generation lifecycle for generated docs) lives
-// with the abstract statuses in spirit but is its own small set below.
+// Documents (app/db/schema.ts, document).
 
 export const DOCUMENT_CATEGORIES = [
   "newsletter",
@@ -221,16 +207,11 @@ export const DOCUMENT_CATEGORY_LABELS: Record<DocumentCategory, string> = {
   other: "Other",
 };
 
-// Whether a stored document file is a PDF or an image. This is the branching key
-// the viewer reads: PDFs render in the PDF.js viewer, images in a plain <img>.
-// Stored per row (schema.document.fileKind), never inferred from category at read
-// time, so a mis-categorized file still renders as what it actually is.
+// The viewer's branch: PDF.js for a pdf, a plain <img> for an image.
 const DOCUMENT_FILE_KINDS = ["pdf", "image"] as const;
 export type DocumentFileKind = (typeof DOCUMENT_FILE_KINDS)[number];
 
-// Accepted upload MIME types. PDF for the publication categories; a fixed set of
-// web-safe raster and vector images for brand_image. Validated server-side
-// against the uploaded file's declared MIME, not its extension.
+// Accepted upload types: PDF for publications, these images for brand_image. Checked on the server.
 export const PDF_MIME_TYPE = "application/pdf";
 export const IMAGE_MIME_TYPES = [
   "image/png",
@@ -240,8 +221,6 @@ export const IMAGE_MIME_TYPES = [
   "image/svg+xml",
 ] as const;
 
-// The categories whose files are images; everything else is a PDF publication.
-// The upload gate reads this to decide which MIME types to accept.
 const IMAGE_DOCUMENT_CATEGORIES = ["brand_image"] as const;
 
 export function isImageCategory(category: DocumentCategory): boolean {
@@ -252,15 +231,10 @@ export function allowedMimeTypesForCategory(category: DocumentCategory): readonl
   return isImageCategory(category) ? IMAGE_MIME_TYPES : [PDF_MIME_TYPE];
 }
 
-// Coarse kind from a stored MIME. Anything that is not the PDF type is an image
-// (the accepted set is already gated at upload), so this stays correct as image
-// formats are added to IMAGE_MIME_TYPES.
 export function fileKindForMime(mime: string): DocumentFileKind {
   return mime === PDF_MIME_TYPE ? "pdf" : "image";
 }
 
-// File extension for the R2 object key and the download filename, by MIME, so the
-// stored key and Content-Disposition name stay honest about the real format.
 const MIME_EXTENSIONS: Record<string, string> = {
   [PDF_MIME_TYPE]: "pdf",
   "image/png": "png",
@@ -273,8 +247,6 @@ export function extensionForMime(mime: string): string {
   return MIME_EXTENSIONS[mime] ?? "bin";
 }
 
-// Upload size ceilings, per kind. Brand images are logos and marks, so a tight
-// cap is fine; PDFs (scanned newsletters, abstract books) need room.
 const MAX_IMAGE_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_PDF_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
 export function maxUploadBytesForKind(kind: DocumentFileKind): number {
@@ -283,9 +255,7 @@ export function maxUploadBytesForKind(kind: DocumentFileKind): number {
 
 export const DOCUMENT_STATUSES = ["draft", "published"] as const;
 export type DocumentStatus = (typeof DOCUMENT_STATUSES)[number];
-// Sponsors. Tier is stored as free text so a meeting can name its own; these are
-// the suggested tiers offered in the admin form, centralized rather than typed
-// inline. Not a DB enum.
+// Suggested sponsor tiers; the column is free text, so a meeting can name its own.
 
 export const SPONSOR_TIERS = ["Platinum", "Gold", "Silver", "Bronze", "Partner"] as const;
 

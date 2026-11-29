@@ -9,12 +9,11 @@ import type { Route } from "./+types/abstracts.$abstractId.edit";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { refuse, requireUser } from "~/lib/auth.server";
+import { refuse, requireActor } from "~/lib/auth.server";
 import {
   type AffiliationInput,
   type AuthorInput,
   DeadlinePassedError,
-  getActor,
   getDataAccess,
   isChair,
   submissionWindow,
@@ -57,9 +56,8 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
-  const user = await requireUser(request);
+  const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
-  const actor = await getActor(env, user);
   const da = getDataAccess(env);
 
   let data;
@@ -117,9 +115,8 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
-  const user = await requireUser(request);
+  const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
-  const actor = await getActor(env, user);
   const da = getDataAccess(env);
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "save");

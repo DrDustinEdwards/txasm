@@ -8,7 +8,6 @@ import {
   primaryKey,
 } from "drizzle-orm/sqlite-core";
 
-// Column factories. crypto.randomUUID is available in the Workers runtime.
 function pk() {
   return text("id")
     .primaryKey()
@@ -29,10 +28,8 @@ function tsMs(name: string) {
   return integer(name, { mode: "timestamp_ms" });
 }
 
-// Auth (Better Auth owns these). Sessions and the sign-in rate limit live here in
-// D1, which is consistent everywhere at once, so a sign-out holds at once and the
-// limiter counts in one atomic step (KV is neither). Keep these column shapes in
-// sync with what the Better Auth Drizzle adapter expects, and pass this schema to it.
+// Auth (Better Auth owns these). Sessions and the sign-in rate limit live in D1, so a sign-out holds at once and
+// the limiter counts in one atomic step (KV is neither). Column shapes follow the Better Auth Drizzle adapter.
 
 export const user = sqliteTable("user", {
   id: text("id").primaryKey(),
@@ -170,10 +167,8 @@ export const edition = sqliteTable(
   (t) => [unique("uq_edition_season_year").on(t.season, t.year)],
 );
 
-// Roles. admin/chair/reviewer are explicit grants. editionId null means the
-// grant is platform-wide (used for admin). author and attendee are NOT stored
-// here; they are derived from owning an abstract or holding a paid registration
-// in a given edition.
+// Roles: admin/chair/reviewer grants; editionId null is platform-wide. Author and attendee are derived from
+// owning an abstract or a paid registration, never stored.
 
 export const roleGrant = sqliteTable(
   "role_grant",
@@ -198,8 +193,6 @@ export const roleGrant = sqliteTable(
   ],
 );
 
-// Registration. Categories and fees are per edition.
-
 export const registrationCategory = sqliteTable(
   "registration_category",
   {
@@ -218,9 +211,8 @@ export const registrationCategory = sqliteTable(
   (t) => [unique("uq_reg_category").on(t.editionId, t.key)],
 );
 
-// Abstracts and authorship. Authorship is modeled for the book: author rows
-// (which may or may not link to a user account), numbered affiliation rows, and
-// a join so superscript affiliation numbers render correctly.
+// Abstracts and authorship, modeled for the book: author rows (with or without an account), numbered
+// affiliation rows, and a join for the superscript affiliation numbers.
 
 export const abstractCategory = sqliteTable(
   "abstract_category",
@@ -246,10 +238,8 @@ export const abstract = sqliteTable(
     submitterId: text("submitter_id") // owner / corresponding submitter account
       .notNull()
       .references(() => user.id),
-    // Topic axis: the per-meeting abstract_category the author picks.
     categoryId: text("category_id").references(() => abstractCategory.id),
     title: text("title").notNull(),
-    // Level axis: the presenter's academic standing. Nullable.
     level: text("level", {
       enum: [
         "undergraduate",
@@ -262,17 +252,14 @@ export const abstract = sqliteTable(
         "faculty",
       ],
     }),
-    // Format axis: the decided/archival oral or poster placement. Distinct from
-    // presentationPreference, which stays the author's oral/poster/either request.
+    // The decided oral or poster placement; presentationPreference is the author's request.
     format: text("format", { enum: ["oral", "poster"] }),
     // The book abstract code (for example UO1, GP3, PP2) and its provenance.
     // code_source guarantees a generated code is never shown as printed. Null for
     // null-level items (career, invited, awardee talks) that carry no code.
     code: text("code"),
     codeSource: text("code_source", { enum: ["printed", "generated"] }),
-    // bodyText is the single freeform abstract body going forward. The four
-    // section columns below are kept but optional and unused by default; a later
-    // migration can drop them once nothing references them.
+    // bodyText is the abstract body; the four section columns below are optional and unused by default.
     bodyText: text("body_text"),
     background: text("background"),
     methods: text("methods"),
@@ -347,11 +334,8 @@ export const authorAffiliation = sqliteTable(
   (t) => [primaryKey({ columns: [t.authorId, t.affiliationId] })],
 );
 
-// Review. Open review, so author identities are visible. The rubric is data,
-// not columns: rubric_criterion rows per edition define the scale and weights,
-// and review_score holds one score per criterion. Conflict of interest is
-// enforced in the access layer at assignment time; review_conflict records
-// declared conflicts beyond plain authorship.
+// Review is open, so authors are visible. The rubric is rows (rubric_criterion per edition, review_score per
+// criterion). Conflict of interest is checked at assignment; review_conflict holds declared conflicts.
 
 export const rubricCriterion = sqliteTable(
   "rubric_criterion",
@@ -477,11 +461,8 @@ export const reviewScore = sqliteTable(
   (t) => [unique("uq_review_score").on(t.reviewId, t.criterionId)],
 );
 
-// Decisions. One per abstract: the chair records accept/reject/revise after
-// reading the reviews. presentation_type is set only on accept. decision_message
-// is an optional note to the author, stored sanitized. notify_state tracks how
-// the author was told; email is deferred, so in-app display is the notification
-// for now and the state stays "none" until a later additive step sends mail.
+// Decisions, one per abstract. presentation_type is set only on accept; decision_message is stored sanitized;
+// notify_state stays "none" while the author is told in the app, not by email.
 
 export const decision = sqliteTable(
   "decision",
@@ -521,15 +502,9 @@ export const decision = sqliteTable(
   ],
 );
 
-// Documents. One model for every branch PDF, generated or uploaded: newsletters,
-// abstract books, programs, and anything else, optionally tied to a meeting. A
-// generated doc (source "generated") is produced by our PDF pipeline and tracks
-// its run through genStatus (pending/generating/ready/failed), keeping the one
-// generated row per category per edition; an uploaded doc (source "uploaded") is
-// a historical PDF in the archive with no genStatus. status (draft/published)
-// gates public visibility for either source. category and status mirror the
-// vocab arrays in app/lib/vocab.ts; keep them in sync. Files live in R2 under
-// r2Key; viewing writes nothing.
+// Documents: every branch PDF, generated or uploaded, optionally tied to a meeting. A generated one tracks its
+// run in genStatus, one row per category per edition; an uploaded one has no genStatus. status gates public
+// visibility. category and status mirror app/lib/vocab.ts. Files live in R2 under r2Key.
 
 export const document = sqliteTable(
   "document",
@@ -553,10 +528,7 @@ export const document = sqliteTable(
     editor: text("editor"), // newsletters
     r2Key: text("r2_key"), // set when the file is stored
     fileName: text("file_name"),
-    // The stored file's MIME and coarse kind. mimeType drives the served
-    // Content-Type; fileKind (pdf|image) is the viewer's branch. Both default to
-    // PDF so existing rows and generated books backfill correctly. The kind is
-    // stored, never inferred from category at read time.
+    // mimeType is the served Content-Type and fileKind the viewer's branch, stored, never inferred from category.
     mimeType: text("mime_type").notNull().default("application/pdf"),
     fileKind: text("file_kind", { enum: ["pdf", "image"] })
       .notNull()
@@ -643,11 +615,8 @@ export const bookEntry = sqliteTable(
   ],
 );
 
-// Invited speakers and sponsors, per edition. Invited speakers are keynotes and
-// award lectures a program item can point to; sponsors show on the public
-// program. Both carry an r2Key for an image (headshot, logo) that stays nullable
-// now: the upload UI comes with the later assets work, and seeding needs only the
-// text. Bios are stored sanitized to the abstract body allowlist (em/sup/sub).
+// Invited speakers (keynotes and award lectures a program item can point to) and sponsors, per edition. r2Key
+// (headshot, logo) is nullable: there is no upload yet. Bios are sanitized to em/sup/sub.
 
 export const invitedSpeaker = sqliteTable(
   "invited_speaker",
@@ -759,10 +728,8 @@ export const programItem = sqliteTable(
   ],
 );
 
-// Institutions. A shared master list that powers the affiliation autocomplete on
-// the submission form. It self-grows: when an author types a new institution it
-// is appended here (deduped by normalized_name). Affiliation rows still store
-// their own institution/city/country text; this table is the type-ahead source.
+// Institutions: the affiliation autocomplete's list, grown by each new one an author types (deduped by
+// normalized_name). Affiliation rows keep their own text.
 
 export const institution = sqliteTable(
   "institution",
@@ -779,13 +746,8 @@ export const institution = sqliteTable(
   (t) => [unique("uq_institution_normalized").on(t.normalizedName)],
 );
 
-// Platform settings. A single row (id fixed to 'default', single-row enforced in
-// the data-access layer) holding org identity and tunable defaults so nothing is
-// hardcoded in the shell: wordmark, names, tagline, founding year, contact,
-// social, footer links (JSON array of {label,url}), and the default currency and
-// abstract word limit. Read in the root loader and edited on the admin settings
-// screen. Currency and word-limit defaults carry DB defaults that mirror the
-// named constants in app/lib/vocab.ts.
+// Platform settings: one row, id 'default', with the org identity and defaults the shell reads. footerLinks is
+// a JSON array of {label,url}; the currency and word-limit defaults mirror app/lib/vocab.ts.
 
 export const platformSettings = sqliteTable("platform_settings", {
   id: text("id").primaryKey(), // always 'default'; one row enforced in the data layer
@@ -802,16 +764,9 @@ export const platformSettings = sqliteTable("platform_settings", {
   updatedAt: updatedAt(),
 });
 
-// Awards. The branch's named awards and their recipients: a data-driven archive
-// maintained by admins each meeting and rendered on the public awardees pages
-// (never hardcoded into components). award holds the definition; namesakeBio and
-// description are stored sanitized to the abstract body allowlist (em/sup/sub).
-// award_recipient is one person's win. editionId ties a recipient to the meeting
-// where the award was given when that meeting exists in the system, and is
-// nullable and set-null on edition delete because historical years predate it.
-// year is text because historical formats vary ("2025-26", "1971"); category and
-// placement subdivide a year. Person, institution, mentor, and year are indexed
-// for the public search. personName/mentor become person-record links later.
+// Awards and their recipients. namesakeBio and description are sanitized to em/sup/sub. A recipient's
+// editionId is nullable and set null on edition delete, since historical years predate the system. year is
+// text because old formats vary ("2025-26", "1971").
 
 export const award = sqliteTable("award", {
   id: pk(),
@@ -945,6 +900,8 @@ export const pageRevision = sqliteTable(
 // second share a version). sha256 is the current bytes', for duplicates. tags is a JSON array.
 // placeholder (a tiny blurred WebP data: URI) and color (#rrggbb) are site-api's, for Carrel's library.
 // Abstract book and program covers are not here: they are inline SVG drawn by app/lib/cover.ts.
+// jscpd:ignore-start txasm's media table predates site-api's (ms timestamps, updated_at, its own index name), so
+// importing that one means rebuilding a live table.
 export const media = sqliteTable(
   "media",
   {
@@ -973,6 +930,7 @@ export const media = sqliteTable(
   },
   (t) => [index("ix_media_sha256").on(t.sha256)],
 );
+// jscpd:ignore-end
 
 // Every set of bytes a library file has had, newest last. The newest row is the object in
 // UPLOADS; each earlier one names its kept copy (backup_key, under media-history/), so a

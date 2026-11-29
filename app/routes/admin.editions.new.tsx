@@ -1,3 +1,4 @@
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
@@ -69,7 +70,7 @@ export default function NewEdition() {
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
-  const error = actionData?.error ?? null;
+  const status = useActionStatus(actionData);
 
   return (
     <div className="form-page cap-stack" data-gap="6">
@@ -78,11 +79,7 @@ export default function NewEdition() {
         <p>Season and year must be unique.</p>
       </Stack>
 
-      {error ? (
-        <p role="alert" className="cap-alert">
-          {error}
-        </p>
-      ) : null}
+      <FormStatus status={status} />
 
       <Stack as={Form} method="post" noValidate>
         <TextField

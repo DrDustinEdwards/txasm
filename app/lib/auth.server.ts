@@ -33,10 +33,7 @@ async function buildAuth(env: Env) {
   const db = getDb(env);
   const signIn = await signInOptions(env, {
     siteName: "TXASM",
-    // The link and its code in one mail (magicLinkEmail). Goes through the email
-    // helper, which is dormant until cutover: while dormant it sends nothing and
-    // logs neither; at cutover the same call sends a real email, and a send
-    // error has the link and code cut out.
+    // The link and its code in one mail. Dormant until cutover (email.server.ts).
     sendMagicLink: async ({ email, url, token, code }) => {
       await sendEmail(
         env,
@@ -162,10 +159,6 @@ export function getAuth(env: Env): Promise<AuthInstance> {
   return auth;
 }
 
-// Request helpers. These read env from the Cloudflare-native module so callers
-// pass only the request. They stay inside the data/auth boundary: admin status
-// is resolved through getActor in the data-access layer, never raw queries.
-
 export interface SessionUser {
   id: string;
   email: string;
@@ -230,13 +223,18 @@ export async function requireUser(request: Request): Promise<SessionUser> {
   return user;
 }
 
+// A signed-in user and their grants, read fresh on every request.
+export async function requireActor(request: Request) {
+  const user = await requireUser(request);
+  return { user, actor: await getActor(env, user) };
+}
+
 // Require a platform admin: ADMIN_EMAIL or a CO_OWNER_EMAILS address, read on every request
 // (getActor), so someone taken off the list stops being admin at once. Signed-out
 // users go to sign-in; signed-in non-admins get a 403; an admin without
 // Cloudflare Access's cookie goes through Access first (access.server.ts).
 export async function requireAdmin(request: Request): Promise<AdminContext> {
-  const user = await requireUser(request);
-  const actor = await getActor(env, user);
+  const { user, actor } = await requireActor(request);
   if (!isAdmin(actor)) {
     throw forbidden(request, "admin");
   }
@@ -248,17 +246,14 @@ async function requireAdminAccess(request: Request, user: SessionUser) {
   if (!(await adminAccessOk(env, request, user.email))) throw redirect(accessSignInUrl(request));
 }
 
-// Require a chair (or admin) of a specific meeting. Signed-out users go to
-// sign-in; signed-in users without the grant get a 403. isChair already treats a
-// platform admin as a chair of every meeting.
+// Require a chair of the meeting (or an admin, who chairs every meeting). Signed-out users go to sign-in;
+// others without the grant get a 403.
 export async function requireChair(request: Request, editionId: string): Promise<ChairContext> {
-  const user = await requireUser(request);
-  const actor = await getActor(env, user);
+  const { user, actor } = await requireActor(request);
   if (!isChair(actor, editionId)) {
     throw forbidden(request, "chair");
   }
-  // A platform admin is a chair of every meeting, and an admin always comes
-  // through Access.
+  // An admin always comes through Access.
   if (isAdmin(actor)) await requireAdminAccess(request, user);
   return { user, actor };
 }
