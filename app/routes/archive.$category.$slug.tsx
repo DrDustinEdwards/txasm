@@ -2,7 +2,7 @@ import type { Route } from "./+types/archive.$category.$slug";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { ArchiveDocument } from "~/components/archive-document";
-import { ARCHIVE_SEGMENTS, CATEGORY_PATHS, neighbors } from "~/lib/document-nav";
+import { ARCHIVE_SEGMENTS, loadArchiveDocument } from "~/lib/document-nav";
 import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import documentPage from "~/styles/document-page.css?url";
@@ -28,32 +28,9 @@ export async function loader({ context, params }: Route.LoaderArgs) {
     throw new Response("Archive not found.", { status: 404 });
   }
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const doc = await da.documents.getBySlug(params.slug);
-  if (!doc || doc.category !== category) {
-    throw new Response("Document not found.", { status: 404 });
-  }
-  const list = await da.documents.listByCategory(category);
-  const config = CATEGORY_PATHS[category];
-  const basePath = config?.basePath ?? `/archive/${params.category}`;
-  const { prev, next } = neighbors(list, doc.slug, basePath);
-  return {
-    doc: {
-      slug: doc.slug,
-      title: doc.title,
-      season: doc.season,
-      year: doc.year,
-      editor: doc.editor,
-    },
-    basePath,
-    backTitle: config?.title ?? "Archive",
-    prev,
-    next,
-  };
+  return loadArchiveDocument(da.documents, category, params.slug);
 }
 
 export default function ArchiveDocumentPage({ loaderData }: Route.ComponentProps) {
-  const { doc, basePath, backTitle, prev, next } = loaderData;
-  return (
-    <ArchiveDocument doc={doc} basePath={basePath} backTitle={backTitle} prev={prev} next={next} />
-  );
+  return <ArchiveDocument {...loaderData} />;
 }

@@ -1,8 +1,10 @@
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Field, TextField } from "capsomer/react/field";
 import { Panel } from "capsomer/react/panel";
 import { Disclosure } from "capsomer/react/disclosure";
+import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.officers";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
@@ -117,15 +119,7 @@ function OfficerFields({ row, section }: { row?: Row; section: OfficerSection })
         type="email"
         defaultValue={row?.email ?? ""}
       />
-      <TextField
-        id={`${p}-sortOrder`}
-        name="sortOrder"
-        label="Sort order"
-        type="number"
-        step={1}
-        defaultValue={row?.sortOrder ?? 0}
-        help="Lower comes first."
-      />
+      <SortOrderField id={`${p}-sortOrder`} defaultValue={row?.sortOrder} />
     </div>
   );
 }
@@ -215,7 +209,7 @@ export default function AdminOfficers({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
-  const error = actionData?.error ?? null;
+  const status = useActionStatus(actionData);
 
   return (
     <div className="form-page cap-stack" data-gap="7">
@@ -223,11 +217,7 @@ export default function AdminOfficers({ loaderData }: Route.ComponentProps) {
         <h1 className="page-title">Branch officers</h1>
       </Stack>
 
-      {error ? (
-        <p role="alert" className="cap-banner" data-tone="info">
-          {error}
-        </p>
-      ) : null}
+      <FormStatus status={status} />
 
       {OFFICER_SECTIONS.map((section) => {
         const sectionRows = rows.filter((r) => r.section === section);

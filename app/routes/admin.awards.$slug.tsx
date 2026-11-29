@@ -1,9 +1,11 @@
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Field, TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { Disclosure } from "capsomer/react/disclosure";
 import { Link } from "capsomer/react/link";
+import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.awards.$slug";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
@@ -11,7 +13,7 @@ import { getDataAccess, type AwardRecipientView } from "~/lib/data-access";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
-import { formError, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
+import { formError, optionalId, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -39,9 +41,17 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   };
 }
 
-function optionalId(value: FormDataEntryValue | null): string | null {
-  const raw = String(value ?? "").trim();
-  return raw.length > 0 ? raw : null;
+function readInput(form: FormData) {
+  return {
+    editionId: optionalId(form.get("editionId")),
+    year: String(form.get("year") ?? ""),
+    category: String(form.get("category") ?? ""),
+    placement: String(form.get("placement") ?? ""),
+    personName: String(form.get("personName") ?? ""),
+    institution: String(form.get("institution") ?? ""),
+    mentor: String(form.get("mentor") ?? ""),
+    sortOrder: parseSortOrder(form.get("sortOrder")),
+  };
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
@@ -72,31 +82,16 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     }
 
     if (intent === "recipient-create") {
-      await da.awardRecipients.create(actor, {
-        awardId: award.id,
-        editionId: optionalId(form.get("editionId")),
-        year: String(form.get("year") ?? ""),
-        category: String(form.get("category") ?? ""),
-        placement: String(form.get("placement") ?? ""),
-        personName: String(form.get("personName") ?? ""),
-        institution: String(form.get("institution") ?? ""),
-        mentor: String(form.get("mentor") ?? ""),
-        sortOrder: parseSortOrder(form.get("sortOrder")),
-      });
+      await da.awardRecipients.create(actor, { awardId: award.id, ...readInput(form) });
       return redirect(back);
     }
 
     if (intent === "recipient-update") {
-      await da.awardRecipients.update(actor, String(form.get("recipientId") ?? ""), {
-        editionId: optionalId(form.get("editionId")),
-        year: String(form.get("year") ?? ""),
-        category: String(form.get("category") ?? ""),
-        placement: String(form.get("placement") ?? ""),
-        personName: String(form.get("personName") ?? ""),
-        institution: String(form.get("institution") ?? ""),
-        mentor: String(form.get("mentor") ?? ""),
-        sortOrder: parseSortOrder(form.get("sortOrder")),
-      });
+      await da.awardRecipients.update(
+        actor,
+        String(form.get("recipientId") ?? ""),
+        readInput(form),
+      );
       return redirect(back);
     }
   } catch (error) {
@@ -175,14 +170,7 @@ function RecipientFields({
           ))}
         </select>
       </Field>
-      <TextField
-        id={`sort-${base}`}
-        label="Sort order"
-        name="sortOrder"
-        type="number"
-        step="1"
-        defaultValue={recipient ? undefined : 0}
-      />
+      <SortOrderField id={`sort-${base}`} defaultValue={recipient?.sortOrder} />
     </div>
   );
 }
@@ -192,7 +180,7 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
-  const error = actionData?.error ?? null;
+  const status = useActionStatus(actionData);
 
   return (
     <div className="form-page cap-stack" data-gap="7">
@@ -206,11 +194,7 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
         </p>
       </Stack>
 
-      {error ? (
-        <p role="alert" className="cap-banner" data-tone="info">
-          {error}
-        </p>
-      ) : null}
+      <FormStatus status={status} />
 
       <Panel title="Award definition" headingId="definition-heading">
         <Stack as={Form} method="post" noValidate>
@@ -253,19 +237,9 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
               Bio and description support italics, superscript, and subscript.
             </p>
           </Stack>
-          <Stack gap={2} className="short-field">
-            <label htmlFor="sortOrder" className="cap-field-label">
-              Sort order
-            </label>
-            <input
-              id="sortOrder"
-              name="sortOrder"
-              type="number"
-              step="1"
-              defaultValue={award.sortOrder}
-              className="cap-input"
-            />
-          </Stack>
+          <div className="short-field">
+            <SortOrderField id="sortOrder" defaultValue={award.sortOrder} />
+          </div>
           <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
             Save definition
           </button>

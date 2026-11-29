@@ -9,8 +9,8 @@ import type { Route } from "./+types/review.$assignmentId";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { refuse, requireUser } from "~/lib/auth.server";
-import { DeadlinePassedError, ValidationError, getActor, getDataAccess } from "~/lib/data-access";
+import { refuse, requireActor } from "~/lib/auth.server";
+import { DeadlinePassedError, ValidationError, getDataAccess } from "~/lib/data-access";
 import { DATE_TIME } from "~/lib/format";
 import { formatDate } from "capsomer/behavior/time";
 import { RichTextField } from "capsomer/react/rich-text-field";
@@ -29,9 +29,8 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
-  const user = await requireUser(request);
+  const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
-  const actor = await getActor(env, user);
   const da = getDataAccess(env);
 
   try {
@@ -43,9 +42,8 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
-  const user = await requireUser(request);
+  const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
-  const actor = await getActor(env, user);
   const da = getDataAccess(env);
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "submit");

@@ -1,3 +1,4 @@
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { MoneyField, TextField } from "capsomer/react/field";
@@ -5,6 +6,7 @@ import { Panel } from "capsomer/react/panel";
 import { Link } from "capsomer/react/link";
 import { Table } from "capsomer/react/table";
 import { EditionPageHead } from "~/components/edition-page-head";
+import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.categories";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -18,7 +20,7 @@ import {
 } from "~/lib/vocab";
 import { formatMoney, parseMoneyInput } from "@dustinedwards/site-runtime/money";
 import { readForm } from "@dustinedwards/site-runtime/body";
-import { formError, FORM_LIMIT } from "~/lib/form.server";
+import { formError, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
 import "capsomer/table.css";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -50,7 +52,6 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     const key = String(form.get("key") ?? "");
     const label = String(form.get("label") ?? "").trim();
     const currency = String(form.get("currency") ?? "usd");
-    const sortOrder = Number(String(form.get("sortOrder") ?? "0").trim() || "0");
     const amountCents = parseMoneyInput(String(form.get("fee") ?? ""), currency);
 
     if (!(REGISTRATION_CATEGORY_KEYS as readonly string[]).includes(key)) {
@@ -58,9 +59,6 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     }
     if (amountCents === null) {
       return { error: "Enter a fee of zero or more dollars." };
-    }
-    if (!Number.isInteger(sortOrder)) {
-      return { error: "Sort order must be a whole number." };
     }
 
     try {
@@ -70,7 +68,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         label,
         amountCents,
         currency,
-        sortOrder,
+        sortOrder: parseSortOrder(form.get("sortOrder")),
       });
     } catch (error) {
       return formError(error);
@@ -86,17 +84,13 @@ export default function EditionCategories({ loaderData }: Route.ComponentProps) 
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
-  const error = actionData?.error ?? null;
+  const status = useActionStatus(actionData);
 
   return (
     <Stack gap={7}>
       <EditionPageHead title="Registration categories" edition={edition} />
 
-      {error ? (
-        <p role="alert" className="cap-alert">
-          {error}
-        </p>
-      ) : null}
+      <FormStatus status={status} />
 
       {categories.length === 0 ? (
         <p>No categories yet.</p>
@@ -181,14 +175,7 @@ export default function EditionCategories({ loaderData }: Route.ComponentProps) 
             type="text"
             defaultValue="USD"
           />
-          <TextField
-            id="sortOrder"
-            label="Sort order"
-            name="sortOrder"
-            type="number"
-            step="1"
-            defaultValue={0}
-          />
+          <SortOrderField id="sortOrder" />
           <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
             {submitting ? "Adding..." : "Add category"}
           </button>
