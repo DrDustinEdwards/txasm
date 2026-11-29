@@ -52,9 +52,15 @@
     { "binding": "UPLOADS", "bucket_name": "txasm-uploads" },
     { "binding": "BOOKS", "bucket_name": "txasm-books" },
   ],
-  // CSP violation reports (/csp-report), per address. Loose, because a page tripping ten rules sends ten.
-  // namespace_id must be unique to this site: sites in one account that share one share counters.
+  // Rate limit for Carrel's site API (app/lib/carrel). namespace_id must be unique to this site:
+  // sites in one account that share one share counters (germomics 7301, foxing 1104).
   "ratelimits": [
+    {
+      "name": "CARREL_RATE_LIMIT",
+      "namespace_id": "7401",
+      "simple": { "limit": 120, "period": 60 },
+    },
+    // CSP violation reports (/csp-report), per address. Loose, because a page tripping ten rules sends ten.
     {
       "name": "CSP_REPORT_RATE_LIMIT",
       "namespace_id": "7402",
@@ -62,7 +68,7 @@
     },
   ],
   // site-runtime's exact rate limiter (./rate-limit), exported from workers/app.ts: the sign-in's per-address
-  // limits (app/lib/auth.server.ts, emailLimiter) and Carrel's site API (app/lib/carrel). One SQLite-backed instance per key.
+  // limits (app/lib/auth.server.ts, emailLimiter). One SQLite-backed instance per key.
   "durable_objects": { "bindings": [{ "name": "RATE_LIMITER", "class_name": "RateLimiter" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RateLimiter"] }],
   // Browser Rendering for the abstract book PDF. Generate in a batch job, not a
