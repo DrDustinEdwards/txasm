@@ -91,7 +91,6 @@ const site = defineSite<Env>({
       jobs: () => allCronJobs(env),
       backupStatus: () => backupStatus(env),
       files: ["uploads"],
-      lock: env.CRON_LOCK,
     }),
   steps: [carrel],
   // Writes that change what the public pages show: the admin's, an author's edit or withdrawal, and an account's removal.
