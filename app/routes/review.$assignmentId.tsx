@@ -249,7 +249,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
                   <Text as="span" weight="strong">
                     {other.reviewerName}:
                   </Text>{" "}
-                  {other.recommendation ?? "No recommendation"}
+                  {other.recommendation}
                 </Text>
                 {other.overallComment ? (
                   <RichText className="cap-text" data-size="small" html={other.overallComment} />

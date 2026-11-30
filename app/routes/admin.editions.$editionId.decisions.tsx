@@ -47,13 +47,13 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const da = getDataAccess(env);
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "");
+  const sendDecision = (payload: Parameters<typeof decisionEmail>[0] & { to: string }) =>
+    sendEmail(env, { to: payload.to, ...decisionEmail(payload) });
   const abstractId = String(form.get("abstractId") ?? "");
 
   try {
     if (intent === "notify") {
-      const result = await da.decisions.notifyAuthor(actor, abstractId, (payload) =>
-        sendEmail(env, { to: payload.to, ...decisionEmail(payload) }),
-      );
+      const result = await da.decisions.notifyAuthor(actor, abstractId, sendDecision);
       return {
         ok: result.sent
           ? "The author was emailed the decision."
@@ -63,13 +63,8 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     }
 
     if (intent === "release") {
-      const r = await da.decisions.releaseDecisions(actor, params.editionId, (payload) =>
-        sendEmail(env, { to: payload.to, ...decisionEmail(payload) }),
-      );
-      const failed = r.failed
-        ? ` ${r.failed} could not be notified; notify them from their row.`
-        : "";
-      return { ok: `Released ${r.released} decision${r.released === 1 ? "" : "s"}.${failed}` };
+      const r = await da.decisions.releaseDecisions(actor, params.editionId, sendDecision);
+      return { ok: `Released ${r.released}.${r.failed ? ` ${r.failed} not notified.` : ""}` };
     }
 
     if (intent === "clear") {
@@ -122,9 +117,8 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
   const status = useActionStatus(actionData);
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
-  const staged = abstracts.filter(
-    (a) => a.decision && !a.decision.released && ["submitted", "under_review"].includes(a.status),
-  ).length;
+  const staged = abstracts.filter((a) => a.decision && !a.decision.released).length;
+  const stagedLabel = `${staged} staged decision${staged === 1 ? "" : "s"}`;
 
   return (
     <Stack gap={6}>
@@ -147,14 +141,14 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
             disabled={submitting}
             onClick={(e) =>
               confirmSubmit(e, {
-                title: `Release ${staged} staged decision${staged === 1 ? "" : "s"} to authors?`,
+                title: `Release ${stagedLabel}?`,
                 action: "Release decisions",
               })
             }
             className="cap-btn"
             data-variant="primary"
           >
-            Release {staged} staged decision{staged === 1 ? "" : "s"}
+            Release {stagedLabel}
           </button>
         </Form>
       ) : null}

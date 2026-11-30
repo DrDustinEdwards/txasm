@@ -90,7 +90,7 @@ export function createDecisions(db: DB) {
       }
 
       if (await isReleased(db, input.abstractId)) {
-        throw new ValidationError("This decision is released. Clear it before deciding again.");
+        throw new ValidationError("Clear the released decision before deciding again.");
       }
 
       const fields = {
@@ -337,7 +337,7 @@ export function createDecisions(db: DB) {
         throw new ValidationError("Record a decision before notifying the author.");
       }
       if (!(await isReleased(db, abstractId))) {
-        throw new ValidationError("Release the decision before notifying the author.");
+        throw new ValidationError("Release the decision first.");
       }
 
       const submitter = await db.query.user.findFirst({

@@ -231,6 +231,20 @@ test("a reviewer sees the other reviews only after submitting their own", async 
   assert.equal((await others(second, "as-0b")).length, 1);
 });
 
+test("the database refuses a decision that contradicts itself", async () => {
+  const insert = (outcome: string, presentation: string | null, state: string, at: number | null) =>
+    d1
+      .prepare(
+        "INSERT INTO decision (id, edition_id, abstract_id, outcome, presentation_type, decided_by_id, decided_at, notify_state, notified_at, created_at, updated_at) VALUES ('d-x', 'ed-a', 'a-2', ?, ?, 'u-chair', 1, ?, ?, 1, 1)",
+      )
+      .bind(outcome, presentation, state, at)
+      .run();
+  await assert.rejects(insert("accept", null, "none", null));
+  await assert.rejects(insert("reject", "oral", "none", null));
+  await insert("accept", "oral", "emailed", 1);
+  await d1.prepare("DELETE FROM decision WHERE id = 'd-x'").run();
+});
+
 test("a brand image cannot be published", async () => {
   const doc = await dataAccess.documents.create(admin, {
     category: "brand_image",

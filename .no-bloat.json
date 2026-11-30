@@ -4,7 +4,7 @@
     "jscpd": "jscpd@4.3.0"
   },
   "baseline": {
-    "measured_at": "06b1dd8",
+    "measured_at": "0a28185",
     "knip": {
       "dependencies": 1
     },
@@ -20,17 +20,17 @@
     },
     "legacy": {},
     "size": {
-      "app/db/schema.ts": 997,
+      "app/db/schema.ts": 957,
       "app/routes/account.tsx": 583,
       "public/pagedjs/paged.polyfill-0.4.3.js": 33251
     },
     "tests": {
       "files": 9,
-      "cases": 44
+      "cases": 45
     },
     "comments": {
       "lines": 3501,
-      "code": 49227,
+      "code": 49239,
       "percentage": 6.64
     }
   }
