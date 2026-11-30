@@ -166,6 +166,12 @@ test("an author's decisions come back in one read, theirs only", async () => {
     )
     .run();
   try {
+    assert.equal((await dataAccess.decisions.listForMine(author)).size, 0, "staged stays hidden");
+    await d1
+      .prepare(
+        "INSERT INTO decision_release (abstract_id, edition_id, released_by_id, released_at) VALUES ('a-1', 'ed-a', 'u-chair', 1)",
+      )
+      .run();
     const mine = await dataAccess.decisions.listForMine(author);
     assert.deepEqual([...mine.keys()], ["a-1"]);
     assert.equal(mine.get("a-1")?.outcome, "accept");
@@ -176,7 +182,10 @@ test("an author's decisions come back in one read, theirs only", async () => {
     );
     assert.equal((await dataAccess.decisions.listForMine(stranger)).size, 0);
   } finally {
-    await d1.prepare("DELETE FROM decision WHERE id = 'd-a-1'").run();
+    await d1.batch([
+      d1.prepare("DELETE FROM decision_release WHERE abstract_id = 'a-1'"),
+      d1.prepare("DELETE FROM decision WHERE id = 'd-a-1'"),
+    ]);
   }
 });
 

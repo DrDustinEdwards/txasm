@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { inList, chunked, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
@@ -211,7 +211,31 @@ export function createReviews(db: DB) {
       const deadline = edition?.reviewDeadline ?? null;
       const deadlinePassed = !!deadline && Date.now() > deadline.getTime();
 
+      // Reviews are blind until the reviewer has submitted their own: then the other submitted reviews of
+      // this abstract come back, recommendation and shared comment only, never the confidential comment.
+      const otherReviews =
+        existing?.status === "submitted"
+          ? await db
+              .select({
+                id: schema.review.id,
+                reviewerName: schema.user.name,
+                recommendation: schema.review.recommendation,
+                overallComment: schema.review.overallComment,
+              })
+              .from(schema.review)
+              .innerJoin(schema.user, eq(schema.review.reviewerId, schema.user.id))
+              .where(
+                and(
+                  eq(schema.review.abstractId, abs.id),
+                  eq(schema.review.status, "submitted"),
+                  ne(schema.review.id, existing.id),
+                ),
+              )
+              .orderBy(asc(schema.review.submittedAt))
+          : [];
+
       return {
+        otherReviews,
         assignment: {
           id: assignment.id,
           status: assignment.status,

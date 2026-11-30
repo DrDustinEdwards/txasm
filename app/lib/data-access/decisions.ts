@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
@@ -27,8 +27,9 @@ export interface DecisionInput {
 }
 
 // Decisions: the chair reads the reviews and records accept/reject/revise per
-// abstract. One decision per abstract. Email is deferred, so the decision is
-// shown to the author in-app; notifyState stays none until mail is built.
+// abstract. One decision per abstract. A recorded decision is staged: its author cannot see it and the
+// abstract's status has not moved. releaseDecisions publishes every staged decision of a meeting at once,
+// moves the statuses and emails (or marks in-app) each author.
 // The status an abstract returns to when it has no accept or reject: under_review while reviewers are
 // assigned, otherwise submitted. An abstract already in one of those stays there.
 async function statusWithoutDecision(db: DB, abs: { id: string; status: AbstractStatus }) {
@@ -40,13 +41,21 @@ async function statusWithoutDecision(db: DB, abs: { id: string; status: Abstract
   return assigned ? ("under_review" as const) : ("submitted" as const);
 }
 
+type SendDecision = (payload: {
+  to: string;
+  meetingName: string;
+  title: string;
+  outcome: DecisionOutcome;
+  presentationType: PresentationType | null;
+  message: string | null;
+}) => Promise<{ sent: boolean }>;
+
 export function createDecisions(db: DB) {
   return {
-    // Chair/admin of the meeting records or updates the decision for one
-    // abstract. presentationType is required on accept and dropped otherwise.
-    // The message is sanitized with the body allowlist. Side effect on the
-    // abstract status: accept -> accepted, reject -> rejected, revise -> back to
-    // under_review or submitted. A draft or withdrawn abstract has no decision.
+    // Chair/admin of the meeting stages the decision for one abstract. presentationType is required on
+    // accept and dropped otherwise. The message is sanitized with the body allowlist. Nothing else changes
+    // until release. A released decision is cleared before it is decided again. A draft or withdrawn
+    // abstract has no decision.
     async setDecision(actor: Actor, input: DecisionInput) {
       const abs = await db.query.abstract.findFirst({
         where: eq(schema.abstract.id, input.abstractId),
@@ -73,6 +82,14 @@ export function createDecisions(db: DB) {
         throw new ValidationError("Only a submitted abstract can be decided.");
       }
 
+      const released = await db.query.decisionRelease.findFirst({
+        columns: { abstractId: true },
+        where: eq(schema.decisionRelease.abstractId, input.abstractId),
+      });
+      if (released) {
+        throw new ValidationError("This decision is released. Clear it before deciding again.");
+      }
+
       const fields = {
         outcome: input.outcome,
         presentationType,
@@ -80,22 +97,10 @@ export function createDecisions(db: DB) {
         decidedById: actor.userId,
         decidedAt: new Date(),
       };
-      const decisionWrite = db
+      await db
         .insert(schema.decision)
         .values({ editionId: abs.editionId, abstractId: input.abstractId, ...fields })
         .onConflictDoUpdate({ target: schema.decision.abstractId, set: fields });
-
-      // The decision and the abstract's status are one batch (a D1 transaction).
-      const status =
-        input.outcome === "accept"
-          ? "accepted"
-          : input.outcome === "reject"
-            ? "rejected"
-            : await statusWithoutDecision(db, abs);
-      await db.batch([
-        decisionWrite,
-        db.update(schema.abstract).set({ status }).where(eq(schema.abstract.id, input.abstractId)),
-      ]);
 
       return this.getForAbstract(actor, input.abstractId);
     },
@@ -113,8 +118,15 @@ export function createDecisions(db: DB) {
         .from(schema.review)
         .where(and(inList(schema.review.abstractId, ids), eq(schema.review.status, "submitted")));
       const decisionRows = await db
-        .select()
+        .select({
+          decision: schema.decision,
+          releasedAt: schema.decisionRelease.releasedAt,
+        })
         .from(schema.decision)
+        .leftJoin(
+          schema.decisionRelease,
+          eq(schema.decisionRelease.abstractId, schema.decision.abstractId),
+        )
         .where(inList(schema.decision.abstractId, ids));
 
       const emptySummary = () => ({ accept: 0, reject: 0, revise: 0, total: 0 });
@@ -128,10 +140,11 @@ export function createDecisions(db: DB) {
         summaryByAbstract.set(r.abstractId, s);
       }
 
-      const decisionByAbstract = new Map(decisionRows.map((d) => [d.abstractId, d]));
+      const decisionByAbstract = new Map(decisionRows.map((d) => [d.decision.abstractId, d]));
 
       return rows.map((r) => {
-        const decisionRow = decisionByAbstract.get(r.id);
+        const found = decisionByAbstract.get(r.id);
+        const decisionRow = found?.decision;
         const summary = summaryByAbstract.get(r.id) ?? emptySummary();
         return {
           id: r.id,
@@ -152,15 +165,16 @@ export function createDecisions(db: DB) {
                 decisionMessage: decisionRow.decisionMessage,
                 decidedAt: decisionRow.decidedAt,
                 notifyState: decisionRow.notifyState,
+                released: !!found?.releasedAt,
               }
             : null,
         };
       });
     },
 
-    // One abstract's decision, for the chair or the abstract's own submitter. The
-    // author sees their own decision this way; the visibility rule lives here, not
-    // only in the UI. Returns null when no decision has been recorded.
+    // One abstract's decision, for the chair or the abstract's own submitter. The author sees their own
+    // decision only once it is released; the visibility rule lives here, not only in the UI. Returns null
+    // when no decision has been recorded (or, for the author, released).
     async getForAbstract(actor: Actor, abstractId: string) {
       const abs = await db.query.abstract.findFirst({
         where: eq(schema.abstract.id, abstractId),
@@ -173,6 +187,13 @@ export function createDecisions(db: DB) {
         where: eq(schema.decision.abstractId, abstractId),
       });
       if (!row) return null;
+      if (!isChair(actor, abs.editionId)) {
+        const released = await db.query.decisionRelease.findFirst({
+          columns: { abstractId: true },
+          where: eq(schema.decisionRelease.abstractId, abstractId),
+        });
+        if (!released) return null;
+      }
       return {
         outcome: row.outcome,
         presentationType: row.presentationType,
@@ -183,9 +204,9 @@ export function createDecisions(db: DB) {
       };
     },
 
-    // The decisions on the actor's own abstracts, by abstract id, in one query: the author's list page reads
-    // these instead of one getForAbstract per row. Ownership is the join, so no other author's decision can
-    // come back; the fields are getForAbstract's.
+    // The released decisions on the actor's own abstracts, by abstract id, in one query: the author's list
+    // page reads these instead of one getForAbstract per row. Ownership and release are the joins, so no
+    // other author's and no staged decision can come back; the fields are getForAbstract's.
     async listForMine(actor: Actor) {
       const rows = await db
         .select({
@@ -199,12 +220,17 @@ export function createDecisions(db: DB) {
         })
         .from(schema.decision)
         .innerJoin(schema.abstract, eq(schema.abstract.id, schema.decision.abstractId))
+        .innerJoin(
+          schema.decisionRelease,
+          eq(schema.decisionRelease.abstractId, schema.decision.abstractId),
+        )
         .where(eq(schema.abstract.submitterId, actor.userId));
       return new Map(rows.map(({ abstractId, ...decision }) => [abstractId, decision]));
     },
 
-    // Chair/admin removes a decision, for corrections. An accepted or rejected abstract goes back to
-    // under_review when reviewers are assigned, otherwise to submitted; any other status stays.
+    // Chair/admin removes a decision, staged or released, for corrections. An accepted or rejected
+    // abstract goes back to under_review when reviewers are assigned, otherwise to submitted; any other
+    // status stays.
     async clearDecision(actor: Actor, abstractId: string) {
       const abs = await db.query.abstract.findFirst({
         where: eq(schema.abstract.id, abstractId),
@@ -213,19 +239,81 @@ export function createDecisions(db: DB) {
       if (!isChair(actor, abs.editionId)) throw new ForbiddenError();
 
       const clear = db.delete(schema.decision).where(eq(schema.decision.abstractId, abstractId));
+      const unrelease = db
+        .delete(schema.decisionRelease)
+        .where(eq(schema.decisionRelease.abstractId, abstractId));
       if (abs.status === "accepted" || abs.status === "rejected") {
         await db.batch([
           clear,
+          unrelease,
           db
             .update(schema.abstract)
             .set({ status: await statusWithoutDecision(db, abs) })
             .where(eq(schema.abstract.id, abstractId)),
         ]);
       } else {
-        await clear;
+        await db.batch([clear, unrelease]);
       }
 
       return { abstractId };
+    },
+
+    // Chair/admin releases every staged decision of a meeting at once. Each decided abstract moves to its
+    // status (accept -> accepted, reject -> rejected, revise -> under_review or submitted) in the same
+    // batch as its release row, then each author is notified through the injected send. A failed send
+    // leaves that decision released and not notified (the chair can notify it again).
+    async releaseDecisions(actor: Actor, editionId: string, send: SendDecision) {
+      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      const staged = await db
+        .select({
+          abstractId: schema.decision.abstractId,
+          outcome: schema.decision.outcome,
+          abstractStatus: schema.abstract.status,
+        })
+        .from(schema.decision)
+        .innerJoin(schema.abstract, eq(schema.abstract.id, schema.decision.abstractId))
+        .leftJoin(
+          schema.decisionRelease,
+          eq(schema.decisionRelease.abstractId, schema.decision.abstractId),
+        )
+        .where(
+          and(eq(schema.decision.editionId, editionId), isNull(schema.decisionRelease.abstractId)),
+        );
+      const open = staged.filter(
+        (r) => r.abstractStatus !== "draft" && r.abstractStatus !== "withdrawn",
+      );
+      if (open.length === 0) return { released: 0, emailed: 0, inApp: 0, failed: 0 };
+
+      const writes = [];
+      for (const r of open) {
+        const status =
+          r.outcome === "accept"
+            ? ("accepted" as const)
+            : r.outcome === "reject"
+              ? ("rejected" as const)
+              : await statusWithoutDecision(db, { id: r.abstractId, status: r.abstractStatus });
+        writes.push(
+          db
+            .insert(schema.decisionRelease)
+            .values({ abstractId: r.abstractId, editionId, releasedById: actor.userId }),
+          db.update(schema.abstract).set({ status }).where(eq(schema.abstract.id, r.abstractId)),
+        );
+      }
+      for (let i = 0; i < writes.length; i += 100) {
+        await db.batch(writes.slice(i, i + 100) as [(typeof writes)[number], ...typeof writes]);
+      }
+
+      const counts = { released: open.length, emailed: 0, inApp: 0, failed: 0 };
+      for (const r of open) {
+        try {
+          const result = await this.notifyAuthor(actor, r.abstractId, send);
+          if (result.notifyState === "emailed") counts.emailed += 1;
+          else counts.inApp += 1;
+        } catch {
+          counts.failed += 1;
+        }
+      }
+      return counts;
     },
 
     // Notify the abstract's author of the decision. The email is sent by the
@@ -237,14 +325,7 @@ export function createDecisions(db: DB) {
     async notifyAuthor(
       actor: Actor,
       abstractId: string,
-      send: (payload: {
-        to: string;
-        meetingName: string;
-        title: string;
-        outcome: DecisionOutcome;
-        presentationType: PresentationType | null;
-        message: string | null;
-      }) => Promise<{ sent: boolean }>,
+      send: SendDecision,
     ): Promise<{ notifyState: "emailed" | "in_app"; sent: boolean }> {
       const abs = await db.query.abstract.findFirst({
         where: eq(schema.abstract.id, abstractId),
@@ -258,6 +339,11 @@ export function createDecisions(db: DB) {
       if (!decisionRow) {
         throw new ValidationError("Record a decision before notifying the author.");
       }
+      const released = await db.query.decisionRelease.findFirst({
+        columns: { abstractId: true },
+        where: eq(schema.decisionRelease.abstractId, abstractId),
+      });
+      if (!released) throw new ValidationError("Release the decision before notifying the author.");
 
       const submitter = await db.query.user.findFirst({
         where: eq(schema.user.id, abs.submitterId),

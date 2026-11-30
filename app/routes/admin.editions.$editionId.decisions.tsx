@@ -62,6 +62,18 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       };
     }
 
+    if (intent === "release") {
+      const r = await da.decisions.releaseDecisions(actor, params.editionId, (payload) =>
+        sendEmail(env, { to: payload.to, ...decisionEmail(payload) }),
+      );
+      const failed = r.failed
+        ? ` ${r.failed} could not be notified; notify them from their row.`
+        : "";
+      return {
+        ok: `Released ${r.released} decision${r.released === 1 ? "" : "s"}: ${r.emailed} emailed, ${r.inApp} in-app.${failed}`,
+      };
+    }
+
     if (intent === "clear") {
       if (abstractId) await da.decisions.clearDecision(actor, abstractId);
       return { ok: "Decision cleared.", abstractId };
@@ -85,7 +97,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         presentationType,
         decisionMessage: String(form.get("decisionMessage") ?? ""),
       });
-      return { ok: "Decision saved.", abstractId };
+      return { ok: "Decision staged.", abstractId };
     }
   } catch (error) {
     return formError(error, { abstractId });
@@ -110,6 +122,11 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
   const { edition, abstracts } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
+  const navigation = useNavigation();
+  const submitting = navigation.state === "submitting";
+  const staged = abstracts.filter(
+    (a) => a.decision && !a.decision.released && ["submitted", "under_review"].includes(a.status),
+  ).length;
 
   return (
     <Stack gap={6}>
@@ -122,9 +139,27 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
             label: "Assign reviewers",
           },
         ]}
-      >
-        <p className="cap-muted">Authors see a decision as soon as you save it.</p>
-      </EditionPageHead>
+      ></EditionPageHead>
+
+      {staged > 0 ? (
+        <Form method="post">
+          <input type="hidden" name="intent" value="release" />
+          <button
+            type="submit"
+            disabled={submitting}
+            onClick={(e) =>
+              confirmSubmit(e, {
+                title: `Release ${staged} staged decision${staged === 1 ? "" : "s"} to authors?`,
+                action: "Release decisions",
+              })
+            }
+            className="cap-btn"
+            data-variant="primary"
+          >
+            Release {staged} staged decision{staged === 1 ? "" : "s"}
+          </button>
+        </Form>
+      ) : null}
 
       <FormStatus status={status} />
 
@@ -183,6 +218,7 @@ function DecisionRow({ editionId, abstract }: { editionId: string; abstract: Abs
           {decision ? (
             <span className="cap-badge" data-variant="secondary">
               {outcomeLabel(decision.outcome)}
+              {decision.released ? "" : " . Staged"}
               {decision.presentationType
                 ? ` . ${
                     PRESENTATION_TYPE_LABELS[decision.presentationType as PresentationType] ??
@@ -199,7 +235,7 @@ function DecisionRow({ editionId, abstract }: { editionId: string; abstract: Abs
           </p>
         ) : null}
 
-        {decision ? (
+        {decision?.released ? (
           <Stack gap={2}>
             <div className="cap-cluster">
               <Form method="post">
