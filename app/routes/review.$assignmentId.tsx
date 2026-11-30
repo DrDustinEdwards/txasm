@@ -125,7 +125,7 @@ function AbstractSections({
 }
 
 export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
-  const { assignment, edition, abstract, authors, review } = loaderData;
+  const { assignment, edition, abstract, authors, review, otherReviews } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const navigation = useNavigation();
@@ -239,6 +239,26 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
           </Text>
         </Stack>
       )}
+
+      {otherReviews.length > 0 ? (
+        <Panel title="Other reviews">
+          <Stack gap={4}>
+            {otherReviews.map((other) => (
+              <Stack key={other.id} gap={2}>
+                <Text size="small">
+                  <Text as="span" weight="strong">
+                    {other.reviewerName}:
+                  </Text>{" "}
+                  {other.recommendation ?? "No recommendation"}
+                </Text>
+                {other.overallComment ? (
+                  <RichText className="cap-text" data-size="small" html={other.overallComment} />
+                ) : null}
+              </Stack>
+            ))}
+          </Stack>
+        </Panel>
+      ) : null}
 
       <Panel title="Have a conflict of interest?">
         <Stack gap={4}>

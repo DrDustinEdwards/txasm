@@ -461,8 +461,7 @@ export const reviewScore = sqliteTable(
   (t) => [unique("uq_review_score").on(t.reviewId, t.criterionId)],
 );
 
-// Decisions, one per abstract. presentation_type is set only on accept; decision_message is stored sanitized;
-// notify_state stays "none" while the author is told in the app, not by email.
+// Decisions, one per abstract; presentation_type only on accept, decision_message stored sanitized.
 
 export const decision = sqliteTable(
   "decision",
@@ -995,3 +994,4 @@ export {
   siteApiWrites,
   webmentionTargets,
 } from "@dustinedwards/site-api/drizzle";
+export { decisionRelease } from "./decision-release";

@@ -25,6 +25,7 @@ export const ACCOUNT_REFERENCES: ReadonlyArray<[SQLiteTable, SQLiteColumn]> = [
   [schema.reviewAssignment, schema.reviewAssignment.assignedById],
   [schema.reviewConflict, schema.reviewConflict.declaredById],
   [schema.decision, schema.decision.decidedById],
+  [schema.decisionRelease, schema.decisionRelease.releasedById],
   [schema.document, schema.document.generatedById],
   [schema.abstractBook, schema.abstractBook.generatedById],
 ];
