@@ -151,26 +151,84 @@ test("a topic from another meeting is dropped from an abstract", async () => {
   );
 });
 
-test("a decision moves the status with it, and a decided abstract cannot be submitted again", async () => {
+test("a decision stays staged and hidden until released, then moves the status", async () => {
   const status = async (id: string) =>
     (await d1
       .prepare("SELECT status FROM abstract WHERE id = ?")
       .bind(id)
       .first<{ status: string }>())!.status;
+  const send = async () => ({ sent: false });
   const accept = {
     abstractId: "a-1",
     outcome: "accept" as const,
     presentationType: "oral" as const,
   };
   await dataAccess.decisions.setDecision(chair, accept);
-  assert.equal(await status("a-1"), "accepted");
-  await assert.rejects(dataAccess.abstracts.submit(author, "a-1"), ValidationError);
-  await dataAccess.decisions.setDecision(chair, { abstractId: "a-1", outcome: "revise" });
   assert.equal(await status("a-1"), "submitted");
+  assert.equal(await dataAccess.decisions.getForAbstract(author, "a-1"), null);
+  assert.equal((await dataAccess.decisions.listForMine(author)).size, 0);
+  assert.equal((await dataAccess.decisions.getForAbstract(chair, "a-1"))?.outcome, "accept");
+  await assert.rejects(dataAccess.decisions.notifyAuthor(chair, "a-1", send), ValidationError);
+
+  await assert.rejects(
+    dataAccess.decisions.releaseDecisions(reviewer, "ed-a", send),
+    ForbiddenError,
+  );
+  const result = await dataAccess.decisions.releaseDecisions(chair, "ed-a", send);
+  assert.equal(result.released, 1);
+  assert.equal(await status("a-1"), "accepted");
+  assert.equal((await dataAccess.decisions.getForAbstract(author, "a-1"))?.outcome, "accept");
+  assert.equal((await dataAccess.decisions.releaseDecisions(chair, "ed-a", send)).released, 0);
+  await assert.rejects(dataAccess.abstracts.submit(author, "a-1"), ValidationError);
+  await assert.rejects(
+    dataAccess.decisions.setDecision(chair, { abstractId: "a-1", outcome: "revise" }),
+    ValidationError,
+  );
+
+  await dataAccess.decisions.clearDecision(chair, "a-1");
+  assert.equal(await status("a-1"), "submitted");
+  assert.equal(await dataAccess.decisions.getForAbstract(author, "a-1"), null);
   await assert.rejects(
     dataAccess.decisions.setDecision(chair, { ...accept, abstractId: "a-draft" }),
     ValidationError,
   );
+});
+
+test("a reviewer sees the other reviews only after submitting their own", async () => {
+  const second: Actor = {
+    userId: "u-reviewer2",
+    grants: [{ role: "reviewer", editionId: "ed-a" }],
+  } as Actor;
+  await d1.batch([
+    d1.prepare(
+      "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-reviewer2', 'reviewer2@example.com', 1, 1)",
+    ),
+    d1.prepare(
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('as-0b', 'ed-a', 'a-0', 'u-reviewer2', 1, 1)",
+    ),
+  ]);
+  await dataAccess.reviews.submit(second, {
+    assignmentId: "as-0b",
+    recommendation: "reject",
+    overallComment: "<p>Shared note</p>",
+    confidentialComment: "<p>Chairs only</p>",
+    scores: [],
+  });
+  const others = async (a: Actor, id: string) =>
+    (await dataAccess.reviews.getAssignmentForReview(a, id)).otherReviews;
+  assert.deepEqual(await others(reviewer, "as-0"), []);
+
+  await dataAccess.reviews.submit(reviewer, {
+    assignmentId: "as-0",
+    recommendation: "accept",
+    scores: [],
+  });
+  const seen = await others(reviewer, "as-0");
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].recommendation, "reject");
+  assert.match(seen[0].overallComment ?? "", /Shared note/);
+  assert.ok(!JSON.stringify(seen).includes("Chairs only"));
+  assert.equal((await others(second, "as-0b")).length, 1);
 });
 
 test("a brand image cannot be published", async () => {
