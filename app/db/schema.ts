@@ -8,23 +8,23 @@ import {
   primaryKey,
 } from "drizzle-orm/sqlite-core";
 
-function pk() {
+export function pk() {
   return text("id")
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID());
 }
-function createdAt() {
+export function createdAt() {
   return integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .$defaultFn(() => new Date());
 }
-function updatedAt() {
+export function updatedAt() {
   return integer("updated_at", { mode: "timestamp_ms" })
     .notNull()
     .$defaultFn(() => new Date())
     .$onUpdate(() => new Date());
 }
-function tsMs(name: string) {
+export function tsMs(name: string) {
   return integer(name, { mode: "timestamp_ms" });
 }
 
@@ -459,46 +459,6 @@ export const reviewScore = sqliteTable(
     score: integer("score").notNull(), // validated against criterion min/max in the access layer
   },
   (t) => [unique("uq_review_score").on(t.reviewId, t.criterionId)],
-);
-
-// Decisions, one per abstract; presentation_type only on accept, decision_message stored sanitized.
-
-export const decision = sqliteTable(
-  "decision",
-  {
-    id: pk(),
-    editionId: text("edition_id")
-      .notNull()
-      .references(() => edition.id, { onDelete: "cascade" }),
-    abstractId: text("abstract_id")
-      .notNull()
-      .references(() => abstract.id, { onDelete: "cascade" }),
-    outcome: text("outcome", {
-      enum: ["accept", "reject", "revise"],
-    }).notNull(),
-    presentationType: text("presentation_type", {
-      enum: ["oral", "poster"],
-    }), // set only when outcome is accept
-    decisionMessage: text("decision_message"), // optional note to the author, sanitized
-    decidedById: text("decided_by_id")
-      .notNull()
-      .references(() => user.id),
-    decidedAt: integer("decided_at", { mode: "timestamp_ms" })
-      .notNull()
-      .$defaultFn(() => new Date()),
-    notifyState: text("notify_state", {
-      enum: ["none", "in_app", "emailed"],
-    })
-      .notNull()
-      .default("none"),
-    notifiedAt: tsMs("notified_at"),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  (t) => [
-    unique("uq_decision_abstract").on(t.abstractId),
-    index("ix_decision_edition").on(t.editionId),
-  ],
 );
 
 // Documents: every branch PDF, generated or uploaded, optionally tied to a meeting. A generated one tracks its
@@ -994,4 +954,4 @@ export {
   siteApiWrites,
   webmentionTargets,
 } from "@dustinedwards/site-api/drizzle";
-export { decisionRelease } from "./decision-release";
+export { decision, decisionRelease } from "./decisions";
