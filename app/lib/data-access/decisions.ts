@@ -50,6 +50,13 @@ type SendDecision = (payload: {
   message: string | null;
 }) => Promise<{ sent: boolean }>;
 
+async function isReleased(db: DB, abstractId: string) {
+  return !!(await db.query.decisionRelease.findFirst({
+    columns: { abstractId: true },
+    where: eq(schema.decisionRelease.abstractId, abstractId),
+  }));
+}
+
 export function createDecisions(db: DB) {
   return {
     // Chair/admin of the meeting stages the decision for one abstract. presentationType is required on
@@ -82,11 +89,7 @@ export function createDecisions(db: DB) {
         throw new ValidationError("Only a submitted abstract can be decided.");
       }
 
-      const released = await db.query.decisionRelease.findFirst({
-        columns: { abstractId: true },
-        where: eq(schema.decisionRelease.abstractId, input.abstractId),
-      });
-      if (released) {
+      if (await isReleased(db, input.abstractId)) {
         throw new ValidationError("This decision is released. Clear it before deciding again.");
       }
 
@@ -188,11 +191,7 @@ export function createDecisions(db: DB) {
       });
       if (!row) return null;
       if (!isChair(actor, abs.editionId)) {
-        const released = await db.query.decisionRelease.findFirst({
-          columns: { abstractId: true },
-          where: eq(schema.decisionRelease.abstractId, abstractId),
-        });
-        if (!released) return null;
+        if (!(await isReleased(db, abstractId))) return null;
       }
       return {
         outcome: row.outcome,
@@ -282,7 +281,7 @@ export function createDecisions(db: DB) {
       const open = staged.filter(
         (r) => r.abstractStatus !== "draft" && r.abstractStatus !== "withdrawn",
       );
-      if (open.length === 0) return { released: 0, emailed: 0, inApp: 0, failed: 0 };
+      if (open.length === 0) return { released: 0, failed: 0 };
 
       const writes = [];
       for (const r of open) {
@@ -303,17 +302,15 @@ export function createDecisions(db: DB) {
         await db.batch(writes.slice(i, i + 100) as [(typeof writes)[number], ...typeof writes]);
       }
 
-      const counts = { released: open.length, emailed: 0, inApp: 0, failed: 0 };
+      let failed = 0;
       for (const r of open) {
         try {
-          const result = await this.notifyAuthor(actor, r.abstractId, send);
-          if (result.notifyState === "emailed") counts.emailed += 1;
-          else counts.inApp += 1;
+          await this.notifyAuthor(actor, r.abstractId, send);
         } catch {
-          counts.failed += 1;
+          failed += 1;
         }
       }
-      return counts;
+      return { released: open.length, failed };
     },
 
     // Notify the abstract's author of the decision. The email is sent by the
@@ -339,11 +336,9 @@ export function createDecisions(db: DB) {
       if (!decisionRow) {
         throw new ValidationError("Record a decision before notifying the author.");
       }
-      const released = await db.query.decisionRelease.findFirst({
-        columns: { abstractId: true },
-        where: eq(schema.decisionRelease.abstractId, abstractId),
-      });
-      if (!released) throw new ValidationError("Release the decision before notifying the author.");
+      if (!(await isReleased(db, abstractId))) {
+        throw new ValidationError("Release the decision before notifying the author.");
+      }
 
       const submitter = await db.query.user.findFirst({
         where: eq(schema.user.id, abs.submitterId),

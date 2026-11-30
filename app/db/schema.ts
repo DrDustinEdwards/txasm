@@ -461,9 +461,7 @@ export const reviewScore = sqliteTable(
   (t) => [unique("uq_review_score").on(t.reviewId, t.criterionId)],
 );
 
-// Decisions, one per abstract. presentation_type is set only on accept; decision_message is stored sanitized;
-// notify_state stays "none" until the author is told. A decision is staged until the chair releases the batch:
-// a decision with no decision_release row is hidden from its author and has not moved the abstract's status.
+// Decisions, one per abstract; presentation_type only on accept, decision_message stored sanitized.
 
 export const decision = sqliteTable(
   "decision",
@@ -501,25 +499,6 @@ export const decision = sqliteTable(
     unique("uq_decision_abstract").on(t.abstractId),
     index("ix_decision_edition").on(t.editionId),
   ],
-);
-
-export const decisionRelease = sqliteTable(
-  "decision_release",
-  {
-    abstractId: text("abstract_id")
-      .primaryKey()
-      .references(() => abstract.id, { onDelete: "cascade" }),
-    editionId: text("edition_id")
-      .notNull()
-      .references(() => edition.id, { onDelete: "cascade" }),
-    releasedById: text("released_by_id")
-      .notNull()
-      .references(() => user.id),
-    releasedAt: integer("released_at", { mode: "timestamp_ms" })
-      .notNull()
-      .$defaultFn(() => new Date()),
-  },
-  (t) => [index("ix_decision_release_edition").on(t.editionId)],
 );
 
 // Documents: every branch PDF, generated or uploaded, optionally tied to a meeting. A generated one tracks its
@@ -1015,3 +994,4 @@ export {
   siteApiWrites,
   webmentionTargets,
 } from "@dustinedwards/site-api/drizzle";
+export { decisionRelease } from "./decision-release";

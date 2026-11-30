@@ -69,9 +69,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       const failed = r.failed
         ? ` ${r.failed} could not be notified; notify them from their row.`
         : "";
-      return {
-        ok: `Released ${r.released} decision${r.released === 1 ? "" : "s"}: ${r.emailed} emailed, ${r.inApp} in-app.${failed}`,
-      };
+      return { ok: `Released ${r.released} decision${r.released === 1 ? "" : "s"}.${failed}` };
     }
 
     if (intent === "clear") {
