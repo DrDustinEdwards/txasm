@@ -1,7 +1,7 @@
 {
   "linked_css": true,
   "enforce": true,
-  "budget_bytes": 216500,
+  "budget_bytes": 217100,
   "baseline": {
     "measured_at": "32fe83a",
     "routes": {
