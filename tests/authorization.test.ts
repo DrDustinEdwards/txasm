@@ -15,7 +15,7 @@ import { ACCOUNT_REFERENCES } from "../app/lib/data-access/account";
 import { getTableName } from "drizzle-orm";
 import { applyMigrations } from "./d1";
 
-// The data-access layer is the security boundary (CLAUDE.md, Data access) and
+// The data-access layer is the security boundary and
 // every listing is a per-edition query, so both are tested against
 // real D1 with the real migrations. Meeting A has more accepted abstracts than
 // D1 binds in one query (100), as real meetings do (spring 2026 had 108), and
