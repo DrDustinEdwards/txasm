@@ -1,7 +1,7 @@
 import { attachmentResponse, retryR2Read } from "@dustinedwards/site-runtime/r2-object";
-import { applyHeaderSet, UPLOAD_HEADERS } from "@dustinedwards/site-runtime/headers";
 import { forbidden, getSessionUser, requireChair } from "./auth.server";
 import { ForbiddenError, NotFoundError, getActor, getDataAccess } from "./data-access";
+import { applyDocumentHeaders } from "./document-headers";
 import { type DocumentCategory, extensionForMime, PDF_MIME_TYPE } from "./vocab";
 
 // Stream a document's stored file from R2 for the inline viewer or a download.
@@ -49,10 +49,7 @@ export async function serveDocument(
   const defaultFileName = `${slug}.${extensionForMime(contentType)}`;
   const response = fileResponse(object, doc.fileName, defaultFileName, disposition, contentType);
 
-  // An uploaded SVG opened on its own would run its script: images get UPLOAD_HEADERS
-  // (nosniff and a sandboxed load-nothing policy, CLAUDE.md, Uploads). PDFs are left as they
-  // are, because a sandbox breaks the browser's own viewer.
-  if (doc.fileKind === "image") applyHeaderSet(response.headers, UPLOAD_HEADERS);
+  applyDocumentHeaders(response.headers, doc.fileKind);
 
   return response;
 }
