@@ -81,9 +81,6 @@ const { chromium } = require("playwright");
 })();
 ```
 
-Drive the whole flow (act, see the result, reload and see it hold); repeat the end
-state at 390 px and dark when the change is responsive or themed.
-
 `npm run dev` adds a devkit dev toolbar and view transitions, and they log known
 console errors that production does not: a 404 for `/@devkit/axe.js`, `Cannot set
 properties of null (setting 'hidden')` and `Cannot read properties of null (reading
@@ -95,8 +92,7 @@ and the live check.
 
 Stop the dev server you started when done. `npm run dev` leaves `react-router dev` running when its own process is killed,
 so stop the server by the port you chose, which only your server holds because of
-`--strictPort` (never `pkill` by name: other sessions may run servers on the same
-machine):
+`--strictPort`:
 
 ```sh
 kill $(pgrep -f "react-router dev --port 5173 --strictPort")
