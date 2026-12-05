@@ -132,7 +132,7 @@ setPageRenderer((path, env) => renderHtml(site, new Request(`${SITE_ORIGIN}${pat
 
 export class Renderer extends siteRenderer(WorkerEntrypoint<Env>, site) {}
 
-export class CronTicker extends tickerFor((env) => cronJobs(env, new Date())) {}
+export class CronTicker extends tickerFor((env) => cronJobs(env)) {}
 
 export default siteWorker(site) satisfies ExportedHandler<Env>;
 

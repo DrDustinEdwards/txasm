@@ -45,6 +45,7 @@
     "0040_drop_redundant_indexes.sql": "bd87d54608d5ea693d90a996ac0f66838758a5bc43909e86afcfd7ad7c62505a",
     "0041_drop_unused_tables_and_columns.sql": "f218a4732f542a8eb8cb87c2145e26fbd2169bb87ca4abd3e6054401cfd8356a",
     "0042_decision_release.sql": "44eefdc76dd776be5512fd84991e775ab632551d969e4ea5b7ee42428f05dab0",
-    "0043_decision_checks.sql": "0a5f7ceeb4099be4ec36aa81985a395407600aa10a2b08cbc880fe084d082eea"
+    "0043_decision_checks.sql": "0a5f7ceeb4099be4ec36aa81985a395407600aa10a2b08cbc880fe084d082eea",
+    "0044_drop_scheduled_updates.sql": "4a8a37c1e9cb98a5dda826d91a006da78a9de040ca963bd5751b6ffe1a59ff93"
   }
 }
