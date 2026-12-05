@@ -8,7 +8,7 @@ txasm.org: the meeting platform for the Texas Branch of the American Society for
 - **PayPal.** Not built yet. When it is, the webhook verifies its signature before acting, and PayPal keys never reach the client.
 - **Uploads.** Abstracts allow only `<em>`, `<sup>` and `<sub>`, re-sanitized on every save. Image responses keep the sandboxed CSP and nosniff. The category value `brand_image` never changes, and brand images stay out of the public archive.
 - **Cutover.** Never touch the old WordPress site or txasm.org DNS until cutover.
-- **Production.** Never deploy, tag, release or run production DDL from a session; a merge deploys. Back up and restore D1 only with d1-dump.
+- **Production.** Never deploy, tag, release or run production DDL from a session, except a table drop Dustin approved on a card with row counts; a merge deploys. Back up and restore D1 only with d1-dump.
 
 ## Commands
 
