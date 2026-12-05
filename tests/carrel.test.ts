@@ -12,7 +12,7 @@ import { applyMigrations } from "./d1";
 // edits are the seeded ones: site-api's own conformance suite (with its media upload
 // round trip and, through site-api's store, its replay checks), the one rule that matters
 // for a live route (a draft never reaches the page, a publish does, and each write leaves
-// its audit row), an update scheduled on a page going live from the cron, and the media
+// its audit row), a schedule refused (Carrel holds it), and the media
 // library's behaviors. Images and Workers AI have no local emulation, so both are recorded shapes.
 const KEY = "k".repeat(40);
 const BASE = "https://txasm.example.com";
@@ -36,7 +36,6 @@ interface Body {
   version: string;
   source: string;
   status: string;
-  scheduledUpdate: { publishAt: string; changeId: string } | null;
   url: string;
   alt: string;
   tags: string[];
@@ -306,72 +305,30 @@ test("a draft stays off the live page, a publish puts it there, and each write i
   assert.notEqual((await live2())!.published_at, null);
 });
 
-test("an update scheduled on a live page goes live from the cron at its time and no sooner, and the hooks hear it", async () => {
+test("a schedule is refused: Carrel holds it, so the page never stores an update waiting", async () => {
   const live = () =>
     db
-      .prepare("SELECT html, published_at FROM page WHERE slug = 'award-nominations'")
-      .first<{ html: string; published_at: number }>();
-  const before = (await live())!.html;
+      .prepare("SELECT html, source FROM page WHERE slug = 'award-nominations'")
+      .first<{ html: string; source: string }>();
+  const before = await live();
   const doc = await json(await call(`${PREFIX}/content/award-nominations`));
-  const source = `${doc.source}\nA scheduled sample paragraph.\n`;
-  const publishAt = "2030-01-01T15:00:00.000Z";
-
-  const scheduled = await json(
-    await call(`${PREFIX}/content/award-nominations/schedule`, {
-      method: "POST",
-      body: JSON.stringify({
-        source,
-        publishAt,
-        expectedVersion: doc.version,
-        changeId: "chg_schedule",
-      }),
+  const refused = await call(`${PREFIX}/content/award-nominations/schedule`, {
+    method: "POST",
+    body: JSON.stringify({
+      source: `${doc.source}\nA scheduled sample paragraph.\n`,
+      publishAt: "2030-01-01T15:00:00.000Z",
+      expectedVersion: doc.version,
+      changeId: "chg_schedule",
     }),
-  );
-  // The page stays live and unchanged, with the update beside it.
-  assert.deepEqual(
-    [scheduled.status, scheduled.scheduledUpdate],
-    ["published", { publishAt, changeId: "chg_schedule" }],
-  );
-  assert.equal(
-    (await json(await call(`${PREFIX}/content/award-nominations/schedule`))).source,
-    source,
-  );
-
-  heard.length = 0;
-  assert.equal(
-    (await api.runSchedules({ now: new Date("2030-01-01T14:59:00Z") })).applied.length,
-    0,
-  );
-  assert.equal((await live())!.html, before);
-  assert.equal(
-    (await api.runSchedules({ now: new Date("2030-01-01T15:00:30Z") })).applied.length,
-    1,
-  );
-  const after = (await live())!;
-  assert.match(after.html, /A scheduled sample paragraph\./);
-  assert.equal(after.published_at, Date.parse(publishAt));
-  assert.equal(
-    (await json(await call(`${PREFIX}/content/award-nominations`))).scheduledUpdate,
-    null,
-  );
-  assert.deepEqual(
-    heard.map((e) => [e.action, e.trigger, e.url]),
-    [["update", "schedule", `${BASE}/award-nominations`]],
-  );
-  // Recorded under the change that scheduled it, and a second pass finds nothing.
+  });
+  // 422 while site-api keeps the schedule route (0.53); 404 once the route is gone.
+  assert.ok([404, 422].includes(refused.status));
+  assert.deepEqual(await live(), before);
   const audit = await db
-    .prepare(
-      "SELECT event FROM page_revision WHERE change_id = 'chg_schedule' ORDER BY created_at, rowid",
-    )
-    .all();
-  assert.deepEqual(
-    audit.results.map((r) => r.event),
-    ["schedule", "publish"],
-  );
-  assert.equal(
-    (await api.runSchedules({ now: new Date("2030-01-01T15:01:00Z") })).applied.length,
-    0,
-  );
+    .prepare("SELECT COUNT(*) AS n FROM page_revision WHERE change_id = 'chg_schedule'")
+    .first<{ n: number }>();
+  assert.equal(audit!.n, 0);
+  assert.deepEqual(await api.runMaintenance(), { emptied: 0, retried: 0 });
 });
 
 test("a library picture: a page publishes it with its sizes, and while a page uses it the file stays", async () => {

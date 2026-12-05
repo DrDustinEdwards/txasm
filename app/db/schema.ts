@@ -804,12 +804,12 @@ export const awardRecipient = sqliteTable(
 
 // Site pages Carrel edits through the site API (app/lib/carrel). Each row backs
 // a route that already exists (home, award-nominations), so the set is fixed by
-// the site: Carrel edits, schedules and publishes, never creates or takes one down. source
+// the site: Carrel edits and publishes, never creates or takes one down. source
 // is Carrel's working copy (front matter and markdown); title, description and
 // html are what the route shows, set only on publish, html rendered by Prelum at
 // renderVersion. page_revision is the machine path's audit log (the PayPal webhook's
-// pattern): every Carrel write appends one, in the same batch, naming the change
-// (a schedule and its cancel included, with the page's source as it stands).
+// pattern): every Carrel write appends one, in the same batch, naming the change,
+// with the page's source as it stands.
 /** A page's published search fields beside its description; image is a library path, sized from the library. */
 export type PageSearch = {
   searchTitle?: string;
@@ -840,7 +840,7 @@ export const pageRevision = sqliteTable(
       .notNull()
       .references(() => page.slug, { onDelete: "cascade" }),
     event: text("event", {
-      enum: ["save", "publish", "schedule", "unschedule", "unpublish"],
+      enum: ["save", "publish", "unpublish"],
     }).notNull(),
     changeId: text("change_id").notNull(),
     version: text("version").notNull(),
@@ -940,17 +940,14 @@ export const pageRecords = sqliteTable("page_dates", {
 // daily prune) and each scheduled job's last runs (./cron, written by runJobs, read by /health's cron check).
 export { authEvents, cronRuns, page404Daily } from "@dustinedwards/site-runtime/drizzle";
 
-// site-api's own tables, so drizzle-kit knows them: Carrel's scheduled updates on live pages (SCHEDULED_UPDATES_SQL,
-// migration 0026, read and written through d1ScheduledUpdates in data-access/pages.ts) and its store
-// (SITE_API_STORE_SQL, migration 0027, read and written only through d1SiteApiStore in
-// app/lib/carrel/handler.server.ts). No query here reads them.
+// site-api's own tables, so drizzle-kit knows them: its store (SITE_API_STORE_SQL, migration 0027, read and written
+// only through d1SiteApiStore in app/lib/carrel/handler.server.ts). No query here reads them.
 export {
   gonePaths,
   hookRetries,
   hookRuns,
   mediaUploads,
   previewLinks,
-  scheduledUpdates,
   siteApiWrites,
   webmentionTargets,
 } from "@dustinedwards/site-api/drizzle";

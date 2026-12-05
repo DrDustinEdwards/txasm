@@ -5,33 +5,26 @@
 // one (a deleted page could never come back), so the package answers those routes 501. An unpublished page keeps its
 // working source; its route answers 404, or on home the site's own welcome.
 //
-// A schedule is site-api's scheduled update: its own source in scheduled_updates, the page still "published". The
-// per-minute cron (workers/app.ts) runs runSchedules, which applies it through `schedules.apply` and fires the hooks a
-// Carrel publish fires. A save leaves the update waiting (it replaces the saved source when it runs); a publish drops it.
+// Carrel holds an update scheduled on a page and publishes it at its time, so the site stores nothing waiting.
 //
-// A content id is the page's slug. A version hashes the working source and published html, plus the waiting update's
-// time and change id.
+// A content id is the page's slug. A version hashes the working source and published html.
 //
-// Prelum renders (assertSafe on) on publish, schedule and preview only; routes show the stored html. A page's pictures
+// Prelum renders (assertSafe on) on publish and preview only; routes show the stored html. A page's pictures
 // come only from the media library (media-adapter.server.ts), so a page never hotlinks a picture the library cannot
 // account for.
 import {
   contentVersion,
-  NotFoundError,
   orderAndPage,
   previewDocument,
   RefusedError,
   VersionConflictError,
   type ContentAdapter,
   type ContentSummary,
-  type ScheduledUpdate,
-  type SchedulesAdapter,
   type SiteAdapter,
   type WriteResult,
 } from "@dustinedwards/site-api";
 import { readKey, splitSource } from "@drdustinedwards/site-helpers/frontmatter";
 import { SEARCH_FIELDS } from "@dustinedwards/site-api/frontmatter";
-import { utc } from "@dustinedwards/site-api/schedules";
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { notFoundReport } from "@dustinedwards/site-runtime/not-found";
 import {
@@ -65,39 +58,24 @@ export type RenderPage = (
   preview: { slug: string; page: PublishedPage },
 ) => Promise<Response>;
 
-type Waiting = Pick<ScheduledUpdate, "publishAt" | "changeId"> | null;
-
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
-
-const waitingOf = (u: ScheduledUpdate | null): Waiting =>
-  u ? { publishAt: u.publishAt, changeId: u.changeId } : null;
 
 // An unpublished page keeps its source and html, so the version also carries that it is down; a live page's
 // version is what it always was.
-const versionOf = (
-  p: Pick<Page, "source" | "html" | "publishedAt">,
-  update: Waiting = null,
-): Promise<string> =>
-  contentVersion([
-    p.source,
-    p.html,
-    ...(p.publishedAt ? [] : ["down"]),
-    ...(update ? [update.publishAt, update.changeId] : []),
-  ]);
+const versionOf = (p: Pick<Page, "source" | "html" | "publishedAt">): Promise<string> =>
+  contentVersion([p.source, p.html, ...(p.publishedAt ? [] : ["down"])]);
 
 const pathOf = (slug: string) => (slug === "home" ? "/" : `/${slug}`);
 
-function summaryOf(p: Page, update: Waiting): ContentSummary {
+function summaryOf(p: Page): ContentSummary {
   return {
     id: p.slug,
     kind: KIND,
     title: p.title,
     status: p.publishedAt ? "published" : "draft",
     path: p.publishedAt ? pathOf(p.slug) : null,
-    publishAt: null,
     publishedAt: iso(p.publishedAt),
     updatedAt: iso(p.updatedAt),
-    scheduledUpdate: update,
   };
 }
 
@@ -110,8 +88,6 @@ const ORDER = {
 const REVISION_MESSAGES: Record<PageWrite["event"], string> = {
   save: "Saved",
   publish: "Published",
-  schedule: "Scheduled an update",
-  unschedule: "Unscheduled",
   unpublish: "Unpublished",
 };
 
@@ -161,34 +137,23 @@ export function createCarrelAdapter(
   const pages = getCarrelPages(env);
   const origin = () => publicOrigin(env, SITE_ORIGIN);
 
-  type Change = Pick<PageWrite, "fields" | "schedule">;
+  type Change = Pick<PageWrite, "fields">;
   type Meta = { changeId: string; expectedVersion: string | null; actor?: { name: string } };
 
   async function write(
     slug: string,
     event: PageWrite["event"],
     { changeId, expectedVersion, actor }: Meta,
-    build: (current: Page, update: Waiting) => Promise<Change>,
+    build: (current: Page) => Promise<Change>,
   ): Promise<WriteResult> {
     const current = await pages.get(slug);
-    const update = current ? waitingOf(await pages.scheduled(slug)) : null;
-    const now = current ? await versionOf(current, update) : null;
+    const now = current ? await versionOf(current) : null;
     if (now !== expectedVersion) throw new VersionConflictError(now);
     if (!current)
       throw new RefusedError("txasm has no route for a new page; Carrel edits the pages it lists.");
-    const change = await build(current, update);
+    const change = await build(current);
     const next = { ...current, ...change.fields };
-    const schedule = change.schedule;
-    const nextUpdate: Waiting =
-      schedule && "put" in schedule
-        ? {
-            publishAt: utc(schedule.put.publishAt),
-            changeId: schedule.put.changeId,
-          }
-        : schedule && "drop" in schedule
-          ? null
-          : update;
-    const version = await versionOf(next, nextUpdate);
+    const version = await versionOf(next);
     await pages.write(slug, {
       event,
       changeId,
@@ -200,9 +165,8 @@ export function createCarrelAdapter(
     return {
       id: slug,
       version,
-      status: summaryOf(next, nextUpdate).status,
+      status: summaryOf(next).status,
       changeId,
-      scheduledUpdate: nextUpdate,
     };
   }
 
@@ -221,32 +185,6 @@ export function createCarrelAdapter(
     };
   }
 
-  // The source goes live at publishAt; it is rendered now too, so a source that cannot go live is refused today
-  // rather than failing at its time. Scheduling again replaces the update that was waiting.
-  const scheduleUpdate = (
-    id: string,
-    input: {
-      source?: string;
-      publishAt: string;
-      expectedVersion: string;
-      changeId: string;
-      actor?: { name: string };
-    },
-  ) =>
-    write(id, "schedule", input, async (current) => {
-      const source = input.source ?? current.source;
-      await publishFields(source, new Date());
-      return {
-        schedule: {
-          put: {
-            source,
-            publishAt: input.publishAt,
-            changeId: input.changeId,
-          },
-        },
-      };
-    });
-
   const content: ContentAdapter = {
     // kind is always "page"; published compares publishedAt. A page has no tags and no authors.
     filters: ["kind", "published"],
@@ -261,7 +199,7 @@ export function createCarrelAdapter(
       const rows = (await pages.list()).filter((p) => {
         const at = published(p);
         return (
-          (!query.status || summaryOf(p, null).status === query.status) &&
+          (!query.status || summaryOf(p).status === query.status) &&
           (!query.kind || query.kind === KIND) &&
           (after === null || (at !== null && at >= after)) &&
           (before === null || (at !== null && at <= before)) &&
@@ -270,13 +208,7 @@ export function createCarrelAdapter(
       });
       const { page, ...rest } = orderAndPage(rows, query, ORDER);
       const items = await Promise.all(
-        page.map(async (p) => {
-          const update = waitingOf(await pages.scheduled(p.slug));
-          return {
-            ...summaryOf(p, update),
-            version: await versionOf(p, update),
-          };
-        }),
+        page.map(async (p) => ({ ...summaryOf(p), version: await versionOf(p) })),
       );
       return { items, ...rest };
     },
@@ -284,44 +216,32 @@ export function createCarrelAdapter(
     async get(id) {
       const p = await pages.get(id);
       if (!p) return null;
-      const update = waitingOf(await pages.scheduled(id));
       return {
-        ...summaryOf(p, update),
+        ...summaryOf(p),
         format: "markdown" as const,
         source: p.source,
-        version: await versionOf(p, update),
+        version: await versionOf(p),
       };
     },
 
-    // A draft changes only the working source; the route keeps showing the published page, and an update
-    // scheduled on it keeps waiting.
+    // A draft changes only the working source; the route keeps showing the published page.
     saveDraft: (id, input) =>
       write(id, "save", input, async () => {
         parse(input.source);
         return { fields: { source: input.source } };
       }),
 
-    // What goes live is this publish, so an update waiting on the page is dropped and the cron never brings it back.
     publish: (id, input) =>
       write(id, "publish", input, async (current) => ({
         fields: await publishFields(
           input.source ?? current.source,
           input.publishedAt ? new Date(input.publishedAt) : new Date(),
         ),
-        schedule: { drop: true },
       })),
 
-    // The package sends a live page's schedule to schedules.update; every txasm page is live, so this one hears
-    // only an id the site does not hold, which the version check refuses.
-    schedule: scheduleUpdate,
-
-    // The page goes back to a draft: its source stays, the route stops showing it, and an update waiting on it is
-    // dropped, since a page that is down has nothing to replace.
+    // The page goes back to a draft: its source stays, and the route stops showing it.
     unpublish: (id, input) =>
-      write(id, "unpublish", input, async () => ({
-        fields: { publishedAt: null },
-        schedule: { drop: true },
-      })),
+      write(id, "unpublish", input, async () => ({ fields: { publishedAt: null } })),
 
     async revisions(id) {
       const page = await pages.get(id);
@@ -329,13 +249,13 @@ export function createCarrelAdapter(
       const kept = (await pages.revisions(id)).map((r) => ({
         version: r.version,
         at: r.createdAt.toISOString(),
-        // The person Carrel named for the change; a revision from before that, or a scheduled update going live, has none.
+        // The person Carrel named for the change; a revision from before that has none.
         author: r.actor ?? FALLBACK_AUTHOR,
         message: `${REVISION_MESSAGES[r.event]} (${r.changeId})`,
       }));
       // The page as it stands is always the newest revision. A page nobody has saved through Carrel yet has no
-      // revision rows, and a scheduled update moves the version without one.
-      const current = await versionOf(page, waitingOf(await pages.scheduled(id)));
+      // revision rows.
+      const current = await versionOf(page);
       if (kept[0]?.version === current) return kept;
       return [
         {
@@ -351,45 +271,8 @@ export function createCarrelAdapter(
     async revisionSource(id, version) {
       const p = await pages.get(id);
       if (!p) return null;
-      if ((await versionOf(p, waitingOf(await pages.scheduled(id)))) === version) return p.source;
+      if ((await versionOf(p)) === version) return p.source;
       return pages.revisionSource(id, version);
-    },
-  };
-
-  const schedules: SchedulesAdapter = {
-    get: (id) => pages.scheduled(id),
-
-    update: scheduleUpdate,
-
-    async cancel(id, input) {
-      if (!(await pages.get(id))) throw new NotFoundError();
-      return write(id, "unschedule", input, async (_current, update) => {
-        if (!update) throw new RefusedError("Nothing is scheduled for this page.");
-        return { schedule: { drop: true } };
-      });
-    },
-
-    due: ({ now, limit }) => pages.due(now, limit),
-
-    // Only the update that was listed, once its time has come: a cancel, a reschedule or a publish in between wins.
-    // Its source becomes the page's, published under the time it was scheduled for.
-    async apply(id, due) {
-      const update = await pages.scheduled(id);
-      const current = await pages.get(id);
-      if (due.kind !== "update" || !current || !update) return null;
-      if (update.publishAt !== due.publishAt || update.changeId !== due.changeId) return null;
-      if (Date.parse(due.publishAt) > due.now.getTime()) return null;
-      return write(
-        id,
-        "publish",
-        { changeId: due.changeId, expectedVersion: await versionOf(current, waitingOf(update)) },
-        async () => ({
-          fields: await publishFields(update.source, new Date(due.publishAt)),
-          schedule: {
-            drop: { publishAt: due.publishAt, changeId: due.changeId },
-          },
-        }),
-      );
     },
   };
 
@@ -404,7 +287,6 @@ export function createCarrelAdapter(
     },
 
     content,
-    schedules,
     // The Prelum render a publish stores (each row keeps its own in render_version), named in meta for Carrel's
     // requests; handler.server.ts loads it with the renderer.
     ...(options.renderVersion ? { renderVersion: options.renderVersion } : {}),

@@ -8,21 +8,16 @@ import {
   type PublishHook,
 } from "@dustinedwards/site-api";
 import { d1SiteApiStore } from "@dustinedwards/site-api/store";
-import { schedulePurgeHook } from "@dustinedwards/site-runtime/edge-cache";
 import { INDEXNOW_KEY, SITE_ORIGIN } from "~/lib/site-meta";
 import { publicOrigin } from "@dustinedwards/site-runtime/http";
 import { createCarrelAdapter, type RenderPage } from "./adapter.server";
 
 /**
  * Only what changes a page a reader sees. A save to a txasm page changes its working copy, never the live route, yet
- * is announced as an "update"; a publish, and the update the cron puts live, are what move the page.
+ * is announced as an "update"; a publish is what moves the page.
  */
 function liveChanges(hook: PublishHook): PublishHook {
-  return {
-    ...hook,
-    run: (event) =>
-      event.action === "update" && event.trigger === "request" ? true : hook.run(event),
-  };
+  return { ...hook, run: (event) => (event.action === "update" ? true : hook.run(event)) };
 }
 
 function carrelApi(
@@ -38,8 +33,7 @@ function carrelApi(
     limiter: env.RATE_LIMITER,
     store,
     // A changed live page tells IndexNow and the pages it links to, under ctx.waitUntil (workers/app.ts passes ctx);
-    // IndexNow sends nothing for a request from another origin (workers.dev, a preview). A schedule the cron puts live
-    // purges the stored pages, as the gateway does after a Carrel write.
+    // IndexNow sends nothing for a request from another origin (workers.dev, a preview).
     hooks: [
       liveChanges(
         indexNowHook({
@@ -48,7 +42,6 @@ function carrelApi(
           key: INDEXNOW_KEY,
         }),
       ),
-      schedulePurgeHook(),
       liveChanges(webmentionHook({ store })),
     ],
   });
@@ -60,9 +53,9 @@ export async function carrelRequestApi(env: Env, stylesheets: string[], renderPa
 }
 
 /**
- * The per-minute cron's job (workers/app.ts): every update that is due goes live, with the hooks a Carrel publish
- * runs, and hooks that failed earlier are tried again. One that fails fails the job, and is tried next minute.
+ * The per-minute cron's job (workers/app.ts): site-api's upkeep. Hooks that failed earlier are tried again; one that
+ * fails again fails the job, and is tried next minute.
  */
-export async function runCarrelSchedules(env: Env, now: Date): Promise<void> {
-  await carrelApi(env).runSchedulesOrThrow({ now });
+export async function runCarrelMaintenance(env: Env): Promise<void> {
+  await carrelApi(env).runMaintenance();
 }
