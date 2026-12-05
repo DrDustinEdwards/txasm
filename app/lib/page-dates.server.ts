@@ -20,6 +20,7 @@ export const TRACKED_PATHS = [
   "/sponsorship",
   "/contact",
   "/accessibility",
+  "/privacy",
 ];
 
 export const pageRecordStore = (env: Env) =>
