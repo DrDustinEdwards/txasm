@@ -321,7 +321,8 @@ test("a schedule is refused: Carrel holds it, so the page never stores an update
       changeId: "chg_schedule",
     }),
   });
-  assert.equal(refused.status, 422);
+  // 422 while site-api keeps the schedule route (0.53); 404 once the route is gone.
+  assert.ok([404, 422].includes(refused.status));
   assert.deepEqual(await live(), before);
   const audit = await db
     .prepare("SELECT COUNT(*) AS n FROM page_revision WHERE change_id = 'chg_schedule'")
