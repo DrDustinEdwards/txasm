@@ -48,7 +48,7 @@ type SendDecision = (payload: {
   outcome: DecisionOutcome;
   presentationType: PresentationType | null;
   message: string | null;
-}) => Promise<{ sent: boolean }>;
+}) => Promise<{ sent: true } | { sent: false; code: string }>;
 
 async function isReleased(db: DB, abstractId: string) {
   return !!(await db.query.decisionRelease.findFirst({
@@ -359,6 +359,14 @@ export function createDecisions(db: DB) {
         message: decisionRow.decisionMessage,
       });
 
+      // Only an email that is not set up yet leaves the author to read the decision in the app. A send that was
+      // refused (a bounce, an outage, an unverified sender) is a failure: the state stays as it was, so the chair
+      // can send it again, and a release counts it as not notified.
+      if (!result.sent && result.code !== "not_configured") {
+        throw new ValidationError(
+          `The decision email could not be sent (${result.code}). The author is not marked notified; try again.`,
+        );
+      }
       if (result.sent) {
         await db
           .update(schema.decision)

@@ -6,7 +6,7 @@ import { getDataAccess, type Actor } from "../app/lib/data-access";
 import { applyMigrations } from "./d1";
 
 // A renamed award keeps its old address: /awards/<old slug> answers one permanent redirect to the slug it has now,
-// through two renames, and a slug taken back is live again, not a redirect (award_slug_redirect, migration 0031).
+// through two renames, and a slug taken back is live again, not a redirect (award_slug_redirect, migration 0034).
 let mf: Miniflare;
 let dataAccess: ReturnType<typeof getDataAccess>;
 const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;

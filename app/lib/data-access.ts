@@ -104,7 +104,7 @@ function createDataAccess(db: DB) {
 
 export type DataAccess = ReturnType<typeof createDataAccess>;
 
-// Entry point for loaders and actions: build the data-access layer from the
+// Entry point for loaders and actions: the data-access layer over the Worker's D1 binding.
 export function getDataAccess(env: Env) {
   return createDataAccess(getDb(env));
 }

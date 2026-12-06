@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { likeContains } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
-import { type Actor, type DB, ValidationError } from "./core";
+import { type Actor, type DB, ValidationError, clampSearchTerm } from "./core";
 
 // Institution dedup key: lowercased, trimmed, whitespace collapsed, and LIKE
 // wildcards removed so it is safe to interpolate into a search pattern. The seed
@@ -17,7 +17,8 @@ function normalizeInstitutionName(name: string): string {
 export function createInstitutions(db: DB) {
   return {
     async search(actor: Actor, query: string) {
-      const normalized = normalizeInstitutionName(query);
+      // Cut to what D1's LIKE accepts (core.ts clampSearchTerm): a whole institution name is longer.
+      const normalized = clampSearchTerm(normalizeInstitutionName(query));
       if (!normalized) return [];
       return db
         .select({

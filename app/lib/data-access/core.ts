@@ -56,8 +56,7 @@ export class ValidationError extends Error {
 export class AlreadyExistsError extends errorClass("AlreadyExistsError", "already exists") {}
 
 // Actor and authorization helpers. Grants are loaded once per request.
-// author and attendee are not roles; they are derived from ownership and a paid
-// registration, checked inline where they matter.
+// author is not a role; it is derived from ownership, checked inline where it matters.
 
 type Role = "admin" | "chair" | "reviewer";
 

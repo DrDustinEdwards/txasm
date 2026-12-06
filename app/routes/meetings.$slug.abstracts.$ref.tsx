@@ -36,6 +36,8 @@ export function meta({ params, matches, location, loaderData }: Route.MetaArgs) 
 
 export async function loader({ context, params }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
+  // The position as written once: not "1.0", "0x1" or " 1", which would be a second address for the same abstract.
+  if (!/^[1-9]\d*$/.test(params.ref)) throw new Response("Abstract not found.", { status: 404 });
   const number = Number(params.ref);
   const page = await da.publicAbstracts.getOne(params.slug, number);
   if (!page) {
