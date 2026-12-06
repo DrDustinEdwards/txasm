@@ -58,6 +58,7 @@
       "Bash(npx wrangler deploy*)",
       "Bash(npx wrangler secret*)",
       "Bash(npx wrangler d1 migrations apply*)",
+      "Bash(npm run db:migrate:prod*)",
       "Bash(npx wrangler d1 execute *DELETE*)",
       "Bash(npx wrangler d1 execute *DROP*)"
     ],

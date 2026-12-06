@@ -391,7 +391,9 @@ export function createAwardRecipients(db: DB) {
         conditions.push(eq(schema.awardRecipient.year, filters.year));
       }
       if (filters.institution) {
-        conditions.push(contains(schema.awardRecipient.institution, filters.institution));
+        conditions.push(
+          contains(schema.awardRecipient.institution, clampSearchTerm(filters.institution)),
+        );
       }
 
       return db

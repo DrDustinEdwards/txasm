@@ -24,6 +24,18 @@ export interface ReviewSubmission {
   confidentialComment?: string;
 }
 
+// review.assignment_id cascades, so deleting an assignment deletes its review. A submitted review is a record the
+// chairs decided on, so it is never deleted as a side effect.
+async function refuseIfSubmitted(db: DB, assignmentId: string, what: string) {
+  const submitted = await db.query.review.findFirst({
+    columns: { id: true },
+    where: and(eq(schema.review.assignmentId, assignmentId), eq(schema.review.status, "submitted")),
+  });
+  if (submitted) {
+    throw new ValidationError(`${what} would delete a review that was already submitted.`);
+  }
+}
+
 export function createReviews(db: DB) {
   return {
     // Chair/admin only. Conflict of interest enforced at assignment time:
@@ -365,6 +377,7 @@ export function createReviews(db: DB) {
       });
       if (!assignment) throw new NotFoundError();
       if (!isChair(actor, assignment.editionId)) throw new ForbiddenError();
+      await refuseIfSubmitted(db, input.assignmentId, "Unassign");
       await db
         .delete(schema.reviewAssignment)
         .where(eq(schema.reviewAssignment.id, input.assignmentId));
@@ -388,6 +401,14 @@ export function createReviews(db: DB) {
       if (!CONFLICT_REASONS.includes(input.reason as ConflictReason)) {
         throw new ValidationError("Choose a reason for the conflict.");
       }
+      // Removing the assignment would delete a submitted review with its scores.
+      const own = await db.query.reviewAssignment.findFirst({
+        where: and(
+          eq(schema.reviewAssignment.abstractId, input.abstractId),
+          eq(schema.reviewAssignment.reviewerId, actor.userId),
+        ),
+      });
+      if (own) await refuseIfSubmitted(db, own.id, "Declaring a conflict");
 
       await db
         .insert(schema.reviewConflict)

@@ -4,9 +4,9 @@ import { registerHooks } from "node:module";
 import { Miniflare } from "miniflare";
 import { applyMigrations } from "./d1";
 
-// getSessionUser against real Better Auth and real D1. A signed-in GET once read as signed out on every page
-//: given the request, Better Auth answers with a Response unless the call
-// says asResponse: false, and a Response has no user. site-runtime sessionLookup always says it.
+// getSessionUser against real Better Auth and real D1. A signed-in GET once read as signed out on every page:
+// given the request, Better Auth answers with a Response unless the call says asResponse: false, and a Response
+// has no user. site-runtime sessionLookup always says it.
 //
 // auth.server.ts reads env from cloudflare:workers, which Node cannot load, so the test serves that module itself.
 const workerEnv: Record<string, unknown> = {};

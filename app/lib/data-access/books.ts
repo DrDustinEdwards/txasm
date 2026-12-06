@@ -322,9 +322,12 @@ export function createBooks(db: DB) {
         .from(schema.bookEntry)
         .where(eq(schema.bookEntry.bookId, book.id))
         .orderBy(schema.bookEntry.sortOrder);
-      const entries = allEntries.filter((e) => e.included);
+      const included = allEntries.filter((e) => e.included);
 
-      const { absById, parts } = await loadEntryAbstracts(db, entries);
+      const { absById, parts } = await loadEntryAbstracts(db, included);
+      // An abstract withdrawn or un-decided after the book was generated is no longer accepted, so it is not printed
+      // (the public program leaves it out the same way).
+      const entries = included.filter((e) => absById.get(e.abstractId)?.status === "accepted");
 
       const bySection = new Map<string, typeof entries>();
       for (const e of entries) {
