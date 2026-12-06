@@ -5,7 +5,7 @@ import type { DB } from "./core";
 // Site pages (schema.ts, page). The public routes read a page's published
 // title, description and html. Carrel writes them through the site API, a
 // machine caller with no acting user, so its writes are their own path here
-// (the PayPal webhook's pattern): reached only from app/lib/carrel, each write and its
+// : reached only from app/lib/carrel, each write and its
 // page_revision row go in one batch, and the revision names Carrel's change id.
 
 export type Page = typeof schema.page.$inferSelect;

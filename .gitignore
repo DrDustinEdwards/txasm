@@ -19,3 +19,5 @@ scripts/_generated/
 
 # no-bloat reports
 /jscpd-report/
+__pycache__/
+*.pyc

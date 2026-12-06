@@ -157,7 +157,7 @@ test("a decision stays staged and hidden until released, then moves the status",
       .prepare("SELECT status FROM abstract WHERE id = ?")
       .bind(id)
       .first<{ status: string }>())!.status;
-  const send = async () => ({ sent: false });
+  const send = async () => ({ sent: false as const, code: "not_configured" });
   const accept = {
     abstractId: "a-1",
     outcome: "accept" as const,
@@ -289,4 +289,55 @@ test("the public program leaves out an abstract that is no longer accepted, the 
   await d1.prepare("UPDATE abstract SET status = 'withdrawn' WHERE id = 'a-0'").run();
   assert.equal(await shown(), false);
   assert.equal((await dataAccess.programSessions.listForEdition(chair, "ed-a"))[0].items.length, 1);
+});
+
+test("a submitted review is never deleted as a side effect of an unassign or a conflict", async () => {
+  const reviews = async () =>
+    (await d1
+      .prepare(
+        "SELECT COUNT(*) AS n FROM review WHERE assignment_id = 'as-0' AND status = 'submitted'",
+      )
+      .first<{ n: number }>())!.n;
+  assert.equal(await reviews(), 1);
+  await assert.rejects(
+    dataAccess.reviews.unassign(chair, { assignmentId: "as-0" }),
+    ValidationError,
+  );
+  await assert.rejects(
+    dataAccess.reviews.declareConflict(reviewer, { abstractId: "a-0", reason: "colleague" }),
+    ValidationError,
+  );
+  assert.equal(await reviews(), 1);
+});
+
+test("a decision email that was refused is a failure, not an in-app notice", async () => {
+  await dataAccess.decisions.setDecision(chair, {
+    abstractId: "a-2",
+    outcome: "accept",
+    presentationType: "oral",
+  });
+  const refused = async () => ({ sent: false as const, code: "E_SENDER_NOT_VERIFIED" });
+  const released = await dataAccess.decisions.releaseDecisions(chair, "ed-a", refused);
+  assert.equal(released.failed, 1);
+  const state = () =>
+    d1
+      .prepare("SELECT notify_state AS s FROM decision WHERE abstract_id = 'a-2'")
+      .first<{ s: string }>();
+  assert.notEqual((await state())?.s, "in_app");
+  await assert.rejects(dataAccess.decisions.notifyAuthor(chair, "a-2", refused), ValidationError);
+  await dataAccess.decisions.notifyAuthor(chair, "a-2", async () => ({
+    sent: true as const,
+    messageId: null,
+  }));
+  assert.equal((await state())?.s, "emailed");
+});
+
+test("the printed book leaves out an abstract that is no longer accepted", async () => {
+  await d1.prepare("UPDATE abstract SET status = 'accepted' WHERE id = 'a-0'").run();
+  await dataAccess.books.generate(chair, "ed-a");
+  const printed = async () =>
+    JSON.stringify(await dataAccess.books.renderData(chair, "ed-a")).includes("Sample abstract");
+  assert.equal(await printed(), true);
+  await d1.prepare("UPDATE abstract SET status = 'withdrawn' WHERE id = 'a-0'").run();
+  assert.equal(await printed(), false);
 });

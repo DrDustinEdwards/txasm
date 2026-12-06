@@ -57,7 +57,7 @@ function parseFooterLinks(raw: string | null): FooterLink[] {
 }
 
 // A footer link is an http(s) address or a path on this site, never a javascript: or data: URL.
-const isSafeLink = (url: string) => /^(https?:\/\/|\/(?!\/))/i.test(url);
+const isSafeLink = (url: string) => /^(https?:\/\/|\/(?![\\/]))/i.test(url);
 
 function cleanFooterLinks(links: FooterLink[]): FooterLink[] {
   const cleaned: FooterLink[] = [];
