@@ -27,7 +27,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -96,6 +96,7 @@ jobs:
       # takes all traffic; a refused one is rolled back to the version it shared traffic with. Durable Object migrations
       # (wrangler.jsonc) cannot go out this way: a deploy that adds one sets gradual-percent to 0 for that deploy.
       gradual-percent: 10
+      gradual-minutes: 10
       # No preview per pull request (D6): Cloudflare makes no preview URL for a Worker that has a Durable Object, and
       # txasm has one (RateLimiter, the sign-in limits). Stated, so it is not mistaken for forgotten.
       preview: false
