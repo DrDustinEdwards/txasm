@@ -67,6 +67,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     refuse(error, request, "abstract");
   }
 
+  const regions = await da.institutions.regionsOf(data.affiliations.map((a) => a.institution));
   const categories = await da.abstractCategories.listForSubmission(data.abstract.editionId);
   const deadline = data.edition.submissionDeadline;
   const editable =
@@ -106,7 +107,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       institution: a.institution,
       department: a.department ?? "",
       city: a.city ?? "",
-      region: "",
+      region: regions.get(a.institution) ?? "",
       country: a.country ?? "",
     })),
     editable,

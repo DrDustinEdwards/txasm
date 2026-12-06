@@ -159,6 +159,22 @@ test("a meeting's lists hold all of its abstracts and none of another's", async 
   await assert.rejects(dataAccess.abstracts.listForEdition(chairOfA, "ed-b"), ForbiddenError);
 });
 
+test("a public abstract is found by its own id, so a withdrawal never moves a link to another paper", async () => {
+  const listing = await dataAccess.publicAbstracts.listForEdition("spring-2026");
+  const [first, second] = listing!.abstracts;
+  const before = await dataAccess.publicAbstracts.getOne("spring-2026", second.id);
+  assert.equal(before?.abstract.id, second.id);
+  await d1.prepare("UPDATE abstract SET status = 'withdrawn' WHERE id = ?").bind(first.id).run();
+  try {
+    const after = await dataAccess.publicAbstracts.getOne("spring-2026", second.id);
+    assert.equal(after?.abstract.title, before?.abstract.title);
+    assert.equal(await dataAccess.publicAbstracts.getOne("spring-2026", first.id), null);
+    assert.equal(await dataAccess.publicAbstracts.getOne("spring-2026", "1"), null);
+  } finally {
+    await d1.prepare("UPDATE abstract SET status = 'accepted' WHERE id = ?").bind(first.id).run();
+  }
+});
+
 test("an author's decisions come back in one read, theirs only", async () => {
   await d1
     .prepare(
@@ -285,7 +301,17 @@ test("deleting an account keeps its meeting records and refuses only an active r
       "INSERT INTO author (id, abstract_id, user_id, first_name, last_name, email, ordinal, created_at) SELECT 'au-test', id, 'u-author', 'Ada', 'Lovelace', 'ada@example.com', 1, 1 FROM abstract WHERE submitter_id = 'u-author' LIMIT 1",
     )
     .run();
+  // A co-author line the submitter filled in with the same address, in other case.
+  await d1
+    .prepare(
+      "INSERT INTO author (id, abstract_id, user_id, first_name, last_name, email, ordinal, created_at) SELECT 'au-co', a.id, NULL, 'Co', 'Author', upper(u.email), 9, 1 FROM abstract a, user u WHERE a.submitter_id = 'u-author' AND u.id = 'u-author' LIMIT 1",
+    )
+    .run();
   await dataAccess.account.handOverRecords("u-author");
+  const coLine = await d1
+    .prepare("SELECT email FROM author WHERE id = 'au-co'")
+    .first<{ email: string | null }>();
+  assert.equal(coLine?.email, null);
   await dataAccess.account.handOverRecords("u-author"); // a retry after a half-finished delete changes nothing
   await d1.prepare("DELETE FROM user WHERE id = 'u-author'").run();
   const kept = await d1

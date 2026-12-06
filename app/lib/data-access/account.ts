@@ -1,4 +1,4 @@
-import { and, count, eq, getTableColumns } from "drizzle-orm";
+import { and, count, eq, getTableColumns, sql } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import * as schema from "../../db/schema";
 import type { DB } from "./core";
@@ -44,6 +44,10 @@ export function createAccount(db: DB) {
 
     async handOverRecords(userId: string): Promise<void> {
       const heir = `deleted-${userId}`;
+      const [account] = await db
+        .select({ email: schema.user.email })
+        .from(schema.user)
+        .where(eq(schema.user.id, userId));
       const repoint = ACCOUNT_REFERENCES.map(([table, column]) => {
         const key = Object.entries(getTableColumns(table)).find(([, c]) => c === column)?.[0];
         if (!key) throw new Error(`no column ${column.name} in its table`);
@@ -57,7 +61,16 @@ export function createAccount(db: DB) {
           .insert(schema.user)
           .values({ id: heir, name: "Deleted account", email: `${heir}@deleted.invalid` })
           .onConflictDoNothing(),
-        db.update(schema.author).set({ email: null }).where(eq(schema.author.userId, userId)),
+        // The address goes from every author line it was typed on, including a
+        // co-author line the submitter filled in with it.
+        db
+          .update(schema.author)
+          .set({ email: null })
+          .where(
+            account
+              ? sql`${schema.author.userId} = ${userId} or lower(${schema.author.email}) = ${account.email.toLowerCase()}`
+              : eq(schema.author.userId, userId),
+          ),
         ...repoint,
       ]);
     },

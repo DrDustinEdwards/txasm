@@ -5,6 +5,7 @@ import {
   type DB,
   ForbiddenError,
   isAdmin,
+  isChair,
   NotFoundError,
   ValidationError,
 } from "./core";
@@ -48,6 +49,28 @@ export function createRoles(db: DB) {
           ),
         )
         .orderBy(asc(schema.roleGrant.role), asc(schema.user.email));
+    },
+
+    // The people who hold an active reviewer grant for the meeting, for the chair who assigns them. A chair reads this and
+    // nothing else of the roster: chairs and their email addresses stay with the admins.
+    async listReviewersForEdition(actor: Actor, editionId: string) {
+      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      return db
+        .select({
+          userId: schema.roleGrant.userId,
+          name: schema.user.name,
+          email: schema.user.email,
+        })
+        .from(schema.roleGrant)
+        .innerJoin(schema.user, eq(schema.roleGrant.userId, schema.user.id))
+        .where(
+          and(
+            eq(schema.roleGrant.editionId, editionId),
+            eq(schema.roleGrant.status, "active"),
+            eq(schema.roleGrant.role, "reviewer"),
+          ),
+        )
+        .orderBy(asc(schema.user.email));
     },
 
     async grant(actor: Actor, input: RoleGrantInput) {

@@ -549,9 +549,9 @@ export default function Account({ loaderData }: Route.ComponentProps) {
         ) : (
           <p>
             This deletes your account, its passkeys and its signed-in devices, and removes your
-            email and name from it. It cannot be undone. Your abstracts, reviews and registrations
-            stay in the Meeting archive, with author names as you submitted them, no longer
-            connected to an account. You can make a new account later with any email address.
+            email and name from it. It cannot be undone. Your abstracts and reviews stay in the
+            Meeting archive, with author names as you submitted them, no longer connected to an
+            account. You can make a new account later with any email address.
           </p>
         )}
       </Stack>

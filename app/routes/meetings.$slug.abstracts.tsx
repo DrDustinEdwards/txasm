@@ -171,7 +171,7 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
                   {group.abstracts.map((abstract) => {
                     const line = metaLine(abstract);
                     return (
-                      <li key={abstract.number}>
+                      <li key={abstract.id}>
                         <article className="cap-card">
                           <header>
                             <Text size="small" tone="muted" weight="strong">
@@ -179,7 +179,7 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
                             </Text>
                             <h3>
                               <Link
-                                to={`/meetings/${edition.slug}/abstracts/${abstract.number}`}
+                                to={`/meetings/${edition.slug}/abstracts/${abstract.id}`}
                                 className="cap-card-link"
                               >
                                 <RichText as="span" html={abstract.title} />

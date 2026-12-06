@@ -35,7 +35,7 @@ export async function loader({ context }: Route.LoaderArgs) {
     meetings.map(
       async ({ slug }) =>
         (await da.publicAbstracts.listForEdition(slug))?.abstracts.map((a) => ({
-          path: `/meetings/${slug}/abstracts/${a.number}`,
+          path: `/meetings/${slug}/abstracts/${a.id}`,
           lastmod: changed.edition.get(slug),
         })) ?? [],
     ),
