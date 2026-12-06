@@ -1,7 +1,32 @@
 {
   "linked_css": true,
   "enforce": true,
-  "budget_bytes": 217100,
+  "budget_bytes": 170000,
+  "signed_in": [
+    "routes/abstracts.",
+    "routes/admin",
+    "routes/my.",
+    "routes/review",
+    "routes/submit."
+  ],
+  "routes": {
+    "routes/account": {
+      "budget_bytes": 202600,
+      "reason": "signed-in account page; a signed_in prefix would also cover the public email link page"
+    },
+    "routes/account.email": {
+      "budget_bytes": 182900,
+      "reason": "hydrates React for the email-change link"
+    },
+    "routes/login": {
+      "budget_bytes": 200900,
+      "reason": "hydrates React for the sign-in form"
+    },
+    "routes/sign-in.confirm": {
+      "budget_bytes": 183200,
+      "reason": "hydrates React for the sign-in form"
+    }
+  },
   "baseline": {
     "measured_at": "32fe83a",
     "routes": {

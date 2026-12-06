@@ -18,7 +18,8 @@ jobs:
     name: Route weight
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # A gate (area 7, D5): a route over .route-weight.json's budget_bytes, or grown past its baseline, fails the job.
+    # A gate (area 7, D5; two levels, devkit 0.73): a public route over its .route-weight.json budget fails the job. A
+    # signed_in route over budget, and growth past the baseline, only warn.
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
