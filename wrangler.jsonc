@@ -39,7 +39,7 @@
     // publicOrigin). At the cutover it becomes https://txasm.org; canonicals already name that.
     "PUBLIC_ORIGIN": "https://txasm.dustin-edwards.workers.dev",
   },
-  // Native bindings, read in loaders and actions through site-runtime's cloudflareContext.
+  // Native bindings, reached only via context.cloudflare.env in loaders/actions.
   "d1_databases": [
     {
       "binding": "DB",
@@ -76,8 +76,8 @@
     { "tag": "v1", "new_sqlite_classes": ["RateLimiter"] },
     { "tag": "v2", "new_sqlite_classes": ["CronLock", "CronTicker"] },
   ],
-  // Browser Rendering for the abstract book and program PDFs (app/lib/book-pdf.server.ts), drawn when a chair asks.
-  // May want the paid Workers plan for headroom.
+  // Browser Rendering for the abstract book PDF. Generate in a batch job, not a
+  // user request, to stay inside the quota. May want the paid Workers plan for headroom.
   "browser": { "binding": "BROWSER" },
   // The media library (app/lib/carrel/media-adapter.server.ts), whose files are in UPLOADS under media/.
   // Images serves each page picture's sizes from its one original (/media/<key>?w=, site-runtime ./image)
@@ -89,7 +89,7 @@
   // DKIM, bounce records). Kept commented so deploys keep working now without it;
   // uncomment and set EMAIL_ENABLED to true to go live.
   // "send_email": [{ "name": "SEND_EMAIL" }],
-  // Every minute: site-api's maintenance and the stale-page rerender (workers/app.ts). 03:00 UTC daily: the
+  // Every minute: the updates Carrel scheduled on the site pages go live (workers/app.ts). 03:00 UTC daily: the
   // backups, the 404 pruning, and the deadline jobs and reminders as they are wired (tune per edition windows).
   "triggers": { "crons": ["* * * * *", "0 3 * * *"] },
 }
