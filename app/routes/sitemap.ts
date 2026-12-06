@@ -34,8 +34,8 @@ export async function loader({ context }: Route.LoaderArgs) {
   const abstractPages = await Promise.all(
     meetings.map(
       async ({ slug }) =>
-        (await da.publicAbstracts.listForEdition(slug))?.abstracts.map((a) => ({
-          path: `/meetings/${slug}/abstracts/${a.id}`,
+        (await da.publicAbstracts.listIdsForEdition(slug))?.map((id) => ({
+          path: `/meetings/${slug}/abstracts/${id}`,
           lastmod: changed.edition.get(slug),
         })) ?? [],
     ),

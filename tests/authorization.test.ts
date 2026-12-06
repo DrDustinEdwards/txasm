@@ -437,3 +437,61 @@ test("a submitter starts and edits an abstract only while the meeting's submissi
   await set("archived");
   await assert.rejects(dataAccess.abstracts.create(submitter, input));
 });
+
+// Book numbering: category order, then title within a category, uncategorized last. The listing, one
+// abstract's page, the search and the sitemap all say the same number for the same abstract, and only
+// the page reads the body.
+test("public abstract numbers agree across the listing, the page, the search and the sitemap", async () => {
+  for (const statement of [
+    d1.prepare(
+      "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-numbering', 'u-numbering@example.com', 1, 1)",
+    ),
+    d1.prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-n', 'summer-2026', 'Numbering meeting', 'spring', 2031, 'scheduled', 1, 1)",
+    ),
+    d1.prepare(
+      "INSERT INTO abstract_category (id, edition_id, name, sort_order, created_at) VALUES ('cat-z', 'ed-n', 'Zeta topic', 0, 1), ('cat-m', 'ed-n', 'Mu topic', 1, 1)",
+    ),
+    ...(
+      [
+        ["n-1", "cat-m", "Banana study", "body-1"],
+        ["n-2", null, "Aardvark study", "body-2"],
+        ["n-3", "cat-z", "cherry study", "body-3"],
+        ["n-4", "cat-z", "Apple study", "body-4"],
+        ["n-5", "cat-m", "Apricot study", "body-5"],
+      ] as const
+    ).map(([id, categoryId, title, body]) =>
+      d1
+        .prepare(
+          "INSERT INTO abstract (id, edition_id, submitter_id, category_id, title, body_text, status, created_at, updated_at) VALUES (?, 'ed-n', 'u-numbering', ?, ?, ?, 'accepted', 1, 1)",
+        )
+        .bind(id, categoryId, title, body),
+    ),
+  ]) {
+    await statement.run();
+  }
+  const expected = ["n-4", "n-3", "n-5", "n-1", "n-2"];
+  const listing = await dataAccess.publicAbstracts.listForEdition("summer-2026");
+  assert.deepEqual(
+    listing!.abstracts.map((a) => [a.id, a.number]),
+    expected.map((id, i) => [id, i + 1]),
+  );
+  assert.deepEqual(await dataAccess.publicAbstracts.listIdsForEdition("summer-2026"), expected);
+  for (const [i, id] of expected.entries()) {
+    const page = await dataAccess.publicAbstracts.getOne("summer-2026", id);
+    assert.equal(page?.abstract.number, i + 1);
+    assert.equal(page?.abstract.bodyText, `body-${id.slice(2)}`);
+    assert.equal(page?.abstract.topic, listing!.abstracts[i].topic);
+  }
+  const found = await dataAccess.publicAbstracts.search("study", { meeting: "summer-2026" });
+  assert.deepEqual(
+    found.map((r) => [r.id, r.number]),
+    expected.map((id, i) => [id, i + 1]),
+  );
+  const some = await dataAccess.publicAbstracts.search("apple", { meeting: "summer-2026" });
+  assert.deepEqual(
+    some.map((r) => [r.id, r.number]),
+    [["n-4", 1]],
+  );
+  assert.equal(await dataAccess.publicAbstracts.getOne("summer-2026", "missing"), null);
+});

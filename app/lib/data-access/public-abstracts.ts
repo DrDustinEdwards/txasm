@@ -97,45 +97,86 @@ export interface PublicAbstractSearchResult {
   topic: string | null;
 }
 
-// Full public detail for every accepted abstract of an edition, in the abstract
-// book numbering (category sortOrder then name, uncategorized last, title-sorted
-// within a group, then 1..n). title and bodyText are the stored sanitized HTML;
-// author and affiliation text is plain. Reused by the public listing, the
-// single-abstract page, and search. Does not gate; callers check the edition
-// stage first.
-async function buildNumberedAbstracts(
+// The accepted abstracts of an edition in the abstract book numbering (category
+// sortOrder then name, uncategorized last, title-sorted within a group, then
+// 1..n). Reads only id, category and title, never a body or an author, so
+// finding one abstract's number does not load every abstract. Does not gate;
+// callers check the edition stage first.
+interface NumberedAbstract {
+  id: string;
+  number: number;
+  categoryId: string | null;
+}
+
+async function numberAcceptedAbstracts(
   db: DB,
   editionId: string,
-): Promise<Array<{ id: string; detail: PublicAbstractDetail }>> {
+): Promise<{ numbered: NumberedAbstract[]; categoryNameById: Map<string, string> }> {
   const absRows = await db
-    .select()
+    .select({
+      id: schema.abstract.id,
+      categoryId: schema.abstract.categoryId,
+      title: schema.abstract.title,
+    })
     .from(schema.abstract)
     .where(and(eq(schema.abstract.editionId, editionId), eq(schema.abstract.status, "accepted")));
-  if (absRows.length === 0) return [];
-
-  const parts = await assembleBookAbstracts(
-    db,
-    absRows.map((a) => a.id),
-  );
+  if (absRows.length === 0) return { numbered: [], categoryNameById: new Map() };
   const categoryRows = await db
-    .select()
+    .select({ id: schema.abstractCategory.id, name: schema.abstractCategory.name })
     .from(schema.abstractCategory)
     .where(eq(schema.abstractCategory.editionId, editionId))
     .orderBy(schema.abstractCategory.sortOrder, schema.abstractCategory.name);
-  const categoryNameById = new Map(categoryRows.map((c) => [c.id, c.name]));
-  const ordered = inBookOrder(absRows, categoryRows);
-
-  return ordered.map((row, i) => ({
-    id: row.id,
-    detail: {
+  return {
+    numbered: inBookOrder(absRows, categoryRows).map((row, i) => ({
       id: row.id,
       number: i + 1,
+      categoryId: row.categoryId,
+    })),
+    categoryNameById: new Map(categoryRows.map((c) => [c.id, c.name])),
+  };
+}
+
+// Full public detail for the given numbered abstracts (all of an edition's, or
+// the few a caller needs), in the order given. title and bodyText are the stored
+// sanitized HTML; author and affiliation text is plain. bodyText is read only
+// when withBody is set: the listing and search never show it.
+async function loadAbstractDetails(
+  db: DB,
+  numbered: NumberedAbstract[],
+  categoryNameById: Map<string, string>,
+  withBody: boolean,
+): Promise<PublicAbstractDetail[]> {
+  if (numbered.length === 0) return [];
+  const ids = numbered.map((n) => n.id);
+  const [rows, parts] = await Promise.all([
+    db
+      .select({
+        id: schema.abstract.id,
+        code: schema.abstract.code,
+        codeSource: schema.abstract.codeSource,
+        title: schema.abstract.title,
+        level: schema.abstract.level,
+        format: schema.abstract.format,
+        ...(withBody ? { bodyText: schema.abstract.bodyText } : {}),
+      })
+      .from(schema.abstract)
+      .where(and(inList(schema.abstract.id, ids), eq(schema.abstract.status, "accepted"))),
+    assembleBookAbstracts(db, ids),
+  ]);
+  const rowById = new Map(rows.map((r) => [r.id, r]));
+  const details: PublicAbstractDetail[] = [];
+  for (const n of numbered) {
+    const row = rowById.get(n.id);
+    if (!row) continue;
+    details.push({
+      id: row.id,
+      number: n.number,
       code: row.code,
       codeSource: row.codeSource,
       title: row.title,
       level: row.level,
       format: row.format,
-      topic: row.categoryId ? (categoryNameById.get(row.categoryId) ?? null) : null,
+      topic: n.categoryId ? (categoryNameById.get(n.categoryId) ?? null) : null,
       authors: (parts.get(row.id)?.authors ?? []).map((a) => ({
         name: `${a.firstName} ${a.lastName}`.trim(),
         affiliationOrdinals: a.affiliationOrdinals,
@@ -143,9 +184,10 @@ async function buildNumberedAbstracts(
         isCorresponding: a.isCorresponding,
       })),
       affiliations: parts.get(row.id)?.affiliations ?? [],
-      bodyText: row.bodyText,
-    },
-  }));
+      bodyText: "bodyText" in row ? (row.bodyText ?? null) : null,
+    });
+  }
+  return details;
 }
 
 export function publicEditionSummary(ed: typeof schema.edition.$inferSelect): PublicEditionSummary {
@@ -168,14 +210,15 @@ export function createPublicAbstracts(db: DB) {
         where: eq(schema.edition.slug, slug),
       });
       if (!ed || !PROGRAM_PUBLIC_STATUSES.includes(ed.status)) return null;
-      const items = await buildNumberedAbstracts(db, ed.id);
+      const { numbered, categoryNameById } = await numberAcceptedAbstracts(db, ed.id);
+      const items = await loadAbstractDetails(db, numbered, categoryNameById, false);
       const topics: string[] = [];
-      for (const { detail } of items) {
+      for (const detail of items) {
         if (detail.topic && !topics.includes(detail.topic)) {
           topics.push(detail.topic);
         }
       }
-      const abstracts: PublicAbstractSummary[] = items.map(({ detail }) => ({
+      const abstracts: PublicAbstractSummary[] = items.map((detail) => ({
         id: detail.id,
         number: detail.number,
         code: detail.code,
@@ -194,10 +237,22 @@ export function createPublicAbstracts(db: DB) {
         where: eq(schema.edition.slug, editionSlug),
       });
       if (!ed || !PROGRAM_PUBLIC_STATUSES.includes(ed.status)) return null;
-      const items = await buildNumberedAbstracts(db, ed.id);
-      const found = items.find((x) => x.id === abstractId);
-      if (!found) return null;
-      return { edition: publicEditionSummary(ed), abstract: found.detail };
+      const { numbered, categoryNameById } = await numberAcceptedAbstracts(db, ed.id);
+      const found = numbered.filter((n) => n.id === abstractId);
+      const [detail] = await loadAbstractDetails(db, found, categoryNameById, true);
+      if (!detail) return null;
+      return { edition: publicEditionSummary(ed), abstract: detail };
+    },
+
+    // The public address of every accepted abstract of an edition, in book
+    // order, for the sitemap. Reads no body and no author.
+    async listIdsForEdition(slug: string): Promise<string[] | null> {
+      const ed = await db.query.edition.findFirst({
+        where: eq(schema.edition.slug, slug),
+      });
+      if (!ed || !PROGRAM_PUBLIC_STATUSES.includes(ed.status)) return null;
+      const { numbered } = await numberAcceptedAbstracts(db, ed.id);
+      return numbered.map((n) => n.id);
     },
 
     // Free-text search over author name, title, and topic across public-stage
@@ -281,9 +336,15 @@ export function createPublicAbstracts(db: DB) {
         const meta = editionById.get(editionId);
         if (!meta) continue;
         const matched = matchedByEdition.get(editionId)!;
-        const items = await buildNumberedAbstracts(db, editionId);
-        for (const { id, detail } of items) {
-          if (!matched.has(id)) continue;
+        const { numbered, categoryNameById } = await numberAcceptedAbstracts(db, editionId);
+        const items = await loadAbstractDetails(
+          db,
+          numbered.filter((n) => matched.has(n.id)),
+          categoryNameById,
+          false,
+        );
+        for (const detail of items) {
+          const { id } = detail;
           results.push({
             editionSlug: meta.slug,
             editionName: meta.name,
