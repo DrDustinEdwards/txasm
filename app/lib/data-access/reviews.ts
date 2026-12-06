@@ -43,12 +43,14 @@ export function createReviews(db: DB) {
     // and any declared review_conflict blocks the assignment.
     async assignReviewer(
       actor: Actor,
-      input: { abstractId: string; reviewerId: string; dueAt?: Date },
+      input: { abstractId: string; reviewerId: string; dueAt?: Date; editionId?: string },
     ) {
       const abs = await db.query.abstract.findFirst({
         where: eq(schema.abstract.id, input.abstractId),
       });
-      if (!abs) throw new NotFoundError();
+      // An abstract of another meeting is not found on this meeting's page.
+      if (!abs || (input.editionId !== undefined && abs.editionId !== input.editionId))
+        throw new NotFoundError();
       if (!isChair(actor, abs.editionId)) throw new ForbiddenError();
 
       const reviewerRow = await db.query.user.findFirst({
@@ -77,6 +79,18 @@ export function createReviews(db: DB) {
         ),
       });
       if (declared) throw new ConflictOfInterestError(declared.reason);
+
+      // Only someone holding an active reviewer grant for this meeting: the picker on the page is a convenience, not the rule.
+      const grant = await db.query.roleGrant.findFirst({
+        columns: { id: true },
+        where: and(
+          eq(schema.roleGrant.userId, input.reviewerId),
+          eq(schema.roleGrant.editionId, abs.editionId),
+          eq(schema.roleGrant.role, "reviewer"),
+          eq(schema.roleGrant.status, "active"),
+        ),
+      });
+      if (!grant) throw new ValidationError("That person is not a reviewer for this meeting.");
 
       const [created] = await db
         .insert(schema.reviewAssignment)
@@ -107,6 +121,16 @@ export function createReviews(db: DB) {
       if (!REVIEW_RECOMMENDATIONS.includes(input.recommendation)) {
         throw new ValidationError("Choose a recommendation.");
       }
+
+      // An assignment made in the moment before a conflict was declared still cannot be reviewed.
+      const declared = await db.query.reviewConflict.findFirst({
+        columns: { reason: true },
+        where: and(
+          eq(schema.reviewConflict.abstractId, assignment.abstractId),
+          eq(schema.reviewConflict.reviewerId, assignment.reviewerId),
+        ),
+      });
+      if (declared) throw new ConflictOfInterestError(declared.reason);
 
       const edition = await db.query.edition.findFirst({
         where: eq(schema.edition.id, assignment.editionId),
@@ -302,16 +326,19 @@ export function createReviews(db: DB) {
         .leftJoin(schema.review, eq(schema.review.assignmentId, schema.reviewAssignment.id))
         .where(eq(schema.reviewAssignment.reviewerId, actor.userId))
         .orderBy(desc(schema.reviewAssignment.assignedAt));
-      return rows.map((r) => ({
-        assignmentId: r.assignmentId,
-        status: r.status,
-        dueAt: r.dueAt,
-        abstractId: r.abstractId,
-        title: r.title,
-        editionId: r.editionId,
-        editionName: r.editionName,
-        reviewSubmitted: r.reviewStatus === "submitted",
-      }));
+      // An assignment outlives a revoked grant, so only the meetings the person still reviews are listed.
+      return rows
+        .filter((r) => isReviewer(actor, r.editionId))
+        .map((r) => ({
+          assignmentId: r.assignmentId,
+          status: r.status,
+          dueAt: r.dueAt,
+          abstractId: r.abstractId,
+          title: r.title,
+          editionId: r.editionId,
+          editionName: r.editionName,
+          reviewSubmitted: r.reviewStatus === "submitted",
+        }));
     },
 
     // Chair/admin view: every assignment in the meeting with the reviewer's name
@@ -410,26 +437,28 @@ export function createReviews(db: DB) {
       });
       if (own) await refuseIfSubmitted(db, own.id, "Declaring a conflict");
 
-      await db
-        .insert(schema.reviewConflict)
-        .values({
-          editionId: abs.editionId,
-          abstractId: input.abstractId,
-          reviewerId: actor.userId,
-          reason: input.reason as ConflictReason,
-          note: input.note?.trim() || null,
-          declaredById: actor.userId,
-        })
-        .onConflictDoNothing();
-
-      await db
-        .delete(schema.reviewAssignment)
-        .where(
-          and(
-            eq(schema.reviewAssignment.abstractId, input.abstractId),
-            eq(schema.reviewAssignment.reviewerId, actor.userId),
+      // One batch: the conflict is recorded and the assignment removed together, so no assignment is left standing beside a declared conflict.
+      await db.batch([
+        db
+          .insert(schema.reviewConflict)
+          .values({
+            editionId: abs.editionId,
+            abstractId: input.abstractId,
+            reviewerId: actor.userId,
+            reason: input.reason as ConflictReason,
+            note: input.note?.trim() || null,
+            declaredById: actor.userId,
+          })
+          .onConflictDoNothing(),
+        db
+          .delete(schema.reviewAssignment)
+          .where(
+            and(
+              eq(schema.reviewAssignment.abstractId, input.abstractId),
+              eq(schema.reviewAssignment.reviewerId, actor.userId),
+            ),
           ),
-        );
+      ]);
 
       return { ok: true };
     },

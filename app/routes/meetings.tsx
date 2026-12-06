@@ -112,8 +112,8 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
               <RowList label="Search results">
                 {results.map((result) => (
                   <Row
-                    key={`${result.editionSlug}-${result.number}`}
-                    href={`/meetings/${result.editionSlug}/abstracts/${result.number}`}
+                    key={`${result.editionSlug}-${result.id}`}
+                    href={`/meetings/${result.editionSlug}/abstracts/${result.id}`}
                     renderLink={routerRenderLink}
                     title={<RichText as="span" html={result.title} />}
                     detail={[

@@ -5,6 +5,7 @@ import {
   type Actor,
   ConflictOfInterestError,
   ForbiddenError,
+  NotFoundError,
   ValidationError,
   getDataAccess,
 } from "../app/lib/data-access";
@@ -340,4 +341,101 @@ test("the printed book leaves out an abstract that is no longer accepted", async
   assert.equal(await printed(), true);
   await d1.prepare("UPDATE abstract SET status = 'withdrawn' WHERE id = 'a-0'").run();
   assert.equal(await printed(), false);
+});
+
+test("a chair reads the meeting's reviewers and nothing else of the roster; an author cannot", async () => {
+  await d1
+    .prepare(
+      "INSERT INTO role_grant (id, user_id, role, edition_id, status, created_at) VALUES ('g-rev', 'u-reviewer', 'reviewer', 'ed-a', 'active', 1), ('g-chair', 'u-chair', 'chair', 'ed-a', 'active', 1)",
+    )
+    .run();
+  const list = await dataAccess.roles.listReviewersForEdition(chair, "ed-a");
+  assert.deepEqual(
+    list.map((r) => r.userId),
+    ["u-reviewer"],
+  );
+  await assert.rejects(dataAccess.roles.listReviewersForEdition(author, "ed-a"), ForbiddenError);
+  await assert.rejects(dataAccess.roles.listForEdition(chair, "ed-a"), ForbiddenError);
+});
+
+test("only someone holding a reviewer grant for the meeting is assigned, and the abstract must belong to its page", async () => {
+  await d1
+    .prepare(
+      "INSERT OR IGNORE INTO user (id, email, created_at, updated_at) VALUES ('u-nobody', 'nobody@example.com', 1, 1)",
+    )
+    .run();
+  await assert.rejects(
+    dataAccess.reviews.assignReviewer(chair, { abstractId: "a-2", reviewerId: "u-nobody" }),
+    /not a reviewer for this meeting/,
+  );
+  await assert.rejects(
+    dataAccess.reviews.assignReviewer(chair, {
+      abstractId: "a-2",
+      reviewerId: "u-nobody",
+      editionId: "ed-b",
+    }),
+    NotFoundError,
+  );
+});
+
+test("a revoked reviewer no longer sees the titles they were assigned", async () => {
+  assert.ok((await dataAccess.reviews.listAssignedAll(reviewer)).length > 0);
+  assert.deepEqual(await dataAccess.reviews.listAssignedAll(revoked), []);
+});
+
+test("a review is refused when a conflict was declared for that reviewer and abstract", async () => {
+  await d1
+    .prepare(
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('as-late', 'ed-a', 'a-1', 'u-reviewer', 1, 1)",
+    )
+    .run();
+  await d1
+    .prepare(
+      "INSERT INTO review_conflict (id, edition_id, abstract_id, reviewer_id, reason, declared_by_id, created_at) VALUES ('rc-late', 'ed-a', 'a-1', 'u-reviewer', 'colleague', 'u-reviewer', 1)",
+    )
+    .run();
+  await assert.rejects(
+    dataAccess.reviews.submit(reviewer, {
+      assignmentId: "as-late",
+      recommendation: "accept",
+      scores: [],
+    }),
+    ConflictOfInterestError,
+  );
+});
+
+test("a release that stopped part way is finished by the next run: released, not yet mailed, are mailed", async () => {
+  await dataAccess.decisions.setDecision(chair, {
+    abstractId: "a-1",
+    outcome: "accept",
+    presentationType: "poster",
+  });
+  const refused = async () => ({ sent: false as const, code: "E_DOWN" });
+  const first = await dataAccess.decisions.releaseDecisions(chair, "ed-a", refused);
+  assert.ok(first.released >= 1 && first.failed >= 1);
+  const mailed: string[] = [];
+  const ok = async (m: { title: string }) => {
+    mailed.push(m.title);
+    return { sent: true as const, messageId: null };
+  };
+  const second = await dataAccess.decisions.releaseDecisions(chair, "ed-a", ok);
+  assert.equal(second.released, 0);
+  assert.equal(second.failed, 0);
+  assert.ok(mailed.length >= 1, "the released, unmailed author is mailed again");
+});
+
+test("the edit form gets back the state an author typed, from the institution list", async () => {
+  await dataAccess.institutions.ensure(author, {
+    name: "Texas A&M University",
+    city: "College Station",
+    region: "TX",
+  });
+  const regions = await dataAccess.institutions.regionsOf([
+    "Texas A&M University",
+    "texas a&m  university ",
+    "Unlisted College",
+  ]);
+  assert.equal(regions.get("Texas A&M University"), "TX");
+  assert.equal(regions.get("texas a&m  university "), "TX");
+  assert.equal(regions.has("Unlisted College"), false);
 });
