@@ -35,7 +35,8 @@ interface PublicAbstractAffiliation {
 }
 
 export interface PublicAbstractSummary {
-  number: number; // stable 1..n fallback used when there is no stored code
+  id: string; // the abstract's own id: the public address, which a withdrawal or a new acceptance never changes
+  number: number; // 1..n in book order: shown when there is no stored code, never used to find an abstract
   code: string | null; // the book code (for example UO1), null if none stored
   codeSource: CodeSource | null; // "printed" or "generated", null when no code
   title: string; // sanitized HTML
@@ -86,6 +87,7 @@ export interface PublicAbstractSearchFilters {
 export interface PublicAbstractSearchResult {
   editionSlug: string;
   editionName: string;
+  id: string; // the abstract's own id, as in PublicAbstractSummary
   number: number; // 1..n fallback used when there is no stored code
   code: string | null; // the book code, null if none stored
   title: string; // sanitized HTML
@@ -126,6 +128,7 @@ async function buildNumberedAbstracts(
   return ordered.map((row, i) => ({
     id: row.id,
     detail: {
+      id: row.id,
       number: i + 1,
       code: row.code,
       codeSource: row.codeSource,
@@ -173,6 +176,7 @@ export function createPublicAbstracts(db: DB) {
         }
       }
       const abstracts: PublicAbstractSummary[] = items.map(({ detail }) => ({
+        id: detail.id,
         number: detail.number,
         code: detail.code,
         codeSource: detail.codeSource,
@@ -185,14 +189,13 @@ export function createPublicAbstracts(db: DB) {
       return { edition: publicEditionSummary(ed), abstracts, topics };
     },
 
-    async getOne(editionSlug: string, number: number): Promise<PublicAbstractPage | null> {
-      if (!Number.isInteger(number) || number < 1) return null;
+    async getOne(editionSlug: string, abstractId: string): Promise<PublicAbstractPage | null> {
       const ed = await db.query.edition.findFirst({
         where: eq(schema.edition.slug, editionSlug),
       });
       if (!ed || !PROGRAM_PUBLIC_STATUSES.includes(ed.status)) return null;
       const items = await buildNumberedAbstracts(db, ed.id);
-      const found = items.find((x) => x.detail.number === number);
+      const found = items.find((x) => x.id === abstractId);
       if (!found) return null;
       return { edition: publicEditionSummary(ed), abstract: found.detail };
     },
@@ -284,6 +287,7 @@ export function createPublicAbstracts(db: DB) {
           results.push({
             editionSlug: meta.slug,
             editionName: meta.name,
+            id,
             number: detail.number,
             code: detail.code,
             title: detail.title,

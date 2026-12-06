@@ -36,10 +36,8 @@ export function meta({ params, matches, location, loaderData }: Route.MetaArgs) 
 
 export async function loader({ context, params }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
-  // The position as written once: not "1.0", "0x1" or " 1", which would be a second address for the same abstract.
-  if (!/^[1-9]\d*$/.test(params.ref)) throw new Response("Abstract not found.", { status: 404 });
-  const number = Number(params.ref);
-  const page = await da.publicAbstracts.getOne(params.slug, number);
+  // The abstract's own id, not its place in the list: an acceptance or a withdrawal moves places, and an old link must not open another paper.
+  const page = await da.publicAbstracts.getOne(params.slug, params.ref);
   if (!page) {
     throw new Response("Abstract not found.", { status: 404 });
   }

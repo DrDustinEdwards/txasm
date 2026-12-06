@@ -30,11 +30,8 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const da = getDataAccess(env);
   const edition = await da.editions.getById(actor, params.editionId);
   const abstracts = await da.abstracts.listForEdition(actor, params.editionId);
-  const grants = await da.roles.listForEdition(actor, params.editionId);
+  const reviewers = await da.roles.listReviewersForEdition(actor, params.editionId);
   const assignments = await da.reviews.listAssignmentsForEdition(actor, params.editionId);
-  const reviewers = grants
-    .filter((g) => g.role === "reviewer")
-    .map((g) => ({ userId: g.userId, name: g.name, email: g.email }));
 
   return { edition, abstracts, reviewers, assignments };
 }
@@ -69,7 +66,11 @@ export async function action({ request, context, params }: Route.ActionArgs) {
           abstractId,
         };
       }
-      await da.reviews.assignReviewer(actor, { abstractId, reviewerId });
+      await da.reviews.assignReviewer(actor, {
+        editionId: params.editionId,
+        abstractId,
+        reviewerId,
+      });
       return { ok: true };
     }
   } catch (error) {

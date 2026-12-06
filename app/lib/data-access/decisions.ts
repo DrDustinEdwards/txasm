@@ -281,9 +281,29 @@ export function createDecisions(db: DB) {
       const open = staged.filter(
         (r) => r.abstractStatus !== "draft" && r.abstractStatus !== "withdrawn",
       );
-      if (open.length === 0) return { released: 0, failed: 0 };
+      // Released earlier and never mailed (an earlier run stopped part way, or a send failed): they are mailed again now.
+      const unmailed = (
+        await db
+          .select({
+            abstractId: schema.decision.abstractId,
+            abstractStatus: schema.abstract.status,
+          })
+          .from(schema.decision)
+          .innerJoin(
+            schema.decisionRelease,
+            eq(schema.decisionRelease.abstractId, schema.decision.abstractId),
+          )
+          .innerJoin(schema.abstract, eq(schema.abstract.id, schema.decision.abstractId))
+          .where(
+            and(eq(schema.decision.editionId, editionId), eq(schema.decision.notifyState, "none")),
+          )
+      ).filter((r) => r.abstractStatus !== "draft" && r.abstractStatus !== "withdrawn");
+      if (open.length === 0 && unmailed.length === 0) return { released: 0, failed: 0 };
 
-      const writes = [];
+      // One abstract at a time: its release and its status change together, then its author is told. A failure on one
+      // leaves the others to go on, and leaves no author released and unmailed without a later run mailing them.
+      let released = 0;
+      let failed = 0;
       for (const r of open) {
         const status =
           r.outcome === "accept"
@@ -291,26 +311,32 @@ export function createDecisions(db: DB) {
             : r.outcome === "reject"
               ? ("rejected" as const)
               : await statusWithoutDecision(db, { id: r.abstractId, status: r.abstractStatus });
-        writes.push(
-          db
-            .insert(schema.decisionRelease)
-            .values({ abstractId: r.abstractId, editionId, releasedById: actor.userId }),
-          db.update(schema.abstract).set({ status }).where(eq(schema.abstract.id, r.abstractId)),
-        );
-      }
-      for (let i = 0; i < writes.length; i += 100) {
-        await db.batch(writes.slice(i, i + 100) as [(typeof writes)[number], ...typeof writes]);
-      }
-
-      let failed = 0;
-      for (const r of open) {
+        try {
+          await db.batch([
+            db
+              .insert(schema.decisionRelease)
+              .values({ abstractId: r.abstractId, editionId, releasedById: actor.userId }),
+            db.update(schema.abstract).set({ status }).where(eq(schema.abstract.id, r.abstractId)),
+          ]);
+          released += 1;
+        } catch {
+          failed += 1;
+          continue;
+        }
         try {
           await this.notifyAuthor(actor, r.abstractId, send);
         } catch {
           failed += 1;
         }
       }
-      return { released: open.length, failed };
+      for (const r of unmailed) {
+        try {
+          await this.notifyAuthor(actor, r.abstractId, send);
+        } catch {
+          failed += 1;
+        }
+      }
+      return { released, failed };
     },
 
     // Notify the abstract's author of the decision. The email is sent by the
