@@ -7,10 +7,13 @@ import { getDataAccess } from "~/lib/data-access";
 import { pageHead } from "~/lib/site-meta";
 import { SEASON_LABELS, type Season } from "~/lib/vocab";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
-import { programHrefs } from "~/lib/trail";
+import { hostCities, programHrefs } from "~/lib/trail";
+import { TrailMap } from "~/components/trail-map";
+import trailMap from "~/styles/trail-map.css?url";
 import trail from "~/lib/trail-data.json";
 
 export const headers = () => publicPageHeaders();
+export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: trailMap }];
 
 export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
@@ -43,17 +46,8 @@ export async function loader({ context }: Route.LoaderArgs) {
 
 const meetings = trail.timeline as Meeting[];
 
-// Host cities, built from the meeting list so the two never disagree: each city with its years, newest first.
-const hostCities = (() => {
-  const years = new Map<string, number[]>();
-  for (const m of meetings) {
-    if (!m.city) continue;
-    years.set(m.city, [...(years.get(m.city) ?? []), m.year]);
-  }
-  return [...years.entries()]
-    .map(([city, ys]) => ({ city, years: ys.sort((a, b) => b - a) }))
-    .sort((a, b) => a.city.localeCompare(b.city));
-})();
+// Host cities, built from the meeting list so the two never disagree.
+const cities = hostCities(meetings);
 
 const NOTE_MARKS = ["", "¹", "²", "³", "⁴"];
 
@@ -72,17 +66,19 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
           Host cities of the Texas Branch
         </Title>
         <p className="cap-muted cap-measure">
-          The Texas Branch of the American Society for Microbiology has met in {hostCities.length}{" "}
+          The Texas Branch of the American Society for Microbiology has met in {cities.length}{" "}
           cities since 1941.
         </p>
       </Stack>
+
+      <TrailMap cities={cities} />
 
       <Stack as="section" aria-labelledby="cities-heading">
         <Title id="cities-heading" size={4}>
           Cities
         </Title>
         <ul className="cap-grid" data-cols="4" data-gap="3">
-          {hostCities.map(({ city, years }) => (
+          {cities.map(({ city, years }) => (
             <li key={city}>
               <article className="cap-card">
                 <h3>{city}</h3>

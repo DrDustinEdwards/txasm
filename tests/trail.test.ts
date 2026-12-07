@@ -20,3 +20,16 @@ test("the timeline covers every meeting from Fall 1941 to Spring 2026 once", () 
   assert.equal(keys[0], "spring-2026");
   assert.equal(keys.at(-1), "fall-1941");
 });
+
+test("host cities merge a trailing state, skip no-meeting years, and all have a map point", async () => {
+  const { hostCities, dotRadius } = await import("../app/lib/trail");
+  const geo = (await import("../app/lib/trail-geo.json")).default;
+  const cities = hostCities(trail.timeline);
+  assert.ok(cities.some((c) => c.city === "New Orleans"));
+  assert.equal(cities.find((c) => c.city === "Austin")?.years.length, 24);
+  for (const { city } of cities) {
+    assert.ok(city in geo.cities || city in geo.offMap, `${city} has no map point`);
+  }
+  assert.equal(dotRadius(1), 13);
+  assert.equal(dotRadius(1000), 30);
+});

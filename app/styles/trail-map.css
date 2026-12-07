@@ -1,0 +1,42 @@
+.trail-map {
+  margin: 0;
+  max-width: 44rem;
+}
+.trail-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.trail-map-texas {
+  fill: var(--surface);
+  stroke: var(--line-strong);
+  stroke-width: 2.5;
+}
+.trail-map-dot {
+  fill: var(--primary);
+  fill-opacity: 0.85;
+}
+.trail-map-label {
+  fill: var(--text);
+  font-size: 30px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 6px;
+}
+.trail-map-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-block-end: 0.5rem;
+  min-height: 2.25rem;
+}
+.trail-map-year {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+.trail-map-dot:hover {
+  fill-opacity: 1;
+}
