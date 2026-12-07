@@ -53,12 +53,26 @@ export interface BranchOfficerInput {
   phone?: string | null;
   email?: string | null;
   term?: string | null;
+  termStart?: number | null;
+  termEnd?: number | null;
   sortOrder?: number;
 }
 
 type Row = typeof schema.branchOfficer.$inferSelect;
 
 const optional = (v: string | null) => v ?? undefined;
+
+/** A term as the page shows it: "2024-2026" from its June-to-June years, else the old page's text. */
+export function termLabel(r: {
+  term: string | null;
+  termStart: number | null;
+  termEnd: number | null;
+}) {
+  if (r.termStart === null) return optional(r.term);
+  return !r.termEnd || r.termEnd === r.termStart
+    ? String(r.termStart)
+    : `${r.termStart}-${r.termEnd}`;
+}
 
 function tabId(label: string): string {
   return label
@@ -93,7 +107,7 @@ function toPage(rows: Row[]): BranchOfficersPage {
         tabs.set(label, tab);
       }
       tab.entries.push({
-        term: optional(r.term),
+        term: termLabel(r),
         name: optional(r.name),
         institution: optional(r.affiliation),
       });
@@ -105,6 +119,19 @@ function toPage(rows: Row[]): BranchOfficersPage {
 function clean(value: string | null | undefined): string | null {
   const v = (value ?? "").trim();
   return v.length > 0 ? v : null;
+}
+
+// Both years or neither; a term ends in June of its end year, so the end year is not before the start year.
+function termYears(input: BranchOfficerInput) {
+  const termStart = input.termStart ?? null;
+  const termEnd = input.termEnd ?? null;
+  if (termStart === null && termEnd === null) return { termStart, termEnd };
+  const year = (y: number | null) => y !== null && Number.isInteger(y) && y >= 1941 && y <= 2100;
+  if (!year(termStart) || !year(termEnd)) {
+    throw new ValidationError("A term needs a start year and an end year, from 1941.");
+  }
+  if (termEnd! < termStart!) throw new ValidationError("A term cannot end before it starts.");
+  return { termStart, termEnd };
 }
 
 function validate(input: BranchOfficerInput) {
@@ -120,6 +147,7 @@ function validate(input: BranchOfficerInput) {
     phone: clean(input.phone),
     email: clean(input.email),
     term: clean(input.term),
+    ...termYears(input),
     sortOrder: input.sortOrder ?? 0,
   };
   if (values.section !== "past" && !values.name) {
