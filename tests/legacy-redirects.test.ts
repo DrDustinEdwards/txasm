@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { legacyRedirect } from "../app/lib/legacy-redirects";
+import { legacyRedirect, legacyRedirectResponse } from "../app/lib/legacy-redirects";
 
 test("a meeting's program, abstract book and newsletter keep their old addresses", () => {
   assert.equal(legacyRedirect("/fall-2024-program/"), "/archive/programs/fall-2024-program");
@@ -40,4 +40,11 @@ test("a PDF linked from the old uploads folder opens its document", () => {
 test("an address with no old counterpart is not redirected", () => {
   assert.equal(legacyRedirect("/no-such-page"), null);
   assert.equal(legacyRedirect("/"), null);
+});
+
+test("an old address answers with a 301 to its new page, and any other with nothing", () => {
+  const moved = legacyRedirectResponse("/fall-2024-program");
+  assert.equal(moved?.status, 301);
+  assert.equal(moved?.headers.get("location"), "/archive/programs/fall-2024-program");
+  assert.equal(legacyRedirectResponse("/no-such-page"), null);
 });

@@ -39,3 +39,9 @@ export function legacyRedirect(pathname: string): string | null {
   }
   return null;
 }
+
+/** The 301 for an old address, or null when it has no new counterpart. */
+export function legacyRedirectResponse(pathname: string): Response | null {
+  const to = legacyRedirect(pathname);
+  return to ? new Response(null, { status: 301, headers: { Location: to } }) : null;
+}

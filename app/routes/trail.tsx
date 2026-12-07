@@ -7,6 +7,7 @@ import { getDataAccess } from "~/lib/data-access";
 import { pageHead } from "~/lib/site-meta";
 import { SEASON_LABELS, type Season } from "~/lib/vocab";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
+import { programHrefs } from "~/lib/trail";
 import trail from "~/lib/trail-data.json";
 
 export const headers = () => publicPageHeaders();
@@ -37,10 +38,7 @@ export async function loader({ context }: Route.LoaderArgs) {
     da.editions.listPublic(),
     da.documents.listByCategory("program"),
   ]);
-  const hrefs: Record<string, string> = {};
-  for (const d of programs) hrefs[d.slug] = `/archive/programs/${d.slug}`;
-  for (const e of editions) hrefs[`${e.slug}-program`] = `/meetings/${e.slug}/program`;
-  return { hrefs };
+  return { hrefs: programHrefs(editions, programs) };
 }
 
 const meetings = trail.timeline as Meeting[];
