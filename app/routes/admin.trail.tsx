@@ -1,0 +1,322 @@
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
+import { Stack } from "capsomer/react/stack";
+import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { Field, TextField } from "capsomer/react/field";
+import { Panel } from "capsomer/react/panel";
+import { Disclosure } from "capsomer/react/disclosure";
+import type { Route } from "./+types/admin.trail";
+import { cloudflareContext } from "@dustinedwards/site-runtime/context";
+import { requireAdmin } from "~/lib/auth.server";
+import { getDataAccess } from "~/lib/data-access";
+import { SEASON_LABELS, SEASONS, type Season } from "~/lib/vocab";
+import { meetingLabel } from "~/lib/trail";
+import { pageTitle } from "~/lib/site-meta";
+import { privateMeta } from "@drdustinedwards/site-helpers/head";
+import { readForm } from "@dustinedwards/site-runtime/body";
+import { formError, optionalId, FORM_LIMIT } from "~/lib/form.server";
+import { ValidationError } from "~/lib/data-access/core";
+import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
+
+export function meta({ matches }: Route.MetaArgs) {
+  return privateMeta(pageTitle(matches, "Trail"));
+}
+
+export async function loader({ request, context }: Route.LoaderArgs) {
+  await requireAdmin(request);
+  const da = getDataAccess(context.get(cloudflareContext).env);
+  const page = await da.trail.getPage();
+  return { meetings: page.meetings, cities: page.allCities };
+}
+
+function number(form: FormData, key: string, label: string): number {
+  const raw = String(form.get(key) ?? "").trim();
+  const n = Number(raw);
+  if (raw === "" || !Number.isFinite(n)) throw new ValidationError(`${label} is a number.`);
+  return n;
+}
+
+function readCity(form: FormData) {
+  return {
+    name: String(form.get("name") ?? ""),
+    region: String(form.get("region") ?? ""),
+    latitude: number(form, "latitude", "Latitude"),
+    longitude: number(form, "longitude", "Longitude"),
+  };
+}
+
+function readMeeting(form: FormData) {
+  return {
+    year: number(form, "year", "Year"),
+    season: String(form.get("season") ?? "") as Season,
+    cityId: optionalId(form.get("cityId")),
+    virtual: form.get("virtual") === "on",
+    noMeeting: form.get("noMeeting") === "on",
+    note: String(form.get("note") ?? ""),
+    noteHref: String(form.get("noteHref") ?? ""),
+  };
+}
+
+export async function action({ request, context }: Route.ActionArgs) {
+  const { actor } = await requireAdmin(request);
+  const form = await readForm(request, FORM_LIMIT);
+  const { intent, id = "" } = Object.fromEntries(form) as Record<string, string>;
+  const trail = getDataAccess(context.get(cloudflareContext).env).trail;
+
+  const handlers: Record<string, () => Promise<unknown>> = {
+    "city-create": () => trail.createCity(actor, readCity(form)),
+    "city-update": () => trail.updateCity(actor, id, readCity(form)),
+    "city-remove": () => trail.removeCity(actor, id),
+    "meeting-create": () => trail.createMeeting(actor, readMeeting(form)),
+    "meeting-update": () => trail.updateMeeting(actor, id, readMeeting(form)),
+    "meeting-remove": () => trail.removeMeeting(actor, id),
+  };
+  const handler = Object.hasOwn(handlers, intent ?? "") ? handlers[intent!] : undefined;
+  if (!handler) return { error: "Unknown action." };
+  try {
+    await handler();
+    return redirect("/admin/trail");
+  } catch (error) {
+    return formError(error);
+  }
+}
+
+type City = Route.ComponentProps["loaderData"]["cities"][number];
+type Meeting = Route.ComponentProps["loaderData"]["meetings"][number];
+
+function CityFields({ row }: { row?: City }) {
+  const p = row ? `c-${row.id}` : "new-city";
+  return (
+    <div className="cap-grid" data-cols="2">
+      <TextField id={`${p}-name`} name="name" label="City" defaultValue={row?.name ?? ""} />
+      <TextField
+        id={`${p}-region`}
+        name="region"
+        label="State or country"
+        defaultValue={row?.region ?? ""}
+        help="Leave blank for Texas. Otherwise LA, Mexico, and so on."
+      />
+      <TextField
+        id={`${p}-latitude`}
+        name="latitude"
+        label="Latitude"
+        inputMode="decimal"
+        defaultValue={row?.latitude ?? ""}
+        help="Decimal degrees, north is positive. Austin is 30.2672."
+      />
+      <TextField
+        id={`${p}-longitude`}
+        name="longitude"
+        label="Longitude"
+        inputMode="decimal"
+        defaultValue={row?.longitude ?? ""}
+        help="Decimal degrees, west is negative. Austin is -97.7431."
+      />
+    </div>
+  );
+}
+
+function MeetingFields({ row, cities }: { row?: Meeting; cities: City[] }) {
+  const p = row ? `m-${row.id}` : "new-meeting";
+  return (
+    <div className="cap-stack" data-gap="4">
+      <div className="cap-grid" data-cols="3">
+        <TextField
+          id={`${p}-year`}
+          name="year"
+          label="Year"
+          inputMode="numeric"
+          defaultValue={row?.year ?? ""}
+        />
+        <Field label="Season" id={`${p}-season`}>
+          <select name="season" defaultValue={row?.season ?? "fall"} className="cap-select">
+            {SEASONS.map((s) => (
+              <option key={s} value={s}>
+                {SEASON_LABELS[s]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="City" id={`${p}-city`}>
+          <select name="cityId" defaultValue={row?.cityId ?? ""} className="cap-select">
+            <option value="">Not recorded</option>
+            {cities.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.region ? `${c.name}, ${c.region}` : c.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+      <label className="cap-check">
+        <input type="checkbox" name="virtual" defaultChecked={row?.virtual ?? false} />
+        Held online
+      </label>
+      <label className="cap-check">
+        <input type="checkbox" name="noMeeting" defaultChecked={row?.noMeeting ?? false} />
+        No meeting this season
+      </label>
+      <div className="cap-grid" data-cols="2">
+        <TextField
+          id={`${p}-note`}
+          name="note"
+          label="Footnote"
+          defaultValue={row?.note ?? ""}
+          help="Optional, e.g. Joint meeting with South Central Branch."
+        />
+        <TextField
+          id={`${p}-noteHref`}
+          name="noteHref"
+          label="Footnote link"
+          type="url"
+          defaultValue={row?.noteHref ?? ""}
+        />
+      </div>
+    </div>
+  );
+}
+
+function RemoveForm({ id, intent, title }: { id: string; intent: string; title: string }) {
+  return (
+    <Form method="post">
+      <input type="hidden" name="intent" value={intent} />
+      <input type="hidden" name="id" value={id} />
+      <button
+        type="submit"
+        onClick={(e) => confirmSubmit(e, { title, action: "Remove" })}
+        className="small strong"
+      >
+        Remove
+      </button>
+    </Form>
+  );
+}
+
+export default function AdminTrail({ loaderData }: Route.ComponentProps) {
+  const { meetings, cities } = loaderData;
+  const actionData = useActionData<typeof action>();
+  const navigation = useNavigation();
+  const submitting = navigation.state === "submitting";
+  const status = useActionStatus(actionData);
+
+  // Meetings fold by decade, newest first, so 170 rows stay scannable.
+  const decades = new Map<number, Meeting[]>();
+  for (const m of meetings) {
+    const decade = Math.floor(m.year / 10) * 10;
+    decades.set(decade, [...(decades.get(decade) ?? []), m]);
+  }
+
+  return (
+    <div className="form-page cap-stack" data-gap="7">
+      <Stack as="header" gap={3}>
+        <h1 className="page-title">Trail</h1>
+        <p className="cap-muted">
+          Where the branch has met. A city's latitude and longitude place its dot on the Trail map.
+          Each meeting links to its program, or its abstract book, from its season and year.
+        </p>
+      </Stack>
+
+      <FormStatus status={status} />
+
+      <Stack as="section" aria-labelledby="cities-heading">
+        <h2 id="cities-heading" className="subsection-title">
+          Cities
+        </h2>
+        <Panel title="Add a city" headingId="add-city-heading">
+          <Stack as={Form} method="post" noValidate>
+            <input type="hidden" name="intent" value="city-create" />
+            <CityFields />
+            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
+              {submitting ? "Adding..." : "Add city"}
+            </button>
+          </Stack>
+        </Panel>
+        <Disclosure
+          summary={`All cities (${cities.length})`}
+          variant="card"
+          size="sm"
+          marker="triangle"
+        >
+          <Stack as="ul" gap={4}>
+            {cities.map((c) => (
+              <li key={c.id} className="cap-panel">
+                <div className="cap-panel-body cap-stack" data-gap="4">
+                  <div className="cap-spread">
+                    <p className="small">
+                      {c.region ? `${c.name}, ${c.region}` : c.name} · {c.latitude}, {c.longitude}
+                    </p>
+                    <RemoveForm id={c.id} intent="city-remove" title={`Remove ${c.name}?`} />
+                  </div>
+                  <Disclosure summary="Edit" variant="card" size="sm" marker="triangle">
+                    <Stack as={Form} method="post" noValidate gap={4}>
+                      <input type="hidden" name="intent" value="city-update" />
+                      <input type="hidden" name="id" value={c.id} />
+                      <CityFields row={c} />
+                      <button type="submit" disabled={submitting} className="cap-btn">
+                        Save
+                      </button>
+                    </Stack>
+                  </Disclosure>
+                </div>
+              </li>
+            ))}
+          </Stack>
+        </Disclosure>
+      </Stack>
+
+      <Stack as="section" aria-labelledby="meetings-heading">
+        <h2 id="meetings-heading" className="subsection-title">
+          Meetings
+        </h2>
+        <Panel title="Add a meeting" headingId="add-meeting-heading">
+          <Stack as={Form} method="post" noValidate>
+            <input type="hidden" name="intent" value="meeting-create" />
+            <MeetingFields cities={cities} />
+            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
+              {submitting ? "Adding..." : "Add meeting"}
+            </button>
+          </Stack>
+        </Panel>
+        {[...decades].map(([decade, rows]) => (
+          <Disclosure
+            key={decade}
+            summary={`${decade}s (${rows.length})`}
+            variant="card"
+            size="sm"
+            marker="triangle"
+          >
+            <Stack as="ul" gap={4}>
+              {rows.map((m) => (
+                <li key={m.id} className="cap-panel">
+                  <div className="cap-panel-body cap-stack" data-gap="4">
+                    <div className="cap-spread">
+                      <p className="small">
+                        {meetingLabel(m)} ·{" "}
+                        {m.noMeeting ? "No meeting" : (m.cityName ?? "Not recorded")}
+                        {m.virtual ? " (online)" : ""}
+                      </p>
+                      <RemoveForm
+                        id={m.id}
+                        intent="meeting-remove"
+                        title={`Remove ${meetingLabel(m)}?`}
+                      />
+                    </div>
+                    <Disclosure summary="Edit" variant="card" size="sm" marker="triangle">
+                      <Stack as={Form} method="post" noValidate gap={4}>
+                        <input type="hidden" name="intent" value="meeting-update" />
+                        <input type="hidden" name="id" value={m.id} />
+                        <MeetingFields row={m} cities={cities} />
+                        <button type="submit" disabled={submitting} className="cap-btn">
+                          Save
+                        </button>
+                      </Stack>
+                    </Disclosure>
+                  </div>
+                </li>
+              ))}
+            </Stack>
+          </Disclosure>
+        ))}
+      </Stack>
+    </div>
+  );
+}

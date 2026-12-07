@@ -1,0 +1,103 @@
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import { Miniflare } from "miniflare";
+import { getDataAccess, type Actor } from "../app/lib/data-access";
+import { AlreadyExistsError, ForbiddenError, ValidationError } from "../app/lib/data-access/core";
+import { mapPoint } from "../app/lib/trail";
+import geo from "../app/lib/trail-geo.json";
+import { applyMigrations } from "./d1";
+
+// The Trail lives in D1 (trail_city, trail_meeting; migration 0045 loads the live page's 170 meetings and 28 cities).
+let mf: Miniflare;
+let da: ReturnType<typeof getDataAccess>;
+const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
+const reader: Actor = { userId: "u-reader", grants: [] } as Actor;
+
+before(async () => {
+  mf = new Miniflare({
+    modules: true,
+    script: "export default { fetch() { return new Response('ok') } }",
+    d1Databases: ["DB"],
+  });
+  const db = await mf.getD1Database("DB");
+  await applyMigrations(db);
+  da = getDataAccess({ DB: db } as unknown as Env);
+});
+
+after(() => mf.dispose());
+
+test("the migration carries over every meeting and city, newest first, with Austin hosting 24", async () => {
+  const page = await da.trail.getPage();
+  assert.equal(page.meetings.length, 170);
+  assert.equal(page.cities.length, 28);
+  assert.deepEqual([page.meetings[0]!.year, page.meetings[0]!.season], [2026, "spring"]);
+  assert.equal(page.meetings.at(-1)!.year, 1941);
+  assert.equal(page.cities.find((c) => c.name === "Austin")!.meetings.length, 24);
+  const orleans = page.cities.find((c) => c.name === "New Orleans")!;
+  assert.equal(orleans.label, "New Orleans, LA");
+  assert.equal(page.meetings.filter((m) => m.note).length, 4);
+});
+
+test("every host city but New Orleans lands inside the map", async () => {
+  const { cities } = await da.trail.getPage();
+  for (const c of cities) {
+    const p = mapPoint(c.latitude, c.longitude, geo.projection.affine);
+    assert.equal(p.offMap, c.name === "New Orleans", `${c.name} off the map: ${p.offMap}`);
+  }
+});
+
+test("only an admin changes the Trail", async () => {
+  await assert.rejects(
+    da.trail.createCity(reader, { name: "Nowhere", latitude: 30, longitude: -97 }),
+    ForbiddenError,
+  );
+  await assert.rejects(
+    da.trail.createMeeting(reader, { year: 2027, season: "spring" }),
+    ForbiddenError,
+  );
+});
+
+test("a new city and meeting appear on the page, and bad input is refused", async () => {
+  const city = await da.trail.createCity(admin, {
+    name: "Wichita Falls",
+    latitude: 33.9137,
+    longitude: -98.4934,
+  });
+  await assert.rejects(
+    da.trail.createCity(admin, { name: "Wichita Falls", latitude: 33.9, longitude: -98.5 }),
+    AlreadyExistsError,
+  );
+  await assert.rejects(
+    da.trail.createCity(admin, { name: "Bad", latitude: 133, longitude: -98.5 }),
+    ValidationError,
+  );
+  await da.trail.createMeeting(admin, { year: 2027, season: "fall", cityId: city.id });
+  await assert.rejects(
+    da.trail.createMeeting(admin, { year: 2027, season: "fall" }),
+    AlreadyExistsError,
+  );
+  await assert.rejects(
+    da.trail.createMeeting(admin, { year: 1900, season: "fall" }),
+    ValidationError,
+  );
+  const page = await da.trail.getPage();
+  assert.equal(page.meetings[0]!.place, "Wichita Falls");
+  assert.equal(page.cities.length, 29);
+});
+
+test("a city that still hosts a meeting cannot be removed, and a no-meeting year drops its city", async () => {
+  const page = await da.trail.getPage();
+  const city = page.cities.find((c) => c.name === "Wichita Falls")!;
+  await assert.rejects(da.trail.removeCity(admin, city.id), ValidationError);
+  const meeting = page.meetings.find((m) => m.year === 2027)!;
+  const updated = await da.trail.updateMeeting(admin, meeting.id, {
+    year: 2027,
+    season: "fall",
+    cityId: city.id,
+    noMeeting: true,
+  });
+  assert.equal(updated.cityId, null);
+  await da.trail.removeCity(admin, city.id);
+  await da.trail.removeMeeting(admin, meeting.id);
+  assert.equal((await da.trail.getPage()).cities.length, 28);
+});
