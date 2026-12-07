@@ -36,20 +36,20 @@
       "authors": [
         {
           "name": "Nancy Tran",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Ryanne Ehrman",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jeremiah Gassensmith",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -86,10 +86,10 @@
         },
         {
           "num": "2",
-          "text": "Department of Bioengineering, Rice University"
+          "text": "Department of Bioengineering, Rice University, Houston, USA"
         }
       ],
-      "body_html": "Houston, USA <em>Pseudomonas aeruginosa </em>is an opportunistic pathogen commonly found in medical settings, frequently exhibiting resistance to frontline antibiotics. It causes a variety of nosocomial infections, especially in patients with preexisting health conditions such as cystic fibrosis and leukemia. Our whole-genome analysis revealed the presence of high- risk multi-locus sequence types (MLST) including ST111, ST253, and ST235. These sequence types encode an extracellular antipseudomonal complex called R pyocin and confers upon pyocin-producing strains a competitive advantage in <em>P. aeruginosa</em> intraspecific competitions by killing other strains. R pyocins can be subdivided into R1 to R5 types, with R5 having the widest killing range.  In this study, we analyzed and typed 5,135 <em>P. aeruginosa </em>strains available in the Pseudomonas Genome Database (PGD), to investigate the relationship between R pyocin subtypes and the epidemiological risks associated with specific sequence types. We observed that six out of eight high-risk sequence types, including ST235 and ST111, encode R5 pyocin<em>.</em> To uncover the role of R pyocins in intraspecies competition, we treated <em>P. aeruginosa</em> isolates from different disease types (e.g. leukemia, cystic fibrosis, etc) with representative R1, R2, or R5 pyocins. Unexpectedly, a dramatic difference in sensitivity to R5 pyocins based on disease presentation was seen. Specifically, over 70% of cystic fibrosis isolates were sensitive to R5 pyocins, while killing ability of R5 pyocins against isolates from patients with leukemia was much lower. Our analysis of genomes of CF and leukemia <em>P. aeruginosa</em> isolates will uncover rules for sensitivity to pyocins, helping to evaluate their potential as antipseudomonal treatment."
+      "body_html": "<em>Pseudomonas aeruginosa </em>is an opportunistic pathogen commonly found in medical settings, frequently exhibiting resistance to frontline antibiotics. It causes a variety of nosocomial infections, especially in patients with preexisting health conditions such as cystic fibrosis and leukemia. Our whole-genome analysis revealed the presence of high- risk multi-locus sequence types (MLST) including ST111, ST253, and ST235. These sequence types encode an extracellular antipseudomonal complex called R pyocin and confers upon pyocin-producing strains a competitive advantage in <em>P. aeruginosa</em> intraspecific competitions by killing other strains. R pyocins can be subdivided into R1 to R5 types, with R5 having the widest killing range.  In this study, we analyzed and typed 5,135 <em>P. aeruginosa </em>strains available in the Pseudomonas Genome Database (PGD), to investigate the relationship between R pyocin subtypes and the epidemiological risks associated with specific sequence types. We observed that six out of eight high-risk sequence types, including ST235 and ST111, encode R5 pyocin<em>.</em> To uncover the role of R pyocins in intraspecies competition, we treated <em>P. aeruginosa</em> isolates from different disease types (e.g. leukemia, cystic fibrosis, etc) with representative R1, R2, or R5 pyocins. Unexpectedly, a dramatic difference in sensitivity to R5 pyocins based on disease presentation was seen. Specifically, over 70% of cystic fibrosis isolates were sensitive to R5 pyocins, while killing ability of R5 pyocins against isolates from patients with leukemia was much lower. Our analysis of genomes of CF and leukemia <em>P. aeruginosa</em> isolates will uncover rules for sensitivity to pyocins, helping to evaluate their potential as antipseudomonal treatment."
     },
     {
       "code": "UGM 3",
@@ -122,38 +122,38 @@
         },
         {
           "num": "3",
-          "text": "Texas Children's Hospital"
+          "text": "Texas Children's Hospital, Houston, USA"
         }
       ],
-      "body_html": "Houston, USA Mosquito-borne flaviviruses, such as West Nile (WNV), dengue, and Zika (ZIKV) viruses cause over 400 million infections annually posing a global health concern. While most infections tend to be mild, severe cases can cause complications such as hemorrhagic fever, organ failure, and neurological damage. Currently, no antiviral agents and few vaccines are available, creating an urgency for new therapeutics to prevent flavivirus diseases. Host immune responses, including conserved anti-viral mechanisms such as interferons regulate flavivirus replication. The interferon stimulated gene, IP-10, plays a role in immune responses and signals through its receptor, CXCR3. Our previous studies showed that CXCR3 blockade reduced ZIKV replication in prostate cells. Therefore, we hypothesized that CXCR3 antagonism may have conserved effects to abrogate flavivirus replication across multiple viruses and cell types. We assessed CXCR3 expression in THP-1 monocytes, THP-1 macrophages, and HTR-8 cells using immunofluorescence and found that each cell type highly expresses the CXCR3 receptor. We then treated THP-1 monocytes with CXCR3 antagonist prior to infection with ZIKV or WNV and assessed changes in viral envelope gene expression by qRT-PCR. Antagonist-treated cells showed a significant reduction in ZIKV and WNV envelope expression compared to controls indicating that CXCR3 antiviral activity is conserved across multiple flaviviruses and cell types. Future studies will assess CXCR3 antagonism in THP-1 macrophages, HTR-8 cells, and animal models to determine if the reduction in WNV and ZIKV replication is conserved. Future research will investigate CXCR3’s antiviral mechanism to aid in the development of antiviral therapeutics for flaviviruses."
+      "body_html": "Mosquito-borne flaviviruses, such as West Nile (WNV), dengue, and Zika (ZIKV) viruses cause over 400 million infections annually posing a global health concern. While most infections tend to be mild, severe cases can cause complications such as hemorrhagic fever, organ failure, and neurological damage. Currently, no antiviral agents and few vaccines are available, creating an urgency for new therapeutics to prevent flavivirus diseases. Host immune responses, including conserved anti-viral mechanisms such as interferons regulate flavivirus replication. The interferon stimulated gene, IP-10, plays a role in immune responses and signals through its receptor, CXCR3. Our previous studies showed that CXCR3 blockade reduced ZIKV replication in prostate cells. Therefore, we hypothesized that CXCR3 antagonism may have conserved effects to abrogate flavivirus replication across multiple viruses and cell types. We assessed CXCR3 expression in THP-1 monocytes, THP-1 macrophages, and HTR-8 cells using immunofluorescence and found that each cell type highly expresses the CXCR3 receptor. We then treated THP-1 monocytes with CXCR3 antagonist prior to infection with ZIKV or WNV and assessed changes in viral envelope gene expression by qRT-PCR. Antagonist-treated cells showed a significant reduction in ZIKV and WNV envelope expression compared to controls indicating that CXCR3 antiviral activity is conserved across multiple flaviviruses and cell types. Future studies will assess CXCR3 antagonism in THP-1 macrophages, HTR-8 cells, and animal models to determine if the reduction in WNV and ZIKV replication is conserved. Future research will investigate CXCR3’s antiviral mechanism to aid in the development of antiviral therapeutics for flaviviruses."
     },
     {
       "code": "UGM 4",
       "level": "undergraduate",
       "format": "oral",
       "topic": "Undergraduate Students",
-      "title_html": "DENN Domain-Containing Protein 5A/B, A Binding Partner of Daam1 Plays Critical Role During Non- Canonical Wnt Signaling and Zebrafish Development",
+      "title_html": "DENN Domain-Containing Protein 5A/B, A Binding Partner of Daam1 Plays Critical Role During Non-Canonical Wnt Signaling and Zebrafish Development",
       "authors": [
         {
           "name": "Magdalen Marston",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Alicia Mendoza",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Isabella Simon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Sharmin Hasan",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Sam Houston State University, Huntsville, USA"
         }
       ],
@@ -216,28 +216,28 @@
       "authors": [
         {
           "name": "Qi Xu",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Yanhan Deng",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Liyang Zhang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Filemon Tan",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Natasha Kirienko",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Rice University, Houston, USA"
         }
       ],
@@ -252,16 +252,16 @@
       "authors": [
         {
           "name": "Caroline Black",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Catherine Wakeman",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Tech University, Lubbock, USA"
         }
       ],
@@ -276,20 +276,20 @@
       "authors": [
         {
           "name": "Andrej Momiroski",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Carlos Gonzalez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jason Gill",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University, College Station, USA"
         }
       ],
@@ -304,28 +304,28 @@
       "authors": [
         {
           "name": "Sofia Tamayo",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Esther Nwachukwu",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Dustin Patterson",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Andrey Komissarov",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Ali Azghani",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Tyler, Tyler, USA"
         }
       ],
@@ -336,7 +336,7 @@
       "level": "graduate",
       "format": "oral",
       "topic": "Graduate Students: Medical Microbiology",
-      "title_html": "Transcriptomic analysis of <em>Aeromonas dhakensisin vitro</em> and <em>in vivo</em> cultures: the discovery of novel virulence genes",
+      "title_html": "Transcriptomic analysis of <em>Aeromonas dhakensis</em> <em>in vitro</em> and <em>in vivo</em> cultures: the discovery of novel virulence genes",
       "authors": [
         {
           "name": "Blake Neil",
@@ -367,11 +367,7 @@
           "affil_refs": ["1"]
         },
         {
-          "name": "Paul",
-          "affil_refs": []
-        },
-        {
-          "name": "Kilgore",
+          "name": "Paul Kilgore",
           "affil_refs": ["1"]
         },
         {
@@ -394,10 +390,10 @@
         },
         {
           "num": "3",
-          "text": "Institute for Human"
+          "text": "Institute for Human Infections and Immunity, Galveston, USA"
         }
       ],
-      "body_html": "Infections and Immunity, Galveston, USA Evidence suggests that, of the 19 <em>Aeromonas</em> species known to infect humans, <em>A. dhakensis</em> is often associated with fatal, systemic infections and high rates of antimicrobial resistance. Two strains of <em>A. dhakensis</em> were recently isolated from fatal cases of bacteremia at the University of Texas Medical Branch and we sought to obtain a global picture of the systems and pathways altered by these isolates during infection. We performed RNA sequencing on bacterial RNA isolated from cultures of each (alongside a reference strain) grown in either the peritoneal cavity of a mouse (<em>in </em> <em>vivo</em>), or in stagnant media (<em>in vitro</em>) for 6 hours. Transcriptomic profiles for each culture condition were annotated and compared, and relative expression values were generated using <em>in vitro </em>expression as the baseline. As validation, almost all known <em>A. dhakensis</em> virulence factors were highly upregulated <em>in vivo</em> including iron acquisition genes, the type 3 secretion system, Exotoxin A, and the lateral flagella. Pathway enrichment analysis revealed significant metabolic changes <em>in vivo</em> including upregulated amino acid synthesis, downregulated nucleotide and carbohydrate degradation, and an upregulation of glycolysis and fermentation but not respiration. Several genes were found to be upregulated <em>in vivo </em>which have never before been associated with <em>A. dhakensis</em> pathogenicity. To establish some of these as potentially novel virulence genes, 3 were chosen and in-frame deletion mutants along with <em>cis-</em> complemented strains were generated. <em>In vitro </em>and <em>in vivo </em>virulence was measured and found to be significantly attenuated compared to the parental strain to varying degrees."
+      "body_html": "Evidence suggests that, of the 19 <em>Aeromonas</em> species known to infect humans, <em>A. dhakensis</em> is often associated with fatal, systemic infections and high rates of antimicrobial resistance. Two strains of <em>A. dhakensis</em> were recently isolated from fatal cases of bacteremia at the University of Texas Medical Branch and we sought to obtain a global picture of the systems and pathways altered by these isolates during infection. We performed RNA sequencing on bacterial RNA isolated from cultures of each (alongside a reference strain) grown in either the peritoneal cavity of a mouse (<em>in </em> <em>vivo</em>), or in stagnant media (<em>in vitro</em>) for 6 hours. Transcriptomic profiles for each culture condition were annotated and compared, and relative expression values were generated using <em>in vitro </em>expression as the baseline. As validation, almost all known <em>A. dhakensis</em> virulence factors were highly upregulated <em>in vivo</em> including iron acquisition genes, the type 3 secretion system, Exotoxin A, and the lateral flagella. Pathway enrichment analysis revealed significant metabolic changes <em>in vivo</em> including upregulated amino acid synthesis, downregulated nucleotide and carbohydrate degradation, and an upregulation of glycolysis and fermentation but not respiration. Several genes were found to be upregulated <em>in vivo </em>which have never before been associated with <em>A. dhakensis</em> pathogenicity. To establish some of these as potentially novel virulence genes, 3 were chosen and in-frame deletion mutants along with <em>cis-</em> complemented strains were generated. <em>In vitro </em>and <em>in vivo </em>virulence was measured and found to be significantly attenuated compared to the parental strain to varying degrees."
     },
     {
       "code": "GSMM 7",
@@ -408,16 +404,16 @@
       "authors": [
         {
           "name": "Tuhina Maity",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -446,10 +442,10 @@
         },
         {
           "num": "2",
-          "text": "McGovern Medical School, The University of Texas Health Science Center at Houston, Houston"
+          "text": "McGovern Medical School, The University of Texas Health Science Center at Houston, Houston, USA"
         }
       ],
-      "body_html": "USA Schistosomes, parasitic flatworms and the causative agent of schistosomiasis, have a fascinating ability to neutralize leukocytes ingested from continuous blood feeding via the esophageal gland (EG), a digestive organ, essential for their survival. We <em>hypothesize</em> that the EG plays an important role in leukocyte-mediated parasite development. To better understand the nature of immune-modulated parasite development, we re-examined their growth in immunocompromised <em>Rag1</em> mice. The onset of the developmental delay (~ 14 dpi) in <em>Rag1</em> coincides with a stage when parasites begin to feed on blood, we investigated the role of EG-mediated blood feeding in host-dependent parasite development. To do so, we fed whole blood cells (WBC) to larval schistosomes with or without the EG. Interestingly, while WBC feeding led to minor changes in the worm size and number of proliferative cells, the absence of the EG played a dominant role, in which EG-lacking larval were significantly smaller and had reduced number of proliferative cells. These results suggest a feeding independent developmental mechanism that requires a functional EG. Interestingly, RNA-seq of EG<em>-</em>lacking larvae identified 138 downregulated genes that were feeding independent and EG-dependent. In addition, our functional RNAi screen identified eight candidate genes that phenocopy EG- lacking (<em>foxA</em> RNAi) developmental defect. Our results demonstrate the crucial role of the EG in leukocyte-feeding- mediated cell-to-cell communication that regulate stem cell-driven parasite development. We expect to unveil potential druggable factors regulating developmental mechanisms deployed by these parasites. This work is supported by the Dean&#x27;s startup fund, UT STAR award, and NIH/NIAID R01AI175079."
+      "body_html": "Schistosomes, parasitic flatworms and the causative agent of schistosomiasis, have a fascinating ability to neutralize leukocytes ingested from continuous blood feeding via the esophageal gland (EG), a digestive organ, essential for their survival. We <em>hypothesize</em> that the EG plays an important role in leukocyte-mediated parasite development. To better understand the nature of immune-modulated parasite development, we re-examined their growth in immunocompromised <em>Rag1</em> mice. The onset of the developmental delay (~ 14 dpi) in <em>Rag1</em> coincides with a stage when parasites begin to feed on blood, we investigated the role of EG-mediated blood feeding in host-dependent parasite development. To do so, we fed whole blood cells (WBC) to larval schistosomes with or without the EG. Interestingly, while WBC feeding led to minor changes in the worm size and number of proliferative cells, the absence of the EG played a dominant role, in which EG-lacking larval were significantly smaller and had reduced number of proliferative cells. These results suggest a feeding independent developmental mechanism that requires a functional EG. Interestingly, RNA-seq of EG<em>-</em>lacking larvae identified 138 downregulated genes that were feeding independent and EG-dependent. In addition, our functional RNAi screen identified eight candidate genes that phenocopy EG- lacking (<em>foxA</em> RNAi) developmental defect. Our results demonstrate the crucial role of the EG in leukocyte-feeding- mediated cell-to-cell communication that regulate stem cell-driven parasite development. We expect to unveil potential druggable factors regulating developmental mechanisms deployed by these parasites. This work is supported by the Dean&#x27;s startup fund, UT STAR award, and NIH/NIAID R01AI175079."
     },
     {
       "code": "GSMM 9",
@@ -460,16 +456,16 @@
       "authors": [
         {
           "name": "Amber Holley",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Maureen Laroche",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas Medical Branch, Galveston, USA"
         }
       ],
@@ -484,28 +480,28 @@
       "authors": [
         {
           "name": "Angel Elma Abu",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Margaret Becker",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Anastasia Accoti",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Massamba Sylla",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Laura Dickson",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "UTMB, Galveston, USA"
         }
       ],
@@ -575,11 +571,7 @@
           "affil_refs": ["1"]
         },
         {
-          "name": "Bryan",
-          "affil_refs": []
-        },
-        {
-          "name": "Davies",
+          "name": "Bryan Davies",
           "affil_refs": ["1"]
         },
         {
@@ -606,10 +598,10 @@
         },
         {
           "num": "3",
-          "text": "Université de"
+          "text": "Université de Neuchâtel, Neuchâtel, Switzerland"
         }
       ],
-      "body_html": "Neuchâtel, Neuchâtel, Switzerland Antibiotic resistance proteins enhance their activity through the rapid accumulation of mutations, leading to the emergence of bacterial strains that are no longer amenable to antibiotic treatment. Although powerful variants of resistance proteins have been subject to intense characterization, identification of general mechanisms controlling resistance evolution remains elusive. As a result, generation of strategies to mitigate the emergence of superbugs are currently non-existent. We have discovered that oxidative protein folding controls the expansion of the hydrolytic activity of β-lactamases, proteins that break down invaluable drugs like penicillin. We find that removal of conserved disulfide bonds from enzymes with narrow-hydrolytic spectra blocks their transformation into their broad-spectrum counterparts, while addition of disulfides in β-lactamases normally devoid of these linkages drastically expands their mutational landscapes. We elucidate the molecular mechanism of evolution control and show that disulfide bonds act as anchors that facilitate the folding of evolved broad-spectrum enzymes, their presence offsetting the burden that functional mutations impose on protein biogenesis. Since disulfide formation is centrally catalyzed by the cell envelope oxidative pathway in bacteria, we demonstrate that targeting this process can limit genetic innovation in β-lactamases <em>in vitro</em> and <em>in vivo</em>, thus opening new avenues towards direly needed strategies that impede the evolution of antimicrobial resistance."
+      "body_html": "Antibiotic resistance proteins enhance their activity through the rapid accumulation of mutations, leading to the emergence of bacterial strains that are no longer amenable to antibiotic treatment. Although powerful variants of resistance proteins have been subject to intense characterization, identification of general mechanisms controlling resistance evolution remains elusive. As a result, generation of strategies to mitigate the emergence of superbugs are currently non-existent. We have discovered that oxidative protein folding controls the expansion of the hydrolytic activity of β-lactamases, proteins that break down invaluable drugs like penicillin. We find that removal of conserved disulfide bonds from enzymes with narrow-hydrolytic spectra blocks their transformation into their broad-spectrum counterparts, while addition of disulfides in β-lactamases normally devoid of these linkages drastically expands their mutational landscapes. We elucidate the molecular mechanism of evolution control and show that disulfide bonds act as anchors that facilitate the folding of evolved broad-spectrum enzymes, their presence offsetting the burden that functional mutations impose on protein biogenesis. Since disulfide formation is centrally catalyzed by the cell envelope oxidative pathway in bacteria, we demonstrate that targeting this process can limit genetic innovation in β-lactamases <em>in vitro</em> and <em>in vivo</em>, thus opening new avenues towards direly needed strategies that impede the evolution of antimicrobial resistance."
     },
     {
       "code": "GSGM 3",
@@ -620,20 +612,20 @@
       "authors": [
         {
           "name": "Braden Hanson",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Tessa Williams",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Sargurunathan Subashchandrabose",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University College of Veterinary Medicine and Microbiology, College Station, USA"
         }
       ],
@@ -648,20 +640,20 @@
       "authors": [
         {
           "name": "Robert Garcia",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Dennis Guillen",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Davida Smyth",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University, SAN ANTONIO, USA"
         }
       ],
@@ -679,7 +671,7 @@
           "affil_refs": ["1", "2"]
         },
         {
-          "name": "Ambro van Hoof*",
+          "name": "Ambro van Hoof",
           "affil_refs": ["1", "2"]
         }
       ],
@@ -690,10 +682,10 @@
         },
         {
           "num": "2",
-          "text": "UT MD Anderson Cancer Center UTHealth Houston Graduate School of Biomedical Sciences"
+          "text": "UT MD Anderson Cancer Center UTHealth Houston Graduate School of Biomedical Sciences., Houston, USA"
         }
       ],
-      "body_html": "Houston, USA Some eukaryotic pre-tRNAs contain an intron that is removed by a dedicated set of enzymes. Intron-containing pre- tRNAs are cleaved bytRNA splicing endonuclease, followed by ligation of the two exons and release of the intron. Fungi use a “heal and seal” pathway that requires three distinct catalytic domains of the tRNA ligase enzyme, Trl1. In contrast, humans use a “direct ligation” pathway carried out by RTCB, an enzyme completely unrelated to Trl1. Because of these mechanistic differences, Trl1 has been proposed as a promising drug target for fungal infections. To validate Trl1 as a broad-spectrum drug target, we show that fungi from three different phyla contain Trl1 orthologs with all three domains. This includes the major invasive human fungal pathogens, and these proteins can each functionally replace yeast Trl1. In contrast, species from the order Mucorales, including the pathogens <em>Rhizopus </em> <em>arrhizus</em> and <em>Mucor circinelloides</em>, have an atypical Trl1 that contains the sealing domain but lacks both healing domains. Although these species contain fewer tRNA introns than other pathogenic fungi, they still require splicing to decode three of the 61 sense codons. These sealing-only Trl1 orthologs can functionally complement defects in the corresponding domain of yeast Trl1 and use a conserved catalytic lysine residue. We conclude that Mucorales use a sealing-only enzyme together with unidentified nonorthologous healing enzymes for their heal and seal pathway. This implies that drugs that target the sealing activity are more likely to be broader-spectrum antifungals than drugs that target the healing domains."
+      "body_html": "Some eukaryotic pre-tRNAs contain an intron that is removed by a dedicated set of enzymes. Intron-containing pre- tRNAs are cleaved bytRNA splicing endonuclease, followed by ligation of the two exons and release of the intron. Fungi use a “heal and seal” pathway that requires three distinct catalytic domains of the tRNA ligase enzyme, Trl1. In contrast, humans use a “direct ligation” pathway carried out by RTCB, an enzyme completely unrelated to Trl1. Because of these mechanistic differences, Trl1 has been proposed as a promising drug target for fungal infections. To validate Trl1 as a broad-spectrum drug target, we show that fungi from three different phyla contain Trl1 orthologs with all three domains. This includes the major invasive human fungal pathogens, and these proteins can each functionally replace yeast Trl1. In contrast, species from the order Mucorales, including the pathogens <em>Rhizopus </em> <em>arrhizus</em> and <em>Mucor circinelloides</em>, have an atypical Trl1 that contains the sealing domain but lacks both healing domains. Although these species contain fewer tRNA introns than other pathogenic fungi, they still require splicing to decode three of the 61 sense codons. These sealing-only Trl1 orthologs can functionally complement defects in the corresponding domain of yeast Trl1 and use a conserved catalytic lysine residue. We conclude that Mucorales use a sealing-only enzyme together with unidentified nonorthologous healing enzymes for their heal and seal pathway. This implies that drugs that target the sealing activity are more likely to be broader-spectrum antifungals than drugs that target the healing domains."
     },
     {
       "code": "GSGM 6",
@@ -704,16 +696,16 @@
       "authors": [
         {
           "name": "Alex Luecke",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Catherine Wakeman",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Tech University, Lubbock, USA"
         }
       ],
@@ -736,7 +728,7 @@
         },
         {
           "name": "Michael Wetz",
-          "affil_refs": ["2", "1"]
+          "affil_refs": ["1", "2"]
         },
         {
           "name": "Jacqueline Nicolay",
@@ -751,11 +743,7 @@
           "affil_refs": ["1"]
         },
         {
-          "name": "Jeffrey",
-          "affil_refs": []
-        },
-        {
-          "name": "Turner",
+          "name": "Jeffrey Turner",
           "affil_refs": ["1"]
         }
       ],
@@ -770,10 +758,10 @@
         },
         {
           "num": "3",
-          "text": "Texas Parks"
+          "text": "Texas Parks and Wildlife, Corpus Christi, USA"
         }
       ],
-      "body_html": "and Wildlife, Corpus Christi, USA Fecal pollution is a leading cause of water impairment along the Texas coast. Pathogenic microorganisms in fecal pollution can cause harmful infections in people who recreate in impaired waters. Furthermore, residual pharmaceuticals and chemical compounds present in fecal pollution can damage natural ecosystems. Baffin Bay is an enclosed, hypersaline bay in a predominantly rural watershed on the Texas coast. Three of the major tributaries feeding into Baffin Bay have segments that are classified as impaired due to high levels of fecal indicator bacteria (FIB). This study conducted a comprehensive water quality assessment, including microbial source tracking (MST), to determine the sources and drivers of fecal pollution. Eighteen monthly sampling events (n=12 sites, n=216 samples) revealed that traditional FIB consistently exceeded the USEPA’s recommended threshold, particularly in the impaired tributaries. Findings also demonstrated that cow (mean=2,428.0 gene copies/100mL), pig (mean=938.8 gene copies/100mL), and human (mean=304.2 gene copies/100mL) fecal markers were nearly omnipresent within the tributaries, whereas the gull fecal marker was highest in the bay (mean=703.8 gene copies/100mL). The cow marker’s widespread presence in the bay (88% of samples) and tributaries (96% of samples) peaked at 71,540 gene copies/100mL in San Fernando Creek, indicating that cattle are a significant contributor of fecal pollution. These findings underscore the need for mitigation strategies and watershed management decisions that incorporate source- specific MST data."
+      "body_html": "Fecal pollution is a leading cause of water impairment along the Texas coast. Pathogenic microorganisms in fecal pollution can cause harmful infections in people who recreate in impaired waters. Furthermore, residual pharmaceuticals and chemical compounds present in fecal pollution can damage natural ecosystems. Baffin Bay is an enclosed, hypersaline bay in a predominantly rural watershed on the Texas coast. Three of the major tributaries feeding into Baffin Bay have segments that are classified as impaired due to high levels of fecal indicator bacteria (FIB). This study conducted a comprehensive water quality assessment, including microbial source tracking (MST), to determine the sources and drivers of fecal pollution. Eighteen monthly sampling events (n=12 sites, n=216 samples) revealed that traditional FIB consistently exceeded the USEPA’s recommended threshold, particularly in the impaired tributaries. Findings also demonstrated that cow (mean=2,428.0 gene copies/100mL), pig (mean=938.8 gene copies/100mL), and human (mean=304.2 gene copies/100mL) fecal markers were nearly omnipresent within the tributaries, whereas the gull fecal marker was highest in the bay (mean=703.8 gene copies/100mL). The cow marker’s widespread presence in the bay (88% of samples) and tributaries (96% of samples) peaked at 71,540 gene copies/100mL in San Fernando Creek, indicating that cattle are a significant contributor of fecal pollution. These findings underscore the need for mitigation strategies and watershed management decisions that incorporate source- specific MST data."
     },
     {
       "code": "GSGM 8",
@@ -784,28 +772,28 @@
       "authors": [
         {
           "name": "Salma Waheed Sheikh",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Chaitanya Haram",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Sebastian Salinas",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Peter Keyel",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Kai Zhang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Tech University, Lubbock, USA"
         }
       ],
@@ -820,16 +808,16 @@
       "authors": [
         {
           "name": "Syed Raza",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -844,16 +832,16 @@
       "authors": [
         {
           "name": "Tetyana King",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Michael LaMontagne",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Houston - Clear Lake, Houston, USA"
         }
       ],
@@ -868,16 +856,16 @@
       "authors": [
         {
           "name": "Regina Solomon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jere McBride",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Pathology, University of Texas Medical Branch, Galveston, TX"
         }
       ],
@@ -914,10 +902,10 @@
         },
         {
           "num": "3",
-          "text": "Baylor College of"
+          "text": "Baylor College of Medicine, Department of Molecular Virology and Microbiology, Houston, USA"
         }
       ],
-      "body_html": "Medicine, Department of Molecular Virology and Microbiology, Houston, USA Tick-borne relapsing fever (TBRF) is a globally prevalent, yet under-studied vector-borne disease transmitted by soft and hard bodied ticks.<em> Borrelia</em> spirochetes, causative agents of Lyme disease and relapsing fever (RF), have uniquely complex genomes, consisting of a linear chromosome and both circular and linear plasmids. In Lyme spirochetes, plasmid-borne genes play an essential role in the vector-host life cycle; however, this is not well understood in RF <em>Borrelia</em> due to the lack of plasmid-resolved genome assemblies. Using third-generation sequencing technology coupled with a <em>Borrelia</em>-specific genome assembly pipeline, we were able to overcome previous hurtles in RF spirochete genomics. We generated high quality, plasmid-resolved genome assemblies for seven RF species found in the Western Hemisphere. Comparative genomics analysis indicated substantial diversity in the plasmids clustering them into 30 plasmid families. Analysis of the antigenic variation systems, a critical pathogenic feature for immune evasion, highlighted mechanistic differences as well as differences in gene content related to this system. Interestingly, in <em>Borrelia hermsii</em> the sole expression site for antigenic variation was found on the F20 plasmid family; whereas, in the other species we investigated (except for <em>Borrelia anserina</em>) this site was on the F28 plasmid family. <em>Borrelia hermsii</em> has been the model for antigenic variation in RF spirochetes, therefore our findings highlight the need to expand our mechanistic understanding of this system to include other RF spirochete species. Collectively, this analysis provides the foundation for future investigations to identify essential genetic elements that drive the vector-host life cycle of RF <em>Borrelia</em>."
+      "body_html": "Tick-borne relapsing fever (TBRF) is a globally prevalent, yet under-studied vector-borne disease transmitted by soft and hard bodied ticks.<em> Borrelia</em> spirochetes, causative agents of Lyme disease and relapsing fever (RF), have uniquely complex genomes, consisting of a linear chromosome and both circular and linear plasmids. In Lyme spirochetes, plasmid-borne genes play an essential role in the vector-host life cycle; however, this is not well understood in RF <em>Borrelia</em> due to the lack of plasmid-resolved genome assemblies. Using third-generation sequencing technology coupled with a <em>Borrelia</em>-specific genome assembly pipeline, we were able to overcome previous hurtles in RF spirochete genomics. We generated high quality, plasmid-resolved genome assemblies for seven RF species found in the Western Hemisphere. Comparative genomics analysis indicated substantial diversity in the plasmids clustering them into 30 plasmid families. Analysis of the antigenic variation systems, a critical pathogenic feature for immune evasion, highlighted mechanistic differences as well as differences in gene content related to this system. Interestingly, in <em>Borrelia hermsii</em> the sole expression site for antigenic variation was found on the F20 plasmid family; whereas, in the other species we investigated (except for <em>Borrelia anserina</em>) this site was on the F28 plasmid family. <em>Borrelia hermsii</em> has been the model for antigenic variation in RF spirochetes, therefore our findings highlight the need to expand our mechanistic understanding of this system to include other RF spirochete species. Collectively, this analysis provides the foundation for future investigations to identify essential genetic elements that drive the vector-host life cycle of RF <em>Borrelia</em>."
     },
     {
       "code": "VP-2T",
@@ -952,7 +940,7 @@
         },
         {
           "name": "Maureen Laroche",
-          "affil_refs": ["8", "7"]
+          "affil_refs": ["7", "8"]
         }
       ],
       "affiliations": [
@@ -986,10 +974,10 @@
         },
         {
           "num": "8",
-          "text": "Department of Microbiology and Immunology, School of Medicine, University of"
+          "text": "Department of Microbiology and Immunology, School of Medicine, University of Texas Medical Branch, Galveston, USA"
         }
       ],
-      "body_html": "Texas Medical Branch, Galveston, USA In Iquitos, the high prevalence of <em>Rhipicephalus sanguineus</em> s.l. ticks may increase the risk of tick-borne diseases (TBDs) for both dogs and their owners, with <em>Ehrlichia canis</em> being particularly concerning due to its severity in dogs and zoonotic potential. We conducted a cross-sectional study with three objectives: 1) assess <em>E. canis </em>prevalence in dogs, 2) identify factors associated with infection, and 3) examine whether dog owners&#x27; perception of tick-bite risk and TBD influences their use of preventive measures. Blood samples were collected from 388 dogs in 285 randomly selected households across Iquitos. Two trained field workers administered a questionnaire to gather data on potential risk factors, including owners’ socio-demographics, housing characteristics, and dog-related information. Additional data on risk perception and tick prevention practices were also collected. All blood samples were processed by real-time PCR (qPCR) targeting the <em>E. canis</em> dsb gene. We used multivariate mixed effects logistic regression models to evaluate the association between risk factors and <em>E. canis</em> qPCR positivity. The final model was built using a manual forward nested approach based on the Akaike Information Criterion (AIC). The prevalence of <em>E. </em> <em>canis</em> among dogs was 19.6% (95% CI 15.8 – 23.9%). Our study sheds light on control strategies that could improve the problem. In this study setting, intervention strategies for the prevention and control of <em>E. canis</em> may benefit from prioritizing dogs living in homes with corrugated iron walls. Comprehensive interventions, including targeted campaigns for dogs that have recently traveled, as well as neutering/spaying programs, could be beneficial."
+      "body_html": "In Iquitos, the high prevalence of <em>Rhipicephalus sanguineus</em> s.l. ticks may increase the risk of tick-borne diseases (TBDs) for both dogs and their owners, with <em>Ehrlichia canis</em> being particularly concerning due to its severity in dogs and zoonotic potential. We conducted a cross-sectional study with three objectives: 1) assess <em>E. canis </em>prevalence in dogs, 2) identify factors associated with infection, and 3) examine whether dog owners&#x27; perception of tick-bite risk and TBD influences their use of preventive measures. Blood samples were collected from 388 dogs in 285 randomly selected households across Iquitos. Two trained field workers administered a questionnaire to gather data on potential risk factors, including owners’ socio-demographics, housing characteristics, and dog-related information. Additional data on risk perception and tick prevention practices were also collected. All blood samples were processed by real-time PCR (qPCR) targeting the <em>E. canis</em> dsb gene. We used multivariate mixed effects logistic regression models to evaluate the association between risk factors and <em>E. canis</em> qPCR positivity. The final model was built using a manual forward nested approach based on the Akaike Information Criterion (AIC). The prevalence of <em>E. </em> <em>canis</em> among dogs was 19.6% (95% CI 15.8 – 23.9%). Our study sheds light on control strategies that could improve the problem. In this study setting, intervention strategies for the prevention and control of <em>E. canis</em> may benefit from prioritizing dogs living in homes with corrugated iron walls. Comprehensive interventions, including targeted campaigns for dogs that have recently traveled, as well as neutering/spaying programs, could be beneficial."
     },
     {
       "code": "VP-3T",
@@ -1078,14 +1066,14 @@
       "affiliations": [
         {
           "num": "1",
-          "text": "Department of Microbiology and Immunology, University of Texas Medical Branch, 301 University Boulevard, Galveston, TX, USA, 77555-1070"
+          "text": "Department of Microbiology and Immunology, University of Texas Medical Branch (UTMB), 301 University Boulevard, Galveston, TX, USA, 77555-1070"
         },
         {
           "num": "2",
           "text": "Institute for Human Infections and Immunity, UTMB, Galveston, TX"
         }
       ],
-      "body_html": "<em>Trypanosoma cruzi (Tc)</em>, the causative agent of Chagas cardiomyopathy, is widely distributed in Latin America and the southern half of the USA. Macrophages (Mφ) sub-populations play a critical role in host defense; however, their subversion by <em>Tc</em> is suggested to contribute to parasite dissemination and persistence. It is proposed that <em>Tc</em> hijack the innate immune system to ensure its survival in the host. Long non-coding RNAs (lncRNAs) include a diverse class of RNAs that do not encode proteins. The lncRNA-RNA binding protein (RBP) is regarded to play a role in the regulation of gene transcription, mRNA stability, and protein synthesis. Through RNA-seq analysis, we identified transcript variants 1-3 of lncRNA Morrbid, which were differentially regulated in Mφ infected by <em>Tc</em>. SiRNA and GapmeR were used to deplete Morrbid-3 expression, which intensified the proinflammatory cytokine response and decreased the parasites in Mφ. Unbiased screening of candidate RBPs and RNA immunoprecipitation (RIP) assays demonstrated the role of Morrbid-3 in regulating the innate immune response. Our study reveals the significance of Morrbid-3/RBPs mediated immune regulation of Mφ during acute <em>Tc</em> infection."
+      "body_html": "<em>Trypanosoma cruzi (Tc)</em>, the causative agent of Chagas cardiomyopathy, is widely distributed in Latin America and the southern half of the USA. Macrophages (Mφ) sub-par activation of immune responses to <em>Tc</em> is suggested to contribute to parasite dissemination and persistence; though the mechanisms by which <em>Tc</em> hijack the innate immune system to ensure its survival in the host are largely unknown. Long non-coding RNAs (lncRNAs, ˃ 200 nucleotides) include a diverse class of RNAs that do not encode proteins. Among them, a class of lncRNA that binds to RNA binding protein (RBP) is regarded to play a critical role in regulation of post-transcriptional / translational machinery and protein synthesis. Whether lncRNA-RBP interactions shape host immunity remains an underexplored opportunity for control of parasitic infection. Through systematic analysis of lncRNA arrays and RTqPCR verification, we identified transcript variants 1-3 of lncRNA Morrbid were upregulated in cultured and primary Mφ infected with <em>Tc</em>. SiRNA and GapmeR were used to deplete Morrbid-3 expression in infected Mφ. Additional data showed that Morrbid-3 depletion intensified the proinflammatory cytokines/chemokines gene expression and offered significant control of intracellular parasites in Mφ. Unbiased screening of cross-linking immunoprecipitation-sequencing databases and subsequent RNA immunoprecipitation (RIP) assays demonstrated that lncRNA Morrbid-3 binds to three RBPs that have a function in regulating the innate immune response. We are currently performing mechanistic studies to explore the Morrbid-3/RBPs mediated immune regulation of Mφ with an aim to arrest parasite survival and replication."
     },
     {
       "code": "ARM-1F",
@@ -1096,28 +1084,28 @@
       "authors": [
         {
           "name": "Matthieu Gagnon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Mariia Rybak",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Ritwika Basu",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicolette Valdez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Naveen Ganji",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas Medical Branch, Galveston, USA"
         }
       ],
@@ -1182,10 +1170,10 @@
         },
         {
           "num": "5",
-          "text": "Universite de Neuchatel"
+          "text": "Universite de Neuchatel, Neuchatel, Switzerland"
         }
       ],
-      "body_html": "Neuchatel, Switzerland Colistin is a crucial last resort antibiotic used to treat bacteria that are resistant to all other antimicrobials. Unfortunately, increased use of colistin has led to the emergence of resistant strains. This surge in resistance is, in part, due to novel Mobile Colistin Resistance (MCR) proteins which modify the lipid A of Gram-negative bacteria and prevent colistin entry into the cell. MCR genes are mobilizable and transfer easily between different bacteria and their rapid spread across the globe constitutes a serious threat to the efficacy of colistin. With only a few representative MCR sequences characterized to date, the diversity of this protein superfamily is greatly understudied. This along with the inherently unreliable nature of phenotypic colistin susceptibility assays, makes detection, surveillance, and treatment of MCR-carrying strains challenging. We have discovered that <em>mcr</em>-like sequences are commonly present in Proteobacteria, including in many species that do not cause disease. Our bioinformatic analysis unveiled that ~40% of these <em>mcr</em>-like elements harbor clear signatures of horizontal gene transfer. Through expression of a diverse set of <em>mcr-</em>like genes in clinically relevant bacteria like<em> Escherichia coli</em> or <em>Enterobacter cloacae</em>, we identified several novel enzyme classes that can readily confer colistin resistance. Our results suggest that environmental Proteobacteria act as a rich reservoir of new classes of <em>mcr</em> genes that, if transferred to the clinic, would further contribute to the surge of colistin resistance. Expanding our understanding of this new MCR sequence space is crucial to laying the groundwork for improved detection of novel high-risk MCR proteins."
+      "body_html": "Colistin is a crucial last resort antibiotic used to treat bacteria that are resistant to all other antimicrobials. Unfortunately, increased use of colistin has led to the emergence of resistant strains. This surge in resistance is, in part, due to novel Mobile Colistin Resistance (MCR) proteins which modify the lipid A of Gram-negative bacteria and prevent colistin entry into the cell. MCR genes are mobilizable and transfer easily between different bacteria and their rapid spread across the globe constitutes a serious threat to the efficacy of colistin. With only a few representative MCR sequences characterized to date, the diversity of this protein superfamily is greatly understudied. This along with the inherently unreliable nature of phenotypic colistin susceptibility assays, makes detection, surveillance, and treatment of MCR-carrying strains challenging. We have discovered that <em>mcr</em>-like sequences are commonly present in Proteobacteria, including in many species that do not cause disease. Our bioinformatic analysis unveiled that ~40% of these <em>mcr</em>-like elements harbor clear signatures of horizontal gene transfer. Through expression of a diverse set of <em>mcr-</em>like genes in clinically relevant bacteria like<em> Escherichia coli</em> or <em>Enterobacter cloacae</em>, we identified several novel enzyme classes that can readily confer colistin resistance. Our results suggest that environmental Proteobacteria act as a rich reservoir of new classes of <em>mcr</em> genes that, if transferred to the clinic, would further contribute to the surge of colistin resistance. Expanding our understanding of this new MCR sequence space is crucial to laying the groundwork for improved detection of novel high-risk MCR proteins."
     },
     {
       "code": "ARM-3F",
@@ -1244,16 +1232,16 @@
       "authors": [
         {
           "name": "Donghoon (Alex) Kang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "William Miller",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Houston Methodist Research Institute, Houston, USA"
         }
       ],
@@ -1298,10 +1286,10 @@
         },
         {
           "num": "3",
-          "text": "Department of Cellular and Molecular"
+          "text": "Department of Cellular and Molecular Biology, Center for Biomedical Research, University of Texas Health Science Centre at Tyler, Tyler, USA"
         }
       ],
-      "body_html": "Biology, Center for Biomedical Research, University of Texas Health Science Centre at Tyler, Tyler, USA Background. We tested imipenem with and without a b-lactamase inhibitor, relebactam, (i) to determine minimum inhibitory concentration (MIC), (ii) to perform static concentration-kill (STK) studies, and (iii) rank various combinations with isoniazid, rifampin, moxifloxacin, tedizolid, pretonamid, bedaquiline, and omadacycline to identify backbone regimens with activity against MDR-TB. Methods. An MDR-TB clinical strain (SAMRC-16D) was used in all experiments. MIC and STK studies were performed using the Mycobacterial growth indicator tube system. The concentrations of the drugs used in experiments were those achieved with standard doses of each drug in the treatment of TB. Results.  The MICs of imipenem alone or in combination of relebactam 32mg/L and 2mg/L, respectively. MICs (mg/L) of isoniazid, rifampin, moxifloxacin, tedizolid, pretonamid, bedaquiline, and omadacycline were 1, 32, 0.125, 0.25, 0.125, 0.25, and 2, respectively. Imipenem maximum kill (E) was 3.21±0.19 logCFU/mL with concentration associated with 50% of the maximal effect (EC) as 28.88±3.08 mg/L (r=0.99). Relebactam improved both efficacy (E = 4.89±0.47 logCFU/mL) and potency (EC = 3.37±1.14 mg/L) of imipenem (r=0.97). Isoniazid, rifampicin, moxifloxacin, tedizolid, and pretonamid, when combined with imipenem-relebactam killed 4.97±0.01 logCFU/mL, whereas kill with bedaquiline and omadacycline combinations was 3.12 logCFU/mL and 3.97 logCFU/mL, respectively. Conclusion. Relebactam improved the imipenem MIC, efficacy, and potency by multiple folds. Imipenem-relebactam combination restored the efficacy and potency of isoniazid and rifampin evidenced by the killing of MDR-TB. The backbone regimens identified here need further evaluation at dynamic concentrations."
+      "body_html": "Background. We tested imipenem with and without a b-lactamase inhibitor, relebactam, (i) to determine minimum inhibitory concentration (MIC), (ii) to perform static concentration-kill (STK) studies, and (iii) rank various combinations with isoniazid, rifampin, moxifloxacin, tedizolid, pretonamid, bedaquiline, and omadacycline to identify backbone regimens with activity against MDR-TB. Methods. An MDR-TB clinical strain (SAMRC-16D) was used in all experiments. MIC and STK studies were performed using the Mycobacterial growth indicator tube system. The concentrations of the drugs used in experiments were those achieved with standard doses of each drug in the treatment of TB. Results.  The MICs of imipenem alone or in combination of relebactam 32mg/L and 2mg/L, respectively. MICs (mg/L) of isoniazid, rifampin, moxifloxacin, tedizolid, pretonamid, bedaquiline, and omadacycline were 1, 32, 0.125, 0.25, 0.125, 0.25, and 2, respectively. Imipenem maximum kill (E) was 3.21±0.19 logCFU/mL with concentration associated with 50% of the maximal effect (EC) as 28.88±3.08 mg/L (r=0.99). Relebactam improved both efficacy (E = 4.89±0.47 logCFU/mL) and potency (EC = 3.37±1.14 mg/L) of imipenem (r=0.97). Isoniazid, rifampicin, moxifloxacin, tedizolid, and pretonamid, when combined with imipenem-relebactam killed 4.97±0.01 logCFU/mL, whereas kill with bedaquiline and omadacycline combinations was 3.12 logCFU/mL and 3.97 logCFU/mL, respectively. Conclusion. Relebactam improved the imipenem MIC, efficacy, and potency by multiple folds. Imipenem-relebactam combination restored the efficacy and potency of isoniazid and rifampin evidenced by the killing of MDR-TB. The backbone regimens identified here need further evaluation at dynamic concentrations."
     },
     {
       "code": "ARM-6F",
@@ -1312,12 +1300,12 @@
       "authors": [
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Dallas, USA"
         }
       ],
@@ -1362,10 +1350,10 @@
         },
         {
           "num": "3",
-          "text": "Woods Hole Oceanographic Institution"
+          "text": "Woods Hole Oceanographic Institution, Woods Hole, USA"
         }
       ],
-      "body_html": "Woods Hole, USA Deep-sea hydrothermal vents are oases of microbial and animal biological diversity that is made possible by primary production sourced by chemolithoautotrophic microorganisms. Yet, the rate and route of how this energy is transferred to higher trophic levels to sustain the local hydrothermal vent community remains understudied. This research addresses the ecological contributions that single-celled microbial eukaryotes (protists or microeukaryotes) make to deep-sea food webs, with a particular focus on microbial mortality (e.g., grazing, parasitism). Centered at two vent fields at the Mid-Cayman Rise, Von Damm and Piccard, we quantified protistan predation pressure (grazing on bacteria and archaea) and biomass (derived from cell abundance) to more clearly understand the flow of carbon through the hydrothermal vent food web. Protists were found to exert predation pressure on the local hydrothermal vent bacteria and archaea, which may account for the trophic transfer of a substantial amount of carbon. We also used genetic methods to link transcript profiles to microeukaryotic activities, specifically identifying metabolic pathways associated with heterotrophic modes of nutrition. Results from meta-omic analyses highlight how trends in expressed transcripts clustered similarly to taxonomic diversity across the vent sites and provide new insight into generalist vs. specialist lifestyles among vent-associated protists. Altogether, our study contributes to a clearer understanding of how microeukaryotic species mediate linkages between the hydrothermal vent food web to the broader deep-sea carbon budget."
+      "body_html": "Deep-sea hydrothermal vents are oases of microbial and animal biological diversity that is made possible by primary production sourced by chemolithoautotrophic microorganisms. Yet, the rate and route of how this energy is transferred to higher trophic levels to sustain the local hydrothermal vent community remains understudied. This research addresses the ecological contributions that single-celled microbial eukaryotes (protists or microeukaryotes) make to deep-sea food webs, with a particular focus on microbial mortality (e.g., grazing, parasitism). Centered at two vent fields at the Mid-Cayman Rise, Von Damm and Piccard, we quantified protistan predation pressure (grazing on bacteria and archaea) and biomass (derived from cell abundance) to more clearly understand the flow of carbon through the hydrothermal vent food web. Protists were found to exert predation pressure on the local hydrothermal vent bacteria and archaea, which may account for the trophic transfer of a substantial amount of carbon. We also used genetic methods to link transcript profiles to microeukaryotic activities, specifically identifying metabolic pathways associated with heterotrophic modes of nutrition. Results from meta-omic analyses highlight how trends in expressed transcripts clustered similarly to taxonomic diversity across the vent sites and provide new insight into generalist vs. specialist lifestyles among vent-associated protists. Altogether, our study contributes to a clearer understanding of how microeukaryotic species mediate linkages between the hydrothermal vent food web to the broader deep-sea carbon budget."
     },
     {
       "code": "EM-2F",
@@ -1376,12 +1364,12 @@
       "authors": [
         {
           "name": "Candice Lumibao",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University-Corpus Christi, Corpus Christi, USA"
         }
       ],
@@ -1419,11 +1407,7 @@
           "affil_refs": ["2"]
         },
         {
-          "name": "Tang",
-          "affil_refs": []
-        },
-        {
-          "name": "Tien Nguyen",
+          "name": "Tang Tien Nguyen",
           "affil_refs": ["2"]
         },
         {
@@ -1468,11 +1452,11 @@
         },
         {
           "name": "N. Hagen Klobusnik",
-          "affil_refs": ["2", "1"]
+          "affil_refs": ["1", "2"]
         },
         {
           "name": "Jordan R Walker",
-          "affil_refs": ["3", "1"]
+          "affil_refs": ["1", "3"]
         },
         {
           "name": "Sierra E Cagle",
@@ -1494,10 +1478,10 @@
         },
         {
           "num": "3",
-          "text": "University of Miami, Coral"
+          "text": "University of Miami, Coral Gables, USA"
         }
       ],
-      "body_html": "Gables, USA Globally, warming of surface waters with climate change and eutrophication have led to an increased frequency and magnitude of harmful algal blooms (HAB). It has been surmised that the stability of aquatic ecosystems is linked to the redundancy of ecosystem functions, and that resilience can be disrupted by harmful algal blooms. In this study we analyzed total microcystin concentrations, functional redundancy and functional abundance related to the nitrogen and phosphorus cycles. The scope of the sampling comprised twenty eutrophic lakes distributed across a strong east-west precipitation gradient, sampled seasonally (spring and summer) in deep and shallow water stations. The functions were identified in metagenomic data. In the spring samples, the functional redundancy of nitrogen fixation, photosynthesis, nitrogen and phosphonate metabolism, oxidative phosphorylation, organic phosphate metabolism, and protein phosphorylation were low, while total microcystin concentrations were high. A negative association between total microcystin concentrations and the redundancy in phosphonate transport and organic phosphonate metabolism was notably observed as a seasonal trend. This suggests that among the  many functional redundancies negatively impacted by microcystin , phosphonate cycle redundancy was the most fragile. Future studies are necessary to determine how microcystin concentration affects the availability of phosphorus. It may be that cyanobacteria blooms, while promoting the accumulation of nitrogen, also increase the accessibility of phosphorus."
+      "body_html": "Globally, warming of surface waters with climate change and eutrophication have led to an increased frequency and magnitude of harmful algal blooms (HAB). It has been surmised that the stability of aquatic ecosystems is linked to the redundancy of ecosystem functions, and that resilience can be disrupted by harmful algal blooms. In this study we analyzed total microcystin concentrations, functional redundancy and functional abundance related to the nitrogen and phosphorus cycles. The scope of the sampling comprised twenty eutrophic lakes distributed across a strong east-west precipitation gradient, sampled seasonally (spring and summer) in deep and shallow water stations. The functions were identified in metagenomic data. In the spring samples, the functional redundancy of nitrogen fixation, photosynthesis, nitrogen and phosphonate metabolism, oxidative phosphorylation, organic phosphate metabolism, and protein phosphorylation were low, while total microcystin concentrations were high. A negative association between total microcystin concentrations and the redundancy in phosphonate transport and organic phosphonate metabolism was notably observed as a seasonal trend. This suggests that among the  many functional redundancies negatively impacted by microcystin , phosphonate cycle redundancy was the most fragile. Future studies are necessary to determine how microcystin concentration affects the availability of phosphorus. It may be that cyanobacteria blooms, while promoting the accumulation of nitrogen, also increase the accessibility of phosphorus."
     },
     {
       "code": "EM-5F",
@@ -1536,20 +1520,20 @@
       "authors": [
         {
           "name": "Mohammad Kamruzzaman",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Teresa Adhikari",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Woo Suk Chang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas Arlington, Arlington, USA"
         }
       ],
@@ -1564,36 +1548,36 @@
       "authors": [
         {
           "name": "Jessica Labonté",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Daniel Roelke",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Smita Pal",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Crista Kieley",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Hagen Klobisnik",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Sierra Cagle",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jordan Walker",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University at Galveston, Galveston, USA"
         }
       ],
@@ -1608,12 +1592,12 @@
       "authors": [
         {
           "name": "Christian Perez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas Health Science Center at Houston, Houston, USA"
         }
       ],
@@ -1628,12 +1612,12 @@
       "authors": [
         {
           "name": "Alison Coady",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Galveston Medical Branch, Galveston, USA"
         }
       ],
@@ -1750,10 +1734,10 @@
         },
         {
           "num": "6",
-          "text": "Department of Dermatology, University of"
+          "text": "Department of Dermatology, University of California, San Diego, La Jolla, USA"
         }
       ],
-      "body_html": "California, San Diego, La Jolla, USA Invasive fungal infections are a significant cause of global morbidity and mortality, with ~2 million deaths annually. These infections primarily affect immunosuppressed, critically ill, and elderly individuals, and increasing antifungal resistance complicates treatment. <em>Candida albicans </em>(<em>Ca</em>), a common commensal fungus, can cause severe systemic infections when immune balance is disrupted. Therefore, understanding host factors that contribute to damage during fungal infections is essential for improving patient outcomes. This study explores the role of cathelicidin (CRAMP), an antimicrobial peptide produced by epithelial cells and leukocytes, in modulating the host response to fungal sepsis. CRAMP directly kills pathogens and influences host cell activity by acting as a chemoattractant and inducing inflammation. The immunomodulatory roles of cathelicidin during acute systemic <em>Ca</em> infection, have not been investigated. Our findings reveal that loss of murine-CRAMP protects against acute systemic infection, allowing CRAMP-deficient mice to survive lethal doses of <em>Ca</em> that kill wild-type mice in 24hrs. CRAMP-KO mice exhibited lower serum alanine aminotransferase and potassium levels, indicating reduced liver damage. Notably, the CRAMP-KO heart showed significantly lower fungal burdens, associated with reduced inflammatory cytokine production. This suggests that CRAMP deficiency improves survival during <em>Ca</em> sepsis by modulating inflammatory responses and reducing tissue damage. Current work involves histological analysis of PAS-stained cardiac tissue to quantify <em>Ca</em> and inflammatory infiltrates with a segmentation pipeline. These data underscore CRAMP&#x27;s immunomodulatory role and highlight the potential of targeting CRAMP-mediated inflammatory pathways as a therapeutic intervention in <em>Ca</em> sepsis. Further research is needed to explore cardiac-specific effects and optimize treatment strategies."
+      "body_html": "Invasive fungal infections are a significant cause of global morbidity and mortality, with ~2 million deaths annually. These infections primarily affect immunosuppressed, critically ill, and elderly individuals, and increasing antifungal resistance complicates treatment. <em>Candida albicans </em>(<em>Ca</em>), a common commensal fungus, can cause severe systemic infections when immune balance is disrupted. Therefore, understanding host factors that contribute to damage during fungal infections is essential for improving patient outcomes. This study explores the role of cathelicidin (CRAMP), an antimicrobial peptide produced by epithelial cells and leukocytes, in modulating the host response to fungal sepsis. CRAMP directly kills pathogens and influences host cell activity by acting as a chemoattractant and inducing inflammation. The immunomodulatory roles of cathelicidin during acute systemic <em>Ca</em> infection, have not been investigated. Our findings reveal that loss of murine-CRAMP protects against acute systemic infection, allowing CRAMP-deficient mice to survive lethal doses of <em>Ca</em> that kill wild-type mice in 24hrs. CRAMP-KO mice exhibited lower serum alanine aminotransferase and potassium levels, indicating reduced liver damage. Notably, the CRAMP-KO heart showed significantly lower fungal burdens, associated with reduced inflammatory cytokine production. This suggests that CRAMP deficiency improves survival during <em>Ca</em> sepsis by modulating inflammatory responses and reducing tissue damage. Current work involves histological analysis of PAS-stained cardiac tissue to quantify <em>Ca</em> and inflammatory infiltrates with a segmentation pipeline. These data underscore CRAMP&#x27;s immunomodulatory role and highlight the potential of targeting CRAMP-mediated inflammatory pathways as a therapeutic intervention in <em>Ca</em> sepsis. Further research is needed to explore cardiac-specific effects and optimize treatment strategies."
     },
     {
       "code": "VBP-1F",
@@ -1764,12 +1748,12 @@
       "authors": [
         {
           "name": "Marvin Whiteley",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Georgia Tech, Atlanta, USA"
         }
       ],
@@ -1784,12 +1768,12 @@
       "authors": [
         {
           "name": "Robert Orchard",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "UT Southwestern Medical Center, Dallas, USA"
         }
       ],
@@ -1900,12 +1884,12 @@
       "authors": [
         {
           "name": "Andrew Pountain",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas Health Science Center at Houston, Houston, USA"
         }
       ],
@@ -1920,20 +1904,20 @@
       "authors": [
         {
           "name": "Carson Bellew",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Fahareen Mosharraf",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Lisa Bono",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Tech University, Lubbock, USA"
         }
       ],
@@ -1948,24 +1932,24 @@
       "authors": [
         {
           "name": "Aurelio C. Del Carmen",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Madison M. Schultz",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Todd P. Primm",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Anand B. Karki",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Sam Houston State University, Huntsville, USA"
         }
       ],
@@ -1992,11 +1976,11 @@
         },
         {
           "name": "Natalie Block",
-          "affil_refs": ["4", "3"]
+          "affil_refs": ["3", "4"]
         },
         {
           "name": "Whitney Dickens",
-          "affil_refs": ["4", "3"]
+          "affil_refs": ["3", "4"]
         },
         {
           "name": "Laurissa Miller",
@@ -2040,24 +2024,24 @@
       "authors": [
         {
           "name": "Samuel Demaio",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Ronald Wanja",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Sin Man Mak",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Megan Romeo",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Dallas College, Dallas, USA"
         }
       ],
@@ -2072,16 +2056,16 @@
       "authors": [
         {
           "name": "Spandan Mukherjee",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Erica L. Sanchez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -2096,28 +2080,28 @@
       "authors": [
         {
           "name": "Natalie Meklenburg",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Daniel Roelke",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Smita Pal",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Crista Kieley",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jessica Labonté",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University Galveston, Galveston, USA"
         }
       ],
@@ -2132,20 +2116,20 @@
       "authors": [
         {
           "name": "Vincent Mercado",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Alex Luecke",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Catherine Wakeman",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Tech University, Lubbock, USA"
         }
       ],
@@ -2160,24 +2144,24 @@
       "authors": [
         {
           "name": "Yaseen Eleyan",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Katelyn Perez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Analia Tovar",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Claire Edwards",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "St. Edward's University, Austin, USA"
         }
       ],
@@ -2192,24 +2176,24 @@
       "authors": [
         {
           "name": "Blake Meche",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Casey Reyes",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Lauren Esp",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Davida Smyth",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M - San Antonio, San Antonio, USA"
         }
       ],
@@ -2224,52 +2208,52 @@
       "authors": [
         {
           "name": "Madison M. Schultz",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Aurelio C. Carmen",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Marwa Hemri",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Marbella Canaca",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Marcos Montelongo",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Layla R. Behrens",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Alondra Lugo",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jesus Alvarez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Stanlee Brandt",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Todd Primm",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Anand Karki",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Sam Houston State University, Huntsville, USA"
         }
       ],
@@ -2320,36 +2304,36 @@
       "authors": [
         {
           "name": "Layla Behrens",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Alondra Lugo",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Madison Schultz",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Kade Brackin",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Stanlee Brandt",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Anand Karki",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Todd Primm",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Sam Houston State University, Huntsville, USA"
         }
       ],
@@ -2364,32 +2348,32 @@
       "authors": [
         {
           "name": "Jessica Guilhas",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Kyle Gallegos",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Julio Manceras",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Mariah Green",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jacob Malmquist",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Shauna McGillivray",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Christian University, Fort Worth, USA"
         }
       ],
@@ -2404,20 +2388,20 @@
       "authors": [
         {
           "name": "Harish Jawahar",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Namrata Bonde",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -2472,24 +2456,24 @@
       "authors": [
         {
           "name": "Allison Luong",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Eranda Berisha",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Fatima Hisam",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Erica L. Sanchez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -2526,10 +2510,10 @@
         },
         {
           "num": "2",
-          "text": "Univeristy of Rochester School of Medicine and Dentistry"
+          "text": "Univeristy of Rochester School of Medicine and Dentistry, Rochester, USA"
         }
       ],
-      "body_html": "Rochester, USA The gastrointestinal tract hosts a diverse ecosystem of microorganisms, collectively known as the gut microbiome, which plays key roles in nutrient absorption, immune system development, pathogen defense, and communication with other organs. The microbiota and its host share a mutually beneficial relationship, with the microbiome supporting essential bodily functions that contribute to overall health. Everyone’s microbiome is unique and influenced by factors such as diet, gender, and medication use. In this study, we examine the effects of Gochujang, a traditional fermented soybean product (FSP), on the gut microbiota. While previous studies have shown that FSPs can positively impact both gut and overall health, limited research has explored specific effects of Gochujang on the human gut microbiome. To address this gap, we conducted a human subject study with 32 participants who provided fecal samples before, during, and after Gochujang consumption. Using 16S rRNA sequencing targeting the V3/V4 region, we extracted genomic DNA (gDNA) to assess changes in microbial diversity and composition over time. Our findings revealed noticeable changes in alpha and beta diversity, with shifts observed in key phyla such as Firmicutes, Bacteroidota, Actinobacteria, and Proteobacteria. These results suggest that, as a FSP, Gochujang can positively influence the gut microbiome by altering microbial communities."
+      "body_html": "The gastrointestinal tract hosts a diverse ecosystem of microorganisms, collectively known as the gut microbiome, which plays key roles in nutrient absorption, immune system development, pathogen defense, and communication with other organs. The microbiota and its host share a mutually beneficial relationship, with the microbiome supporting essential bodily functions that contribute to overall health. Everyone’s microbiome is unique and influenced by factors such as diet, gender, and medication use. In this study, we examine the effects of Gochujang, a traditional fermented soybean product (FSP), on the gut microbiota. While previous studies have shown that FSPs can positively impact both gut and overall health, limited research has explored specific effects of Gochujang on the human gut microbiome. To address this gap, we conducted a human subject study with 32 participants who provided fecal samples before, during, and after Gochujang consumption. Using 16S rRNA sequencing targeting the V3/V4 region, we extracted genomic DNA (gDNA) to assess changes in microbial diversity and composition over time. Our findings revealed noticeable changes in alpha and beta diversity, with shifts observed in key phyla such as Firmicutes, Bacteroidota, Actinobacteria, and Proteobacteria. These results suggest that, as a FSP, Gochujang can positively influence the gut microbiome by altering microbial communities."
     },
     {
       "code": "UGP 19",
@@ -2540,24 +2524,24 @@
       "authors": [
         {
           "name": "Jace Salgado",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Caroline Black",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Catherine Wakeman",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Tech University, Lubbock, USA"
         }
       ],
-      "body_html": "Many chronic infections are determined to be made up of more than one microbial species. When taking this into account, a simple broad-spectrum antibiotic is usually not sufficient to get rid of these pathogens; especially when a biofilm is present at the infection site. In polymicrobial infections, to truly understand the role of each pathogen and establish a better antibiotic regiment for treating these chronic infections, testing of bacterial communities in clinical models is key. For our research, we work with four species commonly isolated from chronic infections (<em>Pseudomonas aeruginosa, Staphylococcus aureus, Acinetobacter </em>baumannii<em>, and Enterococcus </em> <em>faecalis</em>)<em>. </em>When applying bacteria to our mouse models, having a transferrable clot in our wound media was key to successful replication of a clinical infection. Preliminary mouse infection data revealed inter-species competition between microorganisms, however, these experiments were performed only with communities containing <em>S. </em> <em>aureus</em> as it is the only species among our strains tested that contains a coagulase enzyme. To test communities without S. <em>aureus</em>, we devised the solution of using Instagel cold set gelatin for the creation of artificial clots used for the application of bacteria into mousewound beds. Once artificial blood clotting was achieved, we then began looking at the growth dynamics in a polymicrobial infection consisting of all four species with and without Instagelin the mice wound beds. We are now looking at the growth dynamics and competition between all four species in our chronic wound model with the goal of understanding polymicrobial growth dynamics in host infections. UGP  20 Microbial Interactions and Environmental Conditions Influence Antibiotic Susceptibility Emily Skinner, Caroline Black, Catherine Wakeman Texas Tech University, Lubbock, USA Dynamic interactions between pathogens, antibiotics, and environmental conditions play a critical role in the effective treatment of bacterial infections. This study investigates how variations in microbial communities and growth medium influence the antibiotic susceptibilities of Enterococcus faecalis and Pseudomonas aeruginosa. In this research, we found that E. faecalis exhibited decreased susceptibility to cephalexin when co-cultured with Acinetobacter baumannii, with significantly elevated CFU/mL compared to the monomicrobial condition. Further experimentation demonstrated that co-culture with the supernatant obtained from A. baumannii after cephalexin exposure or in a transwell plate also increased E. faecalis survival, indicating that factors secreted by A. baumannii in the presence of the antibiotic contribute to recalcitrance. Additionally, we observed that P. aeruginosa required more than double the concentration of kanamycin to inhibit growth in minimal medium containing malonate (commonly found in the bloodstream of trauma patients) as compared to minimal media containing glycerol (found in lab media). This finding shows that nutrient availability can influence antibiotic efficacy. These results underscore the importance of considering environmental factors, such as nutrient conditions and microbial interactions when conducting clinical antimicrobial susceptibility testing (AST). Incorporating these factors can help predict recalcitrance more accurately and improve the selection of effective treatment regimens for persistent infections in a clinical setting. Accounting for these variables in AST will enable more precise and targeted clinical therapies, leading to better patient outcomes and reduced treatment failures in the hospital setting."
+      "body_html": "Many chronic infections are determined to be made up of more than one microbial species. When taking this into account, a simple broad-spectrum antibiotic is usually not sufficient to get rid of these pathogens; especially when a biofilm is present at the infection site. In polymicrobial infections, to truly understand the role of each pathogen and establish a better antibiotic regiment for treating these chronic infections, testing of bacterial communities in clinical models is key. For our research, we work with four species commonly isolated from chronic infections (<em>Pseudomonas aeruginosa, Staphylococcus aureus, Acinetobacter </em>baumannii<em>, and Enterococcus </em> <em>faecalis</em>)<em>. </em>When applying bacteria to our mouse models, having a transferrable clot in our wound media was key to successful replication of a clinical infection. Preliminary mouse infection data revealed inter-species competition between microorganisms, however, these experiments were performed only with communities containing <em>S. </em> <em>aureus</em> as it is the only species among our strains tested that contains a coagulase enzyme. To test communities without S. <em>aureus</em>, we devised the solution of using Instagel cold set gelatin for the creation of artificial clots used for the application of bacteria into mousewound beds. Once artificial blood clotting was achieved, we then began looking at the growth dynamics in a polymicrobial infection consisting of all four species with and without Instagelin the mice wound beds. We are now looking at the growth dynamics and competition between all four species in our chronic wound model with the goal of understanding polymicrobial growth dynamics in host infections."
     },
     {
       "code": "UGP 21",
@@ -2568,20 +2552,20 @@
       "authors": [
         {
           "name": "Kayli Denny",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Joshua Tadegegn",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Ali Azghani",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Tyler, Tyler, USA"
         }
       ],
@@ -2596,12 +2580,12 @@
       "authors": [
         {
           "name": "Claire Wang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "UT Dallas, Richardson, USA"
         }
       ],
@@ -2616,20 +2600,20 @@
       "authors": [
         {
           "name": "Andre Gil",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Samira Alam",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Sharmin Hasan",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Sam Houston State University, Huntsville, USA"
         }
       ],
@@ -2644,16 +2628,16 @@
       "authors": [
         {
           "name": "Dasire Brawley",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Dustin Edwards",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Tarleton State University, Stephenville, USA"
         }
       ],
@@ -2668,24 +2652,24 @@
       "authors": [
         {
           "name": "Sarthak Chaudhary",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Christopher A. Howard",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Haley Stevens",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Michael G LaMontagne",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Houston-Clear Lake, Houston, USA"
         }
       ],
@@ -2700,24 +2684,24 @@
       "authors": [
         {
           "name": "Clayton Gabel",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Yordanos Kifle",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "UT Dallas Microbiology Lab Working Group",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Kelli Palmer",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -2754,10 +2738,10 @@
         },
         {
           "num": "2",
-          "text": "The University of North Texas Health Science Center at Fort"
+          "text": "The University of North Texas Health Science Center at Fort Worth, Forth Worth, USA"
         }
       ],
-      "body_html": "Worth, Forth Worth, USA Improperly maintained on-site wastewater treatment systems (OWTS), domesticated/wild animals, and agricultural/urban run-off can contaminate waterways. Fecal contamination is a major environmental and public health concern in economically disadvantaged communities in the Houston-Galveston area; however, few studies have attempted to track the source of fecal contamination in this metroplex. Here, we implemented digital PCR (dPCR), to quantify crAssphages, and nextgen sequencing of 16S rRNA amplicons, to track the source of contamination In Western Galveston Bay. Water samples were collected at 33 stations routinely sampled by the Texas Commission on Environmental Quality (TCEQ). Water samples were concentrated via membrane filtration, nucleic acids were extracted, purified with a commercial kit, and copies of crAssphages and Enterococci were assessed with a multiplexed dPCR. Copies of 16S rRNA genes were assessed with quantitative PCR, and amplicons, generated with universal primers, were sequenced on an Illumina system. Copies of crAssphages were three orders of magnitude higher in the OWTS samples than animal or water samples. High copies of crAssphages were observed in bayous that have been classified as impaired by TCEQ. Nonmetric multidimensional scaling (NMDS) ordination showed coherent clusters that differentiated water, OWTS and animal samples. Clustering by NMDS appeared driven by environmental conditions (temperature, pH and salinity) and by the abundance of bacteria as assessed by qPCR. Copies of crAssphages and Enterococci did not significantly fit to the NMDS ordination plot. These results suggest that dPCR can detect contamination with human waste, but does not strongly influence the microbial community in the watersheds."
+      "body_html": "Improperly maintained on-site wastewater treatment systems (OWTS), domesticated/wild animals, and agricultural/urban run-off can contaminate waterways. Fecal contamination is a major environmental and public health concern in economically disadvantaged communities in the Houston-Galveston area; however, few studies have attempted to track the source of fecal contamination in this metroplex. Here, we implemented digital PCR (dPCR), to quantify crAssphages, and nextgen sequencing of 16S rRNA amplicons, to track the source of contamination In Western Galveston Bay. Water samples were collected at 33 stations routinely sampled by the Texas Commission on Environmental Quality (TCEQ). Water samples were concentrated via membrane filtration, nucleic acids were extracted, purified with a commercial kit, and copies of crAssphages and Enterococci were assessed with a multiplexed dPCR. Copies of 16S rRNA genes were assessed with quantitative PCR, and amplicons, generated with universal primers, were sequenced on an Illumina system. Copies of crAssphages were three orders of magnitude higher in the OWTS samples than animal or water samples. High copies of crAssphages were observed in bayous that have been classified as impaired by TCEQ. Nonmetric multidimensional scaling (NMDS) ordination showed coherent clusters that differentiated water, OWTS and animal samples. Clustering by NMDS appeared driven by environmental conditions (temperature, pH and salinity) and by the abundance of bacteria as assessed by qPCR. Copies of crAssphages and Enterococci did not significantly fit to the NMDS ordination plot. These results suggest that dPCR can detect contamination with human waste, but does not strongly influence the microbial community in the watersheds."
     },
     {
       "code": "GSP 5",
@@ -2768,16 +2752,16 @@
       "authors": [
         {
           "name": "Yue Liu",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Candice Lumibao",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University–Corpus Christi, Corpus Christi, USA"
         }
       ],
@@ -2824,20 +2808,20 @@
       "authors": [
         {
           "name": "Hannah Martinez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Saugata Datta",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Allison Veach",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at San Antonio, Texas, USA"
         }
       ],
@@ -2886,10 +2870,10 @@
         },
         {
           "num": "3",
-          "text": "Texas A&M University"
+          "text": "Texas A&M University, College Station, USA"
         }
       ],
-      "body_html": "College Station, USA Viruses are the most abundant biological entities in the ocean. They have been detected hundreds of meters below the seafloor and likely exist deeper. Viral infections are responsible for shaping microbial populations via the lysis of their hosts, which impacts nutrient recycling releasing dissolved organic carbon and nutrients back into the environment. Viral abundances in sediments range from 10 to 10 per gram of sediment (cm). The South Atlantic Transect (SAT) project collected sediments during four IODP expeditions in the western part of the Mid-Atlantic Ridge along ~30˚S latitude, providing a range of sediment types, geochemical gradients, and ages. This study compares the viral abundances and activity with physical and geochemical parameters to understand the importance of viral infections in deep-sea sediments. We calculated viral and cell abundances using epifluorescence microscopy in cores up to 122.6 m below the seafloor to estimate the virus-to-prokaryotes ratio (VPR) and evaluate the extent of viral infections. Additionally, we performed viral production experiments and induced prophages using mitomycin C for hole U1560, to determine the magnitude of viral infections in the microbial populations present. Viral abundances ranged from 1.58x10 and 8.79x10 virus-like particles (VLPs) cm. VPRs of 28.47, 9.21, and 4.73 were observed in holes U1558, U1583, and U1560, respectively. Viral activity by lysis was more abundant at shallower sediments and decreased with depth while prophages were more prevalent at deeper sediments. Our results contribute to the understanding of the roles of viruses in shaping microbial populations and their relationship within deep-sea sediment."
+      "body_html": "Viruses are the most abundant biological entities in the ocean. They have been detected hundreds of meters below the seafloor and likely exist deeper. Viral infections are responsible for shaping microbial populations via the lysis of their hosts, which impacts nutrient recycling releasing dissolved organic carbon and nutrients back into the environment. Viral abundances in sediments range from 10 to 10 per gram of sediment (cm). The South Atlantic Transect (SAT) project collected sediments during four IODP expeditions in the western part of the Mid-Atlantic Ridge along ~30˚S latitude, providing a range of sediment types, geochemical gradients, and ages. This study compares the viral abundances and activity with physical and geochemical parameters to understand the importance of viral infections in deep-sea sediments. We calculated viral and cell abundances using epifluorescence microscopy in cores up to 122.6 m below the seafloor to estimate the virus-to-prokaryotes ratio (VPR) and evaluate the extent of viral infections. Additionally, we performed viral production experiments and induced prophages using mitomycin C for hole U1560, to determine the magnitude of viral infections in the microbial populations present. Viral abundances ranged from 1.58x10 and 8.79x10 virus-like particles (VLPs) cm. VPRs of 28.47, 9.21, and 4.73 were observed in holes U1558, U1583, and U1560, respectively. Viral activity by lysis was more abundant at shallower sediments and decreased with depth while prophages were more prevalent at deeper sediments. Our results contribute to the understanding of the roles of viruses in shaping microbial populations and their relationship within deep-sea sediment."
     },
     {
       "code": "GSP 9",
@@ -2922,10 +2906,10 @@
         },
         {
           "num": "2",
-          "text": "Center for Vector Biology & Zoonotic Diseases The Connecticut Agricultural"
+          "text": "Center for Vector Biology & Zoonotic Diseases The Connecticut Agricultural Experiment Station, New Haven, USA"
         }
       ],
-      "body_html": "Experiment Station, New Haven, USA Arthropod-borne viruses (arboviruses) represent a significant threat to public health, necessitating the prompt detection of these pathogens within arthropod populations to enable rapid response measures. Polymerase chain reaction (PCR)-based techniques offer high specificity and sensitivity for the identification of target viruses. However, these methods are limited by their reliance on prior knowledge of target genomes, thus constraining the identification of novel viruses. Given that most arboviruses possess RNA genomes, researchers can employ next-generation RNA sequencing (RNAseq) for detection and characterization of mosquito virome. Defining the metavirome of a population enables the characterization of novel viruses and the assessment of virus distribution and interactions. Recent studies indicate that insect-specific viruses (ISVs) can inhibit the replication of arboviruses in culture and reduce their transmission in vivo. This interaction suggests a negative correlation between the abundance of ISVs and arboviruses in natural populations. In this study, we focus on three mosquito species: two native to Connecticut, <em>Culex pipiens</em> and <em>Culiseta melanura</em>, the primary vectors of West Nile Virus (WNV) and Eastern Equine Encephalitis Virus (EEEV), respectively, and a recently invasive species, <em>Aedes albopictus</em>. Mosquitoes were collected from multiple sites, sorted by species, and pooled for RNAseq analysis. Shannon diversity indices were employed to estimate richness and evenness within single population pools, while Bray-Curtis dissimilarity was used to compare species across all sites. Our findings indicate that we successfully detected arboviruses within mosquito populations and established a negative correlation between arboviral abundance and the presence of ISVs."
+      "body_html": "Arthropod-borne viruses (arboviruses) represent a significant threat to public health, necessitating the prompt detection of these pathogens within arthropod populations to enable rapid response measures. Polymerase chain reaction (PCR)-based techniques offer high specificity and sensitivity for the identification of target viruses. However, these methods are limited by their reliance on prior knowledge of target genomes, thus constraining the identification of novel viruses. Given that most arboviruses possess RNA genomes, researchers can employ next-generation RNA sequencing (RNAseq) for detection and characterization of mosquito virome. Defining the metavirome of a population enables the characterization of novel viruses and the assessment of virus distribution and interactions. Recent studies indicate that insect-specific viruses (ISVs) can inhibit the replication of arboviruses in culture and reduce their transmission in vivo. This interaction suggests a negative correlation between the abundance of ISVs and arboviruses in natural populations. In this study, we focus on three mosquito species: two native to Connecticut, <em>Culex pipiens</em> and <em>Culiseta melanura</em>, the primary vectors of West Nile Virus (WNV) and Eastern Equine Encephalitis Virus (EEEV), respectively, and a recently invasive species, <em>Aedes albopictus</em>. Mosquitoes were collected from multiple sites, sorted by species, and pooled for RNAseq analysis. Shannon diversity indices were employed to estimate richness and evenness within single population pools, while Bray-Curtis dissimilarity was used to compare species across all sites. Our findings indicate that we successfully detected arboviruses within mosquito populations and established a negative correlation between arboviral abundance and the presence of ISVs."
     },
     {
       "code": "GSP 10",
@@ -2936,28 +2920,28 @@
       "authors": [
         {
           "name": "ESHITA SHAHANAZ",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Alicia Montemayor",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Phillip Kaufman",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Giridhar Athrey",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Thomas M. Taylor",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University, College station, USA"
         }
       ],
@@ -2972,28 +2956,28 @@
       "authors": [
         {
           "name": "Angelica Torres",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Michael Garcia",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Camille Condron",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Kevin McFarland",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Woo-Suk Chang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Univeristy of Texas, Arlington, USA"
         }
       ],
@@ -3008,20 +2992,20 @@
       "authors": [
         {
           "name": "Jezreel Wilson",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Yue Liu",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Candice Lumibao",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University Corpus Christi, Corpus Christi, USA"
         }
       ],
@@ -3036,16 +3020,16 @@
       "authors": [
         {
           "name": "Michael Awuah",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jolene Ramsey",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University, College Station, USA"
         }
       ],
@@ -3092,20 +3076,20 @@
       "authors": [
         {
           "name": "Ha (Haden) Do",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Anna Konovalova",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
-          "text": "The University of Texas MD Anderson Cancer Center UTHealth Houston Graduate School of Biomedical Sciences"
+          "num": "1",
+          "text": "The University of Texas MD Anderson Cancer Center UTHealth Houston Graduate School of Biomedical Sciences, Houston, USA"
         }
       ],
-      "body_html": "Houston, USA The envelope stress responses (ESRs) are essential pathways that maintain cell integrity and protect bacteria from antibiotics. Two critical ESRs that monitor outer membrane integrity in <em>Escherichia coli</em> are the Regulator of Capsule Synthesis (Rcs) and the extracytoplasmic σE response. Rcs and σE survey lipopolysaccharide (LPS) and outer membrane protein (OMP) biogenesis and are often induced under the same conditions. My project investigates potential regulatory feedback between them. Using σE-dependent transcriptional fusions, I showed that Rcs stimulates σE activity. Next, I focused on the mechanism underlying this stimulation. σE activity is regulated post- translationally by the anti-σ factor RseA, which is degraded in response to OMP defects, allowing free σE to regulate gene expression. My genetic epistasis analysis demonstrated that not only Rcs acts independently of RseA but can also act synergistically with the RseA degradation pathway to stimulate σE activity. σE - encoding gene, <em>rpoE</em>, forms an operon with <em>rseA</em>, and their expression is highly regulated. Previous studies implicated RcsB in controlling one of the minor <em>rpoE</em> promoters. I generated several transcriptional reporter fusions and showed that when Rcs is strongly activated, it indeed upregulates the expression of the <em>rpoE-rseA</em> operon. We hypothesize that by doing so, Rcs increases the amount of the σE protein that is made, while the RseA degradation pathway increases the fraction that is active, enabling a synergistic response. As LPS and OMPs are the major components of the outer membrane, this Rcs/σE regulatory feedback may help coordinate outer membrane homeostasis."
+      "body_html": "The envelope stress responses (ESRs) are essential pathways that maintain cell integrity and protect bacteria from antibiotics. Two critical ESRs that monitor outer membrane integrity in <em>Escherichia coli</em> are the Regulator of Capsule Synthesis (Rcs) and the extracytoplasmic σE response. Rcs and σE survey lipopolysaccharide (LPS) and outer membrane protein (OMP) biogenesis and are often induced under the same conditions. My project investigates potential regulatory feedback between them. Using σE-dependent transcriptional fusions, I showed that Rcs stimulates σE activity. Next, I focused on the mechanism underlying this stimulation. σE activity is regulated post- translationally by the anti-σ factor RseA, which is degraded in response to OMP defects, allowing free σE to regulate gene expression. My genetic epistasis analysis demonstrated that not only Rcs acts independently of RseA but can also act synergistically with the RseA degradation pathway to stimulate σE activity. σE - encoding gene, <em>rpoE</em>, forms an operon with <em>rseA</em>, and their expression is highly regulated. Previous studies implicated RcsB in controlling one of the minor <em>rpoE</em> promoters. I generated several transcriptional reporter fusions and showed that when Rcs is strongly activated, it indeed upregulates the expression of the <em>rpoE-rseA</em> operon. We hypothesize that by doing so, Rcs increases the amount of the σE protein that is made, while the RseA degradation pathway increases the fraction that is active, enabling a synergistic response. As LPS and OMPs are the major components of the outer membrane, this Rcs/σE regulatory feedback may help coordinate outer membrane homeostasis."
     },
     {
       "code": "GSP 16",
@@ -3116,20 +3100,20 @@
       "authors": [
         {
           "name": "Fahareen Mosharraf",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Austen Rowell",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Lisa Bono",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Tech University, Lubbock, USA"
         }
       ],
@@ -3167,11 +3151,7 @@
           "affil_refs": ["1"]
         },
         {
-          "name": "Cheryl",
-          "affil_refs": []
-        },
-        {
-          "name": "Nickerson",
+          "name": "Cheryl Nickerson",
           "affil_refs": ["3"]
         },
         {
@@ -3282,10 +3262,10 @@
         },
         {
           "num": "3",
-          "text": "U.S. Department of"
+          "text": "U.S. Department of Agriculture (USDA), Omaha, USA"
         }
       ],
-      "body_html": "Agriculture (USDA), Omaha, USA Non-O157 Shiga toxin-producing <em>Escherichia coli</em> (STEC) are of increasing public health concern. Circulating among these are STEC O118 that carry a potent phage borne-cytotoxin, often found alongside the locus of enterocyte effacement (LEE) pathogenicity island. This pathogroup causes severe human gastrointestinal disease that may progress to kidney failure. The objective of this study was to provide a serogroup-scale analysis to delineate both the phylogenomic and pathovar boundaries in O118 <em>E. coli</em>. For this study, all currently publicly available O118 genomes were retrieved from NCBI GenBank and profiled, along with two laboratory sequences genomes. A total of 359 genomes were imported into Ridom SeqSphere+ for targeted and core genome MLST, and the global gene reservoir was determined and classified with Roary and Scoary. Virulence and antibiotic resistance genes were identified using Virulence Factor Database and ResFinder. Carried prophages, genomic islands, and IS elements were detected with PHASTER, IslandViewer4, and ISEscan, respectively. Pangenome analyses indicated a high degree of genome plasticity and allowed us to further gain insights into the common, shared and strain- specific virulence and resistance traits associated with the different STEC and non-STEC pathogroups. The established high-resolution cgMLST-phylogeny, inferred from the shared gene set of 4,160 genes, revealed a phylogenetic clustering based on H-type, along with a distinct grouping of STEC and non-STEC isolates. The STEC- pathogroups feature six toxin suballeles (<em>stx</em>). The vast majority are LEE+ isolates carrying intimins <em>eae</em>- I, -β, -ε; which show a strong correlation between the catalogued H- and respective intimin-subtype."
+      "body_html": "Non-O157 Shiga toxin-producing <em>Escherichia coli</em> (STEC) are of increasing public health concern. Circulating among these are STEC O118 that carry a potent phage borne-cytotoxin, often found alongside the locus of enterocyte effacement (LEE) pathogenicity island. This pathogroup causes severe human gastrointestinal disease that may progress to kidney failure. The objective of this study was to provide a serogroup-scale analysis to delineate both the phylogenomic and pathovar boundaries in O118 <em>E. coli</em>. For this study, all currently publicly available O118 genomes were retrieved from NCBI GenBank and profiled, along with two laboratory sequences genomes. A total of 359 genomes were imported into Ridom SeqSphere+ for targeted and core genome MLST, and the global gene reservoir was determined and classified with Roary and Scoary. Virulence and antibiotic resistance genes were identified using Virulence Factor Database and ResFinder. Carried prophages, genomic islands, and IS elements were detected with PHASTER, IslandViewer4, and ISEscan, respectively. Pangenome analyses indicated a high degree of genome plasticity and allowed us to further gain insights into the common, shared and strain- specific virulence and resistance traits associated with the different STEC and non-STEC pathogroups. The established high-resolution cgMLST-phylogeny, inferred from the shared gene set of 4,160 genes, revealed a phylogenetic clustering based on H-type, along with a distinct grouping of STEC and non-STEC isolates. The STEC- pathogroups feature six toxin suballeles (<em>stx</em>). The vast majority are LEE+ isolates carrying intimins <em>eae</em>- I, -β, -ε; which show a strong correlation between the catalogued H- and respective intimin-subtype."
     },
     {
       "code": "GSP 20",
@@ -3314,10 +3294,10 @@
         },
         {
           "num": "2",
-          "text": "Department of"
+          "text": "Department of Microbiology and Molecular Genetics, McGovern Medical School, University of Texas Health Science Center at Houston, Houston, USA"
         }
       ],
-      "body_html": "Microbiology and Molecular Genetics, McGovern Medical School, University of Texas Health Science Center at Houston, Houston, USA The human fungal pathobiont <em>Candida </em> <em>albicans</em> is a facultative anaerobe that resides in our digestive tract. <em>C. albicans </em>usage of various carbon and nitrogen sources have primarily been investigated under aerobic conditions. Consequently, the nutrients that fuel <em>C. albicans</em> growth in environments predominantly devoid of oxygen like the large intestine remain undefined. Here, we report that under anaerobic conditions, oleic acid supports enhanced <em>C. albicans </em>growth compared to common carbon sources such as glucose or lactate. Consistent with this finding, supplementation of rodent diet with high-oleic safflower oil resulted in enhanced <em>C. albicans</em> murine gut colonization. Oleic acid is one of the most abundant long chain fatty acids in nature. Diet, bacteria, and the host itself are sources of oleic acid in the digestive tract. We show that in the presence of oleic acid in the culture medium, conspicuous lipid droplets accumulate in the yeast cell cytoplasm, and that this process is largely independent of b- oxidation. Finally, RNA-Seq experiments revealed a large set of <em>C. albicans</em> transcripts upregulated in the presence of oleic acid under anaerobic conditions. Our findings suggest that long chain fatty acids may modulate the abundance of <em>C. albicans</em> in the mammalian gut."
+      "body_html": "The human fungal pathobiont <em>Candida </em> <em>albicans</em> is a facultative anaerobe that resides in our digestive tract. <em>C. albicans </em>usage of various carbon and nitrogen sources have primarily been investigated under aerobic conditions. Consequently, the nutrients that fuel <em>C. albicans</em> growth in environments predominantly devoid of oxygen like the large intestine remain undefined. Here, we report that under anaerobic conditions, oleic acid supports enhanced <em>C. albicans </em>growth compared to common carbon sources such as glucose or lactate. Consistent with this finding, supplementation of rodent diet with high-oleic safflower oil resulted in enhanced <em>C. albicans</em> murine gut colonization. Oleic acid is one of the most abundant long chain fatty acids in nature. Diet, bacteria, and the host itself are sources of oleic acid in the digestive tract. We show that in the presence of oleic acid in the culture medium, conspicuous lipid droplets accumulate in the yeast cell cytoplasm, and that this process is largely independent of b- oxidation. Finally, RNA-Seq experiments revealed a large set of <em>C. albicans</em> transcripts upregulated in the presence of oleic acid under anaerobic conditions. Our findings suggest that long chain fatty acids may modulate the abundance of <em>C. albicans</em> in the mammalian gut."
     },
     {
       "code": "GSP 21",
@@ -3356,16 +3336,16 @@
       "authors": [
         {
           "name": "Bhavani Balasundarasekar",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Xintong Dong",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -3380,20 +3360,20 @@
       "authors": [
         {
           "name": "Namrata Dinesh Bonde",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Harish Jawahar",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -3408,20 +3388,20 @@
       "authors": [
         {
           "name": "Stanlee Brandt",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Todd Primm",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Anand Karki",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Sam Houston State University, Huntsville, USA"
         }
       ],
@@ -3436,16 +3416,16 @@
       "authors": [
         {
           "name": "John Camp",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -3460,20 +3440,20 @@
       "authors": [
         {
           "name": "Anna Evers",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Lester Uy",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -3591,11 +3571,7 @@
           "affil_refs": ["3"]
         },
         {
-          "name": "Douglas",
-          "affil_refs": []
-        },
-        {
-          "name": "Burrin",
+          "name": "Douglas Burrin",
           "affil_refs": ["1"]
         }
       ],
@@ -3610,10 +3586,10 @@
         },
         {
           "num": "3",
-          "text": "Molecular Virology and Microbiology, Baylor"
+          "text": "Molecular Virology and Microbiology, Baylor College of MedicineMolecular Virology and Microbiology, Baylor College of Medicine, Houston, USA"
         }
       ],
-      "body_html": "College of MedicineMolecular Virology and Microbiology, Baylor College of Medicine, Houston, USA Necrotizing enterocolitis (NEC) is the leading cause of gastrointestinal-related deaths in premature infants. Although the exact mechanisms of the disease are not fully understood, certain risk factors like prematurity, diet, and gut microbiome composition have been identified. Notably, breastmilk has been found to significantly reduce the incidence of NEC compared to infant formula. However, the specific mechanisms by which breastmilk or formula influences NEC pathogenesis remain unclear. This research project aims to explore how the interaction between diet and the gut microbiome impacts susceptibility to NEC. Studies utilizing a preterm piglet model have shown that piglets fed with commercially available infant formula exhibit a higher incidence of NEC compared to those fed with donor human milk (DHM). Whole genome sequencing of the gut microbiome revealed that Clostridium perfringens colonization was more prevalent in formula-fed piglets, correlating with greater disease severity. This suggests a potential role of C. perfringens in the development and progression of NEC. Interestingly, C. perfringens isolates from NEC-afflicted piglets displayed higher growth rates and increased levels of the toxin perfringolysin O when cultured in formula compared to DHM. Moreover, piglet and infant isolates grow more densely in maltodextrin, the primary carbohydrate in formula, than in lactose, the dominant sugar in breast milk. These results suggest that the composition of formula may favor the growth and virulence of harmful gut microbes associated with NEC. Future research will investigate how dietary components influence the abundance of pathobionts and how DHM protects the preterm gut from bacterial injury and NEC."
+      "body_html": "Necrotizing enterocolitis (NEC) is the leading cause of gastrointestinal-related deaths in premature infants. Although the exact mechanisms of the disease are not fully understood, certain risk factors like prematurity, diet, and gut microbiome composition have been identified. Notably, breastmilk has been found to significantly reduce the incidence of NEC compared to infant formula. However, the specific mechanisms by which breastmilk or formula influences NEC pathogenesis remain unclear. This research project aims to explore how the interaction between diet and the gut microbiome impacts susceptibility to NEC. Studies utilizing a preterm piglet model have shown that piglets fed with commercially available infant formula exhibit a higher incidence of NEC compared to those fed with donor human milk (DHM). Whole genome sequencing of the gut microbiome revealed that Clostridium perfringens colonization was more prevalent in formula-fed piglets, correlating with greater disease severity. This suggests a potential role of C. perfringens in the development and progression of NEC. Interestingly, C. perfringens isolates from NEC-afflicted piglets displayed higher growth rates and increased levels of the toxin perfringolysin O when cultured in formula compared to DHM. Moreover, piglet and infant isolates grow more densely in maltodextrin, the primary carbohydrate in formula, than in lactose, the dominant sugar in breast milk. These results suggest that the composition of formula may favor the growth and virulence of harmful gut microbes associated with NEC. Future research will investigate how dietary components influence the abundance of pathobionts and how DHM protects the preterm gut from bacterial injury and NEC."
     },
     {
       "code": "GSP 30",
@@ -3624,24 +3600,24 @@
       "authors": [
         {
           "name": "Aeron Pennington",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Salina Hona",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Kelsey Waite",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Shauna McGillivray",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Christian University, Fort Worth, USA"
         }
       ],
@@ -3656,16 +3632,16 @@
       "authors": [
         {
           "name": "Ravali Arugonda",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -3680,20 +3656,20 @@
       "authors": [
         {
           "name": "Nathaniel Thomas",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Anna Evers",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -3708,16 +3684,16 @@
       "authors": [
         {
           "name": "Suman Tiwari",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -3732,16 +3708,16 @@
       "authors": [
         {
           "name": "Tessa Williams",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Sargurunathan Subashchandrabose",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University, College Station, USA"
         }
       ],
@@ -3756,16 +3732,16 @@
       "authors": [
         {
           "name": "Muneer Yaqub",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -3780,28 +3756,28 @@
       "authors": [
         {
           "name": "Katherine Araya",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Riley Watson",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Kamil Khanipov",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "George Golovko",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Giulio Taglialatela",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas Medical Branch, Galveston, USA"
         }
       ],
@@ -3816,16 +3792,16 @@
       "authors": [
         {
           "name": "Eranda Berisha",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Erica Sanchez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -3888,16 +3864,16 @@
       "authors": [
         {
           "name": "Jonathan Castro",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "David Kadosh",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas Health Science Center at San Antonio, San Antonio, USA"
         }
       ],
@@ -3935,11 +3911,7 @@
           "affil_refs": ["2"]
         },
         {
-          "name": "David",
-          "affil_refs": []
-        },
-        {
-          "name": "Walker",
+          "name": "David Walker",
           "affil_refs": ["1"]
         },
         {
@@ -3962,10 +3934,10 @@
         },
         {
           "num": "4",
-          "text": "Department of Microbiology and Immunology, University of Texas Medical Branch"
+          "text": "Department of Microbiology and Immunology, University of Texas Medical Branch, Galveston, TX, USA"
         }
       ],
-      "body_html": "Galveston, TX, USA Tick-borne rickettsioses (TBRs) can be life-threatening, but no licensed vaccines are available due to unknown mechanisms of host protection. We’ve demonstrated that single dose immunization with Rickettsia parkeri mutant 3A2, with a modified pLoxHimar transposon inserted into the gene encoding a phage integrase protein, confers complete protection against fatal R. parkeri rickettsiosis in mice. This study explored the role of memory T cells in the protection with this potential live-attenuated vaccine (LAV) against TBRs. R. parkeri 3A2 immunized mice were challenged with a lethal dose of wild type (WT) R. parkeri after three months immunization. Compared to mock immunized mice, 3A2-immunized mice showed complete bacterial clearance in their tissues upon lethal challenge with WT R. parkeri. The protection provided by 3A2 was associated with significantly increased frequencies of effector memory CD4 and CD8 T cells in the spleen, characterized by CD3+CD4+CD44highCD62Llow and CD3+CD8+CD44highCD62Llow, respectively. Ex vivo stimulation with phorbol 12-myristate-13- acetate (PMA) and ionomycin, splenocytes of 3A2 immunized mice prior to R. parkeri challenge showed significantly elevated percentages of IFN-gamma (+) TNF-alpha (+) CD44+ memory CD4+ T cells compared to those of control mice. Additionally, adoptively transfer of purified CD3+CD4+ T cells of 3A2-immunized WT C3H/HeN mice provided 50% protection to T- and B-cell-deficient C3H-scid mice against a lethal challenge with WT R. parkeri compared to mock-immunized controls. Our studies suggest that vaccine-induced protection against TBRs is associated with memory CD4 T cells, particularly the expansion of effector memory T cells and memory CD4 T cells producing cytokines, including TNF-alpha and IFN-gamma."
+      "body_html": "Tick-borne rickettsioses (TBRs) can be life-threatening, but no licensed vaccines are available due to unknown mechanisms of host protection. We’ve demonstrated that single dose immunization with Rickettsia parkeri mutant 3A2, with a modified pLoxHimar transposon inserted into the gene encoding a phage integrase protein, confers complete protection against fatal R. parkeri rickettsiosis in mice. This study explored the role of memory T cells in the protection with this potential live-attenuated vaccine (LAV) against TBRs. R. parkeri 3A2 immunized mice were challenged with a lethal dose of wild type (WT) R. parkeri after three months immunization. Compared to mock immunized mice, 3A2-immunized mice showed complete bacterial clearance in their tissues upon lethal challenge with WT R. parkeri. The protection provided by 3A2 was associated with significantly increased frequencies of effector memory CD4 and CD8 T cells in the spleen, characterized by CD3+CD4+CD44highCD62Llow and CD3+CD8+CD44highCD62Llow, respectively. Ex vivo stimulation with phorbol 12-myristate-13- acetate (PMA) and ionomycin, splenocytes of 3A2 immunized mice prior to R. parkeri challenge showed significantly elevated percentages of IFN-gamma (+) TNF-alpha (+) CD44+ memory CD4+ T cells compared to those of control mice. Additionally, adoptively transfer of purified CD3+CD4+ T cells of 3A2-immunized WT C3H/HeN mice provided 50% protection to T- and B-cell-deficient C3H-scid mice against a lethal challenge with WT R. parkeri compared to mock-immunized controls. Our studies suggest that vaccine-induced protection against TBRs is associated with memory CD4 T cells, particularly the expansion of effector memory T cells and memory CD4 T cells producing cytokines, including TNF-alpha and IFN-gamma."
     },
     {
       "code": "GSP 41",
@@ -4044,16 +4016,16 @@
       "authors": [
         {
           "name": "Douglas Davis",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Laura Hanson",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Woman's University, Denton, USA"
         }
       ],
@@ -4068,16 +4040,16 @@
       "authors": [
         {
           "name": "Maria del Carmen Chacon Castro",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Erica Lee Sanchez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -4092,28 +4064,28 @@
       "authors": [
         {
           "name": "Emily Hendrix",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jian Sha",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Paul Kilgore",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Blake Neil",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Ashok Chopra",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas Medical Branch, Galveston, USA"
         }
       ],
@@ -4151,11 +4123,7 @@
           "affil_refs": ["6"]
         },
         {
-          "name": "Lyudmyla V.",
-          "affil_refs": []
-        },
-        {
-          "name": "Marushchak",
+          "name": "Lyudmyla V. Marushchak",
           "affil_refs": ["6"]
         },
         {
@@ -4194,10 +4162,10 @@
         },
         {
           "num": "8",
-          "text": "Department of"
+          "text": "Department of Global Health, School of Public and Population Health, University of Texas Medical Branch, Galveston, USA"
         }
       ],
-      "body_html": "Global Health, School of Public and Population Health, University of Texas Medical Branch, Galveston, USA Adenoviruses (ADVs) have caused epidemics among both humans and poultry in Pakistan. While typically species- specific, recent evidence suggests ADV spillover infections occur more often than recognized. Between 2019 and 2021, we conducted surveillance for ADVs, collecting 1,705 swab specimens from humans, poultry, and livestock with signs of respiratory illness in Pakistan. Molecular evidence of ADVs infections was quite prevalent with 96 (8.8%) of 1,084 human oropharyngeal swabs and 15 (4%) of 385 poultry orotracheal swabs found positive. None of the 236 livestock samples were positive. Among humans, the odds ratio (OR) of ADV detection were greatest among participants with wheezing (OR=10.9, 95% CI 6.0-19.7), coughing (OR=3.3, 95% CI 1.8-5.8), fever (OR=3.2, 95% CI 1.8-5.7) or sore throat (OR=3.2, 95% CI 1.8-5.6) compared to nasal congestion. Similarly, the odds of positivity were greatest for participants from Sindh (OR=6.4, 95% CI 2.3-18.0), Baluchistan (OR=6.4, 95% CI2.3-18.0), Azad Jammu and Kashmir (OR=4.8, 95% CI, 1.3-16.9), or Federal Capital regions (OR=3.6, 95%, CI 1.4-9.6) compared to Punjab. We are conducting Sanger sequencing of the human and poultry ADV strains. Among the 28 human swabs studied thus far we found human ADV-1 (64.3%), ADV-C5 (17.9%), ADV-C89 (7.1%), ADV-B7 (7.1%), and a bovine adenovirus type 2 (3.6%). Among the 5 poultry swabs studied thus far we found only FADV-4 (22.7%). As far as we know this is the first time a bovine adenovirus has been detected in a specimen from a sick human. These data illustrate the value of periodically conducting epidemiological studies for novel adenoviruses"
+      "body_html": "Adenoviruses (ADVs) have caused epidemics among both humans and poultry in Pakistan. While typically species- specific, recent evidence suggests ADV spillover infections occur more often than recognized. Between 2019 and 2021, we conducted surveillance for ADVs, collecting 1,705 swab specimens from humans, poultry, and livestock with signs of respiratory illness in Pakistan. Molecular evidence of ADVs infections was quite prevalent with 96 (8.8%) of 1,084 human oropharyngeal swabs and 15 (4%) of 385 poultry orotracheal swabs found positive. None of the 236 livestock samples were positive. Among humans, the odds ratio (OR) of ADV detection were greatest among participants with wheezing (OR=10.9, 95% CI 6.0-19.7), coughing (OR=3.3, 95% CI 1.8-5.8), fever (OR=3.2, 95% CI 1.8-5.7) or sore throat (OR=3.2, 95% CI 1.8-5.6) compared to nasal congestion. Similarly, the odds of positivity were greatest for participants from Sindh (OR=6.4, 95% CI 2.3-18.0), Baluchistan (OR=6.4, 95% CI2.3-18.0), Azad Jammu and Kashmir (OR=4.8, 95% CI, 1.3-16.9), or Federal Capital regions (OR=3.6, 95%, CI 1.4-9.6) compared to Punjab. We are conducting Sanger sequencing of the human and poultry ADV strains. Among the 28 human swabs studied thus far we found human ADV-1 (64.3%), ADV-C5 (17.9%), ADV-C89 (7.1%), ADV-B7 (7.1%), and a bovine adenovirus type 2 (3.6%). Among the 5 poultry swabs studied thus far we found only FADV-4 (22.7%). As far as we know this is the first time a bovine adenovirus has been detected in a specimen from a sick human. These data illustrate the value of periodically conducting epidemiological studies for novel adenoviruses"
     },
     {
       "code": "GSP 46",
@@ -4208,20 +4176,20 @@
       "authors": [
         {
           "name": "Raj Patel",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Beiyan Nan",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Josh Pettibon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University, College Station, USA"
         }
       ],
@@ -4259,11 +4227,7 @@
           "affil_refs": ["4"]
         },
         {
-          "name": "Trevor",
-          "affil_refs": []
-        },
-        {
-          "name": "Brasel",
+          "name": "Trevor Brasel",
           "affil_refs": ["1"]
         },
         {
@@ -4343,21 +4307,21 @@
       "code": "PDP 1",
       "level": "postdoctoral",
       "format": "poster",
-      "topic": "GS Medical Microbiology",
+      "topic": null,
       "title_html": "Metagenomic Mining: Evolution of ‘Single-Gene Lysis’ Systems in Small Phages",
       "authors": [
         {
           "name": "Prasanth Manohar",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Ry Young",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University, College Station, USA"
         }
       ],
@@ -4367,7 +4331,7 @@
       "code": "PDP 2",
       "level": "postdoctoral",
       "format": "poster",
-      "topic": "GS Medical Microbiology",
+      "topic": null,
       "title_html": "Oxford Nanopore Technology long-read sequencing enables antimicrobial resistance predictions for emerging mechanisms of extended-spectrum beta-lactamase-producing E. coli",
       "authors": [
         {
@@ -4391,11 +4355,7 @@
           "affil_refs": ["1", "2"]
         },
         {
-          "name": "Thomas D",
-          "affil_refs": []
-        },
-        {
-          "name": "Horvath",
+          "name": "Thomas D Horvath",
           "affil_refs": ["1", "2"]
         },
         {
@@ -4422,30 +4382,30 @@
         },
         {
           "num": "2",
-          "text": "Texas Children’s Microbiome"
+          "text": "Texas Children’s Microbiome Center, Department of Pathology, Texas Children’s Hospital, Houston, USA"
         }
       ],
-      "body_html": "Center, Department of Pathology, Texas Children’s Hospital, Houston, USA Extended-spectrum beta-lactamase (ESBL)-producing Enterobacteriaceae are resistant to common antibiotics, require complex treatments, and are classified as a serious health threat by the CDC. Importantly, <em>Escherichia </em> <em>coli </em>ST131 isolates carrying ESBLs of the CTX-M family spread quickly among bacteria via plasmid-mediated gene transfer. Rapid and comprehensive methods capable of differentiating emerging antimicrobial resistance mechanisms are critical for providing effective patient care and curbing increased resistance. We compared Illumina short-read and Oxford Nanopore Technology (ONT) long-read whole genome sequencing (WGS) to differentiate beta-lactam resistance in two <em>E. coil</em> strains isolated from the same patient: one urine isolate (UTI) and one blood isolate (bacteremia) following beta-lactam administration. Antimicrobial susceptibility testing showed the urine isolate was susceptible to cefepime, but the blood isolate was resistant, a finding confirmed by microbroth dilution. However, cefepime exposure did not have bactericidal effects <em>in vitro </em>for either isolate. Illumina WGS showed the two <em>E. </em> <em>coli </em>genomes were ST131 and 99.63% similar by wgMLST but failed to detect any differences in antimicrobial resistance gene profiles. ONT WGS confirmed the two genomes were identical (99.78%) except for an ~11 kb tandem duplication of a plasmid region containing the blaCTX-M-27 gene flanked by IS26 transposase sequences. Phenotypic characterization by targeted liquid chromatography-tandem mass spectrometry showed an increased rate of cefepime degradation by the blood isolate over time compared to the urine isolate, which directly correlates with the CTX-M-27 gene copy number. IS26-mediated gene duplication of ESBLs is an emerging resistance mechanism that can only be discerned by long-read sequencing technology."
+      "body_html": "Extended-spectrum beta-lactamase (ESBL)-producing Enterobacteriaceae are resistant to common antibiotics, require complex treatments, and are classified as a serious health threat by the CDC. Importantly, <em>Escherichia </em> <em>coli </em>ST131 isolates carrying ESBLs of the CTX-M family spread quickly among bacteria via plasmid-mediated gene transfer. Rapid and comprehensive methods capable of differentiating emerging antimicrobial resistance mechanisms are critical for providing effective patient care and curbing increased resistance. We compared Illumina short-read and Oxford Nanopore Technology (ONT) long-read whole genome sequencing (WGS) to differentiate beta-lactam resistance in two <em>E. coil</em> strains isolated from the same patient: one urine isolate (UTI) and one blood isolate (bacteremia) following beta-lactam administration. Antimicrobial susceptibility testing showed the urine isolate was susceptible to cefepime, but the blood isolate was resistant, a finding confirmed by microbroth dilution. However, cefepime exposure did not have bactericidal effects <em>in vitro </em>for either isolate. Illumina WGS showed the two <em>E. </em> <em>coli </em>genomes were ST131 and 99.63% similar by wgMLST but failed to detect any differences in antimicrobial resistance gene profiles. ONT WGS confirmed the two genomes were identical (99.78%) except for an ~11 kb tandem duplication of a plasmid region containing the blaCTX-M-27 gene flanked by IS26 transposase sequences. Phenotypic characterization by targeted liquid chromatography-tandem mass spectrometry showed an increased rate of cefepime degradation by the blood isolate over time compared to the urine isolate, which directly correlates with the CTX-M-27 gene copy number. IS26-mediated gene duplication of ESBLs is an emerging resistance mechanism that can only be discerned by long-read sequencing technology."
     },
     {
       "code": "PDP 3",
       "level": "postdoctoral",
       "format": "poster",
-      "topic": "GS Medical Microbiology",
+      "topic": null,
       "title_html": "Virus-Induced Purinergic Signaling Amplifies Type 1 &amp; III Interferon Production and Interferon Resposnes",
       "authors": [
         {
           "name": "Michael Eledge",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Joseph Hyser",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Baylor College of Medicine, Houston, USA"
         }
       ],
@@ -4455,11 +4415,11 @@
       "code": "PDP 4",
       "level": "postdoctoral",
       "format": "poster",
-      "topic": "GS Medical Microbiology",
+      "topic": null,
       "title_html": "Novel Rodent Coronavirus Detected in Beef Cattle, Mexico",
       "authors": [
         {
-          "name": "Gustavo Hernández -Vidal",
+          "name": "Gustavo Hernández-Vidal",
           "affil_refs": ["1"]
         },
         {
@@ -4475,15 +4435,11 @@
           "affil_refs": ["2"]
         },
         {
-          "name": "Gustavo Moreno -Degollado",
+          "name": "Gustavo Moreno-Degollado",
           "affil_refs": ["1"]
         },
         {
-          "name": "Diana E.",
-          "affil_refs": []
-        },
-        {
-          "name": "Zamora -Avila",
+          "name": "Diana E. Zamora-Avila",
           "affil_refs": ["1"]
         },
         {
@@ -4530,16 +4486,16 @@
         },
         {
           "num": "7",
-          "text": "Department of"
+          "text": "Department of Global Health, School of Public and Population Health, University of Texas Medical Branch, Galveston, TX, USA"
         }
       ],
-      "body_html": "Global Health, School of Public and Population Health, University of Texas Medical Branch, Galveston, TX, USA We are conducting prospective, One Health-oriented surveillance for coronaviruses (CoVs) on livestock farms in the United States and Mexico. In February 2024, we collected nasal swab samples from cattle (~70% with signs of respiratory illness) and 3-hr aerosol samples on multiple beef cattle farms near Monterrey Mexico. The samples were studied with molecular assays for CoVs, influenza A, and influenza D viruses. None of the specimens had molecular evidence of influenza A.  Seventeen (42.5%) of 40 cattle nasal swabs and five (41.6%) of 12 bioaerosol samples had molecular evidence of influenza D virus. Our pan-species CoV RT-PCR assay detected CoV in 9 (22.5%) of 40 nasal swabs and in 1 (8.3%) of 12 bioaerosol samples. Sanger sequencing identified bovine CoV (n=4) and a rodent CoV (n=5) in the 9 specimens.  All 5 cows with rodent CoV were sick. Influenza D virus was isolated in ST cells in 4 specimens. Attempts to isolate the rodent CoV in Vero-E6, LLC-MK2 and MDBK cells were not successful. However, using next-generation sequencing, we assembled ~33% of the rodent CoV genome from the six original samples. The virus clustered with rat CoV strains identified in China in 2011-2013. As best we know, this is the first detection of a rodent CoV in sick cattle. While we cannot rule out feed contamination, as CoV spillovers to new species are rather common, our findings are concerning. These data demonstrated the value of conducting surveillance for novel respiratory viruses on livestock farms."
+      "body_html": "We are conducting prospective, One Health-oriented surveillance for coronaviruses (CoVs) on livestock farms in the United States and Mexico. In February 2024, we collected nasal swab samples from cattle (~70% with signs of respiratory illness) and 3-hr aerosol samples on multiple beef cattle farms near Monterrey Mexico. The samples were studied with molecular assays for CoVs, influenza A, and influenza D viruses. None of the specimens had molecular evidence of influenza A.  Seventeen (42.5%) of 40 cattle nasal swabs and five (41.6%) of 12 bioaerosol samples had molecular evidence of influenza D virus. Our pan-species CoV RT-PCR assay detected CoV in 9 (22.5%) of 40 nasal swabs and in 1 (8.3%) of 12 bioaerosol samples. Sanger sequencing identified bovine CoV (n=4) and a rodent CoV (n=5) in the 9 specimens.  All 5 cows with rodent CoV were sick. Influenza D virus was isolated in ST cells in 4 specimens. Attempts to isolate the rodent CoV in Vero-E6, LLC-MK2 and MDBK cells were not successful. However, using next-generation sequencing, we assembled ~33% of the rodent CoV genome from the six original samples. The virus clustered with rat CoV strains identified in China in 2011-2013. As best we know, this is the first detection of a rodent CoV in sick cattle. While we cannot rule out feed contamination, as CoV spillovers to new species are rather common, our findings are concerning. These data demonstrated the value of conducting surveillance for novel respiratory viruses on livestock farms."
     },
     {
       "code": "FP 1",
       "level": "faculty",
       "format": "poster",
-      "topic": "GS Medical Microbiology",
+      "topic": null,
       "title_html": "A One-Health Approach in Surveilling for Emerging Respiratory Viruses on Cattle Farms in Kentucky and Indiana",
       "authors": [
         {
@@ -4607,7 +4563,7 @@
       "code": "FP 2",
       "level": "faculty",
       "format": "poster",
-      "topic": "GS Medical Microbiology",
+      "topic": null,
       "title_html": "A New Phylogenetic and Sequence Analysis of Penicillin-Binding Proteins",
       "authors": [
         {
@@ -4646,6 +4602,58 @@
         }
       ],
       "body_html": "Penicillin-binding proteins (PBPs) are transpeptidases that are essential in forming cell walls in many bacteria. These proteins are the targets of <em>beta</em>-lactam antibiotics, including the penicillins, cephalosporins, carbapenems, and monobactams. These proteins are of interest due to the increasing levels of bacterial resistance to antibiotics, including to the <em>beta</em>-lactams. Overcoming resistance to <em>beta</em>-lactam antibiotics has mainly involved studies on the <em>beta</em>-lactamases, bacterial enzymes of various types that open, and thus inactivate, the antiobiotic <em>beta</em>-lactam ring. One other way that can be used to study bacterial resistance to antibiotics is to study the antibiotic&#x27;s target, the PBP&#x27;s, in order to discover new, non-lactam compounds that might replace the current generation of antibiotics."
+    },
+    {
+      "code": "UGP 20",
+      "level": "undergraduate",
+      "format": "poster",
+      "topic": "UG Pathogenic Microbiology Category",
+      "title_html": "Microbial Interactions and Environmental Conditions Influence Antibiotic Susceptibility",
+      "authors": [
+        {
+          "name": "Emily Skinner",
+          "affil_refs": ["1"]
+        },
+        {
+          "name": "Caroline Black",
+          "affil_refs": ["1"]
+        },
+        {
+          "name": "Catherine Wakeman",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas Tech University, Lubbock, USA"
+        }
+      ],
+      "body_html": "Dynamic interactions between pathogens, antibiotics, and environmental conditions play a critical role in the effective treatment of bacterial infections. This study investigates how variations in microbial communities and growth medium influence the antibiotic susceptibilities of Enterococcus faecalis and Pseudomonas aeruginosa. In this research, we found that E. faecalis exhibited decreased susceptibility to cephalexin when co-cultured with Acinetobacter baumannii, with significantly elevated CFU/mL compared to the monomicrobial condition. Further experimentation demonstrated that co-culture with the supernatant obtained from A. baumannii after cephalexin exposure or in a transwell plate also increased E. faecalis survival, indicating that factors secreted by A. baumannii in the presence of the antibiotic contribute to recalcitrance. Additionally, we observed that P. aeruginosa required more than double the concentration of kanamycin to inhibit growth in minimal medium containing malonate (commonly found in the bloodstream of trauma patients) as compared to minimal media containing glycerol (found in lab media). This finding shows that nutrient availability can influence antibiotic efficacy. These results underscore the importance of considering environmental factors, such as nutrient conditions and microbial interactions when conducting clinical antimicrobial susceptibility testing (AST). Incorporating these factors can help predict recalcitrance more accurately and improve the selection of effective treatment regimens for persistent infections in a clinical setting. Accounting for these variables in AST will enable more precise and targeted clinical therapies, leading to better patient outcomes and reduced treatment failures in the hospital setting."
+    },
+    {
+      "code": "UGP 18",
+      "level": "undergraduate",
+      "format": "poster",
+      "topic": "UG Pathogenic Microbiology Category",
+      "title_html": "Elucidating the effect of Plasticizer Phthalates (DEHP) on Kaposi&#x27;s Sarcoma associated Herpesvirus Infection",
+      "authors": [
+        {
+          "name": "Spandan Mukherjee",
+          "affil_refs": ["1"]
+        },
+        {
+          "name": "Erica L. Sanchez",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "University of Texas at Dallas, Richardson, USA"
+        }
+      ],
+      "body_html": "Kaposi’s Sarcoma-associated Herpesvirus (KSHV) causes Kaposi’s Sarcoma (KS). KS has a high prevalence in Sub-Saharan Africa and AIDS-infected patients worldwide. Phthalates, like Di-(2-ethylhexyl) phthalate (DEHP), are additives widely used to soften plastics in many products including toys, shower curtains, and cosmetics. In particular, DEHP is implicated in many oncogenic and viral processes. My project focuses on the interaction between DEHP and KSHV. We hypothesize that DEHP will cause differential gene expression in KSHV-infected cells and affect virus production. All herpesviruses have both latent and lytic infection stages. Latency is defined by minimal viral gene expression and no virion production, while lytic replication expresses the complete viral genome and produces virions. I used a lytic inducible, latently KSHV-infected cell line to create virus particles with exposure to DEHP. When presented to uninfected cells, preliminary results show that DEHP exposure leads to changes in infection. Identifying possible DEHP and KSHV interactions by synthesizing a list of target genes affected by both KSHV and DEHP is key. I will measure whether DEHP treatment transcriptionally regulates these key genes through RT-qPCR, to establish a possible pathway of action. My expected results are increased KSHV replication measured by more abundant infectious virus and upregulated KSHV genes in the presence of DEHP. However, a measured decrease in virions or gene expression could indicate that DEHP inhibits viral replication. Identifying DEHP-affected host and viral mechanisms will be a critical step in determining the impact of widespread phthalate use on KSHV-infected cells and KS patients."
     }
   ],
   "withdrawn": [],
