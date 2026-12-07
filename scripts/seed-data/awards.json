@@ -4,7 +4,7 @@
     {
       "slug": "thomas-s-matney-award",
       "name": "Thomas S. Matney Award",
-      "namesakeBio": "Dr. Thomas S. Matney (1928-2010) was a microbiologist and geneticist at UT MD Anderson and the first Associate Dean of the UT Graduate School of Biomedical Sciences.",
+      "namesakeBio": "Dr. Thomas S. Matney (1928–2010) was a pioneering microbiologist and geneticist at UT M.D. Anderson from 1962 until his retirement. Known for his research on bacterial genetics and carcinogenesis, he became the first Associate Dean of the UT Graduate School of Biomedical Sciences and was later named a Distinguished Professor Emeritus.",
       "description": "Recognizes the outstanding presentation by a postdoctoral fellow.",
       "recipients": [
         {
@@ -44,7 +44,7 @@
     {
       "slug": "s-e-sulkin-award",
       "name": "S.E. Sulkin Award",
-      "namesakeBio": "Dr. S. Edward Sulkin (1908-1972) was a virologist and Chair of Microbiology at UT Southwestern from 1945 to 1972, known for work on rabies and bats.",
+      "namesakeBio": "Dr. S. Edward Sulkin (1908–1972) was a distinguished virologist and Chair of Microbiology at UT Southwestern Medical Center from 1945 to 1972. Renowned for establishing bats as a principal reservoir for the rabies virus, his research transformed the understanding of zoonotic disease.",
       "description": "Outstanding oral presentation of graduate student research in medical microbiology.",
       "recipients": [
         {
@@ -228,7 +228,7 @@
     {
       "slug": "sarah-a-mcintire-award",
       "name": "Sarah A. McIntire Award",
-      "namesakeBio": "Dr. Sarah A. McIntire (1941-2016) was Professor Emerita at Texas Woman's University, known for work on Helicobacter pylori.",
+      "namesakeBio": "Dr. Sarah A. McIntire (1941–2016) was a distinguished microbiologist and Professor Emerita at Texas Woman’s University, where she chaired the Biology Department from 2003 until her retirement. Renowned for her research on Helicobacter pylori and her mentorship of over 150 students, she was a passionate advocate for women in science. In 2016, she received the Texas Branch ASM Lifetime Achievement Award for her contributions to microbiology.",
       "description": "Outstanding oral presentation of undergraduate student research.",
       "recipients": [
         {
@@ -292,7 +292,7 @@
     {
       "slug": "samuel-kaplan-award",
       "name": "Samuel Kaplan Award",
-      "namesakeBio": "Dr. Samuel Kaplan (1934-2024) was the founding Chair of Microbiology and Molecular Genetics at UTHealth Houston from 1989 to 2011 and ASM Treasurer from 1991 to 1999.",
+      "namesakeBio": "Dr. Samuel Kaplan (1934–2024) was a leading microbiologist in the molecular genetics of membrane biosynthesis in photosynthetic bacteria. From 1989 to 2011, he was the founding Chair of Microbiology and Molecular Genetics at UTHealth Houston and served as the American Society for Microbiology Treasurer from 1991 to 1999.",
       "description": "Outstanding poster presentation of graduate student research.",
       "recipients": [
         {
@@ -804,7 +804,7 @@
     {
       "slug": "o-b-williams-award",
       "name": "O.B. Williams Award",
-      "namesakeBio": "Dr. Odis Burris (O.B.) Williams (1903-1977) was at UT Austin and served as Texas Branch President from 1943 to 1944.",
+      "namesakeBio": "Dr. Odis Burris (O.B.) Williams (1903–1977) was a notable American microbiologist who made significant contributions to bacterial physiology and taxonomy during his long tenure at the University of Texas at Austin. He served as the President of the Texas Branch of the American Society for Microbiology from 1943 to 1944.",
       "description": "Outstanding oral presentation of graduate student research in general microbiology.",
       "recipients": [
         {
@@ -1028,9 +1028,65 @@
     {
       "slug": "joan-abramowitz-award",
       "name": "Joan Abramowitz Award",
-      "namesakeBio": "Dr. Joan Abramowitz (1949-2005) chaired Microbiology at the University of Houston-Downtown.",
+      "namesakeBio": "Dr. Joan Abramowitz (1949–2005) was dedicated to understanding microbial physiology and chaired the Microbiology Degree Program at the University of Houston-Downtown.",
       "description": "Outstanding poster presentation of undergraduate student research.",
       "recipients": [
+        {
+          "year": "2026",
+          "personName": "Erum Ahmed",
+          "institution": "University of Texas at Dallas",
+          "placement": "1st",
+          "mentor": "Rietzer/Hogins",
+          "category": "General Microbiology"
+        },
+        {
+          "year": "2026",
+          "personName": "Kaitlyn Foerster",
+          "institution": "Texas Tech University",
+          "placement": "2nd",
+          "mentor": "Wakeman",
+          "category": "General Microbiology"
+        },
+        {
+          "year": "2026",
+          "personName": "Carter Pruitt",
+          "institution": "University of Texas at Dallas",
+          "placement": "1st",
+          "mentor": "Rietzer",
+          "category": "Medical Microbiology"
+        },
+        {
+          "year": "2026",
+          "personName": "Ananya Pathak",
+          "institution": "Houston Methodist University",
+          "placement": "2nd",
+          "mentor": "Junji Xing",
+          "category": "Medical Microbiology"
+        },
+        {
+          "year": "2026",
+          "personName": "Noemie Clemenceau",
+          "institution": "University of Texas Health Houston and Texas State University",
+          "placement": "3rd",
+          "mentor": "Heidi Kaplan",
+          "category": "Medical Microbiology"
+        },
+        {
+          "year": "2026",
+          "personName": "Edidiong Cornel",
+          "institution": "University of Texas at Dallas",
+          "placement": "3rd",
+          "mentor": "Nicole DeNisco",
+          "category": "Medical Microbiology"
+        },
+        {
+          "year": "2026",
+          "personName": "Alice Liu",
+          "institution": "Rice University",
+          "placement": "1st",
+          "mentor": "Kirienko/Shamoo",
+          "category": "Environmental Microbiology"
+        },
         {
           "year": "2025",
           "placement": "1st",
@@ -1324,7 +1380,7 @@
     {
       "slug": "charlie-gauntt-award",
       "name": "Charlie Gauntt Award",
-      "namesakeBio": "Dr. Charles J. Gauntt (1937-2015) was a virologist at UT HSC San Antonio and a Texas Branch President.",
+      "namesakeBio": "Dr. Charles J. Gauntt (1937–2015) was a distinguished virologist and professor at the University of Texas Health Science Center at San Antonio. He served as the President of the Texas Branch of the American Society for Microbiology.",
       "description": "Outstanding oral presentation of graduate student research.",
       "recipients": [
         {
@@ -1644,7 +1700,7 @@
     {
       "slug": "orville-wyss-award",
       "name": "Orville Wyss Award",
-      "namesakeBio": "Dr. Orville Wyss (1912-1993) chaired Microbiology at UT Austin from 1959 to 1969 and served as ASM President from 1964 to 1965.",
+      "namesakeBio": "Dr. Orville Wyss (1912–1993) was an esteemed microbiologist and Professor Emeritus at the University of Texas, where he chaired Microbiology from 1959 to 1969. Known for his research on bacterial resistance, he was President of the American Society for Microbiology (1964–1965).",
       "description": "Outstanding poster presentation of undergraduate student research.",
       "recipients": [
         {
@@ -2436,9 +2492,19 @@
     {
       "slug": "graduate-student-award",
       "name": "Graduate Student Award",
-      "namesakeBio": "The Eugene and Millicent Goldschmidt Graduate Student Award.",
+      "namesakeBio": "The Eugene and Millicent Goldschmidt Graduate Student Award, presented by the Texas Branch ASM, celebrates outstanding female graduate students in microbiology. Named for Eugene and Millicent Goldschmidt, it honors exceptional research and potential among women.",
       "description": "Recognizes outstanding female graduate students in microbiology.",
       "recipients": [
+        {
+          "year": "2026-27",
+          "personName": "Nina Tang",
+          "institution": "Baylor College of Medicine"
+        },
+        {
+          "year": "2026-27",
+          "personName": "Cassandra Spondike",
+          "institution": "University of Texas at San Antonio"
+        },
         {
           "year": "2025-26",
           "personName": "Gillian Brown",
@@ -2574,9 +2640,14 @@
     {
       "slug": "faculty-education-award",
       "name": "Faculty Education Award",
-      "namesakeBio": "The Eugene and Millicent Goldschmidt Faculty Education Award.",
+      "namesakeBio": "The Eugene and Millicent Goldschmidt Faculty Education Award, bestowed by the Texas Branch ASM, celebrates faculty excellence in microbiology education. Honoring Eugene and Millicent Goldschmidt, it acknowledges innovative teaching and student inspiration.",
       "description": "Recognizes faculty excellence in microbiology education.",
       "recipients": [
+        {
+          "year": "2026-2027",
+          "personName": "Gregory Frederick",
+          "institution": "American University of the Caribbean School of Medicine"
+        },
         {
           "year": "2025-2026",
           "placement": null,
@@ -2638,9 +2709,14 @@
     {
       "slug": "faculty-mentor-award",
       "name": "Faculty Mentor Award",
-      "namesakeBio": "The Eugene and Millicent Goldschmidt Faculty Mentor Award.",
+      "namesakeBio": "The Eugene and Millicent Goldschmidt Faculty Mentor Award, presented by the Texas Branch ASM, honors faculty who excel in mentoring microbiology students. Named for Eugene and Millicent Goldschmidt, it recognizes impactful guidance in research and career growth.",
       "description": "Recognizes faculty excellence in mentoring microbiology students.",
       "recipients": [
+        {
+          "year": "2026-2027",
+          "personName": "Erica Sanchez",
+          "institution": "University of Texas at Dallas"
+        },
         {
           "year": "2025-2026",
           "placement": null,
@@ -2735,7 +2811,7 @@
       "slug": "distinguished-service-award",
       "name": "Distinguished Service Award",
       "namesakeBio": null,
-      "description": "Recognizes outstanding, sustained service and leadership advancing the branch mission.",
+      "description": "The Texas Branch of the American Society for Microbiology (ASM) Distinguished Service Award recognizes a member for outstanding, sustained service and leadership in advancing the organization’s mission to promote microbiology in Texas through dedication, mentorship, and impactful contributions.",
       "recipients": [
         {
           "year": "2019",
@@ -2783,7 +2859,7 @@
       "slug": "lifetime-achievement-award",
       "name": "Lifetime Achievement Award",
       "namesakeBio": null,
-      "description": "Recognizes exceptional sustained career contributions to microbiology.",
+      "description": "The Texas Branch of the American Society for Microbiology (ASM) Lifetime Achievement Award is a prestigious honor recognizing an individual’s exceptional and sustained contributions to the field of microbiology over the course of their career. This award celebrates a distinguished member of the Texas Branch ASM who has demonstrated outstanding dedication, leadership, and impact through their research, education, mentorship, or service within the microbiological sciences.",
       "recipients": [
         {
           "year": "2024",
