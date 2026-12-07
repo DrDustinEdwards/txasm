@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dotRadius, mapPoint, meetingHrefs, projectCity } from "../app/lib/trail";
+import { dotRadius, mapPoint, meetingHrefs, meetingLabel, projectCity } from "../app/lib/trail";
 import geo from "../app/lib/trail-geo.json";
 
 const affine = geo.projection.affine;
@@ -35,4 +35,8 @@ test("a new city lands inside the map, and a place beyond it is pinned to the ed
   assert.equal(orleans.offMap, true);
   assert.equal(orleans.x, 1085);
   assert.equal(mapPoint(25.6866, -100.3161, affine).offMap, false); // Monterrey
+});
+
+test("a meeting is named year first", () => {
+  assert.equal(meetingLabel({ year: 2008, season: "fall" }), "2008 Fall");
 });

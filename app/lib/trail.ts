@@ -1,3 +1,9 @@
+import { SEASON_LABELS, type Season } from "./vocab";
+
+/** How a meeting is named on the Trail: year first, so a list sorts by eye ("2008 Fall"). */
+export const meetingLabel = (m: { year: number; season: Season }) =>
+  `${m.year} ${SEASON_LABELS[m.season]}`;
+
 /**
  * Where each meeting's record can be read, by "<season>-<year>": its built program (/meetings/<slug>/program), else
  * its program PDF in the archive, else its abstract book. A meeting with none has no entry and shows as plain text.

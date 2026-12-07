@@ -9,6 +9,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { SEASON_LABELS, SEASONS, type Season } from "~/lib/vocab";
+import { meetingLabel } from "~/lib/trail";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -289,14 +290,14 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
                   <div className="cap-panel-body cap-stack" data-gap="4">
                     <div className="cap-spread">
                       <p className="small">
-                        {SEASON_LABELS[m.season]} {m.year} ·{" "}
+                        {meetingLabel(m)} ·{" "}
                         {m.noMeeting ? "No meeting" : (m.cityName ?? "Not recorded")}
                         {m.virtual ? " (online)" : ""}
                       </p>
                       <RemoveForm
                         id={m.id}
                         intent="meeting-remove"
-                        title={`Remove ${SEASON_LABELS[m.season]} ${m.year}?`}
+                        title={`Remove ${meetingLabel(m)}?`}
                       />
                     </div>
                     <Disclosure summary="Edit" variant="card" size="sm" marker="triangle">

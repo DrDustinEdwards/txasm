@@ -5,9 +5,8 @@ import type { Route } from "./+types/trail";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { pageHead } from "~/lib/site-meta";
-import { SEASON_LABELS } from "~/lib/vocab";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
-import { meetingHrefs } from "~/lib/trail";
+import { meetingHrefs, meetingLabel } from "~/lib/trail";
 import { TrailMap } from "~/components/trail-map";
 import trailMap from "~/styles/trail-map.css?url";
 import trail from "~/lib/trail-data.json";
@@ -108,7 +107,7 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
           {meetings.map((m) => {
             const key = `${m.season}-${m.year}`;
             const href = hrefs[key];
-            const label = `${SEASON_LABELS[m.season]} ${m.year}`;
+            const label = meetingLabel(m);
             const footnote = noteFor(key);
             return (
               <li key={key}>

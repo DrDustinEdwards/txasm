@@ -1,6 +1,6 @@
 import geo from "~/lib/trail-geo.json";
-import { SEASON_LABELS, type Season } from "~/lib/vocab";
-import { dotRadius, MAP_SIZE, mapPoint } from "~/lib/trail";
+import type { Season } from "~/lib/vocab";
+import { dotRadius, MAP_SIZE, mapPoint, meetingLabel } from "~/lib/trail";
 
 export type MapCity = {
   id: string;
@@ -97,7 +97,7 @@ export function TrailMap({ cities, hrefs }: { cities: MapCity[]; hrefs: Record<s
               .sort((a, b) => b.year - a.year || a.season.localeCompare(b.season))
               .map((m) => {
                 const href = hrefs[`${m.season}-${m.year}`];
-                const text = `${SEASON_LABELS[m.season]} ${m.year}`;
+                const text = meetingLabel(m);
                 return (
                   <li key={`${m.season}-${m.year}`} data-year={m.year}>
                     {href ? <a href={href}>{text}</a> : text}
