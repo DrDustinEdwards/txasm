@@ -1,27 +1,20 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { Miniflare } from "miniflare";
-import { getDataAccess, type Actor } from "../app/lib/data-access";
+import type { Miniflare } from "miniflare";
+import type { Actor } from "../app/lib/data-access";
 import { AlreadyExistsError, ForbiddenError, ValidationError } from "../app/lib/data-access/core";
 import { mapPoint } from "../app/lib/trail";
 import geo from "../app/lib/trail-geo.json";
-import { applyMigrations } from "./d1";
+import { openTestData } from "./d1";
 
 // The Trail lives in D1 (trail_city, trail_meeting; migration 0045 loads the live page's 170 meetings and 28 cities).
 let mf: Miniflare;
-let da: ReturnType<typeof getDataAccess>;
+let da: Awaited<ReturnType<typeof openTestData>>["da"];
 const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
 const reader: Actor = { userId: "u-reader", grants: [] } as Actor;
 
 before(async () => {
-  mf = new Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('ok') } }",
-    d1Databases: ["DB"],
-  });
-  const db = await mf.getD1Database("DB");
-  await applyMigrations(db);
-  da = getDataAccess({ DB: db } as unknown as Env);
+  ({ mf, da } = await openTestData());
 });
 
 after(() => mf.dispose());

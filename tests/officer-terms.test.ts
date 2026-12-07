@@ -1,25 +1,18 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { Miniflare } from "miniflare";
-import { getDataAccess, type Actor } from "../app/lib/data-access";
+import type { Miniflare } from "miniflare";
+import type { Actor } from "../app/lib/data-access";
 import { ValidationError } from "../app/lib/data-access/core";
-import { applyMigrations } from "./d1";
+import { openTestData } from "./d1";
 
 // A president's term runs June to June, so a two-year term spans three calendar years: it is stored as a start
 // year and an end year (migration 0046) and shown as "2024-2026"; a row with no start year keeps the old page's text.
 let mf: Miniflare;
-let da: ReturnType<typeof getDataAccess>;
+let da: Awaited<ReturnType<typeof openTestData>>["da"];
 const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
 
 before(async () => {
-  mf = new Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('ok') } }",
-    d1Databases: ["DB"],
-  });
-  const db = await mf.getD1Database("DB");
-  await applyMigrations(db);
-  da = getDataAccess({ DB: db } as unknown as Env);
+  ({ mf, da } = await openTestData());
 });
 
 after(() => mf.dispose());

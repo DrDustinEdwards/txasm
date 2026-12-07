@@ -14,3 +14,17 @@ export async function applyMigrations(db: { prepare(sql: string): { run(): Promi
     }
   }
 }
+
+// A Miniflare D1 with every migration applied, and the data-access layer over it. Dispose `mf` when done.
+export async function openTestData() {
+  const { Miniflare } = await import("miniflare");
+  const { getDataAccess } = await import("../app/lib/data-access");
+  const mf = new Miniflare({
+    modules: true,
+    script: "export default { fetch() { return new Response('ok') } }",
+    d1Databases: ["DB"],
+  });
+  const db = await mf.getD1Database("DB");
+  await applyMigrations(db);
+  return { mf, da: getDataAccess({ DB: db } as unknown as Env) };
+}
