@@ -16,7 +16,7 @@ export function meta({ matches }: Route.MetaArgs) {
   });
 }
 
-const SPONSOR_REGISTRATION_URL = "https://www.formsmarts.com/form/2fql";
+const SPONSOR_REGISTRATION_URL = "https://formsmarts.com/form/2gh9";
 
 type SponsorTier = {
   name: string;
@@ -25,62 +25,71 @@ type SponsorTier = {
   benefits: string[];
 };
 
+// Every level gets recognition, a program-book listing, a thank-you from the podium and parking; the levels
+// differ in ad size, table, registrations and handouts. Carried over from the live page's current levels.
+const COMMON_BENEFITS = [
+  "Recognition on the conference website",
+  "Verbal acknowledgment during the conference",
+];
+const HANDOUTS =
+  "Opportunity to provide promotional materials, literature, or branded giveaways at attendee registration";
+
 const SPONSOR_TIERS: SponsorTier[] = [
   {
     name: "Platinum",
     amount: "$2,000",
-    audience: "Major partners or second-tier corporate sponsors.",
+    audience: "Premier partners and corporate sponsors.",
     benefits: [
-      "Conference sponsor recognition",
-      "Logo on all materials, the registration page, and website slides",
-      "Logo on tote bags and conference shirts",
-      "Logo on social media",
-      "Booth space",
-      "Full-page ad in the program booklet",
-      "One complimentary registration",
-      "One complimentary dinner ticket",
-      "Invitation to the welcome reception",
-      "Swag and literature in the welcome bag",
+      COMMON_BENEFITS[0],
+      "Full-page advertisement in the conference program book",
+      COMMON_BENEFITS[1],
+      "Premium display table in the reception area directly outside the main lecture hall for the duration of the meeting (highest attendee traffic; limited availability on a first-come, first-served basis)",
+      "Additional vendor table opportunity during the Friday lunch and poster session",
+      "Complimentary full conference registration for two representatives",
+      "Complimentary parking for two representatives",
+      HANDOUTS,
     ],
   },
   {
     name: "Gold",
     amount: "$1,000",
-    audience: "Mid-tier sponsors or recurring partners.",
+    audience: "Mid-tier sponsors or returning partners.",
     benefits: [
-      "Logo on all materials, the registration page, and website slides",
-      "Logo on tote bags and conference shirts",
-      "Logo on social media",
-      "Booth space",
-      "Half-page ad in the program booklet",
-      "One complimentary registration",
-      "One complimentary dinner ticket",
-      "Swag in the welcome bag",
+      COMMON_BENEFITS[0],
+      "Half-page advertisement in the conference program book",
+      COMMON_BENEFITS[1],
+      "Vendor display table during the Friday lunch and poster session",
+      "Complimentary conference registration for two representatives on the main conference day",
+      "Complimentary parking for two representatives",
+      HANDOUTS,
     ],
   },
   {
     name: "Silver",
     amount: "$500",
-    audience: "Community-based businesses and small foundations.",
+    audience: "Community-based businesses, nonprofits, and small foundations.",
     benefits: [
-      "Logo on materials, the registration page, and website slides",
-      "Logo on tote bags and conference shirts",
-      "Logo on social media",
-      "Booth space",
-      "Quarter-page ad in the program booklet",
-      "One complimentary registration",
-      "Swag in the welcome bag",
+      COMMON_BENEFITS[0],
+      "Quarter-page advertisement in the conference program book",
+      COMMON_BENEFITS[1],
+      "Vendor display table during the Friday lunch and poster session",
+      "Complimentary conference registration for one representative on the main conference day",
+      "Complimentary parking for one representative",
+      HANDOUTS,
     ],
   },
   {
-    name: "Base",
+    name: "Bronze",
     amount: "$250",
-    audience: "Individual donors and friends.",
+    audience: "Individual donors, alumni, and friends of the meeting.",
     benefits: [
-      "Complimentary registration",
-      "Booth space",
-      "Company name listed as a supporter in the program booklet",
-      "Swag in the welcome bag",
+      COMMON_BENEFITS[0],
+      "Recognition in the conference program book",
+      COMMON_BENEFITS[1],
+      "Vendor display table during the Friday lunch and poster session",
+      "Complimentary conference registration for one representative on the main conference day",
+      "Complimentary parking for one representative",
+      HANDOUTS,
     ],
   },
 ];
@@ -131,6 +140,11 @@ export default function Sponsorship() {
           ))}
         </ul>
       </Stack>
+
+      <p className="cap-muted cap-measure">
+        The conference program book stays online on this site after the meeting, so sponsors and
+        advertisers keep their visibility.
+      </p>
 
       <Stack as="section" aria-labelledby="contact-heading" gap={3}>
         <Title id="contact-heading" size={4}>

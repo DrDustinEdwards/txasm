@@ -1,8 +1,13 @@
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
+import { Link } from "capsomer/react/link";
 import type { Route } from "./+types/trail";
+import { cloudflareContext } from "@dustinedwards/site-runtime/context";
+import { getDataAccess } from "~/lib/data-access";
 import { pageHead } from "~/lib/site-meta";
+import { SEASON_LABELS, type Season } from "~/lib/vocab";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
+import trail from "~/lib/trail-data.json";
 
 export const headers = () => publicPageHeaders();
 
@@ -11,42 +16,131 @@ export function meta({ matches }: Route.MetaArgs) {
     path: "/trail",
     name: "Trail",
     description:
-      "Host cities of the Texas Branch ASM meetings, a history going back to the branch's founding.",
+      "Every host city of the Texas Branch ASM meetings since the branch's founding in 1941, and the national meetings held in Texas.",
   });
 }
 
-// Years on record for branch meetings, from the current site's Trail page. The
-// live page pairs each year with its host city; only the year axis was captured,
-// so cities are pending.
-// TODO: add the host city for each year (and any missing years) once the full
-// city-year list is fetched. Render as year plus city when available.
-const MEETING_YEARS = [
-  2008, 1991, 1984, 1980, 1975, 1972, 1969, 1965, 1956, 1955, 1954, 1953, 1952, 1951, 1950, 1949,
-  1948, 1947, 1946, 1945, 1944, 1943, 1942, 1941,
-];
+type Meeting = {
+  season: Season;
+  year: number;
+  city?: string;
+  virtual?: boolean;
+  noMeeting?: boolean;
+  note?: number;
+};
 
-export default function Trail() {
+// The history lives in trail-data.json (the live site's Trail page, carried over). What changes is which meetings
+// have a program to read: an edition with a built program, else a program PDF in the archive.
+export async function loader({ context }: Route.LoaderArgs) {
+  const da = getDataAccess(context.get(cloudflareContext).env);
+  const [editions, programs] = await Promise.all([
+    da.editions.listPublic(),
+    da.documents.listByCategory("program"),
+  ]);
+  const hrefs: Record<string, string> = {};
+  for (const d of programs) hrefs[d.slug] = `/archive/programs/${d.slug}`;
+  for (const e of editions) hrefs[`${e.slug}-program`] = `/meetings/${e.slug}/program`;
+  return { hrefs };
+}
+
+const meetings = trail.timeline as Meeting[];
+
+// Host cities, built from the meeting list so the two never disagree: each city with its years, newest first.
+const hostCities = (() => {
+  const years = new Map<string, number[]>();
+  for (const m of meetings) {
+    if (!m.city) continue;
+    years.set(m.city, [...(years.get(m.city) ?? []), m.year]);
+  }
+  return [...years.entries()]
+    .map(([city, ys]) => ({ city, years: ys.sort((a, b) => b - a) }))
+    .sort((a, b) => a.city.localeCompare(b.city));
+})();
+
+const NOTE_MARKS = ["", "¹", "²", "³", "⁴"];
+
+function placeLine(m: Meeting): string {
+  if (m.noMeeting) return "No meeting";
+  if (m.virtual) return m.city ? `Virtual, ${m.city}` : "Virtual";
+  return m.city ?? "Host city not recorded";
+}
+
+export default function Trail({ loaderData }: Route.ComponentProps) {
+  const { hrefs } = loaderData;
   return (
     <Stack gap={7}>
       <Stack as="header" gap={4}>
         <Title as="h1" size={2}>
           Host cities of the Texas Branch
         </Title>
+        <p className="cap-muted cap-measure">
+          The Texas Branch of the American Society for Microbiology has met in {hostCities.length}{" "}
+          cities since 1941.
+        </p>
       </Stack>
 
-      <Stack as="section" aria-label="Meetings on record">
+      <Stack as="section" aria-labelledby="cities-heading">
+        <Title id="cities-heading" size={4}>
+          Cities
+        </Title>
         <ul className="cap-grid" data-cols="4" data-gap="3">
-          {MEETING_YEARS.map((year) => (
-            <li key={year}>
+          {hostCities.map(({ city, years }) => (
+            <li key={city}>
               <article className="cap-card">
-                <h2>{year}</h2>
+                <h3>{city}</h3>
                 <Text size="small" tone="muted">
-                  Host city to be added
+                  {years.join(", ")}
                 </Text>
               </article>
             </li>
           ))}
         </ul>
+      </Stack>
+
+      <Stack as="section" aria-labelledby="timeline-heading">
+        <Title id="timeline-heading" size={4}>
+          Branch meetings
+        </Title>
+        <Stack as="ul" gap={2}>
+          {meetings.map((m) => {
+            const href = hrefs[`${m.season}-${m.year}-program`];
+            const label = `${SEASON_LABELS[m.season]} ${m.year}`;
+            return (
+              <li key={`${m.season}-${m.year}`}>
+                {href ? <Link to={href}>{label}</Link> : label}
+                {NOTE_MARKS[m.note ?? 0]}, {placeLine(m)}
+              </li>
+            );
+          })}
+        </Stack>
+        <Stack as="ul" gap={1} aria-label="Notes">
+          {Object.entries(trail.notes).map(([n, note]) => (
+            <li key={n}>
+              <Text size="small" tone="muted">
+                {NOTE_MARKS[Number(n)]} {note.text}
+                {"href" in note && note.href ? (
+                  <>
+                    {" "}
+                    (<a href={note.href}>{new URL(note.href).host}</a>)
+                  </>
+                ) : null}
+              </Text>
+            </li>
+          ))}
+        </Stack>
+      </Stack>
+
+      <Stack as="section" aria-labelledby="national-heading">
+        <Title id="national-heading" size={4}>
+          National meetings in Texas
+        </Title>
+        <Stack as="ul" gap={2}>
+          {trail.national.map((n) => (
+            <li key={n.year}>
+              {n.year}, {n.city}, {n.meeting}
+            </li>
+          ))}
+        </Stack>
       </Stack>
     </Stack>
   );

@@ -1,0 +1,525 @@
+{
+  "_note": "The program and abstract-book PDFs on the old txasm.org (WordPress), by the file each live page linked. Six meetings (Fall 2006, 2010, 2011, 2014, 2015 and 2024) have one identical PDF behind both their program and abstract pages; each keeps both entries, as the live site did. Loaded into production by scripts/documents-load-plan.mjs.",
+  "documents": [
+    {
+      "slug": "fall-2026-abstract-book",
+      "category": "abstract_book",
+      "title": "Fall 2026 Abstract Book",
+      "year": 2026,
+      "season": "fall",
+      "file": "Fall-2026-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2026-abstract-book",
+      "category": "abstract_book",
+      "title": "Spring 2026 Abstract Book",
+      "year": 2026,
+      "season": "spring",
+      "file": "Spring-2026-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2025-abstract-book",
+      "category": "abstract_book",
+      "title": "Fall 2025 Abstract Book",
+      "year": 2025,
+      "season": "fall",
+      "file": "Fall-2025-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2025-abstract-book",
+      "category": "abstract_book",
+      "title": "Spring 2025 Abstract Book",
+      "year": 2025,
+      "season": "spring",
+      "file": "Spring-2025-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2024-abstract-book",
+      "category": "abstract_book",
+      "title": "Fall 2024 Abstract Book",
+      "year": 2024,
+      "season": "fall",
+      "file": "Fall-2024-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2024-abstract-book",
+      "category": "abstract_book",
+      "title": "Spring 2024 Abstract Book",
+      "year": 2024,
+      "season": "spring",
+      "file": "Spring-2024-Abstracts-Texas-Branch-ASM-4.pdf"
+    },
+    {
+      "slug": "fall-2023-abstract-book",
+      "category": "abstract_book",
+      "title": "Fall 2023 Abstract Book",
+      "year": 2023,
+      "season": "fall",
+      "file": "Fall-2023-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2023-abstract-book",
+      "category": "abstract_book",
+      "title": "Spring 2023 Abstract Book",
+      "year": 2023,
+      "season": "spring",
+      "file": "Spring-2023-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2022-abstract-book",
+      "category": "abstract_book",
+      "title": "Fall 2022 Abstract Book",
+      "year": 2022,
+      "season": "fall",
+      "file": "Fall-2022-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2022-abstract-book",
+      "category": "abstract_book",
+      "title": "Spring 2022 Abstract Book",
+      "year": 2022,
+      "season": "spring",
+      "file": "Spring-2022-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2021-abstract-book",
+      "category": "abstract_book",
+      "title": "Fall 2021 Abstract Book",
+      "year": 2021,
+      "season": "fall",
+      "file": "Fall-2021-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2021-abstract-book",
+      "category": "abstract_book",
+      "title": "Spring 2021 Abstract Book",
+      "year": 2021,
+      "season": "spring",
+      "file": "Spring-2021-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2019-abstract-book",
+      "category": "abstract_book",
+      "title": "Spring 2019 Abstract Book",
+      "year": 2019,
+      "season": "spring",
+      "file": "Spring-2019-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2018-abstract-book",
+      "category": "abstract_book",
+      "title": "Fall 2018 Abstract Book",
+      "year": 2018,
+      "season": "fall",
+      "file": "Fall-2018-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2018-abstract-book",
+      "category": "abstract_book",
+      "title": "Spring 2018 Abstract Book",
+      "year": 2018,
+      "season": "spring",
+      "file": "Spring-2018-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2017-abstract-book",
+      "category": "abstract_book",
+      "title": "Fall 2017 Abstract Book",
+      "year": 2017,
+      "season": "fall",
+      "file": "Fall-2017-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2017-abstract-book",
+      "category": "abstract_book",
+      "title": "Spring 2017 Abstract Book",
+      "year": 2017,
+      "season": "spring",
+      "file": "Spring-2017-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2016-abstract-book",
+      "category": "abstract_book",
+      "title": "Spring 2016 Abstract Book",
+      "year": 2016,
+      "season": "spring",
+      "file": "Spring-2016-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2015-abstract-book",
+      "category": "abstract_book",
+      "title": "Fall 2015 Abstract Book",
+      "year": 2015,
+      "season": "fall",
+      "file": "Fall-2015-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2015-abstract-book",
+      "category": "abstract_book",
+      "title": "Spring 2015 Abstract Book",
+      "year": 2015,
+      "season": "spring",
+      "file": "Spring-2015-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2014-abstract-book",
+      "category": "abstract_book",
+      "title": "Fall 2014 Abstract Book",
+      "year": 2014,
+      "season": "fall",
+      "file": "Fall-2014-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2011-abstract-book",
+      "category": "abstract_book",
+      "title": "Fall 2011 Abstract Book",
+      "year": 2011,
+      "season": "fall",
+      "file": "Fall-2011-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2010-abstract-book",
+      "category": "abstract_book",
+      "title": "Fall 2010 Abstract Book",
+      "year": 2010,
+      "season": "fall",
+      "file": "Fall-2010-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2006-abstract-book",
+      "category": "abstract_book",
+      "title": "Fall 2006 Abstract Book",
+      "year": 2006,
+      "season": "fall",
+      "file": "Fall-2006-Abstracts-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2026-program",
+      "category": "program",
+      "title": "Fall 2026 Program",
+      "year": 2026,
+      "season": "fall",
+      "file": "Fall-2026-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2026-program",
+      "category": "program",
+      "title": "Spring 2026 Program",
+      "year": 2026,
+      "season": "spring",
+      "file": "Spring-2026-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2025-program",
+      "category": "program",
+      "title": "Fall 2025 Program",
+      "year": 2025,
+      "season": "fall",
+      "file": "Fall-2025-Program-Texas-Branch-ASM-draft.pdf"
+    },
+    {
+      "slug": "spring-2025-program",
+      "category": "program",
+      "title": "Spring 2025 Program",
+      "year": 2025,
+      "season": "spring",
+      "file": "Spring-2025-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2024-program",
+      "category": "program",
+      "title": "Fall 2024 Program",
+      "year": 2024,
+      "season": "fall",
+      "file": "Fall-2024-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2024-program",
+      "category": "program",
+      "title": "Spring 2024 Program",
+      "year": 2024,
+      "season": "spring",
+      "file": "Spring-2024-Program-Texas-Branch-ASM-2.pdf"
+    },
+    {
+      "slug": "fall-2023-program",
+      "category": "program",
+      "title": "Fall 2023 Program",
+      "year": 2023,
+      "season": "fall",
+      "file": "Fall-2023-Program-Texas-Branch-ASM-6.pdf"
+    },
+    {
+      "slug": "spring-2023-program",
+      "category": "program",
+      "title": "Spring 2023 Program",
+      "year": 2023,
+      "season": "spring",
+      "file": "Spring-2023-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2022-program",
+      "category": "program",
+      "title": "Fall 2022 Program",
+      "year": 2022,
+      "season": "fall",
+      "file": "Fall-2022-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2022-program",
+      "category": "program",
+      "title": "Spring 2022 Program",
+      "year": 2022,
+      "season": "spring",
+      "file": "Spring-2022-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2021-program",
+      "category": "program",
+      "title": "Fall 2021 Program",
+      "year": 2021,
+      "season": "fall",
+      "file": "Fall-2021-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2021-program",
+      "category": "program",
+      "title": "Spring 2021 Program",
+      "year": 2021,
+      "season": "spring",
+      "file": "Spring-2021-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2020-program",
+      "category": "program",
+      "title": "Fall 2020 Program",
+      "year": 2020,
+      "season": "fall",
+      "file": "Fall-2020-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2019-program",
+      "category": "program",
+      "title": "Fall 2019 Program",
+      "year": 2019,
+      "season": "fall",
+      "file": "Fall-2019-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2019-program",
+      "category": "program",
+      "title": "Spring 2019 Program",
+      "year": 2019,
+      "season": "spring",
+      "file": "Spring-2019-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2018-program",
+      "category": "program",
+      "title": "Fall 2018 Program",
+      "year": 2018,
+      "season": "fall",
+      "file": "Fall-2018-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2018-program",
+      "category": "program",
+      "title": "Spring 2018 Program",
+      "year": 2018,
+      "season": "spring",
+      "file": "Spring-2018-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2017-program",
+      "category": "program",
+      "title": "Fall 2017 Program",
+      "year": 2017,
+      "season": "fall",
+      "file": "Fall-2017-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2017-program",
+      "category": "program",
+      "title": "Spring 2017 Program",
+      "year": 2017,
+      "season": "spring",
+      "file": "Spring-2017-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2016-program",
+      "category": "program",
+      "title": "Fall 2016 Program",
+      "year": 2016,
+      "season": "fall",
+      "file": "Fall-2016-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2016-program",
+      "category": "program",
+      "title": "Spring 2016 Program",
+      "year": 2016,
+      "season": "spring",
+      "file": "Spring-2016-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2015-program",
+      "category": "program",
+      "title": "Fall 2015 Program",
+      "year": 2015,
+      "season": "fall",
+      "file": "Fall-2015-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2015-program",
+      "category": "program",
+      "title": "Spring 2015 Program",
+      "year": 2015,
+      "season": "spring",
+      "file": "Spring-2015-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2014-program",
+      "category": "program",
+      "title": "Fall 2014 Program",
+      "year": 2014,
+      "season": "fall",
+      "file": "Fall-2014-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2012-program",
+      "category": "program",
+      "title": "Spring 2012 Program",
+      "year": 2012,
+      "season": "spring",
+      "file": "Spring-2012-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2011-program",
+      "category": "program",
+      "title": "Fall 2011 Program",
+      "year": 2011,
+      "season": "fall",
+      "file": "Fall-2011-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2011-program",
+      "category": "program",
+      "title": "Spring 2011 Program",
+      "year": 2011,
+      "season": "spring",
+      "file": "Spring-2011-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2010-program",
+      "category": "program",
+      "title": "Fall 2010 Program",
+      "year": 2010,
+      "season": "fall",
+      "file": "Fall-2010-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-2010-program",
+      "category": "program",
+      "title": "Spring 2010 Program",
+      "year": 2010,
+      "season": "spring",
+      "file": "Spring-2010-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2006-program",
+      "category": "program",
+      "title": "Fall 2006 Program",
+      "year": 2006,
+      "season": "fall",
+      "file": "Fall-2006-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-2003-program",
+      "category": "program",
+      "title": "Fall 2003 Program",
+      "year": 2003,
+      "season": "fall",
+      "file": "Fall-2003-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-1991-program",
+      "category": "program",
+      "title": "Fall 1991 Program",
+      "year": 1991,
+      "season": "fall",
+      "file": "Fall-1991-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-1985-program",
+      "category": "program",
+      "title": "Fall 1985 Program",
+      "year": 1985,
+      "season": "fall",
+      "file": "Fall-1985-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-1984-program",
+      "category": "program",
+      "title": "Fall 1984 Program",
+      "year": 1984,
+      "season": "fall",
+      "file": "Fall-1984-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-1983-program",
+      "category": "program",
+      "title": "Fall 1983 Program",
+      "year": 1983,
+      "season": "fall",
+      "file": "Fall-1983-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-1983-program",
+      "category": "program",
+      "title": "Spring 1983 Program",
+      "year": 1983,
+      "season": "spring",
+      "file": "Spring-1983-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-1982-program",
+      "category": "program",
+      "title": "Fall 1982 Program",
+      "year": 1982,
+      "season": "fall",
+      "file": "Fall-1982-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "spring-1982-program",
+      "category": "program",
+      "title": "Spring 1982 Program",
+      "year": 1982,
+      "season": "spring",
+      "file": "Spring-1982-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-1981-program",
+      "category": "program",
+      "title": "Fall 1981 Program",
+      "year": 1981,
+      "season": "fall",
+      "file": "Fall-1981-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-1979-program",
+      "category": "program",
+      "title": "Fall 1979 Program",
+      "year": 1979,
+      "season": "fall",
+      "file": "Fall-1979-Program-Texas-Branch-ASM.pdf"
+    },
+    {
+      "slug": "fall-1967-program",
+      "category": "program",
+      "title": "Fall 1967 Program",
+      "year": 1967,
+      "season": "fall",
+      "file": "Fall-1967-Program-Texas-Branch-ASM.pdf"
+    }
+  ]
+}
