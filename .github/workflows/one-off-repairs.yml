@@ -1,4 +1,4 @@
-# One-off: apply reviewed abstract repairs and load Fall 2026 into production D1. Never merged; removed before the PR merges. (Re-pushed after a GitHub Actions outage; it had not run.)
+# One-off: apply reviewed abstract repairs (group 1 already applied) and load Fall 2026 into production D1. Never merged; removed before the PR merges.
 name: one-off repairs and fall 2026
 on:
   pull_request:
@@ -24,7 +24,7 @@ jobs:
           npx wrangler d1 execute txasm --remote --command "SELECT (SELECT COUNT(*) FROM edition) e,(SELECT COUNT(*) FROM abstract) a,(SELECT COUNT(*) FROM author) au,(SELECT COUNT(*) FROM affiliation) af,(SELECT COUNT(*) FROM author_affiliation) l"
       - name: Apply repairs
         run: |
-          for g in group1 group2; do
+          for g in group2; do
             { echo "PRAGMA defer_foreign_keys=TRUE;"; grep -v '^--' .one-off/$g-fix.sql; } > $g.sql
             npx wrangler d1 execute txasm --remote --yes --file $g.sql
           done
