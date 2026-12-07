@@ -44,7 +44,7 @@
     "htmlparser2": "12.0.0",
     "isbot": "5.2.5",
     "mdast-util-gfm": "3.1.0",
-    "mdast-util-to-markdown": "2.2.5",
+    "mdast-util-to-markdown": "2.2.6",
     "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -56,7 +56,7 @@
     "remark-gfm": "4.0.1",
     "remark-parse": "11.0.0",
     "remark-rehype": "11.1.2",
-    "remark-smartypants": "3.0.3",
+    "remark-smartypants": "3.1.0",
     "unified": "11.0.5",
     "unist-util-visit": "5.2.0"
   },
@@ -74,7 +74,7 @@
     "oxlint-tsgolint": "7.0.2009",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
-    "vite": "8.4.0",
+    "vite": "8.4.1",
     "wrangler": "4.169.1"
   },
   "overrides": {
@@ -82,7 +82,7 @@
       "esbuild": "0.28.2"
     },
     "miniflare": {
-      "undici": "8.14.0",
+      "undici": "8.14.1",
       "sharp": "0.35.6"
     }
   },
