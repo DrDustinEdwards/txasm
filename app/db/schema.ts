@@ -28,8 +28,7 @@ export function tsMs(name: string) {
   return integer(name, { mode: "timestamp_ms" });
 }
 
-// Auth (Better Auth owns these). Sessions and the sign-in rate limit live in D1, so a sign-out holds at once and
-// the limiter counts in one atomic step (KV is neither). Column shapes follow the Better Auth Drizzle adapter.
+// Auth (Better Auth owns these). Sessions and the sign-in rate limit live in D1, so a sign-out holds at once and the limiter counts in one atomic step (KV is neither). Column shapes follow the Better Auth Drizzle adapter.
 
 export const user = sqliteTable("user", {
   id: text("id").primaryKey(),
@@ -952,3 +951,4 @@ export {
   webmentionTargets,
 } from "@dustinedwards/site-api/drizzle";
 export { decision, decisionRelease } from "./decisions";
+export * from "./trail-schema";

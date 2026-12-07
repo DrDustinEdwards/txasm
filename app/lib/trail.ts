@@ -1,13 +1,72 @@
+import { SEASON_LABELS, type Season } from "./vocab";
+
+/** How a meeting is named on the Trail: year first, so a list sorts by eye ("2008 Fall"). */
+export const meetingLabel = (m: { year: number; season: Season }) =>
+  `${m.year} ${SEASON_LABELS[m.season]}`;
+
 /**
- * Where each meeting's program can be read, by "<season>-<year>-program": an edition with a built program
- * (/meetings/<slug>/program) wins over a program PDF in the archive (/archive/programs/<slug>).
+ * Where each meeting's record can be read, by "<season>-<year>": its built program (/meetings/<slug>/program), else
+ * its program PDF in the archive, else its abstract book. A meeting with none has no entry and shows as plain text.
  */
-export function programHrefs(
+export function meetingHrefs(
   editions: ReadonlyArray<{ slug: string }>,
   programs: ReadonlyArray<{ slug: string }>,
+  abstractBooks: ReadonlyArray<{ slug: string }>,
 ): Record<string, string> {
   const hrefs: Record<string, string> = {};
-  for (const d of programs) hrefs[d.slug] = `/archive/programs/${d.slug}`;
-  for (const e of editions) hrefs[`${e.slug}-program`] = `/meetings/${e.slug}/program`;
+  for (const d of abstractBooks) {
+    hrefs[d.slug.replace(/-abstract-book$/, "")] = `/archive/abstract-books/${d.slug}`;
+  }
+  for (const d of programs) {
+    hrefs[d.slug.replace(/-program$/, "")] = `/archive/programs/${d.slug}`;
+  }
+  for (const e of editions) hrefs[e.slug] = `/meetings/${e.slug}/program`;
   return hrefs;
+}
+
+/** Dot radius in map units: area grows with the number of meetings (9 for one, 30 at the cap). */
+export function dotRadius(meetings: number): number {
+  return Math.min(30, 9 + 4 * Math.sqrt(meetings));
+}
+
+const RAD = Math.PI / 180;
+const [P1, P2, LAT0, LON0] = [29.5, 45.5, 37.5, -96];
+const CONE_N = (Math.sin(P1 * RAD) + Math.sin(P2 * RAD)) / 2;
+const CONE_C = Math.cos(P1 * RAD) ** 2 + 2 * CONE_N * Math.sin(P1 * RAD);
+const rho = (lat: number) => Math.sqrt(CONE_C - 2 * CONE_N * Math.sin(lat * RAD)) / CONE_N;
+
+/**
+ * Where a place falls on the map, in the map's own units: an Albers equal-area conic projection, then the affine
+ * fit (trail-geo.json) that lays it on the outline drawn for the October presentation. A new host city needs only
+ * its latitude and longitude in trail-geo.json.
+ */
+export function projectCity(
+  lat: number,
+  lon: number,
+  affine: ReadonlyArray<ReadonlyArray<number>>,
+): [number, number] {
+  const theta = CONE_N * (lon - LON0) * RAD;
+  const x = rho(lat) * Math.sin(theta);
+  const y = rho(LAT0) - rho(lat) * Math.cos(theta);
+  const [a, b, c] = affine[0]!;
+  const [d, e, f] = affine[1]!;
+  return [a! * x + b! * y + c!, d! * x + e! * y + f!];
+}
+
+export const MAP_SIZE = { width: 1100, height: 920 } as const;
+const EDGE = 15;
+
+/**
+ * Where a city sits on the map. A place beyond the map (New Orleans, 2013) is pinned to the nearest edge and says
+ * so, so the page can label it with an arrow.
+ */
+export function mapPoint(
+  latitude: number,
+  longitude: number,
+  affine: ReadonlyArray<ReadonlyArray<number>>,
+): { x: number; y: number; offMap: boolean } {
+  const [px, py] = projectCity(latitude, longitude, affine);
+  const x = Math.min(MAP_SIZE.width - EDGE, Math.max(EDGE, px));
+  const y = Math.min(MAP_SIZE.height - EDGE, Math.max(EDGE, py));
+  return { x, y, offMap: x !== px || y !== py };
 }

@@ -131,6 +131,7 @@ function adminNav(isAdmin: boolean, isReviewer: boolean, editionId?: string): En
           e("Meetings", "New meeting", "/admin/editions/new", "add"),
           e("Platform", "Awards", "/admin/awards", "award"),
           e("Platform", "Branch officers", "/admin/officers", "people"),
+          e("Platform", "Trail", "/admin/trail", "meetings"),
           e("Platform", "Documents", "/admin/documents", "document"),
           e("Platform", "Settings", "/admin/settings", "settings"),
         ]
