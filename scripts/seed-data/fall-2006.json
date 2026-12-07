@@ -1,0 +1,2365 @@
+{
+  "meeting": {
+    "slug": "fall-2006",
+    "name": "2006 Fall Meeting",
+    "season": "fall",
+    "year": 2006,
+    "status": "archived",
+    "meetingStartsAt": "2006-11-16",
+    "meetingEndsAt": "2006-11-18",
+    "venueName": "University of Texas Medical Branch",
+    "city": "Galveston, TX"
+  },
+  "topics": [],
+  "abstracts": [
+    {
+      "code": "O1",
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "A Regulatory Role for RpoS in Adherent Invasive <em>Escherichia coli</em> Strain O83:H1 under Conditions of Low-Shear Stress",
+      "authors": [
+        {
+          "name": "Allen C",
+          "affil_refs": []
+        },
+        {
+          "name": "A Torres",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Microbiology and Immunology, University of Texas Medical Branch, Galveston, TX"
+        }
+      ],
+      "body_html": "<em>Escherichia coli</em> clinical isolates from Crohn's Disease patients have been shown to exhibit adhesive and invasive properties shared by members of the newly formed class of adherent-invasive <em>E. coli</em> (AIEC). For successful colonization and persistence in the gut, these bacteria must adapt to various physiological (e.g. acid stress) and mechanically-based (e.g. low-fluid shearing) stresses in the gut. Low-shear stress is encountered by enteric flora between the microvilli within the brush border regions of the gut. To better understand the effects of this low-shear stress (LSS) environment, AIEC isolate serotype O83:H1 (AIEC O83:H1) was cultured in high-aspect ratio vessels (HARVs) and evaluated for changes in stress resistance, adhesion, and invasion. Altered stress resistance (increased thermal stress resistance, decreased oxidative stress resistance) and enhanced adherence to Caco-2 monolayers was observed by LSS-grown cultures compared to controls. Inactivation of the <em>rpoS</em> gene, encoding the alternative sigma factor and global stress regulator, resulted with significantly higher adherence under LSS compared to the wild-type strain. Tn<em>phoA</em> mutagenesis was carried out on the <em>rpoS</em> mutant to identify RpoS-regulated membrane-associated proteins implicated in the enhanced adherence phenotype. A disruption in the <em>tnaB</em> gene, encoding a tryptophan permease, was identified in one of the mutants. Characterization of this mutant revealed a reduction in adherence activity compared to the wild-type and <em>rpoS</em> mutant strains. Adherence capabilities were restored in the <em>tnaB</em> mutant after complementation. These results indicate a regulatory role for RpoS in mediating AIEC O83:H1 stress resistance and adherence under conditions of LSS. Furthermore, members of the tryptophanase operon (<em>tnaB</em>) appear to function in the RpoS-mediated regulation of AIEC O83:H1 adherence activity.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "O2",
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Characterization of Secreted Virulence Factors in <em>Francisella tularensis</em>",
+      "authors": [
+        {
+          "name": "Barker J",
+          "affil_refs": []
+        },
+        {
+          "name": "KE Klose",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Biology and South Texas Center for Emerging Infectious Diseases, University of Texas San Antonio, San Antonio TX"
+        }
+      ],
+      "body_html": "<em>Francisella tularensis</em> is a gram-negative coccobacillus that causes the disease tularemia in humans and animals. Macrophages infected with <em>F. tularensis</em> are induced to undergo Caspase-1 dependent apoptosis. Several genes present within the Francisella Pathogenicity Island (FPI) have been shown to be important for intramacrophage survival and induction of apoptosis. We have constructed a <em>F. novicida</em> strain with a mutation in the FPI gene <em>iglC</em> and have shown IglC to be important for intramacrophage survival and virulence in mice. We hypothesize that IglC may be a secreted effector protein that functions within the macrophage cytosol. Fluorescent microscopy images suggest that IglC is secreted from the bacteria into the phagosome. Mutation of two cysteine residues near the IglC C-terminus, which may represent a prenylation site, prevented <em>F. novicida</em> from growth within the macrophage, demonstrating the importance of these two residues for IglC function. Our results indicate that IglC may be secreted into the host cytosol to modulate cell functions and facilitate intramacrophage survival.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "O3",
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Modulation of <em>Vibrio cholerae</em> Porins OmpU and OmpT by Acidic pH and Deoxycholic Acid",
+      "authors": [
+        {
+          "name": "Duret G",
+          "affil_refs": []
+        },
+        {
+          "name": "V Simonet",
+          "affil_refs": []
+        },
+        {
+          "name": "AH Delcour",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Biology and Biochemistry, University of Houston, Houston, TX"
+        }
+      ],
+      "body_html": "OmpU and OmpT, the two major porins of <em>Vibrio cholerae</em>, form dynamic ion conducting channels with distinct properties such as selectivity, closing kinetics and voltage dependence. <em>In vivo</em> OmpU and OmpT are thought to be involved in the adaptation of the bacteria to the host environment as their expression is regulated by both bile and pH. Moreover, deoxycholic acid, a major bile component, inhibits growth of <em>V. cholera</em> more efficiently in cells expressing solely OmpT than solely OmpU, indicating a possible protective effect of OmpU. Using the electrophysiological techniques of patch clamp and planar lipid bilayers, we studied the effect of deoxycholic acid and acidic pH on the pore activity of each porin. We showed that deoxycholic acid inhibits OmpT but not OmpU. OmpU, on the other hand, displays modifications in kinetics and conductance at acidic pHs, resulting in porin closure. The differential sensitivity of the two porins to these environmental factors suggests that these functional modulatory properties may play important roles <em>in vivo</em>.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "O4",
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Understanding a Hypermutable Cell Subpopulation that Produces Stress-Induced Mutants of <em>Escherichia coli</em>",
+      "authors": [
+        {
+          "name": "Gonzalez C",
+          "affil_refs": []
+        },
+        {
+          "name": "RG Ponder",
+          "affil_refs": []
+        },
+        {
+          "name": "M Price",
+          "affil_refs": []
+        },
+        {
+          "name": "PJ Hastings",
+          "affil_refs": []
+        },
+        {
+          "name": "SM Rosenberg",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department Molecular and Human Genetics, Baylor College of Medicine, Houston, TX"
+        }
+      ],
+      "body_html": "Stress-induced mutational processes are stress-induced responses to growth-limiting environments in which mutations are produced, some of which confer a growth advantage. \"Hypermutation\" models for stress-induced mutagenesis (SIM) state that mutation rates increase throughout the genome, promoting accumulation of both adaptive and non-adaptive mutations. Alternatively, \"cryptic-growth\" models state that there is no increase in mutation rate leading to adaptive mutagenesis. In the Lac assay, <em>E. coli</em> with a <em>lac</em> frameshift allele are plated onto lactose medium, on which they cannot grow, and acquisition of a compensatory frameshift mutation lets them grow and form colonies. Strong support for hypermutation models came from the observation that Lac<sup>+</sup> revertants carry high frequencies of mutations in other genes throughout their genomes, whereas Lac<sup>-</sup> cells that also starved on the lactose medium, but did not become Lac<sup>+</sup>, do not. This demonstrates that there is increased mutagenesis in a subpopulation of the starving cells. Advocates of cryptic-growth models have suggested that perhaps only some, but not most, Lac<sup>+</sup> mutants arise from that subpopulation. This could make it possible that most stress-induced Lac<sup>+</sup> mutations form in cells that do not have elevated mutation rates. According to the hypermutation model, the hypermutable cell subpopulation (HMS) should produce most/all stress-induced Lac<sup>+</sup> mutants. First, we present evidence that Lac<sup>+</sup> stress-induced mutations from HMS-derived cells are not different in sequence from most stress-induced Lac<sup>+</sup> reversions, supporting the idea that most/all stress-induced Lac<sup>+</sup> revertants come from the HMS. Second, the mechanism of SIM is error-prone DNA double-strand break (DSB) repair (Ponder <em>et al</em> 2005 <em>Mol Cell</em>), and we show that DSBs that we introduce cannot promote mutation independently of the HMS. This again supports the idea that the HMS gives rise to most Lac<sup>+</sup> revertants. Global stress-induced increases in mutation rate in cell subpopulations may be an important model for microbial evolution.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "O5",
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Carbon, Nitrogen or Phosphorous Stoichiometry of a Mixotrophic Protest.",
+      "authors": [
+        {
+          "name": "Hanna N",
+          "affil_refs": []
+        },
+        {
+          "name": "TH Chrzanowski",
+          "affil_refs": []
+        },
+        {
+          "name": "JP Grover",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Biology, The University of Texas at Arlington, Arlington, TX"
+        }
+      ],
+      "body_html": "Aquatic bacteria are responsible for the movement of dissolved nutrients from the abiotic pool into the biotic pool. Protists are the main consumers of bacteria; therefore, protists are a critical link in the transfer of nutrients sequestered in bacteria to higher trophic levels. Nutrient requirements of protozoa are poorly characterized and this has limited our understanding of the nutrients protozoan consumers recycle back to the abiotic pool and transfer to higher trophic levels. This lack of understanding stems largely from the difficulties in separating undigested bacteria in food vacuoles from the protozoa themselves. In this work we explore how a bacterial prey (<em>Pseudomonas fluorescens</em>) grown in different nutrient conditions effects the nutrient ratios (carbon, nitrogen, and phosphorous) of a model protozoan predator (<em>Ochromonas danica</em>). Cultures of <em>P. fluorescens</em> were grown in batch cultures at 28&#176;C under four different nutrient conditions: balanced (atomic C:N:P ratio 120:12:1), nitrogen-limited (200:5:1), carbon-limited (30:10:1) and phosphorus-limited (1000:50:1). Bacteria of differing nutrient composition were fed to <em>Ochromonas</em>. The element composition of <em>Ochromonas</em> was determined using a mass-balance approach. <em>Ochromonas</em> growth was variable and appeared to depend upon the medium in which bacteria were grown. However, the element composition of the protozoan appeared to match that of its prey. For example, <em>Ochromonas</em> feeding on bacteria having a C:N:P ratio of 72:12:1 was found to have a C:N:P ratio of 86:12:1. These data suggest that protozoan predators are flexible in their element composition and will adjust their element stoichiometry to match that of their prey.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "O6",
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Gene Expression Analysis by Massively Parallel Signature Sequencing in Bovine Ligated Ileal Loop During Salmonella Infection",
+      "authors": [
+        {
+          "name": "Khare S",
+          "affil_refs": []
+        },
+        {
+          "name": "SD Lawhon",
+          "affil_refs": []
+        },
+        {
+          "name": "CD Haudenschild",
+          "affil_refs": []
+        },
+        {
+          "name": "GS Davidson",
+          "affil_refs": []
+        },
+        {
+          "name": "JF Figueiredo",
+          "affil_refs": []
+        },
+        {
+          "name": "CA Rossetti",
+          "affil_refs": []
+        },
+        {
+          "name": "JES Nunes",
+          "affil_refs": []
+        },
+        {
+          "name": "T Gull",
+          "affil_refs": []
+        },
+        {
+          "name": "TL Thomas",
+          "affil_refs": []
+        },
+        {
+          "name": "AJ Bäumler",
+          "affil_refs": []
+        },
+        {
+          "name": "LG Adams",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Veterinary Pathobiology, College of Veterinary Medicine and Biomedical Sciences, Texas A&M University, College Station, TX"
+        }
+      ],
+      "body_html": "We have utilized massively parallel signature sequencing (MPSS) to compare the <em>in vivo</em> host global gene expression responses in wild type <em>Salmonella enterica</em> serovar Typhimurium (ST) infected, Type Three Secretion System (T3SS) genes SipASopABDE/E2 mutant (MT) infected, and LB control in the bovine ligated ileal loop model during the first 4 hr post-infection. MPSS captures and identifies transcript sequences and analyzes the level of expression of virtually all genes expressed in a sample by counting the number of individual mRNA molecules derived from a gene to the level of only a few transcripts. Analysis of MPSS data led to the identification of a number of genes with unrecognized roles in host response to ST and MT infections. We also found evidence of extensive antisense transcript expression as well as identified several signatures as candidate biomarkers characteristic of the early host response to ST infection.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "O7",
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Role of Cobalamin Synthesis and Propanediol Utilization in Intestinal Colonization and Persistence by <em>Salmonella enterica</em> Serovar Typhimurium",
+      "authors": [
+        {
+          "name": "Lawhon SD",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "LG Adams",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "HL Andrews-Polymenis",
+          "affil_refs": [
+            "2"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Department of Veterinary Pathobiology, Texas A&M University, College Station, TX"
+        },
+        {
+          "num": "2",
+          "text": "Department of Microbial and Molecular Pathogenesis, Texas A&M University System Health Science Center, College Station, TX"
+        }
+      ],
+      "body_html": "Both <em>Salmonella enterica</em> serovar Typhimurium (S. Typhimurium) and <em>E. coli</em> use cobalamin (vitamin B12) as a cofactor in the synthesis of methionine and the use of ethanolamine as a carbon source. Unlike <em>E. coli</em>, S. Typhimurium is able to synthesize cobalamin <em>de novo</em> and employs it in the use of 1,2-propanediol as a carbon source. We postulated that these two functional abilities contribute to the success of S. Typhimurium in the mammalian intestinal tract. To test this theory, we generated mutants in <em>cobSTU</em>, <em>cbiL</em>, and <em>pduC</em> and tested them in competition with the isogenic wild type in BALB/c and CBA/J mice to determine their requirement for organ colonization and persistence. We found that all five genes are required for optimal persistence in CBA/J mice and that cobS is required for colonization of the liver and cecum of BALB/c mice.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "O8",
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "A <em>Bacillus</em>-specific Factor Signals Nutritional Stress to the Regulators of the Stress responsive Transcription Factor, &#963;<sup>B</sup>",
+      "authors": [
+        {
+          "name": "Martinez LA",
+          "affil_refs": []
+        },
+        {
+          "name": "WG Haldenwang",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Microbiology and Immunology, The University of Texas Health Science Center at San Antonio, San Antonio, TX"
+        }
+      ],
+      "body_html": "The transcription factor &#963;<sup>B</sup> controls the general stress regulon in <em>Bacillus subtilis</em>. &#963;<sup>B</sup> can be activated by either physical or nutritional stress. &#963;<sup>B</sup> activation by nutritional stress occurs when a stress-responsive phosphatase (RsbP/Q) responds to activate a positive regulators of &#963;<sup>B</sup> by dephosphorylation. The signal that triggers RsbP/Q is unknown; however, its activation parallels a drop in cellular ATP levels. To determine whether a drop in cellular ATP, per se, can directly activate the RsbP/Q phosphatase, we reconstituted the known components of the nutritional stress pathway in <em>E. coli</em> and subjected the resulting strain to nutritional stress. Reporter gene assays revealed that conditions that reduce ATP levels are insufficient to activate &#963;<sup>B</sup> in this heterologous system. The data argue for the existence of a <em>Bacillus</em>-specific factor that transmits the presence of nutritional stress to the &#963;<sup>B</sup> regulators.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "O9",
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "ClpP, A Possible Regulator of the <em>Bacillus subtilis</em> Stress Responsive, lobal Transcription Factor &#963;<sup>B</sup>",
+      "authors": [
+        {
+          "name": "Reeves A",
+          "affil_refs": []
+        },
+        {
+          "name": "WG Haldenwang",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Microbiology and Immunology, The University of Texas Health Science Center San Antonio, San Antonio, TX"
+        }
+      ],
+      "body_html": "The general stress regulon of <em>Bacillus subtilis</em> is controlled by the sigma B transcription factor. Sigma B is activated by either of two phosphatases (RsbP and RsbQ) which react to nutritional or physical stress, respectively. We now report that the regulatory protease ClpP plays a role in the control of &#963;<sup>B</sup> activity following exposure to physical stress. &#963;<sup>B</sup> activity levels in ClpP<sup>-</sup> <em>B. subtilis</em> are similar to those observed in wildtype strains during growth and nutritional stress; however, unlike the &#963;<sup>B</sup> activity profile in wildtype <em>B. subtilis</em>, &#963;<sup>B</sup> activity in ClpP<sup>-</sup> <em>B. subtilis</em> fails to return to \"pre-stress\" levels after elevation by physical stress. Western blot analyses reveals no effect of the loss of ClpP on any known &#963;<sup>B</sup> regulator. The data implicates ClpP in the turnover of a predicted, but unidentified, activator of &#963;<sup>B</sup>'s physical stress pathway.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "O10",
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Mechanisms of Cheating Behavior in the Social Amoeba <em>Dictyostelium discoideum</em>",
+      "authors": [
+        {
+          "name": "Santorelli L",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "C Thompson",
+          "affil_refs": [
+            "2"
+          ]
+        },
+        {
+          "name": "E Villegas",
+          "affil_refs": [
+            "2"
+          ]
+        },
+        {
+          "name": "J Svetz",
+          "affil_refs": [
+            "2"
+          ]
+        },
+        {
+          "name": "C Dinh",
+          "affil_refs": [
+            "3"
+          ]
+        },
+        {
+          "name": "A Kuspa",
+          "affil_refs": [
+            "3",
+            "1"
+          ]
+        },
+        {
+          "name": "D Queller",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "J Strassmann",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "G Shaulsky",
+          "affil_refs": [
+            "2",
+            "1"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Department of Ecology and Evolutionary Biology; Rice University, Houston, TX"
+        },
+        {
+          "num": "2",
+          "text": "Department of Molecular and Human Genetics, Baylor College of Medicine, Houston, TX"
+        },
+        {
+          "num": "3",
+          "text": "Department of Biochemistry and Molecular Biology; Baylor College of Medicine, Houston, TX"
+        }
+      ],
+      "body_html": "<em>D. discoideum</em> is a eukaryotic micro-organism with a unique life cycle. The amoebae live as haploid, free-living cells, feed on bacteria and divide asexually. Under starvation, amoebae aggregate to form a multicellular organism containing 10<sup>5</sup> cells. The cells differentiate into viable spores and dead stalk cells that will help the spores' dispersal. This cooperative system is susceptible to disruption: in a mix between two or more genetically different clones, a conflict may arise in determining which cells become spores and which become dead stalk. A clone that differentiates more spores than its fair share is called a \"cheater\". Our goal is to identify the genetic mechanism(s) that regulate and modulate this social behavior. To select for cheaters, 10,000 knockout mutants were subjected to several rounds of growth and development in a mixed population. The spores were transferred to the next generation, enabling cheaters to become overrepresented. Southern Blot and quantitative PCR analyses confirmed that some knockout strains increased in relative abundance during the selection. Mutants exhibiting a normal morphological phenotype were isolated after several generations and tested for cheating ability in a pairwise mixture with the parental wild type. We have isolated 140 genes that when knocked-out produce cheating behavior. Several genetic pathways are overrepresented, including ubiquitin-mediated protein modification, signal transduction and polyketide synthesis, indicating that social cheating can involve multiple pathways.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "O11",
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Regulation of Hemolysin and Hemagglutinin Gene Expression by Flagellar Regulatory Factors in <em>Vibrio cholerae</em>",
+      "authors": [
+        {
+          "name": "Syed KA",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "J Liu",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "N Correa",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "S Beyhan",
+          "affil_refs": [
+            "2"
+          ]
+        },
+        {
+          "name": "F Peng",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "F Yildiz",
+          "affil_refs": [
+            "2"
+          ]
+        },
+        {
+          "name": "KE Klose",
+          "affil_refs": [
+            "1"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Department of Biology, The University of Texas at San Antonio"
+        },
+        {
+          "num": "2",
+          "text": "Department of Environmental Toxicology, University of California Santa Cruz, CA"
+        }
+      ],
+      "body_html": "<em>Vibrio cholerae</em>, which causes cholera, is motile due to a polar flagellum. We constructed non-flagellated (non-motile) <em>V. cholerae</em> strains containing mutations in the major flagellar regulatory genes, and performed microarray experiments to analyze their transcription profiles. Our results indicated that genes with proven or putative roles in virulence (e.g. <em>ctx</em>, <em>tcp</em>, hemolysins) were generally upregulated in the flagellar mutants. Flagellar regulatory mutants show decreased hemagglutination and increased hemolysis of human type O red blood cells. Increased transcription of the Thermolabile Hemolysin gene is responsible for increased hemolysis, while decreased transcription of a specific c-di-GMP synthase is responsible for decreased hemagglutination in the flagellar mutants. The c-di-GMP synthase in turn regulates the transcription of a novel RTX-like flagellar-regulated hemagglutinin, which mediates binding to both red blood cells and chitin.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "O12",
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Characterization of a Strain of <em>Staphylococcus caprae</em> that Harbors the Gene for Enterotoxin A",
+      "authors": [
+        {
+          "name": "Weir D",
+          "affil_refs": []
+        },
+        {
+          "name": "S Tomlinson",
+          "affil_refs": []
+        },
+        {
+          "name": "K Dybdahl",
+          "affil_refs": []
+        },
+        {
+          "name": "L Ammerman",
+          "affil_refs": []
+        },
+        {
+          "name": "C Jones",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Biology, Angelo State University, San Angelo, TX"
+        }
+      ],
+      "body_html": "Classical and molecular methods were used to identify and characterize an unknown staphylococcal environmental isolate (KD unknown) that appeared to produce enterotoxin A (SEA). Test results for coagulase production, API Staph, sequence analysis of the beta subunit of the bacterial RNA polymerase (rpoB) gene, and internal transcribed polymerase chain reaction (ITS PCR) suggest that the unknown is a strain of <em>Staphylococcus caprae</em> (KD <em>S. caprae</em>). The SEA gene was amplified in KD <em>S. caprae</em>. The SEA primers used in this study also amplified the gene for enterotoxin-like toxin type P (SElP) in KD <em>S. caprae</em>. This is the first report of the polymerase chain reaction (PCR) amplification of SEA and SElP in <em>S. caprae</em>, the first report of the amplification of SElP in a staphylococcal species other than <em>S. aureus</em>, and the first report of a single staphylococcal strain harboring both SEA and SElP.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P1",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Host Cell Components of FMDV Replication Complexes",
+      "authors": [
+        {
+          "name": "Agar SL",
+          "affil_refs": []
+        },
+        {
+          "name": "PW Mason",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Microbiology and Immunology, University of Texas Medical Branch, Galveston, TX"
+        }
+      ],
+      "body_html": "Foot-and-mouth disease virus (FMDV) is the etiologic agent of foot-and-mouth disease (FMD), a debilitating disease of livestock and a threat to international economic trade. Infection by this and other viruses in the family <em>Picornaviridae</em> results in the rearrangement of membranes within the host cell and the formation of a viral replication complex believed to sequester viral RNA and provide a scaffolding for viral RNA replication. In the case of poliovirus, several cellular proteins have been implicated in this process. Studies on FMDV have indicated differences from poliovirus and other picornaviruses regarding interruption of host cell protein synthesis and recruitment of cellular components. To help understand this process, we are attempting to elucidate the host cell components of the FMDV RNA replication complex. To this end, we are performing analyses of the heavy membrane fraction from BHK-21 cells electroporated with FMDV replicon RNA. Western blot analyses have indicated the presence of viral non-structural proteins in both the cytoplasmic supernatant and this heavy membrane fraction. However, to date these studies have revealed no global redistribution of cellular proteins to membrane complexes in replicon-transfected cells as compared with mock-transfected cells. To aid in these studies we have also produced an immunoaffinity column using an antibody to the polymerase protein 3D. Using this column, the viral replication complex will be isolated and host-cell components will be identified using mass spectrometry.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P2",
+      "level": "undergraduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Mechanisms of Resuscitation of Dormant Mycobacteria",
+      "authors": [
+        {
+          "name": "Alderson R",
+          "affil_refs": []
+        },
+        {
+          "name": "TP Primm",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Biological Sciences, Sam Houston State University, Huntsville, TX"
+        }
+      ],
+      "body_html": "Greater than 99% of human tuberculosis infections are latent, which can reactivate to active disease. There is a major need to understand the mechanisms that activate dormant mycobacteria. In a previous study, it was found that after 4 months of stationary phase, <em>M. tuberculosis</em> produced no colonies on solid Sauton's media yet retained viability in liquid format (Shleeva <em>et al</em> 2002). We are investigating resuscitation using a starvation dormancy model in <em>M. smegmatis</em>. In this model bacteria also failed to recover on Sauton's agar, yet grew well on 7H11. Noting that 7H11 contains casitone, we prepared Sauton's solid media containing a variety of individual amino acids or casitone. Casitone restored growth of the recovering bacteria, as did certain but not all amino acids. Thus, amino acids are critical for recovery of mycobacteria from the dormant state in a specific manner. We propose the mechanism may be analogous to activation of spores by amino acids. Mycobacteria do contain homologs of several sporulation regulatory genes. Whether amino acids are working as signaling molecules, or as nitrogen sources, or in another way is yet unclear. A clearer view of dormancy may lead to new therapeutics against latent tuberculosis.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P3",
+      "level": "undergraduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Identification of a <em>Myxococcus xanthus</em> Gene Involved in an Envelope Stress Pathway",
+      "authors": [
+        {
+          "name": "Ardestani S",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "M Esmaeiliyan",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "HB Kaplan",
+          "affil_refs": [
+            "2"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Department of Natural Sciences, University of Houston-Downtown"
+        },
+        {
+          "num": "2",
+          "text": "Department of Microbiology and Molecular Genetics, University of Texas Medical School at Houston, TX"
+        }
+      ],
+      "body_html": "<em>Myxococcus xanthus</em> is a Gram-negative soil bacterium that undergoes multicellular development upon starvation at high cell density. Expression of the early developmental gene <em>4445</em> that requires starvation and high cell density is regulated by the EcfA/ReaA/ReaB envelope stress sensing signal transduction system. A random genetic screen using the mini-Himar1 transposon was used to identify genes that generate input signals and function upstream in this signal transduction pathway. A gene encoding a putative D-amino acid acylase was identified. This enzyme is expected to generate D-amino acids from N-acyl D-amino acids. D-amino acids could generate envelope stress by disruption of the cell wall peptidoglycan and as a result could induce <em>4445</em> gene expression during growth and development.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P4",
+      "level": "postdoctoral",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Airway Epithelial Cell Response to Human Metapneumovirus Infection",
+      "authors": [
+        {
+          "name": "Bao X",
+          "affil_refs": []
+        },
+        {
+          "name": "T Liu",
+          "affil_refs": []
+        },
+        {
+          "name": "L Spetch",
+          "affil_refs": []
+        },
+        {
+          "name": "D Kolli",
+          "affil_refs": []
+        },
+        {
+          "name": "RP Garofalo",
+          "affil_refs": []
+        },
+        {
+          "name": "A Casola",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [],
+      "body_html": "Human metapneumovirus (hMPV), first identified from children with respiratory symptoms in 2001, is a significant respiratory pathogen worldwide. Here, we investigated the cellular responses to hMPV in airway epithelial cells, the major target of hMPV infection and also the first defense barrier against respiratory infections. Human alveolar type II-like epithelial cells (A549) were infected with hMPV at multiplicity of infection (MOI) of 3. Cells were harvested at different time post-infection to collect cell supernatants and prepare either total RNA or cytoplasmic and nuclear proteins. Chemokines and cytokines were investigated by ELISA and Bioplex assay, as well as by ribonuclease protection assays (RPA). Our results show that hMPV infection of alveolar epithelial cells induced a significant production of chemokines and cytokines, as well as type I interferons. HMPV-induced chemokine expression required viral replication, since it could not be induced by the addition of UV-inactivated hMPV. When we compared chemokine and cytokines secretion between hMPV and respiratory syncytial virus (RSV), we found that hMPV is a weaker inducer of pro-inflammatory mediators, but a stronger inducer of type I interferons. hMPV-induced secretion of interferon-&#946; was higher than the one induced by RSV infection. Furthermore, hMPB, but not RSV, induced IFN-&#945; secretion in A549 cells. We also found that hMPV infection induced activation of Nuclear Factor (NF)-&#954;B and interferon regulatory factors (IRFs) transcription factors, which have been shown to play a fundamental role in controlling the expression of these chemokines following viral infections. The signaling pathway leading to the expression of immune and antiviral genes in response to hMPV infection, as well as the role of hMPV viral proteins in cellular signaling, are currently being investigated. (Supported by NIH/NIAID T32 AI 07536)",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P5",
+      "level": "undergraduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Mode of Action of Fluoroquinolone Derivatives Against Mycobacteria",
+      "authors": [
+        {
+          "name": "Benavidez J",
+          "affil_refs": []
+        },
+        {
+          "name": "TP Primm",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Biological Sciences, Sam Houston State University, Huntsville, TX"
+        }
+      ],
+      "body_html": "Tuberculosis is the leading infectious killer of adults worldwide. Caused by species of bacteria in the genus <em>Mycobacterium</em>, tuberculosis has infected nearly one-third of the world's population. The treatment for tuberculosis is intense, typically lasting 6-9 months, and the incompletion of it often leads to a rise in drug resistant strains. Twenty-four novel derivatives of the flouroquinolones, ciprofloxacin and norfloxacin, have been screened for their activity against <em>Mycobacterium smegmatis</em>, with minimal inhibitory concentrations ranging from 0.63 to 320 ug/ml. The most active compounds are being analyzed for their mechanism of action. If the derivatives act against a different target than the parent compounds, then they may be useful for treatment of resistant strains. VS9, a norfloxacin derivative, displays synergy with both tetracycline and kanamycin using a microbroth checkerboard assay, decreasing the bacteriocidal concentration of each antibiotic by 8-fold. Thus these compounds may be utilized to shorten the therapy against tuberculosis, a major research goal in the field.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P6",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Identification of Potential Virulence Determinants by <em>Himar1</em> Transposition of Infectious <em>Borrelia burgdorferi</em> B31",
+      "authors": [
+        {
+          "name": "Botkin DJ",
+          "affil_refs": [
+            "1",
+            "2",
+            "3"
+          ]
+        },
+        {
+          "name": "AN Abbott",
+          "affil_refs": [
+            "1",
+            "3"
+          ]
+        },
+        {
+          "name": "PE Stewart",
+          "affil_refs": [
+            "4"
+          ]
+        },
+        {
+          "name": "PA Rosa",
+          "affil_refs": [
+            "4"
+          ]
+        },
+        {
+          "name": "H Kawabata",
+          "affil_refs": [
+            "5"
+          ]
+        },
+        {
+          "name": "H Watanabe",
+          "affil_refs": [
+            "5"
+          ]
+        },
+        {
+          "name": "SJ Norris",
+          "affil_refs": [
+            "1",
+            "2",
+            "3"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Graduate School of Biomedical Sciences, University of Texas Health Science Center at Houston, Houston, TX"
+        },
+        {
+          "num": "2",
+          "text": "Program in Microbiology and Molecular Genetics, University of Texas Health Science Center at Houston, Houston, TX"
+        },
+        {
+          "num": "3",
+          "text": "Department of Pathology and Laboratory Medicine, University of Texas Health Science Center at Houston, Houston, TX"
+        },
+        {
+          "num": "4",
+          "text": "Laboratory of Zoonotic Pathogens, Rocky Mountain Laboratories, National Institutes of Allergy and Infectious Diseases, National Institutes of Health, Hamilton, MT"
+        },
+        {
+          "num": "5",
+          "text": "Department of Bacteriology, National Institute of Infectious Diseases, Tokyo, Japan"
+        }
+      ],
+      "body_html": "The Lyme disease <em>Borrelia</em> are highly invasive spirochetes that alternate between vertebrate and arthropod hosts, and establish chronic infections and elicit inflammatory reactions in mammals. Although progress has been made in the targeted mutagenesis of individual genes in infectious <em>Borrelia burgdorferi</em>, the roles of the vast majority of gene products in pathogenesis remain unresolved. In this study, we examined the feasibility of using transposon mutagenesis to identify infectivity-related factors in <em>B. burgdorferi</em>. The transformable, infectious strain 5A18 NP1 was transformed with the spirochete-adapted <em>Himar1</em> transposon delivery vector pMarGent to create a small library of 33 insertion mutants. Single mouse inoculations followed by culture of four tissue sites and serology were used to screen the mutants for infectivity phenotypes. Mutants that appeared attenuated (culture positive at some sites) or noninfectious (negative at all sites) and contained the virulence-associated plasmids lp25 and lp28-1 were examined in more extensive animal studies. Three of these mutants (including those with insertions in the putative <em>fliG</em>-1-encoded flagellar motor switch protein and the <em>guaB</em>-encoded IMP dehydrogenase) were noninfectious, whereas four clones appeared to exhibit reduced infectivity. Serological reactivity in VlsE ELISAs correlated with the assignment of mutants to the noninfectious or attenuated infectivity groups. The results of this study indicate that random transposon mutagenesis of infectious <em>B. burgdorferi</em> is feasible and will be of value in studying the pathogenesis of Lyme disease <em>Borrelia</em>.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P7",
+      "level": "postdoctoral",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Kinomics and Systems Biology Reveal Differential Activation of Akt-associated Signaling Networks in Arenavirus Infection",
+      "authors": [
+        {
+          "name": "Bowick GC",
+          "affil_refs": []
+        },
+        {
+          "name": "SM Fennewald",
+          "affil_refs": []
+        },
+        {
+          "name": "BL Elsom",
+          "affil_refs": []
+        },
+        {
+          "name": "DG Gorenstein",
+          "affil_refs": []
+        },
+        {
+          "name": "NK Herzog",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Departments of Pathology and Biochemistry and Molecular Biology, University of Texas Medical Branch, Galveston, TX"
+        }
+      ],
+      "body_html": "Two variants of the New World arenavirus Pichinde, P2 and P18, provide a good comparative model for arenavirus infection causing a mild self-limiting infection or a lethal hemorrhagic disease respectively. We have used this model to investigate the differential host-response to these viruses. By identifying differentially implicated host-signaling pathways, we hope to be able to actively modulate the host response to avoid the onset of hemorrhagic pathology. We used high-throughput proteomic and kinomic methods to investigate the global host-response to infection. We used a novel systems biology approach to model the host-signaling networks and identified a number of proteins involved in Akt signaling. Using a combination of techniques, we have shown that several proteins in this network are differentially activated between P2 and P18 infection and may be targets for therapeutic intervention.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P8",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "<em>Pseudomonas aeruginosa</em> Autoinducer Activates Xenobiotic Metabolism and Transport Pathways in Host Cells",
+      "authors": [
+        {
+          "name": "Bryan A",
+          "affil_refs": []
+        },
+        {
+          "name": "SC Williams",
+          "affil_refs": []
+        },
+        {
+          "name": "KP Rumbaugh",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Departments of Cell Biology & Biochemistry and Surgery, Texas Tech University Health Sciences Center, Lubbock, TX"
+        }
+      ],
+      "body_html": "Quorum sensing is an intercellular communication system used by bacteria to coordinate gene expression within a population. In the opportunistic pathogen <em>Pseudomonas aeruginosa</em> there are two QS systems, Las and Rhl, which are critical for virulence. In addition to affecting bacterial transcription, 3OC<sub>12</sub>-HSL, the effector molecule of the Las system, functions as an independent virulence factor by inducing apoptosis and the expression of immunomodulatory genes in mammalian cells. We have shown that 3O-C<sub>12</sub>-HSL can enter and function in mammalian cells, and hypothesize here that it may activate xenobiotic extrusion and metabolism pathways within these cells. 3OC<sub>12</sub>-HSL enters mammalian cells and is then rapidly secreted, indicating the activation of a possible transport mechanism. 3OC<sub>12</sub>-HSL also modulates the expression of several cytochrome P450 genes, indicating that it is may be metabolized by host cells.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P9",
+      "level": null,
+      "format": "poster",
+      "topic": null,
+      "title_html": "Bioremediation of an Industrial Effluent-contaminated Site for the Removal of PAHs",
+      "authors": [
+        {
+          "name": "Devi P",
+          "affil_refs": []
+        },
+        {
+          "name": "M Srikanth Reddy",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Biotechnology Laboratory, Department of Botany, Osmania University, Hyderabad, India"
+        }
+      ],
+      "body_html": "Polycyclic aromatic hydrocarbons (PAH) belong to the class of hazardous organic compounds. They are highly toxic, recalcitrant and persistent with mutagenic or carcinogenic properties. Sites of petroleum refining, coal conversion and chemical manufacturing are most often contaminated with PAHs. Bioaccumulation and possible adverse health effects of PAH compounds require the designing of a soil treatment system that will effectively reduce their concentration. Biodegradation, especially microbial degradation is the major route through which PAHs are removed from contaminated environments although other mechanisms such as volatilization, leaching and photodegradation may also be effective. Bacterial and fungal populations are generally known to be associated with biodegradation. The present study was undertaken at an effluent-polluted site in an industrial area where a major percentage of industries consist of synthetic organic chemicals (bulk drugs and intermediates), distilleries, oil refineries, textiles, tanneries and electroplating units. The aim of this study was to evaluate and monitor the capability of the native microflora of an industrial effluent-contaminated soil to degrade or transform PAH compounds and to characterize the metabolic by-products of the PAH biodegradation. We prepared liquid cultures of the native microflora of the soil from the site and subjected the 3-day old cultures to the PAH fraction as the sole carbon source at a concentration of 200 mg/l. The PAHs fractions were obtained from the contaminated soil and identified by HPLC. After incubation, the flasks were evaluated by HPLC for hydrocarbon removal and also for the growth of the microbial cultures. A few strains of microorganisms were found to be more effective in biodegradation than the others. In another experiment, cultures of effective microorganisms were inoculated into two portions of soil viz. sterilized and non-sterilized and cultivated for 2, 4, 6, and 8 weeks. The PAHs were extracted from the soil and their degradation was determined by HPLC. Degradation varied with the microbial strains and also with the soil treatment. The results demonstrated that only 60% PAHs were removed during the first 4 weeks which agree with the exponential growth phase of the microbial cultures. The remaining recalcitrants included methyl-substituted compounds of fluorene, phenanthrene and anthracene. Results of this study do suggest that the development, operation, and maintenance of bioremediation projects require a significant amount of planning.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P10",
+      "level": "postdoctoral",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Differential Interaction of Dendritic Cells with <em>Rickettsia</em>: Impact on Host Resistance and Susceptibility to Murine Spotted Fever Rickettsiosis",
+      "authors": [
+        {
+          "name": "Fang R",
+          "affil_refs": []
+        },
+        {
+          "name": "N Ismail",
+          "affil_refs": []
+        },
+        {
+          "name": "L Soong",
+          "affil_refs": []
+        },
+        {
+          "name": "VL Popov",
+          "affil_refs": []
+        },
+        {
+          "name": "T Whitworth",
+          "affil_refs": []
+        },
+        {
+          "name": "D Walker",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Pathology, University of Texas Medical Branch, Galveston, TX"
+        }
+      ],
+      "body_html": "Spotted fever group rickettsioses could develop to be severe or even life-threatening diseases. To the same inoculum of <em>Rickettsia conorii</em>, C57BL/6 (B6) mice are resistant while C3H/HeN (C3H) mice are highly susceptible to fatal disease. In the present study, we examined the role of dendritic cells (DCs) in resistance or susceptibility to severe and fatal rickettsiosis. We found that bone marrow-derived dendritic cells (BMDCs) from resistant mice harbored a greater quantity of intracellular <em>R. conorii</em> than DCs from susceptible mice at early time points after infection. While rickettsiae were detected only within the cytosol of target endothelial cells, rickettsiae were localized in phagosomes as well as the cytosol of C3H and B6 DCs. Rickettsial infection drove DCs from both mouse strains to maturation status with up-regulated expression of CD80, CD86, CD40, MHC class I, and MHC class II compared to respective untreated DCs. However, DCs from resistant mice infected <em>in vitro</em> with <em>R. conorii</em> exhibited slightly higher expression of OX40L, less expression of CD40 and greater IL-12 production than C3H DCs. <em>In vitro</em> DC-T cell co-culture revealed that <em>R. conorii</em>-infected DCs from resistant mice initiated earlier activation of na&#239;ve CD4 T cells, more <em>Rickettsia</em>-specific Th1 dominant polarization, fewer antigen dependent Foxp3+ CD4+T reg cells and a greater expansion of cytotoxic T cells than those from susceptible mice. Overall, these data suggested an important role of a DC-initiated suppressive T cell response in determining host susceptibility to rickettsial disease.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P11",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Endospore Activation may be Directly Related to a Change in Spore Coat Permeability Ultimately Leading to Initiation of Metabolism in <em>Bacillus stearothermophilus</em> NGB 101",
+      "authors": [
+        {
+          "name": "Faris R",
+          "affil_refs": []
+        },
+        {
+          "name": "H Foerster",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Biological Sciences, Sam Houston State University, Huntsville, TX"
+        }
+      ],
+      "body_html": "Although a great deal is understood about endospore germination very little is about \"activation\" (readying the spores for germination). There is no consensus definition of activation, nor has a mechanism been described. Traditionally bacterial endospores have been activated with sub-lethal heat for a short period of time prior to germination; the mechanism underlying this approach is not known. Low temperature activation of the thermophilic bacterium <em>(Geo)Bacillus stearothermophilus</em> NGB 101 can be accomplished by incubating for 4 hours at 30&#176; C with 0.2 M NaNO<sub>2</sub>. Activation of NGB 101 can be blocked with 0.1 M KCN, a metabolic poison that irreversibly binds cytochrome c oxidase. We have detected cytochrome oxidase activity in activated spores; this finding could implicate a physiological component involved in low temperature activation. We are currently developing an assay using 5-cyano-2,3,-di-(p-tolyl)tetrazolium chloride (CTC), a redox dye that can be used as an indicator of cellular respiration, to detect physiological events during activation. Germination of NGB 101 has been observed in the absence of nutrient germinants following a shift to their optimal growth temperature (65&#176; C) after low temperature activation. A change in spore coat permeability triggered by heat or NaNO<sub>2</sub> may allow water into the spore and trigger metabolic events in an alternate pathway to that of classical nutrient germination initiators. Evidence suggests that activation is a two pronged process involving an initial alteration in spore coat permeability allowing exogenous compounds to enter the spore and lead to the initiation of metabolism.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P12",
+      "level": "undergraduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Protease Regulation of Pneumococcal Competence",
+      "authors": [
+        {
+          "name": "Hammett AM",
+          "affil_refs": []
+        },
+        {
+          "name": "ME Sebert",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas Woman's University, Denton, TX, University of Pennsylvania and Children's Hospital of Philadelphia, Philadelphia, PA"
+        }
+      ],
+      "body_html": "<em>Streptococcus pneumoniae</em>, also known as the pneumococcus, is a Gram-positive human pathogen that shows natural genetic competence regulated by a quorum sensing system. The pneumococcal surface protease HtrA negatively regulates signaling of this competence pathway by an unknown mechanism. One possible target of HtrA is the secreted 17-amino acid linear competence-stimulating peptide (CSP), which interacts with the ComD receptor and elicits downstream effects that stimulate competence. The goal of this study was to investigate whether HtrA negatively regulates the competence pathway by degrading CSP into peptide fragments with inhibitory properties. Substantial loss of protein and proteolytic activity occurred during in vitro concentration and refolding of the purified protease. Initial HPLC assays using a crude rHtrA preparation, however, show generation of two new peaks after incubation with CSP. Additional experiments using further purified rHtrA protease are planned to confirm the results of the HPLC assays.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P13",
+      "level": "undergraduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Green Tea and Yerba Mate Effects on Biofilms",
+      "authors": [
+        {
+          "name": "Huerta V",
+          "affil_refs": []
+        },
+        {
+          "name": "RJC McLean",
+          "affil_refs": []
+        },
+        {
+          "name": "D Vattem",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas State University-San Marcos, TX"
+        }
+      ],
+      "body_html": "One of the most popular plants used world wide is green tea because of its known antioxidants and other beneficial properties. Yerba Mate is a popular natural tea in South American countries such as Argentina and Paraguay; it is considered to have healing and energy supplying properties that South Americans have enjoyed for hundreds of years. Biofilm formation has been recognized as an important virulence factor because of its actions of providing shelter for the bacteria from antibiotics and the immune response as well as facilitating attachment and colonization on a surface. This study tested the effects of these two popular teas on the growth and biofilm formation of <em>Vibrio cholerae</em>, and two strains of <em>Escherichia coli</em> (O157 H7, and B). A microtiter biofilm assay was used to detect the presence of biofilm when stained with crystal violet. A bioassay was used to screen these herbs for quorum signal inhibition. Our results can be related to quorum signaling and the expression of virulence, motility, and biofilm formation in <em>V. cholerae</em>. The tests revealed that green tea in fact inhibits the formation of biofilm in <em>V. cholerae</em> and Yerba Mate slows down this process.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P14",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Quorum Sensing-Based Signaling and Immunomodulation of Mammalian Cells",
+      "authors": [
+        {
+          "name": "Jahoor A",
+          "affil_refs": []
+        },
+        {
+          "name": "A Bryan",
+          "affil_refs": []
+        },
+        {
+          "name": "SC Williams",
+          "affil_refs": []
+        },
+        {
+          "name": "KP Rumbaugh",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Departments of Cell Biology & Biochemistry and Surgery, Texas Tech University Health Sciences Center, Lubbock, TX"
+        }
+      ],
+      "body_html": "Quorum sensing is an intercellular signaling system used by bacteria to regulate gene expression in response to changes in cell population density. The Gram negative opportunistic pathogen <em>Pseudomonas aeruginosa</em> utilizes QS to produce virulence factors. Individuals with cystic fibrosis are commonly colonized with <em>P. aeruginosa</em>, leading to significant morbidity and mortality. The acyl homoserine lactone 3OC<sub>12</sub>-HSL functions is a LasR ligand in <em>P. aeruginosa</em>, but also enters eukaryotic cells and alters host immune responses. 3OC<sub>12</sub>-HSL increases mRNA levels for the inflammatory modulators (IL-1a , IL-6, IL-8 (KC), and Cox-2) in fibroblasts, endothelial cells, and lung epithelial cells, including the cystic fibrosis (CFTR null) cell line JME/CF15. Our data indicate that 3OC<sub>12</sub>-HSL may modulate host reponses in these cells by acting as ligands for the mammalian nuclear hormone receptors PPAR&#947; and PPAR&#946;.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P15",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "A New Hemolysin from a Clinical Isolate of <em>Aeromonas hydrophila</em>",
+      "authors": [
+        {
+          "name": "Khajanchi BK",
+          "affil_refs": []
+        },
+        {
+          "name": "TE Erova",
+          "affil_refs": []
+        },
+        {
+          "name": "J Sha",
+          "affil_refs": []
+        },
+        {
+          "name": "AK Chopra",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Microbiology and Immunology, UTMB, Galveston, TX"
+        }
+      ],
+      "body_html": "A clinical strain SSU of <em>Aeromonas hydrophila</em> produces a potent cytotoxic enterotoxin (Act) which possesses cytotoxic, enterotoxic, and hemolytic activities. Recently, in this strain, we detected a new gene, which encoded a hemolytic protein of 440-amino acid residues with a molecular mass of 49 kDa. We first detected this hemolysin based on our observation that the cytotoxic enterotoxin gene (<em>act</em>) minus mutant of <em>A. hydrophila</em> SSU still had residual hemolytic activity. The new hemolysin gene (designated as <em>hlyah</em>) was cloned, sequenced, and over-expressed in <em>Escherichia coli</em>. The <em>hlyah</em> gene exhibited 96% identity with its homolog found in a recently annotated genome sequence of an environmental isolate ATCC 7966 of <em>A. hydrophila</em> from our laboratory. The <em>hlyah</em> gene did not exhibit any homology with other known hemolysins (<em>hly</em>) and aerolysin (<em>aerA</em>) genes detected in <em>Aeromonas</em> isolates. However; this new hemolysin exhibited significant homology with hemolysins (TlyC) of <em>Treponema hyodysenteriae</em> and <em>Rickettsia typhi</em> as well as with the cystathionine beta synthase (CBS) domain of <em>Shewanella</em>. The Hlyah protein was activated only after treatment with trypsin and the resulting hemolytic activity was not neutralizable with antibodies to Act. We also investigated the presence of this new <em>hlyah</em> gene in various <em>Aeromonas</em> species isolated from clinical and water sources to demonstrate its possible role on <em>Aeromonas</em> virulence.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P16",
+      "level": null,
+      "format": "poster",
+      "topic": null,
+      "title_html": "DNA Methyltransferases of <em>Y. pestis</em>",
+      "authors": [
+        {
+          "name": "Kosykh VG",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "VL Motin",
+          "affil_refs": [
+            "1",
+            "2"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Departments of Pathology, University of Texas Medical Branch, Galveston, TX"
+        },
+        {
+          "num": "2",
+          "text": "Microbiology and Immunology, University of Texas Medical Branch, Galveston, TX"
+        }
+      ],
+      "body_html": "<em>Yersinia pestis</em>, the causative agent of plague, exists in nature at ambient temperatures within the flea vector or in the mammalian host at 37&#176;C. Five strains of <em>Y. pestis</em> have been sequenced so far. <em>Y. pestis</em> possesses three chromosomal putative Type II DNA methyltransferases (MTases), namely M.Ype391, M.Ype2088, M.YpeDam and one M.Ype64 that is plasmid pMT1-encoding. Bacterial DNA MTases do not only participate in restriction-modification events, but also play regulatory roles in the cell. We successfully constructed both knock-out <em>ype391M</em>- and overproducing <em>ype391MOP</em> mutants of <em>Y. pestis</em>, and found that methylation provided by this unique to <em>Y. pestis</em> methyltransferase was not essential for the viability of the microbial cell and can provide a temperature- and Ca2+ ions - induced methylation of the plague genome. DNA microarrays encompassing the entire genome of <em>Y. pestis</em> (obtained from the Pathogen Functional Genomics Resource Center of The Institute for Genomic Research) were used to characterize global regulatory changes in response to the methylation state of DNA provided by M.Ype391. The functional distribution of genes affected by the methylation state was significantly different from that described by us earlier during the study of the global expression changes occurring after the temperature shift (Motin et.al. J. <em>Bacteriol.</em> 2004. 186:6298-6305). The overexpression of M.Ype391 had little effect on the transcription of the genes located on any of the plasmids pMT1, pCD1 and pPCP1. Also, in contrast to the previous study, in which most of the genes affected by the temperature shift belonged to small molecule metabolism, we observed now that the most prominent changes took place in the genes of macromolecule metabolism and cell processes. Indeed, both of these categories accounted for 47% of all of the genes which changed their transcription in response to methylation conditions. Thus, the methylation provided by M.Ype391 had a significant impact on DNA replication, RNA synthesis and modifications, transport, and particularly on the cell envelope. In addition, a significant number of broad regulators changed their transcriptional profile, which indicated that the total number of genes affected by methylation status could be larger than currently detected if other time points or conditions were analyzed. Interestingly, the vast majority of the members in the \"other\" category were hypothetical genes, which signified that methylation can have an influence on functions currently not known for the plague microbe.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P17",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "The Effects of Junin Virus Infection on Human Endothelial Cell Adherens Junctions",
+      "authors": [
+        {
+          "name": "Lander H",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "CJ Peters",
+          "affil_refs": [
+            "1",
+            "2"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Departments of Experimental Pathology, University of Texas Medical Branch Galveston, TX"
+        },
+        {
+          "num": "2",
+          "text": "Microbiology and Immunology, University of Texas Medical Branch Galveston, TX"
+        }
+      ],
+      "body_html": "Junin Virus (JV) is the etiologic agent of Argentine hemorrhagic fever, a classic arenaviral hemorrhagic fever exhibiting increased vascular permeability, the mechanisms of which are still unclear. It is widely accepted that mediators produced by infected inflammatory cells contribute significantly to increased vascular permeability during arenaviral hemorrhagic fevers, but endothelial cells are also targeted, to varying degrees and direct infection may play a crucial role in pathogenesis. In endothelial cells adherens junctions are established to modulate permeability and we hypothesize that organization of these junctions is disrupted during JV infection, in the absence of cytopathology. Therefore, we determined the direct effects of JV infection on the adherens junctions of human umbilical vein endothelial cells (HUVEC). Using coimmunoprecipitations, western blotting, electric cell-substrate impedance sensing (ECIS) and confocal microscopy, we investigated changes in adherens junction protein complexes, protein expression levels, protein phosphorylation states, and electrical resistance during infection with Candid #1, the vaccine strain of JV. We show that early during Candid #1 infection: HUVECs exhibit no cytopathic effects; VE-cadherin/&#946;-catenin complexes are decreased; &#946;-catenin expression levels do not change; VE-cadherin staining is reduced early and recovers; tyrosine phosphorylation of several adherens junction proteins is altered and electrical resistance of the monolayer is decreased. Our data are the first evidence that endothelial cell responses to direct JV infection contribute to disorganization of endothelial cell adherens junctions which could play a major role in the pathogenesis of JV and perhaps other hemorrhagic fever viruses.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P18",
+      "level": "postdoctoral",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Indole and Acyl-Homoserine Lactones are Inter-species <em>Escherichia coli</em> Biofilm Signals Mediated by SdiA",
+      "authors": [
+        {
+          "name": "Lee J",
+          "affil_refs": []
+        },
+        {
+          "name": "A Jayaraman",
+          "affil_refs": []
+        },
+        {
+          "name": "TK Wood",
+          "affil_refs": []
+        },
+        {
+          "name": "A McFerrin",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Chemical Engineering, Texas A&M University, College Station, TX"
+        }
+      ],
+      "body_html": "Through a series of global transcriptome analyses, confocal microscopy, isogenic mutants, and dual-species biofilms, we show indole is a non-toxic signal that controls <em>Escherichia coli</em> biofilms by inducing the sensor of the quorum sensing signal autoinducer-1 (SdiA) which in turn represses motility and influences acid resistance (e.g., <em>hdeABD</em>, <em>gadABCEX</em>). Isogenic mutants showed the associated proteins are directly related to biofilm formation, and SdiA-mediated transcription was shown to be influenced by indole. The reduction in motility due to indole addition results in the biofilm architecture changing from scattered towers to flat colonies. Additionally, there are 12-fold more <em>E. coli</em> cells in dual-species biofilms grown in the presence of <em>Pseudomonas</em> cells engineered to express toluene <em>o</em>-monooxygenase (TOM, which converts indole to an insoluble indigoid) than in biofilms with pseudomonads that do not express TOM due to a 22-fold reduction in extracellular indole. Also, indole stimulates biofilm formation in pseudomonads; hence, indole is an interspecies signal that may be manipulated by oxygenases of another bacterium to control biofilm formation, and pseudomonads respond to signals they do not synthesize. Further evidence that the indole effects are mediated by SdiA and AI-1 quorum sensing is that the addition of <em>N</em>-butyryl-, <em>N</em>-hexanoyl-, and <em>N</em>-octanoyl-L-homoserine lactones repress <em>E. coli</em> biofilm formation in the wild-type strain but not with the <em>sdiA</em> mutant; therefore, <em>E. coli</em> changes its biofilm in response to signals it cannot synthesize. The indole microarrays were also used to discover the uncharacterized protein YmgB mediates acid-resistance (renamed as AriR for regulator of acid resistance influenced by indole), and to discern that indole reduces acid resistance.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P19",
+      "level": "postdoctoral",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Essential Role of RIG-I and MAVS in Human Metapneumovirus-induced Cellular Signaling",
+      "authors": [
+        {
+          "name": "Liao S-L",
+          "affil_refs": []
+        },
+        {
+          "name": "X Bao",
+          "affil_refs": []
+        },
+        {
+          "name": "M Nelson",
+          "affil_refs": []
+        },
+        {
+          "name": "T Liu",
+          "affil_refs": []
+        },
+        {
+          "name": "R Garofalo",
+          "affil_refs": []
+        },
+        {
+          "name": "A Casola",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Pediatrics, University of Texas Medical Branch, Galveston, TX"
+        }
+      ],
+      "body_html": "Human metapneumovirus (hMPV) is a recently identified pathogen responsible for a significant portion of respiratory tract infections in young children, elderly, and immunocompromised patients, causing bronchiolitis, croup, asthma exacerbation, and even pneumonia. While there is an emerging literature on the clinical and epidemiological reports of hMPV infections, very little is known regarding the cellular signaling elicited by this pathogen in airway epithelial cells, the major target of hMPV infection. In the present study, we show that RIG-I (retinoic acid inducible gene I), an RNA helicase binding double stranded viral RNA, is the main pattern recognition receptor (PRR) leading to interferon regulatory factors (IRF) activation and subsequent expression of important inflammatory and antiviral genes. hMPV infection readily induced the expression of RIG-I, both at the mRNA and protein level in A549 cells, a type II-like alveolar epithelial cell line. Overexpression of dominant negative RIG-I significantly reduced hMPV-induced Interferon(IFN)-&#946; and RANTES gene transcription, as well as activation of an IRF-driven reporter gene plasmid. SiRNA downregulation of RIG-I expression confirmed the important role of this molecule in hMPV-induced cellular responses. MAVS (mitochondrial antiviral signaling protein), a CARD-domain containing protein, was recently identified as the adaptor protein linking RIG-I to activation of downstream molecules such as IKK&#949; and TBK-1, which are involved in IRF phosporylation. hMPV infection induces the mitochondrial expression of MAVS and overexpression of a protein lacking the N-terminal CARD domain significantly reduced IFN-&#946;, RANTES and ISRE-driven promoter activation in response to hMPV infection. Together these results demonstrate that the RIG-I-MAVS signaling pathway plays a fundamental role in the initiation of epithelial cell responses leading to the production of important immune and antiviral molecules involved in the innate immune response to hMPV infection.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P20",
+      "level": "postdoctoral",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Genetic Stability of RVF MP-12 Virus in Cell Culture Systems",
+      "authors": [
+        {
+          "name": "Lokugamage N",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "J Morrill",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "S Makino",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "T Ikegami",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "S Won",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "H Zhu",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "CJ Peters",
+          "affil_refs": [
+            "1",
+            "2"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Departments of Microbiology and Immunology, University of Texas Medical Branch at Galveston, Galveston, TX"
+        },
+        {
+          "num": "2",
+          "text": "Pathology, University of Texas Medical Branch at Galveston, Galveston, TX"
+        }
+      ],
+      "body_html": "Rift-valley fever is a viral disease endemic to Sub-Saharan Africa and causes several epidemics among human and lives stock. RVFV is a member of the genus Phlebovirus, family of Bunyaviridae. It is an envelope RNA virus and has a tripartite negative stand genome. It is a mosquito born virus. In spite of its danger there is no known human vaccine at present. Only live attenuated vaccine so far produce is a RVFV MP-12 attenuated vaccine. To verify the genetic stability in terms of safety of MP-12 for lack of reversion to the virulent virus in cell culture, we did this study.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P21",
+      "level": null,
+      "format": "poster",
+      "topic": null,
+      "title_html": "Linking Phylogeny and Phenotype in Environmental Bacterial Antagonistic Interactions",
+      "authors": [
+        {
+          "name": "Long RA",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "D Eveillard",
+          "affil_refs": [
+            "2"
+          ]
+        },
+        {
+          "name": "SL Meyer",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "KE Venable",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "JL Pinckney",
+          "affil_refs": [
+            "3"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Department of Oceanography, Texas A&M University, College Station, TX"
+        },
+        {
+          "num": "2",
+          "text": "University of Nantes, Nantes Cedex, France"
+        },
+        {
+          "num": "3",
+          "text": "Marine Science Program and Department of Biological Sciences, University of South Carolina, Columbia, SC"
+        }
+      ],
+      "body_html": "Microbial mats are composed of a diverse array of microbes that form self-sustaining communities that significantly contribute to the biogeochemistry of terrestrial and shallow water habitats. While previous studies have focused upon physio-chemical properties that control the distribution of species, we investigated antagonistic interactions by bacteria as mechanism in regulating their distribution. A predominance of Gram-positive bacterial isolates were obtained from 5 distinct vertical layers of a core taken from a microbial mat found in a hypersaline pond. Screening for antagonistic interactions suggested distinct patterns of inhibition observed between layers. Comparison of phylogenetic and phenotypic (i.e. antagonism or sensitivity) patterns revealed linkage of the former to sensitivity patterns.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P22",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Inactivation of pH-regulated Genes in <em>Borrelia burgdorferi</em>",
+      "authors": [
+        {
+          "name": "Maruskova M",
+          "affil_refs": []
+        },
+        {
+          "name": "J Seshu",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Biology and South Texas Center for Emerging Infectious Diseases, The University of Texas at San Antonio, San Antonio, TX"
+        }
+      ],
+      "body_html": "<em>Borrelia burgdorferi</em>, the causative agent of Lyme disease, alters its gene expression in response to highly disparate environmental signals encountered in its tick vector or mammalian host. In particular, <em>bba64</em>, <em>bba65</em> and <em>bba66</em> are three linear plasmid 54 (lp54)-encoded genes that exhibit maximal differential expression in response to host-specific pH. Therefore, we hypothesized that <em>bba64</em>, <em>bba65</em> and <em>bba66</em> are required for infectivity of the mammalian host. An <em>in vitro</em> mutagenesis strategy to inactivate the three pH-regulated genes was used. A plasmid designated pMM2 carrying a 4.6 kb region of lp54 extending from <em>bba64</em> to <em>bba68</em> was used as the target plasmid in conjunction with a customized transposon carrying Str<sup>R</sup> under the control of a borrelial promoter P<sub>flgB</sub>. Putative plasmids with insertional inactivation at the 5' end of <em>bba64</em>, <em>bba65</em> and <em>bba66</em> respectively, were selected based on restriction enzyme profile and used to transform a non-infectious lp25<sup>-</sup> strain of <em>B. burgdorferi</em> B31. Borrelial transformants were selected in the presence of 50&#956;g/ml streptomycin on BSKII agarose overlays and analyzed by PCR using primers specific to each of the ORF. Mutant strains of <em>B. burgdorferi</em> had a 1.6kb increase in their respective amplicon size in comparison to the amplicons from their isogenic parental controls due to the presence of the antibiotic resistance marker. Southern blot hybridization analysis, using P<sub>flgB</sub>-Str<sup>R</sup> as a probe, indicated the presence of the antibiotic selection marker only in the mutants and not in the isogenic parental strain. We are in the process of complementing each one of the above borrelial mutants with an intact copy of the gene that has been inactivated along with the minimal region of lp25 that will restore infectivity. The above strategy will help to determine if inactivation of pH-regulated lipoproteins will attenuate the infectivity <em>B. burgdorferi</em> in the murine model of Lyme disease.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P23",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Environmental Factors Affecting Abundance and Distribution of a Marine Human Pathogen, <em>Vibrio vulnificus</em>",
+      "authors": [
+        {
+          "name": "Meyer SL",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "K Elgethun",
+          "affil_refs": [
+            "2"
+          ]
+        },
+        {
+          "name": "RA Long",
+          "affil_refs": [
+            "1"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Department of Oceanography, Texas A&M University, College Station, TX"
+        },
+        {
+          "num": "2",
+          "text": "Department of Geography, Texas A&M University, College Station, TX"
+        }
+      ],
+      "body_html": "<em>Vibrio vulnificus</em> is a marine human pathogen that thrives in warm brackish waters. While the contributions of salinity and temperature to <em>V. vulnificus</em> dynamics have been well established, influences of other environmental factors are unknown. Numerous outbreaks have occurred along the Texas Gulf Coast over the last several summers, where waters experience warm temperatures, low salinities and low oxygen concentrations. Matagorda Bay, the test site of our current study, was selected because it provides a gradient of environmental conditions and was the site of numerous <em>V. vulnificus</em> infections. We are also examining Powderhorn Lake, a small body of water adjacently connected to Matagorda Bay, as a possible point-source for <em>V. vulnificus</em>. Seasonally collected samples are being analyzed using real-time Q-PCR and epifluorescent microscopy.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P24",
+      "level": "postdoctoral",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Flavitrack: A Database Approach to Identifying Flavivirus Evolution and Functional Determinants",
+      "authors": [
+        {
+          "name": "Misra M",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "CH Schein",
+          "affil_refs": [
+            "1",
+            "2"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Sealy Center for Structural Biology, Department of Biochemistry and Molecular Biology, University of Texas Medical Branch, Galveston, TX"
+        },
+        {
+          "num": "2",
+          "text": "Department of Microbiology and Immunology, Sealy Center for Structural Biology and Molecular Biophysics, University of Texas Medical Branch, Galveston, TX"
+        }
+      ],
+      "body_html": "Flaviviruses are vector borne human pathogens that cause severe encephalitic and hemorrhagic diseases such as tick-borne encephalitis, and Dengue, West Nile and Yellow fever. There are currently no effective antiviral drugs and few vaccines against flaviviruses. We use combined sequence and structural analysis to track viral evolution, determine functional areas of proteins and conserved antigenic sites. To aid in this effort, we established a database of flavivirus genomes to enable structure based sequence comparison and rapid phylogenetic evaluation of these diverse pathogens. Flavitrack (http://carnot.utmb.edu/flavitrack) contains over 475 complete genomic sequences from 39 different flaviviruses, plus related information on known mutations, structure and literature references. Each sequence has been assigned a unique identifier, a \"license plate\" that summarizes its date and place of isolation, phenotype, and lethality. This enables us to run very large sequence alignments and interpret the data with regard to vector and symptom specificity within viral subclasses and strain evolution. Primary applications for Flavitrack include sequence retrieval, BLAST comparison of a sequence to others in the database, obtaining sequence alignments, and building cluster or phylogenetic trees. In addition, Flavitrack provides access to our in-house program PCPMer to quantitatively evaluate and visualize areas of the viral proteins affected by mutations. Flavitrack will also eventually contain direct visualization methods for structures or 3-D models for all flavivirus proteins, allowing combined sequence/structure analysis to characterize common B- and T-cell epitopes.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P25",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Inference and Comparison of Metabolic Networks of Four <em>Vibrio</em> Species",
+      "authors": [
+        {
+          "name": "Moshfeghian A",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "JL Neary",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "SA Rodriguez",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "TG Lilburn",
+          "affil_refs": [
+            "2"
+          ]
+        },
+        {
+          "name": "Y Wang",
+          "affil_refs": [
+            "1"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Department of Biology, University of Texas at San Antonio, San Antonio, TX"
+        },
+        {
+          "num": "2",
+          "text": "Department of Bacteriology, American Type Culture Collection, Manassas, VA"
+        }
+      ],
+      "body_html": "<em>Vibrio</em> is a gram-negative genus of bacterium that contains pathogenic and non-pathogenic strains. <em>Vibrio parahaemolyticus</em> RIMD 2210633, <em>V. vulnificus</em> YJ016 and <em>V. vulnificus</em> CMCP6 are three pathogenic <em>Vibrios</em> responsible for diarrhea and other symptoms of food poisoning. Nonpathogenic <em>Vibrio</em> species, including <em>V. fischeri</em> ES114, are usually bioluminescent symbiotes living within the light emitting organs of marine animals such as squid. The recent release of a complete genomic sequence for <em>V. fischeri</em> ES114 provides an opportunity for comparison studies among pathogenic and non-pathogenic <em>Vibrio</em> strains. The genomic sequence data forms a data set that could reveal much about the mechanisms and evolution of pathogenesis in <em>Vibrio</em>. One approach to understanding these variations is through examination of metabolic pathways. Losses and gains of genes must have direct effects on the enzymes present in the cell, and therefore on the metabolic pathways available to the cell. In order to integrate the gene gain/loss data with information about the metabolic and regulatory networks in these four strains, we built pathway genome databases (PGDBs) for them using the Pathway Tools software. The resulting PGDBs were scored based on the pathways proposed and their functional categories. There were 350 to 400 pathways represented in the four PGDBs, with numerous pathways shared between species. In order to determine whether the pathways of interest were complete and to account for the amount of pathway overlap, an <em>XYZ</em> scoring system was employed. The divergence found in the metabolic networks across these <em>Vibrio</em> species could shed light on adaptive mechanisms in response to environmental challenges and life style changes.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P26",
+      "level": null,
+      "format": "poster",
+      "topic": null,
+      "title_html": "Recombinant Plasminogen Activator of <em>Yersinia pestis</em> and its Substrates/Inhibitors for Anti-plague Therapy",
+      "authors": [
+        {
+          "name": "Chauhan S",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "A Agarkov",
+          "affil_refs": [
+            "2"
+          ]
+        },
+        {
+          "name": "P Lory",
+          "affil_refs": [
+            "2"
+          ]
+        },
+        {
+          "name": "A Zemla",
+          "affil_refs": [
+            "3"
+          ]
+        },
+        {
+          "name": "S Gilbertson",
+          "affil_refs": [
+            "2"
+          ]
+        },
+        {
+          "name": "V Motin",
+          "affil_refs": [
+            "1",
+            "4"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Department of Microbiology and Immunology, University of Texas Medical Branch Galveston, TX"
+        },
+        {
+          "num": "2",
+          "text": "Department of Pharmacology and Toxicology, University of Texas Medical Branch Galveston, TX"
+        },
+        {
+          "num": "3",
+          "text": "Lawrence Livermore National Laboratory, University of California, Livermore, CA"
+        },
+        {
+          "num": "4",
+          "text": "Department of Pathology, University of Texas Medical Branch, Galveston, TX"
+        }
+      ],
+      "body_html": "The growing resistance of bacterial populations to antibiotics that kill the microorganism has promoted an interest in developing antibacterial compounds that target the virulence mechanism of pathogens. Such chemical attenuation will enable a host to clear the infection, and inhibitors of virulence could be also useful as prophylactic and therapeutic agents, in combination with traditional drugs and vaccines. <em>Y. pestis</em>, the etiological agent of plague, contains a surface-located protease called plague plasminogen activator (Pla). This protease is involved in <em>Y. pestis</em> systemic infection, and therefore, inhibitors of this enzyme can potentially serve as anti-plague chemical agents.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P27",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "The Characterization of Septin Genes and the Synergistic Roles of WdCdc10p and the Chitin Synthases During Yeast Budding in the Pathogenic Black Yeast, <em>Wangiella</em> (<em>Exophiala</em>) <em>dermatitidis</em>",
+      "authors": [
+        {
+          "name": "Park C",
+          "affil_refs": []
+        },
+        {
+          "name": "PJ Szaniszlo",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of MGM, University of Texas, Austin, TX"
+        }
+      ],
+      "body_html": "Septins are a highly conserved family of proteins that show significant homology within and between species, excluding plants. Also, septins are critical for proper yeast morphogenesis and cytokinesis, especially during septal region development and septation. Apparently, in budding yeast, a septin-based hierarchy of proteins is required to localize chitin in the bud neck prior to septum formation. However, this process has not been clarified in other fungi. <em>Wangiella dermatitidis</em>, a well-known causative agent of human phaeohyphomycosis, is a melanized asexual fungus that predominantly grows as a budding yeast in rich nutrient conditions. Interestingly, some chitin synthase mutants (w<em>dchs</em>&#916;) show defects in septum formation. Therefore, we hypothesized that the septins of <em>W. dermatitidis</em> may functionally interact with some of its chitin synthases (WdChsp). To test this hypothesis, we first cloned the four major vegetative septin homologs of <em>S. cerevisiae</em> from <em>W. dermatitidis</em>, designated <em>WdCDC3</em>, <em>WdCDC10</em>, <em>WdCDC11</em>, and <em>WdCDC12</em>. We then characterized the functions of each encoded <em>W. dermatitidis</em> septin by the heterologous complementation expression and mutagenesis. Consistent with other fungal septin mutants, all the <em>wdcdc</em>&#916; mutants displayed defects in cell separation and morphology. Yet, each septin carried out a distinct function. In addition, the introduction of w<em>dcdc10&#916;-1</em> mutation into each of five different <em>wdchs</em>&#916; mutants revealed that interactions occurred among WdCdc10p and WdChs3p, WdCdhs4p, and WdChs5p. These results confirmed that in <em>W. dermatitidis</em> septins are important for proper morphogenesis, cytokinesis, and especially septum formation through the interactions with some chitin synthases.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P28",
+      "level": "undergraduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Trehalose Metabolism as a Novel Drug Target in <em>Mycobacterium tuberculosis</em>",
+      "authors": [
+        {
+          "name": "Pointer J",
+          "affil_refs": []
+        },
+        {
+          "name": "D Carroll",
+          "affil_refs": []
+        },
+        {
+          "name": "TP Primm",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Biological Sciences, Sam Houston State University, Huntsville, TX"
+        }
+      ],
+      "body_html": "Trehalose is a disaccharide generated under stress conditions, protecting proteins from denaturation. <em>M. tuberculosis</em> uniquely contains constitutively high trehalose levels and has three biosynthetic pathways. Deletion of those pathways genetically is lethal, thus trehalose is essential in <em>M. tuberculosis</em>. Given there is no trehalose synthesis or utilization in humans, trehalose metabolism may be an excellent novel drug target. We have obtained 8 strains of <em>M. smegmatis</em> which are mutants in various trehalose metabolic genes. Interestingly, strains with gene deletions in only one pathway are more growth impaired at low trehalose levels than the mutant strain lacking all 3 pathways. In concert, while the triple mutant has mild (i.e. 2-fold) increases in sensitivity to certain antibiotics, individual mutants have more profound effects (8-fold). We propose that the mutations result in major changes in cell wall biosynthesis, which in turn increase antibiotic sensitivities. Development of compounds which can inhibit trehalose metabolism should increase sensitivity to current drugs, thus shortening therapy.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P29",
+      "level": null,
+      "format": "poster",
+      "topic": null,
+      "title_html": "Improving Nucleic Acid-Based Pathogen Detection Assays Through the Estimation of the Total Genomic Diversity of Complex Backgrounds",
+      "authors": [
+        {
+          "name": "Putonti C",
+          "affil_refs": [
+            "1",
+            "2"
+          ]
+        },
+        {
+          "name": "V Fofanov",
+          "affil_refs": [
+            "3"
+          ]
+        },
+        {
+          "name": "Y Fofanov",
+          "affil_refs": [
+            "1",
+            "2"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Department Computer Science, University of Houston, Houston, TX"
+        },
+        {
+          "num": "2",
+          "text": "Department Biology and Biochemistry, University of Houston, Houston, TX"
+        },
+        {
+          "num": "3",
+          "text": "Department Statistics, Rice University, Houston, TX"
+        }
+      ],
+      "body_html": "With the support of HSARPA BIAD-2, we are currently developing new DNA technology for the estimation of the effective genomic sizes of complex environmental and clinical samples. Based upon statistical properties of the presence, frequencies, and location of particular short subsequences(8-20 nucleotides) within genomic sequences, we suggest that PCR primers and/or oligonucleotide probes on microarrays (or any other high-throughput sequence-detection platform) can be used to estimate the effective genome size in any given environmental or clinical sample. We believe that this technology developed will lead to significant improvement of the quality of probes and primers for existing and future detection systems, especially by reducing the frequency of false positives and supporting robust detection of engineered threats.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P30",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "<em>pdpD</em> is Not Essential for <em>F. tularensis</em> Virulence",
+      "authors": [
+        {
+          "name": "Rodriguez SA",
+          "affil_refs": []
+        },
+        {
+          "name": "X Zogaj",
+          "affil_refs": []
+        },
+        {
+          "name": "KE Klose",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "South Texas Center for Emerging Infectious Diseases and Department of Biology, The University of Texas San Antonio, San Antonio TX"
+        }
+      ],
+      "body_html": "The Francisella Pathogenicity Island (FPI) has been shown to contain genes necessary for intramacrophage survival and virulence of <em>F. tularensis</em>. The FPI shares a high degree of homology among the various subspecies, and is duplicated in subsp. <em>tularensis</em> and <em>holarctica</em>. One major difference in the FPI between the subspecies is found in the <em>pdpD</em> gene. This gene is essentially missing from the FPI of subsp. <em>holarctica</em>, and is larger by 150 bp in subsp. <em>novicida</em> than in subsp. <em>tularensis</em>. An earlier study identified <em>pdpD</em> as being critical for subsp. <em>novicida</em> intramacrophage growth and virulence in mice. We constructed a subsp. <em>novicida</em> strain (KKF52) with an insertion/deletion of <em>pdpD</em> (&#916;<em>pdpD</em>::<em>ermC</em>), and were surprised to find that this strain was only slightly attenuated for growth in macrophages and maintained relatively high virulence in mice. The <em>pdpD</em> mutation in strain KKF52 removes amino acids 207-587 from PdpD, whereas the <em>pdpD</em> mutation previously described in strain JL12 removes all 1245 amino acids from PdpD; both mutations have an <em>ermC</em> cassette inserted into the deletion. Western immunoblot with antisera against IglC showed that strain KKF52 expresses IglC, whereas strain JL12 does not, suggesting that the <em>pdpD</em> mutation in JL12 has polar effects on the downstream genes, which are known to be important for intramacrophage survival and virulence. One reason for the polar effects of the JL12 <em>pdpD</em> mutation might be the presence of an <em>iglABCD</em> promoter in the portion of <em>pdpD</em> deleted in this strain; however, RT-PCR analysis suggested that the promoter for the <em>iglA</em> gene is at the beginning of <em>pdpD</em>, indicating that <em>pdpDiglABCD</em> are transcribed as an operon. Further analysis should clarify the polar vs. non-polar nature of these two <em>pdpD</em> mutations, but we conclude that <em>pdpD</em> is not essential for, but contributes to, intramacrophage survival and virulence.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P31",
+      "level": null,
+      "format": "poster",
+      "topic": null,
+      "title_html": "Non-nucleotide Inhibitors of Anthrax Edema Factor Identified by an <em>ab initio</em> Screening Method",
+      "authors": [
+        {
+          "name": "Schein CH",
+          "affil_refs": [
+            "1",
+            "3"
+          ]
+        },
+        {
+          "name": "D Chen",
+          "affil_refs": [
+            "1",
+            "3"
+          ]
+        },
+        {
+          "name": "M Misra",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "L Sower",
+          "affil_refs": [
+            "2"
+          ]
+        },
+        {
+          "name": "G Menche",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "JW Peterson",
+          "affil_refs": [
+            "2",
+            "3"
+          ]
+        },
+        {
+          "name": "GE Kellogg",
+          "affil_refs": [
+            "4"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Sealy Center for Structural Biology and Molecular Biophysics, Department of Biochemistry and Molecular Biology, University of Texas Medical Branch, Galveston, TX"
+        },
+        {
+          "num": "2",
+          "text": "Sealy Center for Vaccine Development, Center for Biodefense and Emerging Infections"
+        },
+        {
+          "num": "3",
+          "text": "Department of Microbiology and Immunology, University of Texas Medical Branch, Galveston, TX"
+        },
+        {
+          "num": "4",
+          "text": "Department of Medicinal Chemistry, Institute for Structural Biology and Drug Discovery, School of Pharmacy, Virginia Commonwealth University, Richmond, VA"
+        }
+      ],
+      "body_html": "Many pathogenic bacteria produce adenylyl cyclase toxins, such as the edema factor (EF) of <em>Bacillus anthracis</em>. These disturb cellular metabolism by catalyzing production of excessive amounts of the regulatory molecule cAMP. To identify novel lead compounds that would take advantage of the diversity of compound libraries, a structure based method was developed, using an <em>ab initio</em> fragment docking method and scoring with with HINT (a hydropathic free energy scoring tool based on LogP<sub>o/w</sub>). Fragments that bound with high affinity to the active site of EF were used to design a 3D-model pharmacophore with flexible distance constraints between the active groups. This was used to select similar molecules from the &gt;250,000 compounds in the NCI library. Compounds were docked with FlexX and AutoDock to select compounds with the highest binding scores to EF <em>in silico</em>. The selected molecules were then used to select over 10,000 compounds from the 2.7 million commercially available ones in the ZINC database. These were docked to the EF active site and ranked according to their binding/docking scores followed by selection based on physicochemical properties. A final list of 19 compounds was identified for purchase and tested in the biological assay for inhibition of cAMP production induced by EF in mammalian cells. The three lowest energy compounds from this screen were effective inhibitors of EF and other bacterial toxins. Thus, the <em>ab intio</em> screening process was able to reduce millions of compounds to a small list of candidates for assay, greatly enhancing the selection process of advanced lead compounds for drug design.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P32",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Functional and Biological Characterization of a New Type III Secretion System Effector from an Emerging Human Pathogen <em>Aeromonas hydrophila</em>",
+      "authors": [
+        {
+          "name": "Sierra JC",
+          "affil_refs": []
+        },
+        {
+          "name": "G Suarez",
+          "affil_refs": []
+        },
+        {
+          "name": "J Sha",
+          "affil_refs": []
+        },
+        {
+          "name": "CL Galindo",
+          "affil_refs": []
+        },
+        {
+          "name": "AK Chopra",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Microbiology and Immunology, UTMB, Galveston. TX"
+        }
+      ],
+      "body_html": "Our laboratory is the first one to report human infections with <em>Aeromonas hydrophila</em> by direct consumption of contaminated water by DNA fingerprinting of the isolates. In addition to gastroenteritis, <em>A. hydrophila</em> can lead to cellulitis, formation of bullae lesions, and ecthyma gangrenosum. We first fully characterized the type III secretion system (T3SS) from a diarrheal isolate SSU of <em>A. hydrophila</em> and identified a new effector, designated as AexT-like, from this pathogen (see our other poster). This effector exhibited limited homology to ExoT/S (31%) of <em>Pseudomonas aeruginosa</em> and to AexT (40%), isolated recently from a fish pathogen <em>A. salmonicida</em>. Since T3SS effectors are directly translocated into host cells, we used the HeLa Tet-off system to investigate the effect of <em>aexT-like</em> gene in the eukaryotic cells. We cloned the full-length and the DNA encoding the first 231 amino acid (aa) and 232-512 aa residues, representing NH<sub>2</sub>- and COOH- terminal domains of AexT-like effector into pBI-EGFP vector, which allows expression of the target gene and the enhanced green fluorescence protein from a bidirectional promoter. All three constructs were transfected into HeLa Tet-off system cells by electroporation, and the presence of various domains of AexT-like proteins was confirmed by Western-Blot analysis and flow cytometry using specific antibodies to AexT-like effector. HeLa cells transfected with plasmids harboring the full length and NH<sub>2</sub>-terminal domain of AexT-like protein exhibited rounding of the cells within 8 hr after transfection. The host cells transfected with the plasmid construct possessing the COOH-terminal domain also exhibited cell rounding but was significantly less compared to that caused by the full-length and NH<sub>2</sub>-terminal domain of AexT-like protein. Disruption of actin filaments in HeLa cells due to expression of the AexT-like full length and the AexT-like NH<sub>2</sub>-terminal domain was evident by phalloidine staining. In addition, HeLa cells transfected with AexT-like full length and NH<sub>2</sub>-terminal domain showed increased apoptosis compared to HeLa cells expressing the COOH-terminal domain of AexT-like protein. Since both ExoT/S and AexT possess ADP-ribosyltransferase activity, we believe that cell cytotoxicity could be attributed to this enzymatic activity. We purified different portions of the AexT-like protein from <em>E. coli</em> as His-tagged fusion proteins. Our data indicated that the full-length and the NH<sub>2</sub>-terminal domain of AexT-like protein had more ADP-ribosyltransferase activity compared to the COOH-terminal domain of this effector. Different motifs contribute to this enzymatic activity of AexT-like protein compared to that of ExoT/S and AexT. We have recently performed microarray analysis on cDNA isolated from HeLa Tet-off system cells expressing the <em>aexT-like</em> gene to understand global transcriptional profiling induced by AexT-like effector to better define its mechanism of action.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P33",
+      "level": "undergraduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Simulating the Endogenous Environment of <em>Mycobacterium tuberculosis</em>",
+      "authors": [
+        {
+          "name": "Spurlin J",
+          "affil_refs": []
+        },
+        {
+          "name": "TP Primm",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Biological Sciences, Sam Houston State University, Huntsville, TX"
+        }
+      ],
+      "body_html": "According to the lipolytic theory, mycobacteria that are infecting animals metabolize phospholipids from the surrounding lysed cells that are encasing the infection. This is in contrast to typical clinical media, which rely on glucose as the carbon source. <em>M. smegmatis</em> grown on lipids as sole carbon source display differences in drug sensitivity to multiple commonly utilized drugs. Colonies growing on lipid-containing plates appeared smooth, domed, and three times smaller compared to the typical rough, filamentous colonies that form on standard media. When compared in light microscopy, the lipid-grown bacteria are elongated. We suggest that when the lipids are being metabolized, major rearrangements are made in the acid fast cell wall. Permeability and cell wall composition are currently being analyzed. A group of experimental compounds was discovered to have enhanced activity against the lipid-grown cells. These compounds may have utility as antimycobacterial agents. The redesign of <em>in vitro</em> drug sensitivity methods to include lipid-based media may better predict <em>in vivo</em> activities of drugs under investigation.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P34",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "A New Type III Secretion System Effector Protein in an Emerging Human Pathogen <em>Aeromonas hydrophila</em>",
+      "authors": [
+        {
+          "name": "Suarez G",
+          "affil_refs": []
+        },
+        {
+          "name": "JC Sierra",
+          "affil_refs": []
+        },
+        {
+          "name": "J Sha",
+          "affil_refs": []
+        },
+        {
+          "name": "AA Fadl",
+          "affil_refs": []
+        },
+        {
+          "name": "S Wang",
+          "affil_refs": []
+        },
+        {
+          "name": "SM Foltz",
+          "affil_refs": []
+        },
+        {
+          "name": "TE Erova",
+          "affil_refs": []
+        },
+        {
+          "name": "CH Schein",
+          "affil_refs": []
+        },
+        {
+          "name": "AK Chopra",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Departments of Microbiology and Immunology and Biochemistry and Molecular Biology, UTMB, Galveston, TX"
+        }
+      ],
+      "body_html": "<em>Aeromonas hydrophila</em> is a gram-negative bacterium and is associated with gastroenteritis and wound infections. Our laboratory first reported the complete sequence of the type III secretion system (T3SS) from a diarrheal isolate SSU of <em>A. hydrophila</em>. We identified an effector protein of the T3SS which exhibited limited homology to a T3SS-associated effector ExoT/S of <em>Pseudomonas aeruginosa</em>. A homolog of ExoT/S, designated as AexT, was also recently reported from a fish isolate of <em>A. salmonicida</em>. Importantly, the <em>aexT</em> gene from the diarrheal isolate SSU of <em>A. hydrophila</em> is unique as its carboxy terminal region (represented by 280 amino acid [aa] residues) has no homology with any known proteins in the NCBI data base. The amino terminal region of this unique effector (represented by 231 aa residues) exhibited 67% homology with AexT. Because of the unique characteristics of this effector, we designated it as AexT-like. The DNA fragment encoding the <em>aexT-like</em> gene was cloned and characterized. We demonstrated that AexT-like effector is indeed secreted through the T3SS. The <em>aexT-like</em> gene (full length and portions encoding NH<sub>2</sub>- (231 aa residues) and COOH- (representing 232-512 aa residues) terminal regions were hyper-expressed from the T7RNA polymerase/promoter-based pET-30a system as His-tagged fusion proteins in <em>E. coli</em>. The full length effector as well as its NH<sub>2</sub>-terminal portion exhibited ADP-ribosyltransferase activity, the COOH-terminal portion also had this activity, albeit much weaker. This activity eventually leads to host cell toxicity. The motifs within the aa sequence that could be involved in ADP-ribosyltransferase activity were identified. Although ADP-ribosyltransferase activity has been reported for ExoT/S and AexT, this activity was confined to only the COOH-terminal region. The full-length AexT-like protein was affinity purified using the nickel charged resin and sequenced to confirm the identity of the effector. Swiss Webster mice were immunized with the purified protein to generate antibodies and also to evaluate its <em>in vivo</em> effects. Hyper-immunized mice were protected when challenged with the wild-type (WT) bacterium at 2-3 LD<sub>50</sub> dose; all the unimmunized mice died within 48 hr. In addition, the <em>aexT</em>-minus mutant of <em>A. hydrophila</em> was much less virulent in mice compared to the WT bacterium. Finally, animals that survived challenge with the WT bacterium had circulating antibodies to AexT, thus delineating an important role of this toxin in the disease process. In summary, we identified a new functional effector protein-encoding gene from a clinical isolate of <em>A. hydrophila</em>.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P35",
+      "level": "undergraduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Roles of YafO and YafN Putative Toxin/Antitoxin Proteins in Stress-Induced Mutagenesis in <em>Escherichia coli</em>",
+      "authors": [
+        {
+          "name": "Tanner EJ",
+          "affil_refs": []
+        },
+        {
+          "name": "DB Magner",
+          "affil_refs": []
+        },
+        {
+          "name": "PL Lee",
+          "affil_refs": []
+        },
+        {
+          "name": "GJ McKenzie",
+          "affil_refs": []
+        },
+        {
+          "name": "SM Rosenberg",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Molecular and Human Genetics, Baylor College of Medicine, Houston, TX"
+        }
+      ],
+      "body_html": "Stress-induced mutational processes (SIM) are mutation mechanisms that operate specifically under growth limitation, sometimes forming rare adaptive mutants that can grow in the growth-limiting environment. SIM may accelerate evolution during stress. In the Lac assay, <em>E. coli</em> carrying a <em>lac</em> frameshift allele are starved on lactose medium, and a cell subpopulation with increased mutation rate (Torkelson <em>et al.</em> 1997 <em>EMBO J</em>) sometimes produces Lac<sup>+</sup> revertants. The SIM mechanism is specific to stationary phase/starvation, requires RpoS and SOS stress responses, and DinB error-prone DNA polymerase, and proceeds <em>via</em> error-prone DNA double-strand break repair specifically during stationary phase (Ponder <em>et al.</em> 2005 <em>Mol. Cell</em>). <em>dinB</em> is the first gene in an SOS-inducible operon containing <em>dinB</em>, <em>yafN</em>, <em>yafO</em>, and <em>yafP</em>. Here, we report that <em>yafN</em> is required for 90% of the Lac<sup>+</sup> SIM, whereas <em>yafO</em> and <em>yafP</em> are not required. Remarkably, a <em>yafN yafO</em> double mutant shows a complete restoration of SIM to wild-type levels. Therefore, <em>E. coli</em> requires <em>yafN</em> for SIM only if <em>yafO</em> is present. YafO and YafN might form a toxin-antitoxin gene pair similar to <em>E. coli relE</em> and its cognate antitoxin, <em>relB</em>. <em>yafN</em> shows homology to <em>relB</em>, and overexpression of <em>yafO</em> stops cell proliferation, suggesting a possible toxin. Like RelBE, YafNO might function as a regulator of its own operon and we suggest might promote a temporary stasis/senescence when induced. Because there is no decrease in cfu in the whole population, any putative YafO-induced stasis or killing would have to be specific to a mutating cell subpopulation. We suggest that this state is not incompatible with SIM, but that in the absence of the putative YafN antitoxin, the YafO toxin could be expressed in hypermutable subpopulation cells and prevent their subsequent proliferation if adaptive mutations are formed in them.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P36",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Regulation of Innate Responses to Infection with Intracellular Parasites",
+      "authors": [
+        {
+          "name": "Vargas-Inchaustegui DA",
+          "affil_refs": []
+        },
+        {
+          "name": "L Xin",
+          "affil_refs": []
+        },
+        {
+          "name": "T Eaves-Pyles",
+          "affil_refs": []
+        },
+        {
+          "name": "L Soong",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Departments of Microbiology and Immunology and Pathology, The University of Texas Medical Branch, Galveston, TX"
+        }
+      ],
+      "body_html": "Although <em>Leishmania braziliensis</em> (<em>Lb</em>) and <em>L. amazonensis</em> (<em>La</em>) are endemic in the same geographic regions in South America, their infections can lead to very different clinical manifestations. <em>Lb</em> infection can lead to mucocutaneous leishmaniasis, a disfiguring disease characterized by excessive T- and B-cell responses. On the other hand, <em>La</em> infection can cause diffuse cutaneous leishmaniasis, an anergic form characterized by profound suppression in cellular immunity and uncontrolled replication of intracellular parasites. Most inbred strains of mice are susceptible to <em>La</em>, but genetically resistant to <em>Lb</em> infection; the underlying mechanisms remain largely unknown. Given the important role of dendritic cells (DCs) in leishmanial infections and activation of parasite-specific CD4 T cells, we hypothesize that <em>Lb</em> infection efficiently triggers innate responses in DCs and macrophages and that this innate immunity, in conjunction with the subsequent Th1 responses, leads to rapid killing of parasites in the local tissue. To test this hypothesis, we infected murine DCs, as well as murine and human macrophages, with <em>Lb</em> and <em>La</em> and measured infection rate, cell activation status and cytokine secretion. Our key findings are: (1) although both species of parasites were comparable in infecting mouse DCs and human and mouse macrophages, <em>La</em> parasites tended to have prolonged survival within the cell; (2) <em>Lb</em>-infected DCs displayed a CD11c<sup>high</sup>CD45RB<sup>-</sup>CD83<sup>+</sup>CD40<sup>+</sup>CD80<sup>+</sup> (activated DC) phenotype, while <em>La</em>-infected cells showed a \"semi-activation\" status, with much lower numbers of activated DCs; (3) <em>Lb</em>-infected DCs produced 3-fold higher levels of IL-12p40 and were more potent in priming na&#239;ve CD4<sup>+</sup> T cells when compared to <em>La</em>-infected counterparts; (4) although IL-10 production was detectable in <em>Lb</em>-infected DCs, its level was considerably lower than that of IL-12p40, suggesting the potential of <em>Lb</em>-infected DCs in activating Th1-type responses. These observations support our hypothesis and call for detailed analysis of intracellular events triggered by two parasites species.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P37",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Optimization of the Conditions for Secretion by the <em>Burkholderia Mallei</em> Type Three Secretion System and Use of the Effector Proteins in an Optimized Balb/c Infection Model",
+      "authors": [
+        {
+          "name": "Whitlock GC",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "BM Judy",
+          "affil_refs": [
+            "3"
+          ]
+        },
+        {
+          "name": "DM Estes",
+          "affil_refs": [
+            "1",
+            "2",
+            "3"
+          ]
+        },
+        {
+          "name": "AG Torres",
+          "affil_refs": [
+            "1",
+            "2"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Department of Microbiology & Immunology; University of Texas Medical Branch, Galveston, TX"
+        },
+        {
+          "num": "2",
+          "text": "Sealy Center for Vaccine Development; University of Texas Medical Branch, Galveston, TX"
+        },
+        {
+          "num": "3",
+          "text": "Department of Pediatrics; University of Texas Medical Branch, Galveston, TX"
+        }
+      ],
+      "body_html": "<em>Burkholderia mallei</em>, the etiologic agent of glanders disease is a gram-negative, capsulated, non-spore forming, non-motile bacillus. <em>B. mallei</em> was used as a biological weapon during the American Civil War, World Wars I and II, and reported to be weaponized by the Soviet Union in Afghanistan. Recently, <em>B. mallei</em> has come under renewed investigation as a possible biological threat and is classified as a category B agent. Currently, there is no effective vaccine for glanders in animals or humans. Scientific reports describing pathogenesis associated with glanders is limited to identification of a type III secretion system (TTSS) and capsule production. Characterization of effector proteins has been widely investigated in other organisms but limited in the case of <em>Burkholderia</em> species. Through a plasmid based <em>yplA</em> reporter system, we established an approach for TTSS secretion characterization with the goal to utilize these effectors as putative protective epitopes in a BALB/c mouse model. The reporter system is based on the ability to secrete YplA, a <em>Yersinia</em> TTSS effector phospholipase protein, production of the secreted YplA reporter protein was confirmed by immunoblots of culture supernatants and by lipase activity on indicator agar plates. BALB/c mice vaccinated with a linear expression element homologous to the <em>B. mallei</em> TTSS effector protein BopA showed increased survival when challenged with wild type <em>B. mallei</em> intraperitoneally. Additionally, survival of BALB/c mice vaccinated with non viable <em>B. mallei</em> was increased compared to non vaccinated mice, demonstrating the feasibility of our mouse model. Further, our results indicate that a TTSS reporter system can be used to assay secretion in <em>B. mallei</em>.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P38",
+      "level": "undergraduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Developmental Effects of Bacteria on <em>Drosophila melanogaster</em>",
+      "authors": [
+        {
+          "name": "Williamson WR",
+          "affil_refs": []
+        },
+        {
+          "name": "T Brummel",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Biological Sciences, Sam Houston State University, Huntsville, TX"
+        }
+      ],
+      "body_html": "It has been observed that the absence of bacteria may play a significant role in modulating lifespan in the <em>D. melanogaster</em> mutant, DJ817. The purpose of this study is to begin the exploration into which bacteria are involved in producing this phenotype. Methods first involved collecting eggs from DJ817 and w1118 then removing as much microbial life as possible. Larvae were then allowed to develop: (1) without any added bacteria, (2) after adding <em>E. coli</em>, and (3) after adding specific bacteria previously isolated from the wild-type adult fly gut. Autoclaved fly food was used to ensure experimental control. Test results were determined by observing the size and number of emerged larvae as compared to those from eggs that were washed and then allowed to develop on normal food. Any observed difference in development would likely account for the modulated lifespan phenotype in DJ817.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P39",
+      "level": null,
+      "format": "poster",
+      "topic": null,
+      "title_html": "Development of a Clinically Relevant <em>In Vitro</em> Model for <em>Staphylococcus aureus</em> Biofilms on Orthopaedic Biomaterials",
+      "authors": [
+        {
+          "name": "Winslow SJ",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "V Jacob",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "Y Wang",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "C Ambrose",
+          "affil_refs": [
+            "2"
+          ]
+        },
+        {
+          "name": "HB Kaplan",
+          "affil_refs": [
+            "1"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Departments of Microbiology and Molecular Genetics, University of Texas Medical School, Houston, TX"
+        },
+        {
+          "num": "2",
+          "text": "Orthopaedic Surgery, University of Texas Medical School, Houston, TX"
+        }
+      ],
+      "body_html": "A clinically relevant <em>in vitro</em> model of a <em>S. aureus</em> osteomyelitis biofilm infection was developed for use in studies to evaluate the effectiveness of various antibiotics against these biofilms. This approach was novel in that i) the <em>S. aureus</em> strain used was isolated from an osteomyelitis infection, ii) the cells were incubated in a synthetic synovial fluid (SSF), iii) the substrate was wafers of polymethylmethacrylate (PMMA), a common orthopaedic biomaterial, and iv) there was static incubation in a microtiter dish at 37&#176;C and 5% CO<sub>2</sub>. The SSF was changed every 24 hrs. Confocal laser scanning microscopy was used to generate a three dimensional image that was analyzed using the COMSTAT computer program. Using this model it was determined that inhibition of biofilm growth by vancomycin required more than 32 times the MIC.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P40",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "NSm and 78-kDa Proteins of Rift Valley Fever Virus are Dispensable for Viral Replication in Cell Cultures",
+      "authors": [
+        {
+          "name": "Won S",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "T Ikegami",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "JC Morrill",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "CJ Peters",
+          "affil_refs": [
+            "1",
+            "2"
+          ]
+        },
+        {
+          "name": "S Makino",
+          "affil_refs": [
+            "1"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Departments of Microbiology and Immunology, University of Texas Medical Branch at Galveston, Galveston, TX"
+        },
+        {
+          "num": "2",
+          "text": "Pathology, University of Texas Medical Branch at Galveston, Galveston, TX"
+        }
+      ],
+      "body_html": "Rift Valley fever virus (RVFV), which belongs to the genus <em>Phlebovirus</em>, family <em>Bunyaviridae</em>, causes severe epidemics among ruminants and is also recognized as a human pathogen that causes a syndrome of fever and myalgia, a hemorrhagic syndrome, ocular disease, and encephalitis. RVFV major structural envelope proteins Gn and Gc, a minor structural protein 78-kDa protein, and a nonstructural protein NSm are all encoded in the M gene. Biological functions of the NSm and 78-kDa proteins are totally unknown. The mRNA of the RVFV M segment has five in-frame translational initiation codons upstream of the region encoding Gn and Gc proteins (the preglycoprotein region). Past expression studies by others demonstrated that the NSm and 78-kDa proteins were translated from the first AUG and second AUG, respectively. To determine whether the NSm and/or 78-kDa proteins are essential for RVFV replication, the first AUG, second AUG, and both first and second AUGs in the preglycoprotein region of a plasmid expressing the RVFV MP-12 strain M RNA segment were mutated. Using an RVFV reverse genetics system, we employed these mutated M RNA-expression plasmids to recover three different types of mutant viruses, one lacking NSm expression, another lacking 78 kDa protein expression and the last one lacking expression of both. All three mutant viruses were successfully recovered, and they retained the introduced mutated sequences after ten virus passages in Vero cells at a low multiplicity of infection. All three mutant viruses and its parental virus rMP-12 showed similar plaque sizes and morphology in Vero E6 cells and had similar growth kinetics in Vero, C6/36, and MRC5 cells. A competitive replication assay showed that rMP-12 did not have any advantage of virus replication over the mutant viruses lacking expression of both NSm and 78-kDa proteins. These results convincingly demonstrated that NSm and 78-kDa proteins are viral accessory proteins that are not essential for RVFV replication in cultured cells.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P41",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "The Effects of Cytokine Stimulation on Rickettsiae-infected Endothelial Cells; Behavior and Integrity",
+      "authors": [
+        {
+          "name": "Woods ME",
+          "affil_refs": []
+        },
+        {
+          "name": "JP Olano",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Departments of Pathology and Center for Biodefense and Emerging Infectious Diseases, University of Texas Medical Branch, Galveston, TX"
+        }
+      ],
+      "body_html": "<em>Rickettsia rickettsii</em> primarily targets the microvascular endothelium leading to meningoencephalitis and interstitial pneumonitis as the primary complications associated with Rocky Mountain spotted fever. This study aimed to better define the role of cytokine stimulation of the endothelium in leading to increased microvascular permeability in a cell culture model of the Blood-Brain Barrier. Specifically we were interested in defining the role of anti-rickettsial nitric oxide and reactive nitrogen species in modulating the structural integrity of cell-cell junctions. The results described herein suggest that nitric oxide produced to help control rickettsial proliferation has a mild effect on the host cell when compared to the cumulative effects of the cytokine stimulation needed to incite NO production. This work helps us better understand the mechanisms of increased microvascular permeability as they relate to rickettsial pathogenesis.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P42",
+      "level": "postdoctoral",
+      "format": "poster",
+      "topic": null,
+      "title_html": "IL-1Beta Promotes the Activation of CD11c<sup>high</sup>CD45RB<sup>-</sup> DC Subset and Consequential CD4<sup>+</sup> T Cell Priming but Accelerates <em>Leishmania amazonensis</em> Infection in Mice",
+      "authors": [
+        {
+          "name": "Xin L",
+          "affil_refs": []
+        },
+        {
+          "name": "Y Li",
+          "affil_refs": []
+        },
+        {
+          "name": "L Soong",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Departments of Microbiology and Immunology and Pathology, The University of Texas Medical Branch, Galveston, TX"
+        }
+      ],
+      "body_html": "Diffuse cutaneous leishmaniasis is associated with infection with <em>Leishmania amazonensis</em> (<em>La</em>) and is characterized by profound suppression in cellular immunity. Most inbred strains of mice are also susceptible to <em>La</em>, developing progressive skin lesions; however, the underlying mechanisms remain unclear. One possibility is that La parasite modulates antigen-presenting cells, which favors the generation of pathogenic Th cells that are capable of triggering leukocytes infiltration but are insufficient to fully activate their microbicidal activities. Our previous studies have revealed a remarkable impairment in cytokines or chemokines expression during the course of <em>La</em> infection. To further explore the molecular basis underlying impaired Th1 cell activation, we used stationary promastigotes of <em>La</em> or <em>L. major</em> to infect bone marrow-derived DCs of C57BL/6 mice, assessed the activation of DC subsets, and evaluated the capacity of these DC subsets in priming CD4<sup>+</sup> T cells <em>in vitro</em>. In comparison to <em>L. major</em>-infected DCs, <em>La</em>-infected DCs secreted less IL-1a and IL-1b and generated lower frequencies of IL-12-producing CD11c<sup>high</sup>CD45RB<sup>-</sup>CD83<sup>+</sup>CD40<sup>+</sup> DC subset. DC-T cell co-culture indicated that <em>La</em>-specific Th cells had the IL-12<sup>low</sup>IFN-g<sup>low</sup>IL-10<sup>high</sup>IL-17<sup>high</sup> phenotype. Although the addition of exogenous IL-1b at the time of <em>La</em> infection markedly enhanced DC activation and consequential CD4<sup>+</sup> T cell priming, it did not change the phenotype of pathogenic Th cells. Local injection of IL-1b following <em>La</em> infection accelerated lesion progression and parasite burden with more activated CD4<sup>+</sup> T cells. Our results suggest that intrinsic defect in DC activation is responsible for immunodeficiency in <em>La</em>-infected hosts, and that this parasite may have evolved unique mechanisms to interfere with effectors of the innate and adaptive immune system.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P43",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Characterizing the Response of Human Macrophage HL-60 Cells to <em>Bacillus anthracis</em> Infection",
+      "authors": [
+        {
+          "name": "Yeager L",
+          "affil_refs": []
+        },
+        {
+          "name": "AK Chopra",
+          "affil_refs": []
+        },
+        {
+          "name": "JW Peterson",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Microbiology and Immunology, University of Texas Medical Branch, Galveston, TX"
+        }
+      ],
+      "body_html": "<em>Bacillus anthracis</em> is a Gram-positive, spore-forming bacterium that is classified as a Category A select agent due to its hardy nature and high mortality rate when inhaled. The 'Trojan Horse' method of utilizing host macrophages (M&#216;'s) as a location for spores to germinate in and for transport to regional lymph nodes is well characterized for murine M&#216;'s, but this phenomenon in human M&#216;'s has not been well studied. Additionally, the effect of the <em>B. anthracis</em> adenylyl cyclase, edema toxin (EdTx), on human M&#216;'s has not been well described. Immunofluorescence studies revealed that human HL-60 cells differentiated into macrophages were capable of rapidly phagocytosing spores. Once internalized, a significant portion of spores germinated as quickly as 15 minutes. In early stages of the infection, <em>B. anthracis</em> survival was observed, but by 4 hours there was significant killing. Interestingly, a small percent of intracellular <em>B. anthracis</em> remained viable, even at 24 hours, possibly explaining how severe infection is established in humans. The effects of spore infection on M&#216; viability, migration, and nitric oxide (NO) production were also assessed. EdTx treatment resulted in increased production of cAMP by HL-60 cells. Further, EdTx was a potent inhibitor of M&#216; phagocytosis and migration, resulting in a level of suppression similar to the actin cytoskeleton disrupting agent, Cytochalasin B. These results reveal additional ways <em>B. anthracis</em> may modulate the human immune response to prolong its survival within the host.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P44",
+      "level": "postdoctoral",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Role of Pulmonary Macrophage and Dendritic Cells in SARS-CoV-Induced Host Inflammatory Responses: An <em>in vitro</em> Model",
+      "authors": [
+        {
+          "name": "Yoshikawa T",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "N Wang",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "J Jia",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "CJ Peters",
+          "affil_refs": [
+            "1",
+            "2",
+            "3"
+          ]
+        },
+        {
+          "name": "C-TK Tseng",
+          "affil_refs": [
+            "1",
+            "3"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Departments of Microbiology and Immunology, University of Texas Medical Blanch, Galveston, TX"
+        },
+        {
+          "num": "2",
+          "text": "Pathology, University of Texas Medical Blanch, Galveston, TX"
+        },
+        {
+          "num": "3",
+          "text": "Center for Biodefense and Emerging Disease, University of Texas Medical Blanch, Galveston, TX"
+        }
+      ],
+      "body_html": "Severe acute respiratory syndrome (SARS), caused by a novel human coronavirus (CoV), designated SARS-CoV, is a highly contagious respiratory disease with the lungs as a major target. The exact molecular and cellular mechanism(s) of SARS pathogenesis remains largely unknown. However, like other acute respiratory viral diseases, SARS is likely an immune-mediated lung disease. Pulmonary macrophage (M&#934;), airway epithelium, and dendritic cells (DC) are three key inflammatory mediators of the host innate defense mechanism against respiratory infections. Pulmonary M&#934; are situated at the inner epithelial surface and alveoli of the respiratory tracts, whereas DC reside abundantly underneath the epithelium and in the loose connective tissues around the vessels of the airway system. Such strategic anatomic locations within the airway system make it highly relevant and important to investigate their inter-relationship with highly polarized pulmonary epithelial cells in the course of SARS-CoV infection, which is the objective of this study. We utilized the Transwell system to establish polarized bronchial Calu-3 cell cultures and cytokines that were secreted to either apical or basolateral chambers. We found that cytokines released by polarized, SARS-CoV-infected Calu-3 cells are potent in modulating various M&#934;'s and DC's intrinsic functions. Specifically, they induced cytokine production by co-cultured M&#934; and DC as well as CD40 and CD86 expression on the surface of DC. However, they also compromised DC's T cell priming and M&#934;'s phagocytic abilities. These results suggest that the interplays among permissive lung epithelial cells, pulmonary MF and DC are critically involved in the regulation of acute inflammatory responses in the course of acute SARS-CoV infection.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P45",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "In Situ Function and Transcriptional Regulation of the Phospholipase A<sub>2</sub> Activating Protein Gene",
+      "authors": [
+        {
+          "name": "Zhang F",
+          "affil_refs": []
+        },
+        {
+          "name": "Galindo CL",
+          "affil_refs": []
+        },
+        {
+          "name": "Jian S",
+          "affil_refs": []
+        },
+        {
+          "name": "Wood TG",
+          "affil_refs": []
+        },
+        {
+          "name": "Peterson JW",
+          "affil_refs": []
+        },
+        {
+          "name": "Chopra AK",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Department of Microbiology and Immunology, University of Texas Medical Branch, Galveston, TX"
+        }
+      ],
+      "body_html": "Inflammatory mediators, including cytokines and prostaglandins, play central roles in the pathogenesis of bacterial sepsis. Phospholipase A<sub>2</sub> activating protein (PLAA) is a novel activator of phospholipases that regulates the production of prostaglandin E<sub>2</sub> (PGE<sub>2</sub>), tumor necrosis factor alpha (TNF-&#225;) and interleukin 1 beta (IL-1 &#226;). In order to identify signaling cascades initiated by PLAA, we performed GeneChip analysis to examine global transcriptional profiles of HeLa cells overexpressing <em>plaa</em>. The expression of 55 genes was significantly and consistently altered by <em>plaa</em> overexpression. Many of these genes are involved in immune response (such as interleukin 32, chemokine receptor 4 and clusterin), signal transduction (such as phospholipase C beta 4 and phosphodiesterase 1A) and transcription regulation (such as kruppel-like factor 5 and nuclear receptor 2F1). The expression changes of 13 genes were verified by real time-reverse transcriptase-PCR. The induction of interleukin 32 (IL-32) was also confirmed by enzyme-linked immunosorbent assay. The <em>plaa</em> gene expression can be rapidly induced by bacterial components (e.g., LPS and cholera toxin) and cytokines (e.g., TNF-&#225; and IL-1&#226;), indicating that PLAA activity is tightly controlled by transcriptional regulation. To understand how the <em>plaa</em> gene expression is regulated, we used luciferase reporter system to search for transcriptional regulatory sequences from its 5' genomic region. We identified two transcriptional regulatory elements in Hela cells; one stimulatory element that was located between 252 to 293 bp upstream of the ATG start codon and the other inhibitory element that was located between 483 to 786 bp upstream of the potential transcriptional start site. This is the first study of <em>in situ</em> function and transcriptional regulation of the <em>plaa</em> gene.",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P46",
+      "level": "graduate",
+      "format": "poster",
+      "topic": null,
+      "title_html": "Studying the Association of VEGF and Anti-VEGF Aptamers",
+      "authors": [
+        {
+          "name": "Zhang X",
+          "affil_refs": [
+            "1"
+          ]
+        },
+        {
+          "name": "ASR Potty",
+          "affil_refs": [
+            "2"
+          ]
+        },
+        {
+          "name": "K Kourentzi",
+          "affil_refs": [
+            "2"
+          ]
+        },
+        {
+          "name": "R Willson",
+          "affil_refs": [
+            "1",
+            "2"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Department of Biology and Biochemistry, University of Houston, Houston, TX"
+        },
+        {
+          "num": "2",
+          "text": "Department of Chemical Engineering, University of Houston, Houston, TX"
+        }
+      ],
+      "body_html": "Vascular endothelial growth factor (VEGF) plays an important role in cancer growth by stimulating new blood vessel formation. The development of anti-VEGF drugs is becoming an important issue in cancer therapy. Aptamers are synthetic nucleic acid ligands selected <em>in vitro</em> from large combinatorial libraries and are becoming one of the promising candidates for anti-VEGF drugs. In this study, we have begun to establish a reliable model to investigate the association of VEGF and anti-VEGF DNA aptamers, as well as to address the molecular mechanism of VEGF action. To optimize expression and purification of VEGF<sub>165</sub>, we constructed an intein mediated purification with an affinity chitin-binding tag (IMPACT-CN) system, a 6x His tag system, as well as a T7 RNA polymerase-based vector expression system for native VEGF<sub>165</sub>. Purified VEGF<sub>165</sub> was confirmed by Phast gradient gel and the activity was further confirmed by chicken chorioallantoic membrane (CAM) assay. To understand the details of the aptamer-target recognition using DNA aptamers that target VEGF, fluorescence anisotropy was used to monitor biophysical interactions of VEGF<sub>165</sub> and anti-VEGF DNA aptamers. More importantly, the CAM assay showed that the anti-VEGF DNA aptamers inhibited angiogenesis induced by VEGF<sub>165</sub>. All findings suggested that anti-VEGF DNA aptamers can be used as drug candidates to treat VEGF-promoted tumor growth. Our further experiments are ongoing to explore more efficient anti-VEGF DNA or RNA aptamers.",
+      "title_reconstructed": false
+    }
+  ],
+  "withdrawn": [],
+  "parseFlags": [
+    {
+      "flag": "book_level",
+      "context": "Source is a scan of the printed book (44 pages, 200 dpi page images rendered with pdftoppm). Every title, byline, affiliation block and body in this bundle was read off the page image, not off the PDF's hidden OCR layer. Where the page is genuinely ambiguous the reading is flagged below; nothing was supplied from outside the page."
+    },
+    {
+      "flag": "book_level",
+      "context": "Author names are kept in the book's printed form: the presenting author prints surname first (e.g. 'Allen C'), the rest print initials first (e.g. 'A Torres'). Run-together words introduced by the scan's own typesetting (e.g. 'CDHaudenschild') are spaced; no name was otherwise changed."
+    },
+    {
+      "flag": "book_level",
+      "context": "Where a byline prints superscript affiliation numbers, the affiliation block is split into numbered entries and the shared institution/city tail of the block is repeated in each entry so every entry stands alone. The wording is the book's; the repetition is editorial. Abstracts with a single unnumbered block keep num: null."
+    },
+    {
+      "flag": "book_level",
+      "context": "Poster levels come from the marker printed after each code in the Poster Titles list (pp. 18-20) and the legend on p. 20: # Graduate Student, * Undergraduate Student, + Faculty, ~ Postdoctoral Fellow, ^ Medical Student. 'Faculty' and 'Medical Student' have no value in the level vocabulary, so those abstracts carry level null (listed below). The book prints no level marker for the 12 orals, so every oral is level null."
+    },
+    {
+      "flag": "book_level",
+      "context": "The book prints no topic/session headings over the abstracts, so topic is null throughout and topics is []. Meeting dates and venue verified on the cover (p. 1: 'Fall Meeting, November 16-18, 2006, Galveston, TX') and the program header (p. 7: UTMB logo, 'Thursday - November 16, 2006'). The Program PDF is byte-identical to the Abstracts PDF (same md5), so it adds nothing further."
+    },
+    {
+      "flag": "level_null_faculty_marker",
+      "context": "[P9, P16, P21, P26, P29, P31] printed marker '+' = Faculty, which the level vocabulary does not cover."
+    },
+    {
+      "flag": "level_null_medical_student_marker",
+      "context": "[P39] printed marker '^' = Medical Student, which the level vocabulary does not cover."
+    },
+    {
+      "flag": "printed_as_is",
+      "context": "[O5] title prints 'Mixotrophic Protest.' (sic, for Protist), trailing period included, kept as printed."
+    },
+    {
+      "flag": "printed_as_is",
+      "context": "[O9] title prints 'Stress Responsive, lobal Transcription Factor' - the G of 'Global' is not printed in the book. Kept as printed; not repaired."
+    },
+    {
+      "flag": "printed_as_is",
+      "context": "[O3] body prints 'growth of V. cholera' (sic) and 'with with HINT' appears in [P31]; both kept as printed."
+    },
+    {
+      "flag": "printed_as_is",
+      "context": "[P4] body prints 'hMPB, but not RSV, induced IFN-alpha secretion' (sic for hMPV), kept as printed."
+    },
+    {
+      "flag": "printed_as_is",
+      "context": "[P44] affiliation prints 'University of Texas Medical Blanch' (sic), kept as printed."
+    },
+    {
+      "flag": "printed_as_is",
+      "context": "[P32] affiliation prints 'UTMB, Galveston. TX' with a period before TX, kept as printed."
+    },
+    {
+      "flag": "printed_as_is",
+      "context": "[P45] the book prints the Latin-1 characters 'a-acute' and 'a-circumflex' where Greek alpha and beta are meant ('TNF-a', 'IL-1a'); the printed characters are preserved rather than silently converted to Greek."
+    },
+    {
+      "flag": "no_affiliation_printed",
+      "context": "[P4] the book prints a byline with no affiliation block; affiliations is []."
+    },
+    {
+      "flag": "affiliation_marker_not_printed",
+      "context": "[P6] the byline cites superscript 4 (Stewart, Rosa) but the affiliation block prints no '4' before 'Laboratory of Zoonotic Pathogens...'; that block is numbered 4 here on the strength of the byline and reading order."
+    },
+    {
+      "flag": "presenting_author_asterisk",
+      "context": "[P25] 'Y Wang' prints superscript '1*'; the asterisk (presenting author) is dropped from the name and the affiliation ref 1 kept. [P35] 'Tanner EJ *' and 'DB Magner*' and [P40] 'S Makino*' keep their printed asterisks in the name field."
+    },
+    {
+      "flag": "subscript_faint",
+      "context": "[P11] the subscript digit in 'NaNO2' (twice) is faint in the scan; read as 2 (sodium nitrite), consistent in both occurrences."
+    },
+    {
+      "flag": "character_ambiguous",
+      "context": "[O12] 'SElP' (staphylococcal enterotoxin-like toxin P): the third glyph is taller than the capitals, so read as lower-case l, not capital I. Checked at high zoom."
+    },
+    {
+      "flag": "italics",
+      "context": "Italics are carried as <em> for species names, gene and allele symbols, and Latin phrases exactly where the book sets them in italic. Title headings are set in a sans-serif face: italics there (e.g. [P6] Himar1, [P27] Wangiella (Exophiala) dermatitidis) are carried; [O6] 'Salmonella' in the title is NOT italic in the book and is left upright."
+    },
+    {
+      "flag": "superscripts_subscripts",
+      "context": "<sup>/<sub> are used only where the book prints raised or lowered type: charge and strain markers (ClpP-, Lac+, lp25-, StrR), sigma factor B, CD marker phenotypes [P36, P42], chemical subscripts (3OC12-HSL, NH2, CO2, PGE2, NaNO2, LD50, VEGF165, LogPo/w, P-flgB), and exponents (10^5 cells in [O10])."
+    },
+    {
+      "flag": "body_spans_pages",
+      "context": "[O9, P5, P9, P11, P16, P19, P22, P24, P26, P28, P32, P34, P35, P37, P43, P45] bodies run over a page break and were joined from both page images."
+    },
+    {
+      "flag": "paragraphs_joined",
+      "context": "[P9, P13, P17, P20] print the body in two or more paragraphs; the bundle holds them joined with a single space, as body_html carries no block markup."
+    }
+  ]
+}
