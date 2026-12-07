@@ -227,21 +227,15 @@
       "authors": [
         {
           "name": "Lawhon SD",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "LG Adams",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "HL Andrews-Polymenis",
-          "affil_refs": [
-            "2"
-          ]
+          "affil_refs": ["2"]
         }
       ],
       "affiliations": [
@@ -316,59 +310,39 @@
       "authors": [
         {
           "name": "Santorelli L",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "C Thompson",
-          "affil_refs": [
-            "2"
-          ]
+          "affil_refs": ["2"]
         },
         {
           "name": "E Villegas",
-          "affil_refs": [
-            "2"
-          ]
+          "affil_refs": ["2"]
         },
         {
           "name": "J Svetz",
-          "affil_refs": [
-            "2"
-          ]
+          "affil_refs": ["2"]
         },
         {
           "name": "C Dinh",
-          "affil_refs": [
-            "3"
-          ]
+          "affil_refs": ["3"]
         },
         {
           "name": "A Kuspa",
-          "affil_refs": [
-            "3",
-            "1"
-          ]
+          "affil_refs": ["3", "1"]
         },
         {
           "name": "D Queller",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "J Strassmann",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "G Shaulsky",
-          "affil_refs": [
-            "2",
-            "1"
-          ]
+          "affil_refs": ["2", "1"]
         }
       ],
       "affiliations": [
@@ -397,45 +371,31 @@
       "authors": [
         {
           "name": "Syed KA",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "J Liu",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "N Correa",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "S Beyhan",
-          "affil_refs": [
-            "2"
-          ]
+          "affil_refs": ["2"]
         },
         {
           "name": "F Peng",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "F Yildiz",
-          "affil_refs": [
-            "2"
-          ]
+          "affil_refs": ["2"]
         },
         {
           "name": "KE Klose",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
@@ -547,21 +507,15 @@
       "authors": [
         {
           "name": "Ardestani S",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "M Esmaeiliyan",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "HB Kaplan",
-          "affil_refs": [
-            "2"
-          ]
+          "affil_refs": ["2"]
         }
       ],
       "affiliations": [
@@ -647,50 +601,31 @@
       "authors": [
         {
           "name": "Botkin DJ",
-          "affil_refs": [
-            "1",
-            "2",
-            "3"
-          ]
+          "affil_refs": ["1", "2", "3"]
         },
         {
           "name": "AN Abbott",
-          "affil_refs": [
-            "1",
-            "3"
-          ]
+          "affil_refs": ["1", "3"]
         },
         {
           "name": "PE Stewart",
-          "affil_refs": [
-            "4"
-          ]
+          "affil_refs": ["4"]
         },
         {
           "name": "PA Rosa",
-          "affil_refs": [
-            "4"
-          ]
+          "affil_refs": ["4"]
         },
         {
           "name": "H Kawabata",
-          "affil_refs": [
-            "5"
-          ]
+          "affil_refs": ["5"]
         },
         {
           "name": "H Watanabe",
-          "affil_refs": [
-            "5"
-          ]
+          "affil_refs": ["5"]
         },
         {
           "name": "SJ Norris",
-          "affil_refs": [
-            "1",
-            "2",
-            "3"
-          ]
+          "affil_refs": ["1", "2", "3"]
         }
       ],
       "affiliations": [
@@ -1004,16 +939,11 @@
       "authors": [
         {
           "name": "Kosykh VG",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "VL Motin",
-          "affil_refs": [
-            "1",
-            "2"
-          ]
+          "affil_refs": ["1", "2"]
         }
       ],
       "affiliations": [
@@ -1038,16 +968,11 @@
       "authors": [
         {
           "name": "Lander H",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "CJ Peters",
-          "affil_refs": [
-            "1",
-            "2"
-          ]
+          "affil_refs": ["1", "2"]
         }
       ],
       "affiliations": [
@@ -1146,46 +1071,31 @@
       "authors": [
         {
           "name": "Lokugamage N",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "J Morrill",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "S Makino",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "T Ikegami",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "S Won",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "H Zhu",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "CJ Peters",
-          "affil_refs": [
-            "1",
-            "2"
-          ]
+          "affil_refs": ["1", "2"]
         }
       ],
       "affiliations": [
@@ -1210,33 +1120,23 @@
       "authors": [
         {
           "name": "Long RA",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "D Eveillard",
-          "affil_refs": [
-            "2"
-          ]
+          "affil_refs": ["2"]
         },
         {
           "name": "SL Meyer",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "KE Venable",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "JL Pinckney",
-          "affil_refs": [
-            "3"
-          ]
+          "affil_refs": ["3"]
         }
       ],
       "affiliations": [
@@ -1290,21 +1190,15 @@
       "authors": [
         {
           "name": "Meyer SL",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "K Elgethun",
-          "affil_refs": [
-            "2"
-          ]
+          "affil_refs": ["2"]
         },
         {
           "name": "RA Long",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
@@ -1329,16 +1223,11 @@
       "authors": [
         {
           "name": "Misra M",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "CH Schein",
-          "affil_refs": [
-            "1",
-            "2"
-          ]
+          "affil_refs": ["1", "2"]
         }
       ],
       "affiliations": [
@@ -1363,33 +1252,23 @@
       "authors": [
         {
           "name": "Moshfeghian A",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "JL Neary",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "SA Rodriguez",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "TG Lilburn",
-          "affil_refs": [
-            "2"
-          ]
+          "affil_refs": ["2"]
         },
         {
           "name": "Y Wang",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
@@ -1414,40 +1293,27 @@
       "authors": [
         {
           "name": "Chauhan S",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "A Agarkov",
-          "affil_refs": [
-            "2"
-          ]
+          "affil_refs": ["2"]
         },
         {
           "name": "P Lory",
-          "affil_refs": [
-            "2"
-          ]
+          "affil_refs": ["2"]
         },
         {
           "name": "A Zemla",
-          "affil_refs": [
-            "3"
-          ]
+          "affil_refs": ["3"]
         },
         {
           "name": "S Gilbertson",
-          "affil_refs": [
-            "2"
-          ]
+          "affil_refs": ["2"]
         },
         {
           "name": "V Motin",
-          "affil_refs": [
-            "1",
-            "4"
-          ]
+          "affil_refs": ["1", "4"]
         }
       ],
       "affiliations": [
@@ -1534,23 +1400,15 @@
       "authors": [
         {
           "name": "Putonti C",
-          "affil_refs": [
-            "1",
-            "2"
-          ]
+          "affil_refs": ["1", "2"]
         },
         {
           "name": "V Fofanov",
-          "affil_refs": [
-            "3"
-          ]
+          "affil_refs": ["3"]
         },
         {
           "name": "Y Fofanov",
-          "affil_refs": [
-            "1",
-            "2"
-          ]
+          "affil_refs": ["1", "2"]
         }
       ],
       "affiliations": [
@@ -1608,48 +1466,31 @@
       "authors": [
         {
           "name": "Schein CH",
-          "affil_refs": [
-            "1",
-            "3"
-          ]
+          "affil_refs": ["1", "3"]
         },
         {
           "name": "D Chen",
-          "affil_refs": [
-            "1",
-            "3"
-          ]
+          "affil_refs": ["1", "3"]
         },
         {
           "name": "M Misra",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "L Sower",
-          "affil_refs": [
-            "2"
-          ]
+          "affil_refs": ["2"]
         },
         {
           "name": "G Menche",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "JW Peterson",
-          "affil_refs": [
-            "2",
-            "3"
-          ]
+          "affil_refs": ["2", "3"]
         },
         {
           "name": "GE Kellogg",
-          "affil_refs": [
-            "4"
-          ]
+          "affil_refs": ["4"]
         }
       ],
       "affiliations": [
@@ -1867,30 +1708,19 @@
       "authors": [
         {
           "name": "Whitlock GC",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "BM Judy",
-          "affil_refs": [
-            "3"
-          ]
+          "affil_refs": ["3"]
         },
         {
           "name": "DM Estes",
-          "affil_refs": [
-            "1",
-            "2",
-            "3"
-          ]
+          "affil_refs": ["1", "2", "3"]
         },
         {
           "name": "AG Torres",
-          "affil_refs": [
-            "1",
-            "2"
-          ]
+          "affil_refs": ["1", "2"]
         }
       ],
       "affiliations": [
@@ -1944,33 +1774,23 @@
       "authors": [
         {
           "name": "Winslow SJ",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "V Jacob",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "Y Wang",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "C Ambrose",
-          "affil_refs": [
-            "2"
-          ]
+          "affil_refs": ["2"]
         },
         {
           "name": "HB Kaplan",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
@@ -1995,34 +1815,23 @@
       "authors": [
         {
           "name": "Won S",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "T Ikegami",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "JC Morrill",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "CJ Peters",
-          "affil_refs": [
-            "1",
-            "2"
-          ]
+          "affil_refs": ["1", "2"]
         },
         {
           "name": "S Makino",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
@@ -2130,36 +1939,23 @@
       "authors": [
         {
           "name": "Yoshikawa T",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "N Wang",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "J Jia",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "CJ Peters",
-          "affil_refs": [
-            "1",
-            "2",
-            "3"
-          ]
+          "affil_refs": ["1", "2", "3"]
         },
         {
           "name": "C-TK Tseng",
-          "affil_refs": [
-            "1",
-            "3"
-          ]
+          "affil_refs": ["1", "3"]
         }
       ],
       "affiliations": [
@@ -2229,28 +2025,19 @@
       "authors": [
         {
           "name": "Zhang X",
-          "affil_refs": [
-            "1"
-          ]
+          "affil_refs": ["1"]
         },
         {
           "name": "ASR Potty",
-          "affil_refs": [
-            "2"
-          ]
+          "affil_refs": ["2"]
         },
         {
           "name": "K Kourentzi",
-          "affil_refs": [
-            "2"
-          ]
+          "affil_refs": ["2"]
         },
         {
           "name": "R Willson",
-          "affil_refs": [
-            "1",
-            "2"
-          ]
+          "affil_refs": ["1", "2"]
         }
       ],
       "affiliations": [

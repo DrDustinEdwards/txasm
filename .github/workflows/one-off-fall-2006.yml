@@ -30,8 +30,9 @@ jobs:
             grep "^INSERT INTO \"$t\" " meeting.sql >> ordered.sql
           done
           mv ordered.sql meeting.sql
+          grep -o '^INSERT INTO "[a-z_]*"' meeting.sql | sort | uniq -c
           test "$(grep -c '^INSERT INTO "edition"' meeting.sql)" = 1
-          test "$(grep -c '^INSERT INTO "abstract" ' meeting.sql)" = 58
+          test "$(grep -c '^INSERT INTO "abstract"' meeting.sql)" = 58
           grep -c '^INSERT' meeting.sql
       - name: Safety check and write Fall 2006
         run: |
