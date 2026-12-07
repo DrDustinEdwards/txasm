@@ -1,4 +1,4 @@
-# One-off: apply reviewed abstract repairs and load Fall 2026 into production D1. Never merged; removed before the PR merges.
+# One-off: apply reviewed abstract repairs and load Fall 2026 into production D1. Never merged; removed before the PR merges. (Re-pushed after a GitHub Actions outage; it had not run.)
 name: one-off repairs and fall 2026
 on:
   pull_request:
