@@ -748,10 +748,8 @@ export const awardSlugRedirect = sqliteTable("award_slug_redirect", {
   createdAt: createdAt(),
 });
 
-// The branch officers page: the current officers, the advisory board and the
-// past officers, one row each. A past officer's role is the office, which
-// groups the page's tabs; tabs and rows follow sort_order. Past rows may lack
-// a name or term where the record has gaps.
+// The branch officers page, one row per person: officers, advisory board, past officers (role = office, the tabs).
+// A term runs June to June, so a two-year term spans three calendar years (term_start 2024, term_end 2026).
 export const branchOfficer = sqliteTable(
   "branch_officer",
   {
@@ -763,7 +761,9 @@ export const branchOfficer = sqliteTable(
     location: text("location"),
     phone: text("phone"),
     email: text("email"),
-    term: text("term"), // past rows, e.g. "2024-2025"
+    term: text("term"), // past rows, the old page's text, e.g. "2024-2025"; shown only when no term_start is set
+    termStart: integer("term_start"),
+    termEnd: integer("term_end"),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

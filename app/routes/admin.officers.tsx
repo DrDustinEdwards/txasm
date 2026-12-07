@@ -10,6 +10,8 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { OFFICER_SECTION_LABELS, OFFICER_SECTIONS, type OfficerSection } from "~/lib/vocab";
+import { ValidationError } from "~/lib/data-access/core";
+import { termLabel } from "~/lib/data-access/officers";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -26,6 +28,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return { rows: await da.branchOfficers.listAll(actor) };
 }
 
+function optionalYear(value: FormDataEntryValue | null): number | null {
+  const raw = String(value ?? "").trim();
+  if (raw === "") return null;
+  const n = Number(raw);
+  if (!Number.isInteger(n)) throw new ValidationError("A term year is a whole number.");
+  return n;
+}
+
 function readInput(form: FormData) {
   const text = (key: string) => String(form.get(key) ?? "");
   return {
@@ -37,6 +47,8 @@ function readInput(form: FormData) {
     phone: text("phone"),
     email: text("email"),
     term: text("term"),
+    termStart: optionalYear(form.get("termStart")),
+    termEnd: optionalYear(form.get("termEnd")),
     sortOrder: parseSortOrder(form.get("sortOrder")),
   };
 }
@@ -98,11 +110,27 @@ function OfficerFields({ row, section }: { row?: Row; section: OfficerSection })
         defaultValue={row?.affiliation ?? ""}
       />
       <TextField
+        id={`${p}-termStart`}
+        name="termStart"
+        label="Term starts (June of)"
+        inputMode="numeric"
+        defaultValue={row?.termStart ?? ""}
+        help="Past officers. A term runs June to June."
+      />
+      <TextField
+        id={`${p}-termEnd`}
+        name="termEnd"
+        label="Term ends (June of)"
+        inputMode="numeric"
+        defaultValue={row?.termEnd ?? ""}
+        help="A two-year term from June 2024 ends in 2026."
+      />
+      <TextField
         id={`${p}-term`}
         name="term"
-        label="Term"
+        label="Term, as written on the old page"
         defaultValue={row?.term ?? ""}
-        help="Past officers only, e.g. 2024-2025."
+        help="Shown only while the start year is blank."
       />
       <TextField
         id={`${p}-location`}
@@ -126,7 +154,11 @@ function OfficerFields({ row, section }: { row?: Row; section: OfficerSection })
 
 function summary(row: Row): string {
   if (row.section === "past") {
-    return [row.term ?? "Dates not recorded", row.name ?? "Not recorded", row.affiliation ?? ""]
+    return [
+      termLabel(row) ?? "Dates not recorded",
+      row.name ?? "Not recorded",
+      row.affiliation ?? "",
+    ]
       .filter((p) => p.length > 0)
       .join(" · ");
   }
