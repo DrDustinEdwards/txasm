@@ -1,5 +1,5 @@
 {
-  "_note": "The program and abstract-book PDFs on the old txasm.org (WordPress), by the file each live page linked. Six meetings (Fall 2006, 2010, 2011, 2014, 2015 and 2024) have one identical PDF behind both their program and abstract pages; each keeps both entries, as the live site did. Loaded into production by scripts/documents-load-plan.mjs.",
+  "_note": "The program and abstract-book PDFs on the old txasm.org (WordPress), by the file each live page linked. Six meetings (Fall 2006, 2010, 2011, 2014, 2015 and 2024) have one identical PDF behind both their program and abstract pages; each keeps both entries, as the live site did. Loaded into production by scripts/documents-load-plan.ts.",
   "documents": [
     {
       "slug": "fall-2026-abstract-book",
