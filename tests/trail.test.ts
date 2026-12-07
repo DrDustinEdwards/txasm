@@ -28,8 +28,20 @@ test("host cities merge a trailing state, skip no-meeting years, and all have a 
   assert.ok(cities.some((c) => c.city === "New Orleans"));
   assert.equal(cities.find((c) => c.city === "Austin")?.years.length, 24);
   for (const { city } of cities) {
-    assert.ok(city in geo.cities || city in geo.offMap, `${city} has no map point`);
+    assert.ok(
+      city in geo.cities,
+      `${city} has no latitude and longitude in app/lib/trail-geo.json, so it would not show on the map`,
+    );
   }
   assert.equal(dotRadius(1), 13);
   assert.equal(dotRadius(1000), 30);
+});
+
+test("a projected city lands where the presentation map put it, and a new city lands inside the map", async () => {
+  const { projectCity } = await import("../app/lib/trail");
+  const geo = (await import("../app/lib/trail-geo.json")).default;
+  const [x, y] = projectCity(30.2672, -97.7431, geo.projection.affine); // Austin
+  assert.ok(Math.abs(x - 707.3) < 3 && Math.abs(y - 513.6) < 3, `Austin at ${x}, ${y}`);
+  const [lx, ly] = projectCity(33.9, -98.5, geo.projection.affine); // Wichita Falls, not yet a host
+  assert.ok(lx > 0 && lx < 1100 && ly > 0 && ly < 920);
 });

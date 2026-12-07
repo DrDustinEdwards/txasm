@@ -1,8 +1,16 @@
 import geo from "~/lib/trail-geo.json";
-import { dotRadius, type HostCity } from "~/lib/trail";
+import { dotRadius, projectCity, type HostCity } from "~/lib/trail";
 
-type Point = readonly number[];
-const points = { ...geo.cities, ...geo.offMap } as Record<string, Point>;
+const offMap = geo.offMap as Record<string, readonly number[]>;
+const coords = geo.cities as Record<string, readonly number[]>;
+
+/** A city's place on the map: pinned at the edge when it lies off the map, else projected from its coordinates. */
+function pointFor(city: string): readonly number[] | undefined {
+  const pinned = offMap[city];
+  if (pinned) return pinned;
+  const ll = coords[city];
+  return ll && projectCity(ll[0]!, ll[1]!, geo.projection.affine);
+}
 
 // Label offset from the dot: [dx, dy, anchor]. Cities not listed here get no label (the grid below names them all).
 const LABELS: Record<string, readonly [number, number, "start" | "middle" | "end"]> = {
@@ -47,7 +55,7 @@ export function TrailMap({ cities }: { cities: HostCity[] }) {
         </desc>
         <path className="trail-map-texas" d={geo.texas} />
         {cities.map(({ city, years }) => {
-          const p = points[city];
+          const p = pointFor(city);
           if (!p) return null;
           const label = LABELS[city];
           return (
