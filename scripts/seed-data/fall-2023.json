@@ -23,36 +23,35 @@
       "format": "oral",
       "topic": "Medical Microbiology",
       "title_html": "Redefining antibiotic resistance in <em>Acinetobacter baumannii</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Muneer Yaqub",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Chinmai Rudra",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Zoe Du",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Reagan Crow",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Dallas, Richardson, TX, USA"
         }
       ],
-      "body_html": "<em>Acinetobacter baumannii</em> infections pose significant human health concerns due to their increasing resistance to antibiotics, particularly Polymyxin E (colistin), a last-resort treatment. As colistin resistance rates are still low in <em>A. baumannii</em>, the mechanistic basis for colistin resistance in <em>A. baumannii</em> is unclear. To address this, we employed a machine learning model trained on clinical <em>A. baumannii</em> isolates, identifying 31 genes linked to colistin resistance. To assess their impact, we employed the Manoil AB5075 transposon library and conducted standardized antimicrobial susceptibility testing on each transposon mutant. None of the 31 <em>A. baumannii</em> mutants exhibited increased resistance to colistin when assessed based on their Minimum Inhibitory Concentration (MIC). However, further investigation into the relationship between these genes and resistance revealed intriguing results. Although MIC values showed no significant differences, we observed distinct adaptive fitness phenotypes among the mutants in response to colistin. Approximately 48% of the mutants displayed heightened fitness, while 26% exhibited decreased fitness when exposed to sub-inhibitory colistin concentrations. Moreover, we found that most mutants show alterations in membrane properties, biofilm formation, efflux pump activity, and oxidative stress response in the presence of colistin. These findings suggest that routine susceptibility tests based solely on MIC values may not fully capture A. baumannii&#x27;s adaptive responses to colistin. Consequently, our study emphasizes the need for comprehensive assessments beyond MIC measurements to accurately define colistin resistance in <em>A. baumannii</em>. By revealing the intricate adaptive responses of <em>A. baumannii</em> to colistin, our research urges reevaluation of how we define antibiotic resistance in bacterial pathogens."
+      "body_html": "<em>Acinetobacter baumannii</em> infections pose significant human health concerns due to their increasing resistance to antibiotics, particularly Polymyxin E (colistin), a last-resort treatment. As colistin resistance rates are still low in <em>A. baumannii</em>, the mechanistic basis for colistin resistance in <em>A. baumannii</em> is unclear. To address this, we employed a machine learning model trained on clinical <em>A. baumannii</em> isolates, identifying 31 genes linked to colistin resistance. To assess their impact, we employed the Manoil AB5075 transposon library and conducted standardized antimicrobial susceptibility testing on each transposon mutant. None of the 31 <em>A. baumannii</em> mutants exhibited increased resistance to colistin when assessed based on their Minimum Inhibitory Concentration (MIC). However, further investigation into the relationship between these genes and resistance revealed intriguing results. Although MIC values showed no significant differences, we observed distinct adaptive fitness phenotypes among the mutants in response to colistin. Approximately 48% of the mutants displayed heightened fitness, while 26% exhibited decreased fitness when exposed to sub-inhibitory colistin concentrations. Moreover, we found that most mutants show alterations in membrane properties, biofilm formation, efflux pump activity, and oxidative stress response in the presence of colistin. These findings suggest that routine susceptibility tests based solely on MIC values may not fully capture A. baumannii's adaptive responses to colistin. Consequently, our study emphasizes the need for comprehensive assessments beyond MIC measurements to accurately define colistin resistance in <em>A. baumannii</em>. By revealing the intricate adaptive responses of <em>A. baumannii</em> to colistin, our research urges reevaluation of how we define antibiotic resistance in bacterial pathogens."
     },
     {
       "code": "GO2",
@@ -60,24 +59,23 @@
       "format": "oral",
       "topic": "Medical Microbiology",
       "title_html": "Cytotoxic rhamnolipid micelles drive acute virulence in <em>Pseudomonas aeruginosa</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Donghoon (Alex) Kang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Qi Xu",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Natasha Kirienko",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Rice University, Houston, TX, USA"
         }
       ],
@@ -89,7 +87,6 @@
       "format": "oral",
       "topic": "Medical Microbiology",
       "title_html": "Uncovering the mechanism behind metronidazole inactivation in <em>Enterococcus faecalis</em> and its role in protecting metronidazole-susceptible bacteria",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Muqaddas Amer",
@@ -150,20 +147,19 @@
       "format": "oral",
       "topic": "Medical Microbiology",
       "title_html": "Environmental context alters antibiotic susceptibility: implications for clinical antibiotic susceptibility testing",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Caroline Black",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Catherine Wakeman",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Tech University, Lubbock, TX, USA"
         }
       ],
@@ -175,7 +171,6 @@
       "format": "oral",
       "topic": "Medical Microbiology",
       "title_html": "Exploiting cooperation to fight resistant <em>Pseudomonas aeruginosa</em> infections <em>in vivo</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Emily Vanderpool",
@@ -216,32 +211,31 @@
       "format": "oral",
       "topic": "Medical Microbiology",
       "title_html": "Gut microbiomes and a fermented soybean product: monitoring changes of microbial communities in human gut",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Shannon Moncier",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Brynna Miljenovich",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jordyn Waters",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Ai-Vy Dinh",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Woo-Suk Chang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Arlington, Arlington, TX, USA"
         }
       ],
@@ -253,7 +247,6 @@
       "format": "oral",
       "topic": "General Microbiology",
       "title_html": "<em>Borrelia burgdorferi</em> BosR binds small non-coding RNAs (sRNAs): Implications for borrelial post-transcriptional gene regulation and pathogenesis",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Brittany Shapiro",
@@ -310,20 +303,19 @@
       "format": "oral",
       "topic": "General Microbiology",
       "title_html": "Host-specific adaptations in a ubiquitous zoonotic pathogen",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Chahat Upreti",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Kelli Palmer",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "UT Dallas, Richardson, TX, USA"
         }
       ],
@@ -335,20 +327,19 @@
       "format": "oral",
       "topic": "General Microbiology",
       "title_html": "Microbial Modulation of Aggression in Crickets",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Christian Guerrero",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Amanda Brown",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Tech University, Lubbock, TX, USA"
         }
       ],
@@ -360,7 +351,6 @@
       "format": "oral",
       "topic": "General Microbiology",
       "title_html": "Phenotypic effect of capsule deletion on <em>Streptococcus pneumoniae</em> sRNA mutant in the presence of zinc",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Spencer Reiling",
@@ -389,7 +379,6 @@
       "format": "oral",
       "topic": "General Microbiology",
       "title_html": "Thermal shifts drive structural adaptations of <em>Pseudomonas aeruginosa</em> biofilms in different environments",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Alex Luecke",
@@ -422,28 +411,27 @@
       "format": "oral",
       "topic": "General Microbiology",
       "title_html": "Investigating the effects of glufosinate on microbial communities in soil",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Sarobi Das",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Renee Ralston",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Dr.Woo-Suk Chang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Arlington, Arlington, TX, USA"
         }
       ],
-      "body_html": "Weeds are unwanted vegetation in agricultural fields that pose a significant threat to crop health and yield due to shared niches and resource depletion. Therefore, effective weed management is of importance in agriculture, and herbicides have been an efficient and cost-effective means of weed control. Among them, glufosinate has been brought to attention for being used as an alternative to glyphosate due to weeds’ increasing resistance against glyphosate. Glufosinate is a nitrogen-based, broad-spectrum herbicide that is predominantly available in ammonium salt form and is largely produced by <em>Streptomyces hygroscopicus</em> and <em>Streptomyces viridochromogenes</em>. However, little is known about the effects of glufosinate on the dynamics of the soil microbiome. In this study, we conducted a mesocosm experiment to investigate the effects of glufosinate on microbial communities in soil. We also observed one-time vs. two-times of glufosinate applications in soil over a period of 30 days. Soil samples were collected at 0, 0.5, 3, 6, 6.5, 9, 15, and 30 days after treatment (DAT) for 16S rRNA gene sequencing and community analysis. In addition, we conducted an experiment to quantify the herbicide&#x27;s persistence in the soil at 30 DAT. In conclusion, this study provides an insight into the impact of glufosinate on soil microbial communities and the efficacy of the herbicide over crop cycles."
+      "body_html": "Weeds are unwanted vegetation in agricultural fields that pose a significant threat to crop health and yield due to shared niches and resource depletion. Therefore, effective weed management is of importance in agriculture, and herbicides have been an efficient and cost-effective means of weed control. Among them, glufosinate has been brought to attention for being used as an alternative to glyphosate due to weeds’ increasing resistance against glyphosate. Glufosinate is a nitrogen-based, broad-spectrum herbicide that is predominantly available in ammonium salt form and is largely produced by <em>Streptomyces hygroscopicus</em> and <em>Streptomyces viridochromogenes</em>. However, little is known about the effects of glufosinate on the dynamics of the soil microbiome. In this study, we conducted a mesocosm experiment to investigate the effects of glufosinate on microbial communities in soil. We also observed one-time vs. two-times of glufosinate applications in soil over a period of 30 days. Soil samples were collected at 0, 0.5, 3, 6, 6.5, 9, 15, and 30 days after treatment (DAT) for 16S rRNA gene sequencing and community analysis. In addition, we conducted an experiment to quantify the herbicide's persistence in the soil at 30 DAT. In conclusion, this study provides an insight into the impact of glufosinate on soil microbial communities and the efficacy of the herbicide over crop cycles."
     },
     {
       "code": "UO1",
@@ -451,28 +439,27 @@
       "format": "oral",
       "topic": null,
       "title_html": "Effects of a novel climate-smart approach associated with a drought-tolerant <em>Bradyrhizobium</em> inoculant on soybean cultivation in South Texas",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jordyn Waters",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Angelica Ponce",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Johnson Nguyen",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Woo-suk Chang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Arlington, Arlington, TX, USA"
         }
       ],
@@ -484,7 +471,6 @@
       "format": "oral",
       "topic": null,
       "title_html": "Envelope stress responses functionally coordinate to maintain cell homeostasis in <em>Escherichia coli</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Ha Do",
@@ -513,7 +499,6 @@
       "format": "oral",
       "topic": null,
       "title_html": "Building the urinary <em>Proteus mirabilis</em> pangenome",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Serena Zhou",
@@ -554,28 +539,27 @@
       "format": "poster",
       "topic": "Antimicrobials",
       "title_html": "Investigation of the role of soluble species in the antibacterial mechanism of zinc oxide against <em>Staphylococcus aureus</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Alexander J. Caron",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Michael J. Delgado",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Yuri Strzhemechny",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Shauna McGillivray",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Christian University, Fort Worth, TX, USA"
         }
       ],
@@ -587,24 +571,23 @@
       "format": "poster",
       "topic": "Antimicrobials",
       "title_html": "Novel biofilm mutations promote minocycline resistance in <em>Acinetobacter baumannii</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Suman Tiwari",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Hasan Raza",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Dallas, Richardson, TX, USA"
         }
       ],
@@ -616,20 +599,19 @@
       "format": "poster",
       "topic": "Antimicrobials",
       "title_html": "Evolutionary trade-offs in nafcillin-resistant <em>Staphylococcus aureus</em>: collateral sensitivity to azithromycin and fitness changes",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Namrata Dinesh Bonde",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Dallas, Richardson, TX, USA"
         }
       ],
@@ -641,24 +623,23 @@
       "format": "poster",
       "topic": "Antimicrobials",
       "title_html": "Uncovering seesaw interactions in <em>Acinetobacter baumannii</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Anna Evers",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Lester Uy",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Richardson, TX, USA"
         }
       ],
@@ -670,20 +651,19 @@
       "format": "poster",
       "topic": "Antimicrobials",
       "title_html": "Analyzing the interconnected relationship between virulence and antibiotic resistance in <em>Acinetobacter baumannii</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Nathaniel Thomas",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Dallas, Richardson, TX, USA"
         }
       ],
@@ -695,32 +675,31 @@
       "format": "poster",
       "topic": "Antimicrobials",
       "title_html": "Impact of choline-dependent growth on antibiotic susceptibility in <em>Streptococcus</em> sp. <em>mitis</em> 1643",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Lily Tillett",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Yahan Wei",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Guan Chen",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Kelli Palmer",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Richardson, TX, USA"
         }
       ],
-      "body_html": "<em>Streptococcus</em> sp. 1643 is a gram-positive bacterium isolated from an endocarditis patient that produces type-IV lipoteichoic acid (LTA) polymers. LTAs decorate streptococcal membranes and are responsible for a variety of host-microbe regulatory roles, including resistance to antimicrobial compounds. These functions are regulated in part by the bonding of cationic moieties like choline that decorate the teichoic acid. <em>Streptococcus</em> sp. 1643 has been observed to grow independently of choline, but with an associated decrease in growth. In this study, we investigated how choline-independent growth impacts antibiotic susceptibility. To determine if there is altered antimicrobial susceptibility, <em>Streptococcus</em> sp. 1643 was cultured with and without choline in a chemically defined medium with the addition of a variety of antibiotics, including vancomycin, ampicillin, and gentamicin. S<em>treptococcus</em> sp. 1643 grown with choline had a 4-fold increase in MIC for both ampicillin and vancomycin. The resulting MICs were as follows: 2 ug/mL with choline compared to 0.5 ug/mL without choline for ampicillin, 1 ug/mL with choline, and 0.25 ug/mL without for vancomycin. Gentamicin-treated <em>Streptococcus</em> sp. 1643 had a MIC &gt;8 ug/mL and no determined MIC for the no-choline group, but there was an observed decrease in growth. The resulting MICs support the conclusion that when lacking choline, the antibiotic susceptibility of <em>Streptococcus</em> sp. 1643 is lowered. This conclusion is supported across a range of antibiotics, highlighting choline&#x27;s role in streptococcal physiology, and providing insight into treating antibiotic-resistant strains in the future."
+      "body_html": "<em>Streptococcus</em> sp. 1643 is a gram-positive bacterium isolated from an endocarditis patient that produces type-IV lipoteichoic acid (LTA) polymers. LTAs decorate streptococcal membranes and are responsible for a variety of host-microbe regulatory roles, including resistance to antimicrobial compounds. These functions are regulated in part by the bonding of cationic moieties like choline that decorate the teichoic acid. <em>Streptococcus</em> sp. 1643 has been observed to grow independently of choline, but with an associated decrease in growth. In this study, we investigated how choline-independent growth impacts antibiotic susceptibility. To determine if there is altered antimicrobial susceptibility, <em>Streptococcus</em> sp. 1643 was cultured with and without choline in a chemically defined medium with the addition of a variety of antibiotics, including vancomycin, ampicillin, and gentamicin. S<em>treptococcus</em> sp. 1643 grown with choline had a 4-fold increase in MIC for both ampicillin and vancomycin. The resulting MICs were as follows: 2 ug/mL with choline compared to 0.5 ug/mL without choline for ampicillin, 1 ug/mL with choline, and 0.25 ug/mL without for vancomycin. Gentamicin-treated <em>Streptococcus</em> sp. 1643 had a MIC &gt;8 ug/mL and no determined MIC for the no-choline group, but there was an observed decrease in growth. The resulting MICs support the conclusion that when lacking choline, the antibiotic susceptibility of <em>Streptococcus</em> sp. 1643 is lowered. This conclusion is supported across a range of antibiotics, highlighting choline's role in streptococcal physiology, and providing insight into treating antibiotic-resistant strains in the future."
     },
     {
       "code": "GP7",
@@ -728,20 +707,19 @@
       "format": "poster",
       "topic": "Antimicrobials",
       "title_html": "Utilizing bicarbonate to improve treatment efficacies in cystic fibrosis",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Ravali Arugonda",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Dallas, Richardson, TX, USA"
         }
       ],
@@ -753,20 +731,19 @@
       "format": "poster",
       "topic": "Antimicrobials",
       "title_html": "Bicarbonate dictates the evolution of azithromycin resistance in <em>Pseudomonas aeruginosa</em> in cystic fibrosis",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Tuhina Maity",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Richardson, TX, USA"
         }
       ],
@@ -778,24 +755,23 @@
       "format": "poster",
       "topic": "Environmental Biology and Microbial Ecology",
       "title_html": "Surveillance for reticuloendotheliosis virus and lymphoproliferative disease virus in Rio Grande wild turkeys of Texas",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Dasire Brawley",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Dustin Edwards",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Tarleton State University, Stephenville, TX, USA"
         }
       ],
-      "body_html": "Reticuloendotheliosis virus (REV) and lymphoproliferative disease virus (LPDV) are oncogenic and immunosuppressive avian retroviruses associated with neoplastic disease in galliform species. Birds infected with REV have an increase in coinfection susceptibility and have the potential to act as reservoirs for viral transmission for at-risk flocks, such as the Attwater&#x27;s prairie chicken. Our objective was to continue a 10-year surveillance and determine changes in the prevalence of REV and LPDV in Texas counties. Dried blood spots from 85 Rio Grande wild turkeys (<em>Meleagris gallopavo intermedia</em>) from six Texas counties were provided by Texas Parks and Wildlife Department biologists and screened for proviral REV or LPDV DNA. The REV 3’ long terminal repeat or the LPDV p31/CA gene was targeted by polymerase chain reaction. Positive samples were genetically sequenced, and nucleotide similarity was confirmed by BLASTn queries. Approximately 1% of individuals were infected with REV (1/85), and 36% were infected with LPDV (33/85), including one coinfection. The results from the screening showed a similar prevalence of REV compared to a previous survey conducted in 2018–2020; however, there was a significantly higher prevalence of LPDV. While we previously detected most LPDV infections in females, in the current survey, we detected a similar proportion of infections in males and females. Future directions include continued surveillance, whole genome sequencing of REV and LPDV, and gut microbiome analysis of infected and uninfected birds."
+      "body_html": "Reticuloendotheliosis virus (REV) and lymphoproliferative disease virus (LPDV) are oncogenic and immunosuppressive avian retroviruses associated with neoplastic disease in galliform species. Birds infected with REV have an increase in coinfection susceptibility and have the potential to act as reservoirs for viral transmission for at-risk flocks, such as the Attwater's prairie chicken. Our objective was to continue a 10-year surveillance and determine changes in the prevalence of REV and LPDV in Texas counties. Dried blood spots from 85 Rio Grande wild turkeys (<em>Meleagris gallopavo intermedia</em>) from six Texas counties were provided by Texas Parks and Wildlife Department biologists and screened for proviral REV or LPDV DNA. The REV 3’ long terminal repeat or the LPDV p31/CA gene was targeted by polymerase chain reaction. Positive samples were genetically sequenced, and nucleotide similarity was confirmed by BLASTn queries. Approximately 1% of individuals were infected with REV (1/85), and 36% were infected with LPDV (33/85), including one coinfection. The results from the screening showed a similar prevalence of REV compared to a previous survey conducted in 2018–2020; however, there was a significantly higher prevalence of LPDV. While we previously detected most LPDV infections in females, in the current survey, we detected a similar proportion of infections in males and females. Future directions include continued surveillance, whole genome sequencing of REV and LPDV, and gut microbiome analysis of infected and uninfected birds."
     },
     {
       "code": "GP10",
@@ -803,28 +779,27 @@
       "format": "poster",
       "topic": "Environmental Biology and Microbial Ecology",
       "title_html": "A quantitative PCR analysis of antibiotic-resistant genes (ARGs) in Lake Meredith, an important water reservoir in the arid Texas Panhandle region",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Robyn Cuthbert",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Quincy Nakamura",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Erik Crosman",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Maitreyee Mukherjee",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "West Texas A&M University, Canyon, TX, USA"
         }
       ],
@@ -836,7 +811,6 @@
       "format": "poster",
       "topic": "Environmental Biology and Microbial Ecology",
       "title_html": "Analysis of growth characteristics and differentially expressed homologous genes in <em>Rhodobacter sphaeroides</em> under normal and simulated microgravity conditions",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Weerakkody Ranasinghe",
@@ -847,7 +821,7 @@
           "affil_refs": ["1"]
         },
         {
-          "name": "Zelaya Alyson",
+          "name": "Alyson Zelaya",
           "affil_refs": ["1"]
         },
         {
@@ -877,28 +851,27 @@
           "text": "Department of Computer Science, Sam Houston State University, Huntsville, TX, USA"
         }
       ],
-      "body_html": "The term &quot;microgravity&quot; is used to describe the &quot;weightlessness&quot; or &quot;zero-g&quot; circumstances that can only be found in space beyond earth&#x27;s atmosphere. <em>R. sphaeroides</em> is a gram-negative purple phototroph, used as a model organism for this study due to its genomic complexity and metabolic versatility. Its genome has been completely sequenced, and profiles of the differential gene expression were recently examined under aerobic, semi-aerobic, and photosynthetic conditions. In this study, we hypothesized that <em>R. sphaeroides</em> will show altered growth characteristics, morphological properties, and gene expression patterns when grown under simulated microgravity. To test that, we measured the optical density and colony-forming units of cell cultures grown under both microgravity and normal gravity conditions. Differences in the cell morphology were observed using scanning electron microscopy (SEM) images by measuring the length and the surface area of the cells under both conditions. Furthermore, we also identified homologous genes of <em>R. spheroides</em> using the differential gene expression study of <em>Acidovorax</em> under microgravity in our laboratory. Growth kinetics results showed that <em>R. sphaeroides</em> cells grown under microgravity experience a shorter log phase and early stationary phase compared to the cells grown under normal gravity conditions. The length and surface area of the cells under microgravity were significantly higher confirming that bacterial cells experience altered morphological features when grown under microgravity conditions. Differentially expressed homologous gene analysis indicated that genes coding for several COG and GO functions, such as metabolism, signal-transduction, transcription, translation, chemotaxis, and cell motility are differentially expressed to adapt and survive microgravity."
+      "body_html": "The term \"microgravity\" is used to describe the \"weightlessness\" or \"zero-g\" circumstances that can only be found in space beyond earth's atmosphere. <em>R. sphaeroides</em> is a gram-negative purple phototroph, used as a model organism for this study due to its genomic complexity and metabolic versatility. Its genome has been completely sequenced, and profiles of the differential gene expression were recently examined under aerobic, semi-aerobic, and photosynthetic conditions. In this study, we hypothesized that <em>R. sphaeroides</em> will show altered growth characteristics, morphological properties, and gene expression patterns when grown under simulated microgravity. To test that, we measured the optical density and colony-forming units of cell cultures grown under both microgravity and normal gravity conditions. Differences in the cell morphology were observed using scanning electron microscopy (SEM) images by measuring the length and the surface area of the cells under both conditions. Furthermore, we also identified homologous genes of <em>R. spheroides</em> using the differential gene expression study of <em>Acidovorax</em> under microgravity in our laboratory. Growth kinetics results showed that <em>R. sphaeroides</em> cells grown under microgravity experience a shorter log phase and early stationary phase compared to the cells grown under normal gravity conditions. The length and surface area of the cells under microgravity were significantly higher confirming that bacterial cells experience altered morphological features when grown under microgravity conditions. Differentially expressed homologous gene analysis indicated that genes coding for several COG and GO functions, such as metabolism, signal-transduction, transcription, translation, chemotaxis, and cell motility are differentially expressed to adapt and survive microgravity."
     },
     {
       "code": "GP12",
       "level": "graduate",
       "format": "poster",
       "topic": "Environmental Biology and Microbial Ecology",
-      "title_html": "The effect of elevated atmospheric CO<sub>2</sub> on methanotrophic bacteria in upland soil",
-      "title_reconstructed": false,
+      "title_html": "The effect of elevated atmospheric CO2 on methanotrophic bacteria in upland soil",
       "authors": [
         {
           "name": "Sreemoye Nath",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Calvin A. Henard",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "BioDiscovery Institute, Department of Biological Sciences, University of North Texas, Denton, TX, USA"
         }
       ],
@@ -910,7 +883,6 @@
       "format": "poster",
       "topic": "Environmental Biology and Microbial Ecology",
       "title_html": "Microbial March Madness: a CURE for student research opportunities",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jacqueline Miralles-Salazar",
@@ -951,20 +923,19 @@
       "format": "poster",
       "topic": "Environmental Biology and Microbial Ecology",
       "title_html": "Filling the cracks with bacteria",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jennifer Bracewell",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Kelli Palmer",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Richardson, TX, USA"
         }
       ],
@@ -976,20 +947,19 @@
       "format": "poster",
       "topic": "Environmental Biology and Microbial Ecology",
       "title_html": "Differential gene expression of <em>Acidovorax</em> species under normal and microgravity conditions",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Eduardo Gutierrez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Madhusudan Choudhary",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Sam Houston State University, Huntsville, TX, USA"
         }
       ],
@@ -1001,24 +971,23 @@
       "format": "poster",
       "topic": "Environmental Biology and Microbial Ecology",
       "title_html": "A computational approach to identify functional gene orthologs and molecular marker genes for two novel drought tolerant <em>Bradyrhizobium</em> strains isolated in Texas",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Mohammad Kamruzzaman",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Woo-Suk Chang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Arlington, Arlington, TX, USA"
         }
       ],
-      "body_html": "<em>Bradyrhizobium japonicum</em>, a nitrogen-fixing soil bacterium, can develop a symbiotic relationship with legume plants such as soybean. The successful outcome of the <em>Bradyrhizobium</em>-soybean symbiosis is the formation of root nodules where the bacteria fix atmospheric nitrogen into ammonia and provide this nitrogen source to the plant. However, this symbiosis is greatly affected by drought, one of the most severe abiotic stresses in the US soybean cultivation. Thus, developing a drought-tolerant soybean and its partner has been a growing concern. In our previous study, we isolated two drought tolerant <em>Bradyrhizobium</em> strains, TXVA and TXEA, which were isolated in Texas. In addition, the whole genomes of these two Texas-native strains have been sequenced. TXVA&#x27;s genome contains 9,193,770 bp with 8,980 protein-coding genes, while TXEA&#x27;s genome contains 9,339,455 bp with 9,158 protein-coding genes. In this study, we implemented a computational approach to identify functionally similar gene orthologs between the two strains. OrthoFinder was used to find and comprehend genes showing comparable activities in TXVA, TXEA, and seven other known rhizobia strains. To identify distinct molecular marker genes for TXVA and TXEA, we used the Pangenome pipeline. Additionally, we adopted the Phylogenetic Profiler for Single Genes (IMG, JGI) to identify unique genes in all compared genomes. The pangenome analysis revealed that a hypothetical protein (IMG gene ID: 2929624621) and a gene encoding Deoxycytidylate deaminase are unique for TXVA and TXEA, respectively."
+      "body_html": "<em>Bradyrhizobium japonicum</em>, a nitrogen-fixing soil bacterium, can develop a symbiotic relationship with legume plants such as soybean. The successful outcome of the <em>Bradyrhizobium</em>-soybean symbiosis is the formation of root nodules where the bacteria fix atmospheric nitrogen into ammonia and provide this nitrogen source to the plant. However, this symbiosis is greatly affected by drought, one of the most severe abiotic stresses in the US soybean cultivation. Thus, developing a drought-tolerant soybean and its partner has been a growing concern. In our previous study, we isolated two drought tolerant <em>Bradyrhizobium</em> strains, TXVA and TXEA, which were isolated in Texas. In addition, the whole genomes of these two Texas-native strains have been sequenced. TXVA's genome contains 9,193,770 bp with 8,980 protein-coding genes, while TXEA's genome contains 9,339,455 bp with 9,158 protein-coding genes. In this study, we implemented a computational approach to identify functionally similar gene orthologs between the two strains. OrthoFinder was used to find and comprehend genes showing comparable activities in TXVA, TXEA, and seven other known rhizobia strains. To identify distinct molecular marker genes for TXVA and TXEA, we used the Pangenome pipeline. Additionally, we adopted the Phylogenetic Profiler for Single Genes (IMG, JGI) to identify unique genes in all compared genomes. The pangenome analysis revealed that a hypothetical protein (IMG gene ID: 2929624621) and a gene encoding Deoxycytidylate deaminase are unique for TXVA and TXEA, respectively."
     },
     {
       "code": "GP17",
@@ -1026,24 +995,23 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Engineering the chromosome of the honey bee gut symbiont <em>Snodgrassella alvi</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "A. H. M. Zuberi Ashraf",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "PJ Lariviere",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jeffrey Barrick",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Austin, Austin, TX, USA"
         }
       ],
@@ -1055,20 +1023,19 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Generation and characterization of a recombinant vaccinia virus with both decapping enzymes knocked out",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Faithful Williams",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Zhilong Yang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University, College Station, TX, USA"
         }
       ],
@@ -1080,20 +1047,19 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Functional analysis of the mycobacteriophage HicAB-like toxin-antitoxin system in prophage maintenance: a novel method proposal",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Nicholas Mercado",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Lee Hughes",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of North Texas, Denton, TX, USA"
         }
       ],
@@ -1105,24 +1071,23 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "<em>Paracoccus dentirificans</em> boosts growth of the methanotroph <em>Methylococcus capsulatus</em> in co-culture",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Layla Dale",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Calvin Henard",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jessica Henard",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biological Science and BioDiscovery Institute, University of North Texas, Denton, TX, USA"
         }
       ],
@@ -1134,28 +1099,27 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Carbonic anhydrase expression improves carbon conversion efficiency in the biocatalyst <em>Methylococcus capsulatus</em> str. Bath",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Spencer Lee",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jessica Henard",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Sreemoye Nath",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Calvin Henard",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Biodiscovery Institute, Department of Biology, University of North Texas, Denton, TX, USA"
         }
       ],
@@ -1167,7 +1131,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Optimizing <em>ex vivo</em> culturing of the mouse intestinal microbiome",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Carlos Canales",
@@ -1204,7 +1167,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Novel lipid discovery enabled by sequence statistics and machine learning",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Priya Christensen",
@@ -1269,20 +1231,19 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Investigating the role of lysine lipids in biofilm formation in group B <em>Streptococcus</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Aayushi Gaur",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Kelli Palmer",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Dallas, Richardson, TX, USA"
         }
       ],
@@ -1294,24 +1255,23 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Carbon dioxide metabolism in the methanotroph <em>Methylococcus capsulatus</em> Bath",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Yao-Chuan Yu",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jessica M. Henard",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Calvin A. Henard",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biological Sciences and BioDiscovery Institute, University of North Texas, Denton, TX, USA"
         }
       ],
@@ -1323,24 +1283,23 @@
       "format": "poster",
       "topic": "Medical Microbiology",
       "title_html": "Two-sided: exploring bacterial and host aspects of biofilm dispersal in wound infections",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Rebecca Schneider",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Mark Gao",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Kendra Rumbaugh",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Tech University Health Sciences Center, Lubbock, TX, USA"
         }
       ],
@@ -1352,7 +1311,6 @@
       "format": "poster",
       "topic": "Medical Microbiology",
       "title_html": "Associations between human genetics and the chronic wound microbiome",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Rebecca Gabrilska",
@@ -1425,20 +1383,19 @@
       "format": "poster",
       "topic": "Medical Microbiology",
       "title_html": "Global metabolic profiling of lytic KSHV infection of endothelial cells",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Fatima Hisam",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Erica Sanchez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Dallas, TX, USA"
         }
       ],
@@ -1450,24 +1407,23 @@
       "format": "poster",
       "topic": "Medical Microbiology",
       "title_html": "Targeting ANO1 signaling to counter vGPCR-mediated anti-apoptotic effects",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Anisha Reddy Konakalla",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Erica Sanchez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Richardson, TX, USA"
         }
       ],
-      "body_html": "The oncogenic virus, Kaposi&#x27;s Sarcoma-Associated Herpesvirus (KSHV) causes Kaposi Sarcoma (KS), a malignant cancer. Both latent and lytic stages of KSHV contribute to its pathogenesis. Modulating host cell transcription and ensuring cell survival are critical for the progression of KSHV infection. Viral G Protein-Coupled Receptor (vGPCR), expressed during lytic infection, notably induces angiogenesis, promotes cell growth, inhibits endothelial cell apoptosis, and influences host gene expression and cell survival signaling. The specific role of vGPCR in apoptosis regulation is still understudied. A better understanding of these mechanisms will contribute to the development of effective treatments for KS. We conducted an RNA-Seq study to evaluate host cell gene expression in vGPCR overexpressing (OE) endothelial cells. Several host cell transcriptional changes were measured, including the upregulation of anoctamin 1 (ANO1), a host calcium-activated chloride channel that is implicated in modulating apoptosis. Preliminary data shows that upon ANO1 knockdown, vGPCR overexpressing endothelial cells show an increase in cell death under apoptotic conditions. Our results show the host protein ANO1 is required for vGPCR-mediated inhibition of host cell death, expanding our understanding of the fundamental mechanisms of vGPCR. Currently, we are using ANO1 drug inhibitors and measuring cell viability and their impact on various cellular processes. We hypothesize that vGPCR-dependent ANO1 signaling mediates the anti-apoptotic pathway which contributes to the intricate network of cellular responses aimed at preserving cell survival. Our goal is to elucidate the molecular pathways involving vGPCR and ANO1, thereby suggesting ANO1 as a therapeutic agent against KS."
+      "body_html": "The oncogenic virus, Kaposi's Sarcoma-Associated Herpesvirus (KSHV) causes Kaposi Sarcoma (KS), a malignant cancer. Both latent and lytic stages of KSHV contribute to its pathogenesis. Modulating host cell transcription and ensuring cell survival are critical for the progression of KSHV infection. Viral G Protein-Coupled Receptor (vGPCR), expressed during lytic infection, notably induces angiogenesis, promotes cell growth, inhibits endothelial cell apoptosis, and influences host gene expression and cell survival signaling. The specific role of vGPCR in apoptosis regulation is still understudied. A better understanding of these mechanisms will contribute to the development of effective treatments for KS. We conducted an RNA-Seq study to evaluate host cell gene expression in vGPCR overexpressing (OE) endothelial cells. Several host cell transcriptional changes were measured, including the upregulation of anoctamin 1 (ANO1), a host calcium-activated chloride channel that is implicated in modulating apoptosis. Preliminary data shows that upon ANO1 knockdown, vGPCR overexpressing endothelial cells show an increase in cell death under apoptotic conditions. Our results show the host protein ANO1 is required for vGPCR-mediated inhibition of host cell death, expanding our understanding of the fundamental mechanisms of vGPCR. Currently, we are using ANO1 drug inhibitors and measuring cell viability and their impact on various cellular processes. We hypothesize that vGPCR-dependent ANO1 signaling mediates the anti-apoptotic pathway which contributes to the intricate network of cellular responses aimed at preserving cell survival. Our goal is to elucidate the molecular pathways involving vGPCR and ANO1, thereby suggesting ANO1 as a therapeutic agent against KS."
     },
     {
       "code": "GP30",
@@ -1475,28 +1431,27 @@
       "format": "poster",
       "topic": "Medical Microbiology",
       "title_html": "Phylogenomic framework and virulence profiles of <em>Escherichia coli</em> serotype O118",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Irvin Rivera",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Anwar Kalalah",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Sara Konig",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Mark Eppinger",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at San Antonio, San Antonio, TX, USA"
         }
       ],
@@ -1508,24 +1463,23 @@
       "format": "poster",
       "topic": "Medical Microbiology",
       "title_html": "Elucidating CRISPR-Cas defense against antibiotic resistance plasmids in <em>Enterococcus faecalis</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Tahira Amdid Ratna",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Alejandro Barros",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Kelli Palmer",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Richardson, TX, USA"
         }
       ],
@@ -1537,7 +1491,6 @@
       "format": "poster",
       "topic": "Medical Microbiology",
       "title_html": "Elucidating the synthesis and function of a novel glycophospholipid in <em>Pseudomonas aeruginosa</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Fabiha Zaheen Khan",
@@ -1570,7 +1523,6 @@
       "format": "poster",
       "topic": "Medical Microbiology",
       "title_html": "Role of EF1797, a hypothetical protein associated with daptomycin resistance, and its link to a novel glycolipid in <em>Enterococcus faecalis</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Aparna Uppuluri",
@@ -1603,36 +1555,35 @@
       "format": "poster",
       "topic": "Medical Microbiology",
       "title_html": "Redefining antibiotic resistance in <em>Acinetobacter baumannii</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Muneer Yaqub",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Chinmai Rudra",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Zoe Du",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Reagan Crow",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Dillon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Dallas, Richardson, TX, USA"
         }
       ],
-      "body_html": "<em>Acinetobacter baumannii</em> infections pose significant human health concerns due to their increasing resistance to antibiotics, particularly Polymyxin E (colistin), a last-resort treatment. As colistin resistance rates are still low in <em>A. baumannii</em>, the mechanistic basis for colistin resistance in <em>A. baumannii</em> is unclear. To address this, we employed a machine learning model trained on clinical <em>A. baumannii</em> isolates, identifying 31 genes linked to colistin resistance. To assess their impact, we employed the Manoil AB5075 transposon library and conducted standardized antimicrobial susceptibility testing on each transposon mutant. None of the 31 <em>A. baumannii</em> mutants exhibited increased resistance to colistin when assessed based on their Minimum Inhibitory Concentration (MIC). However, further investigation into the relationship between these genes and resistance revealed intriguing results. Although MIC values showed no significant differences, we observed distinct adaptive fitness phenotypes among the mutants in response to colistin. Approximately 48% of the mutants displayed heightened fitness, while 26% exhibited decreased fitness when exposed to sub-inhibitory colistin concentrations. Moreover, we found that most mutants show alterations in membrane properties, biofilm formation, efflux pump activity, and oxidative stress response in the presence of colistin. These findings suggest that routine susceptibility tests based solely on MIC values may not fully capture A. baumannii&#x27;s adaptive responses to colistin. Consequently, our study emphasizes the need for comprehensive assessments beyond MIC measurements to accurately define colistin resistance in <em>A. baumannii</em>. By revealing the intricate adaptive responses of <em>A. baumannii</em> to colistin, our research urges reevaluation of how we define antibiotic resistance in bacterial pathogens."
+      "body_html": "<em>Acinetobacter baumannii</em> infections pose significant human health concerns due to their increasing resistance to antibiotics, particularly Polymyxin E (colistin), a last-resort treatment. As colistin resistance rates are still low in <em>A. baumannii</em>, the mechanistic basis for colistin resistance in <em>A. baumannii</em> is unclear. To address this, we employed a machine learning model trained on clinical <em>A. baumannii</em> isolates, identifying 31 genes linked to colistin resistance. To assess their impact, we employed the Manoil AB5075 transposon library and conducted standardized antimicrobial susceptibility testing on each transposon mutant. None of the 31 <em>A. baumannii</em> mutants exhibited increased resistance to colistin when assessed based on their Minimum Inhibitory Concentration (MIC). However, further investigation into the relationship between these genes and resistance revealed intriguing results. Although MIC values showed no significant differences, we observed distinct adaptive fitness phenotypes among the mutants in response to colistin. Approximately 48% of the mutants displayed heightened fitness, while 26% exhibited decreased fitness when exposed to sub-inhibitory colistin concentrations. Moreover, we found that most mutants show alterations in membrane properties, biofilm formation, efflux pump activity, and oxidative stress response in the presence of colistin. These findings suggest that routine susceptibility tests based solely on MIC values may not fully capture A. baumannii's adaptive responses to colistin. Consequently, our study emphasizes the need for comprehensive assessments beyond MIC measurements to accurately define colistin resistance in <em>A. baumannii</em>. By revealing the intricate adaptive responses of <em>A. baumannii</em> to colistin, our research urges reevaluation of how we define antibiotic resistance in bacterial pathogens."
     },
     {
       "code": "UP1",
@@ -1640,44 +1591,43 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Antibiotic-resistant ‘superbugs’ in Lake Meredith, a premier water reservoir in the Texas Panhandle region",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Quincy Nakamura",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Robyn Cuthbert",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Bentli VeneKlasen",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Kara Ramirez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Cassie Dorsett",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jessica Case",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Erik Crosman",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Maitreyee Mukherjee",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "West Texas A&M University, Canyon, TX, USA"
         }
       ],
@@ -1689,40 +1639,39 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "An analysis of the levels of microbial contamination in Lake Meredith, a vital water resource in the Texas Panhandle region.",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Kara Ramirez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Quincy Nakamura",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Bentli VeneKlasen",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Robyn Cuthbert",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Cassie Dorsett",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Erik Crosman",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Maitreyee Mukherjee",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "West Texas A&M University, Canyon, TX, USA"
         }
       ],
@@ -1734,28 +1683,27 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "What is that in the air of Longview Texas: a fungal focus",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jordan Angeles",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jayden Dennis",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jordan Davault",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Josh McLoud",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "LeTourneau University, Longview, TX, USA"
         }
       ],
@@ -1766,25 +1714,24 @@
       "level": "undergraduate",
       "format": "poster",
       "topic": "General Microbiology",
-      "title_html": "Impact of the COVID-19 pandemic on microbiology undergraduate students&#x27; academic performance at the University of Texas at Arlington",
-      "title_reconstructed": false,
+      "title_html": "Impact of the COVID-19 pandemic on microbiology undergraduate students' academic performance at the University of Texas at Arlington",
       "authors": [
         {
           "name": "Mohamed Abdalati",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Whitney Tholen",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Arlington, Arlington, TX, USA"
         }
       ],
-      "body_html": "The COVID-19 pandemic has brought unprecedented challenges to higher education, impacting students&#x27; academic performance. This study investigates the effects of the pandemic on microbiology undergraduate students at the University of Texas at Arlington (UTA). A retrospective cohort study design was employed, analyzing academic records of 3,059 microbiology undergraduate students from 2020 to 2022. Results indicate a significant decline in academic performance for both cohorts of general and nursing microbiology students during spring 2020 and 2022. A literature review explored the relationship between socioeconomic status (SES) and academic performance during the pandemic. Literature shows students of lower economic status experienced more educational disparities. This may have impacted many students at UTA. This study reveals the COVID-19 pandemic significantly impacted students in higher education. Findings emphasize the need for tailored interventions and equitable education strategies to support students navigating unforeseen disruptions."
+      "body_html": "The COVID-19 pandemic has brought unprecedented challenges to higher education, impacting students' academic performance. This study investigates the effects of the pandemic on microbiology undergraduate students at the University of Texas at Arlington (UTA). A retrospective cohort study design was employed, analyzing academic records of 3,059 microbiology undergraduate students from 2020 to 2022. Results indicate a significant decline in academic performance for both cohorts of general and nursing microbiology students during spring 2020 and 2022. A literature review explored the relationship between socioeconomic status (SES) and academic performance during the pandemic. Literature shows students of lower economic status experienced more educational disparities. This may have impacted many students at UTA. This study reveals the COVID-19 pandemic significantly impacted students in higher education. Findings emphasize the need for tailored interventions and equitable education strategies to support students navigating unforeseen disruptions."
     },
     {
       "code": "UP5",
@@ -1792,7 +1739,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Differential membrane permeability of LL-37 resistant uropathogenic <em>Escherichia coli</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Eesha Desai",
@@ -1833,7 +1779,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "The impact of biological medium on antimicrobial peptide resistance among clinically isolated uropathogenic <em>Escherichia coli</em> strains",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Swami Sadanala",
@@ -1874,28 +1819,27 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Detection of pathogens in wastewater through Next Generation Sequencing",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Amna Elbadawi",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Hannah Allie",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Janine Yost",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Michelle Crum",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "UT Tyler SOM- PHLET, Tyler, TX, USA"
         }
       ],
@@ -1907,7 +1851,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Using fluorescence in situ hybridization to detect the bladder microbiome in women with urge urinary incontinence",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Mark Nguyen",
@@ -1948,24 +1891,23 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Bacteria in bath towels and their pathogenic relationships with human skin microbiome",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Ri-Qing Yu",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Alan Lizarraga",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nelly Soria",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Tyler, Tyler, TX, USA"
         }
       ],
@@ -1973,22 +1915,5 @@
     }
   ],
   "withdrawn": [],
-  "parseFlags": [
-    {
-      "flag": "parser",
-      "context": "scratch parser for older layouts (batch C); scripts/parsers/parse-abstract-book.py returned 0 abstracts for this book"
-    },
-    {
-      "flag": "review_needed",
-      "context": "title_identical_to:GP34 [GO1]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "title_identical_to:GO1 [GP34]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "degree_dropped:Ph.D. [UP4]"
-    }
-  ]
+  "parseFlags": []
 }

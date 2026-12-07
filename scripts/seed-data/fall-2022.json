@@ -25,7 +25,6 @@
       "format": "oral",
       "topic": null,
       "title_html": "Infectious diseases discovery using the microbiovore <em>Caenorhabditis elegans</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Danielle A. Garsin",
@@ -60,7 +59,7 @@
           "affil_refs": ["3"]
         },
         {
-          "name": "Paul L. Fidel Jr",
+          "name": "Paul L. Fidel",
           "affil_refs": ["3"]
         },
         {
@@ -110,7 +109,6 @@
       "format": "oral",
       "topic": "Medical Microbiology",
       "title_html": "Characterizing the role of <em>Candida</em> species during gastrointestinal infection by <em>Clostridioides difficile</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jesús A. Romo",
@@ -139,16 +137,15 @@
       "format": "oral",
       "topic": "Medical Microbiology",
       "title_html": "COVID-19-associated mucormycosis",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Dimitrios P. Kontoyiannis",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Baylor College of Medicine, UT School of Public Health, University of Houston"
         }
       ],
@@ -160,36 +157,35 @@
       "format": "oral",
       "topic": "Medical Microbiology",
       "title_html": "Investigating the recalcitrance of <em>S. aureus</em> clinical isolates to prophylactic antibiotic treatment",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jesus Duran Ramirez",
-          "affil_refs": ["a", "b"]
+          "affil_refs": ["1", "2"]
         },
         {
           "name": "Jana Gomez",
-          "affil_refs": ["a"]
+          "affil_refs": ["1"]
         },
         {
           "name": "Terence Myckatyn",
-          "affil_refs": ["c"]
+          "affil_refs": ["3"]
         },
         {
           "name": "Jennifer N Walker",
-          "affil_refs": ["a", "b"]
+          "affil_refs": ["1", "2"]
         }
       ],
       "affiliations": [
         {
-          "num": "a",
+          "num": "1",
           "text": "Department of Microbiology and Molecular Genetics, McGovern Medical School, UTHealth"
         },
         {
-          "num": "b",
+          "num": "2",
           "text": "Department of Epidemiology, Human Genetics, and Environmental Sciences, School of Public Health, UTHealth"
         },
         {
-          "num": "c",
+          "num": "3",
           "text": "Division of Plastic and Reconstructive Surgery, Washington University School of Medicine"
         }
       ],
@@ -201,7 +197,6 @@
       "format": "oral",
       "topic": "Medical Microbiology",
       "title_html": "Know your enemy: characterization of acute virulence factors from <em>P. aeruginosa</em>.",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Natalia V. Kirienko",
@@ -242,16 +237,15 @@
       "format": "oral",
       "topic": "General Microbiology",
       "title_html": "Phospholipid transporters—why have three?",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Angela M. Mitchell",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biology, Texas A&M University"
         }
       ],
@@ -263,7 +257,6 @@
       "format": "oral",
       "topic": "General Microbiology",
       "title_html": "Cell envelope protein homeostasis underpins the evolution of antibiotic resistance",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Nikol Kaderabkova",
@@ -304,7 +297,6 @@
       "format": "oral",
       "topic": "General Microbiology",
       "title_html": "Outbreak strains of fluoroquinolone resistant <em>Clostridioides difficile</em> exhibit a cryptic mechanism of metronidazole resistance",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Abiola O. Olaitan",
@@ -409,7 +401,6 @@
       "format": "oral",
       "topic": "General Microbiology",
       "title_html": "More than one way to skin a bacterium: the bacteriophage-encoded antimicrobial peptide",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jolene Ramsey",
@@ -430,24 +421,23 @@
       "format": "oral",
       "topic": "Medical Microbiology",
       "title_html": "Mechanisms of altered antibiotic susceptibilities in a polymicrobial community",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Caroline Black",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Viviann Robles",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Catherine Wakeman",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biological Sciences, Texas Tech University"
         }
       ],
@@ -459,7 +449,6 @@
       "format": "oral",
       "topic": "Medical Microbiology",
       "title_html": "Identification and characterization of chondroitin sulfate degradation and metabolism by uropathogenic <em>Proteus mirabilis</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Braden Shipman",
@@ -512,7 +501,6 @@
       "format": "oral",
       "topic": "Medical Microbiology",
       "title_html": "<em>Borrelia burgdorferi</em> BosR binds small non-coding RNAs (sRNAs): Implications for borrelial post-transcriptional gene regulation and pathogenesis",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Brittany Shapiro",
@@ -569,7 +557,6 @@
       "format": "oral",
       "topic": "Medical Microbiology",
       "title_html": "Peptidoglycan recycling promotes outer membrane integrity and carbapenem tolerance in <em>Acinetobacter baumannii</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Nowrosh Islam",
@@ -642,7 +629,6 @@
       "format": "oral",
       "topic": "Medical Microbiology",
       "title_html": "Utilizing <em>in vitro</em> pathosystems to identify novel antivirulence therapeutics against <em>Pseudomonas aeruginosa</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Donghoon (Alex) Kang",
@@ -683,7 +669,6 @@
       "format": "oral",
       "topic": "Medical Microbiology",
       "title_html": "Neonatal cholestasis hinders microbiome maturation and bile salt deconjugation in preterm infants",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Lauren E. Lynch",
@@ -744,7 +729,6 @@
       "format": "oral",
       "topic": "General Microbiology",
       "title_html": "Utilization of growth rates and swimming motility to evaluate fitness of <em>S.</em> Typhimurium after phase I or II flagellin loss",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Alexis Carey",
@@ -789,7 +773,6 @@
       "format": "oral",
       "topic": "General Microbiology",
       "title_html": "Emu: species-level microbial community profiling of full-length 16S rRNA Oxford Nanopore sequencing data",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Kristen D. Curry",
@@ -886,7 +869,6 @@
       "format": "oral",
       "topic": "General Microbiology",
       "title_html": "Development of a synthetic serum active peptide",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Kyra E. Groover",
@@ -911,7 +893,6 @@
       "format": "oral",
       "topic": "General Microbiology",
       "title_html": "Mapping the determinants of catalysis and substrate specificity of the antibiotic resistance enzyme CTX-M β-lactamase",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Allison Judge",
@@ -956,7 +937,6 @@
       "format": "oral",
       "topic": "General Microbiology",
       "title_html": "Roles of <em>dksA</em>-like genes in <em>Paracoccus denitrificans</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Ashvini Ray",
@@ -981,7 +961,6 @@
       "format": "oral",
       "topic": "General Microbiology",
       "title_html": "Nonsense-mediated mRNA decay of metal-binding activator <em>MAC1</em> is dependent on copper levels and 3′-UTR length in <em>Saccharomyces cerevisiae</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Xinyi Zhang",
@@ -1006,28 +985,27 @@
       "format": "oral",
       "topic": null,
       "title_html": "Inoculant carrier formulation on survivability of a drought-tolerant <em>Bradyrhizobium</em> isolate under desiccation stress",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Camille Condron",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Christian Peterson",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Spencer Reiling",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Woo-Suk Chang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Arlington"
         }
       ],
@@ -1039,7 +1017,6 @@
       "format": "oral",
       "topic": null,
       "title_html": "Evolving <em>Pseudomonas aeruginosa</em> to colistin in microfluidic emulsions recapitulates clinically relevant mutations that are depleted in bulk culture",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Saoirse Disney-McKeethen",
@@ -1051,7 +1028,7 @@
         },
         {
           "name": "Heer Mehta",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Yousif Shamoo",
@@ -1072,7 +1049,6 @@
       "format": "oral",
       "topic": null,
       "title_html": "Gain of function cytolysin variant expressed by clinically isolated <em>Enterococcus faecalis</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Irene Hau",
@@ -1121,32 +1097,31 @@
       "format": "oral",
       "topic": null,
       "title_html": "Modulation of bacterial host phenotypes by mycobacteriophage pixie gene products",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Aeron Pennington",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "SEA-GENES",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Selina Alvarado",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Harold Rathburn",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Dustin Edwards",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Tarleton State University, SEA-GENES, Howard Hughes Medical Institute"
         }
       ],
@@ -1158,7 +1133,6 @@
       "format": "oral",
       "topic": null,
       "title_html": "Defining the spatial and temporal dynamics of the urogenital microbiome in postmenopausal women",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Star Okolie",
@@ -1207,24 +1181,23 @@
       "format": "oral",
       "topic": null,
       "title_html": "Pyocins contribute to ST111 strain dominance in <em>P. aeruginosa</em> inter-strain competition",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Filemon C. Tan",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Liyang Zhang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Natasha Kirienko",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Rice University, BioSciences"
         }
       ],
@@ -1236,7 +1209,6 @@
       "format": "oral",
       "topic": null,
       "title_html": "System dynamics and layered feedback control in synthetic biology",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Chelsea Y. Hu",
@@ -1265,7 +1237,6 @@
       "format": "oral",
       "topic": null,
       "title_html": "Characterization of activity and mechanism of action of the <em>Enterococcus faecalis</em> bacteriocin EntV on <em>Candida albicans</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "G. Buda De Cesare",
@@ -1308,7 +1279,7 @@
           "affil_refs": ["6"]
         },
         {
-          "name": "PL. Fidel Jr",
+          "name": "PL. Fidel",
           "affil_refs": ["6"]
         },
         {
@@ -1328,7 +1299,7 @@
           "affil_refs": ["1"]
         },
         {
-          "name": "DA. Garsin.",
+          "name": "D.A. Garsin",
           "affil_refs": ["1"]
         }
       ],
@@ -1366,7 +1337,6 @@
       "format": "oral",
       "topic": null,
       "title_html": "Pathogenomes and phylogenomic comparison Of ‘Big Six’ Non-O157 shiga toxin- producing <em>Escherichia coli</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Anwar A. Kalalah",
@@ -1423,44 +1393,43 @@
       "format": "oral",
       "topic": null,
       "title_html": "<em>Coxiella burnetii</em> requires type IVB secretion system to suppress host TLR3/TRIF-dependent NF-kB-activation",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Saugata Mahapatra",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Aryashree Arunima",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Ricardo A. Zeledon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Bobby Dow",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jonathan Chang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Phillip West",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Erin Van Schaik",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "James E. Samuel",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Microbial Pathogenesis and Immunology, College of Medicine, Texas A&M University, Bryan, TX 77807, USA"
         }
       ],
@@ -1472,16 +1441,15 @@
       "format": "oral",
       "topic": "Environmental Microbiology & Ecology",
       "title_html": "Application of MALDI-ToF mass spectrometry systems to environmental microbiology",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Michael G. LaMontagne",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Houston – Clear Lake"
         }
       ],
@@ -1493,7 +1461,6 @@
       "format": "oral",
       "topic": "Environmental Microbiology & Ecology",
       "title_html": "The clinic vs the farm: exploring prevalence and function of CRISPR-Cas in agriculturally relevant niches",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Chahat Upreti",
@@ -1538,24 +1505,23 @@
       "format": "oral",
       "topic": "Environmental Microbiology & Ecology",
       "title_html": "Induction of root nodulation independent of nitrogen fixation by <em>Leifsonia shinshuensis</em> in <em>Aeschynomene indica</em> plants",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Meaghan Rose",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jenny Le",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Woo-Suk Chang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Arlington"
         }
       ],
@@ -1567,7 +1533,6 @@
       "format": "oral",
       "topic": "Environmental Microbiology & Ecology",
       "title_html": "Mercury contamination characterized by microbial Hg methylation genes in martin lake, East Texas",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Stephan Joseph",
@@ -1608,16 +1573,15 @@
       "format": "oral",
       "topic": null,
       "title_html": "The bacterial protein export zoo",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Miriam Braunstein",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of North Carolina Chapel Hill School of Medicine"
         }
       ],
@@ -1629,7 +1593,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Differential gene regulation of the iron transcriptome by nonsense-mediated mRNA decay in <em>Saccharomyces cerevisiae</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jacqueline Carroll",
@@ -1654,7 +1617,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Targeted, high-throughput transcriptional activation via a CRISPR-associated transposon system",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Andrea M. Garza Elizondo",
@@ -1683,7 +1645,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Secretion of heterologous peptides from Gram-negative bacteria",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Sun-Young Kim",
@@ -1706,7 +1667,7 @@
           "affil_refs": ["1"]
         },
         {
-          "name": "Bryan W. Davies.",
+          "name": "Bryan W. Davies",
           "affil_refs": ["1", "2"]
         }
       ],
@@ -1728,24 +1689,23 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Molecular interactions between peptidoglycan integrity maintenance and outer membrane lipid asymmetry in <em>Acinetobacter baumannii</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Sinjini Nandy",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Misha I. Kazi",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Joseph M. Boll",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Arlington"
         }
       ],
@@ -1757,7 +1717,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "New insights into the regulation of methylotrophic growth in <em>Paracoccus denitrificans</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Trusha Parekh",
@@ -1794,7 +1753,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Methyl halide transferase-based gas reporters for quantification of filamentous bacteria in microdroplet emulsions",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Xinhao Song",
@@ -1835,16 +1793,15 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Bacterial secretion of affibodies and other biologics.",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Mady Telford",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Austin"
         }
       ],
@@ -1856,7 +1813,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Development of a high-throughput minimum inhibitory concentration (HT-MIC) testing workflow",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Suman Tiwari",
@@ -1889,7 +1845,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Assessing lysine-lipid asymmetry in the group B streptococcal membrane by lipid labeling",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Aparna Uppuluri",
@@ -1922,7 +1877,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Elucidating the function of an unusual hydrophobic peptide in <em>Pseudomonas aeruginosa</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Ziqiang Guan",
@@ -1955,7 +1909,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Characterizing the autoregulation of Spo0A, the master regulator of biofilm and sporulation in <em>Bacillus subtilis</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Brenda Zarazúa-Osorio",
@@ -1996,7 +1949,6 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Expression of diverse streptococcal multiple peptide resistance factors and lipid hydrolase in <em>Streptococcus mitis</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Priya Christensen",
@@ -2037,7 +1989,6 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "<em>Candida albicans</em> biofilm development in urinary catheters",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Shane A. Cristy",
@@ -2070,7 +2021,6 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "The distinct transcriptome of virulence-associated phylogenetic group B2 <em>Escherichia coli</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jacob Hogins",
@@ -2107,7 +2057,6 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Development of a co-culture model for assessing competing mammalian host cell and bacterial attachment on dental biomaterials",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Danyal Siddiqui",
@@ -2148,7 +2097,6 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "A tractable nematode model for the emerging fungal pathogen, <em>Candida auris</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Melissa Martinez",
@@ -2189,7 +2137,6 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "<em>Gardnerella vaginalis</em> growth is eliminated by a novel narrow-spectrum factor secreted by <em>Lactobacillus jensenii</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Stephany Navarro",
@@ -2238,20 +2185,19 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Role of borrelia unfed tick induced protein (BtiP) in the colonization of the Lyme disease agent within tick and mammalian hosts",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jessica O’Berry",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
-          "name": "J. Seshu.",
-          "affil_refs": []
+          "name": "J. Seshu",
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Molecular Microbiology and Immunology, South Texas Center for Emerging Infectious Diseases (STCEID), The University of Texas at San Antonio, San Antonio, TX"
         }
       ],
@@ -2263,7 +2209,6 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Removal of phosphate from lysate protein by a recombinant phosphase from <em>Acinectobacter baumannii</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Irvin Rivera",
@@ -2300,7 +2245,6 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "A novel type of cytotoxic membrane vesicles produced by <em>Pseudomonas aeruginosa</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Qi Xu",
@@ -2318,7 +2262,7 @@
       "affiliations": [
         {
           "num": "1",
-          "text": "Department of Bioengineering"
+          "text": "Department of Bioengineering, Rice University, Houston, TX"
         },
         {
           "num": "2",
@@ -2333,54 +2277,53 @@
       "format": "poster",
       "topic": "AMR & Microbial Ecology",
       "title_html": "Novel drug combinations to treat <em>Rhodococcus equi</em> infection",
-      "title_reconstructed": false,
       "authors": [
         {
-          "name": "Agobe FO",
+          "name": "F.O. Agobe",
           "affil_refs": ["1"]
         },
         {
-          "name": "Shah KN",
+          "name": "K.N. Shah",
           "affil_refs": ["1"]
         },
         {
-          "name": "Chirra B",
+          "name": "B. Chirra",
           "affil_refs": ["1"]
         },
         {
-          "name": "Alexander ER",
+          "name": "E.R. Alexander",
           "affil_refs": ["2"]
         },
         {
-          "name": "Bordin A",
+          "name": "A. Bordin",
           "affil_refs": ["2"]
         },
         {
-          "name": "Baeza J",
+          "name": "J. Baeza",
           "affil_refs": ["1"]
         },
         {
-          "name": "Hassan AM",
+          "name": "A.M. Hassan",
           "affil_refs": []
         },
         {
-          "name": "Brozovich AA",
+          "name": "A.A. Brozovich",
           "affil_refs": ["1"]
         },
         {
-          "name": "Shah PN",
+          "name": "P.N. Shah",
           "affil_refs": ["1"]
         },
         {
-          "name": "Chen Q",
+          "name": "Q. Chen",
           "affil_refs": ["1"]
         },
         {
-          "name": "Cohen ND",
+          "name": "N.D. Cohen",
           "affil_refs": ["2"]
         },
         {
-          "name": "Cannon CL",
+          "name": "C.L. Cannon",
           "affil_refs": ["1"]
         }
       ],
@@ -2402,7 +2345,6 @@
       "format": "poster",
       "topic": "AMR & Microbial Ecology",
       "title_html": "Antigen stabilized vaccines against recurrent urinary tract infection",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Samuel A. Cornelius",
@@ -2459,7 +2401,7 @@
           "text": "University of Texas Southwestern Medical Center, Department of Urology, Dallas, TX"
         }
       ],
-      "body_html": "Recurrent urinary tract infection (rUTI) is most often caused by uropathogenic E. coli (UPEC). One reason for the high incidence of rUTI is that sterilizing immunity does not develop during UTI. Vaccination can enable the development of sterilizing immunity; however, the immune responses necessary to develop sterilizing immunity against UTI remain unclear. Recent work suggests that local antigen persistence is important for the development of tissue resident memory T cells (TRMs) within the bladder mucosa that may protect against rUTI1. TRM cells are produced in lymph tissue, enter circulation, and are then &quot;homed&quot; to mucosal sites acting as sentinels against infection. We hypothesize that encapsulating whole-cell UPEC within a biomimetic framework will create a slow-release inactivated antigen depot that will stimulate bladder TRM cell recruitment and development. We used biomimetic encapsulation to encapsulate acute cystitis strain UTI89 in a zeolitic imidazole framework (ZIF-8) and create a slow-releasing inactivated whole-cell UPEC vaccine. Colony forming unit (CFU) assays showed that encapsulated UTI89 are inactivated within one hour. We observed that ZIF-8 encapsulated UTI89 was able to agglutinate yeast similarly to live UTI89 while UTI89 fixed in formalin was not. We also found that UTI89 encapsulated in ZIF-8 had a bladder residence time of 48 hours compared to 30 minutes for fixed UTI89. In conclusion, encapsulation of UTI89 in ZIF-8 is a safe and effective way to inactivate, preserve, and deliver a whole-cell bacterial vaccine that preserves the surface antigens of encapsulated bacteria and has increased residence time in the bladder."
+      "body_html": "Recurrent urinary tract infection (rUTI) is most often caused by uropathogenic E. coli (UPEC). One reason for the high incidence of rUTI is that sterilizing immunity does not develop during UTI. Vaccination can enable the development of sterilizing immunity; however, the immune responses necessary to develop sterilizing immunity against UTI remain unclear. Recent work suggests that local antigen persistence is important for the development of tissue resident memory T cells (TRMs) within the bladder mucosa that may protect against rUTI1. TRM cells are produced in lymph tissue, enter circulation, and are then \"homed\" to mucosal sites acting as sentinels against infection. We hypothesize that encapsulating whole-cell UPEC within a biomimetic framework will create a slow-release inactivated antigen depot that will stimulate bladder TRM cell recruitment and development. We used biomimetic encapsulation to encapsulate acute cystitis strain UTI89 in a zeolitic imidazole framework (ZIF-8) and create a slow-releasing inactivated whole-cell UPEC vaccine. Colony forming unit (CFU) assays showed that encapsulated UTI89 are inactivated within one hour. We observed that ZIF-8 encapsulated UTI89 was able to agglutinate yeast similarly to live UTI89 while UTI89 fixed in formalin was not. We also found that UTI89 encapsulated in ZIF-8 had a bladder residence time of 48 hours compared to 30 minutes for fixed UTI89. In conclusion, encapsulation of UTI89 in ZIF-8 is a safe and effective way to inactivate, preserve, and deliver a whole-cell bacterial vaccine that preserves the surface antigens of encapsulated bacteria and has increased residence time in the bladder."
     },
     {
       "code": "GS P23",
@@ -2467,28 +2409,27 @@
       "format": "poster",
       "topic": "AMR & Microbial Ecology",
       "title_html": "Discovery of novel broad-spectrum antibiotics and inhibitors for β-lactamases using combinatorial chemistry approaches",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jiayi Fan",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jane Park",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Wanzhi Huang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Timothy Palzkill",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Baylor College of Medicine"
         }
       ],
@@ -2500,7 +2441,6 @@
       "format": "poster",
       "topic": "AMR & Microbial Ecology",
       "title_html": "Novel <em>Streptomyces</em> bacteriophage endolysins: isolation, purification, and functional domain testing.",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jindanuch Maneekul",
@@ -2529,7 +2469,6 @@
       "format": "poster",
       "topic": "AMR & Microbial Ecology",
       "title_html": "Nanobodies: overcoming the outer membrane barrier with small, charged proteins",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Xun Wang",
@@ -2558,32 +2497,31 @@
       "format": "poster",
       "topic": "AMR & Microbial Ecology",
       "title_html": "Effects of a drought-tolerant <em>Bradyrhizobium</em> isolate on soybean growth in Arkansas",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Angelica Ponce",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Christian Peterson",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Camile Cordon",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Spencer Reiling",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Woo-Suk Chang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas-Arlington"
         }
       ],
@@ -2595,7 +2533,6 @@
       "format": "poster",
       "topic": "AMR & Microbial Ecology",
       "title_html": "Microbial source tracking in ambient waters",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Ariel Robles",
@@ -2603,16 +2540,16 @@
         },
         {
           "name": "Gloria Rodriguez",
-          "affil_refs": ["2"]
+          "affil_refs": []
         },
         {
           "name": "Davida Smyth",
-          "affil_refs": ["3"]
+          "affil_refs": []
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University – San Antonio"
         }
       ],
@@ -2624,7 +2561,6 @@
       "format": "poster",
       "topic": "AMR & Microbial Ecology",
       "title_html": "Developing a faster, inexpensive, accessible, microbial detection method for wastewater surveillance",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Gloria F. Rodriguez",
@@ -2649,7 +2585,6 @@
       "format": "poster",
       "topic": "AMR & Microbial Ecology",
       "title_html": "A ribozyme for non-destructive reporting of gene transfer within a soil consortium.",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Malyn Selinidis",
@@ -2678,7 +2613,6 @@
       "format": "poster",
       "topic": "AMR & Microbial Ecology",
       "title_html": "Agent-based modeling to establish a protocol for sampling DNA from the air",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Lyndsy Stacy",
@@ -2686,11 +2620,11 @@
         },
         {
           "name": "Ashley Teufel",
-          "affil_refs": ["2"]
+          "affil_refs": []
         },
         {
           "name": "Davida Smyth",
-          "affil_refs": ["3"]
+          "affil_refs": []
         }
       ],
       "affiliations": [
@@ -2707,7 +2641,6 @@
       "format": "poster",
       "topic": "AMR & Microbial Ecology",
       "title_html": "Activated charcoal as a sink for diffusing AHL molecules in the microdroplets system",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Adeline Supandy",
@@ -2736,20 +2669,19 @@
       "format": "poster",
       "topic": "AMR & Microbial Ecology",
       "title_html": "Characterizing putative DD-carboxypeptidases that promote outer membrane integrity in <em>Acinetobacter baumannii</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Arshya Tehrani",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Joseph Boll",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Arlington"
         }
       ],
@@ -2761,7 +2693,6 @@
       "format": "poster",
       "topic": "AMR & Microbial Ecology",
       "title_html": "Bacteriophage resistance associated with reduced bacterial fitness in the urinary environment",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jacob Zulk",
@@ -2826,7 +2757,6 @@
       "format": "poster",
       "topic": "Microbiome & Computational Biology",
       "title_html": "Stability of honey bee gut symbiont <em>S. alvi</em> traits during laboratory propagation",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "A H M Zuberi Ashraf",
@@ -2855,7 +2785,6 @@
       "format": "poster",
       "topic": "Microbiome & Computational Biology",
       "title_html": "DL-ARG: leveraging deep learning to predict and classify antimicrobial resistance from long and short-sequence reads",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Tallon Coxe",
@@ -2888,14 +2817,6 @@
           "text": "University of North Texas"
         },
         {
-          "num": "2",
-          "text": "University of North Texas"
-        },
-        {
-          "num": "2",
-          "text": "University of North Texas"
-        },
-        {
           "num": "3",
           "text": "University of North Texas"
         }
@@ -2908,28 +2829,27 @@
       "format": "poster",
       "topic": "Microbiome & Computational Biology",
       "title_html": "The effect of inoculation of beneficial bacteria on microbial diversity in soils infected with a pathogenic fungus",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Sarobi Das",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Sarbjeet Niraula",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Christian Peterson",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Woo-Suk Chang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biology, University of Texas-Arlington, Arlington, TX 76019"
         }
       ],
@@ -2941,7 +2861,6 @@
       "format": "poster",
       "topic": "Microbiome & Computational Biology",
       "title_html": "CAFÉ_GI: A tool for identification of genomic islands in bacterial genomes",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Ronika De",
@@ -2970,20 +2889,19 @@
       "format": "poster",
       "topic": "Microbiome & Computational Biology",
       "title_html": "Assembly of quality genomes from metagenomic reads generated from the rhizoplane of wheat",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Ken P. Dickson",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Michael G. LaMontagne",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Houston – Clear Lake"
         }
       ],
@@ -2995,7 +2913,6 @@
       "format": "poster",
       "topic": "Microbiome & Computational Biology",
       "title_html": "Multi-species housing impacts: overlapping microbiomes – preliminary data",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Kaelyn Dobson",
@@ -3036,52 +2953,51 @@
       "format": "poster",
       "topic": "Microbiome & Computational Biology",
       "title_html": "The second mouse gets the cheese: how the field of reproductive tract microbiology benefits off the generation of a humanized gut-microbiota mouse model",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Marlyd E. Mejia",
-          "affil_refs": ["a"]
+          "affil_refs": ["1"]
         },
         {
           "name": "Vicki Mercado",
-          "affil_refs": ["a", "b"]
+          "affil_refs": ["1", "2"]
         },
         {
           "name": "Jacob Zulk",
-          "affil_refs": ["a"]
+          "affil_refs": ["1"]
         },
         {
           "name": "Mallory Ballard",
-          "affil_refs": ["a"]
+          "affil_refs": ["1"]
         },
         {
           "name": "Samantha Ottinger",
-          "affil_refs": ["a"]
+          "affil_refs": ["1"]
         },
         {
           "name": "Korinna Ruiz",
-          "affil_refs": ["a"]
+          "affil_refs": ["1"]
         },
         {
           "name": "Robert Britton",
-          "affil_refs": ["a", "c"]
+          "affil_refs": ["1", "3"]
         },
         {
-          "name": "Kathryn A. Patras.",
-          "affil_refs": ["a", "c"]
+          "name": "Kathryn A. Patras",
+          "affil_refs": ["1", "3"]
         }
       ],
       "affiliations": [
         {
-          "num": "a",
+          "num": "1",
           "text": "Department of Molecular Virology and Microbiology, Baylor College of Medicine, Houston, Texas"
         },
         {
-          "num": "b",
+          "num": "2",
           "text": "Medical Scientist Training Program, Baylor College of Medicine, Houston, Texas, USA"
         },
         {
-          "num": "c",
+          "num": "3",
           "text": "Alkek Center for Metagenomics and Microbiome Research, Baylor College of Medicine, Houston, Texas"
         }
       ],
@@ -3093,7 +3009,6 @@
       "format": "poster",
       "topic": "Microbiome & Computational Biology",
       "title_html": "Effects of a drought-tolerant <em>Bradyrhizobium</em> isolate on soybean yield and the soybean rhizosphere microbiome",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Christian Peterson",
@@ -3110,8 +3025,12 @@
       ],
       "affiliations": [
         {
-          "num": null,
-          "text": "University of Texas at Arlington1, Northwestern University Feinberg School of Medicine2"
+          "num": "1",
+          "text": "University of Texas at Arlington"
+        },
+        {
+          "num": "2",
+          "text": "Northwestern University Feinberg School of Medicine"
         }
       ],
       "body_html": "The soil bacterium <em>Bradyrhizobium japonicum</em> is an agriculturally important microbe because of its symbiotic nitrogen fixation ability associated with the soybean plant<em>.</em> Due to the increased global demand for this crop, breeders and farmers have developed various ways to maximize the yield such as applying <em>B. japonicum</em> as a biofertilizer<em>,</em> which forms nodules on the roots of the soybean plant and provides nitrogen. Optimizing this process will benefit soil health by not only reducing the use of chemical nitrogen fertilizers, but also attracting beneficial microorganisms to the rhizosphere. However, drought is the major constraint for survival of inoculants and the maintenance of their symbiotic efficacy in soybean fields. Thus, we have developed a molecular marker system to select for drought tolerance, which resulted in identifying a rhizobial strain (i.e., <em>Bradyrhizobium</em> sp. TXVA) with the highest drought tolerance. The objectives of this research are i) to evaluate the isolate by comparing soybean yield and root nodulation among TXVA and the non-inoculated control under non-irrigated conditions at drought prone sites, and ii) to analyze the metagenomic profiles of rhizosphere soils treated with this inoculant in South Texas. By analyzing nodulation and the final soybean yield along with the microbiome data, we conclude that TXVA shows more positive effects on soybean growth and production compared to the non-inoculated control."
@@ -3122,7 +3041,6 @@
       "format": "poster",
       "topic": "Microbiome & Computational Biology",
       "title_html": "Benchmarking metagenomic classifiers on simulated ancient and modern metagenomic data",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Vaidehi Pusadkar",
@@ -3151,7 +3069,6 @@
       "format": "poster",
       "topic": "Microbiome & Computational Biology",
       "title_html": "Modelling the transmission of COVID-19 during the first wave in India using a data driven SEIRD model",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Sujan Shrestha",
@@ -3200,7 +3117,6 @@
       "format": "poster",
       "topic": "Microbiome & Computational Biology",
       "title_html": "Defining the evolutionary framework of colistin resistance In <em>Acinetobacter baumannii</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Muneer Yaqub",
@@ -3237,7 +3153,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Use of <em>S. Aureus</em> to study airflow and filtration in a collegiate environment",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Gregory Kasriel",
@@ -3248,11 +3163,11 @@
           "affil_refs": ["1"]
         },
         {
-          "name": "Lyndsy Stacy B.S.",
+          "name": "Lyndsy Stacy",
           "affil_refs": ["1"]
         },
         {
-          "name": "Davida Smyth Ph.D.",
+          "name": "Davida Smyth",
           "affil_refs": ["1"]
         }
       ],
@@ -3270,24 +3185,23 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Models for cellular aging in yeast",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Taylor Holly",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Zitlaly Gutierrez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Todd P. Primm",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biological Sciences, Sam Houston State University"
         }
       ],
@@ -3299,7 +3213,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Examining the effect of antibiotics on CRISPR-Cas defense efficacy against conjugative plasmids",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Pranav Kumar",
@@ -3328,24 +3241,23 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Nodule formation inhibited by <em>Paenibacillus sp</em>. isolated from Texas native <em>Aeschynomene indica</em> plants",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jenny Le",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Meghan Rose",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Woo-Suk Chang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Arlington"
         }
       ],
@@ -3357,7 +3269,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Characterization of antibiotic production and microbial diversity in the soils of San Antonio",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Davida S. Smyth",
@@ -3386,7 +3297,7 @@
           "text": "Department of Mathematical, Physical, and Engineering Sciences, Texas A&M University-San Antonio"
         }
       ],
-      "body_html": "This study aims to characterize the differences in soils sampled from highly developed urbanized areas with predominately non-native vegetation and undeveloped land with native vegetation. San Antonio, located in south Texas, is a rapidly expanding city with over 13,000 people moving to the city from 2020 to 2021. The increase in population has led to mass development on the city&#x27;s north and south sides. New construction has destroyed native plants and topsoil. Microbes from soil are noted for their capacity to produce antibiotics. However, the widespread overuse of antibiotics in humans and animal agriculture has led to the prevalence of antibiotic resistance/multi-drug resistant bacterial strains. Staphylococcus aureus and Staphylococcus hemolyticus have multi-drug-resistant strains found in hospital and community gathering points. Soil samples collected in and around San Antonio, Texas, were tested for Antibiotic production against Staphylococcus aureus and Staphylococcus hemolyticus. Soil samples were diluted with PBS and then grown on LB agar. Single colonies were chosen based on morphological differences and screened for antibiotic production. Colonies that produced zones of inhibition were then selected for further analysis. We have identified &gt;40 colonies with antimicrobial activity so far. This study begins to establish a sampling gradient across the San Antonio area for microbiological soil diversity and antibiotic production capabilities of the soil microbes."
+      "body_html": "This study aims to characterize the differences in soils sampled from highly developed urbanized areas with predominately non-native vegetation and undeveloped land with native vegetation. San Antonio, located in south Texas, is a rapidly expanding city with over 13,000 people moving to the city from 2020 to 2021. The increase in population has led to mass development on the city's north and south sides. New construction has destroyed native plants and topsoil. Microbes from soil are noted for their capacity to produce antibiotics. However, the widespread overuse of antibiotics in humans and animal agriculture has led to the prevalence of antibiotic resistance/multi-drug resistant bacterial strains. Staphylococcus aureus and Staphylococcus hemolyticus have multi-drug-resistant strains found in hospital and community gathering points. Soil samples collected in and around San Antonio, Texas, were tested for Antibiotic production against Staphylococcus aureus and Staphylococcus hemolyticus. Soil samples were diluted with PBS and then grown on LB agar. Single colonies were chosen based on morphological differences and screened for antibiotic production. Colonies that produced zones of inhibition were then selected for further analysis. We have identified &gt;40 colonies with antimicrobial activity so far. This study begins to establish a sampling gradient across the San Antonio area for microbiological soil diversity and antibiotic production capabilities of the soil microbes."
     },
     {
       "code": "UP 6",
@@ -3394,20 +3305,19 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Mercury reduction gene merA detection in martin lake",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Kyren Miller",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Riqing Yu",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biology, The University of Texas at Tyler"
         }
       ],
@@ -3419,7 +3329,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Antimicrobial effects of human metabolite lysophosphatidylcholine",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Julie Nguyen",
@@ -3460,24 +3369,23 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Standardization of <em>Saccharomyces cerevisiae</em> microplate reader covering parameters",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Catherine E. Nickel",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "K. O’Keefe",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "M. Claire Edwards",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "St. Edward’s University"
         }
       ],
@@ -3489,7 +3397,6 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Prevalence of antibiotic-resistant <em>Vibrio</em> strains in oysters harvested from Galveston Bay",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Heather K. Nolte",
@@ -3517,24 +3424,23 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Developing a cellular aging model in yeast",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Myka Mccraw",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Madison Wolfrom",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Todd P. Primm",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biological Sciences, Sam Houston State University"
         }
       ],
@@ -3546,24 +3452,23 @@
       "format": "poster",
       "topic": "General Microbiology",
       "title_html": "Prevalence of antibiotic resistant bacteria on microplastics in Galveston bay",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Allison M. Wyrick",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Alex J. Estala",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Michael G. LaMontagne",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Houston – Clear Lake"
         }
       ],
@@ -3575,7 +3480,6 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Characterization of antibacterial mechanisms of zinc oxide in <em>Staphylococcus aureus</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Alexander Caron",
@@ -3620,7 +3524,6 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "The role of glycolipids in <em>Streptococcus</em> sp. 1643",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Guan H. Chen",
@@ -3653,36 +3556,35 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Identifying novel mutants with increased susceptibility to hydrogen peroxide and reduced virulence in <em>Bacillus anthracis</em> tterne",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Luke Hamilton",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Victoria Adeleke",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Zach Rouseau",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Lauren Callaghan",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Taylor Kelly",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Shauna M. McGillivray",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Biology Department, Texas Christian University"
         }
       ],
@@ -3694,7 +3596,6 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Role of <em>Borrelia</em> sugar phosphorylation Protein (BsuP) in the patho-physiology of Lyme disease agent.",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Alexis Ho",
@@ -3731,7 +3632,6 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Bacteriophage-containing biodegradable microsphere technology to treat osteomyelitis",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jerril Jacob",
@@ -3768,24 +3668,23 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Establishing an invertebrate infection model for <em>Staphylococcus hemolyticus</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Rebecca McGehee",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Davida Smyth",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
-          "name": "Chris Mares.",
-          "affil_refs": []
+          "name": "Chris Mares",
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University at San Antonio"
         }
       ],
@@ -3797,20 +3696,19 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Transcriptional regulation of lipoproteins Lpp1 and Lpp2 in the nosocomial pathogen, <em>Acinetobacter baumannii</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Christina Nguyen",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Joseph M. Boll",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Arlington"
         }
       ],
@@ -3822,28 +3720,27 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Exploring host-pathogen interactions in the liquid killing assay",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Nikita Singh",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Donghoon Kang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Lois Armendariz",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Natalia V. Kirienko",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of BioSciences, Rice University, Houston, Texas, United States"
         }
       ],
@@ -3855,20 +3752,19 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Genotypic and phenotypic association of antibiotic resistance in <em>Pseudomonas aeruginosa</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Justin Wright",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Ali Azghani",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Tyler"
         }
       ],
@@ -3880,7 +3776,6 @@
       "format": "poster",
       "topic": null,
       "title_html": "The role and dynamics of ethanolamine-utilizing bacterial microcompartments",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Ayan Chatterjee",
@@ -3913,20 +3808,19 @@
       "format": "poster",
       "topic": null,
       "title_html": "CDC-48 influences SKN-1 activity in response to pathogen infection",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Carolaing Gabaldón",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Danielle A. Garsin",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Microbiology and Molecular Genetics, The University of Texas Health Science Center at Houston, Texas"
         }
       ],
@@ -3938,7 +3832,6 @@
       "format": "poster",
       "topic": null,
       "title_html": "Development of novel antifungals against <em>Candida</em> based on an antifungal peptide produced by <em>E. faecalis</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Shantanu Guha",
@@ -3979,28 +3872,27 @@
       "format": "poster",
       "topic": null,
       "title_html": "Cellular and transcriptional signatures of innate immune response following <em>Borrelia burgdorferi</em> infection of murine splenocytes unveiled by single cell RNA-Seq (scRNA-Seq)",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Venkatesh Kumaresan",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nathan Kilgore",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Taylor MacMackin-Ingle",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Janakiram Seshu",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Molecular Microbiology and Immunology, South Texas Center for Emerging Infectious Diseases (STCEID) The University of Texas at San Antonio, San Antonio, TX"
         }
       ],
@@ -4012,7 +3904,6 @@
       "format": "poster",
       "topic": null,
       "title_html": "Toxic mechanisms of STM3845 in <em>Salmonella Typhimurium</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Joana Rocha",
@@ -4049,7 +3940,6 @@
       "format": "poster",
       "topic": null,
       "title_html": "Uncovering the mechanism behind metronidazole inactivation in <em>Enterococcus faecalis</em> and its role in protecting metronidazole-susceptible bacteria",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Muqaddas Amer",
@@ -4106,7 +3996,6 @@
       "format": "poster",
       "topic": null,
       "title_html": "Putrescine as a requirement for pili-mediated surface motility in <em>Escherichia Coli</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Sydney Hall",
@@ -4135,24 +4024,23 @@
       "format": "poster",
       "topic": null,
       "title_html": "LD-Transpeptidase regulatory elements promote the viability of lipooligosaccharide deficient <em>Acinetobacter baumannii</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Deborah Omoregie",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Hannah Bovermann",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Joseph Boll",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Arlington"
         }
       ],
@@ -4164,7 +4052,6 @@
       "format": "poster",
       "topic": null,
       "title_html": "Linking community structure to ecosystem functioning – specific plankton and interactions are good predictors of carbon export at the Western Antarctic Peninsula",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Yajuan Lin",
@@ -4185,7 +4072,6 @@
       "format": "poster",
       "topic": null,
       "title_html": "The fitness effects of antimicrobial resistance mutations in <em>E. coli</em> are modulated by strong genotype by environment interactions",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Aaron Hinz",
@@ -4233,123 +4119,6 @@
       "body_html": "Antimicrobial resistance poses a serious challenge to health care worldwide. Attempts to control resistance by stopping antimicrobial use have met with mixed success. Failures of a critical assumption underlying such strategies – that resistant strains suffer a disadvantage in the absence of drug (the “cost of resistance”) – may be responsible for difficulties in controlling resistance by cessation of drug use. In particular, resistance mutations may be cost free, and hence persist, in some environments or on some genetic backgrounds. We investigated the contributions of genetics and environment to variation in the costs of antimicrobial resistance in <em>Escherichia coli</em>. We found that the costs of antimicrobial resistance vary substantially in different growth conditions, on different genetic backgrounds, and for different resistance mutations. Attempts to predictively model the fitness consequences of AMR mutations largely failed, owing to these strong effects of environment and genetic background. The unpredictability of the costs of resistance implies that the outcomes of restriction protocols will be difficult to foresee."
     }
   ],
-  "withdrawn": [
-    {
-      "code": "UP 12",
-      "level": "undergraduate",
-      "format": "poster",
-      "topic": "Pathogenic Microbiology",
-      "title_html": "Withdrawn",
-      "title_reconstructed": false,
-      "authors": [],
-      "affiliations": [],
-      "body_html": ""
-    }
-  ],
-  "parseFlags": [
-    {
-      "flag": "parser",
-      "context": "scratch parser for older layouts (batch C); scripts/parsers/parse-abstract-book.py returned 0 abstracts for this book"
-    },
-    {
-      "flag": "review_needed",
-      "context": "keynote_talk [1]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "marker_stripped:Abiola O. Olaitan; marker_stripped:Chetna Dureja; stray_digits_after_name_ignored:Wan-Jou Shen:1; ref_digits_in_name_text:Anne J. Gonzales-Luna; marker_stripped:Caitlin S. Pepperell; marker_stripped:Julian G. Hurdle [GMF 8]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "level_graduate_from_program_award_line_not_from_this_heading [MMT 10]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "level_graduate_from_program_award_line_not_from_this_heading [MMT 11]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "level_graduate_from_program_award_line_not_from_this_heading [MMT 12]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "marker_stripped:Misha I. Kazi; level_graduate_from_program_award_line_not_from_this_heading [MMT 13]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "level_graduate_from_program_award_line_not_from_this_heading [MMT 14]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "level_graduate_from_program_award_line_not_from_this_heading [MMT 15]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "level_graduate_from_program_award_line_not_from_this_heading [GMT 16]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "level_graduate_from_program_award_line_not_from_this_heading [GMT 17]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "level_graduate_from_program_award_line_not_from_this_heading [GMT 18]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "level_graduate_from_program_award_line_not_from_this_heading [GMT 19]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "level_graduate_from_program_award_line_not_from_this_heading [GMT 20]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "level_graduate_from_program_award_line_not_from_this_heading [GMT 21]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "single_token_name:SEA-GENES [UOP 25]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "honorific_stripped:Michael Neugent; honorific_stripped:Philippe Zimmern; honorific_stripped:Nicole De Nisco [UOP 26]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "degree_dropped:PhD; keynote_talk [36]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "degree_dropped:Ph.D. [GS P13]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "marker_stripped:Cohen ND*; marker_stripped:Cannon CL*; authors_without_affil_ref:Hassan AM; italic_boundary_repaired:i [GS P21]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "italic_boundary_repaired:i [GS P26]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "ref_not_in_affiliations:Ashley Teufel:2; ref_not_in_affiliations:Davida Smyth:3 [GS P30]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "honorific_stripped:Davida Smyth Ph.D. [UP1]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "no_affiliation_found [UP 9]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "italic_boundary_repaired:b [PDP 3]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "no_authors_found; no_affiliation_found; no_body [UP 12]"
-    }
-  ]
+  "withdrawn": [],
+  "parseFlags": []
 }

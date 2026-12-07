@@ -23,24 +23,23 @@
       "format": "oral",
       "topic": null,
       "title_html": "Diversity of Cluster M Phages: A Comparative Analysis of Minor Tail Protein Phamilies",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Faith W. Baliraine",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Frederick N. Baliraine",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Josh D. McLoud",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biology & Kinesiology, LeTourneau University, Longview, USA"
         }
       ],
@@ -52,36 +51,35 @@
       "format": "oral",
       "topic": null,
       "title_html": "Isolating Discrete Life Cycle Stages of a Cockroach-Infecting Gregarine for Gene Expression Analysis",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Mia M. Sanchez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Emerie Danson",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Saraya AlSaffar",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Charles Hauser",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Daniel A. Gold",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "St. Edward's University, Austin, USA"
         }
       ],
-      "body_html": "Gregarines are a subclass of apicomplexan protists that parasitize the intestinal epithelia of nearly all invertebrate clades. <em>Blabericola migrator</em> is a species of Gregarine that solely infects Madagascar Hissing Cockroaches. Gregarines&#x27; closest relatives, Cryptosporidians, infect vertebrates and cause serious diarrheal disease in humans. Gregarines’ similar lifestyle and life cycles to Cryptosporidians suggest that the largely understudied parasites may serve as a model for these human infectious parasites. Gregarines have distinct internal stages: the sporozoites, trophozoites (attached and detached), and those in the sexual stage of syzygy. To date, transcriptomic analysis has only been completed on Gregarines from a mixed internal stage population, which does not distinguish between the specific genes expressed at each internal stage; therefore, to develop stage-specific Gregarine transcriptomes, we isolated three subpopulations of internal stage Gregarines: attached trophozoites, detached trophozoites, and those in syzygy. RNA was isolated from 4 biological replicates of each subpopulation and submitted for mRNA sequencing. Each subpopulation’s transcriptome was compared to one another and to the published mixed internal stage’s transcriptome to identify how gene expression is altered throughout the maturation of internal Gregarine parasites. Gene cluster analysis measured the variation among subpopulations and determined unique groupings for each subpopulation. The detached trophozoite subpopulation had the most abundance amongst its biological replicates most likely due to the biological variation of the subpopulation. Currently, gene ontology pathways are being analyzed. Once completed, these detailed findings will provide vital information regarding stage-specific biology of the parasite and its interactions with its host."
+      "body_html": "Gregarines are a subclass of apicomplexan protists that parasitize the intestinal epithelia of nearly all invertebrate clades. <em>Blabericola migrator</em> is a species of Gregarine that solely infects Madagascar Hissing Cockroaches. Gregarines' closest relatives, Cryptosporidians, infect vertebrates and cause serious diarrheal disease in humans. Gregarines’ similar lifestyle and life cycles to Cryptosporidians suggest that the largely understudied parasites may serve as a model for these human infectious parasites. Gregarines have distinct internal stages: the sporozoites, trophozoites (attached and detached), and those in the sexual stage of syzygy. To date, transcriptomic analysis has only been completed on Gregarines from a mixed internal stage population, which does not distinguish between the specific genes expressed at each internal stage; therefore, to develop stage-specific Gregarine transcriptomes, we isolated three subpopulations of internal stage Gregarines: attached trophozoites, detached trophozoites, and those in syzygy. RNA was isolated from 4 biological replicates of each subpopulation and submitted for mRNA sequencing. Each subpopulation’s transcriptome was compared to one another and to the published mixed internal stage’s transcriptome to identify how gene expression is altered throughout the maturation of internal Gregarine parasites. Gene cluster analysis measured the variation among subpopulations and determined unique groupings for each subpopulation. The detached trophozoite subpopulation had the most abundance amongst its biological replicates most likely due to the biological variation of the subpopulation. Currently, gene ontology pathways are being analyzed. Once completed, these detailed findings will provide vital information regarding stage-specific biology of the parasite and its interactions with its host."
     },
     {
       "code": "UO 3",
@@ -89,24 +87,23 @@
       "format": "oral",
       "topic": null,
       "title_html": "Analysis of Tetracycline Resistant Bacteria Within the Lake Fort Phantom Hill Watershed",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Leah Sanchez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "David Denton",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jennifer Hennigan",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Abilene Christian University, Abilene, USA"
         }
       ],
@@ -118,24 +115,23 @@
       "format": "oral",
       "topic": null,
       "title_html": "The Effect of Lanthanum on Growth and Methanol Metabolism in <em>Paracoccus denitrificans</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Marcus Tsai",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Trusha Parekh",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Stephen Spiro",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -147,24 +143,23 @@
       "format": "oral",
       "topic": null,
       "title_html": "Role of ClpX in the Stress Response and Virulence of <em>Bacillus anthracis</em>: Protease or Chaperone?",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Lillian Wilson",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Vuong Do",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Shauna M. McGillivray",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Biology Department, Texas Christian University, Fort Worth, USA"
         }
       ],
@@ -176,20 +171,19 @@
       "format": "oral",
       "topic": null,
       "title_html": "RT-qPCR Analysis of Target Genes in Multi-Drug Resistant <em>Pseudomonas aeruginosa</em> Clinical Isolates",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Justin Wright",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Ali Azghani",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Tyler, Tyler, USA"
         }
       ],
@@ -201,7 +195,6 @@
       "format": "oral",
       "topic": null,
       "title_html": "Identification of Multiple <em>Salmonella</em> Serotypes in Beef Cattle Samples using CRISPR-SeroSeq",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Stephenie Bradley",
@@ -246,32 +239,31 @@
       "format": "oral",
       "topic": null,
       "title_html": "Characterization of Novel Zinc Oxide Resistant <em>Staphylococcus aureus</em> Mutants",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Alexander Caron",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Michael Delgado",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Dustin Johnson",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Yuri Strzhemechny",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Shauna McGillivray",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Christian University, Fort Worth, USA"
         }
       ],
@@ -283,32 +275,31 @@
       "format": "oral",
       "topic": null,
       "title_html": "The Characterization of the Potential Iron-Acquisition Gene <em>dUTPase in Bacillus anthracis</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Kyle Gallegos",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jacob Malmquist",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Julio Manceras",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Mariah Greene",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Shauna McGillivray",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Christian University, Fort Worth, USA"
         }
       ],
@@ -320,7 +311,6 @@
       "format": "oral",
       "topic": null,
       "title_html": "<em>E. coli</em> Phylogenetic Groups Differentially Invade Uroepithelia Suggesting Alternate Entry Mechanisms",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jacob Hogins",
@@ -353,48 +343,47 @@
       "format": "oral",
       "topic": null,
       "title_html": "Evaluation of KKF768, a Live Attenuated Vaccine, Against Pneumonic Tularemia",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Megan Tompkins",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jieh-Juen Yu",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Sara Papp",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Austin Negron",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Sean Jefferys",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Zackary Armstrong",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Xhavit Zogaj",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Chiung-Yu Hung",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Karl Klose",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at San Antonio, San Antonio, USA"
         }
       ],
@@ -406,28 +395,27 @@
       "format": "oral",
       "topic": null,
       "title_html": "Effects of Applied Practice on Microbiology Comprehension &amp; Testing Anxiety in a First-Year Medical School Block",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Benjamin Olivo",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Kyle Armstrong",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Gurvinder Kaur",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Cassandra Kruczek",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Tech University Health Science Center, Lubbock, USA"
         }
       ],
@@ -439,16 +427,15 @@
       "format": "oral",
       "topic": null,
       "title_html": "Is the Traditional Doctoral Level Course Format Effective for Learning by all Graduate Students?",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jolene Ramsey",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biology, Texas A&M University, College Station, USA"
         }
       ],
@@ -460,20 +447,19 @@
       "format": "oral",
       "topic": null,
       "title_html": "Simple Techniques to Promote Positive Learning Environment in the Microbiology Classroom",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Joni H. Ylostalo",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biology, University of Mary Hardin-Baylor, Temple, USA"
         }
       ],
-      "body_html": "Positive learning environment is known to have an important effect on student learning. How to promote this can be often challenging especially in a mix majors microbiology classroom. I will be discussing my experiences and innovations in classroom techniques that involve all student in a positive manner while achieving rigorous assessments and effective learning. For example, I will be discussing how quizzes can be used not only as assessments but also as a method to promote student buy-in utilizing die roll, &quot;lifeline&quot;, and birthday bonus. The positive atmosphere generated in my microbiology classroom generates a fun and caring environment for learning."
+      "body_html": "Positive learning environment is known to have an important effect on student learning. How to promote this can be often challenging especially in a mix majors microbiology classroom. I will be discussing my experiences and innovations in classroom techniques that involve all student in a positive manner while achieving rigorous assessments and effective learning. For example, I will be discussing how quizzes can be used not only as assessments but also as a method to promote student buy-in utilizing die roll, \"lifeline\", and birthday bonus. The positive atmosphere generated in my microbiology classroom generates a fun and caring environment for learning."
     },
     {
       "code": "ES 4",
@@ -481,16 +467,15 @@
       "format": "oral",
       "topic": null,
       "title_html": "Using a One Health Assignment as a Final Project in a Microbiology Course",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jennifer R. Huddleston",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biology, Abilene Christian University, Abilene, USA"
         }
       ],
@@ -502,20 +487,19 @@
       "format": "poster",
       "topic": "Environmental Microbiology",
       "title_html": "Determining if Extracts of <em>Eysenhardtia polystachya</em> and <em>Pinus maritima</em> can Combat Antimicrobial Resistance",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Nichole Abrego",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Patricia Baynham",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "St. Edward's University, Austin, USA"
         }
       ],
@@ -527,20 +511,19 @@
       "format": "poster",
       "topic": "Environmental Microbiology",
       "title_html": "The Analysis of <em>Punica granatum</em> and <em>Terminalia chebula</em> for Antimicrobial Activity",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Dalila Aranday",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Patricia Baynham",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "St. Edwards University, Austin, USA"
         }
       ],
@@ -552,24 +535,23 @@
       "format": "poster",
       "topic": "Environmental Microbiology",
       "title_html": "Identification of Antibiotic Resistant Cave Microbes Isolated from the Deepest Cave in Texas",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Evan Babb",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Braden Smith",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jennifer Huddleston",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Abilene Christian University, Abilene, USA"
         }
       ],
@@ -581,28 +563,27 @@
       "format": "poster",
       "topic": "Environmental Microbiology",
       "title_html": "Tracing Antimicrobial Resistance and Virulence Factors of Enteric Bacteria Obtained from a Year-Long Sampling of Canada Geese (<em>Branta canadensis</em>)",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Elizabeth Bocanegra-Nunez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Zaniya Medlin",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Elizabeth Machunis-Masuoka",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "James Masuoka",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Midwestern State University, Wichita Falls, USA"
         }
       ],
@@ -614,7 +595,6 @@
       "format": "poster",
       "topic": "Environmental Microbiology",
       "title_html": "Use of <em>Staphylococcus aureus</em> to Study Indoor Air Transmission of Microbes",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Stephanie Davidson",
@@ -651,24 +631,23 @@
       "format": "poster",
       "topic": "Environmental Microbiology",
       "title_html": "Antimicrobial-Producing Bacterial Strains Isolated from Sorcerer’s Cave, Texas",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Macy Frost",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Sophia Wagle",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jennifer Huddleston",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Abilene Christian University, Abilene, USA."
         }
       ],
@@ -680,7 +659,6 @@
       "format": "poster",
       "topic": "Environmental Microbiology",
       "title_html": "Prevalence of Vibrio in Sea Spray Aerosols during a Saharan Dust Storm",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Charley Garrett",
@@ -729,20 +707,19 @@
       "format": "poster",
       "topic": "Environmental Microbiology",
       "title_html": "The Transmission of Multi-Drug Resistant Enteric Bacteria Between Migrant and Non-Migrant Populations of Waterfowl",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Dylan Graupmann",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Elizabeth Machunis-Masuoka",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Midwestern State University, Wichita Falls, USA"
         }
       ],
@@ -754,7 +731,6 @@
       "format": "poster",
       "topic": "Environmental Microbiology",
       "title_html": "Application of Endophytic Microbes to Increase Drought Tolerance in Peanuts",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jeff Brady",
@@ -831,28 +807,27 @@
       "format": "poster",
       "topic": "Environmental Microbiology",
       "title_html": "Metabolic Plasticity Observed in Multi-Drug Resistant Enteric Bacteria Obtained as Part of a Year-Long Study of Canada Geese (<em>Branta canadensis</em>)",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Joshua de Waal",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Austin Groth",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jacob Turnbow",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Elizabeth Machunis-Masuoka",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Midwestern State University, Wichita Falls, USA"
         }
       ],
@@ -864,28 +839,27 @@
       "format": "poster",
       "topic": "Bacteriophage Microbiology",
       "title_html": "Isolation of Nephthys from a <em>Microbacterium foliorum</em> Culture",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jessica Blakely",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "TimYee Leung",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Marlee Goppert",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Dustin Edwards",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Tarleton State University, Stephenville, USA"
         }
       ],
@@ -897,7 +871,6 @@
       "format": "poster",
       "topic": "Bacteriophage Microbiology",
       "title_html": "Isolation and Annotation of Cluster AW Bacteriophage MrAaronian",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Ian Haines",
@@ -990,24 +963,23 @@
       "format": "poster",
       "topic": "Bacteriophage Microbiology",
       "title_html": "The Isolation and Characterization of the Bacteriophage “Percy17”",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Amber Hernandez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Daiyuan Zhang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Del Mar College, Corpus Christi, USA"
         }
       ],
-      "body_html": "Bacteriophages are viruses that kill and selectively target bacteria. Phages are the most abundant life-form on earth, there are about 10³¹phages worldwide. In modern biotechnology, they have been proposed as alternatives to antibiotics for many antibiotic resistant bacterial strains. The isolation and characterization of novel bacteriophage &quot;Percy17&quot; began with a soil sample collection followed by the enrichment of the bacterial host, Mycobacterium smegmatis. After identifying the presence of potential phage, a titer assay was performed to determine the concentration of plaque forming units (pfu). Then, the phage&#x27;s genomic DNA was isolated and purified before undergoing restriction digest analysis and sequencing. Individual phages were observed via uranyl acetate negative staining and transmission electron microscopy (TEM) imaging. The presence of lysogen was confirmed by a spot test. The plaques of &quot;Percy17&quot; appeared to be lytic during isolation. Through the restriction digest analysis, it showed that this genome has confirmed recognition sites for all enzymes tested: BamHI, Clal, EcoRI, HaeIII, and HindIII. The TEM images shows “Percy17” has a tail length of ~160nm and a capsid with a diameter of 60nm. &quot;Percy17&quot; is published at Phages. DB and future study include genomic DNA sequencing and lysogen assay."
+      "body_html": "Bacteriophages are viruses that kill and selectively target bacteria. Phages are the most abundant life-form on earth, there are about 10³¹phages worldwide. In modern biotechnology, they have been proposed as alternatives to antibiotics for many antibiotic resistant bacterial strains. The isolation and characterization of novel bacteriophage \"Percy17\" began with a soil sample collection followed by the enrichment of the bacterial host, Mycobacterium smegmatis. After identifying the presence of potential phage, a titer assay was performed to determine the concentration of plaque forming units (pfu). Then, the phage's genomic DNA was isolated and purified before undergoing restriction digest analysis and sequencing. Individual phages were observed via uranyl acetate negative staining and transmission electron microscopy (TEM) imaging. The presence of lysogen was confirmed by a spot test. The plaques of \"Percy17\" appeared to be lytic during isolation. Through the restriction digest analysis, it showed that this genome has confirmed recognition sites for all enzymes tested: BamHI, Clal, EcoRI, HaeIII, and HindIII. The TEM images shows “Percy17” has a tail length of ~160nm and a capsid with a diameter of 60nm. \"Percy17\" is published at Phages. DB and future study include genomic DNA sequencing and lysogen assay."
     },
     {
       "code": "UP 15",
@@ -1015,28 +987,27 @@
       "format": "poster",
       "topic": "Bacteriophage Microbiology",
       "title_html": "Isolation of Besitos from a <em>Microbacterium foliorum</em> Culture",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Shelby Jeffers",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Rebecca Fernandez-Robles",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Marlee Goppert",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Dustin Edwards",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Tarleton State University, Stephenville, USA"
         }
       ],
@@ -1048,32 +1019,31 @@
       "format": "poster",
       "topic": "Bacteriophage Microbiology",
       "title_html": "Isolation and Comparative Analysis of Sequenced Mycobacteriophages Discovered in East Texas During 2021-2022",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Adrienne M. Jett",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Hannah L. Foree",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Toluwalope M. Odebiyi",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Frederick N. Baliraine",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Josh D. McLoud",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biology & Kinesiology, LeTourneau University, Longview, USA"
         }
       ],
@@ -1085,16 +1055,15 @@
       "format": "poster",
       "topic": "Bacteriophage Microbiology",
       "title_html": "The Isolation and Characterization of Bacteriophage ‘Doctrina’",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Alexa Kuchar",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Delmar College, Corpus Christi, USA"
         }
       ],
@@ -1106,28 +1075,27 @@
       "format": "poster",
       "topic": "Bacteriophage Microbiology",
       "title_html": "From Discovery to Bioinformatics: The Story Behind Phage Glaske16",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Clarissa A. Martinez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Zoe J. Harbison",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Taryn M. Pledger",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Camila Andrade",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biology & Kinesiology, LeTourneau University, Longview, TX, USA"
         }
       ],
@@ -1139,28 +1107,27 @@
       "format": "poster",
       "topic": "Bacteriophage Microbiology",
       "title_html": "Isolation of DJDoc from a <em>Microbacterium foliorum</em> Culture",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jasmine Munoz",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Diana Estrada",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Marlee Goppert",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Dustin Edwards",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Tarleton State University, Dublin, USA"
         }
       ],
@@ -1172,28 +1139,27 @@
       "format": "poster",
       "topic": "Bacteriophage Microbiology",
       "title_html": "Isolation of Milagros from a <em>Microbacterium foliorum</em> Culture",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Ashley Olivos",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Anayeli Ramirez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Marlee Goppert",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Dustin Edwards",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Tarleton State University, Stephenville, USA"
         }
       ],
@@ -1205,20 +1171,19 @@
       "format": "poster",
       "topic": "Bacteriophage Microbiology",
       "title_html": "The Isolation and Characterization of the Bacteriophage ‘NOVA 535’",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Kaylee Scullion",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Daiyuan Zhang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Del Mar, corpus christi, USA"
         }
       ],
@@ -1230,28 +1195,27 @@
       "format": "poster",
       "topic": "Bacteriophage Microbiology",
       "title_html": "Isolation of DaddyP from a <em>Microbacterium foliorum</em> Culture",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Justin Spere",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Ethan Zavala",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Marlee Goppert",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Dustin Edwards",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Tarleton State University, Stephenville, USA"
         }
       ],
@@ -1263,24 +1227,23 @@
       "format": "poster",
       "topic": "Bacteriophage Microbiology",
       "title_html": "Isolation and Classification of the Phage ‘Kamisha’",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Kami Tiemann",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Daiyuan Zhang",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Del Mar College, Corpus Christi, USA"
         }
       ],
-      "body_html": "Bacteriophages are a class of bacteria that act like parasites to bacteria. Phages are the most abundant form on the planet, amounting to 10^31 phages worldwide, all measuring as small as 100 to 200 nm. Their morphology consists of the capsid end with the genetic material and the tail end which is tube shaped and used to attach the phage to its host and inject its DNA. In this study, the isolation of the phage &#x27;Kamisha&#x27; began its journey with a soil enrichment procedure, using its host, M. Smegmatis . After performing streak/spot tests to successfully isolate a phage plague, a high titer lysate was harvested and utilized for isolating sufficient phage DNA. Once the DNA concentration was determined, the sample was then prepared for restriction enzyme digest and the final TEM imaging. TEM images provide &quot;Kamisha&#x27;s&#x27; morphology. An additional spot test was also performed to isolate lysogens and mesa. The plaques of &#x27;Kamisha&#x27; were indicated as lytic the time of its isolation. The TEM images concluded the phages&#x27; approximate capsid size width to measure 40nm and its tail length 190nm. Although the restriction digest fragments were not well resolved in the gel, several faint recognition sites appear to be present in ClaI and HaeIII. Further evidence for existing recognition sites at BamHI, EcoRI, and HindIII are possible. The isolated phage is published at Phages. DB. Future study will include genomic sequencing and lysogen assay."
+      "body_html": "Bacteriophages are a class of bacteria that act like parasites to bacteria. Phages are the most abundant form on the planet, amounting to 10^31 phages worldwide, all measuring as small as 100 to 200 nm. Their morphology consists of the capsid end with the genetic material and the tail end which is tube shaped and used to attach the phage to its host and inject its DNA. In this study, the isolation of the phage 'Kamisha' began its journey with a soil enrichment procedure, using its host, M. Smegmatis . After performing streak/spot tests to successfully isolate a phage plague, a high titer lysate was harvested and utilized for isolating sufficient phage DNA. Once the DNA concentration was determined, the sample was then prepared for restriction enzyme digest and the final TEM imaging. TEM images provide \"Kamisha's' morphology. An additional spot test was also performed to isolate lysogens and mesa. The plaques of 'Kamisha' were indicated as lytic the time of its isolation. The TEM images concluded the phages' approximate capsid size width to measure 40nm and its tail length 190nm. Although the restriction digest fragments were not well resolved in the gel, several faint recognition sites appear to be present in ClaI and HaeIII. Further evidence for existing recognition sites at BamHI, EcoRI, and HindIII are possible. The isolated phage is published at Phages. DB. Future study will include genomic sequencing and lysogen assay."
     },
     {
       "code": "UP 24",
@@ -1288,7 +1251,6 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Shiga Toxin Production and Regulatory Pathways in <em>Escherichia coli</em> O113: H21 with Disparate Disease Manifestations",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Adrianna Biddle",
@@ -1333,28 +1295,27 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Coevolution of <em>Pseudomonas aeruginosa</em> and <em>Drosophila melanogaster</em> in a Chronic Infection Model and the Red Queen Hypothesis",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Caleb Biney",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Mary Geddie",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Drew Stenesen",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "William L. Cody",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Dallas, Irving, USA"
         }
       ],
@@ -1366,7 +1327,6 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Estimating the Bacterial Bioburden of Chronic Wound Infections using a Handheld Bacterial Imaging Device",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Kaitlyn Bui",
@@ -1411,40 +1371,39 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Prevalence and Impact of <em>Staphylococcus aureus</em> Small Colony Variants in the Chronic Wound Environment",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Eleanna Carris",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Emily Pham",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Landrye Landrye Reynolds",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Isaiah K. George",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Klara C. Keim",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nicholas Sandford",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Allie Smith",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Tech University, Lubbock, USA"
         }
       ],
@@ -1456,32 +1415,31 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Analyzing Differential Gene Expression in a Cockroach-infecting Gregarine",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Emerie E. Danson",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Mia Sanchez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Saraya AlSaffar",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Charles Hauser",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Daniel A. Gold",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "St. Edward's University, Austin, USA"
         }
       ],
@@ -1492,37 +1450,36 @@
       "level": "undergraduate",
       "format": "poster",
       "topic": "Pathogenic Microbiology",
-      "title_html": "Identifying Novel Mutants with Increased Susceptibility to H<sub>2</sub>O<sub>2</sub> and Reduced Virulence in <em>Bacillus anthracis</em> Sterne",
-      "title_reconstructed": false,
+      "title_html": "Identifying Novel Mutants with Increased Susceptibility to H2O2 and Reduced Virulence in <em>Bacillus anthracis</em> Sterne",
       "authors": [
         {
           "name": "Luke Hamilton",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Victoria Adeleke",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Zach Rouseau",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Lauren Callaghan",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Taylor Kelly",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Shauna McGillivray",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Christian University, Fort Worth, USA"
         }
       ],
@@ -1534,7 +1491,6 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Growth and Cell Viability in <em>Escherichia coli</em> O113: H21 with Disparate Disease Manifestations",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Ashley Higgins",
@@ -1575,24 +1531,23 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "An invertebrate model using <em>Galleria mellonella</em> to study the innate immune response to <em>Staphylococcus haemolyticus</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Rebecca McGehee",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Chris Mares",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Davida Smyth",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Life Sciences, Texas A&M University-San Antonio, San Antonio, USA"
         }
       ],
@@ -1604,28 +1559,27 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Phenotypic Characterization of <em>Nakaseomyces glabrata</em> Clinical Isolates from the Human Colon",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Elizabeth Negron",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Nawal Abdul-Baki",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Paola Zucchi",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jesús Romo",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at San Antonio, San Antonio, USA"
         }
       ],
@@ -1637,28 +1591,27 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Investigating the Mechanism of <em>Pseudomonas</em>-induced Activation of Epidermal Growth Factor Receptor <em>in vitro</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Esther Nwachukwu",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Brittnee Cagle",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "May Abdelaziz",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Ali Azghani",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "The University of Texas at Tyler, Tyler, USA"
         }
       ],
@@ -1670,7 +1623,6 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Defining the Spatial and Temporal Dynamics of the Urogenital Microbiome in Postmenopausal Women",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Star Okolie",
@@ -1719,7 +1671,6 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Investigating the Unique Cyan Fluorescence in <em>Pseudomonas aeruginosa</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Emily Pham",
@@ -1772,28 +1723,27 @@
       "format": "poster",
       "topic": "Pathogenic Microbiology",
       "title_html": "Regulatory Effects of Loss of ClpX on the <em>msrA</em> Chromosomal Gene in <em>Bacillus anthracis</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Kelsey Waite",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Salina Hona",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Vuong Do",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Shauna M. McGillivray",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Christian University, Fort Worth, USA"
         }
       ],
@@ -1805,20 +1755,19 @@
       "format": "poster",
       "topic": "Molecular and Genetic Microbiology",
       "title_html": "Reversion from Erythromycin Resistance to Erythromycin Susceptibility in <em>Escherichia coli</em>: Genetic Changes",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Ryan Azzouz",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "James Masuoka",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Midwestern State University, Wichita Falls, USA"
         }
       ],
@@ -1830,24 +1779,23 @@
       "format": "poster",
       "topic": "Molecular and Genetic Microbiology",
       "title_html": "Role of Reactive Oxygen Species Formation in the Antimicrobial Action of Zinc Oxide",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Michael J. Delgado",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Alexander Caron",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Shauna M. McGillivray",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Christian University, Fort Worth, USA"
         }
       ],
@@ -1859,24 +1807,23 @@
       "format": "poster",
       "topic": "Molecular and Genetic Microbiology",
       "title_html": "Comparative Analysis of Cluster A Actinobacteriophages",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Olivia L. Donnelly",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Josh D. McLoud",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Frederick N. Baliraine",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biology & Kinesiology, LeTourneau University, Longview, USA"
         }
       ],
@@ -1888,7 +1835,6 @@
       "format": "poster",
       "topic": "Molecular and Genetic Microbiology",
       "title_html": "Laboratory Evolution of Patient Derived and Non-Pathogenic B2 <em>Escherichia coli</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Bishr Elsharydah",
@@ -1917,7 +1863,7 @@
           "text": "University of Texas Southwestern, Dallas, USA"
         }
       ],
-      "body_html": "About 50% of women will have at least one urinary tract infection (UTI), a bacterial infection predominantly caused by <em>Escherichia coli</em> (Al-Badr, 2013). Of the phylogroups of <em>E. coli</em>, group B2 is associated with ~50% of UTIs (Schreiber, 2017). Our current understanding of UTIs and their outcomes relies on the physiology of the bacteria and their host. Pathogenic <em>E. coli</em> are highly adaptable, and the transcriptome of recently isolated strains are likely to change and lose virulence properties during passage in lab media. We describe the results of serial passage of two patient-derived strains, KE4 and KE21, in three different media: high protein: LB, balanced carbohydrate and protein: glucose-tryptone (GT), and rich cancer cell media: Leibovitz&#x27;s L-15. Afterwards, the expression of global transcription factors (<em>arcA</em> and <em>phoP</em>) and a supercoiling sensitive gene (<em>glnA</em>) were assessed to identify alterations in the transcriptome. All three passages through the standard laboratory media, LB, led to increases in <em>glnA</em> expression consistent with that of increased supercoiling and decreases in expression of <em>arcA</em>. Loss of <em>arcA</em> expression was anticipated since ArcA represses the TCA cycle, and the mechanism of energy transduction proceeds through the TCA cycle during LB media growth. Our results suggest transcriptomic restructuring leading to altered gene expression and a suppression of the TCA cycle repressor, <em>arcA</em>, all occur in under 72 hours of growth. These results impact how we should approach media selection for recently isolated pathogens."
+      "body_html": "About 50% of women will have at least one urinary tract infection (UTI), a bacterial infection predominantly caused by <em>Escherichia coli</em> (Al-Badr, 2013). Of the phylogroups of <em>E. coli</em>, group B2 is associated with ~50% of UTIs (Schreiber, 2017). Our current understanding of UTIs and their outcomes relies on the physiology of the bacteria and their host. Pathogenic <em>E. coli</em> are highly adaptable, and the transcriptome of recently isolated strains are likely to change and lose virulence properties during passage in lab media. We describe the results of serial passage of two patient-derived strains, KE4 and KE21, in three different media: high protein: LB, balanced carbohydrate and protein: glucose-tryptone (GT), and rich cancer cell media: Leibovitz's L-15. Afterwards, the expression of global transcription factors (<em>arcA</em> and <em>phoP</em>) and a supercoiling sensitive gene (<em>glnA</em>) were assessed to identify alterations in the transcriptome. All three passages through the standard laboratory media, LB, led to increases in <em>glnA</em> expression consistent with that of increased supercoiling and decreases in expression of <em>arcA</em>. Loss of <em>arcA</em> expression was anticipated since ArcA represses the TCA cycle, and the mechanism of energy transduction proceeds through the TCA cycle during LB media growth. Our results suggest transcriptomic restructuring leading to altered gene expression and a suppression of the TCA cycle repressor, <em>arcA</em>, all occur in under 72 hours of growth. These results impact how we should approach media selection for recently isolated pathogens."
     },
     {
       "code": "UP 41",
@@ -1925,32 +1871,31 @@
       "format": "poster",
       "topic": "Molecular and Genetic Microbiology",
       "title_html": "Codon Usage Bias: What does Mycobacteriophage Glaske16 Contribute to the Story?",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Tadeen Feroz",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jacob I. Pitman",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Sarah G. Schlimme",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Frederick N. Baliraine",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Josh D. McLoud",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biology and Kinesiology, Letourneau University, Longview, USA"
         }
       ],
@@ -1962,28 +1907,27 @@
       "format": "poster",
       "topic": "Molecular and Genetic Microbiology",
       "title_html": "Comparative Analysis of the Reliability of Various Software for Topological Prediction of Bacteriophage Membrane Proteins",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Wanjiru Gicheru",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Michael J. Tan",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Josh D. McLoud",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Frederick N. Baliraine",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biology & Kinesiology, LeTourneau University, Longview, USA"
         }
       ],
@@ -1995,24 +1939,23 @@
       "format": "poster",
       "topic": "Molecular and Genetic Microbiology",
       "title_html": "Analysis of the Regulatory Controls of the Alanine-Synthesizing Transaminases (<em>alaA</em> and <em>alaC</em>)",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Christina Gu",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jacob Hogins",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Larry Reitzer",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of Texas at Dallas, Richardson, USA"
         }
       ],
@@ -2024,7 +1967,6 @@
       "format": "poster",
       "topic": "Molecular and Genetic Microbiology",
       "title_html": "Characterization of Genes Essential for Hydrocarbon Degradation in <em>Pseudomonas aeruginosa</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jisoo S. Hwang",
@@ -2085,24 +2027,23 @@
       "format": "poster",
       "topic": "Molecular and Genetic Microbiology",
       "title_html": "Establishing a UV Mutagenesis Technique using <em>Saccharomyces cerevisiae</em> 09-448",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Bryce Jones",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jordan Macario",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "M.C. Edwards",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "St. Edward's University, Austin, USA"
         }
       ],
@@ -2114,20 +2055,19 @@
       "format": "poster",
       "topic": "Molecular and Genetic Microbiology",
       "title_html": "Effect of Wall Protein Glycosylation on <em>Candida albicans C</em>ell Surface Hydrophobicity",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Nasiha Khan",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "James Masuoka",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Midwestern State University, Wichita Falls, USA"
         }
       ],
@@ -2139,24 +2079,23 @@
       "format": "poster",
       "topic": "Molecular and Genetic Microbiology",
       "title_html": "A Proposal for Improved Genome Annotation Following a Comparative Look at Gene Calls in Mycobacteriophage Subcluster M1 Over a 14-Year Period",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Emma G. Livingston",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Josh D. McLoud",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Frederick N. Baliraine",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biology & Kinesiology, LeTourneau University, Longview, USA"
         }
       ],
@@ -2168,24 +2107,23 @@
       "format": "poster",
       "topic": "Molecular and Genetic Microbiology",
       "title_html": "Therapeutic Potential of Mycobacteriophage MazG Pyrophosphohydrolases",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Kaitlyn E. Mathews",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Josh D. McLoud",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Frederick N. Baliraine",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Department of Biology & Kinesiology, LeTourneau University, Longview, USA"
         }
       ],
@@ -2197,20 +2135,19 @@
       "format": "poster",
       "topic": "Molecular and Genetic Microbiology",
       "title_html": "Effect of Tryptophan and its Derivatives Indole and Serotonin on <em>Candida albicans</em> Germination",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Francine Pascal",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "James Masuoka",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Midwestern State University, Wichita Falls, USA"
         }
       ],
@@ -2222,7 +2159,6 @@
       "format": "poster",
       "topic": "Molecular and Genetic Microbiology",
       "title_html": "Human Plasma Like Medium (HPLM) Downregulates Antiviral Pathways to Promote MHV68 Titer",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Alexander Zeng",
@@ -2243,7 +2179,7 @@
           "text": "UT Southwestern, Dallas, USA"
         }
       ],
-      "body_html": "Human Plasma Like Medium (HPLM) is a novel cell culture media designed to mimic the physiological conditions of human plasma. Although recent studies have explored HPLM in conjunction with cellular metabolism, there is little documentation regarding its effects on viral replication. Viral DNA is sensed by antiviral sensors like cGAS or TLR9 that lead to Type I Interferon (IFN) production. Interferon-β (IFN-β) is a Type I IFN that induces transcription and activation of IFN-stimulated genes (ISGs), which can have direct antiviral properties. In this project, we investigated whether HPLM could impact viral titer in bone marrow derived macrophages (BMDMs) and if there are effects downstream of antiviral signaling pathways. We differentiated BMDMs in four media conditions with macrophage colony stimulating factor (M-CSF), which differentiates haematopoietic progenitors into macrophages, and infected them with murine gammaherpesvirus-68 (MHV68) to examine the immune response against a DNA virus. Our data demonstrates that BMDMs differentiated and grown in HPLM had a tenfold higher viral titer than those grown in Dulbecco&#x27;s Modified Eagle Medium (DMEM). In addition, in HPLM-treated cells we observed a twofold downregulation of Ifnb1 and Isg20, two genes activated downstream of antiviral pathways. These results suggest that a decrease in antiviral signaling, leading to decreased IFN-β, could be responsible for the increase in viral replication. Our findings highlight the importance of using HPLM to accurately measure viral titer, as traditional media may lead to non-physiological stimulation of antiviral pathways. In addition, we hypothesize that the effects of HPLM extend to multiple antiviral pathways."
+      "body_html": "Human Plasma Like Medium (HPLM) is a novel cell culture media designed to mimic the physiological conditions of human plasma. Although recent studies have explored HPLM in conjunction with cellular metabolism, there is little documentation regarding its effects on viral replication. Viral DNA is sensed by antiviral sensors like cGAS or TLR9 that lead to Type I Interferon (IFN) production. Interferon-β (IFN-β) is a Type I IFN that induces transcription and activation of IFN-stimulated genes (ISGs), which can have direct antiviral properties. In this project, we investigated whether HPLM could impact viral titer in bone marrow derived macrophages (BMDMs) and if there are effects downstream of antiviral signaling pathways. We differentiated BMDMs in four media conditions with macrophage colony stimulating factor (M-CSF), which differentiates haematopoietic progenitors into macrophages, and infected them with murine gammaherpesvirus-68 (MHV68) to examine the immune response against a DNA virus. Our data demonstrates that BMDMs differentiated and grown in HPLM had a tenfold higher viral titer than those grown in Dulbecco's Modified Eagle Medium (DMEM). In addition, in HPLM-treated cells we observed a twofold downregulation of Ifnb1 and Isg20, two genes activated downstream of antiviral pathways. These results suggest that a decrease in antiviral signaling, leading to decreased IFN-β, could be responsible for the increase in viral replication. Our findings highlight the importance of using HPLM to accurately measure viral titer, as traditional media may lead to non-physiological stimulation of antiviral pathways. In addition, we hypothesize that the effects of HPLM extend to multiple antiviral pathways."
     },
     {
       "code": "GP 01",
@@ -2251,28 +2187,27 @@
       "format": "poster",
       "topic": null,
       "title_html": "IL-26 Increases Sensing of <em>Borrelia burgdorferi</em> DNA by Human Toll-like Receptor 9",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Kedzie Arrington",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Andre Taylor",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jen Griffin",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jorge Cervantes",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Paul L. Foster School of Medicine, Texas Tech University Health Sciences Center El Paso, El Paso, TX, USA"
         }
       ],
@@ -2284,52 +2219,51 @@
       "format": "poster",
       "topic": null,
       "title_html": "Phage Lysis Inhibition Is Phruitful Procrastination",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Michael Awuah",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Cody Martin",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Adam Tomaszewski",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Tes Sullivan",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Qori Emilia",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Steven Tran",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jason Snowden",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jake Chamblee",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Ryland Young",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jolene Ramsey",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University, College Station, USA"
         }
       ],
@@ -2341,7 +2275,6 @@
       "format": "poster",
       "topic": null,
       "title_html": "Investigating the Effects of Dietary and Management Modifications on <em>Salmonella enterica</em> Populations in Harvest-Ready Beef Cattle",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Yesica Botero",
@@ -2382,28 +2315,27 @@
       "format": "poster",
       "topic": null,
       "title_html": "Antimicrobial Activity of Over-the-Counter Ear Drops Containing Chamomile",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Soroush Farsi",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Shahrukh Chaudhry",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Ahmed Khan",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
-          "name": "Cervantes Jorge",
-          "affil_refs": []
+          "name": "Jorge Cervantes",
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Paul L Foster School of Medicine, El Paso, USA"
         }
       ],
@@ -2415,32 +2347,31 @@
       "format": "poster",
       "topic": null,
       "title_html": "Chamomile Eye Drops Antimicrobial Activity against <em>Staphylococcus aureus</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Joshua Gardner",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Morgan Ogwo",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Brendon Ofori",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Mehrdad Hosseini",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jorge Cervantes",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Tech University HSC El Paso, El Paso, USA"
         }
       ],
@@ -2452,24 +2383,23 @@
       "format": "poster",
       "topic": null,
       "title_html": "Differential Gene-Expression of <em>Acidovorax</em> under Normal and Microgravity Growth Conditions",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Eduardo Gutierrez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Jesus Rodriguez",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Madhusudan Choudhary",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Sam Houston State University, Huntsville Tx, USA"
         }
       ],
@@ -2481,7 +2411,6 @@
       "format": "poster",
       "topic": null,
       "title_html": "Novel <em>Flavobacterium</em> sp. Isolated from Creek Bed in Dallas, Texas.",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Sydney Hall",
@@ -2514,28 +2443,27 @@
       "format": "poster",
       "topic": null,
       "title_html": "Role of <em>sigM</em> and <em>glpF</em> on Antimicrobial Resistance and Virulence in <em>Bacillus anthracis</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Salina Hona",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Kelsey Waite",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Graham Ellis",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Shauna McGillivray",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas Christian University, Fort Worth, USA"
         }
       ],
@@ -2547,32 +2475,31 @@
       "format": "poster",
       "topic": null,
       "title_html": "Investigating Novel <em>Streptomyces</em> bacteriophage Endolysins as Potential Antimicrobial Agents",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Jindanuch Maneekul",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Rachel Hughes",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Faith Labry",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Joshua Saito",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Lee E. Hughes",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "University of North Texas, Denton, USA"
         }
       ],
@@ -2584,7 +2511,6 @@
       "format": "poster",
       "topic": null,
       "title_html": "Microbial Diversity of the Ganges River- A Bird’s-Eye View",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Weerakkody Ranasinghe",
@@ -2633,24 +2559,23 @@
       "format": "poster",
       "topic": null,
       "title_html": "The Effects of <em>Escherichia coli</em> Central Metabolism Mutants on Planktonic Growth and Biofilm Formation",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Taylor Ranson",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Marilynn Barton",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Robert McLean",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas State University, San Marcos, USA"
         }
       ],
@@ -2662,7 +2587,6 @@
       "format": "poster",
       "topic": null,
       "title_html": "Microbial Source Tracking of <em>Escherichia coli</em> in Ambient Waters through Next Generation Sequencing with Utilization of the β-Glucuronidase Gene and Propidium Monoazide Treatment",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Ariel Denise Robles",
@@ -2687,24 +2611,23 @@
       "format": "poster",
       "topic": null,
       "title_html": "Reverse Genetics Analysis of Radial Spoke Protein 1 (RSP1) in <em>Chlamydomonas reinhardtii</em>",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Marcus Ross",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Anne Gaillard",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Sam Houston State University, Huntsville, USA"
         }
       ],
-      "body_html": "The radial spoke is a conserved component of `9+2&#x27; cilia and plays an essential role in regulating dynein activity. This T-shaped structure relays signals from the central pair microtubules to the dynein arms. The Chlamydomonas reinhardtii radial spoke complex is comprised of 23 proteins including 13 identified stalk proteins and 5 head proteins. Radial Spoke Protein 1 (RSP1) is a head protein highly conserved across taxa. In mammalian models, deletion RSP1 has led to a decrease in ciliary motility. However, there is limited understanding of the role RSP1 plays within Chlamydomonas reinhardtii ciliary motility. Here, we employ a reverse genetics approach to understand the effect on cilia motility when RSP1 is absent within the radial spoke head. RSP1 mutants display an increase in loss of motility and palmelloid formation. Analysis with dark-field microscopy exhibited a decrease in general motility, and alterations in swim speed, and waveform."
+      "body_html": "The radial spoke is a conserved component of `9+2' cilia and plays an essential role in regulating dynein activity. This T-shaped structure relays signals from the central pair microtubules to the dynein arms. The Chlamydomonas reinhardtii radial spoke complex is comprised of 23 proteins including 13 identified stalk proteins and 5 head proteins. Radial Spoke Protein 1 (RSP1) is a head protein highly conserved across taxa. In mammalian models, deletion RSP1 has led to a decrease in ciliary motility. However, there is limited understanding of the role RSP1 plays within Chlamydomonas reinhardtii ciliary motility. Here, we employ a reverse genetics approach to understand the effect on cilia motility when RSP1 is absent within the radial spoke head. RSP1 mutants display an increase in loss of motility and palmelloid formation. Analysis with dark-field microscopy exhibited a decrease in general motility, and alterations in swim speed, and waveform."
     },
     {
       "code": "GP 14",
@@ -2712,7 +2635,6 @@
       "format": "poster",
       "topic": null,
       "title_html": "Source Tracking of Fecal Indicator Bacteria in Texas Coastal Waters",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Kristin Sefcik",
@@ -2757,24 +2679,23 @@
       "format": "poster",
       "topic": null,
       "title_html": "Agent-Based Modeling to Assess Optimal Conditions for Reducing Pathogenic Air Transmission",
-      "title_reconstructed": false,
       "authors": [
         {
           "name": "Lyndsy Stacy",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Davida Smyth",
-          "affil_refs": []
+          "affil_refs": ["1"]
         },
         {
           "name": "Ashley Teufel",
-          "affil_refs": []
+          "affil_refs": ["1"]
         }
       ],
       "affiliations": [
         {
-          "num": null,
+          "num": "1",
           "text": "Texas A&M University San Antonio, San Antonio, USA"
         }
       ],
@@ -2782,42 +2703,5 @@
     }
   ],
   "withdrawn": [],
-  "parseFlags": [
-    {
-      "flag": "parser",
-      "context": "scratch parser for older layouts (batch C); scripts/parsers/parse-abstract-book.py returned 0 abstracts for this book"
-    },
-    {
-      "flag": "review_needed",
-      "context": "format_oral_inferred_for_education_session [ES 1]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "format_oral_inferred_for_education_session [ES 2]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "format_oral_inferred_for_education_session [ES 3]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "format_oral_inferred_for_education_session [ES 4]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "single_token_name:Daiyuan [UP 07]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "honorific_stripped:Michael Neugent; honorific_stripped:Philippe Zimmern; honorific_stripped:Nicole De Nisco [UP 34]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "duplicate_code_printed_in_book [UP 41]"
-    },
-    {
-      "flag": "review_needed",
-      "context": "duplicate_code_printed_in_book [UP 41]"
-    }
-  ]
+  "parseFlags": []
 }
