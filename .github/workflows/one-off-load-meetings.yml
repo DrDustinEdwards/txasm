@@ -37,7 +37,15 @@ jobs:
             npm run import:meeting -- scripts/seed-data/$s.json
           done
           npx wrangler d1 export txasm --local --no-schema --table edition --table abstract_category --table abstract --table author --table affiliation --table author_affiliation --output meeting.sql
+          # Parents before children, so every chunk D1 applies is valid on its own.
+          : > ordered.sql
+          for t in edition abstract_category abstract affiliation author author_affiliation; do
+            grep "^INSERT INTO \"$t\" " meeting.sql >> ordered.sql
+          done
+          mv ordered.sql meeting.sql
           grep -c '^INSERT INTO "edition"' meeting.sql
+          test "$(grep -c '^INSERT' meeting.sql)" = 12914
+          test "$(grep -vc '^INSERT' meeting.sql)" = 0
       - name: Write to production
         run: npx wrangler d1 execute txasm --remote --yes --file meeting.sql
       - name: Verify
