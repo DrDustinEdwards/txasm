@@ -1,32 +1,21 @@
 /**
- * Where each meeting's program can be read, by "<season>-<year>-program": an edition with a built program
- * (/meetings/<slug>/program) wins over a program PDF in the archive (/archive/programs/<slug>).
+ * Where each meeting's record can be read, by "<season>-<year>": its built program (/meetings/<slug>/program), else
+ * its program PDF in the archive, else its abstract book. A meeting with none has no entry and shows as plain text.
  */
-export function programHrefs(
+export function meetingHrefs(
   editions: ReadonlyArray<{ slug: string }>,
   programs: ReadonlyArray<{ slug: string }>,
+  abstractBooks: ReadonlyArray<{ slug: string }>,
 ): Record<string, string> {
   const hrefs: Record<string, string> = {};
-  for (const d of programs) hrefs[d.slug] = `/archive/programs/${d.slug}`;
-  for (const e of editions) hrefs[`${e.slug}-program`] = `/meetings/${e.slug}/program`;
-  return hrefs;
-}
-
-export type HostCity = { city: string; years: number[] };
-
-/** Host cities from the meeting list, years newest first. A trailing state ("New Orleans, LA") is dropped. */
-export function hostCities(
-  meetings: ReadonlyArray<{ year: number; city?: string; noMeeting?: boolean }>,
-): HostCity[] {
-  const years = new Map<string, number[]>();
-  for (const m of meetings) {
-    if (!m.city || m.noMeeting) continue;
-    const city = m.city.replace(/, [A-Z]{2}$/, "");
-    years.set(city, [...(years.get(city) ?? []), m.year]);
+  for (const d of abstractBooks) {
+    hrefs[d.slug.replace(/-abstract-book$/, "")] = `/archive/abstract-books/${d.slug}`;
   }
-  return [...years.entries()]
-    .map(([city, ys]) => ({ city, years: ys.sort((a, b) => b - a) }))
-    .sort((a, b) => a.city.localeCompare(b.city));
+  for (const d of programs) {
+    hrefs[d.slug.replace(/-program$/, "")] = `/archive/programs/${d.slug}`;
+  }
+  for (const e of editions) hrefs[e.slug] = `/meetings/${e.slug}/program`;
+  return hrefs;
 }
 
 /** Dot radius in map units: area grows with the number of meetings (9 for one, 30 at the cap). */
@@ -56,4 +45,22 @@ export function projectCity(
   const [a, b, c] = affine[0]!;
   const [d, e, f] = affine[1]!;
   return [a! * x + b! * y + c!, d! * x + e! * y + f!];
+}
+
+export const MAP_SIZE = { width: 1100, height: 920 } as const;
+const EDGE = 15;
+
+/**
+ * Where a city sits on the map. A place beyond the map (New Orleans, 2013) is pinned to the nearest edge and says
+ * so, so the page can label it with an arrow.
+ */
+export function mapPoint(
+  latitude: number,
+  longitude: number,
+  affine: ReadonlyArray<ReadonlyArray<number>>,
+): { x: number; y: number; offMap: boolean } {
+  const [px, py] = projectCity(latitude, longitude, affine);
+  const x = Math.min(MAP_SIZE.width - EDGE, Math.max(EDGE, px));
+  const y = Math.min(MAP_SIZE.height - EDGE, Math.max(EDGE, py));
+  return { x, y, offMap: x !== px || y !== py };
 }

@@ -1,4 +1,5 @@
 .trail-map {
+  position: relative;
   margin: 0;
   max-width: 44rem;
 }
@@ -39,4 +40,28 @@
 }
 .trail-map-dot:hover {
   fill-opacity: 1;
+}
+.trail-map-dot {
+  cursor: pointer;
+}
+.trail-map-dot:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+.trail-map-card {
+  position: absolute;
+  z-index: 1;
+  max-block-size: 18rem;
+  overflow-y: auto;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+  font-size: 0.9rem;
+}
+.trail-map-card ul {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
 }

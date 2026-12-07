@@ -5,9 +5,9 @@ import type { Route } from "./+types/trail";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { pageHead } from "~/lib/site-meta";
-import { SEASON_LABELS, type Season } from "~/lib/vocab";
+import { SEASON_LABELS } from "~/lib/vocab";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
-import { hostCities, programHrefs } from "~/lib/trail";
+import { meetingHrefs } from "~/lib/trail";
 import { TrailMap } from "~/components/trail-map";
 import trailMap from "~/styles/trail-map.css?url";
 import trail from "~/lib/trail-data.json";
@@ -24,41 +24,47 @@ export function meta({ matches }: Route.MetaArgs) {
   });
 }
 
-type Meeting = {
-  season: Season;
-  year: number;
-  city?: string;
-  virtual?: boolean;
-  noMeeting?: boolean;
-  note?: number;
-};
+const SUPERSCRIPT = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"];
+const mark = (n: number) =>
+  String(n)
+    .split("")
+    .map((d) => SUPERSCRIPT[Number(d)])
+    .join("");
 
-// The history lives in trail-data.json (the live site's Trail page, carried over). What changes is which meetings
-// have a program to read: an edition with a built program, else a program PDF in the archive.
+// The meetings, cities and coordinates are in the database (admin/trail). What changes with the archive is which
+// meetings have something to read: a built program, else a program PDF, else the abstract book.
 export async function loader({ context }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [editions, programs] = await Promise.all([
+  const [page, editions, programs, books] = await Promise.all([
+    da.trail.getPage(),
     da.editions.listPublic(),
     da.documents.listByCategory("program"),
+    da.documents.listByCategory("abstract_book"),
   ]);
-  return { hrefs: programHrefs(editions, programs) };
+  return { ...page, hrefs: meetingHrefs(editions, programs, books) };
 }
 
-const meetings = trail.timeline as Meeting[];
-
-// Host cities, built from the meeting list so the two never disagree.
-const cities = hostCities(meetings);
-
-const NOTE_MARKS = ["", "¹", "²", "³", "⁴"];
-
-function placeLine(m: Meeting): string {
+function placeLine(m: { noMeeting: boolean; virtual: boolean; place: string | null }): string {
   if (m.noMeeting) return "No meeting";
-  if (m.virtual) return m.city ? `Virtual, ${m.city}` : "Virtual";
-  return m.city ?? "Host city not recorded";
+  if (m.virtual) return m.place ? `Virtual, ${m.place}` : "Virtual";
+  return m.place ?? "Host city not recorded";
 }
 
 export default function Trail({ loaderData }: Route.ComponentProps) {
-  const { hrefs } = loaderData;
+  const { hrefs, cities, meetings } = loaderData;
+  // Each meeting with a note gets the next footnote number, newest first.
+  const footnotes = meetings
+    .filter((m) => m.note)
+    .map((m, i) => ({ key: `${m.season}-${m.year}`, n: i + 1, note: m.note!, href: m.noteHref }));
+  const noteFor = (key: string) => footnotes.find((f) => f.key === key);
+  const mapCities = cities.map((c) => ({
+    id: c.id,
+    name: c.name,
+    label: c.label,
+    latitude: c.latitude,
+    longitude: c.longitude,
+    meetings: c.meetings,
+  }));
   return (
     <Stack gap={7}>
       <Stack as="header" gap={4}>
@@ -71,19 +77,22 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
         </p>
       </Stack>
 
-      <TrailMap cities={cities} />
+      <TrailMap cities={mapCities} hrefs={hrefs} />
 
       <Stack as="section" aria-labelledby="cities-heading">
         <Title id="cities-heading" size={4}>
           Cities
         </Title>
         <ul className="cap-grid" data-cols="4" data-gap="3">
-          {cities.map(({ city, years }) => (
-            <li key={city}>
+          {cities.map((c) => (
+            <li key={c.id}>
               <article className="cap-card">
-                <h3>{city}</h3>
+                <h3>{c.label}</h3>
                 <Text size="small" tone="muted">
-                  {years.join(", ")}
+                  {c.meetings
+                    .map((m) => m.year)
+                    .sort((a, b) => b - a)
+                    .join(", ")}
                 </Text>
               </article>
             </li>
@@ -97,25 +106,27 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
         </Title>
         <Stack as="ul" gap={2}>
           {meetings.map((m) => {
-            const href = hrefs[`${m.season}-${m.year}-program`];
+            const key = `${m.season}-${m.year}`;
+            const href = hrefs[key];
             const label = `${SEASON_LABELS[m.season]} ${m.year}`;
+            const footnote = noteFor(key);
             return (
-              <li key={`${m.season}-${m.year}`}>
+              <li key={key}>
                 {href ? <Link to={href}>{label}</Link> : label}
-                {NOTE_MARKS[m.note ?? 0]}, {placeLine(m)}
+                {footnote ? mark(footnote.n) : null}, {placeLine(m)}
               </li>
             );
           })}
         </Stack>
         <Stack as="ul" gap={1} aria-label="Notes">
-          {Object.entries(trail.notes).map(([n, note]) => (
-            <li key={n}>
+          {footnotes.map((f) => (
+            <li key={f.key}>
               <Text size="small" tone="muted">
-                {NOTE_MARKS[Number(n)]} {note.text}
-                {"href" in note && note.href ? (
+                {mark(f.n)} {f.note}
+                {f.href ? (
                   <>
                     {" "}
-                    (<a href={note.href}>{new URL(note.href).host}</a>)
+                    (<a href={f.href}>{new URL(f.href).host}</a>)
                   </>
                 ) : null}
               </Text>
