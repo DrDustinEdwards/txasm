@@ -27,7 +27,7 @@ jobs:
           npx wrangler d1 export txasm --local --no-schema --table edition --table abstract_category --table abstract --table author --table affiliation --table author_affiliation --output meeting.sql
           : > ordered.sql
           for t in edition abstract_category abstract affiliation author author_affiliation; do
-            grep "^INSERT INTO \"$t\" " meeting.sql >> ordered.sql
+            grep "^INSERT INTO \"$t\" " meeting.sql >> ordered.sql || true
           done
           mv ordered.sql meeting.sql
           grep -o '^INSERT INTO "[a-z_]*"' meeting.sql | sort | uniq -c
