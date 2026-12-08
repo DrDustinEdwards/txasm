@@ -27,10 +27,14 @@ const abstract = {
   ],
 };
 type Tag = Record<string, unknown>;
-const head = (a = abstract) =>
+const head = (a: Parameters<typeof abstractHead>[2]["abstract"] = abstract) =>
   abstractHead([], "/meetings/fall-2026/abstracts/abc", { edition, abstract: a }) as Tag[];
 const named = (tags: Tag[], name: string) =>
   tags.filter((t) => t.name === name).map((t) => t.content);
+
+// A parsed JSON-LD node, read loosely.
+// oxlint-disable-next-line typescript/no-explicit-any
+type Ld = Record<string, any>;
 
 test("Scholar's tags: title, one author tag each, date, conference, no PDF from another directory", () => {
   const tags = head();
@@ -57,13 +61,13 @@ test("the description starts with the abstract's text and og:type is article", (
 
 test("a ScholarlyArticle names its authors, their institutions and the meeting", () => {
   const ld = head()
-    .map((t) => t["script:ld+json"] as Record<string, any> | undefined)
+    .map((t) => t["script:ld+json"] as Ld | undefined)
     .find((node) => node?.["@type"] === "ScholarlyArticle")!;
   assert.equal(ld["@type"], "ScholarlyArticle");
   assert.equal(ld.headline, "Lipopolysaccharide remodeling as an antibiotic resistance mechanism");
   assert.equal(ld.datePublished, "2026-10-15");
   assert.deepEqual(
-    ld.author.map((a: any) => [a.name, a.affiliation.map((o: any) => o.name)]),
+    ld.author.map((a: Ld) => [a.name, a.affiliation.map((o: Ld) => o.name)]),
     [
       ["Ella Stanley", ["Baylor University"]],
       ["Jose Núñez", ["Baylor University", "Rice University"]],

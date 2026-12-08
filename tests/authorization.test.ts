@@ -486,7 +486,7 @@ test("public abstract numbers agree across the listing, the page, the search and
   const found = (await dataAccess.publicAbstracts.search("study", { meeting: "summer-2026" }))
     .results;
   assert.deepEqual(
-    found.map((r) => [r.id, r.number]).sort((a, b) => a[1]! - b[1]!),
+    [...found].sort((a, b) => (a.number ?? 0) - (b.number ?? 0)).map((r) => [r.id, r.number]),
     expected.map((id, i) => [id, i + 1]),
   );
   const some = (await dataAccess.publicAbstracts.search("apple", { meeting: "summer-2026" }))

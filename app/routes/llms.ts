@@ -50,8 +50,16 @@ const HUBS = [
     description: "Every meeting's printed program as a PDF.",
   },
   { path: "/contact", title: "Contact", description: "How to reach the branch." },
-  { path: "/accessibility", title: "Accessibility", description: "The site's accessibility statement." },
-  { path: "/privacy", title: "Privacy", description: "What the site stores and which outside services it uses." },
+  {
+    path: "/accessibility",
+    title: "Accessibility",
+    description: "The site's accessibility statement.",
+  },
+  {
+    path: "/privacy",
+    title: "Privacy",
+    description: "What the site stores and which outside services it uses.",
+  },
   {
     path: "/llms-full.txt",
     title: "Full text",

@@ -11,6 +11,10 @@ import { openTestData } from "./d1";
 // indexed and carries no Event; once it has a session it is all back.
 const admin = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
 
+// A parsed JSON-LD node, read loosely.
+// oxlint-disable-next-line typescript/no-explicit-any
+type Ld = Record<string, any>;
+
 test("a program page with no sessions is not listed for the sitemap and llms.txt until it has one", async () => {
   const { mf, da } = await openTestData();
   try {
@@ -93,7 +97,7 @@ test("a program page with no program has no Markdown copy, one with a program ha
 test("the Event on a program page: calendar days, a PostalAddress without a doubled state, an id", () => {
   const head = programHead([], "/meetings/fall-2026/program", edition, true);
   const ld = head
-    .map((t) => (t as Record<string, any>)["script:ld+json"])
+    .map((t) => (t as Ld)["script:ld+json"])
     .find((node) => node?.["@type"] === "Event");
   assert.equal(ld.startDate, "2026-10-15");
   assert.equal(ld.endDate, "2026-10-17");

@@ -55,14 +55,23 @@ test("WordPress machine addresses and the breadcrumb parents have a place", () =
   assert.equal(legacyRedirect("/sitemap_index.xml"), "/sitemap.xml");
   assert.equal(legacyRedirect("/meetings/fall-2026"), "/meetings/fall-2026/program");
   assert.equal(legacyRedirect("/archive"), "/meetings");
-  assert.equal(legacyRedirectResponse("/feed")?.headers.get("cache-control"), "public, max-age=86400");
+  assert.equal(
+    legacyRedirectResponse("/feed")?.headers.get("cache-control"),
+    "public, max-age=86400",
+  );
 });
 
 test("an old address with a slash takes one hop, a capitalized hub goes to lowercase, the rest is left alone", () => {
-  assert.equal(earlyRedirect("/fall-2026-abstracts/")?.headers.get("location"), "/archive/abstract-books/fall-2026-abstract-book");
+  assert.equal(
+    earlyRedirect("/fall-2026-abstracts/")?.headers.get("location"),
+    "/archive/abstract-books/fall-2026-abstract-book",
+  );
   assert.equal(earlyRedirect("/Meetings")?.headers.get("location"), "/meetings");
   assert.equal(earlyRedirect("/AWARDEES")?.status, 301);
-  assert.equal(earlyRedirect("/meetings/Fall-2026")?.headers.get("location"), "/meetings/fall-2026");
+  assert.equal(
+    earlyRedirect("/meetings/Fall-2026")?.headers.get("location"),
+    "/meetings/fall-2026",
+  );
   assert.equal(earlyRedirect("/meetings/fall-2026/abstracts/AbC"), null);
   assert.equal(earlyRedirect("/documents/Some-Slug/inline"), null);
   assert.equal(earlyRedirect("/meetings"), null);

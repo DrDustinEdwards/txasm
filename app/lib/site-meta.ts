@@ -1,8 +1,4 @@
-import {
-  defineHead,
-  rootLoaderData,
-  shareCard,
-} from "@drdustinedwards/site-helpers/head";
+import { defineHead, rootLoaderData, shareCard } from "@drdustinedwards/site-helpers/head";
 import { graph, jsonLd, thing, website } from "@drdustinedwards/site-helpers/schema";
 import { citationTags } from "@drdustinedwards/site-helpers/scholar";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
@@ -105,7 +101,7 @@ export function pageHead(
     /** A Carrel page's search fields: searchTitle is the <title> (the share card keeps the name), image the card. */
     search?: PageSearch | null;
     /** Open Graph type; a page is a "website" unless it says otherwise. */
-    type?: string;
+    type?: "article" | "website";
     /** The page asks not to be indexed (a stub with nothing of its own yet). */
     noindex?: boolean;
   },
