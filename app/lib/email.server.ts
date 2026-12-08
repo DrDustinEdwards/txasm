@@ -26,6 +26,15 @@ export interface EmailContent {
   html?: string;
 }
 
+/** Whether mail can go out: EMAIL_ENABLED is on and the send_email binding exists. Off, a send is a quiet no-op. */
+export function emailEnabled(env: Env): boolean {
+  const e = env as unknown as EmailEnv;
+  return (
+    ["1", "true", "on", "yes"].includes(e.EMAIL_ENABLED?.trim().toLowerCase() ?? "") &&
+    Boolean(e.SEND_EMAIL)
+  );
+}
+
 /** One mail from the site's address, once EMAIL_ENABLED is on; each of `secrets` is cut out of a logged error. */
 export function sendEmail(
   env: Env,
@@ -33,7 +42,7 @@ export function sendEmail(
   options: { secrets?: readonly string[] } = {},
 ): Promise<SendOutcome> {
   const e = env as unknown as EmailEnv;
-  const on = ["1", "true", "on", "yes"].includes(e.EMAIL_ENABLED?.trim().toLowerCase() ?? "");
+  const on = emailEnabled(env);
   const from = { email: e.EMAIL_FROM ?? "", name: e.EMAIL_FROM_NAME?.trim() || "TXASM" };
   return send(on ? e.SEND_EMAIL : undefined, { ...message, from }, options);
 }

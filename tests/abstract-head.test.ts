@@ -1,0 +1,81 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { abstractHead } from "../app/lib/site-meta";
+
+// The head of an abstract page: Highwire citation_* tags for Google Scholar and a ScholarlyArticle, from stored fields.
+const edition = {
+  slug: "fall-2026",
+  name: "2026 Fall Meeting",
+  year: 2026,
+  meetingStartsAt: new Date("2026-10-15T00:00:00Z"),
+  meetingEndsAt: new Date("2026-10-17T00:00:00Z"),
+  venueName: "Hotel Houston",
+  city: "Houston, TX",
+};
+const abstract = {
+  id: "abc",
+  title: "Lipopolysaccharide remodeling as an <em>antibiotic</em> resistance mechanism",
+  bodyText: `Gram-negative bacteria ${"remodel their outer membrane ".repeat(20)}`,
+  topic: "Medical Microbiology",
+  authors: [
+    { name: "Ella Stanley", affiliationOrdinals: [1] },
+    { name: "Jose Núñez", affiliationOrdinals: [1, 2] },
+  ],
+  affiliations: [
+    { ordinal: 1, institution: "Baylor University" },
+    { ordinal: 2, institution: "Rice University" },
+  ],
+};
+type Tag = Record<string, unknown>;
+const head = (a = abstract) =>
+  abstractHead([], "/meetings/fall-2026/abstracts/abc", { edition, abstract: a }) as Tag[];
+const named = (tags: Tag[], name: string) =>
+  tags.filter((t) => t.name === name).map((t) => t.content);
+
+test("Scholar's tags: title, one author tag each, date, conference, no PDF from another directory", () => {
+  const tags = head();
+  assert.deepEqual(named(tags, "citation_title"), [
+    "Lipopolysaccharide remodeling as an antibiotic resistance mechanism",
+  ]);
+  assert.deepEqual(named(tags, "citation_author"), ["Ella Stanley", "Jose Núñez"]);
+  assert.deepEqual(named(tags, "citation_publication_date"), ["2026/10/15"]);
+  assert.deepEqual(named(tags, "citation_conference_title"), ["2026 Fall Meeting"]);
+  assert.deepEqual(named(tags, "citation_abstract_html_url"), [
+    "https://txasm.org/meetings/fall-2026/abstracts/abc",
+  ]);
+  assert.deepEqual(named(tags, "citation_pdf_url"), []);
+  assert.ok(!tags.some((t) => t.name === "citation_journal_title" || t.name === "citation_doi"));
+});
+
+test("the description starts with the abstract's text and og:type is article", () => {
+  const tags = head();
+  const description = String(named(tags, "description")[0]);
+  assert.match(description, /^Gram-negative bacteria remodel their outer membrane/);
+  assert.ok(description.length <= 153);
+  assert.ok(tags.some((t) => t.property === "og:type" && t.content === "article"));
+});
+
+test("a ScholarlyArticle names its authors, their institutions and the meeting", () => {
+  const ld = head()
+    .map((t) => t["script:ld+json"] as Record<string, any> | undefined)
+    .find((node) => node?.["@type"] === "ScholarlyArticle")!;
+  assert.equal(ld["@type"], "ScholarlyArticle");
+  assert.equal(ld.headline, "Lipopolysaccharide remodeling as an antibiotic resistance mechanism");
+  assert.equal(ld.datePublished, "2026-10-15");
+  assert.deepEqual(
+    ld.author.map((a: any) => [a.name, a.affiliation.map((o: any) => o.name)]),
+    [
+      ["Ella Stanley", ["Baylor University"]],
+      ["Jose Núñez", ["Baylor University", "Rice University"]],
+    ],
+  );
+  assert.equal(ld.isPartOf["@type"], "Event");
+  assert.equal(ld.isPartOf.name, "2026 Fall Meeting");
+  assert.match(ld.abstract, /^Gram-negative/);
+});
+
+test("without an author there are no citation tags, and without text the description names the meeting", () => {
+  const tags = head({ ...abstract, authors: [], bodyText: null });
+  assert.ok(!tags.some((t) => String(t.name ?? "").startsWith("citation_")));
+  assert.match(String(named(tags, "description")[0]), /Abstract from the 2026 Fall Meeting/);
+});
