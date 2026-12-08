@@ -1,7 +1,8 @@
-import { attachmentResponse, retryR2Read } from "@dustinedwards/site-runtime/r2-object";
+import { attachmentResponse } from "@dustinedwards/site-runtime/r2-object";
 import { forbidden, getSessionUser, requireChair } from "./auth.server";
 import { ForbiddenError, NotFoundError, getActor, getDataAccess } from "./data-access";
 import { applyDocumentHeaders } from "./document-headers";
+import { readDocumentObject, withRange } from "./document-range";
 import { type DocumentCategory, extensionForMime, PDF_MIME_TYPE } from "./vocab";
 
 // Stream a document's stored file from R2 for the inline viewer or a download.
@@ -39,15 +40,20 @@ export async function serveDocument(
 
   const bucket = doc.source === "generated" ? env.BOOKS : env.UPLOADS;
   const r2Key = doc.r2Key;
-  const object = await retryR2Read(() => bucket.get(r2Key));
+  const object = await readDocumentObject(bucket, r2Key, request);
   if (!object) {
     throw new Response("The document file is missing.", { status: 404 });
   }
+  if (object instanceof Response) return object; // 416: the range is past the end
 
   const contentType = doc.mimeType || PDF_MIME_TYPE;
   // The fallback filename's extension matches the stored type.
   const defaultFileName = `${slug}.${extensionForMime(contentType)}`;
-  const response = fileResponse(object, doc.fileName, defaultFileName, disposition, contentType);
+  const response = withRange(
+    fileResponse(object, doc.fileName, defaultFileName, disposition, contentType),
+    object,
+    request,
+  );
 
   applyDocumentHeaders(response.headers, doc.fileKind);
 
