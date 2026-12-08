@@ -1,0 +1,2579 @@
+{
+  "meeting": {
+    "slug": "fall-2017",
+    "name": "2017 Fall Meeting",
+    "season": "fall",
+    "year": 2017,
+    "status": "archived",
+    "meetingStartsAt": "2017-10-19",
+    "meetingEndsAt": "2017-10-21",
+    "venueName": "Thomas G. Hildebrand '56 Equine Center",
+    "city": "College Station, TX"
+  },
+  "topics": [
+    "Antimicrobials and Antimicrobial Resistance",
+    "Food and Agricultural Microbiology",
+    "Fungal Microbiology",
+    "General Microbiology",
+    "Microbial Pathogenesis or Host-Pathogen Interactions",
+    "Microbiome",
+    "Phage and Virus Microbiology",
+    "Plant and Environmental Microbiology",
+    "Vector Borne Disease"
+  ],
+  "abstracts": [
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "Plant and Environmental Microbiology",
+      "title_html": "Seasonal differences in microbial succession during decomposition in southeast Texas",
+      "authors": [
+        {
+          "name": "Zechariah Carroll",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Sam Houston State University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "Plant and Environmental Microbiology",
+      "title_html": "Evaluating novel desiccation-tolerant Bradyrhizobium inoculants for symbiotic efficiency and soybean production",
+      "authors": [
+        {
+          "name": "Dylan Parks",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "University of Texas - Arlington"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "Plant and Environmental Microbiology",
+      "title_html": "The efficiency of high concentration of ozone to disinfected alfalfa seeds and sprouts from Shiga-Toxin-Producing Escherichia coli (STEC)",
+      "authors": [
+        {
+          "name": "Zahra Mohammad",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "Plant and Environmental Microbiology",
+      "title_html": "Density-dependent colony expansion of socially motile Myxococcus xanthus cells is driven by exopolysaccharides",
+      "authors": [
+        {
+          "name": "Kimberley Kissoon",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "University of Houston-Downtown"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "Plant and Environmental Microbiology",
+      "title_html": "Bioprospecting rhizobacteria to improve drought resistance in grasses",
+      "authors": [
+        {
+          "name": "Michael Jochum",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "Plant and Environmental Microbiology",
+      "title_html": "Assessing ecological and health risks of pollutants in Trinity Bay and Galveston Bay after Hurricane Harvey",
+      "authors": [
+        {
+          "name": "ChihHung Chen",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "Plant and Environmental Microbiology",
+      "title_html": "Cover crop impact on soil microbial activity and nitrogen cycling in rainfed cotton",
+      "authors": [
+        {
+          "name": "Brian Hux",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "General Microbiology",
+      "title_html": "Structural insights into species-specific features of the ribosome from human pathogen Mycobacterium tuberculosis",
+      "authors": [
+        {
+          "name": "Kailu Yang",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "General Microbiology",
+      "title_html": "Blood from trauma patients produces major shifts in Pseudomonas aeruginosa transcriptome",
+      "authors": [
+        {
+          "name": "Moamen Elmassry",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas Tech University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "General Microbiology",
+      "title_html": "Conservation of a novel germination pathway in Paraclostridium bifermentans",
+      "authors": [
+        {
+          "name": "Disha Bhattacharjee",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "General Microbiology",
+      "title_html": "Determining the role of the spoVAD and spoVAE genes in DPA release during Clostridium difficile spore germination",
+      "authors": [
+        {
+          "name": "Marko Baloh",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "General Microbiology",
+      "title_html": "Intracellular competition and cooperation mediate viral decision-making",
+      "authors": [
+        {
+          "name": "Jimmy Trinh",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "General Microbiology",
+      "title_html": "Effect of DNA replication on bacteriophage lambda decision-making",
+      "authors": [
+        {
+          "name": "Qiuyan Shao",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "General Microbiology",
+      "title_html": "Using CRISPR-Cas9-mediated genome editing to generate Clostridium difficile mutants defective in selenoprotein synthesis",
+      "authors": [
+        {
+          "name": "Kathleen McAllister",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "General Microbiology",
+      "title_html": "The type IV secretion effector CBU1217 alters the host innate response to Coxiella burnetii",
+      "authors": [
+        {
+          "name": "Elizabeth Case",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "Vector Borne Disease",
+      "title_html": "The loss of vector competency and transmission of the relapsing fever spirochete, Borrelia turicatae, in association with in vitro cultivation",
+      "authors": [
+        {
+          "name": "Aparna Krishnavajhala",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Baylor College of Medicine"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "Vector Borne Disease",
+      "title_html": "Arthropod-borne emerging infectious diseases in Texas skunks: implications for public health and conservation medicine",
+      "authors": [
+        {
+          "name": "Bonnie E Gulas Wroblewski",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M College of Veterinary Medicine and Biomedical Sciences"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "Vector Borne Disease",
+      "title_html": "The vls system of Borrelia burgdorferi does not allow Lyme disease spirochetes to persistently evade the rabbit antibody response.",
+      "authors": [
+        {
+          "name": "Maliha Batool",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "Vector Borne Disease",
+      "title_html": "Evaluation of immunogenicity and protective efficacy of a Borrelia burgdorferi BB0172-derived conjugated peptide in mice against Lyme disease",
+      "authors": [
+        {
+          "name": "Wisam Hassan",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": "undergraduate",
+      "format": "oral",
+      "topic": null,
+      "title_html": "Antimicrobial activity of silver ibuprofen against multi-drug resistant (MDR) Gram-positive and Gram-negative pathogens",
+      "authors": [
+        {
+          "name": "Sabona B. Simbassa",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": "undergraduate",
+      "format": "oral",
+      "topic": null,
+      "title_html": "Resistance to ΦNPV1 is accompanied by daptomycin sensitivity and susceptibility to osmotic stress in Enterococcus faecalis",
+      "authors": [
+        {
+          "name": "Khang Ho",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "The University of Texas at Dallas"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": "undergraduate",
+      "format": "oral",
+      "topic": null,
+      "title_html": "Developing a combination of antifungal treatments against Mucormycosis",
+      "authors": [
+        {
+          "name": "Alejandra Lorenzen",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "University of Texas at San Antonio"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": "undergraduate",
+      "format": "oral",
+      "topic": null,
+      "title_html": "Diversity of bacteria in the readily culturable microbiome of university students",
+      "authors": [
+        {
+          "name": "David Carr",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "University of Houston Clear Lake"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": "undergraduate",
+      "format": "oral",
+      "topic": null,
+      "title_html": "Circadian orchestration of symbiotic nitrogen fixation in photosynthetic Rhizobia associated with Aeschynomene legumes",
+      "authors": [
+        {
+          "name": "Christian Peterson",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "University of Texas Arlington"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Kinetics of intratracheal aerosol inoculation in a guinea pig model for Brucella melitensis infection",
+      "authors": [
+        {
+          "name": "Martha Hensel",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Imaging a guinea pig model of pneumonia utilizing bioluminescent Pseudomonas aeruginosa and Klebsiella pneumoniae",
+      "authors": [
+        {
+          "name": "Riti Sharan",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "3-sulfo-galactosyl dependent adhesion of Escherichia coli HS Multivalent Adhesion Molecule is attenuated by sulfatase activity",
+      "authors": [
+        {
+          "name": "Diana Pereira Vaz",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "University of Texas Health Science Center at Houston"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Dissecting actinobacterial dormancy and resuscitation at the molecular level",
+      "authors": [
+        {
+          "name": "Steven J Bark",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "University of Houston"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Safety, tolerability, and effects on alveolar macrophages of a nebulized TLR agonist combination in foals",
+      "authors": [
+        {
+          "name": "Angela Bordin",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Pyoverdine kills mammalian cells through mitochondrial damage via iron removal",
+      "authors": [
+        {
+          "name": "Natasha Kirienko",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Rice University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Characterization of guinea pig PML bodies and the role of guinea pig cytomegalovirus immediate-early proteins in PML disruption and virus pathogenicity",
+      "authors": [
+        {
+          "name": "Yeon Choi",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Brucella subverts host RIDD activity to promote intracellular parasitism",
+      "authors": [
+        {
+          "name": "Kelsey M. Way",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "A metabolomic analysis of the response of E. coli O26 to electron beam irradiation",
+      "authors": [
+        {
+          "name": "Sohini Bhatia",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Effects of intermittent feeding of tylosin phosphate during the finishing period on antimicrobial resistance of Enterococcus spp. in feedlot steers",
+      "authors": [
+        {
+          "name": "Olanrewaju James Ogunrinu",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Effects of increasing concentrations of dietary zinc on levels of antimicrobial resistance among fecal Escherichia coli in feedlot cattle",
+      "authors": [
+        {
+          "name": "Ethan A Taylor",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": null,
+      "title_html": "Towards more robust metagenome profiling",
+      "authors": [
+        {
+          "name": "David Burk",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "University of North Texas"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "Microbiome",
+      "title_html": "NFkB: Integrator of host-diet-microbiota interactions",
+      "authors": [
+        {
+          "name": "Crissie Vandehoef",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "Microbiome",
+      "title_html": "Human nasal microbiomes in a novel ex vivo mucosal model elucidate host-microbe and microbe-microbe interactions",
+      "authors": [
+        {
+          "name": "Sarah Hoskinson",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "University of Texas Medical Branch at Galveston"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": null,
+      "level": null,
+      "format": "oral",
+      "topic": "Microbiome",
+      "title_html": "Dysbiosis of microbiota after ingestion of Mucor circinelloides isolated from a yogurt in a murine model",
+      "authors": [
+        {
+          "name": "Katherine Mueller",
+          "affil_refs": ["1"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "The University of Texas at San Antonio"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P1",
+      "level": null,
+      "format": "poster",
+      "topic": "Antimicrobials and Antimicrobial Resistance",
+      "title_html": "First investigation of potentially carbapenem-resistant Enterobacteriaceae (CRE) in a large urban hospital environs in Dhaka, Bangladesh",
+      "authors": [
+        {
+          "name": "Khurshida Begum",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "University of Houston"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P2",
+      "level": null,
+      "format": "poster",
+      "topic": "Antimicrobials and Antimicrobial Resistance",
+      "title_html": "High incidence of vancomycin-resistant enterococci (VRE) with vanA gene in high touch surfaces of three Texas hospital environs",
+      "authors": [
+        {
+          "name": "Cara Boutte",
+          "affil_refs": ["1"]
+        },
+        {
+          "name": "Feroz Hossain",
+          "affil_refs": ["2"]
+        }
+      ],
+      "affiliations": [
+        {
+          "num": "1",
+          "text": "University of Houston"
+        },
+        {
+          "num": "2",
+          "text": "University of Texas at Arlington"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P3",
+      "level": null,
+      "format": "poster",
+      "topic": "Antimicrobials and Antimicrobial Resistance",
+      "title_html": "Ibuprofen displays synergistic antibacterial activities with FDA standard-of-care antibiotics against Pseudomonas aeruginosa",
+      "authors": [
+        {
+          "name": "Qingquan Chen",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P4",
+      "level": null,
+      "format": "poster",
+      "topic": "Antimicrobials and Antimicrobial Resistance",
+      "title_html": "Antimicrobial activity of novel compounds against Rhodococcus equi",
+      "authors": [
+        {
+          "name": "Bhagath Chirra",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P5",
+      "level": null,
+      "format": "poster",
+      "topic": "Antimicrobials and Antimicrobial Resistance",
+      "title_html": "Antibiotic activity of Salivaricin 0302 in Streptococcus salivarius",
+      "authors": [
+        {
+          "name": "Adam Foxfire",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P6",
+      "level": null,
+      "format": "poster",
+      "topic": "Antimicrobials and Antimicrobial Resistance",
+      "title_html": "Antimicrobial activity of silver ibuprofen against multi-drug resistant (MDR) Gram-positive and Gram-negative pathogens",
+      "authors": [
+        {
+          "name": "Marleini Ilanga",
+          "affil_refs": []
+        },
+        {
+          "name": "Rohit Raina",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P7",
+      "level": null,
+      "format": "poster",
+      "topic": "Antimicrobials and Antimicrobial Resistance",
+      "title_html": "Patterns of antimicrobial and multidrug resistance in the Maumee River basin of Lake Erie",
+      "authors": [
+        {
+          "name": "Maitreyee Mukherjee",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P8",
+      "level": null,
+      "format": "poster",
+      "topic": "Antimicrobials and Antimicrobial Resistance",
+      "title_html": "Antimicrobial activity of a novel class of compounds against multi-drug resistant (MDR) Gram-positive pathogens",
+      "authors": [
+        {
+          "name": "Kush Shah",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P9",
+      "level": null,
+      "format": "poster",
+      "topic": "Phage and Virus Microbiology",
+      "title_html": "Mechanism of the lysis-lysogeny decision making upon infection by wild-type bacteriophage λ strain: Ur-λ",
+      "authors": [
+        {
+          "name": "Jingwen Guan",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P10",
+      "level": null,
+      "format": "poster",
+      "topic": "Phage and Virus Microbiology",
+      "title_html": "Mechanistic studies of siphophage tape measure proteins and their role in bacteriophage infection",
+      "authors": [
+        {
+          "name": "Laith Harb",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P11",
+      "level": null,
+      "format": "poster",
+      "topic": "Phage and Virus Microbiology",
+      "title_html": "Unlocking bat coronaviruses to evaluate emergence potential",
+      "authors": [
+        {
+          "name": "Bryan Johnson",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "University of Texas Medical Branch"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P12",
+      "level": null,
+      "format": "poster",
+      "topic": "Phage and Virus Microbiology",
+      "title_html": "Investigating Staphylococcus aureus bacteriophages that are present in swine production environments",
+      "authors": [
+        {
+          "name": "Abby Korn",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P13",
+      "level": null,
+      "format": "poster",
+      "topic": "Phage and Virus Microbiology",
+      "title_html": "Bacteriophage cocktail as a promising potential treatment for carbapenamaseproducing Klebsiella pneumoniae",
+      "authors": [
+        {
+          "name": "Jordyn Michalik",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P14",
+      "level": null,
+      "format": "poster",
+      "topic": "Phage and Virus Microbiology",
+      "title_html": "T7 internal head proteins interact with the F1FO ATPase to enhance phage growth",
+      "authors": [
+        {
+          "name": "Miranda Vogel",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "University of Texas at Austin"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P15",
+      "level": null,
+      "format": "poster",
+      "topic": "Phage and Virus Microbiology",
+      "title_html": "PRESCIENT: Platform for the Rapid Evaluation of vaccine SuCcess using Integrated microfluidics ENabled Technology",
+      "authors": [
+        {
+          "name": "Jose Wippold",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P16",
+      "level": null,
+      "format": "poster",
+      "topic": "Phage and Virus Microbiology",
+      "title_html": "Develop and validate a microtiter plate liquid method for testing host range of Salmonella bacteriophages and evaluate the antimicrobial capacity of phages against Salmonella on a cattle hide model",
+      "authors": [
+        {
+          "name": "Yicheng Xie",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P17",
+      "level": null,
+      "format": "poster",
+      "topic": "Phage and Virus Microbiology",
+      "title_html": "Decision making of bacteriophage P1",
+      "authors": [
+        {
+          "name": "Kailun Zhang",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P18",
+      "level": null,
+      "format": "poster",
+      "topic": "Fungal Microbiology",
+      "title_html": "Characterization of an effector gene family of the rice blast fungus",
+      "authors": [
+        {
+          "name": "Meilian Chen",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P19",
+      "level": null,
+      "format": "poster",
+      "topic": "Fungal Microbiology",
+      "title_html": "Understanding the regulation of inl gene expression in response to inositol in Neurospora crassa",
+      "authors": [
+        {
+          "name": "Ananya Dasgupta",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P20",
+      "level": null,
+      "format": "poster",
+      "topic": "Fungal Microbiology",
+      "title_html": "The effect of pH on growth and morphology of the pathogenic fungus Mucor circinelloides",
+      "authors": [
+        {
+          "name": "April Ford",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "University of Texas at San Antonio"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P21",
+      "level": null,
+      "format": "poster",
+      "topic": "Fungal Microbiology",
+      "title_html": "Development of a recyclable marker and serial gene deletion in Mucor circinelloides",
+      "authors": [
+        {
+          "name": "Alexis Garcia",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "The University of Texas at San Antonio"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P22",
+      "level": null,
+      "format": "poster",
+      "topic": "Fungal Microbiology",
+      "title_html": "Colonic Candida spp. isolated from hospitalized patient with Clostridium difficile infection",
+      "authors": [
+        {
+          "name": "Farnoosh Haghighi",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "University of Houston College of Pharmacy"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P23",
+      "level": null,
+      "format": "poster",
+      "topic": "Fungal Microbiology",
+      "title_html": "Panfungal next-generation sequencing of formalin-fixed, paraffin-embedded animal tissues enables identification of mixed fungal infections",
+      "authors": [
+        {
+          "name": "Courtney Meason-Smith",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P24",
+      "level": null,
+      "format": "poster",
+      "topic": "General Microbiology",
+      "title_html": "Characterizing the differential gene expression pattern during germination and outgrowth of Clostridium difficile spores",
+      "authors": [
+        {
+          "name": "Andrea Martinez Aguirre",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M Univeristy"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P25",
+      "level": null,
+      "format": "poster",
+      "topic": "General Microbiology",
+      "title_html": "Genotyping Babesia bovis isolates from Puerto Rico and Mexico",
+      "authors": [
+        {
+          "name": "Amer R. Alhabuobi",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P26",
+      "level": null,
+      "format": "poster",
+      "topic": "General Microbiology",
+      "title_html": "Modulation of ultrasensitive signaling in bacteria by mechanical forces",
+      "authors": [
+        {
+          "name": "Jyot Antani",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P27",
+      "level": null,
+      "format": "poster",
+      "topic": "General Microbiology",
+      "title_html": "Characterization of an orphan DNA methyltransferase in Enterococcus faecium 1,141,733",
+      "authors": [
+        {
+          "name": "Rohit Badia",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "University of Texas at Dallas"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P28",
+      "level": null,
+      "format": "poster",
+      "topic": "General Microbiology",
+      "title_html": "Campylobacter rectus: Investigation and importance of secretion systems",
+      "authors": [
+        {
+          "name": "Samantha Fletcher",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P29",
+      "level": null,
+      "format": "poster",
+      "topic": "General Microbiology",
+      "title_html": "Importance of N-terminal positively charged residues of type AII lantibiotic salivaricin A2",
+      "authors": [
+        {
+          "name": "Mengxin Geng",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P30",
+      "level": null,
+      "format": "poster",
+      "topic": "General Microbiology",
+      "title_html": "Evolutionary analysis of CRISPR system and its implication on genome editing",
+      "authors": [
+        {
+          "name": "Dorcie Gillette",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Sam Houston State University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P31",
+      "level": null,
+      "format": "poster",
+      "topic": "General Microbiology",
+      "title_html": "Transposon mutagenesis in Streptococcus mitis and Streptococcus oralis",
+      "authors": [
+        {
+          "name": "Sai Abhinav Kamma",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "University of Texas at Dallas"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P32",
+      "level": null,
+      "format": "poster",
+      "topic": "General Microbiology",
+      "title_html": "Evolution of pathways that utilize NSAR activity",
+      "authors": [
+        {
+          "name": "Benjamin C. Morse",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P33",
+      "level": null,
+      "format": "poster",
+      "topic": "General Microbiology",
+      "title_html": "Using selective broths and methodological techniques to enrich for Enterococcus faecium from cattle feces",
+      "authors": [
+        {
+          "name": "Sarah Ann Murray",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P34",
+      "level": null,
+      "format": "poster",
+      "topic": "General Microbiology",
+      "title_html": "Prevalence of opportunistic pathogens in bioaerosols collected in elevators and stairs in a university building",
+      "authors": [
+        {
+          "name": "Taniya Philip",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "University of Houston Clear Lake"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P35",
+      "level": null,
+      "format": "poster",
+      "topic": "General Microbiology",
+      "title_html": "Whole genome sequence analysis of extreme acidophilic iron oxidizing bacterium Acidithiobacillus ferrooxidans IO-2C isolated from acid mine drainage affected soil",
+      "authors": [
+        {
+          "name": "Shweta Priya",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P36",
+      "level": null,
+      "format": "poster",
+      "topic": "General Microbiology",
+      "title_html": "Examining the significance of amino acid(s) during Clostridioides difficile spore germination",
+      "authors": [
+        {
+          "name": "Ritu Shrestha",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P37",
+      "level": null,
+      "format": "poster",
+      "topic": "General Microbiology",
+      "title_html": "The zebrafish gut: A living microfluidic environment to study bacterial mechanosensing",
+      "authors": [
+        {
+          "name": "Laurel Thompson",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "MD Anderson UT Health Graduate School of Biomedical Sciences"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P38",
+      "level": null,
+      "format": "poster",
+      "topic": "General Microbiology",
+      "title_html": "Identification of regulatory small RNAs and their corresponding target genes in Rhodobacter sphaeroides",
+      "authors": [
+        {
+          "name": "Jovinna Villarreal",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Sam Houston State University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P39",
+      "level": null,
+      "format": "poster",
+      "topic": "Food and Agricultural Microbiology",
+      "title_html": "Association of potentially toxigenic Clostridium difficile with houseflies on animal farms",
+      "authors": [
+        {
+          "name": "Jahangir Alam",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "University of Houston"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P40",
+      "level": null,
+      "format": "poster",
+      "topic": "Food and Agricultural Microbiology",
+      "title_html": "Assessing the effect of stormwater runoff on the prevalence of fecal indicator bacteria in an urbanized bay",
+      "authors": [
+        {
+          "name": "Nicole Elledge",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University - Corpus Christi"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P41",
+      "level": null,
+      "format": "poster",
+      "topic": "Food and Agricultural Microbiology",
+      "title_html": "Use of whole genome sequencing to explore diversity of Salmonella enterica spp. originating from bovine lymph nodes, fecal, hide and environmental feedlot samples",
+      "authors": [
+        {
+          "name": "Gizem Levent",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P42",
+      "level": null,
+      "format": "poster",
+      "topic": "Plant and Environmental Microbiology",
+      "title_html": "A reverse genetics approach to elucidating the molecular basis of programmed cell death in Chlamydomonas reinhardtii",
+      "authors": [
+        {
+          "name": "Matthew Breuer",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Sam Houston State University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P44",
+      "level": null,
+      "format": "poster",
+      "topic": "Plant and Environmental Microbiology",
+      "title_html": "Assessing of lifespan and aging of Chlamydomonas reinhardtii in different growth conditions",
+      "authors": [
+        {
+          "name": "Subash Ghimire",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Sam Houston State University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P45",
+      "level": null,
+      "format": "poster",
+      "topic": "Plant and Environmental Microbiology",
+      "title_html": "Physicochemical and microbiological properties of soybean rhizosphere in Nebraska and Oklahoma",
+      "authors": [
+        {
+          "name": "Sarbjeet Niraula",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "University of Texas at Arlington"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P46",
+      "level": null,
+      "format": "poster",
+      "topic": "Vector Borne Disease",
+      "title_html": "Borrelia burgdorferi adenylate cyclase, cyaB, alters regulation of virulence determinants and is required for murine infection",
+      "authors": [
+        {
+          "name": "Vanessa Ante",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P47",
+      "level": null,
+      "format": "poster",
+      "topic": "Vector Borne Disease",
+      "title_html": "Analysis of tick-borne pathogens in Texas through LayerPlex PCR",
+      "authors": [
+        {
+          "name": "Annah Lee",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P48",
+      "level": null,
+      "format": "poster",
+      "topic": "Vector Borne Disease",
+      "title_html": "Uncovering the role of two small regulatory RNAs in infection in Borrelia burgdorferi, the causative agent of Lyme disease",
+      "authors": [
+        {
+          "name": "Diana Medina",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P49",
+      "level": null,
+      "format": "poster",
+      "topic": "Vector Borne Disease",
+      "title_html": "Ehrlichia prevalence in Mexican rickettsiosis outbreak",
+      "authors": [
+        {
+          "name": "Joseph Modarelli",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P50",
+      "level": null,
+      "format": "poster",
+      "topic": "Vector Borne Disease",
+      "title_html": "Differing activity of Borrelia burgdorferi sensu lato BBK32 orthologs in the activation of the classical complement pathway",
+      "authors": [
+        {
+          "name": "Jialei Xie",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P51",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Regulatory T cells and Brucella colonization at the feto-maternal interface of allogeneic pregnant mice",
+      "authors": [
+        {
+          "name": "Shakirat Adetunji",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P52",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Recombinant R2-pyocin cream is effective in treating Pseudomonas aeruginosa-infected wounds",
+      "authors": [
+        {
+          "name": "Abdulaziz Alqahtani",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas Tech University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P53",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Galectin-8 recognizes Mycobacterium tuberculosis-containing phagosomes to control infection",
+      "authors": [
+        {
+          "name": "Samantha Bell",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P54",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Next Science influences the expression of cytokines and chemokines involved in the host response to injury in wounds infected with Staphylococcus aureus",
+      "authors": [
+        {
+          "name": "Kayla Bounds",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas Tech University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P55",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Identification and characterization of novel Brucella melitensis virB-T4SS effector proteins",
+      "authors": [
+        {
+          "name": "Ana Lucia Cabello",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P56",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Engineering DARPin inhibitors of Clostridium difficile toxin B",
+      "authors": [
+        {
+          "name": "Elaine Chang Chen",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P57",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Functional analysis of novel Brucella melitensis VirB/T4SS-Effector proteins",
+      "authors": [
+        {
+          "name": "Huiqiang Feng",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P58",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Using whole genome sequencing to characterize and compare Salmonella enterica serovar I 4,[5], 12:i:- isolates originating from swine",
+      "authors": [
+        {
+          "name": "Selma Gonzalez",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P59",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Trim14 polarizes the DNA sensing response during Mycobacterium tuberculosis infection",
+      "authors": [
+        {
+          "name": "Caitlyn Hoffpauir",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P60",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Identification of host defense pathways utilized in liquid killing of C. elegans",
+      "authors": [
+        {
+          "name": "Nicholas Hummell",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Rice University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P61",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "The use of NOD-scid IL2rγnull mouse as a model to study the safety of B. abortus S19 ∆vjbR vaccine candidate in Brucella-induced osteoarticular disease",
+      "authors": [
+        {
+          "name": "Omar Khalaf",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P62",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Systems biology analysis of temporal in vivo Salmonella enterica Typhimurium and bovine transcriptomes predicts confirmed host:pathogen protein-protein interactions",
+      "authors": [
+        {
+          "name": "Richard Laughlin",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University-Kingsville"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P63",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Interplay between mitochondria and diet mediates pathogen and stress resistance in C. elegans",
+      "authors": [
+        {
+          "name": "Ryan Lee",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Rice University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P64",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Lactobacillus gasseri extracellular factor inhibits the growth of Pseudomonas aeruginosa in an animal model",
+      "authors": [
+        {
+          "name": "Taylor Letbetter Lenzmeier",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas Tech University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P65",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Testing new drug regimens for tuberculosis",
+      "authors": [
+        {
+          "name": "Panatda Saenkham",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P66",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "The molecular mechanisms underlying hijacking of cellular CRK-II by nonstructural protein 1 of the 1918 pandemic influenza A virus",
+      "authors": [
+        {
+          "name": "Qingliang Shen",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P67",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Shear force alters mechanosensitive gene expression in enterohemorrhagic Escherichia coli",
+      "authors": [
+        {
+          "name": "Natalie Sirisaengtaksin",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "University of Texas Health Science Center at Houston"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P68",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Brucella canis ∆vjbR as a potential vaccine candidate for canine brucellosis",
+      "authors": [
+        {
+          "name": "Lauren Stranahan",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P69",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "The Coxiella burnetii type IV secretion effector CBU0388 is a virulence factor that traffics to the nucleus",
+      "authors": [
+        {
+          "name": "Sara Talmage",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P70",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Technology Variations among Streptocococcus gallolyticus subsp. gallolyticus strains in the connection with colorectal cancer",
+      "authors": [
+        {
+          "name": "John Taylor",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M Health Science Center Institute of Biosciences and"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P71",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "High-throughout screen and clean deletion mutants indicate upstream regulators of pyoverdine virulence in Pseudomonas aeruginosa",
+      "authors": [
+        {
+          "name": "Kelly Turner",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Rice University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P72",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Mycobacterium leprae induces IFN-Î² expression in RAW 264.7 cells",
+      "authors": [
+        {
+          "name": "Krystal Vail",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P73",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "The pro-angiogenic growth factor, FGF-2, as a host-response against invasive fungal infections",
+      "authors": [
+        {
+          "name": "Sandeep Vellanki",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "The University of Texas at San Antonio"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P74",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Global yeast genetic profiling uncovers conserved eukaryotic targets of bacterial virulence factors",
+      "authors": [
+        {
+          "name": "Robert Watson",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P75",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "LRRK2 is required for the control of type I IFN and macrophage homeostasis.",
+      "authors": [
+        {
+          "name": "Chi Weindel",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P76",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbial Pathogenesis or Host-Pathogen Interactions",
+      "title_html": "Deficiency in the classical complement pathway enhances Borrelia burgdorferi dissemination and colonization in mice and interferes immune response to borrelial infection",
+      "authors": [
+        {
+          "name": "Hui Zhi",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M Health Science Center"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P77",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbiome",
+      "title_html": "Gallium maltolate maintains microbiota homeostasis in foals with subclinical Rhodococcus equi foal pneumonia",
+      "authors": [
+        {
+          "name": "Ellen Ruth Alexander",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P78",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbiome",
+      "title_html": "Evaluation of topical excipients on the vaginal microbiome using a novel ex vivo vaginal mucosal model reveals implications for HIV replication",
+      "authors": [
+        {
+          "name": "Audrie Colorado",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "University of Texas Medical Branch"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P79",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbiome",
+      "title_html": "Human vs. nature: Islands and bridges within the microbiome continuum",
+      "authors": [
+        {
+          "name": "Moamen Elmassry",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas Tech University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P80",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbiome",
+      "title_html": "Bacterial biogeography in the colon of dogs with chronic enteropathy",
+      "authors": [
+        {
+          "name": "Paula Giaretta",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P81",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbiome",
+      "title_html": "Metagenomic analysis on the effects of chlortetracycline and ceftiofur on grower swine intestinal microbiota",
+      "authors": [
+        {
+          "name": "Jessica Morales",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Texas A&M University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P82",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbiome",
+      "title_html": "Effects of gold mining activity on freshwater microbiome organization and function",
+      "authors": [
+        {
+          "name": "Caroline Obkirchner",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "Sam Houston State University"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    },
+    {
+      "code": "P83",
+      "level": null,
+      "format": "poster",
+      "topic": "Microbiome",
+      "title_html": "Gut bacteriome dysbiosis in South Korean patients with irritable bowel syndrome and Crohn's disease",
+      "authors": [
+        {
+          "name": "Christian Ray Serrano",
+          "affil_refs": []
+        }
+      ],
+      "affiliations": [
+        {
+          "num": null,
+          "text": "University of Texas at San Antonio"
+        }
+      ],
+      "body_html": "",
+      "title_reconstructed": false
+    }
+  ]
+}
