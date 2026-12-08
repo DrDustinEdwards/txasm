@@ -1,7 +1,7 @@
 import { Stack } from "capsomer/react/stack";
 import { Text, Title } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
-import { dateRange } from "capsomer/behavior/time";
+import { dateRange } from "~/lib/meeting-display";
 import type { Route } from "./+types/chair";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";

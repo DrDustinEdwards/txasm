@@ -2,13 +2,14 @@ import { Stack } from "capsomer/react/stack";
 import { Empty } from "capsomer/react/empty";
 import { Link, routerRenderLink } from "capsomer/react/link";
 import { Pagination, pageEnvelope, pageHref, parsePage } from "capsomer/react/pagination";
-import { Text, Title } from "capsomer/react/text";
+import { Text } from "capsomer/react/text";
 import "capsomer/pagination.css";
 import "~/styles/admin-pages.css";
 import type { Route } from "./+types/admin.people.review";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
+import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 
@@ -43,23 +44,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 export default function NamesToReview({ loaderData }: Route.ComponentProps) {
   const { rows, total, page, pageCount } = loaderData;
   return (
-    <div className="form-page cap-stack" data-gap="6">
-      <Stack as="header" gap={3}>
-        <Link to="/admin/people">All people</Link>
-        <h1 className="page-title">Names to review</h1>
-        <Text tone="muted">
-          Names that look like the same person but were not linked on their own: the same name at
-          different institutions, a middle initial or a near spelling. Open each person, and merge
-          the records if they are one person.
-        </Text>
-      </Stack>
+    <AdminPage title="Names to review" crumbs={[{ label: "People", href: "/admin/people" }]}>
       {rows.length === 0 ? (
-        <Empty kind="nothing-yet" title="Nothing to review. Run the matching to look again." />
+        <Empty kind="nothing-yet" title="Nothing to review." />
       ) : (
         <Stack gap={4}>
-          <Title as="h2" size={4}>
-            {total.toLocaleString("en-US")} to review
-          </Title>
           <ul className="divided" aria-label="Names to review">
             {rows.map((row, i) => (
               <li key={`${page}-${i}`} className="row-pad">
@@ -88,6 +77,6 @@ export default function NamesToReview({ loaderData }: Route.ComponentProps) {
           />
         </Stack>
       )}
-    </div>
+    </AdminPage>
   );
 }

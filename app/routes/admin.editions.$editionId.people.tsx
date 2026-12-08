@@ -7,7 +7,7 @@ import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import { TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
-import { EditionPageHead } from "~/components/edition-page-head";
+import { AdminPage } from "~/components/admin-page";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.people";
 import { pageTitle } from "~/lib/site-meta";
@@ -139,19 +139,11 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
   const here = `/admin/editions/${edition.id}/people`;
 
   return (
-    <Stack gap={7}>
-      <EditionPageHead title="Who served" edition={edition}>
-        <Text size="small" tone="muted">
-          The record of who helped run this meeting. A name stays as you type it. An email already
-          on file links the line to that person; other lines are linked by name on the People page.
-          None of this is shown publicly.
-        </Text>
-      </EditionPageHead>
-
+    <AdminPage title="Who served" edition={edition}>
       <FormStatus status={status} />
 
       {rows.length === 0 ? (
-        <Empty kind="nothing-yet" title="Nobody is listed yet. Add the first person below." />
+        <Empty kind="nothing-yet" title="Nobody listed yet." />
       ) : (
         <ul className="divided" aria-label="Who served">
           {rows.map((row) => (
@@ -241,21 +233,14 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
               type="email"
               autoComplete="off"
               defaultValue={editing?.email ?? ""}
-              help="Links this line to the person. Access is given to the account under it."
             />
           </div>
           <div className="cap-grid" data-cols="2">
-            <TextField
-              id="note"
-              label="Note"
-              name="note"
-              defaultValue={editing?.note ?? ""}
-              help="A session title, for example."
-            />
+            <TextField id="note" label="Note" name="note" defaultValue={editing?.note ?? ""} />
             <SortOrderField
               id="sortOrder"
               defaultValue={editing?.sortOrder ?? 0}
-              label="Position in the list"
+              label="Sort order"
             />
           </div>
           <div className="cap-cluster">
@@ -266,6 +251,6 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
           </div>
         </Stack>
       </Panel>
-    </Stack>
+    </AdminPage>
   );
 }

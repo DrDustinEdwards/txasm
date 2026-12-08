@@ -6,7 +6,7 @@ import { Pill } from "capsomer/react/status";
 import { Text, Title } from "capsomer/react/text";
 import "capsomer/disclosure.css";
 import "~/styles/admin-pages.css";
-import { Link, routerRenderLink } from "capsomer/react/link";
+import { ButtonLink, Link, routerRenderLink } from "capsomer/react/link";
 import { Pagination, pageEnvelope, pageHref, parsePage } from "capsomer/react/pagination";
 import "capsomer/pagination.css";
 import { TextField } from "capsomer/react/field";
@@ -15,6 +15,7 @@ import type { Route } from "./+types/admin.people";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
+import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -69,22 +70,18 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
   const emails = actionData && "emails" in actionData ? actionData.emails : null;
 
   return (
-    <div className="form-page cap-stack" data-gap="7">
-      <Stack as="header" gap={3}>
-        <h1 className="page-title">People</h1>
-        <Text tone="muted">
-          One record per person, linked beside the names printed on officer rows, awards and
-          mentors. Printed names never change.
-        </Text>
-      </Stack>
-
+    <AdminPage
+      title="People"
+      actions={
+        <ButtonLink to="/admin/people/review" size="sm">
+          Names to review
+        </ButtonLink>
+      }
+    >
       <FormStatus status={status} />
 
-      <Stack as="section" aria-labelledby="people-heading">
-        <Title as="h2" size={4} id="people-heading">
-          {total.toLocaleString("en-US")} {total === 1 ? "person" : "people"}
-          {q ? ` matching "${q}"` : ""}
-        </Title>
+      <Stack as="section" aria-label="People">
+        {q ? <p>Matching &quot;{q}&quot;</p> : null}
         <Stack as={Form} method="get" role="search" gap={3}>
           <TextField
             id="people-q"
@@ -102,10 +99,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
           q ? (
             <Empty kind="no-match" title="Nobody matches. Try part of a surname." />
           ) : (
-            <Empty
-              kind="nothing-yet"
-              title="No people yet. Open Match names and link records below, then press Match names."
-            />
+            <Empty kind="nothing-yet" title="No people yet." />
           )
         ) : (
           <ul className="divided" aria-label="People">
@@ -140,11 +134,6 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
         />
       </Stack>
 
-      <Text>
-        Names the matching could not decide are kept on their own page:{" "}
-        <Link to="/admin/people/review">names to review</Link>.
-      </Text>
-
       <Disclosure
         summary="Match names and link records"
         size="sm"
@@ -158,11 +147,6 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
             </Title>
             <Stack as={Form} method="post" gap={4}>
               <input type="hidden" name="intent" value="match" />
-              <p className="small">
-                Links the same full name at a matching institution to one person. A name that
-                appears at different institutions, a near spelling or a middle initial is listed
-                below for you to decide, and nothing is linked for it. Running it again is safe.
-              </p>
               <button
                 type="submit"
                 disabled={submitting}
@@ -196,10 +180,6 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
               Match abstract authors and awards
             </Title>
             <Stack as={Form} method="post" gap={4}>
-              <p className="small">
-                Authors match the same way, by name and the first institution printed for them.
-                Awards then point at the abstract whose author has the winner's name that year.
-              </p>
               <div className="cap-cluster">
                 <button
                   type="submit"
@@ -240,6 +220,6 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
           </Stack>
         </Stack>
       </Disclosure>
-    </div>
+    </AdminPage>
   );
 }

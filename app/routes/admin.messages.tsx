@@ -14,6 +14,7 @@ import { getDataAccess } from "~/lib/data-access";
 import { MESSAGES_PER_PAGE } from "~/lib/data-access/contact";
 import { DATE_TIME } from "~/lib/format";
 import { FORM_LIMIT, formError } from "~/lib/form.server";
+import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -31,7 +32,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     limit: MESSAGES_PER_PAGE,
     offset: (page - 1) * MESSAGES_PER_PAGE,
   });
-  return { rows, more, page, waiting: await da.contactMessages.waiting(actor) };
+  return { rows, more, page };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -47,17 +48,11 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function Messages({ loaderData }: Route.ComponentProps) {
-  const { rows, more, page, waiting } = loaderData;
+  const { rows, more, page } = loaderData;
   const submitting = useNavigation().state === "submitting";
 
   return (
-    <Stack gap={6}>
-      <Stack as="header" gap={3}>
-        <h1 className="page-title">Messages</h1>
-        <Text size="small" tone="muted">
-          Sent from the contact page. {waiting === 0 ? "None" : waiting} waiting for an answer.
-        </Text>
-      </Stack>
+    <AdminPage title="Messages">
       {rows.length === 0 ? (
         <Empty kind="nothing-yet" title="No messages yet." />
       ) : (
@@ -115,6 +110,6 @@ export default function Messages({ loaderData }: Route.ComponentProps) {
           {more ? <Link to={`?page=${page + 1}`}>Older</Link> : null}
         </nav>
       ) : null}
-    </Stack>
+    </AdminPage>
   );
 }

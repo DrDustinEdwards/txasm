@@ -3,8 +3,8 @@ import { Stack } from "capsomer/react/stack";
 import { TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { ButtonLink } from "capsomer/react/link";
-import { Text } from "capsomer/react/text";
 import type { Route } from "./+types/admin.editions.new";
+import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -73,15 +73,7 @@ export default function NewEdition() {
   const status = useActionStatus(actionData);
 
   return (
-    <div className="form-page cap-stack" data-gap="6">
-      <Stack gap={3}>
-        <h1 className="page-title">New meeting</h1>
-        <Text tone="muted">
-          Give it a name, season and year. Dates, fees, categories and the people who help come
-          after, on the meeting's own page. A season and year can be used only once.
-        </Text>
-      </Stack>
-
+    <AdminPage title="New meeting" crumbs={[{ label: "Meetings", href: "/admin" }]} narrow>
       <FormStatus status={status} />
 
       <Stack as={Form} method="post" noValidate>
@@ -141,6 +133,6 @@ export default function NewEdition() {
           </ButtonLink>
         </div>
       </Stack>
-    </div>
+    </AdminPage>
   );
 }

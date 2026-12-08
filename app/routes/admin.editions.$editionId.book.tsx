@@ -1,5 +1,4 @@
 import { Text, Title } from "capsomer/react/text";
-import { Stack } from "capsomer/react/stack";
 import { useState } from "react";
 import { Panel } from "capsomer/react/panel";
 import { Banner } from "capsomer/react/banner";
@@ -8,7 +7,7 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { SortableBoard } from "capsomer/react/sortable-list";
 // Capsomer's sortable list styles, loaded with the routes that use it rather than on every page.
 import "capsomer/sortable-list.css";
-import { EditionPageHead } from "~/components/edition-page-head";
+import { AdminPage } from "~/components/admin-page";
 import type { Route } from "./+types/admin.editions.$editionId.book";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -32,8 +31,6 @@ import { GeneratedFile } from "capsomer/react/generated-file";
 import { Pill, Status } from "capsomer/react/status";
 import { Empty } from "capsomer/react/empty";
 import { ButtonLink } from "capsomer/react/link";
-import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
-import "capsomer/stat-tile.css";
 import "~/styles/admin-pages.css";
 import { Time } from "capsomer/react/time";
 import { RichText } from "capsomer/react/trusted-html";
@@ -42,7 +39,7 @@ import generatedFile from "~/styles/generated-file.css?url";
 export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: generatedFile }];
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Abstract book builder"));
+  return privateMeta(pageTitle(matches, "Book"));
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -196,15 +193,13 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
   }
 
   return (
-    <Stack gap={6}>
-      <EditionPageHead title="Abstract book builder" edition={edition} />
-
+    <AdminPage title="Book" edition={edition}>
       <FormStatus status={status} />
 
       {!book ? (
         <Empty
           kind="nothing-yet"
-          title="No book yet. It is built from the accepted abstracts."
+          title="No book yet."
           action={
             <fetcher.Form method="post">
               <input type="hidden" name="intent" value="generate" />
@@ -290,22 +285,11 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
             </div>
           </Panel>
 
-          <div className="tiles-compact">
-            <StatTiles label="The book so far" layout="grid">
-              <StaticStatTile label="Sections" figure={book.sections.length} />
-              <StaticStatTile
-                label="Abstracts in the book"
-                figure={book.includedCount}
-                detail={`of ${book.sections.reduce((n, sec) => n + sec.entries.length, 0)}`}
-              />
-            </StatTiles>
-          </div>
-
-          <Text size="small" tone="muted">
-            {published
-              ? "This book is published and its codes are frozen. Reopen it to edit the arrangement."
-              : "Publishing freezes the codes."}
-          </Text>
+          {published ? null : (
+            <Text size="small" tone="muted">
+              Publishing freezes the codes.
+            </Text>
+          )}
 
           {book.sections.length === 0 ? (
             <Empty kind="nothing-yet" title="No sections." />
@@ -412,6 +396,6 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
           )
         ) : null}
       </GeneratedFile>
-    </Stack>
+    </AdminPage>
   );
 }

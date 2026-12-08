@@ -4,7 +4,7 @@ import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Field, TextField } from "capsomer/react/field";
 import { Panel } from "capsomer/react/panel";
-import { Text, Title } from "capsomer/react/text";
+import { Text } from "capsomer/react/text";
 import { Disclosure } from "capsomer/react/disclosure";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.officers";
@@ -14,6 +14,7 @@ import { getDataAccess } from "~/lib/data-access";
 import { OFFICER_SECTION_LABELS, OFFICER_SECTIONS, type OfficerSection } from "~/lib/vocab";
 import { ValidationError } from "~/lib/data-access/core";
 import { termLabel } from "~/lib/data-access/officers";
+import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -97,13 +98,7 @@ function OfficerFields({ row, section }: { row?: Row; section: OfficerSection })
           ))}
         </select>
       </Field>
-      <TextField
-        id={`${p}-role`}
-        name="role"
-        label="Office"
-        defaultValue={row?.role ?? ""}
-        help="President, Treasurer, and so on. Past officers are grouped by office."
-      />
+      <TextField id={`${p}-role`} name="role" label="Office" defaultValue={row?.role ?? ""} />
       <TextField id={`${p}-name`} name="name" label="Name" defaultValue={row?.name ?? ""} />
       <TextField
         id={`${p}-affiliation`}
@@ -117,7 +112,6 @@ function OfficerFields({ row, section }: { row?: Row; section: OfficerSection })
         label="Term starts (June of)"
         inputMode="numeric"
         defaultValue={row?.termStart ?? ""}
-        help="Past officers. A term runs June to June."
       />
       <TextField
         id={`${p}-termEnd`}
@@ -125,21 +119,18 @@ function OfficerFields({ row, section }: { row?: Row; section: OfficerSection })
         label="Term ends (June of)"
         inputMode="numeric"
         defaultValue={row?.termEnd ?? ""}
-        help="A two-year term from June 2024 ends in 2026."
       />
       <TextField
         id={`${p}-term`}
         name="term"
         label="Term, as written on the old page"
         defaultValue={row?.term ?? ""}
-        help="Shown only while the start year is blank."
       />
       <TextField
         id={`${p}-location`}
         name="location"
         label="Location"
         defaultValue={row?.location ?? ""}
-        help="Current officers only."
       />
       <TextField id={`${p}-phone`} name="phone" label="Phone" defaultValue={row?.phone ?? ""} />
       <TextField
@@ -173,7 +164,7 @@ function OfficerRow({ row, submitting }: { row: Row; submitting: boolean }) {
     <li className="row-pad">
       <Stack gap={2}>
         <div className="cap-spread">
-          <Stack gap={1}>
+          <Stack gap={1} className="grow">
             {row.role ? (
               <Text as="span" size="small" tone="muted">
                 {row.role}
@@ -252,20 +243,16 @@ export default function AdminOfficers({ loaderData }: Route.ComponentProps) {
   const status = useActionStatus(actionData);
 
   return (
-    <div className="form-page cap-stack" data-gap="7">
-      <Stack as="header" gap={3}>
-        <h1 className="page-title">Branch officers</h1>
-      </Stack>
-
+    <AdminPage title="Branch officers" narrow>
       <FormStatus status={status} />
 
       {OFFICER_SECTIONS.map((section) => {
         const sectionRows = rows.filter((r) => r.section === section);
         return (
           <Stack as="section" key={section} aria-labelledby={`${section}-heading`}>
-            <Title as="h2" size={4} id={`${section}-heading`}>
+            <h2 id={`${section}-heading`} className="subsection-title">
               {OFFICER_SECTION_LABELS[section]}
-            </Title>
+            </h2>
             {sectionRows.length === 0 ? (
               <Text tone="muted">None yet.</Text>
             ) : section === "past" ? (
@@ -290,6 +277,6 @@ export default function AdminOfficers({ loaderData }: Route.ComponentProps) {
           </button>
         </Stack>
       </Panel>
-    </div>
+    </AdminPage>
   );
 }

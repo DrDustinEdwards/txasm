@@ -5,11 +5,10 @@ import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
-import { ButtonLink } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
 import "capsomer/disclosure.css";
 import { EditDisclosure } from "~/components/hidden-subject";
-import { EditionPageHead } from "~/components/edition-page-head";
+import { AdminPage } from "~/components/admin-page";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.speakers";
 import { pageTitle } from "~/lib/site-meta";
@@ -25,7 +24,7 @@ import "capsomer/toolbar.css";
 import "capsomer/rich-text-field.css";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Invited speakers"));
+  return privateMeta(pageTitle(matches, "Speakers"));
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -142,25 +141,11 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
   const status = useActionStatus(actionData);
 
   return (
-    <Stack gap={6}>
-      <EditionPageHead
-        title="Invited speakers"
-        edition={edition}
-        links={[{ to: `/admin/editions/${edition.id}/program`, label: "Program" }]}
-      />
-      <Text tone="muted">
-        Keynotes and named lectures. Once added, a speaker can be placed in a session on the
-        program.
-      </Text>
-
+    <AdminPage title="Speakers" edition={edition}>
       <FormStatus status={status} />
 
       {speakers.length === 0 ? (
-        <Empty
-          kind="nothing-yet"
-          title="No invited speakers yet."
-          action={<ButtonLink to="#add-speaker">Add a speaker</ButtonLink>}
-        />
+        <Empty kind="nothing-yet" title="No invited speakers yet." />
       ) : (
         <ul className="divided" aria-label="Invited speakers">
           {speakers.map((speaker) => (
@@ -197,7 +182,7 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
                         })
                       }
                       className="cap-btn"
-                      data-variant="danger"
+                      data-variant="link"
                       data-size="sm"
                     >
                       Remove<span className="cap-sr-only"> {speaker.name}</span>
@@ -239,6 +224,6 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
           </div>
         </Stack>
       </Panel>
-    </Stack>
+    </AdminPage>
   );
 }

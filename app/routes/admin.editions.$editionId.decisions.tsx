@@ -1,15 +1,13 @@
-import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { Form, useActionData, useNavigation } from "react-router";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Banner } from "capsomer/react/banner";
 import { Empty } from "capsomer/react/empty";
-import { routerRenderLink } from "capsomer/react/link";
+import { ButtonLink, routerRenderLink } from "capsomer/react/link";
 import { Pagination, pageEnvelope, parsePage } from "capsomer/react/pagination";
-import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
 import { DecisionRow } from "~/components/decision-row";
 import { AdminAction } from "~/components/admin-action";
-import { EditionPageHead } from "~/components/edition-page-head";
+import { AdminPage } from "~/components/admin-page";
 import { findHref, PageFind, useTicked } from "~/components/page-find";
 import type { Route } from "./+types/admin.editions.$editionId.decisions";
 import { pageTitle } from "~/lib/site-meta";
@@ -32,7 +30,6 @@ import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import "capsomer/toolbar.css";
 import "capsomer/rich-text-field.css";
 import "capsomer/disclosure.css";
-import "capsomer/stat-tile.css";
 import "capsomer/pagination.css";
 import "~/styles/admin-pages.css";
 
@@ -176,15 +173,15 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
   const hrefFor = findHref(base, q, show);
 
   return (
-    <Stack gap={6}>
-      <EditionPageHead
-        title="Decisions"
-        edition={edition}
-        links={[
-          { to: `/admin/editions/${edition.id}/review`, label: "Assign reviewers" },
-          { to: `/admin/editions/${edition.id}/abstracts/export`, label: "Download spreadsheet" },
-        ]}
-      />
+    <AdminPage
+      title="Decisions"
+      edition={edition}
+      actions={
+        <ButtonLink to={`/admin/editions/${edition.id}/abstracts/export`} size="sm" reloadDocument>
+          Download spreadsheet
+        </ButtonLink>
+      }
+    >
       <FormStatus status={status} />
       {actionData && "skipped" in actionData && actionData.skipped?.length ? (
         <Banner
@@ -220,19 +217,6 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
         />
       ) : (
         <>
-          <div className="tiles-compact">
-            <StatTiles label="Decisions so far" layout="grid">
-              <StaticStatTile label="Abstracts" figure={counts.all} />
-              <StaticStatTile
-                label="No decision yet"
-                figure={counts.undecided}
-                tone={counts.undecided > 0 ? "warn" : "ok"}
-              />
-              <StaticStatTile label="Not released" figure={counts.staged} />
-              <StaticStatTile label="Released" figure={counts.released} />
-            </StatTiles>
-          </div>
-
           {counts.staged > 0 ? (
             <Banner
               tone="info"
@@ -279,9 +263,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
             >
               <input type="hidden" name="intent" value="accept-many" />
               <Text as="span" size="small" role="status">
-                {pickedHere === 0
-                  ? "Tick abstracts to accept several at once"
-                  : `${pickedHere} ticked`}
+                {pickedHere} ticked
               </Text>
               <select
                 name="presentationType"
@@ -350,6 +332,6 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
           />
         </>
       )}
-    </Stack>
+    </AdminPage>
   );
 }

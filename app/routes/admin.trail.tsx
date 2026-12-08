@@ -3,12 +3,10 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Field, TextField } from "capsomer/react/field";
-import { Text, Title } from "capsomer/react/text";
+import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
-import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
 import "capsomer/disclosure.css";
-import "capsomer/stat-tile.css";
 import "~/styles/admin-pages.css";
 import { Disclosure } from "capsomer/react/disclosure";
 import type { Route } from "./+types/admin.trail";
@@ -17,6 +15,7 @@ import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { SEASON_LABELS, SEASONS, type Season } from "~/lib/vocab";
 import { meetingLabel } from "~/lib/trail";
+import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -163,13 +162,7 @@ function MeetingFields({ row, cities }: { row?: Meeting; cities: City[] }) {
         No meeting this season
       </label>
       <div className="cap-grid" data-cols="2">
-        <TextField
-          id={`${p}-note`}
-          name="note"
-          label="Footnote"
-          defaultValue={row?.note ?? ""}
-          help="For example, Joint meeting with South Central Branch."
-        />
+        <TextField id={`${p}-note`} name="note" label="Footnote" defaultValue={row?.note ?? ""} />
         <TextField
           id={`${p}-noteHref`}
           name="noteHref"
@@ -201,7 +194,7 @@ function RemoveForm({
         type="submit"
         onClick={(e) => confirmSubmit(e, { title, action: "Remove" })}
         className="cap-btn"
-        data-variant="danger"
+        data-variant="link"
         data-size="sm"
       >
         Remove<span className="cap-sr-only"> {what}</span>
@@ -225,29 +218,13 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
   }
 
   return (
-    <Stack gap={6}>
-      <Stack as="header" gap={3}>
-        <h1 className="page-title">Trail</h1>
-        <Text tone="muted">
-          Where the branch has met. A city's latitude and longitude place its dot on the Trail map.
-          Each meeting links to its program, or its abstract book, from its season and year.
-        </Text>
-      </Stack>
-
+    <AdminPage title="Trail">
       <FormStatus status={status} />
 
-      <div className="tiles-compact">
-        <StatTiles label="The trail so far" layout="grid">
-          <StaticStatTile label="Meetings" figure={meetings.length} />
-          <StaticStatTile label="Cities" figure={cities.length} />
-          <StaticStatTile label="Decades" figure={decades.size} />
-        </StatTiles>
-      </div>
-
       <Stack as="section" gap={3} aria-labelledby="meetings-heading">
-        <Title as="h2" size={4} id="meetings-heading">
+        <h2 id="meetings-heading" className="subsection-title">
           Meetings
-        </Title>
+        </h2>
         <Disclosure summary="Add a meeting" size="sm" marker="triangle">
           <Stack as={Form} method="post" noValidate>
             <input type="hidden" name="intent" value="meeting-create" />
@@ -321,9 +298,9 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
       </Stack>
 
       <Stack as="section" gap={3} aria-labelledby="cities-heading">
-        <Title as="h2" size={4} id="cities-heading">
+        <h2 id="cities-heading" className="subsection-title">
           Cities
-        </Title>
+        </h2>
         <Disclosure summary="Add a city" size="sm" marker="triangle">
           <Stack as={Form} method="post" noValidate>
             <input type="hidden" name="intent" value="city-create" />
@@ -387,6 +364,6 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
           </ul>
         </Disclosure>
       </Stack>
-    </Stack>
+    </AdminPage>
   );
 }

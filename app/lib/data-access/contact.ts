@@ -1,4 +1,4 @@
-import { count, desc, eq, isNull } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { CONTACT_MESSAGE_MAX, CONTACT_NAME_MAX } from "../contact-limits";
@@ -54,16 +54,6 @@ export function createContactMessages(db: DB) {
         .limit(size + 1)
         .offset(Math.max(Math.trunc(offset) || 0, 0));
       return { rows: rows.slice(0, size), more: rows.length > size };
-    },
-
-    /** How many messages wait for an answer, whatever page is shown. */
-    async waiting(actor: Actor) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
-      const [row] = await db
-        .select({ n: count() })
-        .from(schema.contactMessage)
-        .where(isNull(schema.contactMessage.handledAt));
-      return row?.n ?? 0;
     },
 
     async markHandled(actor: Actor, id: string) {
