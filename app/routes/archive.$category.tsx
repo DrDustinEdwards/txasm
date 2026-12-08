@@ -1,17 +1,20 @@
-import { Title } from "capsomer/react/text";
+import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Empty } from "capsomer/react/empty";
 import type { Route } from "./+types/archive.$category";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
-import { DocumentList } from "capsomer/react/document-archive";
-import { routerRenderLink } from "capsomer/react/link";
-import { ARCHIVE_SEGMENTS, CATEGORY_PATHS, documentSubtitle } from "~/lib/document-nav";
+import { DocumentDecades } from "~/components/document-decades";
+import { ARCHIVE_SEGMENTS, CATEGORY_PATHS } from "~/lib/document-nav";
 import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import documentList from "~/styles/document-list.css?url";
+import homeStyles from "~/styles/home-officers.css?url";
 
-export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: documentList }];
+export const links: Route.LinksFunction = () => [
+  { rel: "stylesheet", href: documentList },
+  { rel: "stylesheet", href: homeStyles },
+];
 
 export const headers = () => publicPageHeaders();
 
@@ -47,34 +50,33 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   };
 }
 
+const ABOUT: Record<string, string> = {
+  "Abstract books":
+    "The abstract book of each past meeting, a PDF to read in the browser or download.",
+  Programs: "The program of each past meeting, a PDF to read in the browser or download.",
+};
+
 export default function ArchiveCategory({ loaderData }: Route.ComponentProps) {
   const { title, basePath, documents } = loaderData;
+  const about = ABOUT[title];
 
   return (
-    <Stack gap={7}>
-      <Stack as="header" gap={4}>
+    <Stack gap={6}>
+      <Stack as="header" gap={3}>
         <Title as="h1" size={2}>
           {title}
         </Title>
-        <p className="cap-muted">
-          {documents.length} {documents.length === 1 ? "document" : "documents"}
-        </p>
+        <Text size="lead" tone="ink" className="cap-measure">
+          {about ? `${about} ` : ""}
+          {documents.length} {documents.length === 1 ? "document" : "documents"} in the archive.
+        </Text>
       </Stack>
 
       <section aria-label={title}>
         {documents.length === 0 ? (
           <Empty kind="nothing-yet" title="No documents yet." />
         ) : (
-          <DocumentList
-            docs={documents.map((d) => ({
-              key: d.slug,
-              title: d.title,
-              href: `${basePath}/${d.slug}`,
-              detail: documentSubtitle(d) || undefined,
-            }))}
-            label={title}
-            renderLink={routerRenderLink}
-          />
+          <DocumentDecades docs={documents} basePath={basePath} />
         )}
       </section>
     </Stack>

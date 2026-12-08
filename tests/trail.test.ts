@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import type { Actor } from "../app/lib/data-access";
 import { openTestData } from "./d1";
-import { dotRadius, mapPoint, meetingHrefs, meetingLabel, projectCity } from "../app/lib/trail";
+import {
+  dotRadius,
+  mapPoint,
+  meetingHrefs,
+  meetingLabel,
+  projectCity,
+  summarizeTrail,
+} from "../app/lib/trail";
 import geo from "../app/lib/trail-geo.json";
 
 const affine = geo.projection.affine;
@@ -79,4 +86,17 @@ test("only a public meeting with a session is listed as having a built program",
   } finally {
     await (mf as Miniflare).dispose();
   }
+});
+
+test("the trail summary counts meetings held, host cities and the first year, and skips years with no meeting", () => {
+  assert.equal(summarizeTrail([]), null);
+  assert.deepEqual(
+    summarizeTrail([
+      { year: 1941, cityId: "a", noMeeting: false },
+      { year: 1942, cityId: "a", noMeeting: false },
+      { year: 1943, cityId: null, noMeeting: true },
+      { year: 2024, cityId: "b", noMeeting: false },
+    ]),
+    { meetings: 3, cities: 2, firstYear: 1941 },
+  );
 });

@@ -1,4 +1,4 @@
-import { Title } from "capsomer/react/text";
+import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Link } from "capsomer/react/link";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
@@ -18,9 +18,14 @@ export function meta({ matches }: Route.MetaArgs) {
 export default function Privacy() {
   return (
     <Stack gap={7}>
-      <Title as="h1" size={2}>
-        Privacy
-      </Title>
+      <Stack as="header" gap={3}>
+        <Title as="h1" size={2}>
+          Privacy
+        </Title>
+        <Text size="lead" tone="ink" className="cap-measure">
+          What this site stores about you, and which outside services it uses.
+        </Text>
+      </Stack>
       <Stack gap={4}>
         <Title size={4}>Visitors</Title>
         <p className="cap-measure">
