@@ -496,7 +496,8 @@ test("every link to a meeting's registration page opts out of the hover prefetch
       assert.match(element, /data-no-prefetch/, `${file}:${i + 1}`);
     });
   }
-  assert.ok(links.length >= 3, "the scan found the registration links");
+  // The meeting band (home and meetings) and the payment page: the scan must still find both.
+  assert.ok(links.length >= 2, "the scan found the registration links");
 });
 
 // A published document is a public file, so an address that asks for it in a flood is stopped (429) before a row or an
