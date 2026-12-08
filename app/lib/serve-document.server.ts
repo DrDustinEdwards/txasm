@@ -1,3 +1,4 @@
+import { logEvent } from "@dustinedwards/site-runtime/log";
 import { attachmentResponse, retryR2Read } from "@dustinedwards/site-runtime/r2-object";
 import { forbidden, getSessionUser, requireChair } from "./auth.server";
 import { ForbiddenError, NotFoundError, getActor, getDataAccess } from "./data-access";
@@ -41,6 +42,8 @@ export async function serveDocument(
   const r2Key = doc.r2Key;
   const object = await retryR2Read(() => bucket.get(r2Key));
   if (!object) {
+    // A row names a file that is not in the bucket: the one 404 here that is a fault, not a bad address.
+    logEvent("r2_object_missing", { key: r2Key, bucket: doc.source }, { level: "warn" });
     throw new Response("The document file is missing.", { status: 404 });
   }
 
@@ -96,6 +99,9 @@ export async function generatedPdfResponse(
     throw new Response(`No ${what} is ready for this meeting.`, { status: 404 });
   }
   const object = await env.BOOKS.get(doc.r2Key);
-  if (!object) throw new Response(`The ${what} file is missing.`, { status: 404 });
+  if (!object) {
+    logEvent("r2_object_missing", { key: doc.r2Key, bucket: "generated" }, { level: "warn" });
+    throw new Response(`The ${what} file is missing.`, { status: 404 });
+  }
   return fileResponse(object, doc.fileName, defaultFileName);
 }

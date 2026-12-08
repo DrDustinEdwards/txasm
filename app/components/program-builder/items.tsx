@@ -1,3 +1,4 @@
+import { Text } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form, useNavigation, useSubmit } from "react-router";
 import { Disclosure } from "capsomer/react/disclosure";
@@ -159,7 +160,9 @@ export function AddItemForms({
             Add an accepted abstract
           </label>
           {unplaced.length === 0 ? (
-            <p className="small cap-muted">No unplaced accepted abstracts.</p>
+            <Text as="p" size="small" tone="muted">
+              No unplaced accepted abstracts.
+            </Text>
           ) : (
             <>
               <select
@@ -196,7 +199,9 @@ export function AddItemForms({
             Add an invited speaker
           </label>
           {speakers.length === 0 ? (
-            <p className="small cap-muted">No invited speakers yet.</p>
+            <Text as="p" size="small" tone="muted">
+              No invited speakers yet.
+            </Text>
           ) : (
             <>
               <select

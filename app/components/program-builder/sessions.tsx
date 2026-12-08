@@ -199,7 +199,7 @@ export function ConcurrentSessionForm({
       <Form method="post" className="cap-cluster" data-align="end">
         <input type="hidden" name="intent" value="session-add-concurrent" />
         <input type="hidden" name="sessionId" value={source.id} />
-        <div className="grow cap-stack" data-gap="2">
+        <div className="cap-grow cap-stack" data-gap="2">
           <label htmlFor={`concurrent-title-${source.id}`} className="cap-field-label">
             Add a concurrent session
           </label>
@@ -212,7 +212,7 @@ export function ConcurrentSessionForm({
             className="cap-input"
           />
         </div>
-        <div className="grow cap-stack" data-gap="2">
+        <div className="cap-grow cap-stack" data-gap="2">
           <label htmlFor={`concurrent-room-${source.id}`} className="cap-field-label">
             Room
           </label>

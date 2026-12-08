@@ -61,7 +61,7 @@ export const ROBOTS_DISALLOW = [
   "/signout",
 ];
 
-/** True for a path under ROBOTS_DISALLOW: those responses carry X-Robots-Tag: noindex. */
+/** True for a path under ROBOTS_DISALLOW: those responses carry X-Robots-Tag: noindex. A `*` is one path segment. */
 export function isPrivatePath(pathname: string): boolean {
   return ROBOTS_DISALLOW.some((prefix) => {
     // "*" is one path segment.

@@ -387,13 +387,5 @@ export function createRegistrations(db: DB) {
         .set({ checkedInAt: here ? new Date() : null })
         .where(eq(schema.registration.id, registrationId));
     },
-
-    async setNote(actor: Actor, registrationId: string, note: string) {
-      await mustManage(actor, registrationId);
-      await db
-        .update(schema.registration)
-        .set({ adminNote: text(note, 1000) })
-        .where(eq(schema.registration.id, registrationId));
-    },
   };
 }

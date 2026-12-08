@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
+import { logEvent } from "@dustinedwards/site-runtime/log";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
 import { sanitizeBody } from "../richtext";
@@ -298,12 +299,30 @@ export function createDecisions(db: DB) {
             and(eq(schema.decision.editionId, editionId), eq(schema.decision.notifyState, "none")),
           )
       ).filter((r) => r.abstractStatus !== "draft" && r.abstractStatus !== "withdrawn");
-      if (open.length === 0 && unmailed.length === 0) return { released: 0, failed: 0 };
+      if (open.length === 0 && unmailed.length === 0)
+        return { released: 0, failed: 0, firstError: undefined };
 
       // One abstract at a time: its release and its status change together, then its author is told. A failure on one
       // leaves the others to go on, and leaves no author released and unmailed without a later run mailing them.
       let released = 0;
       let failed = 0;
+      let firstError: string | undefined;
+      // The refusals this flow expects (no address on file, a mail refusal, a row gone) are warnings; anything else
+      // (a D1 fault, a thrown mailer) is an error line. Neither carries the author's address or name.
+      const fail = (step: "release" | "notify", abstractId: string, error: unknown) => {
+        failed += 1;
+        const expected =
+          error instanceof ValidationError ||
+          error instanceof NotFoundError ||
+          error instanceof ForbiddenError;
+        const message = error instanceof Error ? error.message.slice(0, 200) : "unknown error";
+        firstError ??= message;
+        logEvent(
+          "decision_release_failed",
+          { step, abstractId, kind: error instanceof Error ? error.name : "unknown", message },
+          { level: expected ? "warn" : "error" },
+        );
+      };
       for (const r of open) {
         const status =
           r.outcome === "accept"
@@ -319,24 +338,24 @@ export function createDecisions(db: DB) {
             db.update(schema.abstract).set({ status }).where(eq(schema.abstract.id, r.abstractId)),
           ]);
           released += 1;
-        } catch {
-          failed += 1;
+        } catch (error) {
+          fail("release", r.abstractId, error);
           continue;
         }
         try {
           await this.notifyAuthor(actor, r.abstractId, send);
-        } catch {
-          failed += 1;
+        } catch (error) {
+          fail("notify", r.abstractId, error);
         }
       }
       for (const r of unmailed) {
         try {
           await this.notifyAuthor(actor, r.abstractId, send);
-        } catch {
-          failed += 1;
+        } catch (error) {
+          fail("notify", r.abstractId, error);
         }
       }
-      return { released, failed };
+      return { released, failed, firstError };
     },
 
     // Notify the abstract's author of the decision. The email is sent by the

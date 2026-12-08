@@ -515,3 +515,123 @@ test("the rate helper stops an account after its limit and lets an unreachable c
     false,
   );
 });
+
+// A PayPal that cannot be reached. `failing` decides per request; everything else goes to the fake PayPal.
+const unreachable =
+  (failing: (path: string) => unknown) => async (input: RequestInfo | URL, init?: RequestInit) => {
+    const failure = failing(new URL(String(input)).pathname);
+    if (failure === "body") {
+      await fakeFetch(input, init);
+      return {
+        ok: true,
+        status: 201,
+        text: () => Promise.reject(new Error("socket reset")),
+      } as unknown as Response;
+    }
+    if (failure) throw failure;
+    return fakeFetch(input, init);
+  };
+const providerWith = (failing: (path: string) => unknown) => {
+  const made = paymentProvider(KEYS as Env, unreachable(failing) as typeof fetch);
+  assert.ok(made);
+  return made;
+};
+const timeout = () => new DOMException("The operation timed out", "TimeoutError");
+
+test("every PayPal request carries a timeout signal", async () => {
+  await register(mentor);
+  await start(mentor);
+  const seen: unknown[] = [];
+  const spy = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    seen.push(init?.signal);
+    return fakeFetch(input, init);
+  }) as typeof fetch;
+  const made = paymentProvider(KEYS as Env, spy);
+  await made?.capture("NOPE").catch(() => null);
+  assert.ok(seen.length >= 2);
+  assert.ok(seen.every((signal) => signal instanceof AbortSignal));
+});
+
+test("a checkout PayPal cannot be reached for says nothing was charged and leaves no open attempt to pay", async () => {
+  await register(mentor);
+  const started = await startCheckout(
+    da,
+    providerWith((path) => path === "/v2/checkout/orders" && new TypeError("fetch failed")),
+    mentor,
+    EDITION,
+    ORIGIN,
+  );
+  assert.ok("error" in started);
+  assert.match(started.error, /Nothing was charged/);
+  const timedOut = await startCheckout(
+    da,
+    providerWith(() => timeout()),
+    mentor,
+    EDITION,
+    ORIGIN,
+  );
+  assert.ok("error" in timedOut);
+});
+
+test("a capture whose answer is lost, late or unreadable stays pending and is never failed", async () => {
+  for (const failure of [new TypeError("fetch failed"), timeout(), "body"]) {
+    await db.prepare("UPDATE registration SET status = 'canceled'").run();
+    await register(mentor);
+    const { paymentId } = await start(mentor);
+    const outcome = await finishCheckout(
+      da,
+      providerWith((path) => path.endsWith("/capture") && failure),
+      mentor,
+      paymentId,
+      false,
+    );
+    assert.equal(outcome, "pending", String(failure));
+    assert.notEqual((await payment(paymentId))?.status, "failed");
+    assert.equal((await registrations(mentor)).length, 1);
+  }
+});
+
+test("a token request that fails during a capture leaves the attempt pending", async () => {
+  await register(mentor);
+  const { paymentId } = await start(mentor);
+  const outcome = await finishCheckout(
+    da,
+    providerWith((path) => path === "/v1/oauth2/token" && timeout()),
+    mentor,
+    paymentId,
+    false,
+  );
+  assert.equal(outcome, "pending");
+});
+
+test("a pending capture is completed later by the webhook", async () => {
+  await register(mentor);
+  const { paymentId, orderId } = await start(mentor);
+  const lost = await finishCheckout(
+    da,
+    providerWith((path) => path.endsWith("/capture") && new TypeError("fetch failed")),
+    mentor,
+    paymentId,
+    false,
+  );
+  assert.equal(lost, "pending");
+  assert.equal((await webhook(captureCompleted(orderId, "45.50"))).status, 204);
+  assert.equal((await payment(paymentId))?.status, "completed");
+});
+
+test("a webhook whose verification call cannot reach PayPal is a 500, so PayPal sends it again", async () => {
+  const made = providerWith((path) => path.includes("verify-webhook-signature") && timeout());
+  await assert.rejects(
+    handlePaymentWebhook(
+      events,
+      made,
+      "paypal",
+      new Request(`${ORIGIN}/api/payments/paypal/webhook`, {
+        method: "POST",
+        headers: SIGNED,
+        body: JSON.stringify(captureCompleted("X", "1.00")),
+      }),
+    ),
+    { name: "PaymentProviderError" },
+  );
+});

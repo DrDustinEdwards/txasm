@@ -9,6 +9,7 @@ import {
   ValidationError,
 } from "../app/lib/data-access";
 import { priceNow, registrationWindow } from "../app/lib/data-access/registrations";
+import { parseFee, parseRegistration } from "../app/lib/registration-form.server";
 import { openTestData } from "./d1";
 
 // Registration (migrations 0049 and 0050): a meeting defines its own fees, a signed-in person registers themselves or
@@ -270,4 +271,65 @@ test("a canceled registration is taken over only by its own registrant or a chai
   assert.equal(kept?.payment_status, "paid");
   assert.equal(kept?.payment_ref, "chk-1");
   assert.ok(kept?.paid_at);
+});
+
+test("a fee's price and limit, and an add-on's quantity, refuse negative, fractional and huge numbers", async () => {
+  const fee = { kind: "attendance" as const, label: "Odd", amountCents: 100 };
+  const create = (extra: object) =>
+    da.registrationCategories.create(admin, "ed-open", { ...fee, ...extra });
+  for (const amountCents of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    await assert.rejects(create({ amountCents }), ValidationError, String(amountCents));
+  }
+  for (const capacity of [0, -3, 2.5, Number.NaN]) {
+    await assert.rejects(create({ capacity }), ValidationError, String(capacity));
+  }
+  await assert.rejects(
+    create({ earlyAmountCents: -5, earlyUntil: new Date(NOW) }),
+    ValidationError,
+  );
+
+  // The forms: a price in dollars is bounded and a limit must be a whole number.
+  const form = (fields: Record<string, string>) => {
+    const data = new FormData();
+    data.set("kind", "attendance");
+    data.set("label", "Odd");
+    for (const [name, value] of Object.entries(fields)) data.set(name, value);
+    return data;
+  };
+  assert.throws(() => parseFee(form({ fee: "-5" })), ValidationError);
+  assert.throws(() => parseFee(form({ fee: "1e12" })), ValidationError);
+  assert.throws(() => parseFee(form({ fee: "99999999999999" })), ValidationError);
+  assert.equal(parseFee(form({ fee: "12.50" })).amountCents, 1250);
+  const limited = parseFee(form({ fee: "5", capacity: "2.5" }));
+  await assert.rejects(create(limited), ValidationError);
+
+  const addonsOf = (quantity: string) => {
+    const data = form({ firstName: "A" });
+    data.set(`addon:${room}`, quantity);
+    return parseRegistration(data).addons;
+  };
+  for (const quantity of ["2.5", "21", "1e9", "Infinity"]) {
+    await assert.rejects(
+      da.registrations.register(
+        other,
+        "ed-open",
+        attendee(`q${quantity.replace(/\W/g, "")}@example.com`, student, {
+          addons: addonsOf(quantity),
+        }),
+        NOW,
+      ),
+      ValidationError,
+      quantity,
+    );
+  }
+  // A negative or unreadable quantity is no add-on at all, not a discount.
+  const none = await da.registrations.register(
+    other,
+    "ed-open",
+    attendee("nodiscount@example.com", student, {
+      addons: { ...addonsOf("-3"), ...addonsOf("abc") },
+    }),
+    NOW,
+  );
+  assert.equal(none.totalCents, 4500);
 });

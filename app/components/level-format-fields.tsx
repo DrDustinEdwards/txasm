@@ -6,29 +6,54 @@ import {
   ABSTRACT_LEVEL_LABELS,
 } from "~/lib/vocab";
 
+function SelectField<T extends string>({
+  name,
+  label,
+  all,
+  values,
+  labels,
+  value,
+}: {
+  name: string;
+  label: string;
+  all: string;
+  values: readonly T[];
+  labels: Record<T, string>;
+  value?: string;
+}) {
+  return (
+    <Field label={label}>
+      <select id={name} name={name} defaultValue={value} className="cap-select">
+        <option value="">{all}</option>
+        {values.map((v) => (
+          <option key={v} value={v}>
+            {labels[v]}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
 export function LevelFormatFields({ level, format }: { level?: string; format?: string }) {
   return (
     <>
-      <Field label="Level">
-        <select id="level" name="level" defaultValue={level} className="cap-select">
-          <option value="">All levels</option>
-          {ABSTRACT_LEVELS.map((l) => (
-            <option key={l} value={l}>
-              {ABSTRACT_LEVEL_LABELS[l]}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Format">
-        <select id="format" name="format" defaultValue={format} className="cap-select">
-          <option value="">All formats</option>
-          {ABSTRACT_FORMATS.map((f) => (
-            <option key={f} value={f}>
-              {ABSTRACT_FORMAT_LABELS[f]}
-            </option>
-          ))}
-        </select>
-      </Field>
+      <SelectField
+        name="level"
+        label="Level"
+        all="All levels"
+        values={ABSTRACT_LEVELS}
+        labels={ABSTRACT_LEVEL_LABELS}
+        value={level}
+      />
+      <SelectField
+        name="format"
+        label="Format"
+        all="All formats"
+        values={ABSTRACT_FORMATS}
+        labels={ABSTRACT_FORMAT_LABELS}
+        value={format}
+      />
     </>
   );
 }

@@ -81,9 +81,9 @@ const site = defineSite<Env>({
         backgroundColor: "#ffffff",
       },
     })(request),
-  // What the hover prefetch never fetches: every private path in robots.txt's Disallow list except the wildcard ones
-  // (the exclusion takes plain prefixes; the registration links carry data-no-prefetch instead), and the files under
-  // /documents and /media, which open as files.
+  // What the hover prefetch never fetches: every private path that is a plain prefix (robots.txt's Disallow list; a
+  // pattern such as /meetings/*/register is not a prefix, and its page answers a prefetch with a sign-in redirect),
+  // and the files under /documents and /media, which open as files.
   speculationExclude: [
     ...ROBOTS_DISALLOW.filter((path) => !path.includes("*")),
     "/documents",
