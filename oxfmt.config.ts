@@ -8,6 +8,6 @@ export default defineConfig({
     // Generated SQL migrations and their drizzle-kit metadata, and the vendored Paged.js and pdf.js builds, kept byte for byte.
     "drizzle/",
     "public/pagedjs/",
-    "public/pdfjs/",
+    "public/pdfjs-*/",
   ],
 });

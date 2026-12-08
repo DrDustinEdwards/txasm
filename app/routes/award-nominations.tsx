@@ -10,6 +10,7 @@ import { pagePreviewContext } from "~/lib/preview-context";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
 import { wrapRendered } from "@drdustinedwards/site-helpers/stored-render";
+import { withDeadlineYear } from "~/lib/nominations";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 
 // The same for every reader, so the edge stores it (workers/app.ts); admin and Carrel writes purge it.
@@ -28,7 +29,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   const contents = [...page.html.matchAll(/<h2[^>]*\sid="([^"]+)"[^>]*>([\s\S]*?)<\/h2>/g)].map(
     (m) => ({ id: m[1], label: htmlToText(m[2]) }),
   );
-  return { ...page, contents };
+  return { ...page, html: withDeadlineYear(page.html, new Date()), contents };
 }
 
 export function meta({ matches, loaderData }: Route.MetaArgs) {

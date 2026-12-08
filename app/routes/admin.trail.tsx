@@ -31,7 +31,7 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, context }: Route.LoaderArgs) {
   await requireAdmin(request);
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const page = await da.trail.getPage();
+  const page = await da.trail.getPage({ stored: true });
   return { meetings: page.meetings, cities: page.allCities };
 }
 

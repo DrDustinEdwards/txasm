@@ -20,7 +20,7 @@ import { setPageRenderer } from "@drdustinedwards/site-helpers/lastmod";
 import { backupStatus } from "../app/lib/backup.server";
 import { earlyRedirect } from "../app/lib/legacy-redirects";
 import { FONT_PRELOADS } from "../app/lib/preloads";
-import { withProgramCopies } from "../app/lib/program-copies";
+import { cacheLlmsFull, withProgramCopies } from "../app/lib/program-copies";
 import { getDataAccess } from "../app/lib/data-access";
 import {
   INDEXNOW_KEY,
@@ -123,20 +123,22 @@ const site = defineSite<Env>({
   // fetches those one at a time, from the abstracts list) are left out.
   // A program page with no program has no copy (program-copies.ts).
   wrap: (handler) =>
-    withProgramCopies(
-      markdownCopies(handler, {
-        origin: SITE_ORIGIN,
-        siteMarkdown: false,
-        skip: (path) =>
-          isPrivatePath(path) ||
-          ["/media", "/documents", "/preview", "/health"].some(
-            (prefix) => path === prefix || path.startsWith(`${prefix}/`),
-          ),
-        llmsFullSkip: (path) => /^\/meetings\/[^/]+\/abstracts\/[^/]+$/.test(path),
-      }),
-      handler,
-      async (env, slug) =>
-        (await getDataAccess(env).programSessions.listSlugsWithProgram()).includes(slug),
+    cacheLlmsFull(
+      withProgramCopies(
+        markdownCopies(handler, {
+          origin: SITE_ORIGIN,
+          siteMarkdown: false,
+          skip: (path) =>
+            isPrivatePath(path) ||
+            ["/media", "/documents", "/preview", "/health"].some(
+              (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+            ),
+          llmsFullSkip: (path) => /^\/meetings\/[^/]+\/abstracts\/[^/]+$/.test(path),
+        }),
+        handler,
+        async (env, slug) =>
+          (await getDataAccess(env).programSessions.listSlugsWithProgram()).includes(slug),
+      ),
     ),
   // An admin idle for an hour is signed out of Access (site-runtime ./access).
   adminIdle: [{ secret: (env) => env.ADMIN_IDLE_SECRET }],
