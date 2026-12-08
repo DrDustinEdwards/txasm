@@ -61,20 +61,27 @@ test("WordPress machine addresses and the breadcrumb parents have a place", () =
   );
 });
 
+const early = (path: string) => earlyRedirect(new URL(path, "https://txasm.test"));
+
 test("an old address with a slash takes one hop, a capitalized hub goes to lowercase, the rest is left alone", () => {
   assert.equal(
-    earlyRedirect("/fall-2026-abstracts/")?.headers.get("location"),
-    "/archive/abstract-books/fall-2026-abstract-book",
+    early("/fall-2026-abstracts/")?.headers.get("location"),
+    "https://txasm.test/archive/abstract-books/fall-2026-abstract-book",
   );
-  assert.equal(earlyRedirect("/Meetings")?.headers.get("location"), "/meetings");
-  assert.equal(earlyRedirect("/AWARDEES")?.status, 301);
+  assert.equal(early("/Meetings")?.headers.get("location"), "https://txasm.test/meetings");
+  // The platform parses this Location as a full address, so it must be one, and the query comes along.
   assert.equal(
-    earlyRedirect("/meetings/Fall-2026")?.headers.get("location"),
-    "/meetings/fall-2026",
+    early("/Meetings?q=phage")?.headers.get("location"),
+    "https://txasm.test/meetings?q=phage",
   );
-  assert.equal(earlyRedirect("/meetings/fall-2026/abstracts/AbC"), null);
-  assert.equal(earlyRedirect("/documents/Some-Slug/inline"), null);
-  assert.equal(earlyRedirect("/meetings"), null);
-  assert.equal(earlyRedirect("/"), null);
-  assert.equal(earlyRedirect("/no-such-page/"), null);
+  assert.equal(early("/AWARDEES")?.status, 301);
+  assert.equal(
+    early("/meetings/Fall-2026")?.headers.get("location"),
+    "https://txasm.test/meetings/fall-2026",
+  );
+  assert.equal(early("/meetings/fall-2026/abstracts/AbC"), null);
+  assert.equal(early("/documents/Some-Slug/inline"), null);
+  assert.equal(early("/meetings"), null);
+  assert.equal(early("/"), null);
+  assert.equal(early("/no-such-page/"), null);
 });
