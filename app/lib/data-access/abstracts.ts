@@ -8,6 +8,8 @@ import {
   type AbstractFormat,
   type AbstractLevel,
 } from "../vocab";
+import { assertPeopleSubmittable } from "./abstract-people";
+import { ownAbstractIds } from "./own-abstract";
 import {
   assertBeforeDeadline,
   assertSubmissionOpen,
@@ -21,6 +23,8 @@ import {
 import {
   cleanAffiliations,
   cleanAuthors,
+  type AffiliationInput,
+  type AuthorInput,
   type CompetitionInput,
   competitionFields,
 } from "./abstract-input";
@@ -50,21 +54,7 @@ export interface AbstractInput extends CompetitionInput {
   presentationPreference?: "oral" | "poster" | "either";
 }
 
-export interface AuthorInput {
-  firstName: string;
-  lastName: string;
-  email?: string;
-  isPresenting?: boolean;
-  isCorresponding?: boolean;
-  affiliationOrdinals?: number[]; // which affiliation numbers attach to this author
-}
-
-export interface AffiliationInput {
-  institution: string;
-  department?: string;
-  city?: string;
-  country?: string;
-}
+export type { AffiliationInput, AuthorInput } from "./abstract-input";
 
 export function createAbstracts(db: DB) {
   return {
@@ -361,6 +351,9 @@ export function createAbstracts(db: DB) {
       // Submitting an abstract that is already submitted or under review changes nothing: its status and date stay.
       if (isLive(row.status)) return this.get(actor, abstractId);
 
+      // A draft and a revision are held to the same checks on the people.
+      await assertPeopleSubmittable(db, abstractId, row.title);
+
       if (row.status === "revise") {
         // The revision answers the decision: the old decision and its release go, and the chair decides again.
         const assigned = await db.query.reviewAssignment.findFirst({
@@ -419,6 +412,7 @@ export function createAbstracts(db: DB) {
         .select({ abstractId: schema.review.abstractId })
         .from(schema.review)
         .where(and(inList(schema.review.abstractId, ids), eq(schema.review.status, "submitted")));
+      const own = await ownAbstractIds(db, actor, ids);
 
       const assignmentCount = new Map<string, number>();
       for (const a of assignments) {
@@ -435,6 +429,8 @@ export function createAbstracts(db: DB) {
         status: r.status,
         submittedAt: r.submittedAt,
         authorNames: namesByAbstract.get(r.id) ?? [],
+        // A chair's own abstract: another chair or an admin assigns its reviewers.
+        own: own.has(r.id),
         assignmentCount: assignmentCount.get(r.id) ?? 0,
         reviewCount: reviewCount.get(r.id) ?? 0,
       }));

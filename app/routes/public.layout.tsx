@@ -17,8 +17,8 @@ import { FEED_PATH, SITE_NAME } from "~/lib/site-meta";
 import { ErrorPage, errorTitle } from "capsomer/react/error-page";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const { user, isAdmin, isReviewer, isJudge } = await getUserContext(request);
-  return { email: user?.email ?? null, isAdmin, isReviewer, isJudge };
+  const { user, isAdmin, isReviewer, isJudge, isChair } = await getUserContext(request);
+  return { email: user?.email ?? null, isAdmin, isReviewer, isJudge, isChair };
 }
 
 // The site's RSS feed (app/routes/rss.ts), on every public page so a reader finds it from any.
@@ -30,8 +30,8 @@ const link = (label: string, href: string) => ({ id: `${href}-${label}`, label, 
 
 const MEETINGS_GROUPS: HeaderGroup[] = [
   {
-    label: "This meeting",
-    links: [link("Programs", "/meetings"), link("Abstracts", "/meetings")],
+    label: "Find a meeting",
+    links: [link("Meetings", "/meetings"), link("Search abstracts", "/meetings#search-heading")],
   },
   {
     label: "Branch",
@@ -44,9 +44,9 @@ const MEETINGS_GROUPS: HeaderGroup[] = [
   {
     label: "Archive",
     links: [
-      link("Meetings and abstracts", "/meetings"),
+      link("Past meetings", "/meetings#past-heading"),
       link("Abstract books", "/archive/abstract-books"),
-      link("Programs", "/archive/programs"),
+      link("Past programs", "/archive/programs"),
     ],
   },
 ];
@@ -69,6 +69,7 @@ function PublicHeader({
   isAdmin,
   isReviewer,
   isJudge,
+  isChair,
   wordmark,
   theme,
 }: {
@@ -76,6 +77,7 @@ function PublicHeader({
   isAdmin?: boolean;
   isReviewer?: boolean;
   isJudge?: boolean;
+  isChair?: boolean;
   wordmark?: string;
   theme: Theme | null;
 }) {
@@ -105,6 +107,8 @@ function PublicHeader({
     { label: "My abstracts", href: "/my/abstracts" },
     ...(isReviewer ? [{ label: "Review", href: "/review" }] : []),
     ...(isJudge ? [{ label: "Judging", href: "/judging" }] : []),
+    // An admin chairs every meeting, so the Admin entry covers them; a chair gets their own.
+    ...(isChair && !isAdmin ? [{ label: "Chair tools", href: "/chair" }] : []),
     ...(isAdmin ? [{ label: "Admin", href: "/admin" }] : []),
     { label: "Account", href: "/account" },
   ].map((r) => ({ ...r, current: pathname.startsWith(r.href) }));
@@ -191,7 +195,13 @@ function Frame({
   user,
   children,
 }: {
-  user?: { email: string | null; isAdmin: boolean; isReviewer: boolean; isJudge: boolean };
+  user?: {
+    email: string | null;
+    isAdmin: boolean;
+    isReviewer: boolean;
+    isJudge: boolean;
+    isChair: boolean;
+  };
   children: React.ReactNode;
 }) {
   const rootData = useRouteLoaderData<typeof rootLoader>("root");

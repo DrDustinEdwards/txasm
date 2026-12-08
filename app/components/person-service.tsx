@@ -10,7 +10,8 @@ export function MembershipLine({
 }: {
   membership: { endsAt: Date; current: boolean; meeting: string | null } | null;
 }) {
-  if (!membership) return <>Not a member yet. Registering for a meeting makes you one.</>;
+  if (!membership)
+    return <>Not a member yet. Membership starts when a registration is paid, or has no charge.</>;
   const from = membership.meeting ? `, from registering for ${membership.meeting}` : "";
   return membership.current ? (
     <>

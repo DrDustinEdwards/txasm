@@ -1,9 +1,11 @@
-import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { inList, chunked, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
 import { sanitizeBody } from "../richtext";
 import { CONFLICT_REASONS, type ConflictReason, REVIEW_RECOMMENDATIONS } from "../vocab";
+import { refuseOwnAbstract } from "./own-abstract";
+import { createReviewReads } from "./reviews-read";
 import {
   type Actor,
   AlreadyExistsError,
@@ -24,6 +26,8 @@ export interface ReviewSubmission {
   scores: Array<{ criterionId: string; score: number }>;
   overallComment?: string;
   confidentialComment?: string;
+  /** When the review the page was showing was last sent (ms), 0 for none yet; a different saved review is refused. */
+  basedOn?: number;
 }
 
 // review.assignment_id cascades, so deleting an assignment deletes its review. A submitted review is a record the
@@ -59,6 +63,14 @@ export function createReviews(db: DB) {
       if (!abs || (input.editionId !== undefined && abs.editionId !== input.editionId))
         throw new NotFoundError();
       if (!isChair(actor, abs.editionId)) throw new ForbiddenError();
+      if (abs.status === "draft" || abs.status === "withdrawn") {
+        throw new ValidationError(
+          abs.status === "withdrawn"
+            ? "The author withdrew this abstract."
+            : "This abstract has not been submitted.",
+        );
+      }
+      await refuseOwnAbstract(db, actor, abs.id, "assign reviewers to");
 
       const reviewerRow = await db.query.user.findFirst({
         where: eq(schema.user.id, input.reviewerId),
@@ -198,6 +210,15 @@ export function createReviews(db: DB) {
       const existing = await db.query.review.findFirst({
         where: eq(schema.review.assignmentId, assignment.id),
       });
+      // Two windows open on one review: the second to send does not quietly replace what the first sent.
+      if (
+        input.basedOn !== undefined &&
+        (existing?.submittedAt?.getTime() ?? 0) !== input.basedOn
+      ) {
+        throw new ValidationError(
+          "This review was changed in another window. Reload the page to see the latest, then send again.",
+        );
+      }
       const reviewId = existing?.id ?? crypto.randomUUID();
       const reviewFields = {
         recommendation: input.recommendation,
@@ -237,194 +258,7 @@ export function createReviews(db: DB) {
       return { id: reviewId };
     },
 
-    // The one assignment the acting reviewer owns, with the abstract to read and
-    // any review already started, for the review form. Scoped to the owner: a
-    // reviewer who does not own the assignment is forbidden. The reviewer sees
-    // their own confidential comment because they wrote it.
-    async getAssignmentForReview(actor: Actor, assignmentId: string) {
-      const assignment = await db.query.reviewAssignment.findFirst({
-        where: eq(schema.reviewAssignment.id, assignmentId),
-      });
-      if (!assignment) throw new NotFoundError();
-      if (assignment.reviewerId !== actor.userId || !isReviewer(actor, assignment.editionId)) {
-        throw new ForbiddenError();
-      }
-
-      const abs = await db.query.abstract.findFirst({
-        where: eq(schema.abstract.id, assignment.abstractId),
-      });
-      if (!abs) throw new NotFoundError();
-
-      const edition = await db.query.edition.findFirst({
-        where: eq(schema.edition.id, assignment.editionId),
-      });
-
-      const authorRows = await db
-        .select({
-          firstName: schema.author.firstName,
-          lastName: schema.author.lastName,
-        })
-        .from(schema.author)
-        .where(eq(schema.author.abstractId, abs.id))
-        .orderBy(schema.author.ordinal);
-
-      const existing = await db.query.review.findFirst({
-        where: eq(schema.review.assignmentId, assignmentId),
-      });
-
-      const deadline = edition?.reviewDeadline ?? null;
-      const deadlinePassed = !!deadline && Date.now() > deadline.getTime();
-
-      // Reviews are blind until the reviewer has submitted their own: then the other submitted reviews of
-      // this abstract come back, recommendation and shared comment only, never the confidential comment.
-      const otherReviews =
-        existing?.status === "submitted"
-          ? await db
-              .select({
-                id: schema.review.id,
-                reviewerName: schema.user.name,
-                recommendation: schema.review.recommendation,
-                overallComment: schema.review.overallComment,
-              })
-              .from(schema.review)
-              .innerJoin(schema.user, eq(schema.review.reviewerId, schema.user.id))
-              .where(
-                and(
-                  eq(schema.review.abstractId, abs.id),
-                  eq(schema.review.status, "submitted"),
-                  ne(schema.review.id, existing.id),
-                ),
-              )
-              .orderBy(asc(schema.review.submittedAt))
-          : [];
-
-      return {
-        otherReviews,
-        assignment: {
-          id: assignment.id,
-          status: assignment.status,
-          dueAt: assignment.dueAt,
-        },
-        edition: {
-          id: assignment.editionId,
-          name: edition?.name ?? "",
-          reviewDeadline: deadline,
-          deadlinePassed,
-        },
-        abstract: {
-          id: abs.id,
-          title: abs.title,
-          background: abs.background ?? "",
-          methods: abs.methods ?? "",
-          results: abs.results ?? "",
-          conclusions: abs.conclusions ?? "",
-          bodyText: abs.bodyText ?? "",
-          presentationPreference: abs.presentationPreference,
-        },
-        authors: authorRows.map((a) => ({
-          firstName: a.firstName,
-          lastName: a.lastName,
-        })),
-        review: existing
-          ? {
-              recommendation: existing.recommendation,
-              overallComment: existing.overallComment ?? "",
-              confidentialComment: existing.confidentialComment ?? "",
-              status: existing.status,
-            }
-          : null,
-      };
-    },
-
-    async listAssignedAll(actor: Actor) {
-      const rows = await db
-        .select({
-          assignmentId: schema.reviewAssignment.id,
-          status: schema.reviewAssignment.status,
-          dueAt: schema.reviewAssignment.dueAt,
-          abstractId: schema.abstract.id,
-          title: schema.abstract.title,
-          editionId: schema.edition.id,
-          editionName: schema.edition.name,
-          reviewStatus: schema.review.status,
-        })
-        .from(schema.reviewAssignment)
-        .innerJoin(schema.abstract, eq(schema.reviewAssignment.abstractId, schema.abstract.id))
-        .innerJoin(schema.edition, eq(schema.reviewAssignment.editionId, schema.edition.id))
-        .leftJoin(schema.review, eq(schema.review.assignmentId, schema.reviewAssignment.id))
-        .where(eq(schema.reviewAssignment.reviewerId, actor.userId))
-        .orderBy(desc(schema.reviewAssignment.assignedAt));
-      // An assignment outlives a revoked grant, so only the meetings the person still reviews are listed.
-      return rows
-        .filter((r) => isReviewer(actor, r.editionId))
-        .map((r) => ({
-          assignmentId: r.assignmentId,
-          status: r.status,
-          dueAt: r.dueAt,
-          abstractId: r.abstractId,
-          title: r.title,
-          editionId: r.editionId,
-          editionName: r.editionName,
-          reviewSubmitted: r.reviewStatus === "submitted",
-        }));
-    },
-
-    // Chair/admin view: every assignment in the meeting with the reviewer's name
-    // and whether their review is submitted. Powers the assignment screen's list
-    // of who is on each abstract. Confidential comments are never included here.
-    async listAssignmentsForEdition(actor: Actor, editionId: string) {
-      if (!isChair(actor, editionId)) throw new ForbiddenError();
-      const rows = await db
-        .select({
-          assignmentId: schema.reviewAssignment.id,
-          abstractId: schema.reviewAssignment.abstractId,
-          reviewerId: schema.reviewAssignment.reviewerId,
-          reviewerName: schema.user.name,
-          reviewerEmail: schema.user.email,
-          status: schema.reviewAssignment.status,
-          reviewStatus: schema.review.status,
-        })
-        .from(schema.reviewAssignment)
-        .innerJoin(schema.user, eq(schema.reviewAssignment.reviewerId, schema.user.id))
-        .leftJoin(schema.review, eq(schema.review.assignmentId, schema.reviewAssignment.id))
-        .where(eq(schema.reviewAssignment.editionId, editionId))
-        .orderBy(asc(schema.user.email));
-      return rows.map((r) => ({
-        assignmentId: r.assignmentId,
-        abstractId: r.abstractId,
-        reviewerId: r.reviewerId,
-        reviewerName: r.reviewerName,
-        reviewerEmail: r.reviewerEmail,
-        status: r.status,
-        reviewSubmitted: r.reviewStatus === "submitted",
-      }));
-    },
-
-    // Chair/admin only: all submitted reviews for one abstract, both comments
-    // included, for the chair to read before deciding. Reviewers never reach
-    // this; the confidential comment is chair/admin only.
-    async listForAbstract(actor: Actor, abstractId: string) {
-      const abs = await db.query.abstract.findFirst({
-        where: eq(schema.abstract.id, abstractId),
-      });
-      if (!abs) throw new NotFoundError();
-      if (!isChair(actor, abs.editionId)) throw new ForbiddenError();
-
-      return db
-        .select({
-          id: schema.review.id,
-          reviewerName: schema.user.name,
-          reviewerEmail: schema.user.email,
-          recommendation: schema.review.recommendation,
-          overallComment: schema.review.overallComment,
-          confidentialComment: schema.review.confidentialComment,
-          submittedAt: schema.review.submittedAt,
-        })
-        .from(schema.review)
-        .innerJoin(schema.user, eq(schema.review.reviewerId, schema.user.id))
-        .where(and(eq(schema.review.abstractId, abstractId), eq(schema.review.status, "submitted")))
-        .orderBy(asc(schema.user.email));
-    },
+    ...createReviewReads(db),
 
     async unassign(actor: Actor, input: { assignmentId: string }) {
       const assignment = await db.query.reviewAssignment.findFirst({

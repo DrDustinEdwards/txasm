@@ -44,6 +44,7 @@ const SITE_CARD = shareCard(
 /** Signed-in, admin and API paths, kept out of /robots.txt and /ai.txt alike. */
 export const ROBOTS_DISALLOW = [
   "/admin",
+  "/chair",
   "/api/",
   "/account",
   "/my/",

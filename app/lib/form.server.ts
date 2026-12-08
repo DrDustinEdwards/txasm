@@ -53,6 +53,21 @@ export function parseYear(value: FormDataEntryValue | null, label = "Year"): num
 
 // A datetime-local value, typed as Central time (the DateTimeField is given the same zone), returned as the UTC
 // instant D1 stores, daylight saving included; null when the field is blank.
+// A time typed on a day typed once ("2027-10-14" and "09:30", Central) as the moment it names. Both empty is no time;
+// a time without a day cannot be placed.
+export function parseTimeOnDay(
+  day: FormDataEntryValue | null,
+  time: FormDataEntryValue | null,
+): Date | null {
+  const clock = String(time ?? "").trim();
+  if (clock === "") return null;
+  const date = String(day ?? "").trim();
+  if (date === "") throw new ValidationError("Choose the date these times are on.");
+  const moment = fromDateTimeLocal(`${date}T${clock}`, MEETING_ZONE);
+  if (!moment) throw new ValidationError("Enter a valid date and time.");
+  return moment;
+}
+
 export function parseDateTime(value: FormDataEntryValue | null): Date | null {
   if (String(value ?? "").trim() === "") return null;
   const date = fromDateTimeLocal(value, MEETING_ZONE);

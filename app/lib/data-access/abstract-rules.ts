@@ -66,9 +66,10 @@ function inAuthorHands(status: string): boolean {
 export function authorMayEdit(
   ed: Parameters<typeof submissionWindow>[0],
   abstractStatus: AbstractStatus,
+  now = Date.now(),
 ): boolean {
   if (abstractStatus === "revise") return revisionOpen(ed);
-  return inAuthorHands(abstractStatus) && submissionWindow(ed) === "open";
+  return inAuthorHands(abstractStatus) && submissionWindow(ed, now) === "open";
 }
 
 export async function wordLimitFor(db: DB, edition: { abstractWordLimit: number | null }) {
@@ -131,6 +132,13 @@ async function requireEditableAbstract(db: DB, actor: Actor, abstractId: string)
     where: eq(schema.abstract.id, abstractId),
   });
   if (!row) throw new NotFoundError();
+  // A withdrawn abstract is read-only for everyone: it has left the meeting.
+  if (
+    row.status === "withdrawn" &&
+    (isChair(actor, row.editionId) || row.submitterId === actor.userId)
+  ) {
+    throw new ValidationError("This abstract was withdrawn, so it can no longer be changed.");
+  }
   if (isChair(actor, row.editionId)) return row;
   if (row.submitterId !== actor.userId) throw new ForbiddenError();
   if (!inAuthorHands(row.status)) {
