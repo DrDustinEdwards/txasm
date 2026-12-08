@@ -3,6 +3,11 @@ import { Stack } from "capsomer/react/stack";
 import { Field, TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
+import { Text } from "capsomer/react/text";
+import { Empty } from "capsomer/react/empty";
+import { ButtonLink } from "capsomer/react/link";
+import { Pill } from "capsomer/react/status";
+import "capsomer/disclosure.css";
 import { Disclosure } from "capsomer/react/disclosure";
 import { EditionPageHead } from "~/components/edition-page-head";
 import { SortOrderField } from "~/components/sort-order-field";
@@ -142,35 +147,49 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
   const status = useActionStatus(actionData);
 
   return (
-    <Stack gap={7}>
+    <Stack gap={6}>
       <EditionPageHead
         title="Invited speakers"
         edition={edition}
         links={[{ to: `/admin/editions/${edition.id}/program`, label: "Program" }]}
       />
+      <Text tone="muted">
+        Keynotes and named lectures. Once added, a speaker can be placed in a session on the
+        program.
+      </Text>
 
       <FormStatus status={status} />
 
       {speakers.length === 0 ? (
-        <p>No invited speakers yet.</p>
+        <Empty
+          kind="nothing-yet"
+          title="No invited speakers yet."
+          action={<ButtonLink to="#add-speaker">Add a speaker</ButtonLink>}
+        />
       ) : (
-        <Stack as="ul">
+        <ul className="divided" aria-label="Invited speakers">
           {speakers.map((speaker) => (
-            <li key={speaker.id} className="cap-panel">
-              <div className="cap-panel-body cap-stack" data-gap="4">
+            <li key={speaker.id} className="row-pad">
+              <Stack gap={2}>
                 <div className="cap-spread">
-                  <div>
-                    <p className="strong">{speaker.name}</p>
-                    <p className="small cap-muted">
-                      {[
-                        speaker.role ? speakerRoleLabel(speaker.role) : "",
-                        speaker.affiliation ?? "",
-                      ]
-                        .filter((p) => p.length > 0)
-                        .join(" . ")}
-                    </p>
-                    {speaker.talkTitle ? <p className="small">{speaker.talkTitle}</p> : null}
-                  </div>
+                  <Stack gap={1}>
+                    <span className="cap-cluster">
+                      <strong>{speaker.name}</strong>
+                      {speaker.role ? (
+                        <Pill tone="info">{speakerRoleLabel(speaker.role)}</Pill>
+                      ) : null}
+                    </span>
+                    {speaker.affiliation ? (
+                      <Text as="span" size="small" tone="muted">
+                        {speaker.affiliation}
+                      </Text>
+                    ) : null}
+                    {speaker.talkTitle ? (
+                      <Text as="span" size="small">
+                        {speaker.talkTitle}
+                      </Text>
+                    ) : null}
+                  </Stack>
                   <Form method="post">
                     <input type="hidden" name="intent" value="remove" />
                     <input type="hidden" name="speakerId" value={speaker.id} />
@@ -182,36 +201,47 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
                           action: "Remove speaker",
                         })
                       }
-                      className="small strong"
+                      className="cap-btn"
+                      data-variant="danger"
+                      data-size="sm"
                     >
-                      Remove
+                      Remove<span className="cap-sr-only"> {speaker.name}</span>
                     </button>
                   </Form>
                 </div>
 
-                <Disclosure summary="Edit speaker" variant="card" size="sm" marker="triangle">
+                <Disclosure summary="Edit speaker" size="sm" marker="triangle">
                   <Stack as={Form} method="post" noValidate gap={4}>
                     <input type="hidden" name="intent" value="update" />
                     <input type="hidden" name="speakerId" value={speaker.id} />
                     <SpeakerFields speaker={speaker} />
-                    <button type="submit" disabled={submitting} className="cap-btn" data-size="sm">
-                      Save speaker
-                    </button>
+                    <div className="cap-cluster">
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className="cap-btn"
+                        data-size="sm"
+                      >
+                        Save speaker
+                      </button>
+                    </div>
                   </Stack>
                 </Disclosure>
-              </div>
+              </Stack>
             </li>
           ))}
-        </Stack>
+        </ul>
       )}
 
-      <Panel title="Add a speaker">
+      <Panel title="Add a speaker" id="add-speaker">
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="create" />
           <SpeakerFields />
-          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-            {submitting ? "Adding..." : "Add speaker"}
-          </button>
+          <div className="cap-cluster">
+            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
+              {submitting ? "Adding..." : "Add speaker"}
+            </button>
+          </div>
         </Stack>
       </Panel>
     </Stack>

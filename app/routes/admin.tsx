@@ -1,15 +1,15 @@
-import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
-import "capsomer/table.css";
+import { Text, Title } from "capsomer/react/text";
+import { Empty } from "capsomer/react/empty";
 import { ButtonLink, Link } from "capsomer/react/link";
-import { Table } from "capsomer/react/table";
+import { dateRange } from "capsomer/behavior/time";
 import type { Route } from "./+types/admin";
 import { pageTitle } from "~/lib/site-meta";
-import { titleCase } from "@drdustinedwards/site-helpers/text";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
+import { EditionStatusPill } from "~/components/edition-status-pill";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Admin"));
@@ -22,61 +22,66 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return { editions };
 }
 
+type EditionRow = Route.ComponentProps["loaderData"]["editions"][number];
+
+function MeetingList({ label, rows }: { label: string; rows: EditionRow[] }) {
+  return (
+    <Stack as="section" gap={3} aria-label={label}>
+      <Title as="h2" size={4}>
+        {label}
+      </Title>
+      <ul className="divided">
+        {rows.map((edition) => {
+          const when = dateRange(edition.meetingStartsAt, edition.meetingEndsAt);
+          const where = [when, edition.city].filter(Boolean).join(" · ");
+          return (
+            <li key={edition.id} className="row-pad">
+              <div className="cap-spread">
+                <Stack gap={1}>
+                  <Text as={Link} to={`/admin/editions/${edition.id}`} weight="strong">
+                    {edition.name}
+                  </Text>
+                  {where ? (
+                    <Text as="span" size="small" tone="muted">
+                      {where}
+                    </Text>
+                  ) : null}
+                </Stack>
+                <EditionStatusPill status={edition.status} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Stack>
+  );
+}
+
 export default function AdminIndex({ loaderData }: Route.ComponentProps) {
   const { editions } = loaderData;
+  const past = editions.filter((e) => e.status === "complete" || e.status === "archived");
+  const current = editions.filter((e) => !past.includes(e));
 
   return (
     <Stack gap={6}>
       <div className="cap-spread">
-        <Title as="h1" size={2}>
-          Meetings
-        </Title>
+        <h1 className="page-title">Meetings</h1>
         <ButtonLink to="/admin/editions/new" variant="primary">
-          Create meeting
+          New meeting
         </ButtonLink>
       </div>
 
       {editions.length === 0 ? (
-        <p>No meetings yet.</p>
+        <Empty
+          kind="nothing-yet"
+          title="No meetings yet."
+          action={<ButtonLink to="/admin/editions/new">Create the first meeting</ButtonLink>}
+        />
       ) : (
-        // Season and year drop as the region narrows (Capsomer's data-drop), so on a phone the name,
-        // status and Categories fit without scrolling; both are on each meeting's own page.
-        <Table caption="Meetings" captionHidden>
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col" data-drop="1">
-                Season
-              </th>
-              <th scope="col" data-drop="2">
-                Year
-              </th>
-              <th scope="col">Status</th>
-              <Text as="th" scope="col" align="end">
-                <span className="cap-sr-only">Actions</span>
-              </Text>
-            </tr>
-          </thead>
-          <tbody>
-            {editions.map((edition) => (
-              <tr key={edition.id}>
-                <td>
-                  <Text as={Link} to={`/admin/editions/${edition.id}`} weight="strong">
-                    {edition.name}
-                  </Text>
-                </td>
-                <td data-drop="1">{titleCase(edition.season)}</td>
-                <td data-drop="2">{edition.year}</td>
-                <td>{titleCase(edition.status)}</td>
-                <Text as="td" align="end">
-                  <Text as={Link} to={`/admin/editions/${edition.id}/categories`} weight="strong">
-                    Categories
-                  </Text>
-                </Text>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
+        <>
+          {current.length > 0 ? <MeetingList label="Being planned or run" rows={current} /> : null}
+          {past.length > 0 ? <MeetingList label="Finished" rows={past} /> : null}
+        </>
       )}
     </Stack>
   );

@@ -8,6 +8,10 @@ import type { ProgramAbstractOption, ProgramSessionResolved } from "~/lib/data-a
 import { DateTimeField, TextField } from "capsomer/react/field";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import { Pill } from "capsomer/react/status";
+
+// Times are shown in UTC, as the program book and the schedule heading do.
+const clock = (at: Date) =>
+  new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
 import { programKindLabel, speakerRoleLabel } from "~/lib/vocab";
 import { ProgramItemTitle } from "~/components/program-item-title";
 import { KindSelect, type SpeakerOption } from "./shared";
@@ -56,7 +60,7 @@ export function SessionItems({
       getId={(item) => item.id}
       getLabel={itemLabel}
       busy={listBusy}
-      empty={<p className="small cap-muted">No items in this session yet.</p>}
+      empty={<p className="cap-meta">No items in this session yet. Add one below.</p>}
       onReorder={(order) =>
         post([
           ["intent", "item-reorder"],
@@ -78,10 +82,13 @@ export function SessionItems({
 
 function ItemBody({ item }: { item: Item }) {
   return (
-    <div className="small">
-      <Pill variant="secondary">{programKindLabel(item.kind)}</Pill>
+    <div className="item-body">
+      <span className="cap-cluster">
+        {item.startsAt ? <strong className="tabular">{clock(item.startsAt)}</strong> : null}
+        <Pill variant="secondary">{programKindLabel(item.kind)}</Pill>
+      </span>
       <ProgramItemTitle item={item} />
-      {item.note ? <p className="cap-muted">{item.note}</p> : null}
+      {item.note ? <p className="cap-meta">{item.note}</p> : null}
     </div>
   );
 }

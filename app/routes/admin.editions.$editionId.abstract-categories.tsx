@@ -3,6 +3,10 @@ import { Stack } from "capsomer/react/stack";
 import { TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
+import { Text } from "capsomer/react/text";
+import { Empty } from "capsomer/react/empty";
+import { ButtonLink } from "capsomer/react/link";
+import "~/styles/admin-pages.css";
 import { EditionPageHead } from "~/components/edition-page-head";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.abstract-categories";
@@ -73,70 +77,79 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
   const status = useActionStatus(actionData);
 
   return (
-    <Stack gap={7}>
+    <Stack gap={6}>
       <EditionPageHead title="Abstract categories" edition={edition} />
+      <Text tone="muted">
+        The topics an author picks from when submitting. Lower sort numbers come first in the list.
+      </Text>
 
       <FormStatus status={status} />
 
       {categories.length === 0 ? (
-        <p>No categories yet.</p>
+        <Empty
+          kind="nothing-yet"
+          title="No categories yet. Authors cannot choose a topic until you add some."
+          action={<ButtonLink to="#add-category">Add a category</ButtonLink>}
+        />
       ) : (
-        <Stack as="ul" gap={4}>
+        <ul className="divided" aria-label="Categories">
           {categories.map((category) => (
-            <li key={category.id} className="cap-panel" data-size="sm">
-              <div className="cap-panel-body">
-                <Form method="post" className="cap-cluster" data-align="end">
+            <li key={category.id} className="row-pad">
+              <div className="cap-cluster">
+                <Form method="post" className="cap-cluster grow">
                   <input type="hidden" name="intent" value="update" />
                   <input type="hidden" name="categoryId" value={category.id} />
-                  <div className="grow">
-                    <TextField
-                      id={`name-${category.id}`}
-                      label="Name"
-                      name="name"
-                      type="text"
-                      defaultValue={category.name}
-                      required
-                    />
-                  </div>
-                  <div className="tiny-field">
-                    <SortOrderField
-                      id={`sort-${category.id}`}
-                      defaultValue={category.sortOrder}
-                      label="Sort"
-                    />
-                  </div>
-                  <button type="submit" className="cap-btn">
+                  <input
+                    name="name"
+                    defaultValue={category.name}
+                    required
+                    aria-label={`Name of ${category.name}`}
+                    className="cap-input grow"
+                  />
+                  <input
+                    name="sortOrder"
+                    type="number"
+                    step="1"
+                    defaultValue={category.sortOrder}
+                    aria-label={`Sort number of ${category.name}`}
+                    className="cap-input sort-num"
+                  />
+                  <button type="submit" className="cap-btn" data-size="sm">
                     Save
                   </button>
                 </Form>
-                <Form method="post" className="mt-2">
+                <Form method="post">
                   <input type="hidden" name="intent" value="remove" />
                   <input type="hidden" name="categoryId" value={category.id} />
                   <button type="submit" className="cap-btn" data-variant="link" data-size="sm">
-                    Remove
+                    Remove<span className="cap-sr-only"> {category.name}</span>
                   </button>
                 </Form>
               </div>
             </li>
           ))}
-        </Stack>
+        </ul>
       )}
 
-      <Panel title="Add a category">
+      <Panel title="Add a category" id="add-category">
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="create" />
-          <TextField
-            id="name"
-            label="Name"
-            name="name"
-            type="text"
-            required
-            placeholder="Environmental Microbiology"
-          />
-          <SortOrderField id="sortOrder" />
-          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-            {submitting ? "Adding..." : "Add category"}
-          </button>
+          <div className="cap-grid" data-cols="2">
+            <TextField
+              id="name"
+              label="Name"
+              name="name"
+              type="text"
+              required
+              placeholder="Environmental Microbiology"
+            />
+            <SortOrderField id="sortOrder" label="Sort number" />
+          </div>
+          <div className="cap-cluster">
+            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
+              {submitting ? "Adding..." : "Add category"}
+            </button>
+          </div>
         </Stack>
       </Panel>
     </Stack>
