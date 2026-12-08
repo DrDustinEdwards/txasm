@@ -20,10 +20,7 @@ import {
   loadEntries,
   loadJudges,
 } from "./judging-facts";
-import { conflictOf, JUDGE_CONFLICT_WORDS, rankEntries } from "./judging-model";
-
-/** Fewer scored sheets than this and a result is flagged. */
-export const MIN_JUDGES = 3;
+import { conflictOf, JUDGE_CONFLICT_WORDS, MIN_JUDGES, rankEntries } from "./judging-model";
 
 export interface ScoreInput {
   assignmentId: string;

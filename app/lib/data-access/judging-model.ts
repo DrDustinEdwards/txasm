@@ -111,3 +111,6 @@ export function rankEntries<T extends { totals: number[] }>(
     rank: entry.mean === null ? null : scored.findIndex((other) => other.mean === entry.mean) + 1,
   }));
 }
+
+/** Fewer scored sheets than this and a result is flagged. */
+export const MIN_JUDGES = 3;

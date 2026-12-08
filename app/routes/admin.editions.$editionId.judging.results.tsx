@@ -8,7 +8,7 @@ import type { Route } from "./+types/admin.editions.$editionId.judging.results";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { requireChairEdition } from "~/lib/auth.server";
-import { MIN_JUDGES } from "~/lib/data-access";
+import { MIN_JUDGES } from "~/lib/data-access/judging-model";
 import { competitionGroupLabel } from "~/lib/vocab";
 import "capsomer/table.css";
 

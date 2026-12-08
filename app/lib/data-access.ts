@@ -58,7 +58,6 @@ export type { SettleOutcome } from "./data-access/payments";
 export type { AuthorInput, AffiliationInput } from "./data-access/abstracts";
 export { GRANTABLE_ROLES } from "./data-access/roles";
 export type { GrantableRole } from "./data-access/roles";
-export { MIN_JUDGES } from "./data-access/judging-scores";
 export type {
   BookAuthor,
   BookAffiliation,
