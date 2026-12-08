@@ -9,6 +9,7 @@ import { categoryPath } from "~/lib/document-nav";
 import { meetingPages } from "~/lib/meeting-pages";
 import { SITE_ORIGIN } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
+import { sha256Hex } from "@dustinedwards/site-runtime/encoding";
 import type { Route } from "./+types/sitemap";
 
 const newest = (dates: Array<Date | null | undefined>) =>
@@ -70,8 +71,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     pages.map(({ path, lastmod }) => ({ loc: `${SITE_ORIGIN}${path}`, lastmod })),
   );
   // An ETag from the text, so a crawler that asks again gets a 304 when nothing changed.
-  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(body));
-  const etag = `"${[...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("")}"`;
+  const etag = `"${await sha256Hex(body)}"`;
   const headers = {
     "Content-Type": "application/xml; charset=utf-8",
     "Cache-Control": "public, max-age=3600",
