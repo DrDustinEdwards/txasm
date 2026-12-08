@@ -16,16 +16,16 @@
       "reason": "signed-in account page, rebuilt with the member pages; the shared client chunk grew about 5 KB with Central-time formatting and the revise status (batch 3 merge); a signed_in prefix would also cover the public email link page Batch 5: the shared client chunk grew about 0.5 to 2 KB with the error summary and the accessibility merge."
     },
     "routes/account.email": {
-      "budget_bytes": 183700,
-      "reason": "hydrates React for the email-change link Batch 5: the shared client chunk grew about 0.5 to 2 KB with the error summary and the accessibility merge."
+      "budget_bytes": 186000,
+      "reason": "Hydrates React for the email-change link. The shared client chunk grew about 2 KB with the error summary and the accessibility merge, and about 0.3 KB with the re-audit fixes (shared outcome words, the toolbar guard)."
     },
     "routes/login": {
       "budget_bytes": 204800,
       "reason": "hydrates React for the sign-in form; the rebuilt member sign-in card adds about 2 KB, and the shared client chunk grew about 4 KB in the batch 3 merge"
     },
     "routes/sign-in.confirm": {
-      "budget_bytes": 184000,
-      "reason": "hydrates React for the sign-in form Batch 5: the shared client chunk grew about 0.5 to 2 KB with the error summary and the accessibility merge."
+      "budget_bytes": 186000,
+      "reason": "Hydrates React for the sign-in form. The shared client chunk grew about 2 KB with the error summary and the accessibility merge, and about 0.3 KB with the re-audit fixes (shared outcome words, the toolbar guard)."
     },
     "routes/meetings.$slug.register": {
       "budget_bytes": 196500,

@@ -10,7 +10,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "./core";
-import { summarizeTrail } from "../trail";
+import { heldEditionMeetings, summarizeTrail } from "../trail";
 import { SEASONS, type Season } from "../vocab";
 
 export interface TrailCityInput {
@@ -74,7 +74,7 @@ const cityLabel = (city: { name: string; region: string | null }) =>
   city.region ? `${city.name}, ${city.region}` : city.name;
 
 export function createTrail(db: DB) {
-  async function meetings() {
+  async function storedMeetings() {
     return (
       db
         .select({
@@ -96,6 +96,30 @@ export function createTrail(db: DB) {
     );
   }
 
+  // The trail's own rows, then the held meetings of the editions that have no row of theirs (lib/trail.ts).
+  async function meetings() {
+    const [stored, cityRows, editions] = await Promise.all([
+      storedMeetings(),
+      cities(),
+      db
+        .select({
+          id: schema.edition.id,
+          year: schema.edition.year,
+          season: schema.edition.season,
+          status: schema.edition.status,
+          city: schema.edition.city,
+          meetingStartsAt: schema.edition.meetingStartsAt,
+          meetingEndsAt: schema.edition.meetingEndsAt,
+        })
+        .from(schema.edition),
+    ]);
+    const derived = heldEditionMeetings(editions, stored, cityRows, new Date());
+    // Newest first; within a year the fall meeting comes before the spring one.
+    return [...stored, ...derived].sort(
+      (a, b) => b.year - a.year || (a.season < b.season ? -1 : a.season > b.season ? 1 : 0),
+    );
+  }
+
   const cities = () => db.select().from(schema.trailCity).orderBy(asc(schema.trailCity.name));
 
   return {
@@ -105,8 +129,12 @@ export function createTrail(db: DB) {
     },
 
     // Public: the Trail page and its map.
-    async getPage() {
-      const [cityRows, meetingRows] = await Promise.all([cities(), meetings()]);
+    // `stored` leaves out the meetings read from editions: the admin edits only the trail's own rows.
+    async getPage({ stored = false }: { stored?: boolean } = {}) {
+      const [cityRows, meetingRows] = await Promise.all([
+        cities(),
+        stored ? storedMeetings() : meetings(),
+      ]);
       return {
         meetings: meetingRows.map((m) => ({
           ...m,

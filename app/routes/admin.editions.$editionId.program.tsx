@@ -8,6 +8,7 @@ import { Link } from "capsomer/react/link";
 import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
 import "capsomer/stat-tile.css";
 import "~/styles/admin-pages.css";
+import { AdminAction } from "~/components/admin-action";
 import { EditionPageHead } from "~/components/edition-page-head";
 import type { Route } from "./+types/admin.editions.$editionId.program";
 import { pageTitle } from "~/lib/site-meta";
@@ -354,7 +355,14 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
         <Empty
           kind="nothing-yet"
           title="No days yet."
-          action={<Link to={`/admin/editions/${edition.id}`}>Set the meeting dates</Link>}
+          action={
+            <AdminAction
+              to={`/admin/editions/${edition.id}`}
+              ownerNote="Ask the site owner to set the meeting dates."
+            >
+              Set the meeting dates
+            </AdminAction>
+          }
         />
       ) : (
         <Stack gap={7}>

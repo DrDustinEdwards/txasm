@@ -38,7 +38,7 @@ export default defineConfig({
     // Generated migrations, and the vendored Paged.js (app/lib/paged.ts) and pdf.js builds, kept byte for byte.
     "drizzle/",
     "public/pagedjs/",
-    "public/pdfjs/",
+    "public/pdfjs-*/",
   ],
   overrides: [
     // This repository's node tests live in tests/, not test/.

@@ -13,6 +13,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireChair } from "~/lib/auth.server";
 import { orNotFound, getDataAccess } from "~/lib/data-access";
 import { DATE_TIME } from "~/lib/format";
+import { DECISION_OUTCOME_ACTIONS, type DecisionOutcome } from "~/lib/vocab";
 import { formatDate } from "capsomer/behavior/time";
 import { RichText } from "capsomer/react/trusted-html";
 
@@ -36,10 +37,9 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 }
 
 function recommendationLabel(value: string | null) {
-  if (value === "accept") return "Accept";
-  if (value === "reject") return "Decline";
-  if (value === "revise") return "Ask for changes";
-  return "No recommendation";
+  return value
+    ? (DECISION_OUTCOME_ACTIONS[value as DecisionOutcome] ?? value)
+    : "No recommendation";
 }
 
 const REC_TONES = { accept: "ok", revise: "warn", reject: "muted" } as const;

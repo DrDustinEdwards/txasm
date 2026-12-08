@@ -17,6 +17,7 @@ import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
 import { wrapRendered } from "@drdustinedwards/site-helpers/stored-render";
 import { DATE_RANGE, DATE_TIME, joinParts } from "~/lib/format";
+import { withoutWaitingLine } from "~/lib/home-copy";
 import { SEASON_LABELS } from "~/lib/vocab";
 import homeStyles from "~/styles/home-officers.css?url";
 
@@ -48,7 +49,7 @@ export async function loader({ context }: Route.LoaderArgs) {
     latestHasProgram = Boolean(await da.programSessions.getPublicProgram(edition.id));
   }
   return {
-    page,
+    page: page ? { ...page, html: withoutWaitingLine(page.html, upcoming.length > 0) } : page,
     next: upcoming[0] ?? null,
     latest: latest ? { ...latest, hasProgram: latestHasProgram } : null,
     facts: {

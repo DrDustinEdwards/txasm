@@ -44,6 +44,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       ...abstract,
       decision: decisions.get(abstract.id) ?? null,
     })),
+    // What the author just did: the edit page redirects here with ?sent=<id> or ?saved=<id>.
+    notice: justDid(new URL(request.url).searchParams, abstracts),
     // Meetings taking abstracts now, so a member can start one from here.
     open: upcoming
       .filter((meeting) => meeting.submission === "open")
@@ -55,6 +57,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   };
 }
 
+function justDid(params: URLSearchParams, abstracts: Array<{ id: string }>): string | null {
+  const sent = params.get("sent");
+  const saved = params.get("saved");
+  const id = sent ?? saved;
+  if (!id || !abstracts.some((a) => a.id === id)) return null;
+  return sent ? "Your abstract was submitted." : "Your changes were saved.";
+}
+
 const DECISION_TONE: Record<DecisionOutcome, "ok" | "warn" | "crit"> = {
   accept: "ok",
   revise: "warn",
@@ -62,7 +72,7 @@ const DECISION_TONE: Record<DecisionOutcome, "ok" | "warn" | "crit"> = {
 };
 
 export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
-  const { abstracts, open } = loaderData;
+  const { abstracts, open, notice } = loaderData;
   const drafts = abstracts.filter((a) => a.status === "draft").length;
 
   // Newest meeting first; the data layer already orders by last edit.
@@ -88,6 +98,8 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
           <Link to="/my/record">My record</Link> shows your service and awards across all meetings.
         </p>
       </div>
+
+      {notice ? <Banner tone="ok">{notice}</Banner> : null}
 
       {open.map((meeting) => (
         <Banner
@@ -161,7 +173,11 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
                         </Pill>
                       )}
                       <Link to={`/abstracts/${abstract.id}/edit`}>
-                        {abstract.status === "draft" ? "Continue" : "View or edit"}
+                        {abstract.status === "draft"
+                          ? "Continue"
+                          : abstract.status === "withdrawn"
+                            ? "View"
+                            : "View or edit"}
                         <span className="cap-sr-only">
                           {" "}
                           {plainTitle(abstract.title, "untitled draft")}

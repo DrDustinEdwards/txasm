@@ -4,9 +4,10 @@ import { Text } from "capsomer/react/text";
 import { Form, useActionData } from "react-router";
 import { Disclosure } from "capsomer/react/disclosure";
 import { Empty } from "capsomer/react/empty";
-import { ButtonLink, Link } from "capsomer/react/link";
+import { Link } from "capsomer/react/link";
 import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
 import { Pill } from "capsomer/react/status";
+import { AdminAction } from "~/components/admin-action";
 import { EditionPageHead } from "~/components/edition-page-head";
 import type { Route } from "./+types/admin.editions.$editionId.registrations";
 import { pageTitle } from "~/lib/site-meta";
@@ -133,7 +134,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
         title="Registrations"
         edition={edition}
         links={[
-          { to: `/admin/editions/${edition.id}/categories`, label: "Fees" },
+          { to: `/admin/editions/${edition.id}/categories`, label: "Fees", adminOnly: true },
           { to: `${base}/export`, label: "Download spreadsheet" },
         ]}
       />
@@ -144,7 +145,13 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
           kind="nothing-yet"
           title="Nobody has registered yet."
           action={
-            <ButtonLink to={`/admin/editions/${edition.id}/categories`}>Set the fees</ButtonLink>
+            <AdminAction
+              to={`/admin/editions/${edition.id}/categories`}
+              button
+              ownerNote="Ask the site owner to set the fees."
+            >
+              Set the fees
+            </AdminAction>
           }
         />
       ) : (

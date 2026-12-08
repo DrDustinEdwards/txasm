@@ -207,8 +207,12 @@ export async function action({ request, context, params }: Route.ActionArgs) {
           });
         }
       }
+      // "sent" for the first time, "saved" for an abstract that was already submitted: My abstracts says which.
+      const before = (await da.abstracts.getForEdit(actor, params.abstractId)).abstract.status;
       await da.abstracts.submit(actor, params.abstractId);
-      return redirect("/my/abstracts");
+      return redirect(
+        `/my/abstracts?${before === "draft" ? "sent" : "saved"}=${params.abstractId}`,
+      );
     }
     return { ok: "Saved. You can leave and come back to it." };
   } catch (error) {

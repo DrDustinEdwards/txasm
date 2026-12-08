@@ -392,6 +392,23 @@ form .cap-grid {
   align-items: start;
 }
 
+/* A title can be one long string with no spaces (a gene name, a web address). Wherever titles are drawn, headings, rows
+   of a list, the breadcrumb and the next or previous links, it breaks to fit the screen and never pushes the page sideways. */
+:is(
+  h1,
+  h2,
+  h3,
+  h4,
+  .page-title,
+  .cap-breadcrumb,
+  .member-row-main,
+  .row-pad,
+  .abstract-pager-link,
+  .pick-row
+) {
+  overflow-wrap: anywhere;
+}
+
 /* A page's own title on the pages that write a bare h1: the same look as Title size 2. */
 .page-title {
   margin: 0;

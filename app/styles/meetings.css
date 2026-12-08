@@ -150,6 +150,10 @@
 .abstract-row {
   grid-template-columns: 4.5rem minmax(0, 1fr) 12rem;
   align-items: baseline;
+  /* A meeting lists a hundred or more rows: the browser skips drawing the ones far off screen and remembers each one's
+     real height once seen (auto), so the scroll bar does not jump. 5rem is a row with one line of authors. */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 5rem;
 }
 .abstract-row-code {
   font-weight: 600;

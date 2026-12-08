@@ -30,7 +30,8 @@ const LABELS: Record<string, readonly [number, number, "start" | "middle" | "end
   "New Orleans": [0, -40, "end"],
   Waco: [18, 8, "start"],
 };
-// Cities that keep their label on a phone, where the map is small: the ones with the most meetings.
+// Cities that keep their label on a narrow screen (up to 40rem): the ones with the most meetings. Below 30rem no
+// label is shown at all (app/styles/trail-map.css).
 const MAJOR = new Set(["Austin", "San Antonio", "Galveston", "Dallas"]);
 
 /**

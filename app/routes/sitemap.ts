@@ -9,12 +9,13 @@ import { categoryPath } from "~/lib/document-nav";
 import { meetingPages } from "~/lib/meeting-pages";
 import { SITE_ORIGIN } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
+import { sha256Hex } from "@dustinedwards/site-runtime/encoding";
 import type { Route } from "./+types/sitemap";
 
 const newest = (dates: Array<Date | null | undefined>) =>
   dates.reduce<Date | undefined>((a, b) => (b && (!a || b > a) ? b : a), undefined);
 
-export async function loader({ context }: Route.LoaderArgs) {
+export async function loader({ context, request }: Route.LoaderArgs) {
   const env = context.get(cloudflareContext).env;
   const da = getDataAccess(env);
   const [noindex, meetings, withProgram, awards, changed, tracked, ...documents] =
@@ -66,13 +67,17 @@ export async function loader({ context }: Route.LoaderArgs) {
     ...awards.map((a) => ({ path: `/awards/${a.slug}`, lastmod: changed.award.get(a.id) })),
     ...documents.flatMap((c) => c.docs),
   ];
-  return new Response(
-    sitemapDocument(pages.map(({ path, lastmod }) => ({ loc: `${SITE_ORIGIN}${path}`, lastmod }))),
-    {
-      headers: {
-        "Content-Type": "application/xml; charset=utf-8",
-        "Cache-Control": "public, max-age=3600",
-      },
-    },
+  const body = sitemapDocument(
+    pages.map(({ path, lastmod }) => ({ loc: `${SITE_ORIGIN}${path}`, lastmod })),
   );
+  // An ETag from the text, so a crawler that asks again gets a 304 when nothing changed.
+  const etag = `"${await sha256Hex(body)}"`;
+  const headers = {
+    "Content-Type": "application/xml; charset=utf-8",
+    "Cache-Control": "public, max-age=3600",
+    ETag: etag,
+  };
+  if (request.headers.get("If-None-Match") === etag)
+    return new Response(null, { status: 304, headers });
+  return new Response(body, { headers });
 }

@@ -27,6 +27,13 @@ const RULES: ReadonlyArray<readonly [RegExp, (m: RegExpMatchArray) => string]> =
   [/^\/meetings\/([a-z0-9-]+)$/, (m) => `/meetings/${m[1]}/program`],
   [/^\/archive$/, () => "/meetings"],
   [/^\/([a-z-]+-award)$/, (m) => `/awards/${m[1]}`],
+  // Old uploads that were never documents here: the sponsorship levels belong to the sponsorship page, and the
+  // announcement and the visitor permits were about one meeting's logistics, so they go to the meetings page.
+  [/^\/wp-content\/uploads\/\d{4}\/\d{2}\/txasm-sponsorship-levels\.pdf$/, () => "/sponsorship"],
+  [
+    /^\/wp-content\/uploads\/\d{4}\/\d{2}\/(txasm-[a-z]+-\d{4}-announcement|visitor-permit-[a-z-]+)\.pdf$/,
+    () => "/meetings",
+  ],
   // A PDF linked straight from the old uploads folder, named Season-Year-Kind-Texas-Branch-ASM[-suffix].pdf.
   [
     /^\/wp-content\/uploads\/\d{4}\/\d{2}\/(spring|fall)-(\d{4})-(program|abstracts|newsletter)-[^/]*\.pdf$/,
@@ -44,6 +51,11 @@ export function legacyRedirect(pathname: string): string | null {
     if (match) return to(match);
   }
   return null;
+}
+
+/** The slug when an old address is an award page ("/thomas-s-matney-award"), so the caller can check it exists. */
+export function awardSlugOf(pathname: string): string | null {
+  return legacyRedirect(pathname)?.match(/^\/awards\/([a-z-]+)$/)?.[1] ?? null;
 }
 
 /** The 301 for an old address, or null when it has no new counterpart. A move is permanent, so a day's cache is fair. */

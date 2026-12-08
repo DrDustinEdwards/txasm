@@ -1,11 +1,11 @@
 {
   "spelling": {
-    "skip": ["public/pdfjs/**", "public/pagedjs/**", "scripts/seed-data/**"]
+    "skip": ["public/pdfjs-*/**", "public/pagedjs/**", "scripts/seed-data/**"]
   },
   "tokens": {
     "--text": "app/lib/cover.ts styles the PDF cover, a print document that does not load app.css or Capsomer"
   },
   "copies": {
-    "public/_headers": "not by hand: site-runtime-headers writes it on every build from the registry entry the Worker applies (npm run headers); committed so the /assets/* cache rule can be read"
+    "public/_headers": "not by hand: scripts/write-headers.ts writes it on every build (npm run headers) from the registry entry the Worker applies and this site's cache rules; committed so the cache rules can be read"
   }
 }

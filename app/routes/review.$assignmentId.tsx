@@ -24,6 +24,7 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { FORM_LIMIT } from "~/lib/form.server";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import { RichText } from "capsomer/react/trusted-html";
+import { DECISION_OUTCOME_ACTIONS } from "~/lib/vocab";
 import "capsomer/toolbar.css";
 import "capsomer/rich-text-field.css";
 
@@ -85,13 +86,21 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 const RECOMMENDATION_OPTIONS = [
-  { value: "accept", label: "Accept", help: "Ready to present as it stands." },
+  {
+    value: "accept",
+    label: DECISION_OUTCOME_ACTIONS.accept,
+    help: "Ready to present as it stands.",
+  },
   {
     value: "revise",
-    label: "Revise",
+    label: DECISION_OUTCOME_ACTIONS.revise,
     help: "Could be accepted after changes. Say what in your comment.",
   },
-  { value: "reject", label: "Reject", help: "Not suitable for this meeting." },
+  {
+    value: "reject",
+    label: DECISION_OUTCOME_ACTIONS.reject,
+    help: "Not suitable for this meeting.",
+  },
 ] as const;
 const RECOMMENDATION_LABELS: Record<string, string> = Object.fromEntries(
   RECOMMENDATION_OPTIONS.map((o) => [o.value, o.label]),

@@ -47,9 +47,9 @@ export const ABSTRACT_STATUS_LABELS: Record<AbstractStatus, string> = {
   draft: "Draft",
   submitted: "Submitted",
   under_review: "Under review",
-  revise: "Revision requested",
+  revise: "Changes requested",
   accepted: "Accepted",
-  rejected: "Rejected",
+  rejected: "Declined",
   withdrawn: "Withdrawn",
 };
 
@@ -207,10 +207,31 @@ export const CONFLICT_REASONS = ["author", "coauthor", "colleague", "other"] as 
 export type ConflictReason = (typeof CONFLICT_REASONS)[number];
 export const DECISION_OUTCOMES = ["accept", "reject", "revise"] as const;
 export type DecisionOutcome = (typeof DECISION_OUTCOMES)[number];
+// One set of words for the three choices, whoever is looking: a reviewer recommends, a chair decides and an author reads the
+// result. The verbs are what a reviewer or chair picks; the labels are what the author sees.
+export const DECISION_OUTCOME_ACTIONS: Record<DecisionOutcome, string> = {
+  accept: "Accept",
+  revise: "Ask for changes",
+  reject: "Decline",
+};
+/** "2 reviews: 1 accepts, 1 asks for changes": the chair's line under an abstract, a count of one taking the singular verb. */
+export function reviewSummary(
+  reviewCount: number,
+  { accept, revise, reject }: { accept: number; revise: number; reject: number },
+): string {
+  if (reviewCount === 0) return "No reviews in yet";
+  const parts = [
+    accept ? `${accept} ${accept === 1 ? "accepts" : "accept"}` : "",
+    revise ? `${revise} ${revise === 1 ? "asks" : "ask"} for changes` : "",
+    reject ? `${reject} ${reject === 1 ? "declines" : "decline"}` : "",
+  ].filter(Boolean);
+  return `${reviewCount} review${reviewCount === 1 ? "" : "s"}: ${parts.join(", ")}`;
+}
+
 export const DECISION_OUTCOME_LABELS: Record<DecisionOutcome, string> = {
   accept: "Accepted",
-  reject: "Rejected",
-  revise: "Revise and resubmit",
+  reject: "Declined",
+  revise: "Changes requested",
 };
 
 export const PROGRAM_ITEM_KINDS = [

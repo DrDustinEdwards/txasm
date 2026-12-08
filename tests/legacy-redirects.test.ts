@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { earlyRedirect, legacyRedirect, legacyRedirectResponse } from "../app/lib/legacy-redirects";
+import {
+  awardSlugOf,
+  earlyRedirect,
+  legacyRedirect,
+  legacyRedirectResponse,
+} from "../app/lib/legacy-redirects";
 
 test("a meeting's program, abstract book and newsletter keep their old addresses", () => {
   assert.equal(legacyRedirect("/fall-2024-program/"), "/archive/programs/fall-2024-program");
@@ -84,4 +89,29 @@ test("an old address with a slash takes one hop, a capitalized hub goes to lower
   assert.equal(early("/meetings"), null);
   assert.equal(early("/"), null);
   assert.equal(early("/no-such-page/"), null);
+});
+
+test("the old uploads that are not documents here go to the page that replaced them", () => {
+  assert.equal(
+    legacyRedirect("/wp-content/uploads/2025/09/TXASM-sponsorship-levels.pdf"),
+    "/sponsorship",
+  );
+  assert.equal(
+    legacyRedirect("/wp-content/uploads/2026/09/TXASM-Fall-2026-Announcement.pdf"),
+    "/meetings",
+  );
+  assert.equal(
+    legacyRedirect("/wp-content/uploads/2023/10/Visitor-Permit-Saturday.pdf"),
+    "/meetings",
+  );
+  assert.equal(
+    legacyRedirect("/wp-content/uploads/2023/10/Visitor-Permit-Thu-Fri.pdf"),
+    "/meetings",
+  );
+});
+
+test("an award address names its slug, so a slug with no award can be left as a 404", () => {
+  assert.equal(awardSlugOf("/thomas-s-matney-award/"), "thomas-s-matney-award");
+  assert.equal(awardSlugOf("/fall-2024-program"), null);
+  assert.equal(awardSlugOf("/nothing"), null);
 });

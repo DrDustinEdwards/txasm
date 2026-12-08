@@ -1,12 +1,13 @@
 // The PDF viewer's island (devkit's startIslands, app/site.ts): on a document page, which sends no React, it starts
 // Capsomer's viewer behavior on the markup components/archive-document.tsx renders, and adds PDF.js's own text layer
 // over the canvas, so the page's text can be selected, found and read by assistive technology when the PDF has text.
-// PDF.js is self-hosted under /public/pdfjs and imported from there at runtime, so no bundle pulls it in.
+// PDF.js is self-hosted under /public/pdfjs-<version> (app/lib/pdfjs-path.ts) and imported from there at runtime, so no bundle pulls it in.
 //
 // Capsomer's behavior keeps its PDF.js document to itself, so this loads the file a second time (the browser's
 // cache serves it) and follows the viewer's own readouts ("Page 3 of 43", "120%") to draw the matching page's text.
 import { enhance } from "capsomer/behavior/pdf-viewer";
 import { NO_TEXT_PAGE, pageHasText, pagesLabel, parseViewer } from "~/lib/pdf-text";
+import { PDFJS_PATH } from "~/lib/pdfjs-path";
 
 interface TextLayerHandle {
   render(): Promise<void>;
@@ -53,7 +54,7 @@ async function addTextLayer(root: HTMLElement, host: Element) {
   canvas.parentNode?.insertBefore(stage, canvas);
   stage.appendChild(canvas);
 
-  const base = new URL((root.dataset.pdfjs ?? "/pdfjs/").replace(/\/?$/, "/"), document.baseURI)
+  const base = new URL((root.dataset.pdfjs ?? PDFJS_PATH).replace(/\/?$/, "/"), document.baseURI)
     .href;
   let doc: PdfDoc;
   let pdfjs: PdfJs;

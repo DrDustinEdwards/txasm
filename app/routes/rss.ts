@@ -1,5 +1,5 @@
-// /rss.xml from Prelum's rssDocument: the newest newsletters, abstract books and programs, newest
-// added first, each linking to its page. The public layout links it as the site's feed.
+// /rss.xml from Prelum's rssDocument: the newest newsletters, abstract books and programs, newest first by the date of
+// their meeting where it is on file, each linking to its page. The public layout links it as the site's feed.
 import { rssDocument } from "@drdustinedwards/site-helpers/feeds";
 import { getDataAccess } from "~/lib/data-access";
 import { categoryPath, documentSubtitle } from "~/lib/document-nav";
@@ -22,7 +22,7 @@ export async function loader({ context }: Route.LoaderArgs) {
     .flat()
     .sort(
       (a, b) =>
-        b.createdAt.getTime() - a.createdAt.getTime() ||
+        b.publishedAt.getTime() - a.publishedAt.getTime() ||
         (b.year ?? 0) - (a.year ?? 0) ||
         a.slug.localeCompare(b.slug),
     );
@@ -35,7 +35,7 @@ export async function loader({ context }: Route.LoaderArgs) {
       title: doc.title,
       html: null,
       description: [section?.title, subtitle].filter(Boolean).join(": ") || null,
-      publishAt: doc.createdAt,
+      publishAt: doc.publishedAt,
       tags: section ? [section.title] : [],
     };
   });
@@ -48,7 +48,7 @@ export async function loader({ context }: Route.LoaderArgs) {
     posts,
     origin: SITE_ORIGIN,
     itemPath: "",
-    lastBuildDate: rows[0]?.createdAt,
+    lastBuildDate: rows[0]?.publishedAt,
   });
   return new Response(body, {
     headers: {

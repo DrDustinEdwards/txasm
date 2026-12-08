@@ -20,3 +20,14 @@ export function withProgramCopies(
     return plain(request, env, ctx);
   };
 }
+
+/** /llms-full.txt is the whole site as one text file, 700 KB, rebuilt from every page: an hour's cache, not a rebuild per fetch. */
+export function cacheLlmsFull(inner: Handler): Handler {
+  return async (request, env, ctx) => {
+    const response = await inner(request, env, ctx);
+    if (!response.ok || new URL(request.url).pathname !== "/llms-full.txt") return response;
+    const cached = new Response(response.body, response);
+    cached.headers.set("Cache-Control", "public, max-age=3600");
+    return cached;
+  };
+}

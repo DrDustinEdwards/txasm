@@ -1,7 +1,10 @@
-// Keeps public/pdfjs the same as the pinned pdfjs-dist package. The viewer (app/islands/pdf-viewer.ts) imports pdf.js
-// from /pdfjs at runtime, so no bundle carries it and a Renovate bump of the package alone changed nothing that ships.
-//   tsx scripts/sync-pdfjs.ts          copy the package's files into public/pdfjs (run after bumping pdfjs-dist)
-//   tsx scripts/sync-pdfjs.ts --check  exit 1 if public/pdfjs differs from the package (CI: npm run check:pdfjs)
+// Keeps public/pdfjs-<version> the same as the pinned pdfjs-dist package. The viewer (app/islands/pdf-viewer.ts) imports
+// pdf.js from there at runtime, so no bundle carries it and a Renovate bump of the package alone changed nothing that
+// ships. The version is in the folder's name, so each version has its own addresses and the files can be cached for a
+// year without a visitor ever mixing one version's script with another's worker; app/lib/pdfjs-path.ts holds the
+// address, written here.
+//   tsx scripts/sync-pdfjs.ts          copy the package's files into public/pdfjs-<version> (run after bumping pdfjs-dist)
+//   tsx scripts/sync-pdfjs.ts --check  exit 1 if it differs from the package (CI: npm run check:pdfjs)
 import {
   cpSync,
   existsSync,
@@ -10,13 +13,18 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = join(root, "node_modules/pdfjs-dist");
-const out = join(root, "public/pdfjs");
+const version = JSON.parse(readFileSync(join(pkg, "package.json"), "utf8")).version;
+const folder = `pdfjs-${version}`;
+const out = join(root, "public", folder);
+const pathFile = join(root, "app/lib/pdfjs-path.ts");
+const pathSource = `// Written by scripts/sync-pdfjs.ts (npm run sync:pdfjs): where the viewer finds the pinned pdfjs-dist.\nexport const PDFJS_PATH = "/${folder}/";\n`;
 const FILES = [
   ["build/pdf.min.mjs", "pdf.min.mjs"],
   ["build/pdf.worker.min.mjs", "pdf.worker.min.mjs"],
@@ -41,7 +49,6 @@ const pairs: [string, string][] = [
       .map((f): [string, string] => [join(pkg, d, f), join(out, d, f)]),
   ),
 ];
-const version = JSON.parse(readFileSync(join(pkg, "package.json"), "utf8")).version;
 
 if (process.argv.includes("--check")) {
   const expected = new Set(pairs.map(([, to]) => to));
@@ -54,19 +61,27 @@ if (process.argv.includes("--check")) {
   ]
     .map((f) => join(out, f))
     .filter((f) => existsSync(f) && !expected.has(f));
-  if (stale.length || extra.length) {
+  // An older version's folder is left behind by a bump that was not synced.
+  const others = readdirSync(join(root, "public")).filter(
+    (n) => n.startsWith("pdfjs") && n !== folder,
+  );
+  const pathStale = !existsSync(pathFile) || readFileSync(pathFile, "utf8") !== pathSource;
+  if (stale.length || extra.length || others.length || pathStale) {
     console.error(
-      `public/pdfjs is not pdfjs-dist ${version}: ${stale.length} file(s) differ or are missing, ` +
-        `${extra.length} are not in the package. Run: npm run sync:pdfjs`,
+      `public/${folder} is not pdfjs-dist ${version}: ${stale.length} file(s) differ or are missing, ` +
+        `${extra.length} are not in the package, ${others.length} other pdfjs folder(s) remain` +
+        `${pathStale ? ", app/lib/pdfjs-path.ts is out of date" : ""}. Run: npm run sync:pdfjs`,
     );
     process.exit(1);
   }
-  console.log(`public/pdfjs matches pdfjs-dist ${version}`);
+  console.log(`public/${folder} matches pdfjs-dist ${version}`);
 } else {
-  for (const d of DIRS) rmSync(join(out, d), { recursive: true, force: true });
+  for (const name of readdirSync(join(root, "public")).filter((n) => n.startsWith("pdfjs")))
+    rmSync(join(root, "public", name), { recursive: true, force: true });
   for (const [from, to] of pairs) {
     mkdirSync(dirname(to), { recursive: true });
     cpSync(from, to);
   }
-  console.log(`public/pdfjs synced from pdfjs-dist ${version} (${pairs.length} files)`);
+  writeFileSync(pathFile, pathSource);
+  console.log(`public/${folder} synced from pdfjs-dist ${version} (${pairs.length} files)`);
 }

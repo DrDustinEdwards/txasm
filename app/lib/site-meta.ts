@@ -4,6 +4,7 @@ import { citationTags } from "@drdustinedwards/site-helpers/scholar";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import type { PageSearch, PlatformSettings } from "./data-access";
 import { CATEGORY_PATHS } from "./document-nav";
+import { MEETING_ZONE, centralDay } from "./format";
 
 type RootData = { settings?: PlatformSettings; origin?: string };
 type Matches = ReadonlyArray<{ id: string; loaderData?: unknown } | undefined>;
@@ -52,14 +53,12 @@ export const ROBOTS_DISALLOW = [
   "/submit/",
   "/abstracts/",
   "/judging",
-  // A wildcard, as robots.txt allows: registration and its payment return (isPrivatePath reads it too).
+  // A wildcard (one path segment, as in robots.txt and the prefetch rules): a meeting's registration and its payment
+  // return. isPrivatePath reads it too.
   "/meetings/*/register",
   "/login",
   "/sign-in",
   "/signout",
-  "/judging",
-  // A meeting's registration and its payment (a `*` is one path segment, as in robots.txt and the prefetch rules).
-  "/meetings/*/register",
 ];
 
 /** True for a path under ROBOTS_DISALLOW: those responses carry X-Robots-Tag: noindex. A `*` is one path segment. */
@@ -155,13 +154,25 @@ function organizationLd() {
   });
 }
 
-/** A date stored at midnight UTC is a calendar day ("2026-10-15", no zone, so no evening before in Central time); any other is an instant. */
-function eventDate(value: Date | string | null): string | undefined {
+/**
+ * A meeting date as schema.org wants it. A date with no time of day is a calendar day ("2026-10-15", no zone): one stored
+ * at midnight UTC (the archive's) or at midnight Central (what the edition form saves when only the day is typed). Taking
+ * the Central day of the second keeps the last day of a meeting in its range: "Ends 16 Oct, 00:00" means the 16th. Any
+ * other value is an instant.
+ */
+export function eventDate(value: Date | string | null): string | undefined {
   if (!value) return undefined;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return undefined;
   const iso = date.toISOString();
-  return iso.endsWith("T00:00:00.000Z") ? iso.slice(0, 10) : iso;
+  if (iso.endsWith("T00:00:00.000Z")) return iso.slice(0, 10);
+  const clock = new Intl.DateTimeFormat("en-GB", {
+    timeZone: MEETING_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(date);
+  return clock === "00:00" ? centralDay(date) : iso;
 }
 
 /** "Houston, TX" as a PostalAddress; a city with no state is the locality alone. */
@@ -263,6 +274,8 @@ export function abstractHead(
       path,
       type: "article",
       name: title,
+      // A paper's own title, whole: cut to a search result's width it ends in "...", which reads as a different title.
+      fullTitle: true,
       description,
       breadcrumbs: [
         { name: SITE_NAME, path: "/" },

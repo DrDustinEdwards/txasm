@@ -11,6 +11,7 @@ import {
   isNull,
   max,
   min,
+  ne,
   or,
   sql,
 } from "drizzle-orm";
@@ -104,6 +105,31 @@ function validateRecipient(input: AwardRecipientInput) {
     mentor: input.mentor?.trim() || null,
     sortOrder: input.sortOrder ?? 0,
   };
+}
+
+// The same person for the same award, year, category and place twice is one row entered twice.
+async function refuseTwin(
+  db: DB,
+  awardId: string,
+  values: { year: string; personName: string; category: string | null; placement: string | null },
+  exceptId?: string,
+): Promise<void> {
+  const twin = await db.query.awardRecipient.findFirst({
+    columns: { id: true },
+    where: and(
+      eq(schema.awardRecipient.awardId, awardId),
+      eq(schema.awardRecipient.year, values.year),
+      sql`lower(${schema.awardRecipient.personName}) = ${values.personName.toLowerCase()}`,
+      values.category
+        ? eq(schema.awardRecipient.category, values.category)
+        : isNull(schema.awardRecipient.category),
+      values.placement
+        ? eq(schema.awardRecipient.placement, values.placement)
+        : isNull(schema.awardRecipient.placement),
+      exceptId ? ne(schema.awardRecipient.id, exceptId) : undefined,
+    ),
+  });
+  if (twin) throw new AlreadyExistsError("That recipient is already listed for that year.");
 }
 
 export function createAwards(db: DB) {
@@ -301,22 +327,7 @@ export function createAwardRecipients(db: DB) {
       });
       if (!parent) throw new NotFoundError("award not found");
       const values = validateRecipient(input);
-      // The same person for the same award, year, category and place twice is one row entered twice.
-      const twin = await db.query.awardRecipient.findFirst({
-        columns: { id: true },
-        where: and(
-          eq(schema.awardRecipient.awardId, input.awardId),
-          eq(schema.awardRecipient.year, values.year),
-          sql`lower(${schema.awardRecipient.personName}) = ${values.personName.toLowerCase()}`,
-          values.category
-            ? eq(schema.awardRecipient.category, values.category)
-            : isNull(schema.awardRecipient.category),
-          values.placement
-            ? eq(schema.awardRecipient.placement, values.placement)
-            : isNull(schema.awardRecipient.placement),
-        ),
-      });
-      if (twin) throw new AlreadyExistsError("That recipient is already listed for that year.");
+      await refuseTwin(db, input.awardId, values);
       const [created] = await db
         .insert(schema.awardRecipient)
         .values({ awardId: input.awardId, ...values })
@@ -369,6 +380,18 @@ export function createAwardRecipients(db: DB) {
       if (patch.sortOrder !== undefined) set.sortOrder = patch.sortOrder;
 
       if (Object.keys(set).length > 0) {
+        // Editing a row into a copy of another is the same mistake as entering it twice.
+        await refuseTwin(
+          db,
+          row.awardId,
+          {
+            year: set.year ?? row.year,
+            personName: set.personName ?? row.personName,
+            category: set.category !== undefined ? set.category : row.category,
+            placement: set.placement !== undefined ? set.placement : row.placement,
+          },
+          id,
+        );
         await db.update(schema.awardRecipient).set(set).where(eq(schema.awardRecipient.id, id));
       }
       return db.query.awardRecipient.findFirst({

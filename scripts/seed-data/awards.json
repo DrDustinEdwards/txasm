@@ -697,8 +697,8 @@
         },
         {
           "year": "2015",
-          "placement": null,
-          "personName": "4th - Mehul Jani",
+          "placement": "4th",
+          "personName": "Mehul Jani",
           "institution": "University of North Texas",
           "mentor": "Rajeev Azad",
           "category": "Medical/Environmental Microbiology"
@@ -1036,7 +1036,7 @@
           "personName": "Erum Ahmed",
           "institution": "University of Texas at Dallas",
           "placement": "1st",
-          "mentor": "Rietzer/Hogins",
+          "mentor": "Reitzer/Hogins",
           "category": "General Microbiology"
         },
         {
@@ -1052,7 +1052,7 @@
           "personName": "Carter Pruitt",
           "institution": "University of Texas at Dallas",
           "placement": "1st",
-          "mentor": "Rietzer",
+          "mentor": "Reitzer",
           "category": "Medical Microbiology"
         },
         {
@@ -1099,7 +1099,7 @@
           "year": "2025",
           "placement": "2nd",
           "personName": "Reagan Chastain",
-          "institution": "University of Texas Health Houston and LeTorneau University",
+          "institution": "University of Texas Health Houston and LeTourneau University",
           "mentor": "Mike Lorenz",
           "category": "General Microbiology"
         },
@@ -1633,8 +1633,8 @@
         },
         {
           "year": "2021",
-          "placement": null,
-          "personName": "4th - Trusha Parekh",
+          "placement": "4th",
+          "personName": "Trusha Parekh",
           "institution": "University of Texas at Dallas",
           "mentor": "Stephan Spiro",
           "category": "General Microbiology"
@@ -1723,23 +1723,23 @@
           "year": "2026",
           "placement": "2nd",
           "personName": "Mary Palasota",
-          "institution": "St. Edwards University",
-          "mentor": "Trish Bayhnam",
+          "institution": "St. Edward's University",
+          "mentor": "Trish Baynham",
           "category": "Antimicrobial Microbiology"
         },
         {
           "year": "2026",
           "placement": "3rd",
           "personName": "Mariana Momenso Candido da Silva",
-          "institution": "St. Edwards University",
-          "mentor": "Trish Bayhnam",
+          "institution": "St. Edward's University",
+          "mentor": "Trish Baynham",
           "category": "Antimicrobial Microbiology"
         },
         {
           "year": "2026",
           "placement": "3rd",
           "personName": "Carlos Castro",
-          "institution": "St. Edwards University",
+          "institution": "St. Edward's University",
           "mentor": "Alejandro Castillo",
           "category": "Antimicrobial Microbiology"
         },
@@ -1771,7 +1771,7 @@
           "year": "2026",
           "placement": "1st",
           "personName": "Victoria Hoyt",
-          "institution": "St. Edwards University",
+          "institution": "St. Edward's University",
           "mentor": "Claire Edwards",
           "category": "Molecular & Environmental Microbiology and Genetics"
         },
@@ -2347,7 +2347,7 @@
           "year": "2019",
           "placement": "3rd",
           "personName": "Adey Awah",
-          "institution": "Texasm A&M University-College Station",
+          "institution": "Texas A&M University-College Station",
           "mentor": "Ry Young",
           "category": "Bacteriophage and Antimicrobial Microbiology"
         },
@@ -2496,142 +2496,142 @@
       "description": "Recognizes outstanding female graduate students in microbiology.",
       "recipients": [
         {
-          "year": "2026-27",
+          "year": "2026-2027",
           "personName": "Nina Tang",
           "institution": "Baylor College of Medicine"
         },
         {
-          "year": "2026-27",
+          "year": "2026-2027",
           "personName": "Cassandra Spondike",
           "institution": "University of Texas at San Antonio"
         },
         {
-          "year": "2025-26",
+          "year": "2025-2026",
           "personName": "Gillian Brown",
-          "institution": "Texas A&M"
+          "institution": "Texas A&M University-College Station"
         },
         {
-          "year": "2025-26",
+          "year": "2025-2026",
           "personName": "Raquel Luna",
-          "institution": "UT Health Houston"
+          "institution": "University of Texas Health Houston"
         },
         {
-          "year": "2024-25",
+          "year": "2024-2025",
           "personName": "Taylor Ranson",
-          "institution": "Texas State"
+          "institution": "Texas State University"
         },
         {
-          "year": "2024-25",
+          "year": "2024-2025",
           "personName": "Jessica Watts",
           "institution": "Baylor College of Medicine"
         },
         {
-          "year": "2023-24",
+          "year": "2023-2024",
           "personName": "Brittany Shapiro",
-          "institution": "Texas A&M"
+          "institution": "Texas A&M University-College Station"
         },
         {
-          "year": "2023-24",
+          "year": "2023-2024",
           "personName": "Kathryn Appler",
-          "institution": "UT Austin"
+          "institution": "University of Texas at Austin"
         },
         {
-          "year": "2020-21",
+          "year": "2020-2021",
           "personName": "Lauren Howe-Kerr",
-          "institution": "Rice"
+          "institution": "Rice University"
         },
         {
-          "year": "2020-21",
+          "year": "2020-2021",
           "personName": "Megan Mullis",
-          "institution": "Texas A&M-Corpus Christi"
+          "institution": "Texas A&M University-Corpus Christi"
         },
         {
-          "year": "2020-21",
+          "year": "2020-2021",
           "personName": "Sarah Owen",
-          "institution": "Sam Houston State"
+          "institution": "Sam Houston State University"
         },
         {
-          "year": "2019-20",
+          "year": "2019-2020",
           "personName": "April Nguyen",
-          "institution": "UTHealth Houston"
+          "institution": "University of Texas Health Science Center at Houston"
         },
         {
-          "year": "2019-20",
+          "year": "2019-2020",
           "personName": "Kathryn Campbell",
-          "institution": "Texas A&M-Galveston"
+          "institution": "Texas A&M University at Galveston"
         },
         {
-          "year": "2019-20",
+          "year": "2019-2020",
           "personName": "Alexandria Brown",
-          "institution": "Sam Houston State"
+          "institution": "Sam Houston State University"
         },
         {
-          "year": "2018-19",
+          "year": "2018-2019",
           "personName": "Kara Schoenemann",
-          "institution": "UTHealth Houston"
+          "institution": "University of Texas Health Science Center at Houston"
         },
         {
-          "year": "2018-19",
+          "year": "2018-2019",
           "personName": "Rachel Weisend",
-          "institution": "Texas A&M-Corpus Christi"
+          "institution": "Texas A&M University-Corpus Christi"
         },
         {
-          "year": "2017-18",
+          "year": "2017-2018",
           "personName": "Elisa Vesely",
-          "institution": "UTHealth Houston"
+          "institution": "University of Texas Health Science Center at Houston"
         },
         {
-          "year": "2017-18",
+          "year": "2017-2018",
           "personName": "Nicole Elledge",
-          "institution": "Texas A&M-Corpus Christi"
+          "institution": "Texas A&M University-Corpus Christi"
         },
         {
-          "year": "2016-17",
+          "year": "2016-2017",
           "personName": "Naomi Bier",
-          "institution": "UTHealth Houston"
+          "institution": "University of Texas Health Science Center at Houston"
         },
         {
-          "year": "2016-17",
+          "year": "2016-2017",
           "personName": "Hannah Adams",
-          "institution": "UT Dallas"
+          "institution": "University of Texas at Dallas"
         },
         {
-          "year": "2015-16",
+          "year": "2015-2016",
           "personName": "Tetiana Hutchison",
-          "institution": "SMU"
+          "institution": "Southern Methodist University"
         },
         {
-          "year": "2015-16",
+          "year": "2015-2016",
           "personName": "Veronica Rowlett",
-          "institution": "UTHealth Houston"
+          "institution": "University of Texas Health Science Center at Houston"
         },
         {
-          "year": "2014-15",
+          "year": "2014-2015",
           "personName": "Alexandra Marshall",
-          "institution": "UTHealth Houston"
+          "institution": "University of Texas Health Science Center at Houston"
         },
         {
-          "year": "2014-15",
+          "year": "2014-2015",
           "personName": "Sarah Schmedes",
-          "institution": "UNT Health Science Center"
+          "institution": "University of North Texas Health Science Center"
         },
         {
-          "year": "2013-14",
+          "year": "2013-2014",
           "personName": "Brittany Needham",
-          "institution": "UT Austin"
+          "institution": "University of Texas at Austin"
         },
         {
-          "year": "2013-14",
+          "year": "2013-2014",
           "personName": "Embriette R. Hyde",
           "institution": "Baylor College of Medicine"
         },
         {
-          "year": "2011-12",
+          "year": "2011-2012",
           "personName": "Holly K. Huse",
-          "institution": "UT Austin"
+          "institution": "University of Texas at Austin"
         },
         {
-          "year": "2011-12",
+          "year": "2011-2012",
           "personName": "Mary Girard",
           "institution": "Baylor College of Medicine"
         }
@@ -2659,7 +2659,7 @@
         {
           "year": "2024-2025",
           "placement": null,
-          "personName": "Federick Baliraine",
+          "personName": "Frederick Baliraine",
           "institution": "LeTourneau University",
           "mentor": null,
           "category": null
