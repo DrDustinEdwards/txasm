@@ -288,7 +288,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
           <Stack as={Form} method="post" noValidate key={mine.length} gap={6}>
             <PlanChoice
               name="categoryId"
-              legend="Registration type"
+              legend="Registration type (required)"
               required
               className="fee-list"
               defaultValue={typed?.categoryId || undefined}
@@ -429,7 +429,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                 name="conductAgreed"
                 required
                 defaultChecked={typed?.conductAgreed ?? false}
-                label="I will treat everyone at the meeting with respect, and I understand organizers may ask anyone who does not to leave."
+                label="I will treat everyone at the meeting with respect, and I understand organizers may ask anyone who does not to leave. (Required)"
               />
               <Check
                 name="photoOk"

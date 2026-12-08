@@ -1,5 +1,4 @@
-import { Banner } from "capsomer/react/banner";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
@@ -13,7 +12,12 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { signInMethods } from "@dustinedwards/site-runtime/sign-in";
 import { mountTurnstile } from "@dustinedwards/site-runtime/turnstile";
 import { CONTACT_FORM_BYTES, submitContactForm } from "~/lib/contact-form.server";
-import { CONTACT_MESSAGE_MAX, CONTACT_NAME_MAX, HONEYPOT } from "~/lib/contact-limits";
+import {
+  CONTACT_MESSAGE_MAX,
+  CONTACT_NAME_MAX,
+  contactInvalidField,
+  HONEYPOT,
+} from "~/lib/contact-limits";
 
 // Turnstile's widget is drawn by an effect, so the page hydrates (like the sign-in page) only when its keys are set;
 // without them the form is plain HTML and the page sends no React.
@@ -50,10 +54,17 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function Contact({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
-  const status = useActionStatus(actionData);
+  const posted = useActionStatus(actionData);
   const submitting = useNavigation().state === "submitting";
   const sent = actionData && "sent" in actionData;
+  const shown = useMemo(
+    () => (sent ? { ok: true, message: "Thank you. Your message was received." } : posted),
+    [sent, posted],
+  );
   const values = actionData && "values" in actionData ? actionData.values : null;
+  // A refused field is marked invalid next to the message that names it (a refused send for another reason is not a field).
+  const invalid =
+    actionData && "error" in actionData && values ? contactInvalidField(values) : null;
   const siteKey = loaderData.turnstileSiteKey;
   const turnstileRef = useRef<HTMLDivElement>(null);
   // A token is good for one check, so after a refused send the widget is drawn again for a fresh one.
@@ -109,13 +120,11 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
         <Title id="write-heading" size={4}>
           Send a message
         </Title>
-        {sent ? (
-          <Banner tone="info">
-            <span role="status">Thank you. Your message was received.</span>
-          </Banner>
-        ) : (
+        {/* One result region that stays in the page across the post (the form leaves, the region does not), so the
+            thanks is announced as text arriving in a live region and focus lands on it. */}
+        <FormStatus status={shown} />
+        {sent ? null : (
           <Stack as={Form} method="post" noValidate>
-            <FormStatus status={status} />
             <div className="cap-grid" data-cols="2">
               <div className="cap-field">
                 <label htmlFor="contact-name" className="cap-field-label">
@@ -128,6 +137,7 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
                   autoComplete="name"
                   maxLength={CONTACT_NAME_MAX}
                   required
+                  aria-invalid={invalid === "name" ? true : undefined}
                   defaultValue={values?.name}
                   className="cap-input"
                 />
@@ -142,6 +152,7 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
                   type="email"
                   autoComplete="email"
                   required
+                  aria-invalid={invalid === "email" ? true : undefined}
                   defaultValue={values?.email}
                   className="cap-input"
                 />
@@ -157,6 +168,7 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
                 rows={6}
                 maxLength={CONTACT_MESSAGE_MAX}
                 required
+                aria-invalid={invalid === "message" ? true : undefined}
                 defaultValue={values?.message}
                 className="cap-input"
               />

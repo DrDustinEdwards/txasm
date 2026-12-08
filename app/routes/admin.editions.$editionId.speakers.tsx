@@ -8,7 +8,7 @@ import { Empty } from "capsomer/react/empty";
 import { ButtonLink } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
 import "capsomer/disclosure.css";
-import { Disclosure } from "capsomer/react/disclosure";
+import { EditDisclosure } from "~/components/hidden-subject";
 import { EditionPageHead } from "~/components/edition-page-head";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.speakers";
@@ -205,7 +205,7 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
                   </Form>
                 </div>
 
-                <Disclosure summary="Edit speaker" size="sm" marker="triangle">
+                <EditDisclosure label="Edit speaker" subject={speaker.name}>
                   <Stack as={Form} method="post" noValidate gap={4}>
                     <input type="hidden" name="intent" value="update" />
                     <input type="hidden" name="speakerId" value={speaker.id} />
@@ -221,7 +221,7 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
                       </button>
                     </div>
                   </Stack>
-                </Disclosure>
+                </EditDisclosure>
               </Stack>
             </li>
           ))}

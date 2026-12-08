@@ -170,6 +170,12 @@
   & .heading-anchor:focus-visible {
     opacity: 1;
   }
+  /* No hover on a touch screen: the anchor stays in view, quietly, so it can be found and tapped. */
+  @media (hover: none) {
+    & .heading-anchor {
+      opacity: 0.7;
+    }
+  }
 }
 
 /* Field widths on the admin screens. */
@@ -181,6 +187,12 @@
 }
 .time-col {
   width: 3.5rem;
+}
+/* A link that is a row's name is a target of at least 24 px high (WCAG 2.5.8), not only the height of its text. */
+.row-pad a:not(.cap-btn) {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.5rem;
 }
 .row-pad {
   padding-block: var(--space-3);
