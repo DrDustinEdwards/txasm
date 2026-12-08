@@ -1,8 +1,12 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Panel } from "capsomer/react/panel";
-import { Link } from "capsomer/react/link";
-import { Field, TextField } from "capsomer/react/field";
+import { ButtonLink, Link } from "capsomer/react/link";
+import { Text } from "capsomer/react/text";
+import { Disclosure } from "capsomer/react/disclosure";
+import "capsomer/disclosure.css";
+import "~/styles/admin-pages.css";
+import { TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import type { Route } from "./+types/admin.people.$id";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -75,16 +79,18 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
   const submitting = useNavigation().state === "submitting";
 
   return (
-    <div className="form-page cap-stack" data-gap="7">
+    <Stack gap={6}>
       <Stack as="header" gap={3}>
-        <p>
-          <Link to="/admin/people">All people</Link>
-        </p>
+        <div className="cap-cluster">
+          <ButtonLink to="/admin/people" size="sm">
+            All people
+          </ButtonLink>
+        </div>
         <h1 className="page-title">{person.displayName}</h1>
         {person.mergedIntoId ? (
-          <p className="cap-muted">
+          <Text tone="muted">
             Merged into <Link to={`/admin/people/${person.mergedIntoId}`}>another person</Link>.
-          </p>
+          </Text>
         ) : null}
       </Stack>
 
@@ -93,49 +99,60 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
       <Panel title="Details" headingId="details-heading">
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="update" />
-          <TextField
-            id="p-name"
-            name="displayName"
-            label="Name"
-            defaultValue={person.displayName}
-          />
-          <TextField
-            id="p-institution"
-            name="institution"
-            label="Institution"
-            defaultValue={person.institution ?? ""}
-          />
-          <TextField
-            id="p-orcid"
-            name="orcid"
-            label="ORCID"
-            defaultValue={person.orcid ?? ""}
-            help="Like 0000-0002-1825-0097. Optional."
-          />
-          <Field label="Hidden" id="p-hidden" help="A hidden person gets no public page.">
+          <div className="cap-grid" data-cols="2">
+            <TextField
+              id="p-name"
+              name="displayName"
+              label="Name"
+              defaultValue={person.displayName}
+            />
+            <TextField
+              id="p-institution"
+              name="institution"
+              label="Institution"
+              defaultValue={person.institution ?? ""}
+            />
+            <TextField
+              id="p-orcid"
+              name="orcid"
+              label="ORCID"
+              defaultValue={person.orcid ?? ""}
+              help="Like 0000-0002-1825-0097."
+            />
+          </div>
+          <label className="cap-check">
             <input type="checkbox" id="p-hidden" name="hidden" defaultChecked={person.hidden} />
-          </Field>
-          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-            Save
-          </button>
+            Hidden: no public page for this person
+          </label>
+          <div className="cap-cluster">
+            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
+              Save
+            </button>
+          </div>
         </Stack>
       </Panel>
 
       <Panel title="Spellings" headingId="names-heading">
-        <ul className="cap-stack" data-gap="2">
+        <ul className="divided" aria-label="Spellings">
           {names.map((n) => (
-            <li key={n.id}>{n.name}</li>
+            <li key={n.id} className="row-pad">
+              {n.name}
+            </li>
           ))}
         </ul>
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="addName" />
           <TextField id="p-addname" name="name" label="Add another spelling" />
-          <button type="submit" disabled={submitting} className="cap-btn">
-            Add
-          </button>
+          <div className="cap-cluster">
+            <button type="submit" disabled={submitting} className="cap-btn" data-size="sm">
+              Add spelling
+            </button>
+          </div>
         </Stack>
         {emails.length > 0 ? (
-          <p className="small cap-muted">Emails on file: {emails.map((e) => e.email).join(", ")}</p>
+          <Text size="small" tone="muted">
+            Emails on file: {emails.map((e) => e.email).join(", ")}
+          </Text>
         ) : null}
       </Panel>
 
@@ -144,35 +161,35 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
           <MembershipLine membership={membership} />
         </p>
         {roles.length === 0 ? (
-          <p className="cap-muted">No service at a meeting is linked yet.</p>
+          <Text tone="muted">No service at a meeting is linked yet.</Text>
         ) : (
           <ServedList roles={roles} printed />
         )}
       </Panel>
 
       <Panel title="Where this person appears" headingId="rows-heading">
-        <ul className="cap-stack" data-gap="2">
+        <ul className="divided" aria-label="Where this person appears">
           {officers.map((o) => (
-            <li key={o.id} className="small">
+            <li key={o.id} className="row-pad">
               {o.role ?? "Advisory board"}, {termLabel(o) ?? "dates not recorded"}: printed as{" "}
               {o.name}
               {o.affiliation ? `, ${o.affiliation}` : ""}
             </li>
           ))}
           {awards.map((a) => (
-            <li key={a.id} className="small">
+            <li key={a.id} className="row-pad">
               Award {a.year}: printed as {a.personName}
               {a.institution ? `, ${a.institution}` : ""}
             </li>
           ))}
           {mentored.map((a) => (
-            <li key={a.id} className="small">
+            <li key={a.id} className="row-pad">
               Mentor of {a.personName} ({a.year}): printed as {a.mentor}
             </li>
           ))}
         </ul>
         {officers.length + awards.length + mentored.length === 0 ? (
-          <p className="cap-muted">Nothing is linked yet.</p>
+          <Text tone="muted">Nothing is linked yet.</Text>
         ) : null}
       </Panel>
 
@@ -191,38 +208,49 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
         </Panel>
       ) : (
         <Panel title="Merge into another person" headingId="merge-heading">
-          <Stack as={Form} method="get" role="search">
-            <TextField
-              id="p-find"
-              name="find"
-              label="Find the person to keep"
-              defaultValue={find}
-            />
-            <button type="submit" className="cap-btn">
-              Find
-            </button>
-          </Stack>
-          {candidates.map((c) => (
-            <Form key={c.id} method="post">
-              <input type="hidden" name="intent" value="merge" />
-              <input type="hidden" name="winnerId" value={c.id} />
-              <button
-                type="submit"
-                className="cap-btn"
-                onClick={(e) =>
-                  confirmSubmit(e, {
-                    title: `Merge ${person.displayName} into ${c.displayName}?`,
-                    action: "Merge",
-                  })
-                }
-              >
-                Merge into {c.displayName}
-                {c.institution ? ` (${c.institution})` : ""}
-              </button>
-            </Form>
-          ))}
+          <Disclosure
+            summary="Merge two records of the same person"
+            size="sm"
+            marker="triangle"
+            defaultOpen={Boolean(find)}
+          >
+            <Stack gap={3}>
+              <Stack as={Form} method="get" role="search">
+                <TextField
+                  id="p-find"
+                  name="find"
+                  label="Find the person to keep"
+                  defaultValue={find}
+                />
+                <div className="cap-cluster">
+                  <button type="submit" className="cap-btn" data-size="sm">
+                    Find
+                  </button>
+                </div>
+              </Stack>
+              {candidates.map((c) => (
+                <Form key={c.id} method="post">
+                  <input type="hidden" name="intent" value="merge" />
+                  <input type="hidden" name="winnerId" value={c.id} />
+                  <button
+                    type="submit"
+                    className="cap-btn"
+                    onClick={(e) =>
+                      confirmSubmit(e, {
+                        title: `Merge ${person.displayName} into ${c.displayName}?`,
+                        action: "Merge",
+                      })
+                    }
+                  >
+                    Merge into {c.displayName}
+                    {c.institution ? ` (${c.institution})` : ""}
+                  </button>
+                </Form>
+              ))}
+            </Stack>
+          </Disclosure>
         </Panel>
       )}
-    </div>
+    </Stack>
   );
 }

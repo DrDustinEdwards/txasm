@@ -1,6 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dotRadius, mapPoint, meetingHrefs, meetingLabel, projectCity } from "../app/lib/trail";
+import type { Miniflare } from "miniflare";
+import type { Actor } from "../app/lib/data-access";
+import { openTestData } from "./d1";
+import {
+  dotRadius,
+  mapPoint,
+  meetingHrefs,
+  meetingLabel,
+  projectCity,
+  summarizeTrail,
+} from "../app/lib/trail";
 import geo from "../app/lib/trail-geo.json";
 
 const affine = geo.projection.affine;
@@ -39,4 +49,54 @@ test("a new city lands inside the map, and a place beyond it is pinned to the ed
 
 test("a meeting is named year first", () => {
   assert.equal(meetingLabel({ year: 2008, season: "fall" }), "2008 Fall");
+});
+
+test("a meeting with no built program links to its archived PDF, else its abstracts page", () => {
+  const editions = [
+    { slug: "fall-2024", abstractCount: 90 },
+    { slug: "fall-2010", abstractCount: 69 },
+    { slug: "fall-2006", abstractCount: 58 },
+    { slug: "spring-2001", abstractCount: 0 },
+  ];
+  const hrefs = meetingHrefs(editions, [{ slug: "fall-2010-program" }], [], new Set(["fall-2024"]));
+  assert.equal(hrefs["fall-2024"], "/meetings/fall-2024/program");
+  assert.equal(hrefs["fall-2010"], "/archive/programs/fall-2010-program");
+  assert.equal(hrefs["fall-2006"], "/meetings/fall-2006/abstracts");
+  assert.equal(hrefs["spring-2001"], undefined);
+});
+
+test("only a public meeting with a session is listed as having a built program", async () => {
+  const { mf, da } = await openTestData();
+  try {
+    const admin = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
+    const built = await da.editions.create(admin, {
+      name: "2031 Fall Meeting",
+      season: "fall",
+      year: 2031,
+      status: "archived",
+    });
+    await da.editions.create(admin, {
+      name: "2032 Fall Meeting",
+      season: "fall",
+      year: 2032,
+      status: "archived",
+    });
+    await da.programSessions.create(admin, { editionId: built.id, title: "Opening" });
+    assert.deepEqual(await da.programSessions.listSlugsWithProgram(), [built.slug]);
+  } finally {
+    await (mf as Miniflare).dispose();
+  }
+});
+
+test("the trail summary counts meetings held, host cities and the first year, and skips years with no meeting", () => {
+  assert.equal(summarizeTrail([]), null);
+  assert.deepEqual(
+    summarizeTrail([
+      { year: 1941, cityId: "a", noMeeting: false },
+      { year: 1942, cityId: "a", noMeeting: false },
+      { year: 1943, cityId: null, noMeeting: true },
+      { year: 2024, cityId: "b", noMeeting: false },
+    ]),
+    { meetings: 3, cities: 2, firstYear: 1941 },
+  );
 });

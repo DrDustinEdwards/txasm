@@ -28,7 +28,12 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import { GeneratedFile } from "capsomer/react/generated-file";
-import { Status } from "capsomer/react/status";
+import { Pill, Status } from "capsomer/react/status";
+import { Empty } from "capsomer/react/empty";
+import { ButtonLink } from "capsomer/react/link";
+import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
+import "capsomer/stat-tile.css";
+import "~/styles/admin-pages.css";
 import { Time } from "capsomer/react/time";
 import { RichText } from "capsomer/react/trusted-html";
 import generatedFile from "~/styles/generated-file.css?url";
@@ -196,40 +201,37 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
       <FormStatus status={status} />
 
       {!book ? (
-        <Panel>
-          <Stack gap={4}>
-            <p>No book yet.</p>
+        <Empty
+          kind="nothing-yet"
+          title="No book yet. It is built from the accepted abstracts."
+          action={
             <fetcher.Form method="post">
               <input type="hidden" name="intent" value="generate" />
               <button type="submit" disabled={busy} className="cap-btn" data-variant="primary">
                 {busy ? "Generating..." : "Generate draft book"}
               </button>
             </fetcher.Form>
-          </Stack>
-        </Panel>
+          }
+        />
       ) : (
         <>
           <Panel size="sm">
             <div className="cap-cluster">
-              <span className="cap-badge" data-tone={published ? "ok" : "warn"}>
-                {published ? "Published" : "Draft"}
-              </span>
+              <Pill tone={published ? "ok" : "warn"}>{published ? "Published" : "Draft"}</Pill>
               <Text as="span" size="small" tone="muted">
                 {book.includedCount} included
                 {book.publishedAt ? ` . published ${formatDate(book.publishedAt, DATE_TIME)}` : ""}
               </Text>
               <span className="cap-cluster cap-push">
-                <Text
-                  as="a"
+                <ButtonLink
                   href={`/admin/editions/${edition.id}/book/preview`}
                   target="_blank"
                   rel="noreferrer"
-                  size="small"
-                  weight="strong"
+                  size="sm"
                 >
                   Open preview
                   <span className="cap-sr-only"> (opens in a new tab)</span>
-                </Text>
+                </ButtonLink>
                 {published ? (
                   <fetcher.Form method="post">
                     <input type="hidden" name="intent" value="reopen" />
@@ -276,6 +278,17 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
             </div>
           </Panel>
 
+          <div className="tiles-compact">
+            <StatTiles label="The book so far" layout="grid">
+              <StaticStatTile label="Sections" figure={book.sections.length} />
+              <StaticStatTile
+                label="Abstracts in the book"
+                figure={book.includedCount}
+                detail={`of ${book.sections.reduce((n, sec) => n + sec.entries.length, 0)}`}
+              />
+            </StatTiles>
+          </div>
+
           <Text size="small" tone="muted">
             {published
               ? "This book is published and its codes are frozen. Reopen it to edit the arrangement."
@@ -283,7 +296,7 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
           </Text>
 
           {book.sections.length === 0 ? (
-            <p>No sections.</p>
+            <Empty kind="nothing-yet" title="No sections." />
           ) : (
             <SortableBoard
               aria-label="Abstract book sections"

@@ -1,0 +1,1 @@
+ALTER TABLE `meeting_role` ADD `granted_user_id` text;

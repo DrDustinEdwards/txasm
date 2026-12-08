@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { count, desc, eq, isNull } from "drizzle-orm";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { CONTACT_MESSAGE_MAX, CONTACT_NAME_MAX } from "../contact-limits";
@@ -11,6 +11,8 @@ import {
   NotFoundError,
   ValidationError,
 } from "./core";
+
+export const MESSAGES_PER_PAGE = 25;
 
 // The fields as a visitor typed them, trimmed and checked; a refusal is the words to show.
 export function checkContactMessage(input: { name: string; email: string; message: string }) {
@@ -40,9 +42,27 @@ export function createContactMessages(db: DB) {
       return row;
     },
 
-    async list(actor: Actor) {
+    /** One page, newest first. Asks for one more than `limit` so the caller knows whether an older page exists. */
+    async list(actor: Actor, { limit = MESSAGES_PER_PAGE, offset = 0 } = {}) {
       if (!isAdmin(actor)) throw new ForbiddenError();
-      return db.select().from(schema.contactMessage).orderBy(desc(schema.contactMessage.createdAt));
+      const size = Math.min(Math.max(Math.trunc(limit) || MESSAGES_PER_PAGE, 1), 100);
+      const rows = await db
+        .select()
+        .from(schema.contactMessage)
+        .orderBy(desc(schema.contactMessage.createdAt), desc(schema.contactMessage.id))
+        .limit(size + 1)
+        .offset(Math.max(Math.trunc(offset) || 0, 0));
+      return { rows: rows.slice(0, size), more: rows.length > size };
+    },
+
+    /** How many messages wait for an answer, whatever page is shown. */
+    async waiting(actor: Actor) {
+      if (!isAdmin(actor)) throw new ForbiddenError();
+      const [row] = await db
+        .select({ n: count() })
+        .from(schema.contactMessage)
+        .where(isNull(schema.contactMessage.handledAt));
+      return row?.n ?? 0;
     },
 
     async markHandled(actor: Actor, id: string) {

@@ -28,7 +28,7 @@ VALUES (
   1941,
   NULL,
   'https://www.facebook.com/groups/texasbranchasm',
-  '[{"label":"Officers","url":"/branch-officers"},{"label":"Awards","url":"/awardees"},{"label":"Contact","url":"/contact"}]',
+  '[{"label":"Officers","url":"/branch-officers"},{"label":"Awards","url":"/awards"},{"label":"Contact","url":"/contact"}]',
   250,
   (CAST(strftime('%s','now') AS INTEGER) * 1000),
   (CAST(strftime('%s','now') AS INTEGER) * 1000)

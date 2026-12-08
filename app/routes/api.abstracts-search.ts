@@ -17,5 +17,5 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   };
   const da = getDataAccess(context.get(cloudflareContext).env);
   const results = await da.publicAbstracts.search(q, filters);
-  return Response.json({ results });
+  return Response.json({ results }, { headers: { "Cache-Control": "public, max-age=60" } });
 }

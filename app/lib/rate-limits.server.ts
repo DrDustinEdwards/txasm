@@ -1,0 +1,30 @@
+import { limit } from "@dustinedwards/site-runtime/rate-limit";
+
+// Caps on what a signed-in account (or, for the payment provider's webhook, an address) can start, on RATE_LIMITER
+// like the contact form's. Generous: an organizer registering a lab group never reaches them. A counter that cannot be
+// reached lets the request through, as the contact form's does.
+export const RATES = {
+  /** Registrations and cancelations by one account. */
+  register: [{ limit: 60, windowSeconds: 60 * 60 }],
+  /** Online payments started by one account. */
+  pay: [{ limit: 15, windowSeconds: 60 * 60 }],
+  /** Abstract drafts created by one account. */
+  draft: [{ limit: 20, windowSeconds: 60 * 60 }],
+  /** Deliveries to the payment webhook from one address. */
+  webhook: [{ limit: 300, windowSeconds: 60 }],
+  /** Contact messages from everyone together. */
+  contactDay: [{ limit: 300, windowSeconds: 24 * 60 * 60 }],
+} satisfies Record<string, Array<{ limit: number; windowSeconds: number }>>;
+
+/** Whether `key` has used up `rules` (and counts this use). */
+export async function overLimit(
+  env: Pick<Env, "RATE_LIMITER">,
+  key: string,
+  rules: Array<{ limit: number; windowSeconds: number }>,
+): Promise<boolean> {
+  return (
+    (await limit(env.RATE_LIMITER, key, rules, { onUnavailable: "allow" })).status === "limited"
+  );
+}
+
+export const TOO_MANY = "That is too many tries in a short time. Wait a while, then try again.";

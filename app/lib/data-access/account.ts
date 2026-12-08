@@ -1,4 +1,4 @@
-import { and, count, eq, getTableColumns, sql } from "drizzle-orm";
+import { and, count, eq, getTableColumns, isNotNull, notInArray, or, sql } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import * as schema from "../../db/schema";
 import type { DB } from "./core";
@@ -37,6 +37,15 @@ export const ACCOUNT_REFERENCES: ReadonlyArray<[SQLiteTable, SQLiteColumn]> = [
   // A contact message is the branch's record of who wrote, so it stays; only who handled it moves.
   [schema.contactMessage, schema.contactMessage.handledById],
 ];
+
+// The people the public pages name: an officer, an award recipient or someone who served a meeting.
+function publicPeople(db: DB) {
+  const ids = (table: SQLiteTable, column: SQLiteColumn) =>
+    db.select({ id: column }).from(table).where(isNotNull(column));
+  return ids(schema.branchOfficer, schema.branchOfficer.personId)
+    .union(ids(schema.awardRecipient, schema.awardRecipient.personId))
+    .union(ids(schema.meetingRole, schema.meetingRole.personId));
+}
 
 export function createAccount(db: DB) {
   return {
@@ -79,6 +88,36 @@ export function createAccount(db: DB) {
               ? sql`${schema.author.userId} = ${userId} or lower(${schema.author.email}) = ${account.email.toLowerCase()}`
               : eq(schema.author.userId, userId),
           ),
+        // Health-adjacent and third-party details go; the name, category and payment stay as the meeting's record.
+        db
+          .update(schema.registration)
+          .set({ dietary: null, accessNeeds: null, emergencyContact: null })
+          .where(
+            account
+              ? or(
+                  eq(schema.registration.registeredById, userId),
+                  eq(schema.registration.email, account.email.toLowerCase()),
+                )
+              : eq(schema.registration.registeredById, userId),
+          ),
+        ...(account
+          ? [
+              // A faculty mentor's own address, typed on a student's abstract, goes with the mentor's account.
+              db
+                .update(schema.abstract)
+                .set({ mentorEmail: null, mentorName: null })
+                .where(sql`lower(${schema.abstract.mentorEmail}) = ${account.email.toLowerCase()}`),
+              // The address no longer finds the person, unless the person is named on a public page.
+              db
+                .delete(schema.personEmail)
+                .where(
+                  and(
+                    eq(schema.personEmail.email, account.email.toLowerCase()),
+                    notInArray(schema.personEmail.personId, publicPeople(db)),
+                  ),
+                ),
+            ]
+          : []),
         ...repoint,
       ]);
     },

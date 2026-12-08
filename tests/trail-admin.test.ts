@@ -94,3 +94,19 @@ test("a city that still hosts a meeting cannot be removed, and a no-meeting year
   await da.trail.removeMeeting(admin, meeting.id);
   assert.equal((await da.trail.getPage()).cities.length, 28);
 });
+
+test("a note link must be a web address that can be read, so a bad one cannot reach the page", async () => {
+  for (const noteHref of ["http://", "https://a b", "ftp://example.com", "javascript:alert(1)"]) {
+    await assert.rejects(
+      da.trail.createMeeting(admin, { year: 2090, season: "spring", note: "n", noteHref }),
+      ValidationError,
+      noteHref,
+    );
+  }
+  await da.trail.createMeeting(admin, {
+    year: 2090,
+    season: "spring",
+    note: "n",
+    noteHref: "https://example.com/note",
+  });
+});

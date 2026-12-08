@@ -185,6 +185,51 @@ test("the access button goes through the roles layer, and only for an admin", as
   assert.equal((await state(reviewer.id))?.state, "off");
 });
 
+test("access off revokes the account that was granted it, whatever the row's email says now", async () => {
+  await db
+    .prepare(
+      "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-rev2', 'rev2@example.com', 1, 1), ('u-rev3', 'rev3@example.com', 1, 1)",
+    )
+    .run();
+  const row = await da.meetingRoles.create(chair, "ed-a", {
+    role: "reviewer",
+    name: "Q Moving",
+    email: "rev2@example.com",
+  });
+  await da.meetingRoles.setAccess(admin, row.id, true);
+  // A chair cannot move the address of a row whose access is on; changing other fields is fine.
+  await assert.rejects(
+    da.meetingRoles.update(chair, row.id, {
+      role: "reviewer",
+      name: "Q Moving",
+      email: "rev3@example.com",
+    }),
+    ForbiddenError,
+  );
+  await da.meetingRoles.update(chair, row.id, {
+    role: "reviewer",
+    name: "Q Moving",
+    email: "rev2@example.com",
+    note: "kept",
+  });
+  // An admin may; turning access off then takes the grant from the account it went to, not the new address's.
+  await da.meetingRoles.update(admin, row.id, {
+    role: "reviewer",
+    name: "Q Moving",
+    email: "rev3@example.com",
+  });
+  await db
+    .prepare(
+      "INSERT INTO role_grant (id, user_id, role, edition_id, status, created_at) VALUES ('g-rev3', 'u-rev3', 'reviewer', 'ed-a', 'active', 1)",
+    )
+    .run();
+  await da.meetingRoles.setAccess(admin, row.id, false);
+  const left = (await da.roles.listForEdition(admin, "ed-a")).map((g) => g.userId);
+  assert.ok(!left.includes("u-rev2"));
+  assert.ok(left.includes("u-rev3"));
+  await db.prepare("DELETE FROM role_grant WHERE id = 'g-rev3'").run();
+});
+
 test("paying writes one membership and a person; a refund or a cancellation removes it", async () => {
   const { id } = await da.registrations.register(
     other,

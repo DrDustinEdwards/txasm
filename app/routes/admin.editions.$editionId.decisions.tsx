@@ -1,10 +1,15 @@
 import { Stack } from "capsomer/react/stack";
-import { Field } from "capsomer/react/field";
-import { useState } from "react";
+import { Text } from "capsomer/react/text";
 import { Form, useActionData, useNavigation } from "react-router";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Link } from "capsomer/react/link";
+import { Banner } from "capsomer/react/banner";
+import { Empty } from "capsomer/react/empty";
+import { ButtonLink, routerRenderLink } from "capsomer/react/link";
+import { Pagination, pageEnvelope, parsePage } from "capsomer/react/pagination";
+import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
+import { DecisionRow } from "~/components/decision-row";
 import { EditionPageHead } from "~/components/edition-page-head";
+import { findHref, PageFind, useTicked } from "~/components/page-find";
 import type { Route } from "./+types/admin.editions.$editionId.decisions";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -12,34 +17,63 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireChair, requireChairEdition } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import {
-  ABSTRACT_STATUS_LABELS,
   DECISION_OUTCOMES,
   PRESENTATION_TYPES,
   PRESENTATION_TYPE_LABELS,
   type DecisionOutcome,
   type PresentationType,
 } from "~/lib/vocab";
-import { DATE_TIME } from "~/lib/format";
-import { formatDate } from "capsomer/behavior/time";
-import { RichTextField } from "capsomer/react/rich-text-field";
-import { BODY_TAGS } from "~/lib/richtext";
 import { decisionEmail, sendEmail } from "~/lib/email.server";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
-import { RichText } from "capsomer/react/trusted-html";
 import "capsomer/toolbar.css";
 import "capsomer/rich-text-field.css";
+import "capsomer/disclosure.css";
+import "capsomer/stat-tile.css";
+import "capsomer/pagination.css";
+import "~/styles/admin-pages.css";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Decisions"));
 }
 
+const PER_PAGE = 20;
+const SHOWS = ["all", "undecided", "staged", "released"] as const;
+
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
-  const abstracts = await da.decisions.listForEdition(actor, params.editionId);
-  return { edition, abstracts };
+  const all = await da.decisions.listForEdition(actor, params.editionId);
+  const url = new URL(request.url);
+  const q = (url.searchParams.get("q") ?? "").trim().slice(0, 80);
+  const show = SHOWS.find((known) => known === url.searchParams.get("show")) ?? "all";
+  const counts = {
+    all: all.length,
+    undecided: all.filter((a) => !a.decision).length,
+    staged: all.filter((a) => a.decision && !a.decision.released).length,
+    released: all.filter((a) => a.decision?.released).length,
+  };
+  const needle = q.toLowerCase();
+  const matching = all.filter((a) => {
+    if (show === "undecided" && a.decision) return false;
+    if (show === "staged" && !(a.decision && !a.decision.released)) return false;
+    if (show === "released" && !a.decision?.released) return false;
+    return (
+      !needle || `${htmlToText(a.title)} ${a.authorNames.join(" ")}`.toLowerCase().includes(needle)
+    );
+  });
+  const paging = pageEnvelope(parsePage(url.searchParams.get("page")), PER_PAGE, matching.length);
+  return {
+    edition,
+    abstracts: matching.slice(paging.offset, paging.offset + PER_PAGE),
+    q,
+    show,
+    counts,
+    page: paging.page,
+    pageCount: paging.pageCount,
+    total: matching.length,
+  };
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
@@ -83,7 +117,9 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
     if (intent === "release") {
       const r = await da.decisions.releaseDecisions(actor, params.editionId, sendDecision);
-      return { ok: `Released ${r.released}.${r.failed ? ` ${r.failed} not notified.` : ""}` };
+      return {
+        ok: `Released ${r.released}.${r.failed ? ` ${r.failed} not notified${r.firstError ? ` (${r.firstError})` : ""}.` : ""}`,
+      };
     }
 
     if (intent === "clear") {
@@ -118,26 +154,25 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   return { error: "Unknown action.", abstractId };
 }
 
-const OUTCOME_ACTION_LABELS: Record<DecisionOutcome, string> = {
-  accept: "Accept",
-  revise: "Revise",
-  reject: "Reject",
+const SHOW_LABELS: Record<(typeof SHOWS)[number], string> = {
+  all: "All abstracts",
+  undecided: "No decision yet",
+  staged: "Not released",
+  released: "Released",
 };
 
-function outcomeLabel(value: string) {
-  return OUTCOME_ACTION_LABELS[value as DecisionOutcome] ?? value;
-}
-
-type AbstractRow = Route.ComponentProps["loaderData"]["abstracts"][number];
-
 export default function Decisions({ loaderData }: Route.ComponentProps) {
-  const { edition, abstracts } = loaderData;
+  const { edition, abstracts, q, show, counts, page, pageCount, total } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const navigation = useNavigation();
-  const submitting = navigation.state === "submitting";
-  const staged = abstracts.filter((a) => a.decision && !a.decision.released).length;
-  const stagedLabel = `${staged} staged decision${staged === 1 ? "" : "s"}`;
+  const busy = navigation.state === "submitting";
+  const { picked, setPicked, toggle } = useTicked();
+  const base = `/admin/editions/${edition.id}/decisions`;
+  const undecidedHere = abstracts.filter((a) => !a.decision);
+  const pickedHere = undecidedHere.filter((a) => picked.has(a.id)).length;
+  const stagedLabel = `${counts.staged} staged decision${counts.staged === 1 ? "" : "s"}`;
+  const hrefFor = findHref(base, q, show);
 
   return (
     <Stack gap={6}>
@@ -145,193 +180,107 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
         title="Decisions"
         edition={edition}
         links={[
-          {
-            to: `/admin/editions/${edition.id}/review`,
-            label: "Assign reviewers",
-          },
+          { to: `/admin/editions/${edition.id}/review`, label: "Assign reviewers" },
           { to: `/admin/editions/${edition.id}/abstracts/export`, label: "Download spreadsheet" },
         ]}
-      ></EditionPageHead>
-
-      {staged > 0 ? (
-        <Form method="post">
-          <input type="hidden" name="intent" value="release" />
-          <button
-            type="submit"
-            disabled={submitting}
-            onClick={(e) =>
-              confirmSubmit(e, {
-                title: `Release ${stagedLabel}?`,
-                action: "Release decisions",
-              })
-            }
-            className="cap-btn"
-            data-variant="primary"
-          >
-            Release {stagedLabel}
-          </button>
-        </Form>
-      ) : null}
-
+      />
       <FormStatus status={status} />
       {actionData && "skipped" in actionData && actionData.skipped?.length ? (
-        <ul className="small">
-          {actionData.skipped.map((item) => (
-            <li key={item.abstractId}>
-              Skipped {htmlToText(abstracts.find((a) => a.id === item.abstractId)?.title ?? "")}.{" "}
-              {item.reason}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {abstracts.some((a) => !a.decision) ? (
-        <Form method="post" id="bulk-decide" className="cap-cluster" data-align="end">
-          <input type="hidden" name="intent" value="accept-many" />
-          <Field label="Accept the selected abstracts as" id="bulk-presentation">
-            <select name="presentationType" defaultValue="poster" className="cap-select">
-              {PRESENTATION_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {PRESENTATION_TYPE_LABELS[type]}
-                </option>
+        <Banner
+          tone="info"
+          title="Some abstracts were skipped"
+          body={
+            <ul>
+              {actionData.skipped.map((item) => (
+                <li key={item.abstractId}>
+                  {htmlToText(abstracts.find((a) => a.id === item.abstractId)?.title ?? "") ||
+                    "An abstract"}
+                  . {item.reason}
+                </li>
               ))}
-            </select>
-          </Field>
-          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-            Accept selected
-          </button>
-        </Form>
+            </ul>
+          }
+        />
       ) : null}
 
-      {abstracts.length === 0 ? (
-        <p>No submitted abstracts yet.</p>
+      {counts.all === 0 ? (
+        <Empty
+          kind="nothing-yet"
+          title="No abstracts have been submitted yet."
+          action={
+            <ButtonLink to={`/admin/editions/${edition.id}`}>Check the submission dates</ButtonLink>
+          }
+        />
       ) : (
-        <Stack as="ul" gap={6}>
-          {abstracts.map((abstract) => (
-            <DecisionRow key={abstract.id} editionId={edition.id} abstract={abstract} />
-          ))}
-        </Stack>
-      )}
-    </Stack>
-  );
-}
-
-const OUTCOME_OPTIONS = (["accept", "revise", "reject"] as const).map((value) => ({
-  value,
-  label: OUTCOME_ACTION_LABELS[value],
-}));
-
-function DecisionRow({ editionId, abstract }: { editionId: string; abstract: AbstractRow }) {
-  const navigation = useNavigation();
-  const submitting = navigation.state === "submitting";
-  const decision = abstract.decision;
-  const [outcome, setOutcome] = useState<DecisionOutcome>(
-    (decision?.outcome as DecisionOutcome) ?? "accept",
-  );
-  const summary = abstract.recommendationSummary;
-
-  return (
-    <li className="cap-panel">
-      <div className="cap-panel-body cap-stack">
-        <div className="cap-spread">
-          {decision ? null : (
-            <label className="cap-check">
-              <input type="checkbox" name="abstractId" value={abstract.id} form="bulk-decide" />
-              <span className="cap-sr-only">Select {htmlToText(abstract.title)}</span>
-            </label>
-          )}
-          <Stack gap={2}>
-            <h2 className="strong">
-              <RichText
-                as="span"
-                html={abstract.title}
-                fallback={<span className="cap-muted">Untitled</span>}
+        <>
+          <div className="tiles-compact">
+            <StatTiles label="Decisions so far" layout="grid">
+              <StaticStatTile label="Abstracts" figure={counts.all} />
+              <StaticStatTile
+                label="No decision yet"
+                figure={counts.undecided}
+                tone={counts.undecided > 0 ? "warn" : "ok"}
               />
-            </h2>
-            <p className="small cap-muted">
-              {abstract.authorNames.length > 0
-                ? abstract.authorNames.join(", ")
-                : "No authors listed"}
-            </p>
-            <p className="small cap-muted">
-              Status: {ABSTRACT_STATUS_LABELS[abstract.status]} . Reviews: {abstract.reviewCount}{" "}
-              (accept {summary.accept} / revise {summary.revise} / reject {summary.reject}) .{" "}
-              <Link to={`/admin/editions/${editionId}/review/${abstract.id}`} className="strong">
-                Read reviews
-              </Link>
-            </p>
-          </Stack>
-          {decision ? (
-            <span className="cap-badge" data-variant="secondary">
-              {outcomeLabel(decision.outcome)}
-              {decision.released ? "" : " . Staged"}
-              {decision.presentationType
-                ? ` . ${
-                    PRESENTATION_TYPE_LABELS[decision.presentationType as PresentationType] ??
-                    decision.presentationType
-                  }`
-                : ""}
-            </span>
+              <StaticStatTile label="Not released" figure={counts.staged} />
+              <StaticStatTile label="Released" figure={counts.released} />
+            </StatTiles>
+          </div>
+
+          {counts.staged > 0 ? (
+            <Banner
+              tone="info"
+              actions={
+                <Form method="post">
+                  <input type="hidden" name="intent" value="release" />
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    onClick={(e) =>
+                      confirmSubmit(e, {
+                        title: `Release ${stagedLabel}?`,
+                        action: "Release decisions",
+                      })
+                    }
+                    className="cap-btn"
+                    data-variant="primary"
+                    data-size="sm"
+                  >
+                    Release {stagedLabel}
+                  </button>
+                </Form>
+              }
+            >
+              Authors are not told until you release their decisions.
+            </Banner>
           ) : null}
-        </div>
 
-        {decision ? (
-          <p className="small cap-muted">
-            Current decision recorded {formatDate(decision.decidedAt, DATE_TIME)}.
-          </p>
-        ) : null}
+          <PageFind
+            base={base}
+            q={q}
+            show={show}
+            labelFor="Find a title or author"
+            placeholder="Find a title or author"
+            shows={SHOWS.map((key) => ({ key, label: SHOW_LABELS[key], count: counts[key] }))}
+          />
 
-        {decision?.released ? (
-          <Stack gap={2}>
-            <div className="cap-cluster">
-              <Form method="post">
-                <input type="hidden" name="intent" value="notify" />
-                <input type="hidden" name="abstractId" value={abstract.id} />
-                <button type="submit" disabled={submitting} className="cap-btn">
-                  Notify author
-                </button>
-              </Form>
-              <span className="small cap-muted">
-                {decision.notifyState === "emailed"
-                  ? "Author emailed."
-                  : decision.notifyState === "in_app"
-                    ? "Author notified in-app."
-                    : "Not notified yet."}
-              </span>
-            </div>
-          </Stack>
-        ) : null}
-
-        <Stack as={Form} method="post">
-          <input type="hidden" name="intent" value="decide" />
-          <input type="hidden" name="abstractId" value={abstract.id} />
-
-          <Stack as="fieldset" gap={3}>
-            <legend className="small strong">Outcome</legend>
-            <div className="cap-cluster">
-              {OUTCOME_OPTIONS.map((option) => (
-                <label key={option.value} className="cap-check">
-                  <input
-                    type="radio"
-                    name="outcome"
-                    value={option.value}
-                    required
-                    checked={outcome === option.value}
-                    onChange={() => setOutcome(option.value)}
-                  />
-                  {option.label}
-                </label>
-              ))}
-            </div>
-          </Stack>
-
-          {outcome === "accept" ? (
-            <Field label="Presentation type" id={`presentation-${abstract.id}`}>
+          {undecidedHere.length > 0 ? (
+            <Form
+              method="post"
+              id="bulk-decide"
+              className="tick-bar cap-cluster"
+              aria-label="Accept the ticked abstracts"
+            >
+              <input type="hidden" name="intent" value="accept-many" />
+              <Text as="span" size="small" role="status">
+                {pickedHere === 0
+                  ? "Tick abstracts to accept several at once"
+                  : `${pickedHere} ticked`}
+              </Text>
               <select
                 name="presentationType"
-                required
-                defaultValue={decision?.presentationType ?? "oral"}
-                className="cap-select"
+                defaultValue="poster"
+                aria-label="Accept the ticked abstracts as"
+                className="cap-select method"
               >
                 {PRESENTATION_TYPES.map((type) => (
                   <option key={type} value={type}>
@@ -339,44 +288,61 @@ function DecisionRow({ editionId, abstract }: { editionId: string; abstract: Abs
                   </option>
                 ))}
               </select>
-            </Field>
+              <button
+                type="submit"
+                disabled={busy || pickedHere === 0}
+                className="cap-btn"
+                data-variant="primary"
+                data-size="sm"
+              >
+                Accept ticked
+              </button>
+              <button
+                type="button"
+                className="cap-btn"
+                data-variant="link"
+                data-size="sm"
+                onClick={() =>
+                  setPicked(
+                    pickedHere === undecidedHere.length
+                      ? new Set()
+                      : new Set(undecidedHere.map((a) => a.id)),
+                  )
+                }
+              >
+                {pickedHere === undecidedHere.length ? "Clear ticks" : "Tick all on this page"}
+              </button>
+            </Form>
           ) : null}
 
-          <RichTextField
-            name="decisionMessage"
-            label="Message to the author (optional)"
-            tags={BODY_TAGS}
-            lines="multi"
-            initialHTML={decision?.decisionMessage ?? ""}
+          {abstracts.length === 0 ? (
+            <Empty kind="no-match" title="No abstract matches." />
+          ) : (
+            <ul className="divided" aria-label="Abstracts">
+              {abstracts.map((abstract) => (
+                <DecisionRow
+                  key={abstract.id}
+                  editionId={edition.id}
+                  abstract={abstract}
+                  picked={picked.has(abstract.id)}
+                  onPick={() => toggle(abstract.id)}
+                />
+              ))}
+            </ul>
+          )}
+
+          <Pagination
+            page={page}
+            pageCount={pageCount}
+            total={total}
+            perPage={PER_PAGE}
+            noun="abstracts"
+            hrefFor={hrefFor}
+            label="Abstract pages"
+            renderLink={routerRenderLink}
           />
-
-          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-            {decision ? "Update decision" : "Save decision"}
-          </button>
-        </Stack>
-
-        {decision ? (
-          <Form method="post">
-            <input type="hidden" name="intent" value="clear" />
-            <input type="hidden" name="abstractId" value={abstract.id} />
-            <button
-              type="submit"
-              disabled={submitting}
-              onClick={(e) =>
-                confirmSubmit(e, {
-                  title: "Clear this decision?",
-                  action: "Clear decision",
-                })
-              }
-              className="cap-btn"
-              data-variant="link"
-              data-size="sm"
-            >
-              Clear decision
-            </button>
-          </Form>
-        ) : null}
-      </div>
-    </li>
+        </>
+      )}
+    </Stack>
   );
 }

@@ -31,7 +31,7 @@ const link = (label: string, href: string) => ({ id: `${href}-${label}`, label, 
 const MEETINGS_GROUPS: HeaderGroup[] = [
   {
     label: "This meeting",
-    links: [link("Programs", "/meetings"), link("Abstracts", "/my/abstracts")],
+    links: [link("Programs", "/meetings"), link("Abstracts", "/meetings")],
   },
   {
     label: "Branch",
@@ -52,7 +52,13 @@ const MEETINGS_GROUPS: HeaderGroup[] = [
 ];
 
 const AWARDS_GROUPS: HeaderGroup[] = [
-  { links: [link("Awardees", "/awardees"), link("Nominations", "/award-nominations")] },
+  {
+    links: [
+      link("All awards", "/awards"),
+      link("Awardees", "/awardees"),
+      link("Nominations", "/award-nominations"),
+    ],
+  },
 ];
 
 const isOn = (pathname: string, groups: HeaderGroup[]) =>

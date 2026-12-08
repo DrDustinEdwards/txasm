@@ -2,7 +2,13 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Field, TextField } from "capsomer/react/field";
-import { Panel } from "capsomer/react/panel";
+import { Text, Title } from "capsomer/react/text";
+import { Empty } from "capsomer/react/empty";
+import { Pill } from "capsomer/react/status";
+import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
+import "capsomer/disclosure.css";
+import "capsomer/stat-tile.css";
+import "~/styles/admin-pages.css";
 import { Disclosure } from "capsomer/react/disclosure";
 import type { Route } from "./+types/admin.trail";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -161,7 +167,7 @@ function MeetingFields({ row, cities }: { row?: Meeting; cities: City[] }) {
           name="note"
           label="Footnote"
           defaultValue={row?.note ?? ""}
-          help="Optional, e.g. Joint meeting with South Central Branch."
+          help="For example, Joint meeting with South Central Branch."
         />
         <TextField
           id={`${p}-noteHref`}
@@ -183,7 +189,9 @@ function RemoveForm({ id, intent, title }: { id: string; intent: string; title: 
       <button
         type="submit"
         onClick={(e) => confirmSubmit(e, { title, action: "Remove" })}
-        className="small strong"
+        className="cap-btn"
+        data-variant="danger"
+        data-size="sm"
       >
         Remove
       </button>
@@ -206,117 +214,162 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
   }
 
   return (
-    <div className="form-page cap-stack" data-gap="7">
+    <Stack gap={6}>
       <Stack as="header" gap={3}>
         <h1 className="page-title">Trail</h1>
-        <p className="cap-muted">
+        <Text tone="muted">
           Where the branch has met. A city's latitude and longitude place its dot on the Trail map.
           Each meeting links to its program, or its abstract book, from its season and year.
-        </p>
+        </Text>
       </Stack>
 
       <FormStatus status={status} />
 
-      <Stack as="section" aria-labelledby="cities-heading">
-        <h2 id="cities-heading" className="subsection-title">
-          Cities
-        </h2>
-        <Panel title="Add a city" headingId="add-city-heading">
-          <Stack as={Form} method="post" noValidate>
-            <input type="hidden" name="intent" value="city-create" />
-            <CityFields />
-            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-              {submitting ? "Adding..." : "Add city"}
-            </button>
-          </Stack>
-        </Panel>
-        <Disclosure
-          summary={`All cities (${cities.length})`}
-          variant="card"
-          size="sm"
-          marker="triangle"
-        >
-          <Stack as="ul" gap={4}>
-            {cities.map((c) => (
-              <li key={c.id} className="cap-panel">
-                <div className="cap-panel-body cap-stack" data-gap="4">
-                  <div className="cap-spread">
-                    <p className="small">
-                      {c.region ? `${c.name}, ${c.region}` : c.name} · {c.latitude}, {c.longitude}
-                    </p>
-                    <RemoveForm id={c.id} intent="city-remove" title={`Remove ${c.name}?`} />
-                  </div>
-                  <Disclosure summary="Edit" variant="card" size="sm" marker="triangle">
-                    <Stack as={Form} method="post" noValidate gap={4}>
-                      <input type="hidden" name="intent" value="city-update" />
-                      <input type="hidden" name="id" value={c.id} />
-                      <CityFields row={c} />
-                      <button type="submit" disabled={submitting} className="cap-btn">
-                        Save
-                      </button>
-                    </Stack>
-                  </Disclosure>
-                </div>
-              </li>
-            ))}
-          </Stack>
-        </Disclosure>
-      </Stack>
+      <div className="tiles-compact">
+        <StatTiles label="The trail so far" layout="grid">
+          <StaticStatTile label="Meetings" figure={meetings.length} />
+          <StaticStatTile label="Cities" figure={cities.length} />
+          <StaticStatTile label="Decades" figure={decades.size} />
+        </StatTiles>
+      </div>
 
-      <Stack as="section" aria-labelledby="meetings-heading">
-        <h2 id="meetings-heading" className="subsection-title">
+      <Stack as="section" gap={3} aria-labelledby="meetings-heading">
+        <Title as="h2" size={4} id="meetings-heading">
           Meetings
-        </h2>
-        <Panel title="Add a meeting" headingId="add-meeting-heading">
+        </Title>
+        <Disclosure summary="Add a meeting" size="sm" marker="triangle">
           <Stack as={Form} method="post" noValidate>
             <input type="hidden" name="intent" value="meeting-create" />
             <MeetingFields cities={cities} />
-            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-              {submitting ? "Adding..." : "Add meeting"}
-            </button>
+            <div className="cap-cluster">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="cap-btn"
+                data-variant="primary"
+              >
+                {submitting ? "Adding..." : "Add meeting"}
+              </button>
+            </div>
           </Stack>
-        </Panel>
-        {[...decades].map(([decade, rows]) => (
+        </Disclosure>
+        {meetings.length === 0 ? (
+          <Empty kind="nothing-yet" title="No meetings on the trail yet." />
+        ) : null}
+        {[...decades].map(([decade, rows], index) => (
           <Disclosure
             key={decade}
             summary={`${decade}s (${rows.length})`}
             variant="card"
             size="sm"
             marker="triangle"
+            defaultOpen={index === 0}
           >
-            <Stack as="ul" gap={4}>
+            <ul className="divided" aria-label={`Meetings in the ${decade}s`}>
               {rows.map((m) => (
-                <li key={m.id} className="cap-panel">
-                  <div className="cap-panel-body cap-stack" data-gap="4">
+                <li key={m.id} className="row-pad">
+                  <Stack gap={2}>
                     <div className="cap-spread">
-                      <p className="small">
-                        {meetingLabel(m)} ·{" "}
-                        {m.noMeeting ? "No meeting" : (m.cityName ?? "Not recorded")}
-                        {m.virtual ? " (online)" : ""}
-                      </p>
+                      <span className="cap-cluster">
+                        <strong>{meetingLabel(m)}</strong>
+                        <Text as="span" size="small" tone="muted">
+                          {m.noMeeting ? "No meeting" : (m.cityName ?? "City not recorded")}
+                        </Text>
+                        {m.virtual ? <Pill tone="info">Online</Pill> : null}
+                      </span>
                       <RemoveForm
                         id={m.id}
                         intent="meeting-remove"
                         title={`Remove ${meetingLabel(m)}?`}
                       />
                     </div>
-                    <Disclosure summary="Edit" variant="card" size="sm" marker="triangle">
+                    <Disclosure summary="Edit" size="sm" marker="triangle">
                       <Stack as={Form} method="post" noValidate gap={4}>
                         <input type="hidden" name="intent" value="meeting-update" />
                         <input type="hidden" name="id" value={m.id} />
                         <MeetingFields row={m} cities={cities} />
-                        <button type="submit" disabled={submitting} className="cap-btn">
-                          Save
-                        </button>
+                        <div className="cap-cluster">
+                          <button
+                            type="submit"
+                            disabled={submitting}
+                            className="cap-btn"
+                            data-size="sm"
+                          >
+                            Save
+                          </button>
+                        </div>
                       </Stack>
                     </Disclosure>
-                  </div>
+                  </Stack>
                 </li>
               ))}
-            </Stack>
+            </ul>
           </Disclosure>
         ))}
       </Stack>
-    </div>
+
+      <Stack as="section" gap={3} aria-labelledby="cities-heading">
+        <Title as="h2" size={4} id="cities-heading">
+          Cities
+        </Title>
+        <Disclosure summary="Add a city" size="sm" marker="triangle">
+          <Stack as={Form} method="post" noValidate>
+            <input type="hidden" name="intent" value="city-create" />
+            <CityFields />
+            <div className="cap-cluster">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="cap-btn"
+                data-variant="primary"
+              >
+                {submitting ? "Adding..." : "Add city"}
+              </button>
+            </div>
+          </Stack>
+        </Disclosure>
+        <Disclosure
+          summary={`All cities (${cities.length})`}
+          variant="card"
+          size="sm"
+          marker="triangle"
+        >
+          <ul className="divided" aria-label="Cities">
+            {cities.map((c) => (
+              <li key={c.id} className="row-pad">
+                <Stack gap={2}>
+                  <div className="cap-spread">
+                    <span className="cap-cluster">
+                      <strong>{c.region ? `${c.name}, ${c.region}` : c.name}</strong>
+                      <Text as="span" size="small" tone="muted">
+                        {c.latitude}, {c.longitude}
+                      </Text>
+                    </span>
+                    <RemoveForm id={c.id} intent="city-remove" title={`Remove ${c.name}?`} />
+                  </div>
+                  <Disclosure summary="Edit" size="sm" marker="triangle">
+                    <Stack as={Form} method="post" noValidate gap={4}>
+                      <input type="hidden" name="intent" value="city-update" />
+                      <input type="hidden" name="id" value={c.id} />
+                      <CityFields row={c} />
+                      <div className="cap-cluster">
+                        <button
+                          type="submit"
+                          disabled={submitting}
+                          className="cap-btn"
+                          data-size="sm"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </Stack>
+                  </Disclosure>
+                </Stack>
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      </Stack>
+    </Stack>
   );
 }

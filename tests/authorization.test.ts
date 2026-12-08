@@ -6,6 +6,7 @@ import {
   ConflictOfInterestError,
   ForbiddenError,
   ValidationError,
+  authorMayEdit,
   getActor,
   getDataAccess,
   isAdmin,
@@ -331,6 +332,181 @@ test("deleting an account keeps its meeting records and refuses only an active r
     .prepare("SELECT name, email FROM user WHERE id = 'deleted-u-author'")
     .first<Record<string, unknown>>();
   assert.deepEqual(heir, { name: "Deleted account", email: "deleted-u-author@deleted.invalid" });
+});
+
+test("deleting an account clears health-adjacent and third-party details, and the address, but keeps the attendance record", async () => {
+  const run = (sql: string) => d1.prepare(sql).run();
+  await run(
+    "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-gone', 'gone@example.com', 1, 1), ('u-named', 'named@example.com', 1, 1)",
+  );
+  await run(
+    "INSERT INTO registration_category (id, edition_id, kind, label, amount_cents, created_at) VALUES ('rc-1', 'ed-a', 'attendance', 'Student', 0, 1)",
+  );
+  for (const [id, by, email] of [
+    ["r-gone", "u-gone", "someone-else@example.com"],
+    ["r-own", "u-stranger", "gone@example.com"],
+    ["r-keep", "u-stranger", "keep@example.com"],
+  ]) {
+    await run(
+      `INSERT INTO registration (id, edition_id, registered_by_id, category_id, category_label, first_name, last_name, email, dietary, access_needs, emergency_contact, total_cents, created_at, updated_at) VALUES ('${id}', 'ed-a', '${by}', 'rc-1', 'Student', 'Zed', 'Q', '${email}', 'vegan', 'ramp', 'Mom 555-0100', 0, 1, 1)`,
+    );
+  }
+  await run(
+    "INSERT INTO abstract (id, edition_id, submitter_id, title, status, mentor_name, mentor_email, created_at, updated_at) VALUES ('m-1', 'ed-a', 'u-stranger', 'Mentored', 'draft', 'Dr Gone', 'Gone@Example.com', 1, 1), ('m-2', 'ed-a', 'u-stranger', 'Other mentor', 'draft', 'Dr Else', 'else@example.com', 1, 1)",
+  );
+  await run(
+    "INSERT INTO person (id, display_name, created_at, updated_at) VALUES ('p-gone', 'Gone Person', 1, 1), ('p-named', 'Named Person', 1, 1)",
+  );
+  await run(
+    "INSERT INTO person_email (id, person_id, email, created_at) VALUES ('pe-gone', 'p-gone', 'gone@example.com', 1), ('pe-named', 'p-named', 'named@example.com', 1)",
+  );
+  await run(
+    "INSERT INTO branch_officer (id, section, role, name, person_id, sort_order, created_at, updated_at) VALUES ('bo-1', 'officer', 'Chair', 'Named Person', 'p-named', 0, 1, 1)",
+  );
+
+  await dataAccess.account.handOverRecords("u-gone");
+  await dataAccess.account.handOverRecords("u-named");
+
+  const personal = async (id: string) =>
+    d1
+      .prepare(
+        "SELECT dietary, access_needs, emergency_contact, first_name FROM registration WHERE id = ?",
+      )
+      .bind(id)
+      .first<Record<string, unknown>>();
+  const cleared = { dietary: null, access_needs: null, emergency_contact: null, first_name: "Zed" };
+  assert.deepEqual(await personal("r-gone"), cleared);
+  assert.deepEqual(await personal("r-own"), cleared);
+  assert.equal((await personal("r-keep"))?.dietary, "vegan");
+
+  const mentors = await d1
+    .prepare(
+      "SELECT id, mentor_name, mentor_email FROM abstract WHERE id IN ('m-1', 'm-2') ORDER BY id",
+    )
+    .all<Record<string, unknown>>();
+  assert.deepEqual(mentors.results, [
+    { id: "m-1", mentor_name: null, mentor_email: null },
+    { id: "m-2", mentor_name: "Dr Else", mentor_email: "else@example.com" },
+  ]);
+
+  const emails = await d1
+    .prepare("SELECT email FROM person_email WHERE id IN ('pe-gone', 'pe-named')")
+    .all<{ email: string }>();
+  // Gone has no public role, so the address is dropped; the officer's stays.
+  assert.deepEqual(emails.results, [{ email: "named@example.com" }]);
+});
+
+test("the daily prune clears details 90 days after a meeting and deletes old contact messages", async () => {
+  const DAY = 86_400_000;
+  const now = new Date("2027-06-01T00:00:00Z");
+  const at = (daysAgo: number) => now.getTime() - daysAgo * DAY;
+  await d1
+    .prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, meeting_ends_at, created_at, updated_at) VALUES ('ed-old', 'fall-2025', 'Old meeting', 'fall', 2025, 'archived', ?, 1, 1), ('ed-recent', 'spring-2029', 'Recent meeting', 'spring', 2029, 'complete', ?, 1, 1)",
+    )
+    .bind(at(100), at(80))
+    .run();
+  await d1
+    .prepare(
+      "INSERT INTO registration_category (id, edition_id, kind, label, amount_cents, created_at) VALUES ('rc-old', 'ed-old', 'attendance', 'Student', 0, 1), ('rc-recent', 'ed-recent', 'attendance', 'Student', 0, 1)",
+    )
+    .run();
+  for (const [id, edition, cat] of [
+    ["pr-old", "ed-old", "rc-old"],
+    ["pr-recent", "ed-recent", "rc-recent"],
+  ]) {
+    await d1
+      .prepare(
+        `INSERT INTO registration (id, edition_id, registered_by_id, category_id, category_label, first_name, last_name, email, dietary, access_needs, emergency_contact, total_cents, created_at, updated_at) VALUES ('${id}', '${edition}', 'u-stranger', '${cat}', 'Student', 'Zed', 'Q', '${id}@example.com', 'vegan', 'ramp', 'Mom', 0, 1, 1)`,
+      )
+      .run();
+  }
+  await d1
+    .prepare(
+      "INSERT INTO contact_message (id, name, email, message, created_at) VALUES ('cm-old', 'A', 'a@example.com', 'm', ?), ('cm-new', 'B', 'b@example.com', 'm', ?)",
+    )
+    .bind(at(400), at(300))
+    .run();
+
+  const { getRetention } = await import("../app/lib/data-access");
+  const done = await getRetention({ DB: d1 } as unknown as Env).prune(now);
+  assert.deepEqual(done, { registrations: 1, messages: 1 });
+  const old = await d1
+    .prepare(
+      "SELECT dietary, access_needs, emergency_contact, first_name FROM registration WHERE id = 'pr-old'",
+    )
+    .first();
+  assert.deepEqual(old, {
+    dietary: null,
+    access_needs: null,
+    emergency_contact: null,
+    first_name: "Zed",
+  });
+  const recent = await d1
+    .prepare("SELECT dietary FROM registration WHERE id = 'pr-recent'")
+    .first<{ dietary: string }>();
+  assert.equal(recent?.dietary, "vegan");
+  const kept = await d1.prepare("SELECT id FROM contact_message").all<{ id: string }>();
+  assert.deepEqual(kept.results, [{ id: "cm-new" }]);
+});
+
+test("an author edits an abstract only while it is a draft or submitted; a chair always may", async () => {
+  await d1
+    .prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-dec', 'fall-2028', 'Open meeting', 'fall', 2028, 'submission_open', 1, 1)",
+    )
+    .run();
+  await d1
+    .prepare(
+      "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-dec', 'dec@example.com', 1, 1)",
+    )
+    .run();
+  const submitter = { userId: "u-dec", grants: [] } as unknown as Actor;
+  const chair = { userId: "u-chair", grants: [{ role: "chair", editionId: "ed-dec" }] } as Actor;
+  const { id } = await dataAccess.abstracts.create(submitter, {
+    editionId: "ed-dec",
+    title: "Sample",
+  });
+  const setStatus = (status: string) =>
+    d1.prepare("UPDATE abstract SET status = ? WHERE id = ?").bind(status, id).run();
+
+  for (const status of ["draft", "submitted"]) {
+    await setStatus(status);
+    await dataAccess.abstracts.update(submitter, id, { title: `Edit ${status}` });
+  }
+  for (const status of ["under_review", "accepted", "rejected", "withdrawn"]) {
+    await setStatus(status);
+    await assert.rejects(
+      dataAccess.abstracts.update(submitter, id, { title: "Late change" }),
+      ValidationError,
+      status,
+    );
+    await assert.rejects(
+      dataAccess.abstracts.setContributors(submitter, id, {
+        authors: [],
+        affiliations: [],
+      } as never),
+      ValidationError,
+      status,
+    );
+    await dataAccess.abstracts.update(chair, id, { title: `Chair ${status}` });
+  }
+  assert.equal(authorMayEdit("accepted"), false);
+  assert.equal(authorMayEdit("draft"), true);
+});
+
+test("an institution's name and place are capped", async () => {
+  const ok = await dataAccess.institutions.ensure(author, { name: "Cap University", city: "Waco" });
+  assert.equal(ok.name, "Cap University");
+  for (const input of [
+    { name: "x".repeat(201) },
+    { name: "Fine", city: "c".repeat(101) },
+    { name: "Fine", region: "r".repeat(101) },
+    { name: "Fine", country: "u".repeat(101) },
+  ]) {
+    await assert.rejects(dataAccess.institutions.ensure(author, input), ValidationError);
+  }
+  await dataAccess.institutions.ensure(author, { name: "n".repeat(200), city: "c".repeat(100) });
 });
 
 test("platform admin is the ADMIN_EMAIL and CO_OWNER_EMAILS roster on every request, never an old admin grant", async () => {
