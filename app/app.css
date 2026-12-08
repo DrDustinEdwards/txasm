@@ -53,6 +53,8 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  /* A full-width band reaches the window's edge from inside the page column (meeting-band.css). */
+  overflow-x: clip;
   & > .cap-site-header {
     --header-fg-muted: var(--text);
     --header-max-inline-size: var(--page-max);

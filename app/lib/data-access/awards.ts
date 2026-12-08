@@ -302,20 +302,6 @@ export function createAwardRecipients(db: DB) {
       return row?.n ?? 0;
     },
 
-    /** Public, read-only: the most recent recipients, newest year first. */
-    async recent(limit: number): Promise<AwardSearchResult[]> {
-      return db
-        .select({
-          ...recipientColumns,
-          awardSlug: schema.award.slug,
-          awardName: schema.award.name,
-        })
-        .from(schema.awardRecipient)
-        .innerJoin(schema.award, eq(schema.award.id, schema.awardRecipient.awardId))
-        .orderBy(desc(schema.awardRecipient.year), schema.awardRecipient.sortOrder)
-        .limit(limit);
-    },
-
     async listForAward(awardId: string): Promise<AwardRecipientView[]> {
       return recipientsForAward(db, awardId);
     },

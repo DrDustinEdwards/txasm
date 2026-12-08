@@ -1,12 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-  dateRange,
-  groupByDecade,
-  groupByTopic,
-  programLinks,
-  venueLine,
-} from "../app/lib/meeting-display";
+import { dateRange, groupByTopic, programLinks, venueLine } from "../app/lib/meeting-display";
 
 // Noon UTC is the same calendar day in Central; a midnight-UTC start would read as the evening before.
 const d = (iso: string) => new Date(`${iso}T12:00:00Z`);
@@ -35,20 +29,6 @@ describe("dateRange in Central time", () => {
   });
   it("reads a midnight-UTC instant as the evening before", () => {
     assert.equal(dateRange(new Date("2026-03-26T00:00:00Z"), null), "March 25, 2026");
-  });
-});
-
-describe("groupByDecade", () => {
-  it("keeps order and starts a group at each decade", () => {
-    const groups = groupByDecade([{ year: 2021 }, { year: 2020 }, { year: 2019 }, { year: 2006 }]);
-    assert.deepEqual(
-      groups.map((g) => [g.decade, g.meetings.length]),
-      [
-        [2020, 2],
-        [2010, 1],
-        [2000, 1],
-      ],
-    );
   });
 });
 

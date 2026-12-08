@@ -496,6 +496,7 @@ test("every link to a meeting's registration page opts out of the hover prefetch
       assert.match(element, /data-no-prefetch/, `${file}:${i + 1}`);
     });
   }
+  // The meeting band (home and meetings), the later meetings on the meetings page and the payment page.
   assert.ok(links.length >= 3, "the scan found the registration links");
 });
 
