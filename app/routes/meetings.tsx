@@ -208,6 +208,16 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
                   .filter((p) => p.length > 0)
                   .join(" · ")}
               </span>
+              {m.registration === "open" ? (
+                <Link to={`/meetings/${m.slug}/register`} data-no-prefetch>
+                  Register<span className="cap-sr-only">{`, ${m.name}`}</span>
+                </Link>
+              ) : null}
+              {m.submission === "open" ? (
+                <Link to={`/submit/${m.slug}`}>
+                  Submit an abstract<span className="cap-sr-only">{`, ${m.name}`}</span>
+                </Link>
+              ) : null}
             </li>
           ))}
         </ul>
