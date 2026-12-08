@@ -6,7 +6,7 @@ import {
   unique,
   index,
 } from "drizzle-orm/sqlite-core";
-import { pk, createdAt, updatedAt, edition } from "./schema";
+import { pk, createdAt, updatedAt, edition, abstract, user } from "./schema";
 
 // Awards and their recipients. namesakeBio and description are sanitized to em/sup/sub. A recipient's
 // editionId is nullable and set null on edition delete, since historical years predate the system. year is
@@ -139,6 +139,10 @@ export const awardRecipient = sqliteTable(
     personId: text("person_id").references((): AnySQLiteColumn => person.id, {
       onDelete: "set null",
     }),
+    // The abstract that won, when the recipient's name matches exactly one author that year; null until linked.
+    abstractId: text("abstract_id").references((): AnySQLiteColumn => abstract.id, {
+      onDelete: "set null",
+    }),
     mentorPersonId: text("mentor_person_id").references((): AnySQLiteColumn => person.id, {
       onDelete: "set null",
     }),
@@ -149,11 +153,40 @@ export const awardRecipient = sqliteTable(
   (t) => [
     index("ix_award_recipient_person_id").on(t.personId),
     index("ix_award_recipient_mentor_person").on(t.mentorPersonId),
+    index("ix_award_recipient_abstract").on(t.abstractId),
     index("ix_award_recipient_award").on(t.awardId),
     index("ix_award_recipient_edition").on(t.editionId),
     index("ix_award_recipient_person").on(t.personName),
     index("ix_award_recipient_institution").on(t.institution),
     index("ix_award_recipient_mentor").on(t.mentor),
     index("ix_award_recipient_year").on(t.year),
+  ],
+);
+
+// An abstract author, as printed in the book; person_id points at the human once matched.
+export const author = sqliteTable(
+  "author",
+  {
+    id: pk(),
+    abstractId: text("abstract_id")
+      .notNull()
+      .references(() => abstract.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => user.id), // null if co-author has no account
+    firstName: text("first_name").notNull(),
+    lastName: text("last_name").notNull(),
+    email: text("email"),
+    ordinal: integer("ordinal").notNull(), // display order on the abstract
+    isPresenting: integer("is_presenting", { mode: "boolean" }).notNull().default(false),
+    isCorresponding: integer("is_corresponding", { mode: "boolean" }).notNull().default(false),
+    // The person behind the printed name; null until matched. firstName and lastName stay as printed.
+    personId: text("person_id").references((): AnySQLiteColumn => person.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("ix_author_abstract").on(t.abstractId),
+    index("ix_author_user").on(t.userId),
+    index("ix_author_person").on(t.personId),
   ],
 );
