@@ -99,7 +99,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
           </Link>{" "}
           <span aria-hidden="true">|</span>{" "}
           <Link to={`/admin/editions/${edition.id}/roles`} className="strong">
-            Chairs and reviewers
+            Chairs, reviewers and judges
           </Link>{" "}
           <span aria-hidden="true">|</span>{" "}
           <Link to={`/admin/editions/${edition.id}/review`} className="strong">
@@ -108,6 +108,10 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
           <span aria-hidden="true">|</span>{" "}
           <Link to={`/admin/editions/${edition.id}/decisions`} className="strong">
             Decisions
+          </Link>{" "}
+          <span aria-hidden="true">|</span>{" "}
+          <Link to={`/admin/editions/${edition.id}/judging`} className="strong">
+            Student award judging
           </Link>{" "}
           <span aria-hidden="true">|</span>{" "}
           <Link to={`/admin/editions/${edition.id}/book`} className="strong">

@@ -11,6 +11,8 @@ import { createAbstracts } from "./data-access/abstracts";
 import { createReviews } from "./data-access/reviews";
 import { createInstitutions } from "./data-access/institutions";
 import { createRoles } from "./data-access/roles";
+import { createJudging } from "./data-access/judging";
+import { createJudgeScores } from "./data-access/judging-scores";
 import { createDecisions } from "./data-access/decisions";
 import { createBooks } from "./data-access/books";
 import { createProgram, createProgramSessions } from "./data-access/program";
@@ -42,12 +44,15 @@ export {
   isAdmin,
   isChair,
   isReviewerAnywhere,
+  isJudgeAnywhere,
 } from "./data-access/core";
 export type { Actor } from "./data-access/core";
 export { submissionWindow } from "./data-access/abstracts";
 export { registrationWindow } from "./data-access/registrations";
 export type { AuthorInput, AffiliationInput } from "./data-access/abstracts";
+export { GRANTABLE_ROLES } from "./data-access/roles";
 export type { GrantableRole } from "./data-access/roles";
+export { MIN_JUDGES } from "./data-access/judging-scores";
 export type {
   BookAuthor,
   BookAffiliation,
@@ -79,6 +84,8 @@ function createDataAccess(db: DB) {
     abstracts: createAbstracts(db),
     reviews: createReviews(db),
     roles: createRoles(db),
+    judging: createJudging(db),
+    judgeScores: createJudgeScores(db),
     decisions: createDecisions(db),
     books: createBooks(db),
     programSessions: createProgramSessions(db),

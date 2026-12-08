@@ -38,6 +38,8 @@ export default [
       route("abstracts/:abstractId/edit", "routes/abstracts.$abstractId.edit.tsx"),
       route("review", "routes/review.tsx"),
       route("review/:assignmentId", "routes/review.$assignmentId.tsx"),
+      route("judging", "routes/judging.tsx"),
+      route("judging/:assignmentId", "routes/judging.$assignmentId.tsx"),
     ]),
     route("meetings", "routes/meetings.tsx"),
     route("meetings/:slug/program", "routes/meetings.$slug.program.tsx"),
@@ -79,6 +81,15 @@ export default [
       "routes/admin.editions.$editionId.review.$abstractId.tsx",
     ),
     route("admin/editions/:editionId/decisions", "routes/admin.editions.$editionId.decisions.tsx"),
+    route("admin/editions/:editionId/judging", "routes/admin.editions.$editionId.judging.tsx"),
+    route(
+      "admin/editions/:editionId/judging/rubric",
+      "routes/admin.editions.$editionId.judging.rubric.tsx",
+    ),
+    route(
+      "admin/editions/:editionId/judging/results",
+      "routes/admin.editions.$editionId.judging.results.tsx",
+    ),
     route("admin/editions/:editionId/book", "routes/admin.editions.$editionId.book.tsx"),
     route("admin/editions/:editionId/program", "routes/admin.editions.$editionId.program.tsx"),
     route("admin/editions/:editionId/speakers", "routes/admin.editions.$editionId.speakers.tsx"),
@@ -105,6 +116,10 @@ export default [
   route(
     "admin/editions/:editionId/registrations/export",
     "routes/admin.editions.$editionId.registrations.export.ts",
+  ),
+  route(
+    "admin/editions/:editionId/judging/results/export",
+    "routes/admin.editions.$editionId.judging.results.export.ts",
   ),
   // The media library's pictures, at their keys, with responsive sizes (app/lib/media/images.ts).
   route("media/*", "routes/media.$.ts"),

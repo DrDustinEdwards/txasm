@@ -73,6 +73,29 @@ export const ABSTRACT_LEVEL_LABELS: Record<AbstractLevel, string> = {
   faculty: "Faculty",
 };
 
+// What the submission form offers: high school stays a valid level for the archive, but is no longer taken.
+export const SUBMISSION_LEVELS = ABSTRACT_LEVELS.filter((level) => level !== "high_school");
+// The levels that may enter the student award competition, each ranked on its own.
+export const STUDENT_LEVELS = ["undergraduate", "graduate"] as const;
+export type StudentLevel = (typeof STUDENT_LEVELS)[number];
+export const isStudentLevel = (level: string | null | undefined): level is StudentLevel =>
+  (STUDENT_LEVELS as readonly string[]).includes(level ?? "");
+
+/** A competition group's name: "Undergraduate oral", "Graduate poster". */
+export function competitionGroupLabel(level: StudentLevel, format: "oral" | "poster" | null) {
+  return `${ABSTRACT_LEVEL_LABELS[level]} ${format ?? "(oral or poster not decided)"}`;
+}
+
+export const JUDGING_SECTIONS = ["content", "presentation"] as const;
+export type JudgingSection = (typeof JUDGING_SECTIONS)[number];
+export const JUDGING_SECTION_LABELS: Record<JudgingSection, string> = {
+  content: "Content",
+  presentation: "Presentation",
+};
+export const JUDGING_SCORES = [1, 2, 3, 4, 5] as const;
+export const JUDGING_SCORE_LABELS = ["Poor", "Fair", "Good", "Very good", "Excellent"] as const;
+export const DEFAULT_JUDGES_PER_ENTRY = 3;
+
 export const ABSTRACT_FORMATS = ["oral", "poster"] as const;
 export type AbstractFormat = (typeof ABSTRACT_FORMATS)[number];
 export const ABSTRACT_FORMAT_LABELS: Record<AbstractFormat, string> = {
