@@ -7,6 +7,11 @@
 // to the button when focus was inside the card. A Play button redraws the map year by year, from what each city
 // carries: its years (data-years) and the dot radius for each count (data-radii). With reduced motion it steps a
 // decade at a time and more slowly instead.
+import { cityButtonName, clusterHits } from "~/lib/trail";
+
+// Where two dots are closer than a button is wide, one button stands for both and its card lists both cities (the
+// Cities table beside the map names each city on its own). The groups are made again when the map changes size.
+const HIT_PX = 24;
 const STEP_MS = 250;
 const STEP_MS_REDUCED = 1200;
 const YEARS_PER_STEP_REDUCED = 10;
@@ -31,6 +36,9 @@ export default function trailMap(figure: Element) {
         years: (g.dataset.years ?? "").split(",").map(Number),
         radii: (g.dataset.radii ?? "").split(",").map(Number),
         all: dot.getAttribute("r")!,
+        name: card.querySelector("strong")?.textContent ?? "",
+        own: card.innerHTML,
+        label: button.getAttribute("aria-label")!,
       },
     ];
   });
@@ -75,6 +83,44 @@ export default function trailMap(figure: Element) {
     }
     card.style.top = `max(0px, calc(${y} - 20px))`;
     if (focus) (card.querySelector<HTMLElement>("a") ?? card).focus({ preventScroll: true });
+  }
+
+  // One button for dots that would overlap: the city with the most meetings keeps its button, named for all of its
+  // cities, and its card lists each city's meetings. Positions come from the percentages the server set, in the stage's size.
+  const stage = figure.querySelector<HTMLElement>(".trail-map-stage")!;
+  function regroup() {
+    close();
+    const { width, height } = stage.getBoundingClientRect();
+    const pos = (c: City) => ({
+      id: c.g.dataset.city!,
+      x: (parseFloat(c.button.style.left) / 100) * width,
+      y: (parseFloat(c.button.style.top) / 100) * height,
+      weight: c.years.length,
+    });
+    const groups = clusterHits(cities.map(pos), HIT_PX);
+    const byId = new Map(cities.map((c) => [c.g.dataset.city!, c]));
+    for (const c of cities) {
+      c.button.hidden = !groups.has(c.g.dataset.city!);
+      c.card.innerHTML = c.own;
+      c.button.setAttribute("aria-label", c.label);
+    }
+    for (const [id, others] of groups) {
+      if (others.length === 0) continue;
+      const lead = byId.get(id)!;
+      const members = others.map((o) => byId.get(o)!);
+      const all = [lead, ...members];
+      for (const m of members) lead.card.insertAdjacentHTML("beforeend", m.own);
+      const names = all.map((m) => m.name);
+      const joined = `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+      lead.card.setAttribute("aria-label", `${joined}, meetings`);
+      lead.button.setAttribute(
+        "aria-label",
+        cityButtonName(
+          joined,
+          all.flatMap((m) => m.years),
+        ),
+      );
+    }
   }
 
   const later = (c: City) => {
@@ -169,4 +215,6 @@ export default function trailMap(figure: Element) {
   });
   label();
   hits.hidden = false;
+  regroup();
+  new ResizeObserver(regroup).observe(stage);
 }

@@ -4,13 +4,16 @@ import { fromDateTimeLocal } from "capsomer/behavior/field";
 import {
   AlreadyExistsError,
   DeadlinePassedError,
+  FieldErrors,
   NotFoundError,
   ValidationError,
 } from "./data-access";
 import { MEETING_ZONE } from "./format";
 
 // An action's catch: an error the admin can act on becomes the page's message, any other error is rethrown.
+// A refused form with a field in error comes back as `fieldErrors`, every one at once, for the page's summary.
 export function formError(error: unknown, extra?: { abstractId: string }) {
+  if (error instanceof FieldErrors) return { fieldErrors: error.fields, ...extra };
   if (
     error instanceof ValidationError ||
     error instanceof NotFoundError ||

@@ -8,12 +8,15 @@ import {
   type AbstractFormat,
   type AbstractLevel,
 } from "../vocab";
-import { assertPeopleSubmittable } from "./abstract-people";
+import type { FieldError } from "../field-errors";
+import { peopleErrors } from "./abstract-people";
 import { ownAbstractIds } from "./own-abstract";
 import {
   assertBeforeDeadline,
   assertSubmissionOpen,
   assertSubmittable,
+  inFormOrder,
+  submitErrors,
   authorCountOf,
   isLive,
   requireEditable,
@@ -32,6 +35,7 @@ import {
   type Actor,
   type DB,
   DeadlinePassedError,
+  FieldErrors,
   ForbiddenError,
   isChair,
   isReviewer,
@@ -220,13 +224,13 @@ export function createAbstracts(db: DB) {
           : null;
         set.categoryId = category?.id ?? null;
       }
+      const levelErrors: FieldError[] = [];
       if (patch.level !== undefined) {
         // High school is no longer taken; an old abstract that already has it keeps it.
         const closed = patch.level === "high_school" && row.level !== "high_school";
         if (closed || (patch.level !== null && !ABSTRACT_LEVELS.includes(patch.level))) {
-          throw new ValidationError("Choose a valid level.");
-        }
-        set.level = patch.level ?? null;
+          levelErrors.push({ id: "level", text: "Choose a valid level." });
+        } else set.level = patch.level ?? null;
       }
       if (patch.format !== undefined) {
         if (patch.format !== null && !ABSTRACT_FORMATS.includes(patch.format)) {
@@ -236,7 +240,13 @@ export function createAbstracts(db: DB) {
       }
 
       const level = set.level === undefined ? row.level : set.level;
-      Object.assign(set, competitionFields(patch, level, row.inCompetition));
+      try {
+        Object.assign(set, competitionFields(patch, level, row.inCompetition));
+      } catch (error) {
+        if (!(error instanceof FieldErrors)) throw error;
+        throw new FieldErrors([...levelErrors, ...error.fields]);
+      }
+      if (levelErrors.length > 0) throw new FieldErrors(levelErrors);
 
       // A submitted abstract keeps passing the submit checks when its author edits it: it cannot be saved over the word limit or without a
       // level, topic, title or body.
@@ -346,13 +356,17 @@ export function createAbstracts(db: DB) {
         ed = await assertBeforeDeadline(db, row.editionId);
       }
 
-      await assertSubmittable(db, ed, row, await authorCountOf(db, abstractId));
+      const errors = await submitErrors(db, ed, row, await authorCountOf(db, abstractId));
 
       // Submitting an abstract that is already submitted or under review changes nothing: its status and date stay.
-      if (isLive(row.status)) return this.get(actor, abstractId);
+      if (isLive(row.status)) {
+        if (errors.length > 0) throw new FieldErrors(inFormOrder(errors));
+        return this.get(actor, abstractId);
+      }
 
-      // A draft and a revision are held to the same checks on the people.
-      await assertPeopleSubmittable(db, abstractId, row.title);
+      // A draft and a revision are held to the same checks on the people. Everything wrong comes back at once.
+      errors.push(...(await peopleErrors(db, abstractId, row.title)));
+      if (errors.length > 0) throw new FieldErrors(inFormOrder(errors));
 
       if (row.status === "revise") {
         // The revision answers the decision: the old decision and its release go, and the chair decides again.

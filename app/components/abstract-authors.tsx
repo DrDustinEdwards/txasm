@@ -85,7 +85,9 @@ export function AffiliationsFieldset({
   updateAffiliation,
   selectInstitution,
   renumber,
+  error,
 }: {
+  error?: string;
   affiliations: AffiliationState[];
   onChange: (next: AffiliationState[]) => void;
   updateAffiliation: (index: number, patch: Partial<AffiliationState>) => void;
@@ -216,6 +218,9 @@ export function AffiliationsFieldset({
             );
           }}
         />
+        <p className="cap-field-error" id="affiliations-error" hidden={!error}>
+          {error}
+        </p>
       </Stack>
     </Panel>
   );
@@ -229,7 +234,9 @@ export function AuthorsFieldset({
   onChange,
   updateAuthor,
   toggleAffiliationForAuthor,
+  error,
 }: {
+  error?: string;
   authors: AuthorState[];
   affiliations: AffiliationState[];
   onChange: (next: AuthorState[]) => void;
@@ -341,6 +348,9 @@ export function AuthorsFieldset({
             </Stack>
           )}
         />
+        <p className="cap-field-error" id="authors-error" hidden={!error}>
+          {error}
+        </p>
       </Stack>
     </Panel>
   );

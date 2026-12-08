@@ -455,3 +455,16 @@ form .cap-grid {
 .mt-2 {
   margin-block-start: var(--space-2);
 }
+
+/* On a phone the admin's tab bar sits below the page, not over its foot: the shell is one screen tall, its main region
+   scrolls, and the bar keeps its own row, so it never covers a control (WCAG 2.5.8 target size, 2.4.11). */
+@media (max-width: 767.98px) {
+  .cap-admin {
+    block-size: 100dvh;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .cap-admin-main {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

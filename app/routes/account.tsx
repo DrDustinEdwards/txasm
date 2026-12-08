@@ -18,6 +18,9 @@ import { Banner } from "capsomer/react/banner";
 import "~/styles/member.css";
 import { ActivityRows, DeviceRows, PasskeyRows } from "~/components/account-lists";
 import { DeletePanel, NamePanel } from "~/components/account-forms";
+import { EmailPanel, signInHref } from "~/components/account-email";
+import { FormErrors } from "~/components/form-errors";
+import { fieldErrorsOf } from "~/lib/field-errors";
 import {
   FRESH_SECONDS,
   accountSessions,
@@ -46,11 +49,8 @@ import { authClient } from "~/lib/auth-client.client";
 import { DATE_TIME } from "~/lib/format";
 import { formatDate } from "capsomer/behavior/time";
 import { readForm } from "@dustinedwards/site-runtime/body";
-import { useHydrated } from "capsomer/react/hooks";
 
 export const handle = { hydrate: true };
-
-const signInHref = (next: string) => `${SIGN_IN_PATH}?next=${encodeURIComponent(next)}`;
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Account"));
@@ -126,11 +126,11 @@ export async function action({ request, context }: Route.ActionArgs) {
 // The name on the account, kept by Better Auth. A name already printed on an abstract or registration stays as it was.
 async function saveName(auth: Awaited<ReturnType<typeof getAuth>>, request: Request, raw: string) {
   const name = raw.trim().replace(/\s+/g, " ");
-  if (!name) return { nameNote: { ok: false, text: "Enter a name." } };
-  if (name.length > 80)
-    return { nameNote: { ok: false, text: "Keep the name under 80 characters." } };
+  const refuse = (text: string) => ({ fieldErrors: [{ id: "account-name", text }] });
+  if (!name) return refuse("Enter a name.");
+  if (name.length > 80) return refuse("Keep the name under 80 characters.");
   await auth.api.updateUser({ headers: request.headers, body: { name } });
-  return { nameNote: { ok: true, text: "Name saved." } };
+  return { nameSaved: "Name saved." };
 }
 
 // Through Better Auth's handler, for its limiter and origin check, as the sign-in form does. Better
@@ -184,11 +184,11 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   const result = useActionData<typeof action>();
   const navigation = useNavigation();
   const deleting = navigation.formData?.get("intent") === "delete";
+  const nameErrors = fieldErrorsOf(result);
   const renamingName = navigation.formData?.get("intent") === "name";
   // Results of the client-side actions, in a FormStatus that stays in the page: focus moves to it (the pressed button may be gone).
   const [passkeyStatus, setPasskeyStatus] = useState<ActionStatus | null>(null);
   const [deviceStatus, setDeviceStatus] = useState<ActionStatus | null>(null);
-  const [emailStatus, setEmailStatus] = useState<ActionStatus | null>(null);
   const failed = signOut.data && "revoked" in signOut.data && !signOut.data.revoked;
   const devicesShown = useMemo(
     () =>
@@ -197,9 +197,6 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     [deviceStatus, failed],
   );
   const [busy, setBusy] = useState(false);
-  // The email form saves through script; pressed before the page hydrates, the browser would send it as a
-  // GET and put the new address in the URL, so its button waits.
-  const hydrated = useHydrated();
   const [renaming, setRenaming] = useState<string | null>(null);
   // The offer shows only where this device can make a passkey (a platform authenticator); null until the browser says.
   const [offerable, setOfferable] = useState<boolean | null>(null);
@@ -222,33 +219,6 @@ export default function Account({ loaderData }: Route.ComponentProps) {
       name: email,
     });
   }, [welcome, userId, rpId, credentialKey, email]);
-
-  // Better Auth mails the current address to approve, then the new one to confirm
-  // (app/lib/auth.server.ts). An address already in use gets the same answer, so the
-  // form never says whether someone has an account.
-  async function changeEmail(form: HTMLFormElement) {
-    const newEmail = String(new FormData(form).get("newEmail") ?? "").trim();
-    setEmailStatus(null);
-    if (newEmail.toLowerCase() === email.toLowerCase()) {
-      setEmailStatus({ ok: false, message: "That is already your email address." });
-      return;
-    }
-    const result = await authClient.changeEmail({ newEmail });
-    // The sign-in got older than FRESH_SECONDS while the page was open: sign in again, then come back.
-    if (signInAgainIfStale(result?.error, signInHref)) return;
-    if (result?.error) {
-      setEmailStatus({
-        ok: false,
-        message: "The change was not started. Check the address and try again.",
-      });
-      return;
-    }
-    form.reset();
-    setEmailStatus({
-      ok: true,
-      message: `We sent an email to ${email}. Approve the change there within an hour, then confirm it from ${newEmail}.`,
-    });
-  }
 
   async function addPasskey() {
     setBusy(true);
@@ -366,54 +336,15 @@ export default function Account({ loaderData }: Route.ComponentProps) {
         </p>
       </div>
 
+      <FormErrors errors={nameErrors} post={result} />
       <NamePanel
         name={name}
-        note={result && "nameNote" in result ? result.nameNote : null}
+        error={nameErrors[0]?.text}
+        saved={result && "nameSaved" in result ? result.nameSaved : null}
         busy={renamingName}
       />
 
-      <Panel title="Email address">
-        <Stack gap={4}>
-          <Text size="small" tone="muted">
-            Sign-in links go to this address. Changing it signs out your other devices.
-          </Text>
-          {!fresh ? (
-            <p>
-              <Link to={`${SIGN_IN_PATH}?next=/account`}>Sign in again to change your email</Link>
-            </p>
-          ) : (
-            <Stack
-              as="form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void changeEmail(event.currentTarget);
-              }}
-              gap={4}
-            >
-              <div className="cap-field">
-                <label htmlFor="newEmail" className="cap-field-label">
-                  New email address
-                </label>
-                <input
-                  id="newEmail"
-                  name="newEmail"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  aria-invalid={emailStatus && !emailStatus.ok ? true : undefined}
-                  className="cap-input"
-                />
-              </div>
-              <FormStatus status={emailStatus} />
-              <div>
-                <button type="submit" className="cap-btn" disabled={!hydrated}>
-                  Change email
-                </button>
-              </div>
-            </Stack>
-          )}
-        </Stack>
-      </Panel>
+      <EmailPanel email={email} fresh={fresh} />
 
       <Panel title="Passkeys" count={passkeys.length || undefined}>
         <Stack gap={4}>

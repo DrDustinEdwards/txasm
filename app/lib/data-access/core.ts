@@ -1,4 +1,5 @@
 import { logEvent, OWASP_EVENTS } from "@dustinedwards/site-runtime/log";
+import type { FieldError } from "../field-errors";
 import { and, eq, inArray } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { BatchItem } from "drizzle-orm/batch";
@@ -50,6 +51,23 @@ export class ValidationError extends Error {
       { reason: message.slice(0, 120) },
       { level: "warn" },
     );
+  }
+}
+
+/** A refused form: every field in error at once, so the page can mark each one and list them together. */
+export class FieldErrors extends ValidationError {
+  readonly fields: FieldError[];
+  // Two things wrong with one field are one entry with both sentences, so a summary lists each field once.
+  constructor(fields: FieldError[]) {
+    super(fields.map((f) => f.text).join(" "));
+    this.name = "FieldErrors";
+    this.fields = [...new Set(fields.map((f) => f.id))].map((id) => ({
+      id,
+      text: fields
+        .filter((f) => f.id === id)
+        .map((f) => f.text)
+        .join(" "),
+    }));
   }
 }
 

@@ -47,6 +47,7 @@ export {
   NotFoundError,
   orNotFound,
   ValidationError,
+  FieldErrors,
   AlreadyExistsError,
   isAdmin,
   isChair,

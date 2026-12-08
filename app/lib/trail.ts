@@ -18,6 +18,31 @@ export function cityButtonName(label: string, years: ReadonlyArray<number>): str
 }
 
 /**
+ * Which dots share a button on the map. Buttons are `size` px squares centered on their dots, so two whose centers are
+ * closer than `size` in both directions would overlap and leave each a target smaller than `size`. The city with the most
+ * meetings (then the first in the list) keeps its button and takes in each nearby city that would overlap it; a city
+ * that overlaps no button keeps its own. Returns, for each button that stays, the cities it also stands for.
+ */
+export function clusterHits(
+  spots: ReadonlyArray<{ id: string; x: number; y: number; weight: number }>,
+  size: number,
+): Map<string, string[]> {
+  const groups = new Map<string, string[]>();
+  const leaders: Array<(typeof spots)[number]> = [];
+  for (const spot of [...spots].sort((a, b) => b.weight - a.weight)) {
+    const near = leaders.find(
+      (l) => Math.abs(l.x - spot.x) < size && Math.abs(l.y - spot.y) < size,
+    );
+    if (near) groups.get(near.id)!.push(spot.id);
+    else {
+      leaders.push(spot);
+      groups.set(spot.id, []);
+    }
+  }
+  return groups;
+}
+
+/**
  * Where each meeting's record can be read, by "<season>-<year>": its built program (/meetings/<slug>/program), else
  * its program PDF in the archive, else its abstract book, else the meeting's abstracts page. A meeting with none has
  * no entry and shows as plain text. withProgram is the slugs that have a built program; left out, every edition counts.

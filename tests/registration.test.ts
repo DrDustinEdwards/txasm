@@ -5,6 +5,7 @@ import {
   type Actor,
   AlreadyExistsError,
   DeadlinePassedError,
+  FieldErrors,
   ForbiddenError,
   ValidationError,
 } from "../app/lib/data-access";
@@ -154,6 +155,16 @@ test("the same address cannot register twice, a full type refuses, and the form 
   await assert.rejects(
     reg.register(other, "ed-done", attendee("x@example.com", student), NOW),
     DeadlinePassedError,
+  );
+});
+
+test("a refused registration names every field in error at once", async () => {
+  const bad = attendee(" ", "no-such-type", { conductAgreed: false, firstName: "", lastName: "" });
+  await assert.rejects(
+    da.registrations.register(other, "ed-open", bad, NOW),
+    (error: unknown) =>
+      error instanceof FieldErrors &&
+      error.fields.map((f) => f.id).join() === "categoryId,firstName,lastName,email,conductAgreed",
   );
 });
 

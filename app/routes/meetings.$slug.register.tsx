@@ -1,4 +1,3 @@
-import "capsomer/plan-choice.css";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
@@ -6,7 +5,9 @@ import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Banner } from "capsomer/react/banner";
 import { Panel } from "capsomer/react/panel";
 import { Check, FieldSet, TextField } from "capsomer/react/field";
-import { PlanChoice } from "capsomer/react/price-card";
+import { TypeChoice } from "~/components/registration-type-choice";
+import { FormErrors } from "~/components/form-errors";
+import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import { Pill } from "capsomer/react/status";
 import { Empty } from "capsomer/react/empty";
 import type { Route } from "./+types/meetings.$slug.register";
@@ -138,6 +139,8 @@ export default function Register({ loaderData }: Route.ComponentProps) {
   const { edition, window, fees, mine, me, payWith, paymentNotice } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
+  const errors = fieldErrorsOf(actionData);
+  const error = (id: string) => errorFor(errors, id);
   // What was typed in a refused form, so it is not lost.
   const typed = actionData && "values" in actionData ? actionData.values : null;
   const submitting = useNavigation().state === "submitting";
@@ -172,6 +175,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
         </Text>
       </Stack>
 
+      <FormErrors errors={errors} post={actionData} />
       <FormStatus status={status} />
       {paymentNotice ? (
         <Banner tone={PAYMENT_NOTICES[paymentNotice].tone}>
@@ -286,10 +290,11 @@ export default function Register({ loaderData }: Route.ComponentProps) {
       {window === "open" && types.length > 0 ? (
         <Panel title={mine.length > 0 ? "Register another person" : "Your registration"}>
           <Stack as={Form} method="post" noValidate key={mine.length} gap={6}>
-            <PlanChoice
+            <TypeChoice
+              id="categoryId"
               name="categoryId"
               legend="Registration type (required)"
-              required
+              error={error("categoryId")}
               className="fee-list"
               defaultValue={typed?.categoryId || undefined}
               options={types.map((fee) => {
@@ -332,6 +337,10 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                       <input
                         id={`addon-${fee.id}`}
                         name={`addon:${fee.id}`}
+                        aria-invalid={error(`addon-${fee.id}`) ? true : undefined}
+                        aria-describedby={
+                          error(`addon-${fee.id}`) ? `addon-${fee.id}-error` : undefined
+                        }
                         type="number"
                         inputMode="numeric"
                         min={0}
@@ -339,6 +348,13 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                         defaultValue={typed?.addons?.[fee.id] ?? 0}
                         className="cap-input quantity"
                       />
+                      <p
+                        className="cap-field-error"
+                        id={`addon-${fee.id}-error`}
+                        hidden={!error(`addon-${fee.id}`)}
+                      >
+                        {error(`addon-${fee.id}`)}
+                      </p>
                     </li>
                   ))}
                 </ul>
@@ -350,6 +366,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                 <div className="cap-grid" data-cols="2">
                   <TextField
                     id="firstName"
+                    error={error("firstName")}
                     name="firstName"
                     label="First name"
                     type="text"
@@ -359,6 +376,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                   />
                   <TextField
                     id="lastName"
+                    error={error("lastName")}
                     name="lastName"
                     label="Last name"
                     type="text"
@@ -369,6 +387,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                 </div>
                 <TextField
                   id="email"
+                  error={error("email")}
                   name="email"
                   label="Email"
                   type="email"
@@ -426,11 +445,21 @@ export default function Register({ loaderData }: Route.ComponentProps) {
 
             <Stack gap={3}>
               <Check
+                id="conductAgreed"
                 name="conductAgreed"
                 required
+                aria-invalid={error("conductAgreed") ? true : undefined}
+                aria-describedby={error("conductAgreed") ? "conductAgreed-error" : undefined}
                 defaultChecked={typed?.conductAgreed ?? false}
                 label="I will treat everyone at the meeting with respect, and I understand organizers may ask anyone who does not to leave. (Required)"
               />
+              <p
+                className="cap-field-error"
+                id="conductAgreed-error"
+                hidden={!error("conductAgreed")}
+              >
+                {error("conductAgreed")}
+              </p>
               <Check
                 name="photoOk"
                 defaultChecked={typed?.photoOk ?? false}
