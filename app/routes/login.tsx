@@ -203,17 +203,12 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
         <Title as="h1" size={2}>
           {reauth ? "Sign in again" : "Sign in"}
         </Title>
-        <p>
-          {reauth
-            ? "To change your passkeys, email or signed-in devices, or to delete your account, sign in again."
-            : emailOn
-              ? next
-                ? "Sign in to open that page. Use a passkey, or we email you a link."
-                : "Use a passkey, or we email you a link. There are no passwords."
-              : next
-                ? "Sign in to open that page. Use a passkey."
-                : "Use a passkey. There are no passwords."}
-        </p>
+        {reauth ? (
+          <p>
+            To change your passkeys, email or signed-in devices, or to delete your account, sign in
+            again.
+          </p>
+        ) : null}
       </Stack>
 
       <Panel>

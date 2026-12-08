@@ -1,4 +1,4 @@
-import { Text, Title } from "capsomer/react/text";
+import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import type { Route } from "./+types/newsletters";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -39,15 +39,9 @@ export default function Newsletters({ loaderData }: Route.ComponentProps) {
 
   return (
     <Stack gap={6}>
-      <Stack as="header" gap={3}>
-        <Title as="h1" size={2}>
-          Newsletters
-        </Title>
-        <Text size="lead" tone="ink" className="cap-measure">
-          Past issues of the branch newsletter, each a PDF to read in the browser or download.
-          {documents.length > 0 ? ` ${documents.length} in the archive.` : ""}
-        </Text>
-      </Stack>
+      <Title as="h1" size={2}>
+        Newsletters
+      </Title>
 
       {documents.length === 0 ? (
         <section aria-label="Newsletter archive">

@@ -49,20 +49,15 @@ export function ArchiveDocument({
       >
         <PdfViewer src={`/documents/${doc.slug}/inline`} title={doc.title} pdfjs={PDFJS_PATH} />
         <p className="pdf-facts cap-muted">
-          This is a PDF file
-          <span data-pdf-pages>.</span>{" "}
+          PDF file<span data-pdf-pages>.</span>
           {scan ? (
             <>
+              {" "}
               It is a scan of a printed document, with no text that a screen reader can read or that
               you can search or select. If you need its contents in another form,{" "}
               <a href="/contact">contact us</a>.
             </>
-          ) : (
-            <>
-              Where a page has text, you can select it above. The whole file is under Download the
-              PDF; the viewer says so when a page has no text.
-            </>
-          )}
+          ) : null}
         </p>
         <p className="cap-muted" role="status" data-pdf-note />
       </div>
