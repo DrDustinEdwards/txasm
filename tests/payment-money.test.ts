@@ -31,6 +31,7 @@ const register = (actor: Actor, email = `attendee${++serial}@example.com`) =>
     email,
     photoOk: true,
     conductAgreed: true,
+    refundPolicyAgreed: true,
   });
 const open = (orderId: string) => async () => ({
   provider: "paypal" as const,
@@ -237,6 +238,7 @@ test("an address on file is not joined by someone who registers with it for anot
       email,
       photoOk: true,
       conductAgreed: true,
+      refundPolicyAgreed: true,
     });
   // The mentor types Ana's address: no link to her record, no membership for her.
   const typed = await make(mentor, "ana@example.com");
@@ -272,6 +274,7 @@ test("two registrations for the last place are not both withdrawn", async () => 
       email,
       photoOk: true,
       conductAgreed: true,
+      refundPolicyAgreed: true,
     });
   const results = await Promise.allSettled([go("race1@example.com"), go("race2@example.com")]);
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);

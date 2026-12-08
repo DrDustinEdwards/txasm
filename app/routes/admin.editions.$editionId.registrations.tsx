@@ -13,6 +13,8 @@ import type { Route } from "./+types/admin.editions.$editionId.registrations";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
+import { formatDate } from "capsomer/behavior/time";
+import { DATE_MEDIUM, DATE_TIME } from "~/lib/format";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { requireChair, requireChairEdition } from "~/lib/auth.server";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -201,6 +203,15 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                               ...row.items.map((item) => `${item.quantity} \u00d7 ${item.label}`),
                             ].join(", ")}
                           </Text>
+                          {row.refundPolicyAgreedAt && row.noRefundAfter ? (
+                            <Text as="span" size="small" tone="muted">
+                              Agreed {formatDate(row.refundPolicyAgreedAt, DATE_TIME)} to no refund
+                              after {formatDate(row.noRefundAfter, DATE_MEDIUM)}
+                              {row.canceledAt
+                                ? `; canceled ${formatDate(row.canceledAt, DATE_TIME)}`
+                                : ""}
+                            </Text>
+                          ) : null}
                         </Stack>
                         <span className="cap-cluster" data-justify="end">
                           <strong className="tabular">
@@ -210,7 +221,9 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                             <Pill tone={row.refundDue ? "crit" : "muted"}>
                               {row.refundDue
                                 ? "Paid, registration canceled: refund due"
-                                : "Canceled"}
+                                : row.feeKept
+                                  ? "Canceled after the refund deadline: fee kept"
+                                  : "Canceled"}
                             </Pill>
                           ) : (
                             <Pill tone={PAYMENT_TONES[row.paymentStatus]}>

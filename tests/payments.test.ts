@@ -168,6 +168,7 @@ const register = (actor: Actor) =>
     email: `attendee${++person}@example.com`,
     photoOk: true,
     conductAgreed: true,
+    refundPolicyAgreed: true,
   });
 
 async function start(actor: Actor) {

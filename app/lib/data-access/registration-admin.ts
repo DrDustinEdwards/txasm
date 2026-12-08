@@ -22,13 +22,30 @@ type Category = typeof schema.registrationCategory.$inferSelect;
 export async function saveRegistration(
   db: DB,
   row: Registration,
-  patch: Partial<typeof schema.registration.$inferInsert>,
+  changes: Partial<typeof schema.registration.$inferInsert>,
 ) {
+  // A cancellation keeps its time, which decides whether the fee is refunded; bringing it back clears it.
+  const patch =
+    changes.status && changes.status !== row.status && !("canceledAt" in changes)
+      ? { ...changes, canceledAt: changes.status === "canceled" ? new Date() : null }
+      : changes;
   const next = { ...row, ...patch } as Registration;
   await runBatch(db, [
     db.update(schema.registration).set(patch).where(eq(schema.registration.id, row.id)),
     ...(await membershipWrites(db, next)),
   ]);
+}
+
+/** Whether a registration was canceled after the no-refund date it carries. */
+function pastRefundDeadline(
+  row: Pick<Registration, "noRefundAfter" | "canceledAt" | "status">,
+): boolean {
+  return (
+    row.status === "canceled" &&
+    row.noRefundAfter !== null &&
+    row.canceledAt !== null &&
+    row.canceledAt.getTime() > row.noRefundAfter.getTime()
+  );
 }
 
 const text = (value: string | null | undefined, max = 200) =>
@@ -124,9 +141,16 @@ export function createRegistrationAdmin(
           ...row,
           ...withheld,
           paidTwice: paidTwice.has(row.id),
-          // Paid and then canceled, or canceled before a payment finished: either way money is owed back.
+          // Paid and then canceled by the refund deadline, or canceled before a payment finished: money is owed back.
           refundDue:
-            row.status === "canceled" && (row.paymentStatus === "paid" || orphaned.has(row.id)),
+            row.status === "canceled" &&
+            (orphaned.has(row.id) || (row.paymentStatus === "paid" && !pastRefundDeadline(row))),
+          // Paid, then canceled after the deadline the person agreed to: the fee is kept.
+          feeKept:
+            row.status === "canceled" &&
+            !orphaned.has(row.id) &&
+            row.paymentStatus === "paid" &&
+            pastRefundDeadline(row),
           // "Payment received, check this registration": what was taken, or that its amount differs from what is owed.
           paymentReceived:
             money && !orphaned.has(row.id)
