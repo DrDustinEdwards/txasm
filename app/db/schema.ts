@@ -166,7 +166,7 @@ export const edition = sqliteTable(
   (t) => [unique("uq_edition_season_year").on(t.season, t.year)],
 );
 
-// Roles: admin/chair/reviewer grants; editionId null is platform-wide. Author and attendee are derived from
+// Roles: admin/chair/reviewer/judge grants; editionId null is platform-wide. Author and attendee are derived from
 // owning an abstract or a paid registration, never stored.
 
 export const roleGrant = sqliteTable(
@@ -176,7 +176,7 @@ export const roleGrant = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    role: text("role", { enum: ["admin", "chair", "reviewer"] }).notNull(),
+    role: text("role", { enum: ["admin", "chair", "reviewer", "judge"] }).notNull(),
     editionId: text("edition_id").references(() => edition.id, {
       onDelete: "cascade",
     }), // null = platform-wide
@@ -190,24 +190,6 @@ export const roleGrant = sqliteTable(
     unique("uq_role_grant").on(t.userId, t.role, t.editionId),
     index("ix_role_grant_edition").on(t.editionId),
   ],
-);
-
-export const registrationCategory = sqliteTable(
-  "registration_category",
-  {
-    id: pk(),
-    editionId: text("edition_id")
-      .notNull()
-      .references(() => edition.id, { onDelete: "cascade" }),
-    key: text("key", { enum: ["member", "student", "nonmember"] }).notNull(),
-    label: text("label").notNull(),
-    amountCents: integer("amount_cents").notNull(),
-    currency: text("currency").notNull().default("usd"),
-    active: integer("active", { mode: "boolean" }).notNull().default(true),
-    sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: createdAt(),
-  },
-  (t) => [unique("uq_reg_category").on(t.editionId, t.key)],
 );
 
 // Abstracts and authorship, modeled for the book: author rows (with or without an account), numbered
@@ -227,64 +209,6 @@ export const abstractCategory = sqliteTable(
   (t) => [unique("uq_abstract_category").on(t.editionId, t.name)],
 );
 
-export const abstract = sqliteTable(
-  "abstract",
-  {
-    id: pk(),
-    editionId: text("edition_id")
-      .notNull()
-      .references(() => edition.id, { onDelete: "cascade" }),
-    submitterId: text("submitter_id") // owner / corresponding submitter account
-      .notNull()
-      .references(() => user.id),
-    categoryId: text("category_id").references(() => abstractCategory.id),
-    title: text("title").notNull(),
-    level: text("level", {
-      enum: [
-        "undergraduate",
-        "graduate",
-        "education",
-        "high_school",
-        "postdoctoral",
-        "staff",
-        "fellow",
-        "faculty",
-      ],
-    }),
-    // The decided oral or poster placement; presentationPreference is the author's request.
-    format: text("format", { enum: ["oral", "poster"] }),
-    // The book abstract code (for example UO1, GP3, PP2) and its provenance.
-    // code_source guarantees a generated code is never shown as printed. Null for
-    // null-level items (career, invited, awardee talks) that carry no code.
-    code: text("code"),
-    codeSource: text("code_source", { enum: ["printed", "generated"] }),
-    // bodyText is the abstract body; the four section columns below are optional and unused by default.
-    bodyText: text("body_text"),
-    background: text("background"),
-    methods: text("methods"),
-    results: text("results"),
-    conclusions: text("conclusions"),
-    presentationPreference: text("presentation_preference", {
-      enum: ["oral", "poster", "either"],
-    })
-      .notNull()
-      .default("either"),
-    status: text("status", {
-      enum: ["draft", "submitted", "under_review", "accepted", "rejected", "withdrawn"],
-    })
-      .notNull()
-      .default("draft"),
-    submittedAt: tsMs("submitted_at"),
-    withdrawnAt: tsMs("withdrawn_at"),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  (t) => [
-    index("ix_abstract_edition").on(t.editionId),
-    index("ix_abstract_submitter").on(t.submitterId),
-  ],
-);
-
 export const affiliation = sqliteTable(
   "affiliation",
   {
@@ -302,6 +226,7 @@ export const affiliation = sqliteTable(
 );
 
 import { author } from "./people-schema";
+import { abstract } from "./judging-schema";
 
 export const authorAffiliation = sqliteTable(
   "author_affiliation",
@@ -857,3 +782,4 @@ export {
 export { decision, decisionRelease } from "./decisions";
 export * from "./trail-schema";
 export * from "./people-schema";
+export * from "./registration-schema";

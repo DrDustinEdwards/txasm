@@ -58,7 +58,7 @@ export class AlreadyExistsError extends errorClass("AlreadyExistsError", "alread
 // Actor and authorization helpers. Grants are loaded once per request.
 // author is not a role; it is derived from ownership, checked inline where it matters.
 
-type Role = "admin" | "chair" | "reviewer";
+type Role = "admin" | "chair" | "reviewer" | "judge";
 
 interface Grant {
   role: Role;
@@ -84,7 +84,7 @@ export async function loadActor(
       and(
         eq(schema.roleGrant.userId, userId),
         eq(schema.roleGrant.status, "active"),
-        inArray(schema.roleGrant.role, ["chair", "reviewer"]),
+        inArray(schema.roleGrant.role, ["chair", "reviewer", "judge"]),
       ),
     );
   const grants = rows as Grant[];
@@ -107,6 +107,14 @@ export function isReviewer(actor: Actor, editionId: string): boolean {
 
 export function isReviewerAnywhere(actor: Actor): boolean {
   return actor.grants.some((g) => g.role === "reviewer");
+}
+
+export function isJudge(actor: Actor, editionId: string): boolean {
+  return actor.grants.some((g) => g.role === "judge" && g.editionId === editionId);
+}
+
+export function isJudgeAnywhere(actor: Actor): boolean {
+  return actor.grants.some((g) => g.role === "judge");
 }
 
 // D1 refuses a LIKE pattern over 50 bytes. likeContains wraps the term in two % and puts a backslash before %, _ and \,

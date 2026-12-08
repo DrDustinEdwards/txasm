@@ -1,4 +1,41 @@
+import { type AbstractLevel, isStudentLevel } from "../vocab";
 import { ValidationError } from "./core";
+
+export interface CompetitionInput {
+  mentorName?: string;
+  mentorEmail?: string;
+  inCompetition?: boolean;
+}
+
+// The mentor and competition columns a save writes. `level` is the level the abstract will have after the save: an
+// entry whose level stops being a student level leaves the competition.
+export function competitionFields(
+  patch: CompetitionInput,
+  level: AbstractLevel | null,
+  wasEntered: boolean,
+) {
+  const set: { mentorName?: string | null; mentorEmail?: string | null; inCompetition?: boolean } =
+    {};
+  if (patch.mentorName !== undefined) set.mentorName = patch.mentorName.trim() || null;
+  if (patch.mentorEmail !== undefined) {
+    const email = patch.mentorEmail.trim().toLowerCase();
+    if (email && !/^[^@\s]+@[^@\s]+$/.test(email)) {
+      throw new ValidationError("Enter the mentor's email address, or leave it blank.");
+    }
+    set.mentorEmail = email || null;
+  }
+  if (patch.inCompetition) {
+    if (!isStudentLevel(level)) {
+      throw new ValidationError(
+        "Only undergraduate and graduate presentations can enter the student award competition.",
+      );
+    }
+    set.inCompetition = true;
+  } else if (patch.inCompetition === false || (wasEntered && !isStudentLevel(level))) {
+    set.inCompetition = false;
+  }
+  return set;
+}
 
 // A text field from the form's JSON: a string, or nothing. Anything else (a
 // number, an object) is refused before the save writes a row.

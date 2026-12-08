@@ -16,6 +16,7 @@ import { SEASON_LABELS, type AbstractFormat, type AbstractLevel } from "~/lib/vo
 import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
+import { formatDate } from "capsomer/behavior/time";
 
 export const headers = () => publicPageHeaders();
 
@@ -31,7 +32,10 @@ export function meta({ matches }: Route.MetaArgs) {
 
 export async function loader({ context, request }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const meetings = await da.editions.listPublic();
+  const [meetings, upcoming] = await Promise.all([
+    da.editions.listPublic(),
+    da.editions.listUpcoming(),
+  ]);
 
   const url = new URL(request.url);
   const q = url.searchParams.get("q")?.trim() ?? "";
@@ -48,7 +52,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
       })
     : null;
 
-  return { meetings, q, level, format, meeting, results };
+  return { meetings, upcoming, q, level, format, meeting, results };
 }
 
 function venueLine(venueName: string | null, city: string | null): string {
@@ -59,7 +63,7 @@ function venueLine(venueName: string | null, city: string | null): string {
 }
 
 export default function Meetings({ loaderData }: Route.ComponentProps) {
-  const { meetings, q, level, format, meeting, results } = loaderData;
+  const { meetings, upcoming, q, level, format, meeting, results } = loaderData;
 
   return (
     <Stack gap={7}>
@@ -68,6 +72,49 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
           Meetings
         </Title>
       </Stack>
+
+      {upcoming.length > 0 ? (
+        <Stack as="section" gap={4} aria-labelledby="upcoming-heading">
+          <Title id="upcoming-heading" size={4}>
+            Upcoming
+          </Title>
+          <Stack as="ul">
+            {upcoming.map((m) => (
+              <li key={m.slug}>
+                <article className="cap-card">
+                  <h2>{m.name}</h2>
+                  <Text size="small" tone="muted">
+                    {[
+                      m.meetingStartsAt ? formatDate(m.meetingStartsAt, { style: "long" }) : "",
+                      venueLine(m.venueName, m.city),
+                    ]
+                      .filter((p) => p && p.length > 0)
+                      .join(" · ")}
+                  </Text>
+                  <Text as="footer" size="small" className="cap-cluster">
+                    {m.registration === "open" ? (
+                      <Link to={`/meetings/${m.slug}/register`}>
+                        Register
+                        {m.registrationClosesAt
+                          ? ` by ${formatDate(m.registrationClosesAt, { style: "medium" })}`
+                          : ""}
+                      </Link>
+                    ) : null}
+                    {m.submission === "open" ? (
+                      <Link to={`/submit/${m.slug}`}>
+                        Submit an abstract
+                        {m.submissionDeadline
+                          ? ` by ${formatDate(m.submissionDeadline, { style: "medium" })}`
+                          : ""}
+                      </Link>
+                    ) : null}
+                  </Text>
+                </article>
+              </li>
+            ))}
+          </Stack>
+        </Stack>
+      ) : null}
 
       <Panel>
         <Stack as={Form} method="get" role="search" aria-label="Search abstracts">

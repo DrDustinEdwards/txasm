@@ -28,6 +28,14 @@ export const ACCOUNT_REFERENCES: ReadonlyArray<[SQLiteTable, SQLiteColumn]> = [
   [schema.decisionRelease, schema.decisionRelease.releasedById],
   [schema.document, schema.document.generatedById],
   [schema.abstractBook, schema.abstractBook.generatedById],
+  // A registration is the meeting's attendance and payment record, so it stays.
+  [schema.registration, schema.registration.registeredById],
+  [schema.payment, schema.payment.payerId],
+  [schema.judgeAssignment, schema.judgeAssignment.judgeId],
+  [schema.judgeAssignment, schema.judgeAssignment.assignedById],
+  [schema.judgeConflict, schema.judgeConflict.judgeId],
+  // A contact message is the branch's record of who wrote, so it stays; only who handled it moves.
+  [schema.contactMessage, schema.contactMessage.handledById],
 ];
 
 export function createAccount(db: DB) {

@@ -1,0 +1,116 @@
+// The rules of student award judging that need no database: who may not judge what, how judges are spread over the
+// entries, and how the scores rank.
+import { compatible, institutionKey } from "./people-names";
+
+export interface EntryFacts {
+  id: string;
+  submitterId: string;
+  mentorEmail: string | null;
+  authors: { userId: string | null; email: string | null }[];
+  /** The institutions printed for the presenting author. */
+  presenterInstitutions: string[];
+}
+
+export interface JudgeFacts {
+  userId: string;
+  email: string;
+  institutions: string[];
+}
+
+export type JudgeConflict = "author" | "mentor" | "institution";
+
+export const JUDGE_CONFLICT_WORDS: Record<JudgeConflict | "declared", string> = {
+  author: "is an author of this presentation",
+  mentor: "is the presenter's mentor",
+  institution: "is at the presenter's institution",
+  declared: "declared a conflict with this presentation",
+};
+
+const same = (a: string | null, b: string) => !!a && a.trim().toLowerCase() === b;
+
+/** Why this judge may not score this entry, or null when they may. */
+export function conflictOf(judge: JudgeFacts, entry: EntryFacts): JudgeConflict | null {
+  const email = judge.email.trim().toLowerCase();
+  if (
+    entry.submitterId === judge.userId ||
+    entry.authors.some((a) => a.userId === judge.userId || same(a.email, email))
+  ) {
+    return "author";
+  }
+  if (same(entry.mentorEmail, email)) return "mentor";
+  const theirs = entry.presenterInstitutions.map(institutionKey).filter(Boolean);
+  const mine = judge.institutions.map(institutionKey).filter(Boolean);
+  return mine.some((m) => theirs.some((t) => compatible(m, t))) ? "institution" : null;
+}
+
+export const pairKey = (abstractId: string, judgeId: string) => `${abstractId} ${judgeId}`;
+
+/**
+ * The assignments that bring each entry up to `perEntry` judges. The entry with the fewest judges free to take it is
+ * filled first, and each seat goes to the free judge with the lightest load, so the work stays even. An entry with
+ * too few free judges gets as many as there are.
+ */
+export function planAssignments(input: {
+  entries: EntryFacts[];
+  judges: JudgeFacts[];
+  existing: { abstractId: string; judgeId: string }[];
+  declared: Set<string>;
+  perEntry: number;
+}): { abstractId: string; judgeId: string }[] {
+  const load = new Map(input.judges.map((j) => [j.userId, 0]));
+  const seated = new Map(input.entries.map((e) => [e.id, new Set<string>()]));
+  for (const a of input.existing) {
+    if (load.has(a.judgeId)) load.set(a.judgeId, (load.get(a.judgeId) ?? 0) + 1);
+    seated.get(a.abstractId)?.add(a.judgeId);
+  }
+  const free = new Map(
+    input.entries.map((entry) => [
+      entry.id,
+      input.judges.filter(
+        (judge) =>
+          !seated.get(entry.id)?.has(judge.userId) &&
+          !input.declared.has(pairKey(entry.id, judge.userId)) &&
+          conflictOf(judge, entry) === null,
+      ),
+    ]),
+  );
+  const spare = (id: string) =>
+    (free.get(id)?.length ?? 0) - (input.perEntry - (seated.get(id)?.size ?? 0));
+  const plan: { abstractId: string; judgeId: string }[] = [];
+  for (const entry of [...input.entries].sort((a, b) => spare(a.id) - spare(b.id))) {
+    const need = input.perEntry - (seated.get(entry.id)?.size ?? 0);
+    const pool = [...(free.get(entry.id) ?? [])];
+    for (let seat = 0; seat < need && pool.length > 0; seat += 1) {
+      pool.sort((a, b) => (load.get(a.userId) ?? 0) - (load.get(b.userId) ?? 0));
+      const judge = pool.shift()!;
+      load.set(judge.userId, (load.get(judge.userId) ?? 0) + 1);
+      plan.push({ abstractId: entry.id, judgeId: judge.userId });
+    }
+  }
+  return plan;
+}
+
+/** The mean of the judges' totals, to two decimals; null with no totals. */
+export function meanOf(totals: number[]): number | null {
+  if (totals.length === 0) return null;
+  return Math.round((totals.reduce((sum, t) => sum + t, 0) / totals.length) * 100) / 100;
+}
+
+/**
+ * Entries in rank order: highest mean first, entries with the same mean sharing a place (1, 1, 3), and entries nobody
+ * has scored last with no place.
+ */
+export function rankEntries<T extends { totals: number[] }>(
+  entries: T[],
+): (T & { mean: number | null; rank: number | null })[] {
+  const scored = entries
+    .map((entry) => ({ ...entry, mean: meanOf(entry.totals) }))
+    .sort((a, b) => (b.mean ?? -1) - (a.mean ?? -1));
+  return scored.map((entry) => ({
+    ...entry,
+    rank: entry.mean === null ? null : scored.findIndex((other) => other.mean === entry.mean) + 1,
+  }));
+}
+
+/** Fewer scored sheets than this and a result is flagged. */
+export const MIN_JUDGES = 3;
