@@ -24,6 +24,7 @@ import {
 import { createInvitedSpeakers, createSponsors } from "./data-access/speakers-sponsors";
 import { createAwardRecipients, createAwards } from "./data-access/awards";
 import { createBranchOfficers } from "./data-access/officers";
+import { createPeople } from "./data-access/people";
 import { createTrail } from "./data-access/trail";
 import { createDocuments } from "./data-access/documents";
 import { createSettings } from "./data-access/settings";
@@ -91,6 +92,7 @@ function createDataAccess(db: DB) {
     awards: createAwards(db),
     awardRecipients: createAwardRecipients(db),
     branchOfficers: createBranchOfficers(db),
+    people: createPeople(db),
     trail: createTrail(db),
     publicAbstracts: createPublicAbstracts(db),
     institutions: createInstitutions(db),

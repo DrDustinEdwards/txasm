@@ -722,85 +722,6 @@ export const platformSettings = sqliteTable("platform_settings", {
   updatedAt: updatedAt(),
 });
 
-// Awards and their recipients. namesakeBio and description are sanitized to em/sup/sub. A recipient's
-// editionId is nullable and set null on edition delete, since historical years predate the system. year is
-// text because old formats vary ("2025-26", "1971").
-
-export const award = sqliteTable("award", {
-  id: pk(),
-  slug: text("slug").notNull().unique(), // e.g. "s-e-sulkin-award"
-  name: text("name").notNull(),
-  namesakeBio: text("namesake_bio"), // sanitized HTML (em/sup/sub)
-  description: text("description"), // sanitized HTML (em/sup/sub)
-  sortOrder: integer("sort_order").notNull().default(0),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
-
-// A renamed award's old slug, kept so /awards/<old slug> answers a permanent redirect to the award's slug now
-// (site-runtime renameRedirect, routes/awards.$slug.tsx), and old links and search results survive a rename. Keyed by
-// the old slug and pointing at the award's id, so a second rename needs no rewrite; gone with the award.
-export const awardSlugRedirect = sqliteTable("award_slug_redirect", {
-  fromSlug: text("from_slug").primaryKey(),
-  awardId: text("award_id")
-    .notNull()
-    .references(() => award.id, { onDelete: "cascade" }),
-  createdAt: createdAt(),
-});
-
-// The branch officers page, one row per person: officers, advisory board, past officers (role = office, the tabs).
-// A term runs June to June, so a two-year term spans three calendar years (term_start 2024, term_end 2026).
-export const branchOfficer = sqliteTable(
-  "branch_officer",
-  {
-    id: pk(),
-    section: text("section", { enum: ["officer", "board", "past"] }).notNull(),
-    role: text("role"), // the office; null for the advisory board
-    name: text("name"),
-    affiliation: text("affiliation"), // institution for board and past rows
-    location: text("location"),
-    phone: text("phone"),
-    email: text("email"),
-    term: text("term"), // past rows, the old page's text, e.g. "2024-2025"; shown only when no term_start is set
-    termStart: integer("term_start"),
-    termEnd: integer("term_end"),
-    sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  (t) => [index("ix_branch_officer_section").on(t.section, t.sortOrder)],
-);
-
-export const awardRecipient = sqliteTable(
-  "award_recipient",
-  {
-    id: pk(),
-    awardId: text("award_id")
-      .notNull()
-      .references(() => award.id, { onDelete: "cascade" }),
-    editionId: text("edition_id").references(() => edition.id, {
-      onDelete: "set null",
-    }), // null for historical pre-system years
-    year: text("year").notNull(), // text; formats vary ("2025-26", "1971")
-    category: text("category"),
-    placement: text("placement"), // e.g. "1st", "2nd", "3rd"
-    personName: text("person_name").notNull(),
-    institution: text("institution"),
-    mentor: text("mentor"),
-    sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  (t) => [
-    index("ix_award_recipient_award").on(t.awardId),
-    index("ix_award_recipient_edition").on(t.editionId),
-    index("ix_award_recipient_person").on(t.personName),
-    index("ix_award_recipient_institution").on(t.institution),
-    index("ix_award_recipient_mentor").on(t.mentor),
-    index("ix_award_recipient_year").on(t.year),
-  ],
-);
-
 // Site pages Carrel edits through the site API (app/lib/carrel). Each row backs
 // a route that already exists (home, award-nominations), so the set is fixed by
 // the site: Carrel edits and publishes, never creates or takes one down. source
@@ -952,3 +873,4 @@ export {
 } from "@dustinedwards/site-api/drizzle";
 export { decision, decisionRelease } from "./decisions";
 export * from "./trail-schema";
+export * from "./people-schema";

@@ -1,0 +1,129 @@
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import type { Miniflare } from "miniflare";
+import type { Actor } from "../app/lib/data-access";
+import { ForbiddenError } from "../app/lib/data-access/core";
+import { normalizeName, splitPersonName } from "../app/lib/data-access/people-names";
+import { openTestData } from "./d1";
+
+// People (migration 0047): one record per human, linked beside the printed names on officer rows, award recipients and
+// mentors. Matching links the same full name with a compatible institution and reports everything else for review.
+let mf: Miniflare;
+let da: Awaited<ReturnType<typeof openTestData>>["da"];
+const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
+const nobody: Actor = { userId: "u-x", grants: [] } as Actor;
+
+before(async () => {
+  ({ mf, da } = await openTestData());
+});
+
+after(() => mf.dispose());
+
+const officer = (name: string, affiliation: string | null, role = "Treasurer") =>
+  da.branchOfficers.create(admin, { section: "past", role, name, affiliation });
+
+test("names compare without accents, titles, suffixes or punctuation, and 'Last, First' flips", () => {
+  assert.equal(normalizeName("Dr. José Ñuñez, Jr."), "jose nunez");
+  assert.equal(normalizeName("Quillfeather, Zed"), "zed quillfeather");
+  assert.equal(normalizeName("  Mary-Ann  O'Neil "), "maryann oneil");
+  assert.deepEqual(splitPersonName("Anna van der Berg"), {
+    givenName: "Anna",
+    familyName: "van der Berg",
+  });
+  assert.deepEqual(splitPersonName("Quillfeather, Zed"), {
+    givenName: "Zed",
+    familyName: "Quillfeather",
+  });
+});
+
+test("only an admin can match people", async () => {
+  await assert.rejects(da.people.linkOfficersAndAwardees(nobody), ForbiddenError);
+  await assert.rejects(da.people.list(nobody), ForbiddenError);
+});
+
+test("the same name at one institution is one person; different institutions wait for review", async () => {
+  const a = await officer("Zed Quillfeather", "Texas A&M University");
+  const b = await officer("Zed Quillfeather", "Texas A&M University", "Councilor");
+  const c = await officer("Pat Qwerty", "Rice University");
+  const d = await officer("Pat Qwerty", "University of Houston");
+  const award = await da.awards.create(admin, { name: "Sample", slug: "sample", sortOrder: 0 });
+  const recipient = await da.awardRecipients.create(admin, {
+    awardId: award.id,
+    year: "2019",
+    personName: "Zed Quillfeather",
+    institution: "Texas A&M University",
+    mentor: "Ana Qmentor",
+  });
+
+  const report = await da.people.linkOfficersAndAwardees(admin);
+  const rows = await da.branchOfficers.listAll(admin);
+  const byId = new Map(rows.map((r) => [r.id, r.personId]));
+  assert.ok(byId.get(a.id));
+  assert.equal(byId.get(a.id), byId.get(b.id));
+  assert.equal(byId.get(c.id), null);
+  assert.equal(byId.get(d.id), null);
+  assert.ok(
+    report.suggestions.some(
+      (s) => s.reason === "different institutions" && s.names[0] === "Pat Qwerty",
+    ),
+  );
+
+  const people = await da.people.list(admin, "Quillfeather");
+  assert.equal(people.length, 1);
+  const detail = await da.people.get(admin, people[0].id);
+  assert.equal(detail.officers.length, 2);
+  assert.equal(detail.awards.length, 1);
+  assert.equal(detail.awards[0].id, recipient.id);
+  assert.equal(detail.person.institution, "Texas A&M University");
+  const mentors = await da.people.list(admin, "Qmentor");
+  assert.equal(mentors.length, 1);
+  assert.equal((await da.people.get(admin, mentors[0].id)).mentored.length, 1);
+});
+
+test("running the match again changes nothing", async () => {
+  const before = (await da.people.list(admin, "", 500)).length;
+  const report = await da.people.linkOfficersAndAwardees(admin);
+  assert.equal(report.created, 0);
+  assert.equal(report.linked, 0);
+  assert.equal((await da.people.list(admin, "", 500)).length, before);
+});
+
+test("near spellings and a middle initial are suggested, never linked", async () => {
+  await officer("Pietro Qjurtshuk", "University of Houston", "Archivist");
+  await officer("Pietro Qjurushuk", "University of Houston", "Archivist");
+  await officer("Thomas Qmatney", "Baylor University", "Archivist");
+  await officer("Thomas S. Qmatney", "Baylor University", "Archivist");
+  const report = await da.people.linkOfficersAndAwardees(admin);
+  assert.ok(
+    report.suggestions.some(
+      (s) => s.reason === "near spelling" && s.names.includes("Pietro Qjurtshuk"),
+    ),
+  );
+  assert.ok(report.suggestions.some((s) => s.reason === "middle name or initial"));
+  assert.equal((await da.people.list(admin, "Qjurtshuk")).length, 1);
+  assert.equal((await da.people.list(admin, "Qjurushuk")).length, 1);
+});
+
+test("a merge moves the printed rows and a split takes back the loser's own", async () => {
+  const [one] = await da.people.list(admin, "Qjurtshuk");
+  const [two] = await da.people.list(admin, "Qjurushuk");
+  await da.people.merge(admin, one.id, two.id);
+  assert.equal((await da.people.get(admin, one.id)).officers.length, 2);
+  assert.equal((await da.people.list(admin, "Qjurushuk")).length, 0);
+  // Merged spellings now read as the winner's, so a new row with the old spelling joins the winner.
+  await officer("Pietro Qjurushuk", "University of Houston", "Councilor");
+  await da.people.linkOfficersAndAwardees(admin);
+  assert.equal((await da.people.get(admin, one.id)).officers.length, 3);
+
+  await da.people.split(admin, two.id);
+  assert.equal((await da.people.get(admin, one.id)).officers.length, 1);
+  assert.equal((await da.people.get(admin, two.id)).officers.length, 2);
+  assert.equal((await da.people.list(admin, "Qjurushuk")).length, 1);
+});
+
+test("an ORCID must be well formed", async () => {
+  const [p] = await da.people.list(admin, "Quillfeather");
+  await assert.rejects(da.people.update(admin, p.id, { orcid: "12345" }));
+  const updated = await da.people.update(admin, p.id, { orcid: "0000-0002-1825-0097" });
+  assert.equal(updated.orcid, "0000-0002-1825-0097");
+});
