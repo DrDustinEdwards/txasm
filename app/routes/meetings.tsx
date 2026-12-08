@@ -89,24 +89,95 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 export default function Meetings({ loaderData }: Route.ComponentProps) {
   const { meetings, upcoming, links, q, level, format, meeting, results, paging } = loaderData;
   const decades = groupByDecade(meetings);
-  const earliest = meetings.reduce((min, m) => Math.min(min, m.year), Infinity);
-  const latest = meetings.reduce((max, m) => Math.max(max, m.year), -Infinity);
-  const totalAbstracts = meetings.reduce((sum, m) => sum + m.abstractCount, 0);
   const filtersOpen = Boolean(level || format || meeting);
+  const hasSearch = Boolean(q || level || format || meeting);
+
+  const searchSection = (
+    <Stack as="section" gap={4} aria-labelledby="search-heading">
+      <Title as="h2" id="search-heading" size={4}>
+        Search abstracts
+      </Title>
+      <Stack
+        as={Form}
+        method="get"
+        action="/meetings#results"
+        role="search"
+        aria-label="Search abstracts"
+        gap={4}
+      >
+        <div className="meetings-search">
+          <Field label="Author, title, or topic">
+            <input id="q" name="q" type="search" defaultValue={q} className="cap-input" />
+          </Field>
+          <button type="submit" className="cap-btn" data-variant="primary">
+            Search
+          </button>
+        </div>
+        <details className="cap-disclosure" open={filtersOpen}>
+          <summary>Narrow by level, format or meeting</summary>
+          <div className="cap-disclosure-body">
+            <div className="cap-grid">
+              <LevelFormatFields level={level} format={format} />
+              <Field label="Meeting">
+                <select id="meeting" name="meeting" defaultValue={meeting} className="cap-select">
+                  <option value="">All meetings</option>
+                  {meetings.map((m) => (
+                    <option key={m.slug} value={m.slug}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+          </div>
+        </details>
+      </Stack>
+
+      {results ? (
+        <Stack as="section" id="results" aria-labelledby="results-heading">
+          <Title as="h3" id="results-heading" size={5}>
+            {paging ? <SearchCount paging={paging} /> : null}
+          </Title>
+          {results.length === 0 ? (
+            <Empty
+              kind="no-match"
+              title="No abstracts match."
+              action={<Link to="/meetings">Clear search</Link>}
+            />
+          ) : (
+            <Panel flush>
+              <RowList label="Search results">
+                {results.map((result) => (
+                  <Row
+                    key={`${result.editionSlug}-${result.id}`}
+                    href={`/meetings/${result.editionSlug}/abstracts/${result.id}`}
+                    renderLink={routerRenderLink}
+                    title={<RichText as="span" html={result.title} />}
+                    detail={[
+                      result.presentingAuthorName ?? "",
+                      result.editionName,
+                      result.topic ?? "",
+                    ]
+                      .filter((p) => p.length > 0)
+                      .join(" · ")}
+                  />
+                ))}
+              </RowList>
+            </Panel>
+          )}
+          {paging ? <SearchPager paging={paging} /> : null}
+        </Stack>
+      ) : null}
+    </Stack>
+  );
 
   return (
     <Stack gap={7}>
-      <Stack as="header" gap={3}>
-        <Title as="h1" size={2}>
-          Meetings
-        </Title>
-        <Text>
-          {meetings.length > 0
-            ? `${meetings.length} meetings on record here, ${earliest} to ${latest}, with ${totalAbstracts.toLocaleString("en-US")} accepted abstracts. `
-            : "The Texas Branch ASM meets in the spring and the fall. "}
-          <Link to="/trail">See every meeting since 1941</Link>.
-        </Text>
-      </Stack>
+      <Title as="h1" size={2}>
+        Meetings
+      </Title>
+
+      {hasSearch ? searchSection : null}
 
       {upcoming.length > 0 ? (
         <Stack as="section" gap={4} aria-labelledby="upcoming-heading">
@@ -148,76 +219,6 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
         </Stack>
       ) : null}
 
-      <Stack as="section" gap={4} aria-labelledby="search-heading">
-        <Title as="h2" id="search-heading" size={4}>
-          Search abstracts
-        </Title>
-        <Stack as={Form} method="get" role="search" aria-label="Search abstracts" gap={4}>
-          <div className="meetings-search">
-            <Field label="Author, title, or topic">
-              <input id="q" name="q" type="search" defaultValue={q} className="cap-input" />
-            </Field>
-            <button type="submit" className="cap-btn" data-variant="primary">
-              Search
-            </button>
-          </div>
-          <details className="cap-disclosure" open={filtersOpen}>
-            <summary>Narrow by level, format or meeting</summary>
-            <div className="cap-disclosure-body">
-              <div className="cap-grid">
-                <LevelFormatFields level={level} format={format} />
-                <Field label="Meeting">
-                  <select id="meeting" name="meeting" defaultValue={meeting} className="cap-select">
-                    <option value="">All meetings</option>
-                    {meetings.map((m) => (
-                      <option key={m.slug} value={m.slug}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              </div>
-            </div>
-          </details>
-        </Stack>
-
-        {results ? (
-          <Stack as="section" aria-labelledby="results-heading">
-            <Title as="h3" id="results-heading" size={5}>
-              {paging ? <SearchCount paging={paging} /> : null}
-            </Title>
-            {results.length === 0 ? (
-              <Empty
-                kind="no-match"
-                title="No abstracts match. Try fewer words, or pick a different level, format or meeting."
-                action={<Link to="/meetings">Clear the search and filters</Link>}
-              />
-            ) : (
-              <Panel flush>
-                <RowList label="Search results">
-                  {results.map((result) => (
-                    <Row
-                      key={`${result.editionSlug}-${result.id}`}
-                      href={`/meetings/${result.editionSlug}/abstracts/${result.id}`}
-                      renderLink={routerRenderLink}
-                      title={<RichText as="span" html={result.title} />}
-                      detail={[
-                        result.presentingAuthorName ?? "",
-                        result.editionName,
-                        result.topic ?? "",
-                      ]
-                        .filter((p) => p.length > 0)
-                        .join(" · ")}
-                    />
-                  ))}
-                </RowList>
-              </Panel>
-            )}
-            {paging ? <SearchPager paging={paging} /> : null}
-          </Stack>
-        ) : null}
-      </Stack>
-
       <Stack as="section" gap={5} aria-labelledby="past-heading">
         <Title as="h2" id="past-heading" size={4}>
           Past meetings
@@ -225,8 +226,8 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
         {meetings.length === 0 ? (
           <Empty
             kind="nothing-yet"
-            title="No past meetings are on record here yet."
-            action={<Link to="/trail">See the meeting history</Link>}
+            title="No past meetings."
+            action={<Link to="/trail">Meeting history</Link>}
           />
         ) : (
           decades.map((group) => (
@@ -268,6 +269,8 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
           ))
         )}
       </Stack>
+
+      {hasSearch ? null : searchSection}
     </Stack>
   );
 }

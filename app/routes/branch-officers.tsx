@@ -1,6 +1,5 @@
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
-import { Panel } from "capsomer/react/panel";
 import { Disclosure } from "capsomer/react/disclosure";
 import type { Route } from "./+types/branch-officers";
 import { pageHead } from "~/lib/site-meta";
@@ -145,11 +144,6 @@ export default function BranchOfficers({ loaderData }: Route.ComponentProps) {
         <Title as="h1" size={2}>
           Branch officers
         </Title>
-        <Text size="lead" tone="ink" className="cap-measure">
-          Elected officers and volunteers from member institutions across Texas organize the
-          twice-yearly meetings, steward the awards and represent Texas microbiologists to the
-          national society.
-        </Text>
         <nav aria-label="On this page" className="ho-jump">
           <a href="#current">Current officers</a>
           {board.length > 0 ? <a href="#board">Advisory board</a> : null}
@@ -158,18 +152,19 @@ export default function BranchOfficers({ loaderData }: Route.ComponentProps) {
         </nav>
       </Stack>
 
-      <Panel title="Current officers" level={2} id="current">
+      <Stack as="section" gap={3} id="current" aria-labelledby="current-heading">
+        <Title as="h2" size={4} id="current-heading">
+          Current officers
+        </Title>
         {officers.length === 0 ? (
           <Text tone="muted">No officers are listed.</Text>
         ) : (
           <ul className="ho-officers">
             {officers.map((o) => (
               <li key={`${o.role}-${o.name}`}>
-                <Text as="span" size="small" tone="muted" weight="strong" className="ho-office">
-                  {o.role}
-                </Text>
                 <span>
                   <strong>{o.name}</strong>
+                  <span className="ho-inst">{o.role}</span>
                   <span className="ho-inst">{o.affiliation}</span>
                   {o.location ? <span className="ho-inst">{o.location}</span> : null}
                 </span>
@@ -178,10 +173,13 @@ export default function BranchOfficers({ loaderData }: Route.ComponentProps) {
             ))}
           </ul>
         )}
-      </Panel>
+      </Stack>
 
       {board.length > 0 ? (
-        <Panel title="Advisory board" level={2} id="board" count={board.length}>
+        <Stack as="section" gap={3} id="board" aria-labelledby="board-heading">
+          <Title as="h2" size={4} id="board-heading">
+            Advisory board
+          </Title>
           <ul className="ho-board">
             {board.map((m) => (
               <li key={m.name}>
@@ -190,7 +188,7 @@ export default function BranchOfficers({ loaderData }: Route.ComponentProps) {
               </li>
             ))}
           </ul>
-        </Panel>
+        </Stack>
       ) : null}
 
       {presidents ? (
@@ -221,11 +219,7 @@ export default function BranchOfficers({ loaderData }: Route.ComponentProps) {
             Other past offices
           </Title>
           {otherOffices.map((tab) => (
-            <Disclosure
-              key={tab.id}
-              variant="card"
-              summary={`${tab.label} (${tab.entries.length})`}
-            >
+            <Disclosure key={tab.id} variant="card" summary={tab.label}>
               <Eras tab={tab} />
             </Disclosure>
           ))}

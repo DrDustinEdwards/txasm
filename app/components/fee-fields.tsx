@@ -51,7 +51,6 @@ export function FeeFields({ fee }: { fee?: Fee }) {
       <TextField
         id="description"
         label="Note under the name"
-        help="What it includes, or who it is for."
         name="description"
         type="text"
         defaultValue={fee?.description ?? ""}
@@ -89,7 +88,7 @@ export function FeeFields({ fee }: { fee?: Fee }) {
           min={1}
           defaultValue={fee?.capacity ?? ""}
         />
-        <SortOrderField id="sortOrder" defaultValue={fee?.sortOrder} label="Position in the list" />
+        <SortOrderField id="sortOrder" defaultValue={fee?.sortOrder} label="Sort order" />
       </div>
       <Check
         name="active"

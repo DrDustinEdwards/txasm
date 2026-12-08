@@ -12,8 +12,9 @@ import {
   type SpeakerPublic,
   type SponsorPublic,
 } from "~/lib/data-access";
-import { DATE_RANGE, MEETING_ZONE, joinParts } from "~/lib/format";
-import { dateRange, formatDate } from "capsomer/behavior/time";
+import { MEETING_ZONE, joinParts } from "~/lib/format";
+import { formatDate } from "capsomer/behavior/time";
+import { dateRange } from "~/lib/meeting-display";
 import { programKindLabel, speakerRoleLabel } from "~/lib/vocab";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { Schedule, ScheduleDayNav, ScheduleSession } from "capsomer/react/schedule";
@@ -80,8 +81,8 @@ export async function loader({ context, params }: Route.LoaderArgs) {
 }
 
 const TIME = { style: "time", zone: MEETING_ZONE } as const;
-// A talk or poster is the ordinary thing in a session; the label is for what is not.
-const PLAIN_KINDS = new Set(["talk", "poster"]);
+// A talk, poster or "other" says nothing as a label; the label is for the kinds that inform.
+const PLAIN_KINDS = new Set(["talk", "poster", "other"]);
 
 function ProgramItemView({ item }: { item: ProgramSessionResolved["items"][number] }) {
   const time = item.startsAt ? formatDate(item.startsAt, TIME) : null;
@@ -134,7 +135,7 @@ function SessionBlock({ session, level }: { session: ProgramSessionResolved; lev
     >
       {session.items.length === 0 ? (
         <Text size="small" tone="muted">
-          No items listed.
+          No items.
         </Text>
       ) : (
         <ol className="pt-items">
@@ -214,7 +215,7 @@ function SponsorList({ sponsors }: { sponsors: SponsorPublic[] }) {
 
 export default function PublicProgram({ loaderData }: Route.ComponentProps) {
   const { edition, program, slug, archive } = loaderData;
-  const dateLine = dateRange(edition.meetingStartsAt, edition.meetingEndsAt, DATE_RANGE) ?? "";
+  const dateLine = dateRange(edition.meetingStartsAt, edition.meetingEndsAt);
   const venueLine = joinParts([edition.venueName, edition.city]);
   const hasProgram = program.days.length > 0;
 
@@ -232,7 +233,7 @@ export default function PublicProgram({ loaderData }: Route.ComponentProps) {
         <Title as="h1" size={2}>
           {edition.name} program
         </Title>
-        <p className="cap-muted">{[dateLine, venueLine].filter(Boolean).join(" at ")}</p>
+        <p className="cap-muted">{[dateLine, venueLine].filter(Boolean).join(" · ")}</p>
         {hasProgram ? (
           <p className="pt-jump">
             {program.speakers.length > 0 ? <a href="#speakers-h">Invited speakers</a> : null}
@@ -242,33 +243,18 @@ export default function PublicProgram({ loaderData }: Route.ComponentProps) {
       </Stack>
 
       {!hasProgram ? (
-        <Stack gap={3} as="section" aria-labelledby="no-program-h">
-          <Title as="h2" id="no-program-h" size={3}>
-            {edition.past
-              ? "No program is posted online for this meeting"
-              : "The program is not posted yet"}
-          </Title>
-          {archive.length > 0 ? (
-            <>
-              <p>The archive has it as a document.</p>
-              <ul className="pt-archive">
-                {archive.map((a) => (
-                  <li key={a.href}>
-                    <Link to={a.href}>{a.label}</Link>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p>
-              {edition.past
-                ? "You can still read the abstracts presented at the meeting."
-                : "Check back closer to the meeting."}
-            </p>
-          )}
-          <p>
-            <Link to={`/meetings/${slug}/abstracts`}>Abstracts from this meeting</Link>
-          </p>
+        <Stack gap={3} as="section" aria-label="Program documents">
+          {archive.length === 0 ? <p>No program posted.</p> : null}
+          <ul className="pt-archive">
+            {archive.map((a) => (
+              <li key={a.href}>
+                <Link to={a.href}>{a.label}</Link>
+              </li>
+            ))}
+            <li>
+              <Link to={`/meetings/${slug}/abstracts`}>Abstracts</Link>
+            </li>
+          </ul>
         </Stack>
       ) : (
         <Stack gap={6}>

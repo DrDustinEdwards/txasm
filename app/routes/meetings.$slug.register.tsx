@@ -25,6 +25,7 @@ import { lineItems } from "~/lib/registration-lines";
 import { parseRegistration } from "~/lib/registration-form.server";
 import { formatDate } from "capsomer/behavior/time";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
+import "~/styles/member.css";
 import { PAYMENT_STATUS_LABELS } from "~/lib/vocab";
 import { PAYMENT_NOTICES } from "~/lib/payments/notices";
 import { registrationClosedLine, registrationDateLine } from "~/lib/window-notices";
@@ -138,15 +139,12 @@ export default function Register({ loaderData }: Route.ComponentProps) {
   const place = [edition.venueName, edition.city].filter(Boolean).join(", ");
 
   return (
-    <div className="cap-column cap-stack" data-gap="6">
-      <Stack gap={2}>
+    <div className="member-page">
+      <div className="member-head">
         <Title as="h1" size={2}>
-          Register
+          Register for the {edition.name}
         </Title>
-        <p>
-          <strong>{edition.name}</strong>
-        </p>
-        <Text size="small" tone="muted">
+        <p className="member-facts">
           {[
             edition.meetingStartsAt ? formatDate(edition.meetingStartsAt, day) : null,
             place || null,
@@ -154,8 +152,8 @@ export default function Register({ loaderData }: Route.ComponentProps) {
           ]
             .filter(Boolean)
             .join(" \u00b7 ")}
-        </Text>
-      </Stack>
+        </p>
+      </div>
 
       <FormErrors errors={errors} post={actionData} />
       <FormStatus status={status} />
@@ -233,35 +231,25 @@ export default function Register({ loaderData }: Route.ComponentProps) {
               </div>
             ) : null}
             {payWith && due.length > 0 ? (
-              <Stack as={Form} method="post" gap={2}>
+              <Form method="post">
                 <input type="hidden" name="intent" value="pay" />
-                <div>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="cap-btn"
-                    data-variant="primary"
-                  >
-                    Pay {formatMoney(dueCents, due[0].currency)} with {payWith}
-                  </button>
-                </div>
-                <Text size="small" tone="muted">
-                  You pay on {payWith} and come back here. Paying by check or invoice instead? An
-                  organizer records it.
-                </Text>
-              </Stack>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="cap-btn"
+                  data-variant="primary"
+                >
+                  Pay {formatMoney(dueCents, due[0].currency)} with {payWith}
+                </button>
+              </Form>
             ) : null}
             {due.length > 0 ? (
               <Stack gap={2}>
                 {edition.paymentInstructions ? (
                   <p className="pay-instructions">{edition.paymentInstructions}</p>
                 ) : null}
-                {!payWith ? (
-                  <Text size="small" tone="muted">
-                    {edition.paymentInstructions
-                      ? "An organizer marks it paid here once your payment arrives."
-                      : "Pay by check or at the meeting. An organizer marks it paid here once it arrives."}
-                  </Text>
+                {!payWith && !edition.paymentInstructions ? (
+                  <p>Pay by check or at the meeting.</p>
                 ) : null}
               </Stack>
             ) : null}
@@ -374,7 +362,6 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                   label="Email"
                   type="email"
                   required
-                  help="The receipt and meeting news go here."
                   defaultValue={typed ? typed.email : selfDone ? "" : me.email}
                 />
                 <div className="cap-grid" data-cols="2">
@@ -397,13 +384,12 @@ export default function Register({ loaderData }: Route.ComponentProps) {
               </Stack>
             </FieldSet>
 
-            <FieldSet legend="Anything we should plan for">
+            <FieldSet legend="Needs">
               <Stack gap={4}>
                 <TextField
                   id="dietary"
                   name="dietary"
                   label="Dietary needs"
-                  help="Vegetarian or an allergy, for example."
                   type="text"
                   defaultValue={typed?.dietary ?? ""}
                 />
@@ -449,23 +435,16 @@ export default function Register({ loaderData }: Route.ComponentProps) {
               />
             </Stack>
 
-            <Stack gap={2}>
-              <div>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="cap-btn"
-                  data-variant="primary"
-                >
-                  {submitting ? "Registering..." : "Register"}
-                </button>
-              </div>
-              <Text size="small" tone="muted">
-                {payWith
-                  ? "You see your total and pay on the next step."
-                  : "You see your total on the next step."}
-              </Text>
-            </Stack>
+            <div>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="cap-btn"
+                data-variant="primary"
+              >
+                {submitting ? "Registering..." : "Register"}
+              </button>
+            </div>
           </Stack>
         </Panel>
       ) : null}

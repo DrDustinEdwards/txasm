@@ -5,11 +5,9 @@ import { Panel } from "capsomer/react/panel";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Empty } from "capsomer/react/empty";
 import { Link } from "capsomer/react/link";
-import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
-import "capsomer/stat-tile.css";
 import "~/styles/admin-pages.css";
 import { AdminAction } from "~/components/admin-action";
-import { EditionPageHead } from "~/components/edition-page-head";
+import { AdminPage } from "~/components/admin-page";
 import type { Route } from "./+types/admin.editions.$editionId.program";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -289,10 +287,6 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
   const flatOrder = day ? day.slots.flatMap((slot) => slot.items).map((s) => s.id) : [];
   const flatIndexOf = (id: string) => flatOrder.indexOf(id);
 
-  const allSessions = schedule.days.flatMap((d) => d.slots.flatMap((slot) => slot.items));
-  const sessionCount = allSessions.length;
-  const itemCount = allSessions.reduce((sum, session) => sum + session.items.length, 0);
-
   function selectDay(key: string) {
     const next = new URLSearchParams(searchParams);
     next.set("day", key);
@@ -300,29 +294,15 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
   }
 
   return (
-    <Stack gap={6}>
-      <EditionPageHead
-        title="Program"
-        edition={edition}
-        links={[
-          { to: `/admin/editions/${edition.id}/speakers`, label: "Invited speakers" },
-          { to: `/admin/editions/${edition.id}/decisions`, label: "Decisions" },
-        ]}
-      />
-
+    <AdminPage title="Program" edition={edition}>
       <FormStatus status={status} />
 
-      <div className="tiles-compact">
-        <StatTiles label="Program so far" layout="grid">
-          <StaticStatTile label="Sessions" figure={sessionCount} />
-          <StaticStatTile label="Items scheduled" figure={itemCount} />
-          <StaticStatTile
-            label="Accepted, not placed"
-            figure={unplaced.length}
-            tone={unplaced.length > 0 ? "warn" : "ok"}
-          />
-        </StatTiles>
-      </div>
+      {unplaced.length > 0 ? (
+        <Text size="small" tone="muted">
+          {unplaced.length} accepted {unplaced.length === 1 ? "abstract is" : "abstracts are"} not
+          placed.
+        </Text>
+      ) : null}
 
       <ScheduleDayNav
         days={keys}
@@ -439,6 +419,6 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
           )
         ) : null}
       </GeneratedFile>
-    </Stack>
+    </AdminPage>
   );
 }

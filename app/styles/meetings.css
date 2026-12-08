@@ -52,14 +52,7 @@
   scroll-margin-block-start: var(--space-5);
 }
 .abstracts-group-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
   margin-block-end: var(--space-3);
-}
-.abstracts-group-head h2 {
   scroll-margin-block-start: var(--space-5);
 }
 
@@ -113,9 +106,7 @@
   margin-block: 0 var(--space-4);
 }
 .abstract-pager {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
   gap: var(--space-3);
 }
 
@@ -150,10 +141,6 @@
 .abstract-row {
   grid-template-columns: 4.5rem minmax(0, 1fr) 12rem;
   align-items: baseline;
-  /* A meeting lists a hundred or more rows: the browser skips drawing the ones far off screen and remembers each one's
-     real height once seen (auto), so the scroll bar does not jump. 5rem is a row with one line of authors. */
-  content-visibility: auto;
-  contain-intrinsic-block-size: auto 5rem;
 }
 .abstract-row-code {
   font-weight: 600;
@@ -255,8 +242,4 @@
 .abstract-pager-link > span:first-child {
   font-size: 0.875rem;
   color: var(--muted);
-}
-.abstract-pager-next {
-  margin-inline-start: auto;
-  text-align: end;
 }

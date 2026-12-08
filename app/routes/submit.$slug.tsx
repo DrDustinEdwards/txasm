@@ -93,9 +93,9 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
           Submit an abstract
         </Title>
         <p>
-          For the <strong>{edition.name}</strong>.{" "}
+          <strong>{edition.name}</strong>
           {open && edition.submissionDeadline
-            ? `Open until ${formatDate(edition.submissionDeadline, DATE_TIME)}.`
+            ? `. Deadline ${formatDate(edition.submissionDeadline, DATE_TIME)}`
             : null}
         </p>
       </div>
@@ -149,10 +149,7 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
       {open ? (
         <Panel title={mine.length > 0 ? "Submit another abstract" : "Before you start"}>
           <Stack gap={4}>
-            <p>
-              Have these ready. You can save a draft and come back; nothing reaches the reviewers
-              until you press Submit.
-            </p>
+            <p>Have these ready. Nothing reaches the reviewers until you press Submit.</p>
             <ul className="member-bullets">
               <li>
                 A title and the abstract text, up to <strong>{wordLimit} words</strong>.

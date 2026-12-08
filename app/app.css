@@ -82,9 +82,6 @@
   height: 1.5rem;
   width: auto;
 }
-.txasm-meeting {
-  font-weight: var(--weight-semibold);
-}
 .officer-contact {
   margin-top: var(--space-4);
 }
@@ -256,6 +253,8 @@
   --sortable-item-bg: transparent;
   --sortable-card-pad: 0;
   --sortable-item-gap: var(--space-2);
+  --sortable-empty-pad: 0;
+  --sortable-empty-border: 0;
 }
 
 /* A session's program items: 12px rows 8px apart, the text and the buttons on one baseline 12px apart (the buttons
@@ -484,4 +483,10 @@ form .cap-grid {
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+}
+
+/* The shell's top bar holds a trail and a status; each admin page draws its own breadcrumb under its heading, so the
+   bar has nothing in it and takes no room. */
+.cap-admin-bar:has(> .cap-admin-bar-text:empty) {
+  display: none;
 }

@@ -1,6 +1,6 @@
 import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
 import { Stack } from "capsomer/react/stack";
-import { Text, Title } from "capsomer/react/text";
+import { Title } from "capsomer/react/text";
 import { useEffect, useMemo, useState } from "react";
 import { FormStatus, type ActionStatus } from "capsomer/react/form-status";
 import { isAPIError } from "better-auth/api";
@@ -14,7 +14,6 @@ import {
 } from "react-router";
 import { Link } from "capsomer/react/link";
 import { Panel } from "capsomer/react/panel";
-import { Banner } from "capsomer/react/banner";
 import "~/styles/member.css";
 import { ActivityRows, DeviceRows, PasskeyRows } from "~/components/account-lists";
 import { DeletePanel, NamePanel } from "~/components/account-forms";
@@ -25,7 +24,6 @@ import {
   FRESH_SECONDS,
   accountSessions,
   dismissPasskeyOffer,
-  needsSecondPasskey,
   passkeyLastUsed,
   passkeyRows,
   revokeSessionById,
@@ -44,7 +42,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getAuth } from "~/lib/auth.server";
-import { deleteAccount, saveName } from "~/lib/account-actions.server";
+import { deleteThroughAuth, saveName } from "~/lib/account-actions.server";
 import { getDataAccess } from "~/lib/data-access";
 import { authClient } from "~/lib/auth-client.client";
 import { DATE_TIME } from "~/lib/format";
@@ -94,9 +92,6 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     // The relying party the passkeys belong to, for telling the password manager one is gone.
     rpId: new URL(env.BETTER_AUTH_URL).hostname,
     passkeys: rows,
-    // One passkey: the page suggests a second on another device (site-runtime needsSecondPasskey). Decided here,
-    // so the browser never loads site-runtime ./sign-in.
-    secondPasskey: needsSecondPasskey(rows),
     // Null when the sign-in is too old to list them (site-runtime ./sign-in, FRESH_SECONDS).
     sessions: welcome ? [] : await accountSessions(auth, request),
     // The last ten sign-ins and changes to how the person signs in (auth_events, site-runtime ./sign-in).
@@ -108,7 +103,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const { env } = context.get(cloudflareContext);
   const auth = await getAuth(env);
   const form = await readForm(request, 4 * 1024);
-  if (form.get("intent") === "delete") return deleteAccount(auth, request);
+  if (form.get("intent") === "delete") return deleteThroughAuth(auth, request);
   if (form.get("intent") === "name") return saveName(auth, request, String(form.get("name") ?? ""));
   if (form.get("intent") === "not-now") {
     const current = await auth.api.getSession(sessionLookup(request));
@@ -134,7 +129,6 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     deletionBlockers,
     rpId,
     passkeys,
-    secondPasskey,
     sessions,
     history,
   } = loaderData;
@@ -256,11 +250,6 @@ export default function Account({ loaderData }: Route.ComponentProps) {
           <Title as="h1" size={2}>
             You are signed in
           </Title>
-          {offerable ? (
-            <p>
-              Add a passkey to this device and skip the email next time. It takes a few seconds.
-            </p>
-          ) : null}
         </Stack>
         <FormStatus status={passkeyStatus} />
         {offerable ? (
@@ -290,8 +279,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
           Your account
         </Title>
         <p>
-          Signed in as <strong>{email}</strong>. Your abstracts are under{" "}
-          <Link to="/my/abstracts">My abstracts</Link>.
+          Signed in as <strong>{email}</strong>
         </p>
       </div>
 
@@ -307,9 +295,6 @@ export default function Account({ loaderData }: Route.ComponentProps) {
 
       <Panel title="Passkeys" count={passkeys.length || undefined}>
         <Stack gap={4}>
-          <Text size="small" tone="muted">
-            A passkey signs you in with your fingerprint, face or device PIN, with no email.
-          </Text>
           {passkeys.length === 0 ? (
             <p>You have no passkeys yet.</p>
           ) : (
@@ -322,12 +307,6 @@ export default function Account({ loaderData }: Route.ComponentProps) {
               when={when}
             />
           )}
-          {secondPasskey ? (
-            <Banner tone="info">
-              You have one passkey. Add another on a second device, such as your phone or a security
-              key, so you can still sign in if you lose this one.
-            </Banner>
-          ) : null}
           <FormStatus status={passkeyStatus} />
           <div>{addButton}</div>
         </Stack>
@@ -365,9 +344,6 @@ export default function Account({ loaderData }: Route.ComponentProps) {
 
       <Panel title="Recent security activity">
         <Stack gap={4}>
-          <Text size="small" tone="muted">
-            If you do not recognize one, sign out of that device.
-          </Text>
           {history.length === 0 ? (
             <p>Nothing yet.</p>
           ) : (

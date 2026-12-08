@@ -101,10 +101,6 @@ export function AffiliationsFieldset({
   return (
     <Panel title="Affiliations" id="affiliations">
       <Stack>
-        <Text size="small" tone="muted">
-          Add each institution once, then mark below which authors belong to it. Start typing to
-          pick a known institution.
-        </Text>
         <SortableList
           aria-label="Affiliations"
           layout="stack"
@@ -134,7 +130,7 @@ export function AffiliationsFieldset({
           addLabel="Add affiliation"
           empty={
             <Text size="small" tone="muted">
-              No affiliations yet. Add the institution of each author.
+              No affiliations yet.
             </Text>
           }
           renderItem={({ value: affiliation, index }) => {
@@ -247,10 +243,6 @@ export function AuthorsFieldset({
   return (
     <Panel title="Authors" id="authors">
       <Stack>
-        <Text size="small" tone="muted">
-          List every author in the order they should appear. Mark who will present, and who we
-          should write to about this abstract.
-        </Text>
         <SortableList
           aria-label="Authors"
           layout="stack"

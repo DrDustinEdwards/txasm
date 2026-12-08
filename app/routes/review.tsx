@@ -53,17 +53,10 @@ export default function ReviewDashboard({ loaderData }: Route.ComponentProps) {
         <Title as="h1" size={2}>
           Review abstracts
         </Title>
-        <p>
-          The abstracts a chair assigned to you. Read each one, choose a recommendation and add a
-          comment.
-        </p>
       </div>
 
       {assignments.length === 0 ? (
-        <Empty
-          kind="nothing-yet"
-          title="No abstracts are assigned to you. When a chair assigns some, they appear here."
-        />
+        <Empty kind="nothing-yet" title="No abstracts are assigned to you." />
       ) : (
         <>
           <StatTiles label="Your reviews">

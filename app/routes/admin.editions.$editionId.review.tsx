@@ -1,17 +1,14 @@
-import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
-import { Disclosure } from "capsomer/react/disclosure";
 import { Empty } from "capsomer/react/empty";
 import { Banner } from "capsomer/react/banner";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Pagination, pageEnvelope, parsePage } from "capsomer/react/pagination";
-import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
-import { Pill } from "capsomer/react/status";
-import { routerRenderLink } from "capsomer/react/link";
+import { ButtonLink, routerRenderLink } from "capsomer/react/link";
 import { Form, useActionData, useNavigation } from "react-router";
-import { ReviewerForms, reviewerLabel } from "~/components/reviewer-forms";
+import { reviewerLabel } from "~/components/reviewer-forms";
+import { AssignRow } from "~/components/assign-row";
 import { AdminAction } from "~/components/admin-action";
-import { EditionPageHead } from "~/components/edition-page-head";
+import { AdminPage } from "~/components/admin-page";
 import { findHref, PageFind, useTicked } from "~/components/page-find";
 import type { Route } from "./+types/admin.editions.$editionId.review";
 import { pageTitle } from "~/lib/site-meta";
@@ -25,15 +22,12 @@ import {
   ValidationError,
   getDataAccess,
 } from "~/lib/data-access";
-import { ABSTRACT_STATUS_LABELS, type AbstractStatus } from "~/lib/vocab";
-import { RichText } from "capsomer/react/trusted-html";
 import "capsomer/disclosure.css";
-import "capsomer/stat-tile.css";
 import "capsomer/pagination.css";
 import "~/styles/admin-pages.css";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Assign reviewers"));
+  return privateMeta(pageTitle(matches, "Reviewers"));
 }
 
 const PER_PAGE = 30;
@@ -178,20 +172,15 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
   const hrefFor = findHref(base, q, show);
 
   return (
-    <Stack gap={6}>
-      <EditionPageHead
-        title="Assign reviewers"
-        edition={edition}
-        links={[
-          {
-            to: `/admin/editions/${edition.id}/roles`,
-            label: "Chairs and reviewers",
-            adminOnly: true,
-          },
-          { to: `/admin/editions/${edition.id}/decisions`, label: "Decisions" },
-          { to: `/admin/editions/${edition.id}/abstracts/export`, label: "Download spreadsheet" },
-        ]}
-      />
+    <AdminPage
+      title="Reviewers"
+      edition={edition}
+      actions={
+        <ButtonLink to={`/admin/editions/${edition.id}/abstracts/export`} size="sm" reloadDocument>
+          Download spreadsheet
+        </ButtonLink>
+      }
+    >
       <FormStatus status={status} />
 
       {reviewers.length === 0 ? (
@@ -222,22 +211,9 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
         />
       ) : (
         <>
-          <div className="tiles-compact">
-            <StatTiles label="Reviewing so far" layout="grid">
-              <StaticStatTile label="Abstracts" figure={counts.all} />
-              <StaticStatTile
-                label="No reviewer yet"
-                figure={counts.none}
-                tone={counts.none > 0 ? "warn" : "ok"}
-              />
-              <StaticStatTile label="Reviewers" figure={reviewers.length} />
-              <StaticStatTile
-                label="Reviews in"
-                figure={loaderData.submittedTotal}
-                detail={`of ${loaderData.assignedTotal} assigned`}
-              />
-            </StatTiles>
-          </div>
+          <Text size="small" tone="muted">
+            {loaderData.submittedTotal} of {loaderData.assignedTotal} reviews in.
+          </Text>
 
           <PageFind
             base={base}
@@ -274,9 +250,7 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
           >
             <input type="hidden" name="intent" value="assign-many" />
             <Text as="span" size="small" role="status">
-              {pickedHere === 0
-                ? "Tick abstracts to give them one reviewer"
-                : `${pickedHere} ticked`}
+              {pickedHere} ticked
             </Text>
             <select
               name="reviewerId"
@@ -329,78 +303,19 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
                 const names = assigned.map((a) => a.reviewerName || a.reviewerEmail);
                 const showError =
                   rowError && "abstractId" in rowError && rowError.abstractId === abstract.id;
-                const locked = abstract.own || abstract.status === "withdrawn";
                 return (
-                  <li key={abstract.id} className="row-pad">
-                    <div className="pick-row">
-                      {locked ? (
-                        <span aria-hidden="true" className="pick-spacer" />
-                      ) : (
-                        <label className="cap-check">
-                          <input
-                            type="checkbox"
-                            name="abstractId"
-                            value={abstract.id}
-                            form="bulk-assign"
-                            checked={picked.has(abstract.id)}
-                            onChange={() => toggle(abstract.id)}
-                          />
-                          <span className="cap-sr-only">Tick {htmlToText(abstract.title)}</span>
-                        </label>
-                      )}
-                      <Stack gap={1}>
-                        <strong>
-                          <RichText
-                            as="span"
-                            html={abstract.title}
-                            fallback={<span className="cap-muted">Untitled</span>}
-                          />
-                        </strong>
-                        <Text as="span" size="small" tone="muted">
-                          {abstract.authorNames.length > 0
-                            ? abstract.authorNames.join(", ")
-                            : "No authors listed"}
-                        </Text>
-                      </Stack>
-                      <div className="pick-more cap-cluster">
-                        {abstract.status === "withdrawn" ? null : names.length === 0 ? (
-                          <Pill tone="warn">No reviewer</Pill>
-                        ) : (
-                          <Text as="span" size="small">
-                            {names.join(", ")}
-                          </Text>
-                        )}
-                        {abstract.own ? <Pill tone="warn">Your own abstract</Pill> : null}
-                        {locked ? null : (
-                          <Disclosure
-                            summary={names.length === 0 ? "Assign" : "Change reviewers"}
-                            size="sm"
-                            marker="triangle"
-                            defaultOpen={Boolean(showError)}
-                          >
-                            <Stack gap={2}>
-                              {showError && rowError ? (
-                                <Text size="small" role="alert" tone="crit">
-                                  {rowError.error}
-                                </Text>
-                              ) : null}
-                              <ReviewerForms
-                                editionId={edition.id}
-                                abstract={abstract}
-                                assigned={assigned}
-                                reviewers={reviewers}
-                                busy={busy}
-                              />
-                            </Stack>
-                          </Disclosure>
-                        )}
-                        <Pill tone="muted">
-                          {ABSTRACT_STATUS_LABELS[abstract.status as AbstractStatus] ??
-                            abstract.status}
-                        </Pill>
-                      </div>
-                    </div>
-                  </li>
+                  <AssignRow
+                    key={abstract.id}
+                    editionId={edition.id}
+                    abstract={abstract}
+                    assigned={assigned}
+                    names={names}
+                    reviewers={reviewers}
+                    busy={busy}
+                    picked={picked.has(abstract.id)}
+                    onPick={() => toggle(abstract.id)}
+                    error={showError && rowError ? rowError.error : null}
+                  />
                 );
               })}
             </ul>
@@ -418,6 +333,6 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
           />
         </>
       )}
-    </Stack>
+    </AdminPage>
   );
 }

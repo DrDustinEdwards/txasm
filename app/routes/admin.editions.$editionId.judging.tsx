@@ -3,14 +3,13 @@ import { Banner } from "capsomer/react/banner";
 import { Panel } from "capsomer/react/panel";
 import { Stack } from "capsomer/react/stack";
 import { Empty } from "capsomer/react/empty";
-import { Link } from "capsomer/react/link";
-import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
+import { ButtonLink, Link } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
 import { Text } from "capsomer/react/text";
 import { RichText } from "capsomer/react/trusted-html";
 import { Form, useActionData, useNavigation } from "react-router";
 import { AdminAction } from "~/components/admin-action";
-import { EditionPageHead } from "~/components/edition-page-head";
+import { AdminPage } from "~/components/admin-page";
 import type { Route } from "./+types/admin.editions.$editionId.judging";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -20,10 +19,9 @@ import { ConflictOfInterestError } from "~/lib/data-access";
 import { MIN_JUDGES } from "~/lib/data-access/judging-model";
 import { formError } from "~/lib/form.server";
 import { competitionGroupLabel, DEFAULT_JUDGES_PER_ENTRY } from "~/lib/vocab";
-import "capsomer/stat-tile.css";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Student award judging"));
+  return privateMeta(pageTitle(matches, "Judging"));
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -90,16 +88,20 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
   const short = board.entries.filter((entry) => entry.judges.length < MIN_JUDGES).length;
 
   return (
-    <Stack gap={6}>
-      <EditionPageHead
-        title="Student award judging"
-        edition={edition}
-        links={[
-          { to: `${base}/judging/rubric`, label: "Rubric" },
-          { to: `${base}/judging/results`, label: "Results" },
-          { to: `${base}/roles`, label: "Add judges", adminOnly: true },
-        ]}
-      />
+    <AdminPage
+      title="Judging"
+      edition={edition}
+      actions={
+        <>
+          <ButtonLink to={`/admin/editions/${edition.id}/judging/rubric`} size="sm">
+            Rubric
+          </ButtonLink>
+          <ButtonLink to={`/admin/editions/${edition.id}/judging/results`} size="sm">
+            Results
+          </ButtonLink>
+        </>
+      }
+    >
       <FormStatus status={status} />
       {hasRubric ? null : (
         <Banner tone="info">
@@ -108,22 +110,10 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
         </Banner>
       )}
 
-      <div className="tiles-compact">
-        <StatTiles label="Judging so far" layout="grid">
-          <StaticStatTile label="Presentations" figure={board.entries.length} />
-          <StaticStatTile label="Judges" figure={board.judges.length} />
-          <StaticStatTile
-            label="Score sheets in"
-            figure={scored}
-            detail={`of ${assigned} assigned`}
-          />
-          <StaticStatTile
-            label={`Under ${MIN_JUDGES} judges`}
-            figure={short}
-            tone={short > 0 ? "warn" : "ok"}
-          />
-        </StatTiles>
-      </div>
+      <Text size="small" tone="muted">
+        {scored} of {assigned} score sheets in
+        {short > 0 ? `. ${short} with fewer than ${MIN_JUDGES} judges` : ""}
+      </Text>
 
       <Form method="post" className="cap-cluster">
         {closed ? (
@@ -144,10 +134,6 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
 
       <Panel title="Assign automatically">
         <Stack as={Form} method="post" gap={3}>
-          <Text size="small" tone="muted">
-            Each presentation gets this many judges, with the work shared evenly. A judge never gets
-            their own abstract, their own student or a presenter from their own institution.
-          </Text>
           <div className="cap-cluster">
             <label htmlFor="perEntry" className="cap-field-label">
               Judges for each presentation
@@ -253,10 +239,7 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
       <Stack as="section" gap={3}>
         <h2 className="subsection-title">Presentations</h2>
         {board.entries.length === 0 ? (
-          <Empty
-            kind="nothing-yet"
-            title="No accepted abstract is in the competition yet. Students enter on the abstract form."
-          />
+          <Empty kind="nothing-yet" title="No presentations in the competition yet." />
         ) : (
           <ul className="divided" aria-label="Presentations in the competition">
             {board.entries.map((entry) => (
@@ -349,6 +332,6 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
           </ul>
         )}
       </Stack>
-    </Stack>
+    </AdminPage>
   );
 }

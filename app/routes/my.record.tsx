@@ -37,7 +37,6 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
           <Title as="h1" size={2}>
             My record
           </Title>
-          <p>What the branch has on file for you: membership, service, awards and abstracts.</p>
         </div>
         <Empty
           kind="nothing-yet"
@@ -53,9 +52,8 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
   return (
     <div className="member-page">
       <div className="member-head">
-        <p className="member-eyebrow">My record</p>
         <Title as="h1" size={2}>
-          {person.displayName}
+          My record: {person.displayName}
         </Title>
         {person.institution ? <p>{person.institution}</p> : null}
         <p className="member-facts">
@@ -70,7 +68,7 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
               </span>
             </>
           ) : (
-            <span>Not a member yet. Membership starts when your registration is paid.</span>
+            <span>Not a member yet.</span>
           )}
         </p>
       </div>
@@ -151,8 +149,7 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
       ) : null}
 
       <Text size="small" tone="muted">
-        Something missing or wrong? <Link to="/contact">Tell the branch</Link>. Your submitted and
-        draft abstracts are under <Link to="/my/abstracts">My abstracts</Link>.
+        Something missing or wrong? <Link to="/contact">Tell the branch</Link>.
       </Text>
     </div>
   );

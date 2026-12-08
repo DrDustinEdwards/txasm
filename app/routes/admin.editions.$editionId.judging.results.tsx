@@ -6,7 +6,7 @@ import { ButtonLink } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
 import { Text } from "capsomer/react/text";
 import { RichText } from "capsomer/react/trusted-html";
-import { EditionPageHead } from "~/components/edition-page-head";
+import { AdminPage } from "~/components/admin-page";
 import type { Route } from "./+types/admin.editions.$editionId.judging.results";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -29,20 +29,24 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
   const base = `/admin/editions/${edition.id}/judging`;
 
   return (
-    <Stack gap={6}>
-      <EditionPageHead
-        title="Judging results"
-        edition={edition}
-        links={[
-          { to: base, label: "Judging" },
-          { to: `${base}/results/export`, label: "Download spreadsheet" },
-        ]}
-      >
-        <Text size="small" tone="muted">
-          Only chairs see this page. Each group is ranked by the average of its judges&apos; totals,
-          out of {results.maxTotal}.
-        </Text>
-      </EditionPageHead>
+    <AdminPage
+      title="Judging results"
+      edition={edition}
+      parent={{ label: "Judging", href: `/admin/editions/${edition.id}/judging` }}
+      actions={
+        <ButtonLink
+          to={`/admin/editions/${edition.id}/judging/results/export`}
+          size="sm"
+          reloadDocument
+        >
+          Download spreadsheet
+        </ButtonLink>
+      }
+    >
+      <Text size="small" tone="muted">
+        Scores are out of {results.maxTotal}.
+      </Text>
+
       {results.closedAt ? null : (
         <Banner tone="info">Judging is still open, so these results can change.</Banner>
       )}
@@ -114,6 +118,6 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
           )}
         </Stack>
       ))}
-    </Stack>
+    </AdminPage>
   );
 }

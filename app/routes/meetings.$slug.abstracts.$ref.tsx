@@ -1,9 +1,8 @@
 import "capsomer/breadcrumb.css";
 import { Text, Title } from "capsomer/react/text";
-import { Pill } from "capsomer/react/status";
 import "~/styles/meetings.css";
 import { Stack } from "capsomer/react/stack";
-import { ButtonLink, Link, routerRenderLink } from "capsomer/react/link";
+import { Link, routerRenderLink } from "capsomer/react/link";
 import type { Route } from "./+types/meetings.$slug.abstracts.$ref";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
@@ -66,7 +65,7 @@ export default function AbstractPage({ loaderData }: Route.ComponentProps) {
     : null;
 
   return (
-    <div className="cap-column cap-stack" data-width="reading" data-gap="6">
+    <Stack gap={6}>
       <Breadcrumb
         renderLink={routerRenderLink}
         items={[
@@ -80,34 +79,19 @@ export default function AbstractPage({ loaderData }: Route.ComponentProps) {
         ]}
       />
 
-      <Stack as="header" gap={4}>
-        <Stack gap={1}>
-          <Text size="small" tone="muted">
-            {`${SEASON_LABELS[edition.season]} ${edition.year} meeting · Abstract ${codeLabel}`}
-          </Text>
-          {when ? (
-            <Text size="small" tone="muted">
-              {when}
-            </Text>
-          ) : null}
-        </Stack>
+      <Stack as="header" gap={3}>
         <RichText as="h1" className="cap-title" data-size="3" html={abstract.title} />
-        {level || format || abstract.topic ? (
-          <div className="cap-cluster">
-            {level ? <Pill variant="outline">{level}</Pill> : null}
-            {format ? <Pill variant="outline">{format}</Pill> : null}
-            {abstract.topic ? <Pill variant="secondary">{abstract.topic}</Pill> : null}
-          </div>
-        ) : null}
+        <Stack gap={1}>
+          <Text>{[codeLabel, level, format, abstract.topic].filter(Boolean).join(" · ")}</Text>
+          {when ? <Text tone="muted">{when}</Text> : null}
+        </Stack>
       </Stack>
 
-      <Stack as="section" gap={3} aria-labelledby="authors-heading">
-        <Title as="h2" id="authors-heading" size={5}>
-          Authors
-        </Title>
-        {abstract.authors.length === 0 ? (
-          <Text tone="muted">The authors of this abstract are not on record.</Text>
-        ) : (
+      {abstract.authors.length > 0 ? (
+        <Stack as="section" gap={3} aria-labelledby="authors-heading">
+          <Title as="h2" id="authors-heading" size={5} className="cap-sr-only">
+            Authors
+          </Title>
           <>
             <ul className="abstract-authors">
               {abstract.authors.map((author, i) => {
@@ -141,19 +125,17 @@ export default function AbstractPage({ loaderData }: Route.ComponentProps) {
               </ol>
             ) : null}
           </>
-        )}
-      </Stack>
+        </Stack>
+      ) : null}
 
       <Stack as="section" gap={3} aria-labelledby="abstract-heading">
-        <Title as="h2" id="abstract-heading" size={5}>
+        <Title as="h2" id="abstract-heading" size={5} className="cap-sr-only">
           Abstract
         </Title>
         {abstract.bodyText ? (
           <RichText className="abstract-body" html={abstract.bodyText} />
         ) : (
-          <Text tone="muted">
-            The text of this abstract is not on record here. Its title, authors and topic are above.
-          </Text>
+          <Text tone="muted">No abstract text.</Text>
         )}
       </Stack>
 
@@ -177,12 +159,6 @@ export default function AbstractPage({ loaderData }: Route.ComponentProps) {
           </Link>
         ) : null}
       </nav>
-
-      <div>
-        <ButtonLink
-          to={`/meetings/${edition.slug}/abstracts`}
-        >{`All ${edition.name} abstracts`}</ButtonLink>
-      </div>
-    </div>
+    </Stack>
   );
 }

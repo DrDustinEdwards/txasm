@@ -63,6 +63,27 @@ lives and how to check it. Production changes (DNS, secrets, dashboard) are made
     `/robots.txt` answer 200 on `txasm.org`; one old WordPress URL answers a redirect to its new page; a document
     `Range` request answers 206.
 
+## Version affinity and the gradual rollout (after step 11)
+
+`.github/workflows/ci.yml` deploys at once (`gradual-percent: 0`) because, at a 10% split, a page one version served can
+ask the other for a hashed stylesheet or script and get a 404. Version affinity (every request with the same key reaches
+the same version) is the fix, and it needs a Transform Rule on the zone, which does not run on `*.workers.dev`
+(Cloudflare Docs, "Version affinity" and "Gradual rollouts" under Static assets). After the zone is on Cloudflare and the
+Worker is on `txasm.org` (step 7):
+
+1. Rules, Transform Rules, Modify Request Header, Create rule on the `txasm.org` zone. Name: `Worker version key`. When
+   incoming requests match: Hostname equals `txasm.org` or equals `www.txasm.org` (every hostname that serves the site, and
+   `workers_dev` is off after step 11 so no other one does). Then: Set dynamic, header name `Cloudflare-Workers-Version-Key`,
+   value `ip.src` (Cloudflare's simplest anonymous-visitor key: people behind one NAT share a version, and a person who
+   changes network may move; affinity also ends while a deployment changes).
+2. Check with `curl -s -o /dev/null -D - https://txasm.org/ | head`: a request carrying its own
+   `-H 'Cloudflare-Workers-Version-Key: test'` reaches the same version twice (compare `/health`'s version across ten
+   requests during a rollout, or the `CF_VERSION_METADATA` id it reports).
+3. In `.github/workflows/ci.yml` set `gradual-percent: 10` and add `gradual-minutes: 10` under it (the comment above the
+   line says the same). Affinity lowers skew and does not remove it while a rollout is spreading, so `keep-assets` stays.
+4. Watch the first gradual deploy: the live gate reads the new version's errors, and a rise in 404s on `/assets/*` is the
+   sign to roll back (`wrangler versions deploy <previous>@100%`).
+
 ## What does not change
 
 The D1 database, the R2 buckets, the Durable Objects, the cron triggers, the backups (including the off-account copy, which
@@ -114,8 +135,8 @@ triggers to each table (`ck_<table>_ins`, `ck_<table>_upd`) that abort a write w
 outside its list (every `enum` column and every yes/no column in `app/db/schema.ts`), a price or amount is negative or not whole
 cents, an early price is not under the price or lacks its end date, a limit is not 1 to 100,000, or a score is outside its
 scale (a judge's 1 to 5; a reviewer's inside its criterion's scale). They are triggers, not table CHECKs, because SQLite can
-add a CHECK only by rebuilding the table, and a rebuild is a contract migration that blocks automatic deploys (the rebuilds
-that remain are the scripts below, not shipped). The file is generated: `npx tsx scripts/db-constraints.ts` prints it, and
+add a CHECK only by rebuilding the table, and a rebuild is a contract migration that blocks automatic deploys (a rebuild is not
+done by hand either, see the end of this section). The file is generated: `npx tsx scripts/db-constraints.ts` prints it, and
 `tests/constraints.test.ts` fails if the file and the generator differ, so a new `enum` value needs a new migration that
 drops and recreates that table's triggers.
 
@@ -132,17 +153,19 @@ drops and recreates that table's triggers.
   both). The nightly dump only reads, so triggers never touch it. The steps: create a new empty D1 database; run
   `restoreDump(newDb, backups, latestDump.prefix)` (or `npx d1-dump drill --dir <dump>` first, on a copy, to prove it);
   point the Worker's `DB` binding at it. A restore never runs into the live database's tables, so there is nothing to
-  drop. After any hand rebuild of a table (the scripts below), recreate that table's `ck_` triggers from
-  `drizzle/0061_check_triggers.sql`: dropping a table drops its triggers.
+  drop. Dropping a table drops its `ck_` triggers, so a table rebuilt by hand needs them recreated from
+  `drizzle/0061_check_triggers.sql`.
 
-**Reviewed scripts, not run (Dustin runs them, once, when he chooses).**
+**Two optional scripts were deleted, not run (decision of 2026-12-08).**
 
-1. **`rebuild-foreign-keys.sql`.** Makes `author.person_id`, `award_recipient.person_id`, `mentor_person_id` and
-   `abstract_id`, `branch_officer.person_id` and `program_item.speaker_id` carry `ON DELETE SET NULL`, as `schema.ts` says (the
-   live keys have no action). Nothing breaks until it runs: the access layer clears each column before it deletes the row
-   it points at. Take a d1-dump backup and note its name; read the row counts of the four tables and `author_affiliation`; run
-   the file once; read the counts again (they must match) and `PRAGMA foreign_key_check;` (it must list nothing). The
-   differences are listed in `tests/foreign-keys.test.ts`, which fails on a new one and on a fixed one.
-2. **`drop-award-text-indexes.sql`.** Drops three `award_recipient` indexes (person_name, institution, mentor) that the
-   `LIKE '%term%'` searches cannot use. It changes no rows. In the same change, delete the three `index()` lines in
-   `app/db/people-schema.ts`.
+- **The foreign-key rebuild** (`rebuild-foreign-keys.sql`) would have given six columns `ON DELETE SET NULL`. It is unsafe on D1: D1
+  enforces foreign keys in every query and a query cannot turn that off (Cloudflare Docs, D1 "Foreign keys"), so the file's
+  `PRAGMA foreign_keys=OFF` does not stop `DROP TABLE author` from cascading into `author_affiliation`. Tried in a local D1 (Miniflare)
+  with a parent table, a cascading child and the same rebuild steps in one batch, the child's two rows were gone afterwards. What it
+  bought was small: the keys the live database has refuse a delete that would orphan a row (a plain "FOREIGN KEY constraint
+  failed"), and the access layer already clears each column first. Do not rebuild a table that another table references with
+  `ON DELETE CASCADE` on D1 without first copying the child rows out and putting them back. The remaining differences stay listed
+  in `tests/foreign-keys.test.ts` as known, not as work to do.
+- **The award text indexes** (`drop-award-text-indexes.sql`): `EXPLAIN QUERY PLAN` shows `LIKE '%term%'` and `lower(person_name) = ?`
+  scanning `award_recipient` whatever the indexes, so they serve nothing. The table holds about 360 rows, so they cost nothing
+  measurable, and dropping them would need a manual step plus an edit of `app/db/people-schema.ts` for no gain. They stay.

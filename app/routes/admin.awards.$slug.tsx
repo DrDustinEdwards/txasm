@@ -10,6 +10,7 @@ import type { Route } from "./+types/admin.awards.$slug";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess, type AwardRecipientView } from "~/lib/data-access";
+import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -183,17 +184,12 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
   const status = useActionStatus(actionData);
 
   return (
-    <div className="form-page cap-stack" data-gap="7">
-      <Stack as="header" gap={3}>
-        <p className="small">
-          <Link to="/admin/awards">All awards</Link>
-        </p>
-        <h1 className="page-title">{award.name}</h1>
-        <p className="cap-muted">
-          Public page: <Link to={`/awards/${award.slug}`}>/awards/{award.slug}</Link>
-        </p>
-      </Stack>
-
+    <AdminPage
+      title={award.name}
+      crumbs={[{ label: "Awards", href: "/admin/awards" }]}
+      actions={<Link to={`/awards/${award.slug}`}>Public page</Link>}
+      narrow
+    >
       <FormStatus status={status} />
 
       <Panel title="Award definition" headingId="definition-heading">
@@ -234,7 +230,7 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
               className="cap-input"
             />
             <p className="tiny cap-muted">
-              Bio and description support italics, superscript, and subscript.
+              Bio and description take italics, superscript and subscript.
             </p>
           </Stack>
           <div className="short-field">
@@ -253,10 +249,10 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
         {recipients.length === 0 ? (
           <p className="cap-muted">No recipients yet.</p>
         ) : (
-          <Stack as="ul" gap={4}>
+          <ul className="divided">
             {recipients.map((recipient) => (
-              <li key={recipient.id} className="cap-panel">
-                <div className="cap-panel-body cap-stack" data-gap="4">
+              <li key={recipient.id} className="row-pad">
+                <div className="cap-stack" data-gap="3">
                   <div className="cap-spread">
                     <div className="shrink">
                       <p className="strong">
@@ -285,18 +281,14 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
                           })
                         }
                         className="cap-btn"
-                        data-variant="danger"
+                        data-variant="link"
                         data-size="sm"
                       >
                         Remove<span className="cap-sr-only"> {recipient.personName}</span>
                       </button>
                     </Form>
                   </div>
-                  <EditDisclosure
-                    label="Edit recipient"
-                    subject={recipient.personName}
-                    variant="card"
-                  >
+                  <EditDisclosure label="Edit recipient" subject={recipient.personName}>
                     <Stack as={Form} method="post" noValidate gap={4}>
                       <input type="hidden" name="intent" value="recipient-update" />
                       <input type="hidden" name="recipientId" value={recipient.id} />
@@ -309,7 +301,7 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
                 </div>
               </li>
             ))}
-          </Stack>
+          </ul>
         )}
 
         <Panel title="Add a recipient" level={3} headingId="add-recipient-heading">
@@ -322,6 +314,29 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
           </Stack>
         </Panel>
       </Stack>
-    </div>
+
+      <Panel title="Remove this award" headingId="remove-heading">
+        <Stack as={Form} method="post" action="/admin/awards">
+          <input type="hidden" name="intent" value="remove" />
+          <input type="hidden" name="awardId" value={award.id} />
+          <p>Removes {award.name} and all its recipients. This cannot be undone.</p>
+          <div>
+            <button
+              type="submit"
+              onClick={(e) =>
+                confirmSubmit(e, {
+                  title: `Remove ${award.name} and all its recipients?`,
+                  action: "Remove award",
+                })
+              }
+              className="cap-btn"
+              data-variant="danger"
+            >
+              Remove award
+            </button>
+          </div>
+        </Stack>
+      </Panel>
+    </AdminPage>
   );
 }

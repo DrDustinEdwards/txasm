@@ -4,7 +4,7 @@ import { Stack } from "capsomer/react/stack";
 import { Field, TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
-import { ButtonLink } from "capsomer/react/link";
+import { routerRenderLink } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import { Text } from "capsomer/react/text";
@@ -28,6 +28,9 @@ import {
   SEASON_LABELS,
   type DocumentCategory,
 } from "~/lib/vocab";
+import { AdminPage } from "~/components/admin-page";
+import { TabLink, TabsNav } from "capsomer/react/tabs";
+import "capsomer/tabs.css";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -198,40 +201,24 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
   const status = useActionStatus(actionData);
 
   return (
-    <Stack gap={7}>
-      <Stack as="header" gap={3}>
-        <h1 className="page-title">Documents</h1>
-      </Stack>
-
+    <AdminPage title="Documents">
       <FormStatus status={status} />
 
-      <nav aria-label="Filter by category" className="cap-cluster">
-        <ButtonLink
-          to="/admin/documents"
-          size="sm"
-          variant={filter ? "quiet" : "primary"}
-          aria-current={filter ? undefined : "page"}
-        >
+      <TabsNav aria-label="Filter by category" variant="line" renderLink={routerRenderLink}>
+        <TabLink href="/admin/documents" current={!filter}>
           All
-        </ButtonLink>
+        </TabLink>
         {DOCUMENT_CATEGORIES.map((c) => (
-          <ButtonLink
-            key={c}
-            to={`/admin/documents?category=${c}`}
-            size="sm"
-            variant={filter === c ? "primary" : "quiet"}
-            aria-current={filter === c ? "page" : undefined}
-          >
+          <TabLink key={c} href={`/admin/documents?category=${c}`} current={filter === c}>
             {DOCUMENT_CATEGORY_LABELS[c]}
-          </ButtonLink>
+          </TabLink>
         ))}
-      </nav>
+      </TabsNav>
 
       {documents.length === 0 ? (
         <Empty
           kind={filter ? "no-match" : "nothing-yet"}
           title={filter ? "No documents in this category." : "No documents yet."}
-          action={<ButtonLink to="#upload-document">Upload a document</ButtonLink>}
         />
       ) : (
         <ul className="divided" aria-label="Documents">
@@ -344,6 +331,6 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
           </button>
         </Stack>
       </Panel>
-    </Stack>
+    </AdminPage>
   );
 }

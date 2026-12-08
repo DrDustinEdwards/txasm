@@ -1,5 +1,4 @@
 import { Stack } from "capsomer/react/stack";
-import { Text } from "capsomer/react/text";
 import { useState } from "react";
 import { Form, useActionData, useNavigation } from "react-router";
 import { SchemaFields } from "capsomer/react/schema-form";
@@ -10,6 +9,7 @@ import type { FieldSpec } from "capsomer/behavior/schema-form";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Panel } from "capsomer/react/panel";
 import type { Route } from "./+types/admin.settings";
+import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -24,7 +24,7 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, parseYear, FORM_LIMIT } from "~/lib/form.server";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Platform settings"));
+  return privateMeta(pageTitle(matches, "Settings"));
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
@@ -70,7 +70,6 @@ const IDENTITY: FieldSpec[] = [
     kind: "text",
     wide: true,
   },
-  { key: "tagline", label: "Tagline", kind: "text", wide: true },
   { key: "foundingYear", label: "Founding year", kind: "number" },
   { key: "contactEmail", label: "Contact email", kind: "email" },
   {
@@ -99,7 +98,6 @@ export async function action({ request, context }: Route.ActionArgs) {
       orgName: String(form.get("orgName") ?? ""),
       shortName: String(form.get("shortName") ?? ""),
       orgFullName: String(form.get("orgFullName") ?? ""),
-      tagline: String(form.get("tagline") ?? ""),
       foundingYear: parseYear(form.get("foundingYear"), "Founding year"),
       contactEmail: String(form.get("contactEmail") ?? ""),
       facebookUrl: String(form.get("facebookUrl") ?? ""),
@@ -124,15 +122,7 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
   const [footerLinks, setFooterLinks] = useState<FooterLink[]>(() => settings.footerLinks);
 
   return (
-    <div className="cap-column cap-stack" data-gap="6">
-      <Stack gap={3}>
-        <h1 className="page-title">Platform settings</h1>
-        <Text tone="muted">
-          The name, contact details and footer links every page of the site shows, and the default
-          word limit for abstracts.
-        </Text>
-      </Stack>
-
+    <AdminPage title="Settings" narrow>
       <FormStatus status={status} />
 
       <Stack as={Form} method="post" noValidate gap={6}>
@@ -142,7 +132,7 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
 
         <Panel title="Footer links">
           <RepeaterField
-            legend="Footer links"
+            legend={<span className="cap-sr-only">Footer links</span>}
             rows={footerLinks}
             onChange={setFooterLinks}
             newRow={() => ({ label: "", url: "" })}
@@ -151,16 +141,18 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
             name="footerLinks"
             json
           >
-            {(link, { set, name }) => (
+            {(link, { set, name, index }) => (
               <>
                 <TextField
                   label="Label"
+                  labelHidden={index > 0}
                   name={name("label")}
                   value={link.label}
                   onChange={(e) => set({ label: e.target.value })}
                 />
                 <TextField
                   label="URL or path"
+                  labelHidden={index > 0}
                   name={name("url")}
                   value={link.url}
                   onChange={(e) => set({ url: e.target.value })}
@@ -181,6 +173,6 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
           </button>
         </div>
       </Stack>
-    </div>
+    </AdminPage>
   );
 }

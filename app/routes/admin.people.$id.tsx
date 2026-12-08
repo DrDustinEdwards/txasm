@@ -2,9 +2,8 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Panel } from "capsomer/react/panel";
 import { Banner } from "capsomer/react/banner";
-import { ButtonLink, Link } from "capsomer/react/link";
+import { Link } from "capsomer/react/link";
 import { Text } from "capsomer/react/text";
-import { Disclosure } from "capsomer/react/disclosure";
 import "capsomer/disclosure.css";
 import "~/styles/admin-pages.css";
 import { TextField } from "capsomer/react/field";
@@ -13,6 +12,7 @@ import type { Route } from "./+types/admin.people.$id";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
+import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -71,7 +71,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         return redirect(`/admin/people/${text("winnerId")}?merged=${params.id}`);
       case "split":
         await da.people.split(actor, params.id);
-        return { ok: "Merge undone. Rows with this person's own spellings point at them again." };
+        return { ok: "Merge undone." };
     }
   } catch (error) {
     return formError(error);
@@ -86,16 +86,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
   const submitting = useNavigation().state === "submitting";
 
   return (
-    <Stack gap={6}>
-      <Stack as="header" gap={3}>
-        <div className="cap-cluster">
-          <ButtonLink to="/admin/people" size="sm">
-            All people
-          </ButtonLink>
-        </div>
-        <h1 className="page-title">{person.displayName}</h1>
-      </Stack>
-
+    <AdminPage title={person.displayName} crumbs={[{ label: "People", href: "/admin/people" }]}>
       <FormStatus status={status} />
 
       {justMerged ? (
@@ -110,8 +101,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
             </Form>
           }
         >
-          Merged {justMerged.displayName} into {person.displayName}. Their spellings now count as
-          this person's.
+          Merged {justMerged.displayName} into {person.displayName}.
         </Banner>
       ) : null}
 
@@ -128,7 +118,6 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
           }
         >
           Merged into <Link to={`/admin/people/${mergedInto.id}`}>{mergedInto.displayName}</Link>.
-          This record is kept so the merge can be undone; change the person there.
         </Banner>
       ) : null}
 
@@ -254,49 +243,42 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
 
       {mergedInto ? null : (
         <Panel title="Merge into another person" headingId="merge-heading">
-          <Disclosure
-            summary="Merge two records of the same person"
-            size="sm"
-            marker="triangle"
-            defaultOpen={Boolean(find)}
-          >
-            <Stack gap={3}>
-              <Stack as={Form} method="get" role="search">
-                <TextField
-                  id="p-find"
-                  name="find"
-                  label="Find the person to keep"
-                  defaultValue={find}
-                />
-                <div className="cap-cluster">
-                  <button type="submit" className="cap-btn" data-size="sm">
-                    Find
-                  </button>
-                </div>
-              </Stack>
-              {candidates.map((c) => (
-                <Form key={c.id} method="post">
-                  <input type="hidden" name="intent" value="merge" />
-                  <input type="hidden" name="winnerId" value={c.id} />
-                  <button
-                    type="submit"
-                    className="cap-btn"
-                    onClick={(e) =>
-                      confirmSubmit(e, {
-                        title: `Merge ${person.displayName} into ${c.displayName}?`,
-                        action: "Merge",
-                      })
-                    }
-                  >
-                    Merge into {c.displayName}
-                    {c.institution ? ` (${c.institution})` : ""}
-                  </button>
-                </Form>
-              ))}
+          <Stack gap={3}>
+            <Stack as={Form} method="get" role="search">
+              <TextField
+                id="p-find"
+                name="find"
+                label="Find the person to keep"
+                defaultValue={find}
+              />
+              <div className="cap-cluster">
+                <button type="submit" className="cap-btn" data-size="sm">
+                  Find
+                </button>
+              </div>
             </Stack>
-          </Disclosure>
+            {candidates.map((c) => (
+              <Form key={c.id} method="post">
+                <input type="hidden" name="intent" value="merge" />
+                <input type="hidden" name="winnerId" value={c.id} />
+                <button
+                  type="submit"
+                  className="cap-btn"
+                  onClick={(e) =>
+                    confirmSubmit(e, {
+                      title: `Merge ${person.displayName} into ${c.displayName}?`,
+                      action: "Merge",
+                    })
+                  }
+                >
+                  Merge into {c.displayName}
+                  {c.institution ? ` (${c.institution})` : ""}
+                </button>
+              </Form>
+            ))}
+          </Stack>
         </Panel>
       )}
-    </Stack>
+    </AdminPage>
   );
 }

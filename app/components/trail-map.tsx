@@ -131,10 +131,6 @@ export function TrailMap({ cities, hrefs }: { cities: MapCity[]; hrefs: Record<s
           })}
         </div>
       </div>
-      <figcaption className="cap-muted">
-        Larger dots are cities that hosted more meetings. Select a dot to see its meetings. New
-        Orleans is beyond the map and is marked at the edge.
-      </figcaption>
     </figure>
   );
 }
