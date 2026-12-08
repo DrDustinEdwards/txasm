@@ -4,10 +4,75 @@
 /* Styles for the home page, the officers page, the document lists, sponsorship and the not-found page. */
 
 /* Home */
-.ho-actions {
-  display: flex;
-  flex-wrap: wrap;
+/* About: the heading beside the two paragraphs on a wide screen, then the three parts of a meeting. */
+.ho-about {
+  display: grid;
+  gap: var(--space-4);
+}
+@media (min-width: 60rem) {
+  .ho-about {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: var(--space-7);
+  }
+}
+.ho-about-text {
+  display: grid;
   gap: var(--space-3);
+  max-inline-size: 65ch;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+.ho-about-text p {
+  margin: 0;
+}
+.ho-parts {
+  display: grid;
+  gap: var(--space-6) var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ho-parts li {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+.ho-part-picture {
+  position: relative;
+  margin: 0 0 var(--space-2);
+}
+.ho-part-picture img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-s);
+}
+/* The credit sits on the picture's foot, as on the meeting band. */
+.ho-part-picture figcaption {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  padding: var(--space-4) var(--space-2) var(--space-1);
+  border-radius: 0 0 var(--radius-s) var(--radius-s);
+  background: linear-gradient(transparent, rgb(6 24 63 / 0.85));
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  text-align: end;
+}
+.ho-part-picture a {
+  color: rgb(255 255 255 / 0.9);
+  text-decoration: none;
+}
+.ho-part-picture a:hover {
+  text-decoration: underline;
+}
+.ho-parts strong {
+  font-size: 1.125rem;
+}
+.ho-parts span {
+  color: var(--muted);
 }
 .ho-links {
   display: grid;
@@ -15,40 +80,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-}
-.ho-recent {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ho-recent li {
-  display: grid;
-  gap: var(--space-1);
-}
-.ho-columns {
-  display: grid;
-  gap: var(--space-7);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  align-items: start;
-}
-.ho-people {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-}
-.ho-people > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-3);
-}
-.ho-people dt {
-  min-width: 7.5rem;
-  color: var(--muted);
-}
-.ho-people dd {
-  margin: 0;
 }
 
 /* Officers page */
@@ -204,9 +235,6 @@
 }
 .ho-lost .ho-jump {
   justify-content: center;
-}
-.ho-nowrap {
-  white-space: nowrap;
 }
 /* The accessibility statement is Prelum's plain markup (h2, p, ul); this gives its headings and lists their weight. */
 .ho-statement h2 {
