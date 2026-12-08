@@ -470,7 +470,7 @@ test("an author edits an abstract only while it is a draft or submitted; a chair
   const setStatus = (status: string) =>
     d1.prepare("UPDATE abstract SET status = ? WHERE id = ?").bind(status, id).run();
 
-  for (const status of ["draft", "submitted"]) {
+  for (const status of ["draft", "submitted", "revise"]) {
     await setStatus(status);
     await dataAccess.abstracts.update(submitter, id, { title: `Edit ${status}` });
   }
@@ -491,8 +491,20 @@ test("an author edits an abstract only while it is a draft or submitted; a chair
     );
     await dataAccess.abstracts.update(chair, id, { title: `Chair ${status}` });
   }
-  assert.equal(authorMayEdit("accepted"), false);
-  assert.equal(authorMayEdit("draft"), true);
+  // The page and the data layer agree: an author may change a draft or submitted abstract while submission is open, and
+  // one sent back for revision until the program is set; accepted, rejected and withdrawn stay read-only.
+  const open = { status: "submission_open", submissionOpensAt: null, submissionDeadline: null } as const;
+  const afterDeadline = { ...open, submissionDeadline: new Date(Date.now() - 1000) };
+  const scheduled = { ...open, status: "scheduled" } as const;
+  assert.equal(authorMayEdit(open, "draft"), true);
+  assert.equal(authorMayEdit(open, "submitted"), true);
+  assert.equal(authorMayEdit(open, "revise"), true);
+  for (const status of ["accepted", "rejected", "withdrawn", "under_review"] as const) {
+    assert.equal(authorMayEdit(open, status), false, status);
+  }
+  assert.equal(authorMayEdit(afterDeadline, "submitted"), false);
+  assert.equal(authorMayEdit(afterDeadline, "revise"), true);
+  assert.equal(authorMayEdit(scheduled, "revise"), false);
 });
 
 test("an institution's name and place are capped", async () => {

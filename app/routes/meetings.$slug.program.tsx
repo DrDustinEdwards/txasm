@@ -12,7 +12,7 @@ import {
   type SpeakerPublic,
   type SponsorPublic,
 } from "~/lib/data-access";
-import { joinParts } from "~/lib/format";
+import { DATE_RANGE, MEETING_ZONE, joinParts } from "~/lib/format";
 import { dateRange, formatDate } from "capsomer/behavior/time";
 import { programKindLabel, speakerRoleLabel } from "~/lib/vocab";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
@@ -79,7 +79,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   };
 }
 
-const TIME = { style: "time", zone: "UTC" } as const;
+const TIME = { style: "time", zone: MEETING_ZONE } as const;
 // A talk or poster is the ordinary thing in a session; the label is for what is not.
 const PLAIN_KINDS = new Set(["talk", "poster"]);
 
@@ -214,7 +214,7 @@ function SponsorList({ sponsors }: { sponsors: SponsorPublic[] }) {
 
 export default function PublicProgram({ loaderData }: Route.ComponentProps) {
   const { edition, program, slug, archive } = loaderData;
-  const dateLine = dateRange(edition.meetingStartsAt, edition.meetingEndsAt) ?? "";
+  const dateLine = dateRange(edition.meetingStartsAt, edition.meetingEndsAt, DATE_RANGE) ?? "";
   const venueLine = joinParts([edition.venueName, edition.city]);
   const hasProgram = program.days.length > 0;
 
@@ -284,7 +284,7 @@ export default function PublicProgram({ loaderData }: Route.ComponentProps) {
           ) : null}
           <Schedule
             days={program.days}
-            zone="UTC"
+            zone={MEETING_ZONE}
             idPrefix="day-"
             year={edition.past}
             keyOf={(s) => s.id}

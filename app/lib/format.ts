@@ -1,9 +1,37 @@
 // Display helpers shared by routes and the print renderers. No data or server
 // imports, so this is safe on both sides of the server/client boundary.
 
-// How txasm shows a moment: "Nov 3, 2026, 2:00 PM UTC", in UTC so it matches what admins entered (Capsomer's
-// formatDate, capsomer/behavior/time).
-export const DATE_TIME = { style: "medium", time: true, zoneName: true } as const;
+// The one time zone of every meeting: Texas. Organizers type Central wall-clock time, D1 holds the UTC instant, and
+// every page, book, export and email shows Central. An IANA name, so daylight saving is handled by Intl. Nothing else
+// in the site names a zone: pass this to Capsomer's DateTimeField (timeZone), fromDateTimeLocal, formatDate (zone),
+// dateRange (zone) and the schedule helpers.
+export const MEETING_ZONE = "America/Chicago";
+
+// How txasm shows a moment: "Nov 3, 2026, 11:59 PM CST" (Capsomer's formatDate, capsomer/behavior/time). The zone
+// is named, as a deadline or a start is where it matters.
+export const DATE_TIME = {
+  style: "medium",
+  time: true,
+  zoneName: true,
+  zone: MEETING_ZONE,
+} as const;
+
+// A calendar day in Central, no time ("Nov 3, 2026"): a membership end, an early-price cutoff, a count of days.
+export const DATE_MEDIUM = { style: "medium", zone: MEETING_ZONE } as const;
+export const DATE_LONG = { style: "long", zone: MEETING_ZONE } as const;
+// The meeting's dates, for dateRange.
+export const DATE_RANGE = { zone: MEETING_ZONE } as const;
+
+// A UTC instant's calendar day in Central, as YYYY-MM-DD (the CSV exports).
+export function centralDay(date: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: MEETING_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+  return parts;
+}
 
 export function joinParts(parts: Array<string | null>): string {
   return parts

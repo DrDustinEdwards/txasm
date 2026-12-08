@@ -1,4 +1,5 @@
-// Display helpers for the meetings list and its abstract pages. Dates are UTC so they match what admins entered.
+// Display helpers for the meetings list and its abstract pages. Dates are Central, the zone of every meeting.
+import { MEETING_ZONE } from "./format";
 
 export function venueLine(venueName: string | null, city: string | null): string {
   return [venueName, city]
@@ -7,25 +8,35 @@ export function venueLine(venueName: string | null, city: string | null): string
     .join(", ");
 }
 
-const MONTH = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
-const MONTH_LONG = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" });
+// The calendar day of an instant in the meeting's zone (Central), so a range reads as the organizers typed it.
+const DAY = new Intl.DateTimeFormat("en-US", {
+  timeZone: MEETING_ZONE,
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+});
+const SHORT = new Intl.DateTimeFormat("en-US", { timeZone: MEETING_ZONE, month: "short" });
 
-/** "March 26–28, 2026", "March 31 – April 2, 2026", "March 26, 2026", or "" with no start. */
+function dayOf(date: Date, long: boolean) {
+  const parts = Object.fromEntries(DAY.formatToParts(date).map((p) => [p.type, p.value]));
+  return {
+    month: long ? parts.month! : SHORT.format(date),
+    day: Number(parts.day),
+    year: Number(parts.year),
+  };
+}
+
+/** "March 26–28, 2026", "March 31 – April 2, 2026", "March 26, 2026", or "" with no start. In Central time. */
 export function dateRange(start: Date | null, end: Date | null, long = true): string {
   if (!start) return "";
-  const fmt = long ? MONTH_LONG : MONTH;
-  const sm = fmt.format(start);
-  const sd = start.getUTCDate();
-  const sy = start.getUTCFullYear();
-  if (!end || (end.getUTCDate() === sd && end.getUTCMonth() === start.getUTCMonth())) {
-    return `${sm} ${sd}, ${sy}`;
+  const s = dayOf(start, long);
+  const e = end ? dayOf(end, long) : s;
+  if (e.day === s.day && e.month === s.month && e.year === s.year) {
+    return `${s.month} ${s.day}, ${s.year}`;
   }
-  const em = fmt.format(end);
-  const ed = end.getUTCDate();
-  const ey = end.getUTCFullYear();
-  if (ey !== sy) return `${sm} ${sd}, ${sy} – ${em} ${ed}, ${ey}`;
-  if (em === sm) return `${sm} ${sd}–${ed}, ${sy}`;
-  return `${sm} ${sd} – ${em} ${ed}, ${sy}`;
+  if (e.year !== s.year) return `${s.month} ${s.day}, ${s.year} – ${e.month} ${e.day}, ${e.year}`;
+  if (e.month === s.month) return `${s.month} ${s.day}–${e.day}, ${s.year}`;
+  return `${s.month} ${s.day} – ${e.month} ${e.day}, ${s.year}`;
 }
 
 /** Group newest-first meetings by decade, keeping order. */

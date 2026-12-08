@@ -1,4 +1,5 @@
 import { Stack } from "capsomer/react/stack";
+import { DATE_RANGE } from "~/lib/format";
 import { Text, Title } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { ButtonLink, Link } from "capsomer/react/link";
@@ -32,7 +33,7 @@ function MeetingList({ label, rows }: { label: string; rows: EditionRow[] }) {
       </Title>
       <ul className="divided">
         {rows.map((edition) => {
-          const when = dateRange(edition.meetingStartsAt, edition.meetingEndsAt);
+          const when = dateRange(edition.meetingStartsAt, edition.meetingEndsAt, DATE_RANGE);
           const where = [when, edition.city].filter(Boolean).join(" · ");
           return (
             <li key={edition.id} className="row-pad">

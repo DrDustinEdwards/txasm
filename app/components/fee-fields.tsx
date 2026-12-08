@@ -1,4 +1,5 @@
 import { Check, DateTimeField, MoneyField, TextField } from "capsomer/react/field";
+import { MEETING_ZONE } from "~/lib/format";
 import { Stack } from "capsomer/react/stack";
 import { SortOrderField } from "~/components/sort-order-field";
 import { REGISTRATION_KINDS, REGISTRATION_KIND_LABELS, type RegistrationKind } from "~/lib/vocab";
@@ -71,6 +72,7 @@ export function FeeFields({ fee }: { fee?: Fee }) {
           defaultCents={fee?.earlyAmountCents ?? undefined}
         />
         <DateTimeField
+          timeZone={MEETING_ZONE}
           id="earlyUntil"
           name="earlyUntil"
           label="Early price ends"

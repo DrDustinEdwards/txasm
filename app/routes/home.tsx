@@ -16,7 +16,7 @@ import { pagePreviewContext } from "~/lib/preview-context";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
 import { wrapRendered } from "@drdustinedwards/site-helpers/stored-render";
-import { joinParts } from "~/lib/format";
+import { DATE_RANGE, DATE_TIME, joinParts } from "~/lib/format";
 import { SEASON_LABELS } from "~/lib/vocab";
 import homeStyles from "~/styles/home-officers.css?url";
 
@@ -86,7 +86,7 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
 }
 
 function meetingWhen(starts: Date | null, ends: Date | null): string {
-  return dateRange(starts, ends) ?? "";
+  return dateRange(starts, ends, DATE_RANGE) ?? "";
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
@@ -117,7 +117,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             {registerOpen ? (
               <ButtonLink to={`/meetings/${next.slug}/register`} variant="primary" data-no-prefetch>
                 {next.registrationClosesAt
-                  ? `Register by ${formatDate(next.registrationClosesAt, { style: "medium" })}`
+                  ? `Register by ${formatDate(next.registrationClosesAt, DATE_TIME)}`
                   : "Register"}
               </ButtonLink>
             ) : null}
@@ -127,7 +127,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 variant={registerOpen ? "secondary" : "primary"}
               >
                 {next.submissionDeadline
-                  ? `Submit an abstract by ${formatDate(next.submissionDeadline, { style: "medium" })}`
+                  ? `Submit an abstract by ${formatDate(next.submissionDeadline, DATE_TIME)}`
                   : "Submit an abstract"}
               </ButtonLink>
             ) : null}

@@ -37,6 +37,7 @@ const ABSTRACT_STATUSES = [
   "draft",
   "submitted",
   "under_review",
+  "revise",
   "accepted",
   "rejected",
   "withdrawn",
@@ -46,9 +47,21 @@ export const ABSTRACT_STATUS_LABELS: Record<AbstractStatus, string> = {
   draft: "Draft",
   submitted: "Submitted",
   under_review: "Under review",
+  revise: "Revision requested",
   accepted: "Accepted",
   rejected: "Rejected",
   withdrawn: "Withdrawn",
+};
+
+// The Pill tone of each status (Capsomer's status tones); an abstract sent back for revision is asking for the author.
+export const ABSTRACT_STATUS_TONE: Record<AbstractStatus, "ok" | "warn" | "crit" | "nodata"> = {
+  draft: "warn",
+  submitted: "ok",
+  under_review: "ok",
+  revise: "warn",
+  accepted: "ok",
+  rejected: "crit",
+  withdrawn: "nodata",
 };
 
 export const ABSTRACT_LEVELS = [

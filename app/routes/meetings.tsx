@@ -21,6 +21,7 @@ import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
 import { formatDate } from "capsomer/behavior/time";
 import { SearchCount, SearchPager, searchPaging } from "~/components/search-paging";
+import { DATE_TIME } from "~/lib/format";
 
 export const headers = () => publicPageHeaders();
 
@@ -132,12 +133,12 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
                       variant="primary"
                       data-no-prefetch
                     >
-                      {`Register${m.registrationClosesAt ? ` by ${formatDate(m.registrationClosesAt, { style: "medium" })}` : ""}`}
+                      {`Register${m.registrationClosesAt ? ` by ${formatDate(m.registrationClosesAt, DATE_TIME)}` : ""}`}
                     </ButtonLink>
                   ) : null}
                   {m.submission === "open" ? (
                     <ButtonLink to={`/submit/${m.slug}`}>
-                      {`Submit an abstract${m.submissionDeadline ? ` by ${formatDate(m.submissionDeadline, { style: "medium" })}` : ""}`}
+                      {`Submit an abstract${m.submissionDeadline ? ` by ${formatDate(m.submissionDeadline, DATE_TIME)}` : ""}`}
                     </ButtonLink>
                   ) : null}
                 </div>

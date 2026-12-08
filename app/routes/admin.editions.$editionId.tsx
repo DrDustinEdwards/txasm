@@ -1,4 +1,5 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
+import { DATE_RANGE, MEETING_ZONE } from "~/lib/format";
 import { Stack } from "capsomer/react/stack";
 import { Form, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
@@ -120,7 +121,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
   const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
   const base = `/admin/editions/${edition.id}`;
-  const when = dateRange(edition.meetingStartsAt, edition.meetingEndsAt);
+  const when = dateRange(edition.meetingStartsAt, edition.meetingEndsAt, DATE_RANGE);
   const where = [edition.venueName, edition.city].filter(Boolean).join(", ");
 
   return (
@@ -250,12 +251,14 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
             </div>
             <div className="cap-grid" data-cols="2">
               <DateTimeField
+                timeZone={MEETING_ZONE}
                 id="meetingStartsAt"
                 name="meetingStartsAt"
                 label="Starts"
                 defaultDate={edition.meetingStartsAt}
               />
               <DateTimeField
+                timeZone={MEETING_ZONE}
                 id="meetingEndsAt"
                 name="meetingEndsAt"
                 label="Ends"
@@ -285,30 +288,35 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
           <Stack>
             <div className="cap-grid" data-cols="2">
               <DateTimeField
+                timeZone={MEETING_ZONE}
                 id="registrationOpensAt"
                 name="registrationOpensAt"
                 label="Registration opens"
                 defaultDate={edition.registrationOpensAt}
               />
               <DateTimeField
+                timeZone={MEETING_ZONE}
                 id="registrationClosesAt"
                 name="registrationClosesAt"
                 label="Registration closes"
                 defaultDate={edition.registrationClosesAt}
               />
               <DateTimeField
+                timeZone={MEETING_ZONE}
                 id="submissionOpensAt"
                 name="submissionOpensAt"
                 label="Abstracts open"
                 defaultDate={edition.submissionOpensAt}
               />
               <DateTimeField
+                timeZone={MEETING_ZONE}
                 id="submissionDeadline"
                 name="submissionDeadline"
                 label="Abstracts due"
                 defaultDate={edition.submissionDeadline}
               />
               <DateTimeField
+                timeZone={MEETING_ZONE}
                 id="reviewDeadline"
                 name="reviewDeadline"
                 label="Reviews due"
