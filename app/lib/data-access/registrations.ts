@@ -277,13 +277,12 @@ export function createRegistrations(db: DB) {
         throw new AlreadyExistsError(`${email} is already registered for this meeting.`);
       }
 
-      for (const { fee: limited, quantity } of [
+      const limitedFees = [
         { fee, quantity: 1 },
         ...addons.map((a) => ({ fee: a.addon, quantity: a.quantity })),
-      ]) {
-        if (limited.capacity === null) continue;
-        const taken = await this.taken(limited);
-        if (taken + quantity > limited.capacity) {
+      ].filter((line) => line.fee.capacity !== null);
+      for (const { fee: limited, quantity } of limitedFees) {
+        if ((await this.taken(limited)) + quantity > (limited.capacity ?? 0)) {
           throw new ValidationError(`${limited.label} is full.`);
         }
       }
@@ -340,6 +339,16 @@ export function createRegistrations(db: DB) {
         ),
         ...(await membershipWrites(db, { id, ...values, createdAt: registeredAt })),
       ]);
+      // Two people can pass the check above at the same moment. Counted again now that the row is in, and the one
+      // that went over the limit is withdrawn, so a limited fee is never oversold.
+      for (const { fee: limited } of limitedFees) {
+        if ((await this.taken(limited)) <= (limited.capacity ?? 0)) continue;
+        const row = await db.query.registration.findFirst({
+          where: eq(schema.registration.id, id),
+        });
+        if (row) await save(row, { status: "canceled" });
+        throw new ValidationError(`${limited.label} is full.`);
+      }
       return { id, totalCents };
     },
 

@@ -196,3 +196,19 @@ test("a new meeting copies the last one's fees without its early dates", async (
   ]);
   assert.ok(fees.every((fee) => fee.earlyUntil === null && fee.earlyAmountCents === null));
 });
+
+test("two people registering for the last place at the same moment never oversell it", async () => {
+  const fee = await da.registrationCategories.create(admin, "ed-open", {
+    kind: "attendance",
+    label: "Last place",
+    amountCents: 1000,
+    capacity: 1,
+  });
+  const tries = await Promise.allSettled(
+    ["race1@example.com", "race2@example.com", "race3@example.com"].map((email) =>
+      da.registrations.register(other, "ed-open", attendee(email, fee.id), NOW),
+    ),
+  );
+  assert.ok(tries.filter((t) => t.status === "fulfilled").length <= 1);
+  assert.ok((await da.registrations.taken(fee)) <= 1);
+});
