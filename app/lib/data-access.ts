@@ -16,11 +16,8 @@ import { createBooks } from "./data-access/books";
 import { createProgram, createProgramSessions } from "./data-access/program";
 import { createProgramItems } from "./data-access/program-items";
 import { createPublicAbstracts } from "./data-access/public-abstracts";
-import {
-  createAbstractCategories,
-  createEditions,
-  createRegistrationCategories,
-} from "./data-access/editions";
+import { createAbstractCategories, createEditions } from "./data-access/editions";
+import { createRegistrationCategories, createRegistrations } from "./data-access/registrations";
 import { createInvitedSpeakers, createSponsors } from "./data-access/speakers-sponsors";
 import { createAwardRecipients, createAwards } from "./data-access/awards";
 import { createBranchOfficers } from "./data-access/officers";
@@ -48,6 +45,7 @@ export {
 } from "./data-access/core";
 export type { Actor } from "./data-access/core";
 export { submissionWindow } from "./data-access/abstracts";
+export { registrationWindow } from "./data-access/registrations";
 export type { AuthorInput, AffiliationInput } from "./data-access/abstracts";
 export type { GrantableRole } from "./data-access/roles";
 export type {
@@ -98,6 +96,7 @@ function createDataAccess(db: DB) {
     institutions: createInstitutions(db),
     editions: createEditions(db),
     registrationCategories: createRegistrationCategories(db),
+    registrations: createRegistrations(db),
     abstractCategories: createAbstractCategories(db),
     settings: createSettings(db),
     pages: createPages(db),

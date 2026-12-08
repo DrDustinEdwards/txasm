@@ -117,12 +117,28 @@ export const PRESENTATION_TYPE_LABELS: Record<PresentationType, string> = {
   poster: "Poster",
 };
 
-export const REGISTRATION_CATEGORY_KEYS = ["member", "student", "nonmember"] as const;
-export type RegistrationCategoryKey = (typeof REGISTRATION_CATEGORY_KEYS)[number];
-export const REGISTRATION_CATEGORY_KEY_LABELS: Record<RegistrationCategoryKey, string> = {
-  member: "Member",
-  student: "Student",
-  nonmember: "Nonmember",
+export const REGISTRATION_KINDS = ["attendance", "addon"] as const;
+export type RegistrationKind = (typeof REGISTRATION_KINDS)[number];
+export const REGISTRATION_KIND_LABELS: Record<RegistrationKind, string> = {
+  attendance: "Registration type",
+  addon: "Add-on",
+};
+const PAYMENT_STATUSES = ["unpaid", "paid", "refunded", "waived"] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  unpaid: "Not paid",
+  paid: "Paid",
+  refunded: "Refunded",
+  waived: "No charge",
+};
+export const PAYMENT_METHODS = ["card", "paypal", "check", "invoice", "other"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  card: "Card",
+  paypal: "PayPal",
+  check: "Check",
+  invoice: "Invoice",
+  other: "Other",
 };
 
 export const REVIEW_RECOMMENDATIONS = ["accept", "reject", "revise"] as const;

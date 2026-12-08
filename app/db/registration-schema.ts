@@ -1,0 +1,101 @@
+import { index, integer, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
+import { createdAt, edition, pk, tsMs, updatedAt, user } from "./schema";
+import { person } from "./people-schema";
+
+// Registration. A meeting defines its own fee types: "attendance" rows are what a person registers as (one each),
+// "addon" rows are extras they can add (a hotel room, a banquet guest). Money is whole cents.
+
+export const registrationCategory = sqliteTable(
+  "registration_category",
+  {
+    id: pk(),
+    editionId: text("edition_id")
+      .notNull()
+      .references(() => edition.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["attendance", "addon"] })
+      .notNull()
+      .default("attendance"),
+    label: text("label").notNull(),
+    description: text("description"),
+    amountCents: integer("amount_cents").notNull(),
+    // The early price holds until earlyUntil; both set or both null.
+    earlyAmountCents: integer("early_amount_cents"),
+    earlyUntil: tsMs("early_until"),
+    capacity: integer("capacity"), // null = no limit
+    currency: text("currency").notNull().default("usd"),
+    active: integer("active", { mode: "boolean" }).notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ix_reg_category_edition").on(t.editionId)],
+);
+
+// One row per attendee per meeting. registeredById is the account that filled the form in, which is the attendee or
+// someone registering them (a mentor registering students). Label and amounts are copied at registration, so a later
+// fee change never rewrites what a person agreed to pay.
+export const registration = sqliteTable(
+  "registration",
+  {
+    id: pk(),
+    editionId: text("edition_id")
+      .notNull()
+      .references(() => edition.id, { onDelete: "cascade" }),
+    registeredById: text("registered_by_id")
+      .notNull()
+      .references(() => user.id),
+    personId: text("person_id").references(() => person.id, { onDelete: "set null" }),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => registrationCategory.id),
+    categoryLabel: text("category_label").notNull(),
+    firstName: text("first_name").notNull(),
+    lastName: text("last_name").notNull(),
+    email: text("email").notNull(), // lowercased
+    institution: text("institution"),
+    badgeName: text("badge_name"),
+    dietary: text("dietary"),
+    accessNeeds: text("access_needs"),
+    emergencyContact: text("emergency_contact"),
+    photoOk: integer("photo_ok", { mode: "boolean" }).notNull().default(true),
+    conductAgreedAt: tsMs("conduct_agreed_at"),
+    status: text("status", { enum: ["active", "cancelled"] })
+      .notNull()
+      .default("active"),
+    totalCents: integer("total_cents").notNull(),
+    currency: text("currency").notNull().default("usd"),
+    paymentStatus: text("payment_status", { enum: ["unpaid", "paid", "refunded", "waived"] })
+      .notNull()
+      .default("unpaid"),
+    paymentMethod: text("payment_method", {
+      enum: ["card", "paypal", "check", "invoice", "other"],
+    }),
+    paymentRef: text("payment_ref"), // the provider's id, a check number, an invoice number
+    paidAt: tsMs("paid_at"),
+    checkedInAt: tsMs("checked_in_at"),
+    adminNote: text("admin_note"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("uq_registration_email").on(t.editionId, t.email),
+    index("ix_registration_by").on(t.registeredById),
+    index("ix_registration_person").on(t.personId),
+  ],
+);
+
+export const registrationItem = sqliteTable(
+  "registration_item",
+  {
+    id: pk(),
+    registrationId: text("registration_id")
+      .notNull()
+      .references(() => registration.id, { onDelete: "cascade" }),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => registrationCategory.id),
+    label: text("label").notNull(),
+    quantity: integer("quantity").notNull().default(1),
+    amountCents: integer("amount_cents").notNull(), // each
+  },
+  (t) => [index("ix_registration_item").on(t.registrationId)],
+);

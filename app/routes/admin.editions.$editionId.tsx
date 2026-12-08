@@ -87,7 +87,11 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
         <p>
           {SEASON_LABELS[edition.season as Season]} {edition.year}.{" "}
           <Link to={`/admin/editions/${edition.id}/categories`} className="strong">
-            Registration categories
+            Registration fees
+          </Link>{" "}
+          <span aria-hidden="true">|</span>{" "}
+          <Link to={`/admin/editions/${edition.id}/registrations`} className="strong">
+            Registrations
           </Link>{" "}
           <span aria-hidden="true">|</span>{" "}
           <Link to={`/admin/editions/${edition.id}/abstract-categories`} className="strong">

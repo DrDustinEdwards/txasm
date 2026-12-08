@@ -192,24 +192,6 @@ export const roleGrant = sqliteTable(
   ],
 );
 
-export const registrationCategory = sqliteTable(
-  "registration_category",
-  {
-    id: pk(),
-    editionId: text("edition_id")
-      .notNull()
-      .references(() => edition.id, { onDelete: "cascade" }),
-    key: text("key", { enum: ["member", "student", "nonmember"] }).notNull(),
-    label: text("label").notNull(),
-    amountCents: integer("amount_cents").notNull(),
-    currency: text("currency").notNull().default("usd"),
-    active: integer("active", { mode: "boolean" }).notNull().default(true),
-    sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: createdAt(),
-  },
-  (t) => [unique("uq_reg_category").on(t.editionId, t.key)],
-);
-
 // Abstracts and authorship, modeled for the book: author rows (with or without an account), numbered
 // affiliation rows, and a join for the superscript affiliation numbers.
 
@@ -857,3 +839,4 @@ export {
 export { decision, decisionRelease } from "./decisions";
 export * from "./trail-schema";
 export * from "./people-schema";
+export * from "./registration-schema";

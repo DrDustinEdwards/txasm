@@ -28,6 +28,8 @@ export const ACCOUNT_REFERENCES: ReadonlyArray<[SQLiteTable, SQLiteColumn]> = [
   [schema.decisionRelease, schema.decisionRelease.releasedById],
   [schema.document, schema.document.generatedById],
   [schema.abstractBook, schema.abstractBook.generatedById],
+  // A registration is the meeting's attendance and payment record, so it stays.
+  [schema.registration, schema.registration.registeredById],
 ];
 
 export function createAccount(db: DB) {

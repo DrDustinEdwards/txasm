@@ -1,0 +1,198 @@
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import type { Miniflare } from "miniflare";
+import {
+  type Actor,
+  AlreadyExistsError,
+  DeadlinePassedError,
+  ForbiddenError,
+  ValidationError,
+} from "../app/lib/data-access";
+import { priceNow, registrationWindow } from "../app/lib/data-access/registrations";
+import { openTestData } from "./d1";
+
+// Registration (migrations 0049 and 0050): a meeting defines its own fees, a signed-in person registers themselves or
+// others, the price is worked out on the server, and organizers record payments.
+let mf: Miniflare;
+let da: Awaited<ReturnType<typeof openTestData>>["da"];
+const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
+const mentor: Actor = { userId: "u-mentor", grants: [] } as Actor;
+const other: Actor = { userId: "u-other", grants: [] } as Actor;
+const DAY = 86_400_000;
+const NOW = Date.UTC(2027, 1, 1);
+let student = "";
+let faculty = "";
+let room = "";
+
+const attendee = (email: string, categoryId: string, extra = {}) => ({
+  categoryId,
+  firstName: "Zed",
+  lastName: "Quillfeather",
+  email,
+  photoOk: true,
+  conductAgreed: true,
+  ...extra,
+});
+
+before(async () => {
+  ({ mf, da } = await openTestData());
+  const db = await mf.getD1Database("DB");
+  await db.batch([
+    db.prepare(
+      "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-admin', 'admin@example.com', 1, 1), ('u-mentor', 'mentor@example.com', 1, 1), ('u-other', 'other@example.com', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-open', 'spring-2027', 'Sample meeting', 'spring', 2027, 'registration_open', 1, 1), ('ed-draft', 'fall-2027', 'Later meeting', 'fall', 2027, 'draft', 1, 1), ('ed-done', 'fall-2026', 'Past meeting', 'fall', 2026, 'archived', 1, 1)",
+    ),
+  ]);
+  const fees = da.registrationCategories;
+  student = (
+    await fees.create(admin, "ed-open", {
+      kind: "attendance",
+      label: "Presenting student",
+      amountCents: 6000,
+      earlyAmountCents: 4500,
+      earlyUntil: new Date(NOW + DAY),
+    })
+  ).id;
+  faculty = (
+    await fees.create(admin, "ed-open", {
+      kind: "attendance",
+      label: "Faculty",
+      amountCents: 13000,
+      capacity: 1,
+    })
+  ).id;
+  room = (
+    await fees.create(admin, "ed-open", { kind: "addon", label: "Hotel room", amountCents: 9900 })
+  ).id;
+});
+
+after(() => mf.dispose());
+
+test("registration is open from its stage until the meeting is complete, inside its dates", () => {
+  const ed = { status: "registration_open", registrationOpensAt: null, registrationClosesAt: null };
+  assert.equal(registrationWindow({ ...ed, status: "draft" } as never), "notYet");
+  assert.equal(registrationWindow(ed as never), "open");
+  assert.equal(registrationWindow({ ...ed, status: "scheduled" } as never), "open");
+  assert.equal(registrationWindow({ ...ed, status: "archived" } as never), "closed");
+  assert.equal(
+    registrationWindow({ ...ed, registrationClosesAt: new Date(NOW - DAY) } as never, NOW),
+    "closed",
+  );
+});
+
+test("the early price holds until its date", () => {
+  const fee = { amountCents: 6000, earlyAmountCents: 4500, earlyUntil: new Date(NOW) };
+  assert.equal(priceNow(fee, NOW - 1), 4500);
+  assert.equal(priceNow(fee, NOW + 1), 6000);
+  assert.equal(priceNow({ amountCents: 6000, earlyAmountCents: null, earlyUntil: null }), 6000);
+});
+
+test("only an admin sets fees, and an early price needs its date", async () => {
+  const fee = { kind: "attendance" as const, label: "Guest", amountCents: 6000 };
+  await assert.rejects(da.registrationCategories.create(mentor, "ed-open", fee), ForbiddenError);
+  await assert.rejects(
+    da.registrationCategories.create(admin, "ed-open", { ...fee, earlyAmountCents: 100 }),
+    ValidationError,
+  );
+});
+
+test("a person registers others; the server sets the price and add-ons are added", async () => {
+  const early = await da.registrations.register(
+    mentor,
+    "ed-open",
+    attendee("Student@Example.com", student, { addons: { [room]: 2 } }),
+    NOW,
+  );
+  assert.equal(early.totalCents, 4500 + 2 * 9900);
+  const late = await da.registrations.register(
+    mentor,
+    "ed-open",
+    attendee("second@example.com", student),
+    NOW + 2 * DAY,
+  );
+  assert.equal(late.totalCents, 6000);
+
+  const mine = await da.registrations.listMine(mentor, "ed-open");
+  assert.deepEqual(mine.map((row) => row.email).sort(), [
+    "second@example.com",
+    "student@example.com",
+  ]);
+  assert.equal((await da.registrations.listMine(other)).length, 0);
+});
+
+test("the same address cannot register twice, a full type refuses, and the form must be complete", async () => {
+  const reg = da.registrations;
+  await assert.rejects(
+    reg.register(other, "ed-open", attendee("STUDENT@example.com", student), NOW),
+    AlreadyExistsError,
+  );
+  await reg.register(other, "ed-open", attendee("prof@example.com", faculty), NOW);
+  await assert.rejects(
+    reg.register(other, "ed-open", attendee("prof2@example.com", faculty), NOW),
+    /full/,
+  );
+  await assert.rejects(
+    reg.register(
+      other,
+      "ed-open",
+      attendee("x@example.com", student, { conductAgreed: false }),
+      NOW,
+    ),
+    ValidationError,
+  );
+  await assert.rejects(
+    reg.register(other, "ed-open", attendee("x@example.com", room), NOW),
+    ValidationError,
+  );
+  await assert.rejects(
+    reg.register(other, "ed-draft", attendee("x@example.com", student), NOW),
+    ValidationError,
+  );
+  await assert.rejects(
+    reg.register(other, "ed-done", attendee("x@example.com", student), NOW),
+    DeadlinePassedError,
+  );
+});
+
+test("organizers see the list and record payments; a cancelled place opens up again", async () => {
+  const reg = da.registrations;
+  await assert.rejects(reg.listForEdition(mentor, "ed-open"), ForbiddenError);
+  const rows = await reg.listForEdition(admin, "ed-open");
+  const first = rows.find((row) => row.email === "student@example.com");
+  assert.ok(first);
+  assert.deepEqual(
+    first.items.map((item) => [item.label, item.quantity, item.amountCents]),
+    [["Hotel room", 2, 9900]],
+  );
+
+  await assert.rejects(reg.markPaid(mentor, first.id, { method: "check" }), ForbiddenError);
+  await reg.markPaid(admin, first.id, { method: "check", ref: "1042" });
+  await assert.rejects(reg.cancelMine(mentor, first.id), /paid/);
+  await assert.rejects(reg.cancelMine(other, first.id));
+
+  const prof = rows.find((row) => row.email === "prof@example.com");
+  assert.ok(prof);
+  await reg.cancelMine(other, prof.id);
+  const again = await reg.register(mentor, "ed-open", attendee("prof@example.com", faculty), NOW);
+  assert.equal(again.id, prof.id);
+
+  const after = await reg.listForEdition(admin, "ed-open");
+  const paid = after.find((row) => row.id === first.id);
+  assert.equal(paid?.paymentStatus, "paid");
+  assert.equal(paid?.paymentRef, "1042");
+  assert.equal(after.find((row) => row.id === prof.id)?.registeredById, "u-mentor");
+});
+
+test("a new meeting copies the last one's fees without its early dates", async () => {
+  const { copied } = await da.registrationCategories.copyFrom(admin, "ed-draft", "ed-open");
+  assert.equal(copied, 3);
+  const fees = await da.registrationCategories.listForEdition(admin, "ed-draft");
+  assert.deepEqual(fees.map((fee) => fee.label).sort(), [
+    "Faculty",
+    "Hotel room",
+    "Presenting student",
+  ]);
+  assert.ok(fees.every((fee) => fee.earlyUntil === null && fee.earlyAmountCents === null));
+});

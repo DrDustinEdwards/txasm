@@ -49,6 +49,12 @@ export default function Privacy() {
             The abstracts you submit, with their authors, affiliations and emails. They stay in the
             meeting archive for good, and deleting your account does not remove them.
           </p>
+          <p className="cap-measure">
+            Your meeting registrations: name, email, institution, what you registered for and
+            whether it is paid, and, if you gave them, dietary needs, access needs and an emergency
+            contact. The meeting's organizers see them. They stay as the meeting's attendance
+            record, and deleting your account does not remove them.
+          </p>
         </Stack>
         <p className="cap-measure">
           The sign-in form uses Cloudflare Turnstile to stop automated requests. You can delete your

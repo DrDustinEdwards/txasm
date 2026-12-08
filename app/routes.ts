@@ -34,6 +34,7 @@ export default [
       route("my/abstracts", "routes/my.abstracts.tsx"),
       route("my/record", "routes/my.record.tsx"),
       route("submit/:slug", "routes/submit.$slug.tsx"),
+      route("meetings/:slug/register", "routes/meetings.$slug.register.tsx"),
       route("abstracts/:abstractId/edit", "routes/abstracts.$abstractId.edit.tsx"),
       route("review", "routes/review.tsx"),
       route("review/:assignmentId", "routes/review.$assignmentId.tsx"),
@@ -68,6 +69,10 @@ export default [
       "routes/admin.editions.$editionId.abstract-categories.tsx",
     ),
     route("admin/editions/:editionId/roles", "routes/admin.editions.$editionId.roles.tsx"),
+    route(
+      "admin/editions/:editionId/registrations",
+      "routes/admin.editions.$editionId.registrations.tsx",
+    ),
     route("admin/editions/:editionId/review", "routes/admin.editions.$editionId.review.tsx"),
     route(
       "admin/editions/:editionId/review/:abstractId",
@@ -96,6 +101,10 @@ export default [
   route(
     "admin/editions/:editionId/program-document/download",
     "routes/admin.editions.$editionId.program-document.download.tsx",
+  ),
+  route(
+    "admin/editions/:editionId/registrations/export",
+    "routes/admin.editions.$editionId.registrations.export.ts",
   ),
   // The media library's pictures, at their keys, with responsive sizes (app/lib/media/images.ts).
   route("media/*", "routes/media.$.ts"),

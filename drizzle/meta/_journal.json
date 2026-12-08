@@ -344,6 +344,20 @@
       "when": 1796711480235,
       "tag": "0048_people_authors",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "6",
+      "when": 1796713279845,
+      "tag": "0049_registration_fee_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "6",
+      "when": 1796713280672,
+      "tag": "0050_registration",
+      "breakpoints": true
     }
   ]
 }
