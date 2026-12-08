@@ -21,8 +21,6 @@ export function meta({ matches }: Route.MetaArgs) {
   });
 }
 
-const SPONSOR_REGISTRATION_URL = "https://formsmarts.com/form/2gh9";
-
 const NO = "Not included";
 
 // One row per benefit, one column per level. Every level also gets recognition on the conference website, a thank-you
@@ -115,8 +113,8 @@ export default function Sponsorship() {
           laboratories, academic departments, and individuals.
         </p>
         <p>
-          <ButtonLink href={SPONSOR_REGISTRATION_URL} variant="primary">
-            Sponsor registration
+          <ButtonLink href="/contact" variant="primary">
+            Contact us to sponsor
           </ButtonLink>
         </p>
       </Stack>
@@ -167,14 +165,13 @@ export default function Sponsorship() {
         title="Become a sponsor"
         actions={
           <>
-            <ButtonLink href={SPONSOR_REGISTRATION_URL} variant="primary">
-              Sponsor registration
+            <ButtonLink href="/contact" variant="primary">
+              Contact us to sponsor
             </ButtonLink>
-            <Link to="/contact">Questions? Contact the branch</Link>
           </>
         }
       >
-        Pick a level above and register with the form. Your support keeps meetings affordable and
+        Pick a level above and contact us to sponsor. Your support keeps meetings affordable and
         funds student awards.
       </CtaBand>
     </Stack>
