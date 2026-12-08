@@ -39,23 +39,6 @@ export function dateRange(start: Date | null, end: Date | null, long = true): st
   return `${s.month} ${s.day} – ${e.month} ${e.day}, ${s.year}`;
 }
 
-/** Group newest-first meetings by decade, keeping order. */
-export function groupByDecade<T extends { year: number }>(
-  meetings: T[],
-): Array<{ decade: number; meetings: T[] }> {
-  const groups: Array<{ decade: number; meetings: T[] }> = [];
-  for (const m of meetings) {
-    const decade = Math.floor(m.year / 10) * 10;
-    let g = groups[groups.length - 1];
-    if (!g || g.decade !== decade) {
-      g = { decade, meetings: [] };
-      groups.push(g);
-    }
-    g.meetings.push(m);
-  }
-  return groups;
-}
-
 /** A meeting's one best "where to read the program" link, or null when none leads anywhere. */
 export type ProgramLink = { href: string; label: string };
 

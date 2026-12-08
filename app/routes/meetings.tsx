@@ -9,7 +9,6 @@ import { Row, RowList } from "capsomer/react/row-list";
 import { Panel } from "capsomer/react/panel";
 import { Link } from "capsomer/react/link";
 import { UpcomingBand } from "~/components/meeting-band";
-import { coverSrc } from "~/lib/covers";
 import { Empty } from "capsomer/react/empty";
 import { Field } from "capsomer/react/field";
 import { LevelFormatFields } from "~/components/level-format-fields";
@@ -17,7 +16,7 @@ import type { Route } from "./+types/meetings";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { SEASON_LABELS, type AbstractFormat, type AbstractLevel } from "~/lib/vocab";
-import { dateRange, groupByDecade, programLinks, venueLine } from "~/lib/meeting-display";
+import { dateRange, programLinks, venueLine } from "~/lib/meeting-display";
 import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
@@ -81,7 +80,8 @@ export async function loader({ context, request }: Route.LoaderArgs) {
       slug: m.slug,
       year: m.year,
       season: m.season,
-      city: m.city,
+      when: dateRange(m.meetingStartsAt, m.meetingEndsAt),
+      where: venueLine(m.venueName, m.city),
       abstracts: m.abstractCount,
       program: links[m.slug] ?? null,
     })),
@@ -89,7 +89,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
       .filter((d) => d.year !== null && d.season !== null)
       .map((d) => ({ slug: d.slug.replace(/-program$/, ""), year: d.year!, season: d.season! }))
       .filter((d) => !onFile.has(d.slug))
-      .map((d) => ({ ...d, city: null, abstracts: 0, program: links[d.slug] ?? null })),
+      .map((d) => ({ ...d, when: "", where: "", abstracts: 0, program: links[d.slug] ?? null })),
   ].sort((a, b) => b.year - a.year || (a.season === b.season ? 0 : a.season === "fall" ? -1 : 1));
 
   return {
@@ -107,7 +107,6 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 
 export default function Meetings({ loaderData }: Route.ComponentProps) {
   const { meetings, upcoming, archive, q, level, format, meeting, results, paging } = loaderData;
-  const decades = groupByDecade(archive);
   const filtersOpen = Boolean(level || format || meeting);
 
   const searchSection = (
@@ -216,7 +215,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
 
       {searchSection}
 
-      <Stack as="section" gap={6} aria-labelledby="past-heading">
+      <Stack as="section" gap={4} aria-labelledby="past-heading">
         <Title as="h2" id="past-heading" size={3}>
           Past meetings
         </Title>
@@ -227,65 +226,32 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
             action={<Link to="/trail">Meeting history</Link>}
           />
         ) : (
-          decades.map((group) => (
-            <section
-              key={group.decade}
-              className="meetings-decade"
-              aria-labelledby={`decade-${group.decade}`}
-            >
-              <h3 id={`decade-${group.decade}`} className="meetings-decade-name">
-                {`${group.decade}s`}
-              </h3>
-              <ul className="meetings-covers">
-                {group.meetings.map((m) => {
-                  const label = `${SEASON_LABELS[m.season]} ${m.year}`;
-                  const cover = coverSrc(m.slug);
-                  const main =
-                    m.abstracts > 0 ? `/meetings/${m.slug}/abstracts` : (m.program?.href ?? null);
-                  const face = cover ? (
-                    <img src={cover} alt="" width={480} height={640} loading="lazy" />
-                  ) : (
-                    <span className="meetings-cover-blank" aria-hidden="true">
-                      <span>{SEASON_LABELS[m.season]}</span>
-                      <span>{m.year}</span>
-                    </span>
-                  );
-                  return (
-                    <li key={m.slug} className="meetings-cover">
-                      {main ? (
-                        <a
-                          href={main}
-                          className="meetings-cover-face"
-                          tabIndex={-1}
-                          aria-hidden="true"
-                        >
-                          {face}
-                        </a>
-                      ) : (
-                        <span className="meetings-cover-face">{face}</span>
-                      )}
-                      <strong>{label}</strong>
-                      {m.city ? <span className="meetings-cover-city">{m.city}</span> : null}
-                      <span className="meetings-cover-links">
-                        {m.abstracts > 0 ? (
-                          <Link to={`/meetings/${m.slug}/abstracts`}>
-                            {`${m.abstracts} abstracts`}
-                            <span className="cap-sr-only">{`, ${label}`}</span>
-                          </Link>
-                        ) : null}
-                        {m.program ? (
-                          <Link to={m.program.href}>
-                            {m.program.label}
-                            <span className="cap-sr-only">{`, ${label}`}</span>
-                          </Link>
-                        ) : null}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))
+          <ul className="meeting-rows" aria-labelledby="past-heading">
+            {archive.map((m) => {
+              const label = `${SEASON_LABELS[m.season]} ${m.year}`;
+              return (
+                <li key={m.slug} className="meeting-row">
+                  <strong className="meeting-row-name">{label}</strong>
+                  <span className="meeting-row-when">{m.when}</span>
+                  <span className="meeting-row-where">{m.where}</span>
+                  <span className="meeting-row-links">
+                    {m.abstracts > 0 ? (
+                      <Link to={`/meetings/${m.slug}/abstracts`}>
+                        {`${m.abstracts} abstracts`}
+                        <span className="cap-sr-only">{`, ${label}`}</span>
+                      </Link>
+                    ) : null}
+                    {m.program ? (
+                      <Link to={m.program.href}>
+                        {m.program.label}
+                        <span className="cap-sr-only">{`, ${label}`}</span>
+                      </Link>
+                    ) : null}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </Stack>
     </Stack>

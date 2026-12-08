@@ -49,9 +49,7 @@ export function MeetingBand({
             {due.map((d) => (
               <div key={d.label}>
                 <dt>{d.label}</dt>
-                <dd>
-                  {formatDate(d.at, DATE_TIME)}
-                </dd>
+                <dd>{formatDate(d.at, DATE_TIME)}</dd>
               </div>
             ))}
           </dl>
