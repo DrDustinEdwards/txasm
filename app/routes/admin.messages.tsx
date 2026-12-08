@@ -1,4 +1,7 @@
 import { Stack } from "capsomer/react/stack";
+import { Text } from "capsomer/react/text";
+import { Empty } from "capsomer/react/empty";
+import { Pill } from "capsomer/react/status";
 import { Form, useNavigation } from "react-router";
 import { formatDate } from "capsomer/behavior/time";
 import type { Route } from "./+types/admin.messages";
@@ -37,41 +40,57 @@ export default function Messages({ loaderData }: Route.ComponentProps) {
   const { rows } = loaderData;
   const submitting = useNavigation().state === "submitting";
 
+  const waiting = rows.filter((row) => !row.handledAt).length;
+
   return (
     <Stack gap={6}>
-      <h1 className="page-title">Messages</h1>
+      <Stack as="header" gap={3}>
+        <h1 className="page-title">Messages</h1>
+        <Text size="small" tone="muted">
+          Sent from the contact page. {waiting === 0 ? "None" : waiting} waiting for an answer.
+        </Text>
+      </Stack>
       {rows.length === 0 ? (
-        <p>No messages yet.</p>
+        <Empty kind="nothing-yet" title="No messages yet." />
       ) : (
         <Stack as="ul" gap={4}>
           {rows.map((row) => (
             <li key={row.id} className="cap-panel">
               <div className="cap-panel-body cap-stack" data-gap="3">
                 <div className="cap-spread">
-                  <Stack gap={2}>
-                    <h2 className="strong">{row.name}</h2>
-                    <p className="small cap-muted">
-                      {row.email} . {formatDate(row.createdAt, DATE_TIME)}
-                    </p>
+                  <Stack gap={1}>
+                    <h2>
+                      <strong>{row.name}</strong>
+                    </h2>
+                    <Text size="small" tone="muted">
+                      {row.email} {"\u00b7"} {formatDate(row.createdAt, DATE_TIME)}
+                    </Text>
                   </Stack>
                   {row.handledAt ? (
-                    <span className="cap-badge" data-variant="secondary">
-                      Handled
-                    </span>
-                  ) : null}
+                    <Pill tone="ok">Handled</Pill>
+                  ) : (
+                    <Pill tone="warn">Waiting</Pill>
+                  )}
                 </div>
-                <p style={{ whiteSpace: "pre-wrap" }}>{row.message}</p>
+                <p className="pre-wrap">{row.message}</p>
                 <div className="cap-cluster">
                   <a
                     href={`mailto:${row.email}?subject=${encodeURIComponent("Your message to the Texas Branch ASM")}`}
                     className="cap-btn"
+                    data-size="sm"
                   >
                     Reply by email
                   </a>
                   {row.handledAt ? null : (
                     <Form method="post">
                       <input type="hidden" name="id" value={row.id} />
-                      <button type="submit" disabled={submitting} className="cap-btn">
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className="cap-btn"
+                        data-variant="link"
+                        data-size="sm"
+                      >
                         Mark handled
                       </button>
                     </Form>
