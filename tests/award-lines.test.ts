@@ -143,7 +143,7 @@ test("the reviewed SQL fixes the four live rows, nothing else, and its undo rest
     await run("fix-award-recipients-2026-12-08.sql");
     const after = await rows();
     assert.deepEqual(
-      after.map((r) => [r.n, r.i, r.m, r.p]),
+      after.map((r: Record<string, unknown>) => [r.n, r.i, r.m, r.p]),
       [
         ["Sara Lee", null, "Pat Roe", null],
         ["Luke Pickerill", "University of Texas at Austin", "Gerald Palmer", null],
