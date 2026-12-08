@@ -42,6 +42,10 @@ function OfficeTable({ tab }: { tab: PastOfficerTab }) {
   return (
     <table className="cap-table ho-past-table">
       <caption className="cap-sr-only">Past {tab.label}</caption>
+      <colgroup>
+        <col className="ho-term-col" />
+        <col />
+      </colgroup>
       <thead className="cap-sr-only">
         <tr>
           <th scope="col">Term</th>
@@ -118,18 +122,18 @@ export default function BranchOfficers({ loaderData }: Route.ComponentProps) {
     <Stack gap={7}>
       <Stack as="header" gap={4}>
         <Title as="h1" size={2}>
-          Branch officers
+          Branch Officers
         </Title>
         <nav aria-label="On this page" className="ho-jump">
-          <a href="#current">Current officers</a>
-          {board.length > 0 ? <a href="#board">Advisory board</a> : null}
-          {tabs.length > 0 ? <a href="#past">Past branch officers</a> : null}
+          <a href="#current">Current Officers</a>
+          {board.length > 0 ? <a href="#board">Advisory Board</a> : null}
+          {tabs.length > 0 ? <a href="#past">Past Branch Officers</a> : null}
         </nav>
       </Stack>
 
       <Stack as="section" gap={3} id="current" aria-labelledby="current-heading">
         <Title as="h2" size={4} id="current-heading">
-          Current officers
+          Current Officers
         </Title>
         {officers.length === 0 ? (
           <Text tone="muted">No officers are listed.</Text>
@@ -153,7 +157,7 @@ export default function BranchOfficers({ loaderData }: Route.ComponentProps) {
       {board.length > 0 ? (
         <Stack as="section" gap={3} id="board" aria-labelledby="board-heading">
           <Title as="h2" size={4} id="board-heading">
-            Advisory board
+            Advisory Board
           </Title>
           <ul className="ho-board">
             {board.map((m) => (
@@ -169,7 +173,7 @@ export default function BranchOfficers({ loaderData }: Route.ComponentProps) {
       {tabs.length > 0 ? (
         <Stack as="section" gap={3} id="past" aria-labelledby="past-heading">
           <Title as="h2" size={4} id="past-heading">
-            Past branch officers
+            Past Branch Officers
           </Title>
           <PastOfficersTabs tabs={tabs} />
         </Stack>
