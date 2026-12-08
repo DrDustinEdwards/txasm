@@ -3,9 +3,9 @@ import * as schema from "../../db/schema";
 import type { DB } from "./core";
 
 /** Dietary, access and emergency-contact details are kept this long after the meeting ends (app/routes/privacy.tsx). */
-export const SENSITIVE_DAYS_AFTER_MEETING = 90;
+const SENSITIVE_DAYS_AFTER_MEETING = 90;
 /** Contact messages are kept this long (app/routes/privacy.tsx). */
-export const CONTACT_MESSAGE_MONTHS = 12;
+const CONTACT_MESSAGE_MONTHS = 12;
 
 const DAY = 86_400_000;
 

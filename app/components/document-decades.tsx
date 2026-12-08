@@ -1,3 +1,5 @@
+import documentList from "~/styles/document-list.css?url";
+import homeStyles from "~/styles/home-officers.css?url";
 import { Link } from "capsomer/react/link";
 import { Title } from "capsomer/react/text";
 
@@ -17,7 +19,7 @@ interface DecadeRow {
 
 // A series of documents grouped by decade, newest first, each group a Capsomer row list. The title already names the
 // season and year, so a row's second line carries only what the title does not: the editor.
-export function documentDecades(docs: readonly DecadeDoc[], basePath: string) {
+function documentDecades(docs: readonly DecadeDoc[], basePath: string) {
   const groups = new Map<string, DecadeRow[]>();
   for (const d of docs) {
     const key = d.year ? `${Math.floor(d.year / 10) * 10}s` : "Dates not recorded";
@@ -75,3 +77,9 @@ export function DocumentDecades({
     </div>
   );
 }
+
+/** The stylesheets of a page that shows this list: a route exports it as its `links`. */
+export const documentListLinks = () => [
+  { rel: "stylesheet", href: documentList },
+  { rel: "stylesheet", href: homeStyles },
+];

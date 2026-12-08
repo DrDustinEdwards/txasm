@@ -15,7 +15,7 @@ export const CATEGORY_PATHS: Partial<
 
 // Map an /archive URL segment to its document category. Newsletters have their
 // own top-level route, so they are not part of the generic archive.
-export const ARCHIVE_SEGMENTS: Record<string, DocumentCategory> = {
+const ARCHIVE_SEGMENTS: Record<string, DocumentCategory> = {
   "abstract-books": "abstract_book",
   programs: "program",
 };

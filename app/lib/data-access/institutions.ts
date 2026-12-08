@@ -14,8 +14,8 @@ function normalizeInstitutionName(name: string): string {
 // it and append to it (read-and-append only, no admin gating). The affiliation
 // autocomplete searches it; ensure is the self-grow path when an author types a
 // new institution. Dedup is by normalized_name.
-export const INSTITUTION_NAME_MAX = 200;
-export const INSTITUTION_PLACE_MAX = 100;
+const INSTITUTION_NAME_MAX = 200;
+const INSTITUTION_PLACE_MAX = 100;
 
 export function createInstitutions(db: DB) {
   return {

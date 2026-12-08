@@ -4,17 +4,12 @@ import { Empty } from "capsomer/react/empty";
 import type { Route } from "./+types/archive.$category";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
-import { DocumentDecades } from "~/components/document-decades";
+import { DocumentDecades, documentListLinks } from "~/components/document-decades";
 import { archiveCategory, categoryPath } from "~/lib/document-nav";
 import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
-import documentList from "~/styles/document-list.css?url";
-import homeStyles from "~/styles/home-officers.css?url";
 
-export const links: Route.LinksFunction = () => [
-  { rel: "stylesheet", href: documentList },
-  { rel: "stylesheet", href: homeStyles },
-];
+export const links = documentListLinks;
 
 export const headers = () => publicPageHeaders();
 
