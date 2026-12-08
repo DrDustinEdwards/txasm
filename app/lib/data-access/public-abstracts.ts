@@ -1,4 +1,4 @@
-import { and, type AnyColumn, eq, inArray, or, type SQL } from "drizzle-orm";
+import { and, type AnyColumn, desc, eq, inArray, or, type SQL } from "drizzle-orm";
 import { inList, likeContains } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import {
@@ -306,6 +306,8 @@ export function createPublicAbstracts(db: DB) {
           eq(schema.abstract.categoryId, schema.abstractCategory.id),
         )
         .where(and(...conditions))
+        // Newest meeting first, then a fixed order: without one the 500 kept are whichever rows the database met first.
+        .orderBy(desc(schema.edition.year), schema.abstract.id)
         .limit(500);
       if (rows.length === 0) return [];
 

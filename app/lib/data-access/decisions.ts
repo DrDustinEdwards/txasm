@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
@@ -103,7 +103,13 @@ export function createDecisions(db: DB) {
       await db
         .insert(schema.decision)
         .values({ editionId: abs.editionId, abstractId: input.abstractId, ...fields })
-        .onConflictDoUpdate({ target: schema.decision.abstractId, set: fields });
+        // The update applies only while the decision is not released: a release between the check above and this write
+        // leaves the released decision as it was.
+        .onConflictDoUpdate({
+          target: schema.decision.abstractId,
+          set: fields,
+          setWhere: sql`NOT EXISTS (SELECT 1 FROM decision_release WHERE abstract_id = ${input.abstractId})`,
+        });
 
       return this.getForAbstract(actor, input.abstractId);
     },
@@ -330,7 +336,14 @@ export function createDecisions(db: DB) {
             db
               .update(schema.abstract)
               .set(r.outcome === "accept" ? { status, format: r.presentationType } : { status })
-              .where(eq(schema.abstract.id, r.abstractId)),
+              // Not an abstract the author withdrew since the list was read.
+              .where(
+                and(
+                  eq(schema.abstract.id, r.abstractId),
+                  ne(schema.abstract.status, "withdrawn"),
+                  ne(schema.abstract.status, "draft"),
+                ),
+              ),
           ]);
           released += 1;
         } catch {

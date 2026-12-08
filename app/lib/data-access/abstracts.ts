@@ -510,10 +510,14 @@ export function createAbstracts(db: DB) {
       if (!isChair(actor, row.editionId) && row.submitterId !== actor.userId) {
         throw new ForbiddenError();
       }
+      if (row.status === "withdrawn") {
+        throw new ValidationError("This abstract is already withdrawn.");
+      }
+      // The status is checked in the statement too, so two withdrawals cannot both write.
       await db
         .update(schema.abstract)
         .set({ status: "withdrawn", withdrawnAt: new Date() })
-        .where(eq(schema.abstract.id, abstractId));
+        .where(and(eq(schema.abstract.id, abstractId), ne(schema.abstract.status, "withdrawn")));
       return this.get(actor, abstractId);
     },
 
