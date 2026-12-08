@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { withDeadlineYear } from "../app/lib/nominations";
 import { withoutWaitingLine } from "../app/lib/home-copy";
 import { eventDate } from "../app/lib/site-meta";
+import { DECISION_OUTCOME_ACTIONS, DECISION_OUTCOME_LABELS, reviewSummary } from "../app/lib/vocab";
 import { resolveSettings } from "../app/lib/data-access/settings";
 
 test("the nominations deadline names the next August 1", () => {
@@ -69,4 +70,19 @@ test("a meeting's dates in structured data keep its last day", () => {
 test("robots.txt lists each disallowed path once", async () => {
   const { ROBOTS_DISALLOW } = await import("../app/lib/site-meta");
   assert.equal(new Set(ROBOTS_DISALLOW).size, ROBOTS_DISALLOW.length);
+});
+
+test("the chair's review line uses the same words as the buttons and correct plurals", () => {
+  assert.equal(reviewSummary(0, { accept: 0, revise: 0, reject: 0 }), "No reviews in yet");
+  assert.equal(
+    reviewSummary(1, { accept: 0, revise: 1, reject: 0 }),
+    "1 review: 1 asks for changes",
+  );
+  assert.equal(reviewSummary(1, { accept: 0, revise: 0, reject: 1 }), "1 review: 1 declines");
+  assert.equal(
+    reviewSummary(3, { accept: 2, revise: 0, reject: 1 }),
+    "3 reviews: 2 accept, 1 declines",
+  );
+  assert.equal(DECISION_OUTCOME_ACTIONS.revise, "Ask for changes");
+  assert.equal(DECISION_OUTCOME_LABELS.revise, "Changes requested");
 });

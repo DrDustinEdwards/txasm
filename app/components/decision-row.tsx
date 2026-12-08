@@ -13,8 +13,10 @@ import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import { RichText } from "capsomer/react/trusted-html";
 import type { createDecisions } from "~/lib/data-access/decisions";
 import { DATE_TIME } from "~/lib/format";
+import { reviewSummary } from "~/lib/vocab";
 import { BODY_TAGS } from "~/lib/richtext";
 import {
+  DECISION_OUTCOME_ACTIONS,
   PRESENTATION_TYPES,
   PRESENTATION_TYPE_LABELS,
   type DecisionOutcome,
@@ -25,27 +27,15 @@ type AbstractRow = Awaited<
   ReturnType<ReturnType<typeof createDecisions>["listForEdition"]>
 >[number];
 
-const OUTCOME_ACTION_LABELS: Record<DecisionOutcome, string> = {
-  accept: "Accept",
-  revise: "Ask for changes",
-  reject: "Decline",
-};
 const OUTCOME_TONES = { accept: "ok", revise: "warn", reject: "muted" } as const;
 
 const OUTCOME_OPTIONS = (["accept", "revise", "reject"] as const).map((value) => ({
   value,
-  label: OUTCOME_ACTION_LABELS[value],
+  label: DECISION_OUTCOME_ACTIONS[value],
 }));
 
 function reviewLine(abstract: AbstractRow): string {
-  const { accept, revise, reject } = abstract.recommendationSummary;
-  if (abstract.reviewCount === 0) return "No reviews in yet";
-  const parts = [
-    accept ? `${accept} accept` : "",
-    revise ? `${revise} changes` : "",
-    reject ? `${reject} decline` : "",
-  ].filter(Boolean);
-  return `${abstract.reviewCount} review${abstract.reviewCount === 1 ? "" : "s"}: ${parts.join(", ")}`;
+  return reviewSummary(abstract.reviewCount, abstract.recommendationSummary);
 }
 
 export function DecisionRow({
@@ -119,7 +109,7 @@ export function DecisionRow({
           {decision ? (
             <>
               <Pill tone={OUTCOME_TONES[decision.outcome as DecisionOutcome] ?? "muted"}>
-                {OUTCOME_ACTION_LABELS[decision.outcome as DecisionOutcome] ?? decision.outcome}
+                {DECISION_OUTCOME_ACTIONS[decision.outcome as DecisionOutcome] ?? decision.outcome}
                 {type ? `, ${type.toLowerCase()}` : ""}
               </Pill>
               <Pill tone={decision.released ? "ok" : "warn"}>

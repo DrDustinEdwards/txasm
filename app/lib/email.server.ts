@@ -134,7 +134,7 @@ export function decisionEmail(input: {
   } else if (input.outcome === "reject") {
     lead = `After review, your abstract "${title}" was not accepted for ${meeting}.`;
   } else {
-    lead = `The reviewers have requested revisions to your abstract "${title}" for ${meeting}.`;
+    lead = `The reviewers have asked for changes to your abstract "${title}" for ${meeting}.`;
   }
 
   const lines: string[] = [lead];
