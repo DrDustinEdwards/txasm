@@ -1,5 +1,6 @@
 import { and, desc, eq, ne } from "drizzle-orm";
 import { inList, chunked, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
+import { logEvent } from "@dustinedwards/site-runtime/log";
 import * as schema from "../../db/schema";
 import { sanitizeBody, sanitizeTitle } from "../richtext";
 import {
@@ -10,7 +11,8 @@ import {
 } from "../vocab";
 import type { FieldError } from "../field-errors";
 import { peopleErrors } from "./abstract-people";
-import { ownAbstractIds } from "./own-abstract";
+import { createAbstractsChair } from "./abstracts-chair";
+import { chairsAbstract } from "./own-abstract";
 import {
   assertBeforeDeadline,
   assertSubmissionOpen,
@@ -37,7 +39,6 @@ import {
   DeadlinePassedError,
   FieldErrors,
   ForbiddenError,
-  isChair,
   isReviewer,
   NotFoundError,
   ValidationError,
@@ -68,7 +69,8 @@ export function createAbstracts(db: DB) {
       });
       if (!row) throw new NotFoundError();
 
-      if (isChair(actor, row.editionId)) return row;
+      // A chair who wrote or submitted it is held to the author's view: the submitter's, not a chair's.
+      if (await chairsAbstract(db, actor, row)) return row;
       if (row.submitterId === actor.userId) return row;
 
       if (isReviewer(actor, row.editionId)) {
@@ -86,7 +88,8 @@ export function createAbstracts(db: DB) {
     async getForEdit(actor: Actor, abstractId: string) {
       const abstract = await this.get(actor, abstractId);
       // The form carries author emails, so an assigned reviewer, who reads blind, is not let in.
-      if (!isChair(actor, abstract.editionId) && abstract.submitterId !== actor.userId) {
+      const asChair = await chairsAbstract(db, actor, abstract);
+      if (!asChair && abstract.submitterId !== actor.userId) {
         throw new ForbiddenError();
       }
       const edition = await db.query.edition.findFirst({
@@ -128,6 +131,7 @@ export function createAbstracts(db: DB) {
       return {
         abstract,
         edition,
+        asChair,
         wordLimit: await wordLimitFor(db, edition),
         authors: authors.map((a) => ({
           ...a,
@@ -251,7 +255,7 @@ export function createAbstracts(db: DB) {
       // A submitted abstract keeps passing the submit checks when its author edits it: it cannot be saved over the word limit or without a
       // level, topic, title or body.
       // A chair fixing a field is not held to the rest of the abstract (an imported or half-filled one stays editable).
-      if (isLive(row.status) && !isChair(actor, row.editionId)) {
+      if (isLive(row.status) && !(await chairsAbstract(db, actor, row))) {
         const ed = await db.query.edition.findFirst({
           where: eq(schema.edition.id, row.editionId),
         });
@@ -286,7 +290,7 @@ export function createAbstracts(db: DB) {
         ordinal: i + 1,
       }));
       const cleaned = cleanAuthors(input.authors);
-      if (isLive(row.status) && !isChair(actor, row.editionId) && cleaned.length < 1) {
+      if (isLive(row.status) && !(await chairsAbstract(db, actor, row)) && cleaned.length < 1) {
         throw new ValidationError("A submitted abstract needs at least one author.");
       }
       // An author who has an account is linked to it, so the conflict-of-interest
@@ -399,7 +403,7 @@ export function createAbstracts(db: DB) {
         where: eq(schema.abstract.id, abstractId),
       });
       if (!row) throw new NotFoundError();
-      if (!isChair(actor, row.editionId) && row.submitterId !== actor.userId) {
+      if (!(await chairsAbstract(db, actor, row)) && row.submitterId !== actor.userId) {
         throw new ForbiddenError();
       }
       if (row.status === "withdrawn") {
@@ -410,73 +414,23 @@ export function createAbstracts(db: DB) {
         .update(schema.abstract)
         .set({ status: "withdrawn", withdrawnAt: new Date() })
         .where(and(eq(schema.abstract.id, abstractId), ne(schema.abstract.status, "withdrawn")));
+      // A withdrawn talk leaves the program: its slot is freed and the chair finds it in the log.
+      const freed = await db
+        .delete(schema.programItem)
+        .where(eq(schema.programItem.abstractId, abstractId))
+        .returning({ id: schema.programItem.id, sessionId: schema.programItem.sessionId });
+      if (freed.length > 0) {
+        logEvent("abstract_withdrawn_unscheduled", {
+          abstractId,
+          editionId: row.editionId,
+          wasStatus: row.status,
+          sessionIds: freed.map((f) => f.sessionId),
+        });
+      }
       return this.get(actor, abstractId);
     },
 
-    async listForEdition(actor: Actor, editionId: string) {
-      if (!isChair(actor, editionId)) throw new ForbiddenError();
-      const { rows, ids, namesByAbstract } = await submittedAbstracts(db, editionId);
-      if (rows.length === 0) return [];
-
-      const assignments = await db
-        .select({ abstractId: schema.reviewAssignment.abstractId })
-        .from(schema.reviewAssignment)
-        .where(inList(schema.reviewAssignment.abstractId, ids));
-      const submittedReviews = await db
-        .select({ abstractId: schema.review.abstractId })
-        .from(schema.review)
-        .where(and(inList(schema.review.abstractId, ids), eq(schema.review.status, "submitted")));
-      const own = await ownAbstractIds(db, actor, ids);
-
-      const assignmentCount = new Map<string, number>();
-      for (const a of assignments) {
-        assignmentCount.set(a.abstractId, (assignmentCount.get(a.abstractId) ?? 0) + 1);
-      }
-      const reviewCount = new Map<string, number>();
-      for (const r of submittedReviews) {
-        reviewCount.set(r.abstractId, (reviewCount.get(r.abstractId) ?? 0) + 1);
-      }
-
-      return rows.map((r) => ({
-        id: r.id,
-        title: r.title,
-        status: r.status,
-        submittedAt: r.submittedAt,
-        authorNames: namesByAbstract.get(r.id) ?? [],
-        // A chair's own abstract: another chair or an admin assigns its reviewers.
-        own: own.has(r.id),
-        assignmentCount: assignmentCount.get(r.id) ?? 0,
-        reviewCount: reviewCount.get(r.id) ?? 0,
-      }));
-    },
+    // The chair's list of submitted abstracts (abstracts-chair.ts).
+    ...createAbstractsChair(db),
   };
-}
-
-// Every abstract of a meeting that is no longer a draft, newest submission
-// first, with its author names in order: the rows the chair's dashboard and the
-// decisions page both start from. Does not gate; callers check isChair.
-export async function submittedAbstracts(db: DB, editionId: string) {
-  const rows = await db
-    .select()
-    .from(schema.abstract)
-    .where(and(eq(schema.abstract.editionId, editionId), ne(schema.abstract.status, "draft")))
-    .orderBy(desc(schema.abstract.submittedAt), desc(schema.abstract.createdAt));
-  const ids = rows.map((r) => r.id);
-  const authors = await db
-    .select({
-      abstractId: schema.author.abstractId,
-      firstName: schema.author.firstName,
-      lastName: schema.author.lastName,
-    })
-    .from(schema.author)
-    .where(inList(schema.author.abstractId, ids))
-    .orderBy(schema.author.ordinal);
-  const namesByAbstract = new Map<string, string[]>();
-  for (const a of authors) {
-    const name = `${a.firstName} ${a.lastName}`.trim();
-    const list = namesByAbstract.get(a.abstractId) ?? [];
-    if (name) list.push(name);
-    namesByAbstract.set(a.abstractId, list);
-  }
-  return { rows, ids, namesByAbstract };
 }

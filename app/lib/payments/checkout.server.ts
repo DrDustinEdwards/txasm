@@ -19,7 +19,14 @@ export function paymentProvider(env: Env, fetcher: typeof fetch = fetch): Paymen
   return createPayPal({ clientId, clientSecret, webhookId, live }, fetcher);
 }
 
-export const PAYMENT_OUTCOMES = ["paid", "pending", "failed", "stale", "canceled"] as const;
+export const PAYMENT_OUTCOMES = [
+  "paid",
+  "pending",
+  "failed",
+  "stale",
+  "canceled",
+  "review",
+] as const;
 export type PaymentOutcome = (typeof PAYMENT_OUTCOMES)[number];
 
 /** The page a payer leaves from and comes back to, and the return route under it. */
@@ -35,7 +42,8 @@ function sendPaymentReceipt(paymentId: string): void {
 }
 
 function settled(outcome: SettleOutcome, paymentId: string): PaymentOutcome {
-  if (outcome === "mismatch") return "failed";
+  // Money was taken, for an amount other than the one owed: an organizer settles it, so it is neither paid nor failed.
+  if (outcome === "mismatch") return "review";
   if (outcome === "completed") sendPaymentReceipt(paymentId);
   return "paid";
 }
@@ -80,6 +88,7 @@ export async function finishCheckout(
 ): Promise<PaymentOutcome> {
   const { payment, state } = await da.payments.forCapture(actor, paymentId);
   if (state === "done") return "paid";
+  if (state === "review") return "review";
   if (canceled) {
     await da.payments.markFailed(actor, paymentId);
     return "canceled";

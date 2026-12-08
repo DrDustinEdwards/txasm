@@ -1,3 +1,4 @@
+import { archiveCategory, categoryPath } from "../app/lib/document-nav";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -114,4 +115,45 @@ test("an award address names its slug, so a slug with no award can be left as a 
   assert.equal(awardSlugOf("/thomas-s-matney-award/"), "thomas-s-matney-award");
   assert.equal(awardSlugOf("/fall-2024-program"), null);
   assert.equal(awardSlugOf("/nothing"), null);
+});
+
+// The platform's gateway reads the hook's answer with `new Request(Location)`, which throws on a bare path and gave the
+// visitor a 500 (the audit's N1): every redirect the hook makes, inherited-property names included, must build one.
+test("every early redirect's Location builds a Request, as the gateway does with it", () => {
+  for (const path of [
+    "/Meetings",
+    "/Awards?q=x",
+    "/meetings/Fall-2026",
+    "/fall-2026-abstracts/",
+    "/archive/toString",
+    "/archive/hasOwnProperty",
+    "/archive/Constructor/",
+    "/meetings/toString",
+    "/Archive/__proto__",
+  ]) {
+    const moved = early(path);
+    if (!moved) continue;
+    const location = moved.headers.get("location") ?? "";
+    assert.doesNotThrow(() => new Request(location), path);
+    assert.equal(moved.status, 301, path);
+  }
+  assert.ok(early("/archive/toString"), "the capital letter is redirected, not dropped");
+});
+
+// A made-up archive address named like a property every object inherits is a miss, so both archive routes answer 404
+// (their loaders throw it when there is no category), never a 500; the lowercase redirect a capital letter gets lands there.
+test("an archive address named like an inherited property is no category", () => {
+  for (const name of [
+    "toString",
+    "tostring",
+    "hasOwnProperty",
+    "constructor",
+    "__proto__",
+    "valueOf",
+  ]) {
+    assert.equal(archiveCategory(name), undefined, name);
+    assert.equal(categoryPath(name), undefined, name);
+  }
+  assert.equal(archiveCategory("abstract-books"), "abstract_book");
+  assert.equal(archiveCategory("programs"), "program");
 });

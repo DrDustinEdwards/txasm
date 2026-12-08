@@ -67,3 +67,82 @@ lives and how to check it. Production changes (DNS, secrets, dashboard) are made
 
 The D1 database, the R2 buckets, the Durable Objects, the cron triggers, the backups (including the off-account copy, which
 is keyed by the site name, not its address) and the secrets other than `BETTER_AUTH_URL`.
+
+## One-off data fixes (Dustin runs these, once, in this order)
+
+Three reviewed scripts in `scripts/` fix data the older code wrote. None is a migration (devkit-migrations refuses a
+migration that updates rows), none runs by itself, and a merge never runs them. Run them on the live database only when
+Dustin says to, with `wrangler d1 execute txasm --remote --file scripts/<name>.sql`; try each first with `--local` against
+a restored copy.
+
+**Before any of them.** Take a `d1-dump` backup (the repo's rule: back up D1 only with d1-dump) and note its name. Tell the
+organizers not to save any meeting date, deadline, early price or program time until step 1 has run: a time saved after
+the Central-time deploy is already correct and the script must leave it alone (it does, by the row's `updated_at`, and lists
+it, but a person then has to read each listed row).
+
+1. **`fix-times-to-central-2026-12-08.sql`.** Times were typed and stored as UTC before the Central-time change (merged
+   2026-12-08 10:04 UTC, `1796724240000` ms) and are read as Central now, so each one shows 5 or 6 hours early until moved.
+   Check before: `SELECT count(*) FROM edition WHERE updated_at > 1796724240000;` and the same for `program_session` and
+   `program_item` (`registration_category` has no `updated_at`; use `created_at`). Each count is a row the script will skip, not
+   move. Run it. Checks after:
+   - `SELECT tbl, count(*) FROM time_fix_2026_12_08 GROUP BY tbl;` is what moved (one row per moved value).
+   - `SELECT * FROM time_fix_2026_12_08_skipped;` is what it skipped. Open each row in the admin screen: a time that still
+     reads as the old UTC value is retyped as the Central time meant; one that already reads right was saved after the
+     deploy and stays. Check every early price by hand either way (no `updated_at` to tell them apart).
+   - Open `/meetings` and one meeting's page: a meeting that starts on a date shows that date, not the evening before; a
+     deadline shows the time it was typed as, with "CST" or "CDT".
+     Undo (only if something is wrong, and before anyone saves a time): `fix-times-to-central-2026-12-08-undo.sql`.
+     The live database had 23 meetings with every date at midnight UTC, no sessions, no items and no early prices when this was
+     written, and nothing saved since the deploy, so the skipped list is expected to be empty.
+2. **`fix-award-recipients-2026-12-08.sql`.** Four award recipients were cut at "pi" by the old mentor pattern (Luke
+   Pickerill, Brittany Shapiro, Sara Ping, John Pinard). Check before:
+   `SELECT person_name, mentor FROM award_recipient WHERE person_name IN ('Luke', 'Brittany Sha', 'Sara', 'John');` is the
+   four wrong rows. Run it; the same query then returns nothing, and
+   `SELECT person_name, institution, mentor FROM award_recipient WHERE id IN (SELECT recipient_id FROM award_fix_2026_12_08);`
+   shows the corrected rows. Then, in the admin, People: run the name match again so the right people are made, and hide or
+   merge the leftover people named only "Luke", "John", "Sara" or "Brittany Sha". Do this **before** `npm run import:awards`
+   is ever run against this database: the seed now counts a row still holding the corrupt values as the corrected recipient
+   (so it adds no second copy), but only the script repairs it. Undo: `fix-award-recipients-2026-12-08-undo.sql`.
+3. **`backfill-abstract-format-2026-12-08.sql`.** Gives an accepted abstract with a released accept decision its oral or
+   poster, where `format` is still empty (releasing did not set it before). Save the output of the `SELECT` in its header
+   first (that list is its undo). Run it; the `SELECT` then returns no rows.
+
+## Database rules, foreign keys and indexes
+
+**Rules the database now holds (migration 0061, deploys with the merge).** `drizzle/0061_check_triggers.sql` adds a pair of
+triggers to each table (`ck_<table>_ins`, `ck_<table>_upd`) that abort a write with a plain message when a column holds a word
+outside its list (every `enum` column and every yes/no column in `app/db/schema.ts`), a price or amount is negative or not whole
+cents, an early price is not under the price or lacks its end date, a limit is not 1 to 100,000, or a score is outside its
+scale (a judge's 1 to 5; a reviewer's inside its criterion's scale). They are triggers, not table CHECKs, because SQLite can
+add a CHECK only by rebuilding the table, and a rebuild is a contract migration that blocks automatic deploys (the rebuilds
+that remain are the scripts below, not shipped). The file is generated: `npx tsx scripts/db-constraints.ts` prints it, and
+`tests/constraints.test.ts` fails if the file and the generator differ, so a new `enum` value needs a new migration that
+drops and recreates that table's triggers.
+
+- **Before the deploy.** Run each query that `npx tsx scripts/db-constraints.ts --violations` prints (several, five rules
+  each, because D1 limits a compound SELECT) with `wrangler d1 execute <db> --remote --command "..."`, or paste them in the
+  D1 console. Each returns only the rules some row breaks, with the count. An empty answer from all of them is the expected
+  case. A row that breaks a rule is not blocked by it (the triggers see new writes only, and an update that leaves the broken
+  column alone passes), but it should be corrected by hand.
+- **Restoring a d1-dump.** The triggers do not get in the way of a restore, and nothing needs dropping. `@dustinedwards/d1-dump`'s
+  `restoreDump` goes into an **empty** database (it refuses one that has a table): it creates the tables from the dump's
+  `_schema.json`, inserts every row, rebuilds the FTS5 indexes, and only then creates the indexes and the triggers, so no
+  `ck_` trigger fires on a restored row. A row from before the rules, one that breaks one, comes back as it was, and the
+  restored database holds the rules again for new writes (`tests/trigger-safety.test.ts` restores such a dump and checks
+  both). The nightly dump only reads, so triggers never touch it. The steps: create a new empty D1 database; run
+  `restoreDump(newDb, backups, latestDump.prefix)` (or `npx d1-dump drill --dir <dump>` first, on a copy, to prove it);
+  point the Worker's `DB` binding at it. A restore never runs into the live database's tables, so there is nothing to
+  drop. After any hand rebuild of a table (the scripts below), recreate that table's `ck_` triggers from
+  `drizzle/0061_check_triggers.sql`: dropping a table drops its triggers.
+
+**Reviewed scripts, not run (Dustin runs them, once, when he chooses).**
+
+1. **`rebuild-foreign-keys.sql`.** Makes `author.person_id`, `award_recipient.person_id`, `mentor_person_id` and
+   `abstract_id`, `branch_officer.person_id` and `program_item.speaker_id` carry `ON DELETE SET NULL`, as `schema.ts` says (the
+   live keys have no action). Nothing breaks until it runs: the access layer clears each column before it deletes the row
+   it points at. Take a d1-dump backup and note its name; read the row counts of the four tables and `author_affiliation`; run
+   the file once; read the counts again (they must match) and `PRAGMA foreign_key_check;` (it must list nothing). The
+   differences are listed in `tests/foreign-keys.test.ts`, which fails on a new one and on a fixed one.
+2. **`drop-award-text-indexes.sql`.** Drops three `award_recipient` indexes (person_name, institution, mentor) that the
+   `LIKE '%term%'` searches cannot use. It changes no rows. In the same change, delete the three `index()` lines in
+   `app/db/people-schema.ts`.

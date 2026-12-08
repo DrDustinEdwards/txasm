@@ -23,6 +23,7 @@ import {
   loadJudges,
 } from "./judging-facts";
 import { conflictOf, JUDGE_CONFLICT_WORDS, pairKey, planAssignments } from "./judging-model";
+import { ownAbstractIds, refuseOwnAbstract } from "./own-abstract";
 
 export interface CriterionInput {
   section: string;
@@ -177,6 +178,12 @@ export function createJudging(db: DB) {
         closedAt(db, editionId),
       ]);
       const nameOf = new Map(judges.map((j) => [j.userId, j.name || j.email]));
+      // A chair's own entry shows no judges: another chair or an admin seats them.
+      const own = await ownAbstractIds(
+        db,
+        actor,
+        entries.map((e) => e.id),
+      );
       return {
         closedAt: closed,
         judges: judges.map((judge) => {
@@ -192,8 +199,11 @@ export function createJudging(db: DB) {
           };
         }),
         entries: entries.map((entry) => {
-          const seated = assignments.filter((a) => a.abstractId === entry.id);
+          const seated = own.has(entry.id)
+            ? []
+            : assignments.filter((a) => a.abstractId === entry.id);
           return {
+            own: own.has(entry.id),
             id: entry.id,
             code: entry.code,
             title: entry.title,
@@ -210,12 +220,13 @@ export function createJudging(db: DB) {
             })),
             // Judges who stepped aside from this entry, with the reason they gave.
             steppedAside: declared.rows
-              .filter((c) => c.abstractId === entry.id)
+              .filter((c) => c.abstractId === entry.id && !own.has(entry.id))
               .map((c) => ({ name: nameOf.get(c.judgeId) ?? "Former judge", note: c.note })),
             // The judges who could still be given this entry.
             free: judges
               .filter(
                 (judge) =>
+                  !own.has(entry.id) &&
                   !seated.some((a) => a.judgeId === judge.userId) &&
                   !declared.pairs.has(pairKey(entry.id, judge.userId)) &&
                   conflictOf(judge, entry) === null,
@@ -255,6 +266,7 @@ export function createJudging(db: DB) {
     /** Give one judge one entry. Refused when the judge has any conflict with it. */
     async assign(actor: Actor, input: { editionId: string; abstractId: string; judgeId: string }) {
       requireChair(actor, input.editionId);
+      await refuseOwnAbstract(db, actor, input.abstractId, "give judges to");
       await assertJudgingOpen(db, input.editionId);
       const [entry] = await loadEntries(db, input.editionId, input.abstractId);
       if (!entry) throw new NotFoundError("That presentation is not in the competition.");
@@ -285,6 +297,7 @@ export function createJudging(db: DB) {
       });
       if (!row) throw new NotFoundError();
       requireChair(actor, row.editionId);
+      await refuseOwnAbstract(db, actor, row.abstractId, "take judges off");
       // Closed judging keeps the scores that were saved: taking a judge off would delete them.
       await assertJudgingOpen(db, row.editionId);
       await db.delete(schema.judgeAssignment).where(eq(schema.judgeAssignment.id, assignmentId));

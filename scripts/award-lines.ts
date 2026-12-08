@@ -125,3 +125,65 @@ export function parseRecipientsFromHtml(html: string): DatasetRecipient[] {
   }
   return recipients;
 }
+
+// A recipient as the file and the database both name it: year, category, placement and printed name.
+export const recipientKey = (
+  year: string,
+  category: string | null | undefined,
+  placement: string | null | undefined,
+  name: string,
+) => [year, category ?? "", placement ?? "", name.trim().toLowerCase()].join("|");
+
+// The four recipients the old mentor pattern cut at "pi" (scripts/fix-award-recipients-2026-12-08.sql repairs them in the
+// live database): award slug, year, the wrong name and mentor text as stored, and the name it should be.
+const CORRUPTED_RECIPIENTS = [
+  [
+    "sarah-a-mcintire-award",
+    "2016",
+    "Luke",
+    "ckerill, University of Texas at Austin, Mentor: Gerald Palmer",
+    "Luke Pickerill",
+  ],
+  [
+    "o-b-williams-award",
+    "2023",
+    "Brittany Sha",
+    "ro, Texas A&M University Health Science Center, Mentor: Jon Skare",
+    "Brittany Shapiro",
+  ],
+  [
+    "joan-abramowitz-award",
+    "2016",
+    "Sara",
+    "ng, University of Texas at Dallas, Mentor: Kelli Palmer",
+    "Sara Ping",
+  ],
+  [
+    "joan-abramowitz-award",
+    "2014",
+    "John",
+    "nard, Sam Houston State University, Mentor: Todd Primm",
+    "John Pinard",
+  ],
+] as const;
+
+/**
+ * The key a recipient already in the database counts under when the seed looks for what it lacks. A row that still holds
+ * one of the four corrupt values counts as the corrected recipient, so seeding again beside it adds no duplicate.
+ */
+export function storedRecipientKey(
+  slug: string,
+  row: {
+    year: string;
+    category: string | null;
+    placement: string | null;
+    personName: string;
+    mentor: string | null;
+  },
+): string {
+  const fixed = CORRUPTED_RECIPIENTS.find(
+    ([awardSlug, year, name, mentor]) =>
+      awardSlug === slug && year === row.year && name === row.personName && mentor === row.mentor,
+  );
+  return recipientKey(row.year, row.category, row.placement, fixed ? fixed[4] : row.personName);
+}

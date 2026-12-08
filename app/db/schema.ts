@@ -281,7 +281,7 @@ export const reviewAssignment = sqliteTable(
       .references(() => user.id),
     assignedById: text("assigned_by_id").references(() => user.id),
     status: text("status", {
-      enum: ["assigned", "accepted", "declined", "completed"],
+      enum: ["assigned", "completed"],
     })
       .notNull()
       .default("assigned"),

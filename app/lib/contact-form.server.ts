@@ -1,4 +1,5 @@
 import { logEvent } from "@dustinedwards/site-runtime/log";
+import { sha256Hex } from "@dustinedwards/site-runtime/encoding";
 import { ipKey, limit } from "@dustinedwards/site-runtime/rate-limit";
 import { signInMethods } from "@dustinedwards/site-runtime/sign-in";
 import { verifyTurnstile } from "@dustinedwards/site-runtime/turnstile";
@@ -11,8 +12,19 @@ import type { FieldError } from "./field-errors";
 import { contactMessageEmail, sendEmail } from "./email.server";
 
 export const CONTACT_FORM_BYTES = 32 * 1024;
-// A bot that fills the honeypot gets the same thanks and nothing is kept. Five messages an hour from one address (an IPv6 one by its /64).
-const RATE_RULES = [{ limit: 5, windowSeconds: 60 * 60 }];
+// A bot that fills the honeypot gets the same thanks and nothing is kept. Per network (an IPv6 one by its /64): five
+// messages an hour and twenty a day. Per sender address: five a day. Both are counted before the cap for everyone
+// together, so one sender is stopped by their own limit and never uses up what is left for everyone else.
+const NETWORK_RULES = [
+  { limit: 5, windowSeconds: 60 * 60 },
+  { limit: 20, windowSeconds: 24 * 60 * 60 },
+];
+const ADDRESS_RULES = [{ limit: 5, windowSeconds: 24 * 60 * 60 }];
+
+// The sender's address as the limiter's key: a digest, so the counter never holds the address itself.
+async function addressKey(email: string): Promise<string> {
+  return `contact-email:${await sha256Hex(email.trim().toLowerCase())}`;
+}
 
 type Values = { name: string; email: string; message: string };
 export type ContactOutcome =
@@ -48,13 +60,22 @@ export async function submitContactForm(
     return { status: 400, body: { error: error.message, values } };
   }
 
-  const verdict = await limit(env.RATE_LIMITER, ipKey("contact", request).key, RATE_RULES, {
+  const verdict = await limit(env.RATE_LIMITER, ipKey("contact", request).key, NETWORK_RULES, {
     onUnavailable: "allow",
   });
   if (verdict.status === "limited") {
     return {
       status: 429,
       body: { error: "Too many messages from this connection. Try again later.", values },
+    };
+  }
+  const sender = await limit(env.RATE_LIMITER, await addressKey(fields.email), ADDRESS_RULES, {
+    onUnavailable: "allow",
+  });
+  if (sender.status === "limited") {
+    return {
+      status: 429,
+      body: { error: "Too many messages from this address today. Try again tomorrow.", values },
     };
   }
 
@@ -73,7 +94,8 @@ export async function submitContactForm(
     }
   }
 
-  // A cap for everyone together (counted once Turnstile has passed), so a botnet cannot fill the messages list however many addresses it has.
+  // A cap for everyone together, counted only once the sender's own limits and Turnstile have passed, so a flood of
+  // many addresses cannot fill the messages list. Normal use is a few messages a day, far under it.
   if (await overLimit(env, "contact-day:all", RATES.contactDay)) {
     return {
       status: 429,

@@ -21,10 +21,14 @@ export const payment = sqliteTable(
     providerCaptureId: text("provider_capture_id"),
     amountCents: integer("amount_cents").notNull(),
     currency: text("currency").notNull().default("usd"),
+    // What the provider actually took, set when it differs from amount_cents (status "mismatch").
+    capturedCents: integer("captured_cents"),
     // "pending": a capture was tried and its answer is not known, so the money may have moved. "duplicate": captured
     // after the registrations it covered were already paid, so the payer was charged twice and a refund is due.
+    // "mismatch": captured for an amount (captured_cents) other than the one owed; an organizer settles it in the
+    // provider's own screens.
     status: text("status", {
-      enum: ["created", "pending", "completed", "failed", "refunded", "duplicate"],
+      enum: ["created", "pending", "completed", "failed", "refunded", "duplicate", "mismatch"],
     })
       .notNull()
       .default("created"),

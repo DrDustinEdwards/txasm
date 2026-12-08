@@ -16,6 +16,7 @@ export interface AffiliationInput {
   institution: string;
   department?: string;
   city?: string;
+  region?: string;
   country?: string;
 }
 

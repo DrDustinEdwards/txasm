@@ -3,7 +3,7 @@ import { chunked, inList, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import type { PresentationType } from "../vocab";
-import { submittedAbstracts } from "./abstracts";
+import { submittedAbstracts } from "./abstracts-chair";
 import { ownAbstractIds } from "./own-abstract";
 import {
   type Actor,
@@ -68,6 +68,18 @@ export function createChairTools(db: DB) {
       const email = new Map(submitters.map((s) => [s.id, s.email]));
       const topic = new Map(categories.map((c) => [c.id, c.name]));
       const outcome = new Map(decided.map((d) => [d.abstractId, d.outcome]));
+      // A chair's own abstract: its staged decision is not theirs to read, only a released one, as for its author.
+      const own = await ownAbstractIds(db, actor, ids);
+      const released = new Set(
+        own.size === 0
+          ? []
+          : (
+              await db
+                .select({ id: schema.decisionRelease.abstractId })
+                .from(schema.decisionRelease)
+                .where(inList(schema.decisionRelease.abstractId, [...own]))
+            ).map((r) => r.id),
+      );
       return rows.map((r) => {
         const people = authorsBy.get(r.id) ?? [];
         return {
@@ -84,7 +96,7 @@ export function createChairTools(db: DB) {
             [a.department, a.institution, a.city, a.country].filter(Boolean).join(", "),
           ),
           submitterEmail: email.get(r.submitterId) ?? null,
-          outcome: outcome.get(r.id) ?? null,
+          outcome: own.has(r.id) && !released.has(r.id) ? null : (outcome.get(r.id) ?? null),
         };
       });
     },
@@ -216,7 +228,13 @@ export function createChairTools(db: DB) {
           })),
         ),
       );
-      await runBatches(db, inserts);
+      const moves = chunked(toAssign, 90).map((part) =>
+        db
+          .update(schema.abstract)
+          .set({ status: "under_review" })
+          .where(and(inList(schema.abstract.id, part), eq(schema.abstract.status, "submitted"))),
+      );
+      await runBatches(db, [...inserts, ...moves]);
       return { assigned: toAssign.length, skipped };
     },
 
