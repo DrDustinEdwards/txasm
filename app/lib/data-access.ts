@@ -11,6 +11,7 @@ import { createAbstracts } from "./data-access/abstracts";
 import { createReviews } from "./data-access/reviews";
 import { createInstitutions } from "./data-access/institutions";
 import { createRoles } from "./data-access/roles";
+import { createChairTools } from "./data-access/chair-tools";
 import { createDecisions } from "./data-access/decisions";
 import { createBooks } from "./data-access/books";
 import { createProgram, createProgramSessions } from "./data-access/program";
@@ -80,6 +81,7 @@ function createDataAccess(db: DB) {
     reviews: createReviews(db),
     roles: createRoles(db),
     decisions: createDecisions(db),
+    chairTools: createChairTools(db),
     books: createBooks(db),
     programSessions: createProgramSessions(db),
     programItems: createProgramItems(db),

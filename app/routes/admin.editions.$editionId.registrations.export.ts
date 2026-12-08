@@ -1,11 +1,6 @@
 import type { Route } from "./+types/admin.editions.$editionId.registrations.export";
 import { requireChairEdition } from "~/lib/auth.server";
-
-// A cell for a spreadsheet: quoted, and a leading = + - @ is disarmed so a typed-in name cannot run as a formula.
-const cell = (value: unknown) => {
-  const text = value === null || value === undefined ? "" : String(value);
-  return `"${(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
-};
+import { csvResponse } from "~/lib/csv";
 
 /** The meeting's registrations as a CSV file, one row per attendee. */
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -51,11 +46,5 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       row.checkedInAt ? "yes" : "no",
     ]),
   ];
-  return new Response(lines.map((line) => line.map(cell).join(",")).join("\r\n"), {
-    headers: {
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="registrations.csv"`,
-      "Cache-Control": "no-store",
-    },
-  });
+  return csvResponse("registrations.csv", lines);
 }

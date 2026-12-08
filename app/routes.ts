@@ -106,6 +106,10 @@ export default [
     "admin/editions/:editionId/registrations/export",
     "routes/admin.editions.$editionId.registrations.export.ts",
   ),
+  route(
+    "admin/editions/:editionId/abstracts/export",
+    "routes/admin.editions.$editionId.abstracts.export.ts",
+  ),
   // The media library's pictures, at their keys, with responsive sizes (app/lib/media/images.ts).
   route("media/*", "routes/media.$.ts"),
   route("documents/:slug/inline", "routes/documents.$slug.inline.ts"),
