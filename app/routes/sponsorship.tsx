@@ -1,9 +1,13 @@
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { ButtonLink, Link } from "capsomer/react/link";
+import { DataTable } from "capsomer/react/table";
 import type { Route } from "./+types/sponsorship";
 import { pageHead } from "~/lib/site-meta";
+import homeStyles from "~/styles/home-officers.css?url";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
+
+export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: homeStyles }];
 
 export const headers = () => publicPageHeaders();
 
@@ -18,80 +22,83 @@ export function meta({ matches }: Route.MetaArgs) {
 
 const SPONSOR_REGISTRATION_URL = "https://formsmarts.com/form/2gh9";
 
-type SponsorTier = {
-  name: string;
-  amount: string;
-  audience: string;
-  benefits: string[];
+const NO = "Not included";
+
+// One row per benefit, one column per level. Every level also gets recognition on the conference website, a thank-you
+// during the conference, and the chance to hand out materials at registration (listed above the table).
+const LEVELS = ["Platinum", "Gold", "Silver", "Bronze"] as const;
+type Level = (typeof LEVELS)[number];
+
+interface BenefitRow {
+  benefit: string;
+  values: Record<Level, string>;
+}
+
+const AMOUNTS: Record<Level, string> = {
+  Platinum: "$2,000",
+  Gold: "$1,000",
+  Silver: "$500",
+  Bronze: "$250",
+};
+const AUDIENCES: Record<Level, string> = {
+  Platinum: "Premier partners and corporate sponsors",
+  Gold: "Mid-tier sponsors or returning partners",
+  Silver: "Community-based businesses, nonprofits, and small foundations",
+  Bronze: "Individual donors, alumni, and friends of the meeting",
 };
 
-// Every level gets recognition, a program-book listing, a thank-you from the podium and parking; the levels
-// differ in ad size, table, registrations and handouts. Carried over from the live page's current levels.
-const COMMON_BENEFITS = [
-  "Recognition on the conference website",
-  "Verbal acknowledgment during the conference",
+const BENEFIT_ROWS: BenefitRow[] = [
+  {
+    benefit: "In the conference program book",
+    values: {
+      Platinum: "Full-page advertisement",
+      Gold: "Half-page advertisement",
+      Silver: "Quarter-page advertisement",
+      Bronze: "Recognition",
+    },
+  },
+  {
+    benefit: "Premium display table in the reception area outside the main lecture hall",
+    values: {
+      Platinum: "Yes, for the whole meeting (limited, first come, first served)",
+      Gold: NO,
+      Silver: NO,
+      Bronze: NO,
+    },
+  },
+  {
+    benefit: "Vendor table at the Friday lunch and poster session",
+    values: {
+      Platinum: "Yes, an additional table",
+      Gold: "Yes",
+      Silver: "Yes",
+      Bronze: "Yes",
+    },
+  },
+  {
+    benefit: "Free registration",
+    values: {
+      Platinum: "Full conference, 2 representatives",
+      Gold: "Main conference day, 2 representatives",
+      Silver: "Main conference day, 1 representative",
+      Bronze: "Main conference day, 1 representative",
+    },
+  },
+  {
+    benefit: "Free parking",
+    values: {
+      Platinum: "2 representatives",
+      Gold: "2 representatives",
+      Silver: "1 representative",
+      Bronze: "1 representative",
+    },
+  },
 ];
-const HANDOUTS =
-  "Opportunity to provide promotional materials, literature, or branded giveaways at attendee registration";
 
-const SPONSOR_TIERS: SponsorTier[] = [
-  {
-    name: "Platinum",
-    amount: "$2,000",
-    audience: "Premier partners and corporate sponsors.",
-    benefits: [
-      COMMON_BENEFITS[0],
-      "Full-page advertisement in the conference program book",
-      COMMON_BENEFITS[1],
-      "Premium display table in the reception area directly outside the main lecture hall for the duration of the meeting (highest attendee traffic; limited availability on a first-come, first-served basis)",
-      "Additional vendor table opportunity during the Friday lunch and poster session",
-      "Complimentary full conference registration for two representatives",
-      "Complimentary parking for two representatives",
-      HANDOUTS,
-    ],
-  },
-  {
-    name: "Gold",
-    amount: "$1,000",
-    audience: "Mid-tier sponsors or returning partners.",
-    benefits: [
-      COMMON_BENEFITS[0],
-      "Half-page advertisement in the conference program book",
-      COMMON_BENEFITS[1],
-      "Vendor display table during the Friday lunch and poster session",
-      "Complimentary conference registration for two representatives on the main conference day",
-      "Complimentary parking for two representatives",
-      HANDOUTS,
-    ],
-  },
-  {
-    name: "Silver",
-    amount: "$500",
-    audience: "Community-based businesses, nonprofits, and small foundations.",
-    benefits: [
-      COMMON_BENEFITS[0],
-      "Quarter-page advertisement in the conference program book",
-      COMMON_BENEFITS[1],
-      "Vendor display table during the Friday lunch and poster session",
-      "Complimentary conference registration for one representative on the main conference day",
-      "Complimentary parking for one representative",
-      HANDOUTS,
-    ],
-  },
-  {
-    name: "Bronze",
-    amount: "$250",
-    audience: "Individual donors, alumni, and friends of the meeting.",
-    benefits: [
-      COMMON_BENEFITS[0],
-      "Recognition in the conference program book",
-      COMMON_BENEFITS[1],
-      "Vendor display table during the Friday lunch and poster session",
-      "Complimentary conference registration for one representative on the main conference day",
-      "Complimentary parking for one representative",
-      HANDOUTS,
-    ],
-  },
+const EVERY_LEVEL = [
+  "Recognition on the conference website",
+  "Thanks from the podium during the conference",
+  "A chance to provide promotional materials, literature, or branded giveaways at attendee registration",
 ];
 
 export default function Sponsorship() {
@@ -113,32 +120,41 @@ export default function Sponsorship() {
         </p>
       </Stack>
 
-      <Stack as="section" aria-labelledby="tiers-heading">
+      <Stack as="section" aria-labelledby="tiers-heading" gap={4}>
         <Title id="tiers-heading" size={4}>
           Sponsorship levels
         </Title>
-        <ul className="cap-grid" data-cols="2">
-          {SPONSOR_TIERS.map((tier) => (
-            <li key={tier.name}>
-              <article className="cap-card">
-                <hgroup>
-                  <h3>{tier.name}</h3>
-                  <p>{tier.amount}</p>
-                </hgroup>
-                <Stack gap={2}>
-                  <Text size="small" tone="muted">
-                    {tier.audience}
-                  </Text>
-                  <Text as="ul" size="small" tone="muted" className="bullets tier-benefits">
-                    {tier.benefits.map((benefit) => (
-                      <li key={benefit}>{benefit}</li>
-                    ))}
-                  </Text>
-                </Stack>
-              </article>
-            </li>
-          ))}
-        </ul>
+        <Stack gap={2}>
+          <Text weight="strong">Every level includes</Text>
+          <Text as="ul" className="bullets">
+            {EVERY_LEVEL.map((b) => (
+              <li key={b}>{b}</li>
+            ))}
+          </Text>
+        </Stack>
+        <DataTable
+          caption="What each sponsorship level includes"
+          captionHidden
+          reflow
+          rows={BENEFIT_ROWS}
+          rowKey={(r) => r.benefit}
+          empty="No levels are listed."
+          columns={[
+            { key: "benefit", header: "Benefit", cell: (r) => <strong>{r.benefit}</strong> },
+            ...LEVELS.map((level) => ({
+              key: level,
+              label: `${level}, ${AMOUNTS[level]}`,
+              header: (
+                <>
+                  {level}
+                  <span className="ho-level-amount">{AMOUNTS[level]}</span>
+                  <span className="ho-level-for">{AUDIENCES[level]}</span>
+                </>
+              ),
+              cell: (r: BenefitRow) => r.values[level],
+            })),
+          ]}
+        />
       </Stack>
 
       <p className="cap-muted cap-measure">
