@@ -65,3 +65,8 @@ test("a meeting's dates in structured data keep its last day", () => {
   assert.equal(eventDate(new Date("2027-10-14T14:00:00.000Z")), "2027-10-14T14:00:00.000Z");
   assert.equal(eventDate(null), undefined);
 });
+
+test("robots.txt lists each disallowed path once", async () => {
+  const { ROBOTS_DISALLOW } = await import("../app/lib/site-meta");
+  assert.equal(new Set(ROBOTS_DISALLOW).size, ROBOTS_DISALLOW.length);
+});

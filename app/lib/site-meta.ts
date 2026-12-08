@@ -53,14 +53,12 @@ export const ROBOTS_DISALLOW = [
   "/submit/",
   "/abstracts/",
   "/judging",
-  // A wildcard, as robots.txt allows: registration and its payment return (isPrivatePath reads it too).
+  // A wildcard (one path segment, as in robots.txt and the prefetch rules): a meeting's registration and its payment
+  // return. isPrivatePath reads it too.
   "/meetings/*/register",
   "/login",
   "/sign-in",
   "/signout",
-  "/judging",
-  // A meeting's registration and its payment (a `*` is one path segment, as in robots.txt and the prefetch rules).
-  "/meetings/*/register",
 ];
 
 /** True for a path under ROBOTS_DISALLOW: those responses carry X-Robots-Tag: noindex. A `*` is one path segment. */
