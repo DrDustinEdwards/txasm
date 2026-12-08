@@ -16,7 +16,7 @@ import {
   DeadlinePassedError,
   getDataAccess,
   isChair,
-  submissionWindow,
+  authorMayEdit,
   ValidationError,
 } from "~/lib/data-access";
 import {
@@ -73,7 +73,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const categories = await da.abstractCategories.listForSubmission(data.abstract.editionId);
   const deadline = data.edition.submissionDeadline;
   const editable =
-    isChair(actor, data.abstract.editionId) || submissionWindow(data.edition) === "open";
+    isChair(actor, data.abstract.editionId) || authorMayEdit(data.edition, data.abstract.status);
 
   const canSeeDecision =
     isChair(actor, data.abstract.editionId) || data.abstract.submitterId === actor.userId;

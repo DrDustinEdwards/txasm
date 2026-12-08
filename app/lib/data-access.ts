@@ -52,7 +52,7 @@ export {
   isJudgeAnywhere,
 } from "./data-access/core";
 export type { Actor } from "./data-access/core";
-export { submissionWindow } from "./data-access/abstracts";
+export { authorMayEdit, submissionWindow } from "./data-access/abstracts";
 export { registrationWindow } from "./data-access/registrations";
 export type { SettleOutcome } from "./data-access/payments";
 export type { AuthorInput, AffiliationInput } from "./data-access/abstracts";

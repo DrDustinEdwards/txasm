@@ -298,6 +298,8 @@ export function createBooks(db: DB) {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
       const book = await findBook(db, editionId);
       if (!book) throw new NotFoundError("no book for this meeting");
+      // A draft's codes follow the abstracts still accepted, so a withdrawn one leaves no gap in the printed numbers (a published book's codes stay frozen).
+      if (book.status === "draft") await recomputeBookCodes(db, book.id);
       const ed = (
         await db
           .select({
@@ -428,6 +430,12 @@ export function createBooks(db: DB) {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
       const book = await findBook(db, editionId);
       if (!book) throw new NotFoundError("no book for this meeting");
+      const view = await loadBookView(db, editionId);
+      if (view && view.missingCount > 0) {
+        throw new ValidationError(
+          `${view.missingCount} accepted abstract${view.missingCount === 1 ? " is" : "s are"} not in this book. Regenerate the book (it resets the arrangement) before publishing.`,
+        );
+      }
       const now = new Date();
       await db
         .update(schema.abstractBook)

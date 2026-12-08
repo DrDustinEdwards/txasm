@@ -73,12 +73,18 @@ export function institutionKey(value: string | null | undefined): string {
     .trim();
 }
 
-// Two printed institutions are compatible when one is the other with words left out ("Texas State" and "Texas State
-// University"). Different spellings that share no such shape ("UNT" and "University of North Texas") are not.
+// Words that only say what kind of institution it is: leaving them out does not change which one it is.
+const GENERIC_WORDS = new Set(["university", "college", "institute", "school"]);
+
+// Two printed institutions are compatible when one is the other with generic words left out ("Texas State" and
+// "Texas State University"). A place or campus name does not count as generic: "Texas A&M University" and "Texas A&M
+// University-Kingsville" are different institutions. Different spellings that share no such shape ("UNT" and
+// "University of North Texas") are not compatible either.
 export function compatible(a: string, b: string): boolean {
   const [x, y] = [new Set(a.split(" ")), new Set(b.split(" "))];
   const [small, large] = x.size <= y.size ? [x, y] : [y, x];
-  return [...small].every((w) => large.has(w));
+  if (![...small].every((w) => large.has(w))) return false;
+  return [...large].every((w) => small.has(w) || GENERIC_WORDS.has(w));
 }
 
 export function distance(a: string, b: string): number {

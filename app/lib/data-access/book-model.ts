@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { computeBookCodes, type NumberingEntry } from "../book-numbering";
@@ -59,6 +59,11 @@ export interface BookView {
   publishedAt: Date | null;
   sections: BookSectionView[];
   includedCount: number;
+  // How far the arrangement has drifted from the meeting's accepted abstracts since it was generated: abstracts
+  // accepted afterwards that have no entry, and entries whose abstract is no longer accepted (withdrawn or
+  // un-decided). Either means the chair should regenerate before publishing.
+  missingCount: number;
+  droppedCount: number;
 }
 
 export interface BookArrangementInput {
@@ -303,7 +308,8 @@ export async function recomputeBookCodes(db: DB, bookId: string): Promise<void> 
       id: e.id,
       level: abs?.level ?? null,
       format: parts.get(e.abstractId)?.presentationType ?? abs?.format ?? null,
-      included: e.included,
+      // An entry whose abstract is no longer accepted is not printed, so it takes no number: the codes stay in step.
+      included: e.included && abs?.status === "accepted",
     };
   });
   const codes = computeBookCodes(numbering);
@@ -398,6 +404,17 @@ export async function loadBookView(db: DB, editionId: string): Promise<BookView 
     entriesBySection.set(e.sectionId, list);
   }
 
+  const accepted = await db
+    .select({ id: schema.abstract.id })
+    .from(schema.abstract)
+    .where(and(eq(schema.abstract.editionId, editionId), eq(schema.abstract.status, "accepted")));
+  const stale = bookDrift(
+    accepted.map((a) => a.id),
+    entries.map((e) => e.abstractId),
+    new Set(absRows.map((a) => a.id)),
+    new Set(accepted.map((a) => a.id)),
+  );
+
   return {
     bookId: bookRow.id,
     editionId,
@@ -410,5 +427,22 @@ export async function loadBookView(db: DB, editionId: string): Promise<BookView 
       entries: entriesBySection.get(s.id) ?? [],
     })),
     includedCount,
+    missingCount: stale.missing,
+    droppedCount: stale.dropped,
+  };
+}
+
+// The accepted abstracts that have no entry in the book, and the entries whose abstract is gone or no longer
+// accepted. Pure, so the check is testable without a database.
+export function bookDrift(
+  acceptedIds: readonly string[],
+  entryAbstractIds: readonly string[],
+  existingIds: ReadonlySet<string>,
+  acceptedSet: ReadonlySet<string>,
+) {
+  const inBook = new Set(entryAbstractIds);
+  return {
+    missing: acceptedIds.filter((id) => !inBook.has(id)).length,
+    dropped: entryAbstractIds.filter((id) => !existingIds.has(id) || !acceptedSet.has(id)).length,
   };
 }

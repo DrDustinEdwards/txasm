@@ -1,4 +1,5 @@
 import { slugify } from "@drdustinedwards/site-helpers/slug";
+import { normalizeName } from "./people-names";
 import { likeContains } from "@dustinedwards/site-runtime/d1";
 import { type AnyColumn, type SQL, and, desc, eq, or } from "drizzle-orm";
 import * as schema from "../../db/schema";
@@ -338,11 +339,21 @@ export function createAwardRecipients(db: DB) {
         const personName = patch.personName.trim();
         if (!personName) throw new ValidationError("Recipient name is required.");
         set.personName = personName;
+        // A different name is a different human: the old person link and the abstract it found go.
+        if (normalizeName(personName) !== normalizeName(row.personName)) {
+          set.personId = null;
+          set.abstractId = null;
+        }
       }
       if (patch.institution !== undefined) {
         set.institution = patch.institution?.trim() || null;
       }
-      if (patch.mentor !== undefined) set.mentor = patch.mentor?.trim() || null;
+      if (patch.mentor !== undefined) {
+        set.mentor = patch.mentor?.trim() || null;
+        if (normalizeName(set.mentor ?? "") !== normalizeName(row.mentor ?? "")) {
+          set.mentorPersonId = null;
+        }
+      }
       if (patch.sortOrder !== undefined) set.sortOrder = patch.sortOrder;
 
       if (Object.keys(set).length > 0) {
