@@ -52,7 +52,13 @@ const MEETINGS_GROUPS: HeaderGroup[] = [
 ];
 
 const AWARDS_GROUPS: HeaderGroup[] = [
-  { links: [link("Awardees", "/awardees"), link("Nominations", "/award-nominations")] },
+  {
+    links: [
+      link("All awards", "/awards"),
+      link("Awardees", "/awardees"),
+      link("Nominations", "/award-nominations"),
+    ],
+  },
 ];
 
 const isOn = (pathname: string, groups: HeaderGroup[]) =>
