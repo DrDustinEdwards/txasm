@@ -138,6 +138,7 @@ function adminNav(
           e("Platform", "Members", "/admin/members", "people"),
           e("Platform", "Trail", "/admin/trail", "meetings"),
           e("Platform", "Documents", "/admin/documents", "document"),
+          e("Platform", "Messages", "/admin/messages", "queue"),
           e("Platform", "Settings", "/admin/settings", "settings"),
         ]
       : []),

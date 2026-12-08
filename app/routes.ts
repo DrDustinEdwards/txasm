@@ -53,6 +53,7 @@ export default [
     route("admin/awards", "routes/admin.awards.tsx"),
     route("admin/awards/:slug", "routes/admin.awards.$slug.tsx"),
     route("admin/documents", "routes/admin.documents.tsx"),
+    route("admin/messages", "routes/admin.messages.tsx"),
     route("admin/officers", "routes/admin.officers.tsx"),
     route("admin/people", "routes/admin.people.tsx"),
     route("admin/people/:id", "routes/admin.people.$id.tsx"),
@@ -124,6 +125,10 @@ export default [
   route(
     "admin/editions/:editionId/judging/results/export",
     "routes/admin.editions.$editionId.judging.results.export.ts",
+  ),
+  route(
+    "admin/editions/:editionId/abstracts/export",
+    "routes/admin.editions.$editionId.abstracts.export.ts",
   ),
   // The media library's pictures, at their keys, with responsive sizes (app/lib/media/images.ts).
   route("media/*", "routes/media.$.ts"),

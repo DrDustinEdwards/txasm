@@ -144,25 +144,27 @@ test("an email on file links the row to its person; other rows wait for name mat
 });
 
 test("the access button goes through the roles layer, and only for an admin", async () => {
-  const make = (role: "reviewer" | "program_chair" | "judge", email?: string) =>
+  const make = (role: "reviewer" | "program_chair" | "judge" | "moderator", email?: string) =>
     da.meetingRoles.create(chair, "ed-a", { role, name: `Q ${role} ${email ?? ""}`, email });
   const reviewer = await make("reviewer", "rev@example.com");
   const stranger = await make("reviewer", "nobody@example.com");
   const noEmail = await make("program_chair");
   const judge = await make("judge", "rev@example.com");
+  const moderator = await make("moderator", "rev@example.com");
 
   const state = async (id: string, as = admin) =>
     (await da.meetingRoles.listForEdition(as, "ed-a")).find((r) => r.id === id)?.access;
   assert.deepEqual(await state(reviewer.id), { grant: "reviewer", state: "off" });
   assert.deepEqual(await state(stranger.id), { grant: "reviewer", state: "noAccount" });
   assert.deepEqual(await state(noEmail.id), { grant: "chair", state: "noEmail" });
-  // No grant behind judge yet.
-  assert.deepEqual(await state(judge.id), { grant: null, state: null });
+  assert.deepEqual(await state(judge.id), { grant: "judge", state: "off" });
+  // A moderator's role carries no access.
+  assert.deepEqual(await state(moderator.id), { grant: null, state: null });
   // A chair is not told who has an account or a grant.
   assert.deepEqual(await state(reviewer.id, chair), { grant: null, state: null });
 
   await assert.rejects(da.meetingRoles.setAccess(chair, reviewer.id, true), ForbiddenError);
-  await assert.rejects(da.meetingRoles.setAccess(admin, judge.id, true), ValidationError);
+  await assert.rejects(da.meetingRoles.setAccess(admin, moderator.id, true), ValidationError);
   await assert.rejects(da.meetingRoles.setAccess(admin, noEmail.id, true), ValidationError);
   // The roles layer's own refusal: no account under that address.
   await assert.rejects(da.meetingRoles.setAccess(admin, stranger.id, true), {

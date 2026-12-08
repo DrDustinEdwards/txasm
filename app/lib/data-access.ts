@@ -13,6 +13,8 @@ import { createInstitutions } from "./data-access/institutions";
 import { createRoles } from "./data-access/roles";
 import { createJudging } from "./data-access/judging";
 import { createJudgeScores } from "./data-access/judging-scores";
+import { createChairTools } from "./data-access/chair-tools";
+import { createContactMessages } from "./data-access/contact";
 import { createDecisions } from "./data-access/decisions";
 import { createBooks } from "./data-access/books";
 import { createProgram, createProgramSessions } from "./data-access/program";
@@ -91,6 +93,8 @@ function createDataAccess(db: DB) {
     judging: createJudging(db),
     judgeScores: createJudgeScores(db),
     decisions: createDecisions(db),
+    chairTools: createChairTools(db),
+    contactMessages: createContactMessages(db),
     books: createBooks(db),
     programSessions: createProgramSessions(db),
     programItems: createProgramItems(db),

@@ -62,6 +62,14 @@ export default function Privacy() {
         </p>
       </Stack>
       <Stack gap={4}>
+        <Title size={4}>Contact form</Title>
+        <p className="cap-measure">
+          The contact form stores your name, email address and message, and they are emailed to the
+          branch. Cloudflare Turnstile checks the form to stop automated messages, and a message
+          sent too often from one connection is refused.
+        </p>
+      </Stack>
+      <Stack gap={4}>
         <Title size={4}>Sponsors</Title>
         <p className="cap-measure">
           The sponsor registration link opens a form run by FormSmarts, which receives what you

@@ -55,6 +55,7 @@
     "0050_registration.sql": "e3d7f661732068869fe74c5503fc60289ac2dd689b7a52e481b40fe5113d7526",
     "0051_service.sql": "87bea1867e2e02d0f455586e62e030acdf1a8591d26bc02f9846216f01eb4c05",
     "0052_payment.sql": "84f7c9885361e5fb4787e44c97192d5b36f40fdd708cd4fa5c819e6e0c5e0262",
-    "0053_judging.sql": "8a4c1345b43e5bd48d0c772cd94f9faaea9b927ae19aadaf2fd0199eb70f79d7"
+    "0053_judging.sql": "8a4c1345b43e5bd48d0c772cd94f9faaea9b927ae19aadaf2fd0199eb70f79d7",
+    "0054_contact_message.sql": "c76e92da56e39b77de3586d70099c3f51da97b790cb0c2d77bdf0ae0022b8cd9"
   }
 }

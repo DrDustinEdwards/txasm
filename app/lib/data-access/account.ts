@@ -34,6 +34,8 @@ export const ACCOUNT_REFERENCES: ReadonlyArray<[SQLiteTable, SQLiteColumn]> = [
   [schema.judgeAssignment, schema.judgeAssignment.judgeId],
   [schema.judgeAssignment, schema.judgeAssignment.assignedById],
   [schema.judgeConflict, schema.judgeConflict.judgeId],
+  // A contact message is the branch's record of who wrote, so it stays; only who handled it moves.
+  [schema.contactMessage, schema.contactMessage.handledById],
 ];
 
 export function createAccount(db: DB) {
