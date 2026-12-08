@@ -1,5 +1,4 @@
 import {
-  articleDates,
   defineHead,
   rootLoaderData,
   shareCard,
@@ -58,15 +57,23 @@ export const ROBOTS_DISALLOW = [
   "/login",
   "/sign-in",
   "/signout",
+  "/judging",
+  // A meeting's registration and its payment (a `*` is one path segment, as in robots.txt and the prefetch rules).
+  "/meetings/*/register",
 ];
 
 /** True for a path under ROBOTS_DISALLOW: those responses carry X-Robots-Tag: noindex. */
 export function isPrivatePath(pathname: string): boolean {
-  return ROBOTS_DISALLOW.some((prefix) =>
-    prefix.endsWith("/")
+  return ROBOTS_DISALLOW.some((prefix) => {
+    // A `*` stands for one path segment: the pattern is anchored at the start and matches a prefix, as robots.txt does.
+    const pattern = prefix.includes("*")
+      ? new RegExp(`^${prefix.replaceAll("*", "[^/]+")}(/|$)`)
+      : null;
+    if (pattern) return pattern.test(pathname);
+    return prefix.endsWith("/")
       ? pathname.startsWith(prefix)
-      : pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+      : pathname === prefix || pathname.startsWith(`${prefix}/`);
+  });
 }
 
 const SECTIONS: Record<string, string> = {
@@ -148,6 +155,27 @@ function organizationLd() {
   });
 }
 
+/** A date stored at midnight UTC is a calendar day ("2026-10-15", no zone, so no evening before in Central time); any other is an instant. */
+function eventDate(value: Date | string | null): string | undefined {
+  if (!value) return undefined;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return undefined;
+  const iso = date.toISOString();
+  return iso.endsWith("T00:00:00.000Z") ? iso.slice(0, 10) : iso;
+}
+
+/** "Houston, TX" as a PostalAddress; a city with no state is the locality alone. */
+function eventAddress(city: string) {
+  const [, locality, region] = /^(.*?),\s*([A-Za-z]{2})$/.exec(city.trim()) ?? [];
+  return locality
+    ? thing("PostalAddress", {
+        addressLocality: locality.trim(),
+        addressRegion: region!.toUpperCase(),
+        addressCountry: "US",
+      })
+    : thing("PostalAddress", { addressLocality: city.trim() });
+}
+
 /** A meeting as a schema.org Event, on its program page. Fields the edition lacks are left out. */
 export function meetingLd(
   edition: {
@@ -159,21 +187,20 @@ export function meetingLd(
   },
   path: string,
 ) {
-  const { published: startDate, modified: endDate } = articleDates({
-    published: edition.meetingStartsAt,
-    modified: edition.meetingEndsAt,
-  });
   return thing("Event", {
+    "@id": `${SITE_ORIGIN}${path}#event`,
     name: edition.name,
+    description: `The ${edition.name} of the Texas Branch of the American Society for Microbiology.`,
     url: `${SITE_ORIGIN}${path}`,
-    startDate,
-    endDate: edition.meetingEndsAt ? endDate : undefined,
+    startDate: eventDate(edition.meetingStartsAt),
+    endDate: eventDate(edition.meetingEndsAt),
+    eventStatus: "https://schema.org/EventScheduled",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     location:
       edition.venueName || edition.city
         ? thing("Place", {
             name: edition.venueName ?? edition.city,
-            address: edition.city ? `${edition.city}, Texas` : undefined,
+            address: edition.city ? eventAddress(edition.city) : undefined,
           })
         : undefined,
     organizer: { "@type": "Organization", name: SITE_NAME, url: `${SITE_ORIGIN}/` },

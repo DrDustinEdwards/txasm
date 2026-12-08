@@ -89,3 +89,22 @@ test("a program page with no program has no Markdown copy, one with a program ha
   assert.equal((await get("/meetings/bare/program")).status, 200);
   assert.equal((await get("/meetings/bare/abstracts.md")).status, 200);
 });
+
+test("the Event on a program page: calendar days, a PostalAddress without a doubled state, an id", () => {
+  const head = programHead([], "/meetings/fall-2026/program", edition, true);
+  const ld = head
+    .map((t) => (t as Record<string, any>)["script:ld+json"])
+    .find((node) => node?.["@type"] === "Event");
+  assert.equal(ld.startDate, "2026-10-15");
+  assert.equal(ld.endDate, "2026-10-17");
+  assert.equal(ld["@id"], "https://txasm.org/meetings/fall-2026/program#event");
+  assert.equal(ld.eventStatus, "https://schema.org/EventScheduled");
+  assert.deepEqual(ld.location.address, {
+    "@context": "https://schema.org",
+    "@type": "PostalAddress",
+    addressLocality: "Houston",
+    addressRegion: "TX",
+    addressCountry: "US",
+  });
+  assert.doesNotMatch(JSON.stringify(ld.location), /Texas/);
+});

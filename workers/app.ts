@@ -18,6 +18,7 @@ import { pagePreviewContext } from "../app/lib/preview-context";
 import { allCronJobs, cronJobs } from "../app/lib/cron.server";
 import { setPageRenderer } from "@drdustinedwards/site-helpers/lastmod";
 import { backupStatus } from "../app/lib/backup.server";
+import { earlyRedirect } from "../app/lib/legacy-redirects";
 import { FONT_PRELOADS } from "../app/lib/preloads";
 import { withProgramCopies } from "../app/lib/program-copies";
 import { getDataAccess } from "../app/lib/data-access";
@@ -61,6 +62,9 @@ const site = defineSite<Env>({
   serverBuild: () => import("virtual:react-router/server-build") as Promise<ServerBuild>,
   mode: import.meta.env.MODE,
   withSecurityHeaders,
+  // An old WordPress address with a trailing slash goes to its new page in one hop, and a capitalized hub address to its
+  // lowercase one, before the platform's own trailing-slash redirect (app/lib/legacy-redirects.ts).
+  canonical: { before: (request) => earlyRedirect(new URL(request.url).pathname) },
   // robots.txt (the family bot policy; the workers.dev copy, a preview until the cutover, is Disallow: / for everyone),
   // ai.txt (named from the settings in D1), site.webmanifest and the IndexNow key file (Prelum's standardFiles).
   files: (request, env) =>
