@@ -5,6 +5,7 @@ import {
   type Actor,
   DeadlinePassedError,
   getDataAccess,
+  getMeetingImporter,
   ValidationError,
 } from "../app/lib/data-access";
 import { applyMigrations } from "./d1";
@@ -228,4 +229,153 @@ test("bulk assign and accept of a large set stay within a handful of D1 calls", 
     (await field("SELECT count(*) n FROM review_assignment WHERE abstract_id LIKE 'b%'")).n,
     N,
   );
+});
+
+const admin: Actor = { userId: "u-chair", grants: [{ role: "admin", editionId: null }] } as Actor;
+
+test("the book says when abstracts were accepted after it was generated, and will not publish stale", async () => {
+  await raw.batch([
+    raw.prepare(abstractRow("k1", "accepted")),
+    raw.prepare(abstractRow("k2", "accepted")),
+    raw.prepare(
+      "INSERT INTO author (id, abstract_id, first_name, last_name, ordinal, is_presenting, created_at) VALUES ('au-k1', 'k1', 'Ann', 'Alpha', 1, 1, 1), ('au-k2', 'k2', 'Bo', 'Beta', 1, 1, 1)",
+    ),
+  ]);
+  // Only the abstracts accepted so far are in the first book (the bulk test's b* abstracts are still undecided).
+  await raw.prepare("UPDATE abstract SET status = 'submitted' WHERE id LIKE 'b%'").run();
+  await raw.prepare("UPDATE abstract SET format = 'poster' WHERE id LIKE 'k%'").run();
+  const book = await da.books.generate(chair, "ed");
+  assert.equal(book.missingCount, 0);
+  assert.equal(book.droppedCount, 0);
+
+  await raw.prepare(abstractRow("k3", "accepted", "format='poster'")).run();
+  assert.equal((await da.books.get(chair, "ed"))?.missingCount, 1);
+  await assert.rejects(da.books.publish(chair, "ed", "<p>x</p>"), /not in this book/);
+
+  // A withdrawal after generate leaves no gap in the printed numbers, and shows as dropped.
+  await raw.prepare("UPDATE abstract SET status = 'withdrawn' WHERE id = 'k1'").run();
+  const view = await da.books.get(chair, "ed");
+  assert.equal(view?.droppedCount, 1);
+  await da.books.renderData(chair, "ed");
+  const codes = (
+    await raw
+      .prepare("SELECT code FROM book_entry WHERE abstract_id IN ('k1','k2') ORDER BY code")
+      .all<{ code: string | null }>()
+  ).results.map((r) => r.code);
+  assert.equal(codes.filter(Boolean).length, 1);
+
+  const regenerated = await da.books.generate(chair, "ed");
+  assert.equal(regenerated.missingCount, 0);
+  assert.equal(regenerated.droppedCount, 0);
+  await da.books.publish(chair, "ed", "<p>x</p>");
+});
+
+test("the live foreign keys that schema.ts calls SET NULL are handled in code", async () => {
+  await raw.batch([
+    raw.prepare(
+      "INSERT INTO invited_speaker (id, edition_id, name, sort_order, created_at, updated_at) VALUES ('sp1', 'ed', 'Dr. Speaker', 0, 1, 1)",
+    ),
+    raw.prepare(
+      "INSERT INTO program_session (id, edition_id, title, sort_order, created_at, updated_at) VALUES ('ps1', 'ed', 'Keynote', 0, 1, 1)",
+    ),
+    raw.prepare(
+      "INSERT INTO program_item (id, session_id, speaker_id, kind, sort_order, created_at, updated_at) VALUES ('pi1', 'ps1', 'sp1', 'talk', 0, 1, 1)",
+    ),
+  ]);
+  await da.invitedSpeakers.remove(chair, "sp1");
+  assert.equal((await field("SELECT speaker_id s FROM program_item WHERE id = 'pi1'")).s, null);
+
+  // An archived meeting whose abstract an award points at can be cleared; a live meeting cannot.
+  await raw.batch([
+    raw.prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('old', 'fall-2019', 'Old', 'fall', 2019, 'archived', 1, 1)",
+    ),
+    raw.prepare(
+      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES ('oa', 'old', 'u-author', 'Old', 'accepted', 1, 1)",
+    ),
+    raw.prepare(
+      "INSERT INTO award (id, slug, name, created_at, updated_at) VALUES ('aw', 'an-award', 'An award', 1, 1)",
+    ),
+    raw.prepare(
+      "INSERT INTO award_recipient (id, award_id, year, person_name, abstract_id, created_at, updated_at) VALUES ('rc', 'aw', '2019', 'Ann', 'oa', 1, 1)",
+    ),
+  ]);
+  const importer = getMeetingImporter({ DB: db } as unknown as Env);
+  await assert.rejects(importer.clearMeetingBySlug(admin, "spring-2027"), /archived/);
+  const cleared = await importer.clearMeetingBySlug(admin, "fall-2019");
+  assert.equal(cleared.deleted, true);
+  assert.equal((await field("SELECT abstract_id a FROM award_recipient WHERE id = 'rc'")).a, null);
+});
+
+test("people: a renamed officer is not the old person, campuses differ, drafts make no people, a merge moves authorship", async () => {
+  await raw.batch([
+    raw.prepare(
+      "INSERT INTO person (id, display_name, created_at, updated_at) VALUES ('pp1', 'Old Officer', 1, 1)",
+    ),
+    raw.prepare(
+      "INSERT INTO branch_officer (id, section, role, name, person_id, sort_order, created_at, updated_at) VALUES ('bo1', 'officer', 'President', 'Old Officer', 'pp1', 0, 1, 1)",
+    ),
+  ]);
+  const base = {
+    section: "officer" as const,
+    role: "President",
+    name: "Old Officer",
+  };
+  await da.branchOfficers.update(admin, "bo1", { ...base, name: "Old  officer" });
+  assert.equal((await field("SELECT person_id p FROM branch_officer WHERE id = 'bo1'")).p, "pp1");
+  await da.branchOfficers.update(admin, "bo1", { ...base, name: "New Officer" });
+  assert.equal((await field("SELECT person_id p FROM branch_officer WHERE id = 'bo1'")).p, null);
+
+  const { compatible, institutionKey } = await import("../app/lib/data-access/people-names");
+  const k = institutionKey;
+  assert.equal(compatible(k("Texas State"), k("Texas State University")), true);
+  assert.equal(compatible(k("Texas A&M University"), k("Texas A&M University-Kingsville")), false);
+
+  // Three Maria Garcias: only the ones on abstracts in play are linked, and not across campuses.
+  const garcia = async (id: string, status: string, institution: string | null) => {
+    await raw.batch([
+      raw.prepare(abstractRow(id, status)),
+      raw.prepare(
+        `INSERT INTO author (id, abstract_id, first_name, last_name, ordinal, created_at) VALUES ('au-${id}', '${id}', 'Maria', 'Garcia', 1, 1)`,
+      ),
+      ...(institution
+        ? [
+            raw.prepare(
+              `INSERT INTO affiliation (id, abstract_id, ordinal, institution) VALUES ('af-${id}', '${id}', 1, '${institution}')`,
+            ),
+            raw.prepare(
+              `INSERT INTO author_affiliation (author_id, affiliation_id) VALUES ('au-${id}', 'af-${id}')`,
+            ),
+          ]
+        : []),
+    ]);
+  };
+  await garcia("g1", "accepted", "Texas A&M University");
+  await garcia("g2", "accepted", "Texas A&M University-Kingsville");
+  await garcia("g3", "draft", "Texas A&M University");
+  await garcia("g4", "submitted", null);
+  const report = await da.people.linkAuthors(admin);
+  const linked = (
+    await raw
+      .prepare("SELECT id, person_id FROM author WHERE id LIKE 'au-g%' ORDER BY id")
+      .all<{ id: string; person_id: string | null }>()
+  ).results;
+  assert.equal(
+    linked.find((a) => a.id === "au-g1")?.person_id,
+    null,
+    "two campuses wait for review",
+  );
+  assert.equal(linked.find((a) => a.id === "au-g3")?.person_id, null, "a draft makes no person");
+  assert.equal(linked.find((a) => a.id === "au-g4")?.person_id, null, "no institution waits");
+  assert.ok(report.toReview >= 1);
+
+  // A merge moves authorship and registrations to the winner.
+  await raw.batch([
+    raw.prepare(
+      "INSERT INTO person (id, display_name, created_at, updated_at) VALUES ('w', 'Winner', 1, 1), ('l', 'Loser', 1, 1)",
+    ),
+    raw.prepare("UPDATE author SET person_id = 'l' WHERE id = 'au-g3'"),
+  ]);
+  await da.people.merge(admin, "w", "l");
+  assert.equal((await field("SELECT person_id p FROM author WHERE id = 'au-g3'")).p, "w");
 });

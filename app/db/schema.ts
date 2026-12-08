@@ -238,7 +238,10 @@ export const authorAffiliation = sqliteTable(
       .notNull()
       .references(() => affiliation.id, { onDelete: "cascade" }),
   },
-  (t) => [primaryKey({ columns: [t.authorId, t.affiliationId] })],
+  (t) => [
+    primaryKey({ columns: [t.authorId, t.affiliationId] }),
+    index("ix_author_affiliation_affiliation").on(t.affiliationId),
+  ],
 );
 
 // Review is open, so authors are visible. The rubric is rows (rubric_criterion per edition, review_score per
@@ -478,6 +481,7 @@ export const bookEntry = sqliteTable(
   (t) => [
     unique("uq_book_entry").on(t.bookId, t.abstractId),
     index("ix_book_entry_section").on(t.sectionId),
+    index("ix_book_entry_abstract").on(t.abstractId),
   ],
 );
 
