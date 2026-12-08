@@ -170,6 +170,12 @@
   & .heading-anchor:focus-visible {
     opacity: 1;
   }
+  /* No hover on a touch screen: the anchor stays in view, quietly, so it can be found and tapped. */
+  @media (hover: none) {
+    & .heading-anchor {
+      opacity: 0.7;
+    }
+  }
 }
 
 /* Field widths on the admin screens. */
@@ -181,6 +187,12 @@
 }
 .time-col {
   width: 3.5rem;
+}
+/* A link that is a row's name is a target of at least 24 px high (WCAG 2.5.8), not only the height of its text. */
+.row-pad a:not(.cap-btn) {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.5rem;
 }
 .row-pad {
   padding-block: var(--space-3);
@@ -442,4 +454,17 @@ form .cap-grid {
 }
 .mt-2 {
   margin-block-start: var(--space-2);
+}
+
+/* On a phone the admin's tab bar sits below the page, not over its foot: the shell is one screen tall, its main region
+   scrolls, and the bar keeps its own row, so it never covers a control (WCAG 2.5.8 target size, 2.4.11). */
+@media (max-width: 767.98px) {
+  .cap-admin {
+    block-size: 100dvh;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .cap-admin-main {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }

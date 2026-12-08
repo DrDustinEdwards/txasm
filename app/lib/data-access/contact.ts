@@ -2,30 +2,31 @@ import { count, desc, eq, isNull } from "drizzle-orm";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { CONTACT_MESSAGE_MAX, CONTACT_NAME_MAX } from "../contact-limits";
+import type { FieldError } from "../field-errors";
 import * as schema from "../../db/schema";
-import {
-  type Actor,
-  type DB,
-  ForbiddenError,
-  isAdmin,
-  NotFoundError,
-  ValidationError,
-} from "./core";
+import { type Actor, type DB, FieldErrors, ForbiddenError, isAdmin, NotFoundError } from "./core";
 
 export const MESSAGES_PER_PAGE = 25;
 
-// The fields as a visitor typed them, trimmed and checked; a refusal is the words to show.
+// The fields as a visitor typed them, trimmed and checked; a refusal names every field in error at once (ids of the page's fields).
 export function checkContactMessage(input: { name: string; email: string; message: string }) {
   const name = input.name.trim();
   const email = input.email.trim();
   const message = input.message.trim();
-  if (!name) throw new ValidationError("Enter your name.");
-  if (name.length > CONTACT_NAME_MAX) throw new ValidationError("That name is too long.");
-  if (!isEmail(email)) throw new ValidationError("Enter a valid email address.");
-  if (!message) throw new ValidationError("Write a message.");
-  if (message.length > CONTACT_MESSAGE_MAX) {
-    throw new ValidationError(`Keep the message under ${CONTACT_MESSAGE_MAX} characters.`);
+  const errors: FieldError[] = [];
+  if (!name) errors.push({ id: "contact-name", text: "Enter your name." });
+  else if (name.length > CONTACT_NAME_MAX) {
+    errors.push({ id: "contact-name", text: "That name is too long." });
   }
+  if (!isEmail(email)) errors.push({ id: "contact-email", text: "Enter a valid email address." });
+  if (!message) errors.push({ id: "contact-message", text: "Write a message." });
+  else if (message.length > CONTACT_MESSAGE_MAX) {
+    errors.push({
+      id: "contact-message",
+      text: `Keep the message under ${CONTACT_MESSAGE_MAX} characters.`,
+    });
+  }
+  if (errors.length > 0) throw new FieldErrors(errors);
   return { name, email, message };
 }
 

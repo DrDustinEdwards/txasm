@@ -3,52 +3,43 @@ import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { Link } from "capsomer/react/link";
 import { Panel } from "capsomer/react/panel";
+import { useMemo } from "react";
 import { Form } from "react-router";
+import { TextField } from "capsomer/react/field";
+import { FormStatus } from "capsomer/react/form-status";
 
 // The account page's name form and its delete panel, apart from the sign-in panels around them.
 
 /** The name the person goes by: on their registrations, abstracts and the mail we send. Saved by the page's action. */
 export function NamePanel({
   name,
-  note,
+  error,
+  saved,
   busy,
 }: {
   name: string;
-  note: { ok: boolean; text: string } | null;
+  error?: string;
+  saved: string | null;
   busy: boolean;
 }) {
+  const status = useMemo(() => (saved ? { ok: true as const, message: saved } : null), [saved]);
   return (
     <Panel title="Your name">
       <Stack as={Form} method="post" gap={4}>
         <input type="hidden" name="intent" value="name" />
-        <div className="cap-field">
-          <label htmlFor="account-name" className="cap-field-label">
-            Name
-          </label>
-          <input
-            id="account-name"
-            name="name"
-            type="text"
-            autoComplete="name"
-            maxLength={80}
-            required
-            defaultValue={name}
-            aria-describedby="account-name-help"
-            className="cap-input"
-          />
-          <p id="account-name-help" className="cap-field-help">
-            Used to fill in the registration and abstract forms for you. It does not change names
-            already printed on an abstract or a registration.
-          </p>
-          {note ? (
-            <p
-              role={note.ok ? "status" : "alert"}
-              className={note.ok ? undefined : "cap-field-error"}
-            >
-              {note.text}
-            </p>
-          ) : null}
-        </div>
+        <TextField
+          id="account-name"
+          name="name"
+          label="Name"
+          type="text"
+          autoComplete="name"
+          maxLength={80}
+          required
+          defaultValue={name}
+          help="Used to fill in the registration and abstract forms for you. It does not change names already printed on an abstract or a registration."
+          error={error}
+        />
+        <FormStatus status={status} />
         <div>
           <button type="submit" className="cap-btn" disabled={busy}>
             Save name
@@ -71,6 +62,7 @@ export function DeletePanel({
   error: string | null;
   deleting: boolean;
 }) {
+  const failed = useMemo(() => (error ? { ok: false as const, message: error } : null), [error]);
   return (
     <Panel title="Delete your account">
       <Stack gap={4}>
@@ -111,11 +103,7 @@ export function DeletePanel({
               <input type="checkbox" name="confirm" required />I understand my account is deleted
               for good
             </label>
-            {error ? (
-              <p role="alert" className="cap-field-error">
-                {error}
-              </p>
-            ) : null}
+            <FormStatus status={failed} />
             <div>
               <button type="submit" className="cap-btn" data-variant="danger" disabled={deleting}>
                 {deleting ? "Deleting..." : "Delete my account"}

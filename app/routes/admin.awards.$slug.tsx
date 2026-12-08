@@ -1,9 +1,9 @@
+import { EditDisclosure } from "~/components/hidden-subject";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Field, TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
-import { Disclosure } from "capsomer/react/disclosure";
 import { Link } from "capsomer/react/link";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.awards.$slug";
@@ -284,13 +284,19 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
                             action: "Remove recipient",
                           })
                         }
-                        className="small strong"
+                        className="cap-btn"
+                        data-variant="danger"
+                        data-size="sm"
                       >
-                        Remove
+                        Remove<span className="cap-sr-only"> {recipient.personName}</span>
                       </button>
                     </Form>
                   </div>
-                  <Disclosure summary="Edit recipient" variant="card" size="sm" marker="triangle">
+                  <EditDisclosure
+                    label="Edit recipient"
+                    subject={recipient.personName}
+                    variant="card"
+                  >
                     <Stack as={Form} method="post" noValidate gap={4}>
                       <input type="hidden" name="intent" value="recipient-update" />
                       <input type="hidden" name="recipientId" value={recipient.id} />
@@ -299,7 +305,7 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
                         Save recipient
                       </button>
                     </Stack>
-                  </Disclosure>
+                  </EditDisclosure>
                 </div>
               </li>
             ))}

@@ -1,7 +1,12 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
-import { type Actor, AlreadyExistsError, ValidationError } from "../app/lib/data-access";
+import {
+  type Actor,
+  AlreadyExistsError,
+  FieldErrors,
+  ValidationError,
+} from "../app/lib/data-access";
 import { openTestData } from "./d1";
 
 // What an abstract needs to be submitted (its people), and what a program may hold.
@@ -108,6 +113,17 @@ test("submit needs a presenting author, a corresponding author with an email, an
       await draft(people({ affiliations: [], authors: [{ ...one, affiliationOrdinals: [] }] })),
     ),
     refused(/institution/),
+  );
+});
+
+test("an empty abstract is refused with every missing part at once, in the order of the form", async () => {
+  const created = await da.abstracts.create(author, { editionId: "ed", title: "" });
+  await assert.rejects(
+    da.abstracts.submit(author, created.id),
+    (error: unknown) =>
+      error instanceof FieldErrors &&
+      error.fields.map((f) => f.id).join() ===
+        "title,bodyText,categoryId,level,affiliations,authors",
   );
 });
 

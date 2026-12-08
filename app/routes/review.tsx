@@ -3,6 +3,7 @@ import { DATE_TIME } from "~/lib/format";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import { Link } from "capsomer/react/link";
+import { plainTitle } from "~/lib/a11y-names";
 import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
 import "capsomer/stat-tile.css";
 import { RowTitle } from "~/components/member-parts";
@@ -106,6 +107,10 @@ export default function ReviewDashboard({ loaderData }: Route.ComponentProps) {
                   )}
                   <Link to={`/review/${assignment.assignmentId}`}>
                     {assignment.reviewSubmitted ? "View or edit" : "Review"}
+                    <span className="cap-sr-only">
+                      {" "}
+                      {plainTitle(assignment.title, "untitled abstract")}
+                    </span>
                   </Link>
                 </div>
               </li>

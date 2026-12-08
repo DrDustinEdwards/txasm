@@ -1,75 +1,168 @@
 // The Trail map's island (devkit's startIslands, app/site.ts): on /trail, which sends no React, it makes the map
-// components/trail-map.tsx renders interactive. A city's card (its meetings, each a link) opens on hover, focus or
-// tap, and a Play button redraws the map year by year. Each city group carries its years (data-years, oldest first)
-// and the dot radius for 1, 2, 3 ... meetings (data-radii), so the only thing worked out here is which years have
-// passed. Without scripts the finished map stays as drawn.
+// components/trail-map.tsx renders interactive. Each city has a real button over its dot (hidden until now, so
+// without scripts nothing is a dead control) that opens the city's card, which follows it in the DOM. The card opens
+// on a click, Enter or Space (focus moves to its first link, so Tab walks the links) and on a mouse hover (focus
+// stays put). It stays open while the pointer is over the button or the card and closes on Escape from anywhere, a
+// click elsewhere, or focus leaving the pair (WCAG 1.4.13: dismissible, hoverable, persistent). Escape returns focus
+// to the button when focus was inside the card. A Play button redraws the map year by year, from what each city
+// carries: its years (data-years) and the dot radius for each count (data-radii). With reduced motion it steps a
+// decade at a time and more slowly instead.
+import { cityButtonName, clusterHits } from "~/lib/trail";
+
+// Where two dots are closer than a button is wide, one button stands for both and its card lists both cities (the
+// Cities table beside the map names each city on its own). The groups are made again when the map changes size.
+const HIT_PX = 24;
 const STEP_MS = 250;
-const SVG_WIDTH = 1100;
-const SVG_HEIGHT = 920;
+const STEP_MS_REDUCED = 1200;
+const YEARS_PER_STEP_REDUCED = 10;
+const HOVER_CLOSE_MS = 300;
 
 export default function trailMap(figure: Element) {
-  const svg = figure.querySelector("svg")!;
-  const cities = [...figure.querySelectorAll<SVGGElement>("g[data-city]")].map((g) => ({
-    g,
-    id: g.dataset.city!,
-    dot: g.querySelector("circle")!,
-    years: (g.dataset.years ?? "").split(",").map(Number),
-    radii: (g.dataset.radii ?? "").split(",").map(Number),
-    all: g.querySelector("circle")!.getAttribute("r")!,
-    card: figure.querySelector<HTMLElement>(`[data-card="${g.dataset.city}"]`)!,
-    x: Number(g.dataset.x),
-    y: Number(g.dataset.y),
-  }));
+  const hits = figure.querySelector<HTMLElement>(".trail-map-hits");
+  const cities = [...figure.querySelectorAll<SVGGElement>("g[data-city]")].flatMap((g) => {
+    const id = g.dataset.city!;
+    const spot = figure.querySelector<HTMLElement>(`[data-spot="${CSS.escape(id)}"]`);
+    const button = spot?.querySelector<HTMLButtonElement>(".trail-map-hit");
+    const card = spot?.querySelector<HTMLElement>(".trail-map-card");
+    const dot = g.querySelector("circle");
+    if (!spot || !button || !card || !dot) return [];
+    return [
+      {
+        g,
+        spot,
+        button,
+        card,
+        dot,
+        years: (g.dataset.years ?? "").split(",").map(Number),
+        radii: (g.dataset.radii ?? "").split(",").map(Number),
+        all: dot.getAttribute("r")!,
+        name: card.querySelector("strong")?.textContent ?? "",
+        own: card.innerHTML,
+        label: button.getAttribute("aria-label")!,
+      },
+    ];
+  });
+  if (!hits || cities.length === 0) return;
+  type City = (typeof cities)[number];
   const years = cities.flatMap((c) => c.years);
   const first = Math.min(...years);
   const last = Math.max(...years);
   let playing = false;
-  let open: (typeof cities)[number] | undefined;
+  let open: City | undefined;
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
-  let shownAt = 0;
+  const over = new Set<City>();
 
-  function close() {
-    if (open) open.card.hidden = true;
+  function close(returnFocus = false) {
+    clearTimeout(closeTimer);
+    const c = open;
+    if (!c) return;
+    const inside = c.card.contains(document.activeElement);
+    c.card.hidden = true;
+    c.button.setAttribute("aria-expanded", "false");
     open = undefined;
+    if (returnFocus && (inside || document.activeElement === c.button)) c.button.focus();
   }
 
-  // Put the card beside its dot, in the figure's own coordinates (the svg scales, the card does not).
-  function show(c: (typeof cities)[number]) {
+  // The card sits beside its dot, in the map's own percentages (the svg scales, the card does not).
+  function show(c: City, focus: boolean) {
     clearTimeout(closeTimer);
     if (playing) return;
-    if (open && open !== c) open.card.hidden = true;
+    if (open && open !== c) close();
     open = c;
-    shownAt = Date.now();
-    c.card.hidden = false;
-    const box = svg.getBoundingClientRect();
-    const host = figure.getBoundingClientRect();
-    const px = box.left - host.left + (c.x / SVG_WIDTH) * box.width;
-    const py = box.top - host.top + (c.y / SVG_HEIGHT) * box.height;
-    const flip = px > host.width / 2;
-    c.card.style.left = flip ? "" : `${px + 14}px`;
-    c.card.style.right = flip ? `${host.width - px + 14}px` : "";
-    c.card.style.top = `${Math.max(0, py - 20)}px`;
+    const { card } = c;
+    card.hidden = false;
+    c.button.setAttribute("aria-expanded", "true");
+    const x = card.dataset.x!;
+    const y = card.dataset.y!;
+    if (card.dataset.flip !== undefined) {
+      card.style.left = "";
+      card.style.right = `calc(100% - ${x} + 14px)`;
+    } else {
+      card.style.right = "";
+      card.style.left = `calc(${x} + 14px)`;
+    }
+    card.style.top = `max(0px, calc(${y} - 20px))`;
+    if (focus) (card.querySelector<HTMLElement>("a") ?? card).focus({ preventScroll: true });
   }
 
-  const later = () => {
-    clearTimeout(closeTimer);
-    closeTimer = setTimeout(close, 250);
-  };
-  for (const c of cities) {
-    c.dot.addEventListener("pointerenter", () => show(c));
-    c.dot.addEventListener("pointerleave", later);
-    c.dot.addEventListener("focus", () => show(c));
-    // A tap fires pointerenter (which opens the card) and then click, so a click straight after opening keeps it.
-    c.dot.addEventListener("click", () =>
-      open === c && Date.now() - shownAt > 400 ? close() : show(c),
-    );
-    c.card.addEventListener("pointerenter", () => clearTimeout(closeTimer));
-    c.card.addEventListener("pointerleave", later);
-    c.card.addEventListener("focusout", later);
-    c.card.addEventListener("focusin", () => clearTimeout(closeTimer));
+  // One button for dots that would overlap: the city with the most meetings keeps its button, named for all of its
+  // cities, and its card lists each city's meetings. Positions come from the percentages the server set, in the stage's size.
+  const stage = figure.querySelector<HTMLElement>(".trail-map-stage")!;
+  function regroup() {
+    close();
+    const { width, height } = stage.getBoundingClientRect();
+    const pos = (c: City) => ({
+      id: c.g.dataset.city!,
+      x: (parseFloat(c.button.style.left) / 100) * width,
+      y: (parseFloat(c.button.style.top) / 100) * height,
+      weight: c.years.length,
+    });
+    const groups = clusterHits(cities.map(pos), HIT_PX);
+    const byId = new Map(cities.map((c) => [c.g.dataset.city!, c]));
+    for (const c of cities) {
+      c.button.hidden = !groups.has(c.g.dataset.city!);
+      c.card.innerHTML = c.own;
+      c.button.setAttribute("aria-label", c.label);
+    }
+    for (const [id, others] of groups) {
+      if (others.length === 0) continue;
+      const lead = byId.get(id)!;
+      const members = others.map((o) => byId.get(o)!);
+      const all = [lead, ...members];
+      for (const m of members) lead.card.insertAdjacentHTML("beforeend", m.own);
+      const names = all.map((m) => m.name);
+      const joined = `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+      lead.card.setAttribute("aria-label", `${joined}, meetings`);
+      lead.button.setAttribute(
+        "aria-label",
+        cityButtonName(
+          joined,
+          all.flatMap((m) => m.years),
+        ),
+      );
+    }
   }
-  figure.addEventListener("keydown", (event) => {
-    if ((event as KeyboardEvent).key === "Escape") close();
+
+  const later = (c: City) => {
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(() => {
+      if (open === c && !over.has(c) && !c.spot.contains(document.activeElement)) close();
+    }, HOVER_CLOSE_MS);
+  };
+
+  for (const c of cities) {
+    c.card.tabIndex = -1;
+    c.button.addEventListener("click", () => (open === c ? close() : show(c, true)));
+    // Hover opens by mouse only: a tap fires a pointer enter too, and its click then decides.
+    c.button.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse") return;
+      over.add(c);
+      if (open !== c) show(c, false);
+    });
+    c.card.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse") return;
+      over.add(c);
+      clearTimeout(closeTimer);
+    });
+    for (const el of [c.button, c.card]) {
+      el.addEventListener("pointerleave", (e) => {
+        if (e.pointerType !== "mouse") return;
+        over.delete(c);
+        later(c);
+      });
+    }
+    c.spot.addEventListener("focusout", (e) => {
+      const to = e.relatedTarget as Node | null;
+      if (open === c && !(to && c.spot.contains(to))) later(c);
+    });
+  }
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !open) return;
+    over.clear();
+    close(true);
+  });
+  document.addEventListener("pointerdown", (event) => {
+    if (open && !open.spot.contains(event.target as Node)) close();
   });
 
   const controls = figure.querySelector(".trail-map-controls")!;
@@ -90,18 +183,19 @@ export default function trailMap(figure: Element) {
     readout.textContent = upTo === null ? "" : String(upTo);
     for (const c of cities) {
       const seen = upTo === null ? c.years.length : c.years.filter((y) => y <= upTo).length;
+      c.spot.hidden = seen === 0;
       c.g.style.display = seen === 0 ? "none" : "";
       c.dot.setAttribute("r", seen ? String(c.radii[seen - 1]) : c.all);
     }
   }
 
-  function step(year: number) {
+  function step(year: number, by: number, every: number) {
     draw(year);
     if (year >= last) {
       stop();
       return;
     }
-    timer = setTimeout(() => step(year + 1), STEP_MS);
+    timer = setTimeout(() => step(Math.min(last, year + by), by, every), every);
   }
 
   function stop() {
@@ -116,7 +210,11 @@ export default function trailMap(figure: Element) {
     close();
     playing = true;
     label();
-    step(first);
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    step(first, reduced ? YEARS_PER_STEP_REDUCED : 1, reduced ? STEP_MS_REDUCED : STEP_MS);
   });
   label();
+  hits.hidden = false;
+  regroup();
+  new ResizeObserver(regroup).observe(stage);
 }

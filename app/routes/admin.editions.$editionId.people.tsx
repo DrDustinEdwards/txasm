@@ -72,7 +72,17 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
 type Row = Route.ComponentProps["loaderData"]["rows"][number];
 
-function RowButton({ id, intent, label }: { id: string; intent: string; label: string }) {
+function RowButton({
+  id,
+  intent,
+  label,
+  subject,
+}: {
+  id: string;
+  intent: string;
+  label: string;
+  subject?: string;
+}) {
   return (
     <Form method="post">
       <input type="hidden" name="id" value={id} />
@@ -85,6 +95,7 @@ function RowButton({ id, intent, label }: { id: string; intent: string; label: s
         data-size="sm"
       >
         {label}
+        {subject ? <span className="cap-sr-only"> {subject}</span> : null}
       </button>
     </Form>
   );
@@ -177,7 +188,7 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
                     Edit<span className="cap-sr-only"> {row.name}</span>
                   </ButtonLink>
                   {admin ? <Access row={row} /> : null}
-                  <RowButton id={row.id} intent="remove" label="Remove" />
+                  <RowButton id={row.id} intent="remove" label="Remove" subject={row.name} />
                 </div>
               </Stack>
             </li>
