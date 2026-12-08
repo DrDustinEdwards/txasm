@@ -99,7 +99,14 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
           </div>
         </Stack>
         {people.length === 0 ? (
-          <Empty kind="no-match" title="Nobody matches. Try part of a surname." />
+          q ? (
+            <Empty kind="no-match" title="Nobody matches. Try part of a surname." />
+          ) : (
+            <Empty
+              kind="nothing-yet"
+              title="No people yet. Open Match names and link records below, then press Match names."
+            />
+          )
         ) : (
           <ul className="divided" aria-label="People">
             {people.map((p) => (
