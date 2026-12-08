@@ -68,6 +68,32 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
   ];
 }
 
+// The old txasm.org home page's own words and pictures (live snapshot 2026-12-07): what the branch is, and the three
+// parts of a meeting with their illustrations.
+const MEETING_PARTS = [
+  {
+    name: "Research",
+    line: "recent findings presented by students and faculty",
+    src: "/images/research.webp",
+    w: 800,
+    h: 808,
+  },
+  {
+    name: "Young Leaders Panel",
+    line: "outreach among ASM student chapters",
+    src: "/images/young-leaders.webp",
+    w: 800,
+    h: 590,
+  },
+  {
+    name: "Education Workshop",
+    line: "discussions on engaging students in microbiology",
+    src: "/images/education-workshop.webp",
+    w: 800,
+    h: 721,
+  },
+] as const;
+
 export default function Home({ loaderData }: Route.ComponentProps) {
   const rootData = useRouteLoaderData<typeof rootLoader>("root");
   const settings = rootData?.settings;
@@ -108,6 +134,35 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       ) : (
         lead
       )}
+
+      <Stack as="section" gap={5} aria-labelledby="about-heading">
+        <div className="ho-about">
+          <Title as="h2" size={3} id="about-heading">
+            About Texas Branch ASM
+          </Title>
+          <div className="ho-about-text">
+            <p>
+              The Texas Branch of the American Society for Microbiology promotes the science of
+              microbiology across the state through meetings, discussions, and education.
+            </p>
+            <p>
+              Founded in 1941, the Texas Branch of the American Society for Microbiology hosts two
+              annual meetings. The spring meeting promotes undergraduate and graduate research and
+              education. Participants include students from colleges, universities, and community
+              colleges throughout the state.
+            </p>
+          </div>
+        </div>
+        <ul className="ho-parts">
+          {MEETING_PARTS.map((part) => (
+            <li key={part.name}>
+              <img src={part.src} alt="" width={part.w} height={part.h} loading="lazy" />
+              <strong>{part.name}</strong>
+              <span>{part.line}</span>
+            </li>
+          ))}
+        </ul>
+      </Stack>
 
       <div className="ho-columns">
         {officers.length > 0 ? (

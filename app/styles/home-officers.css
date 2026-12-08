@@ -4,6 +4,54 @@
 /* Styles for the home page, the officers page, the document lists, sponsorship and the not-found page. */
 
 /* Home */
+/* About: the heading beside the two paragraphs on a wide screen, then the three parts of a meeting as pictures. */
+.ho-about {
+  display: grid;
+  gap: var(--space-4);
+}
+@media (min-width: 60rem) {
+  .ho-about {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: var(--space-7);
+  }
+}
+.ho-about-text {
+  display: grid;
+  gap: var(--space-3);
+  max-inline-size: 65ch;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+.ho-about-text p {
+  margin: 0;
+}
+.ho-parts {
+  display: grid;
+  gap: var(--space-6) var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ho-parts li {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+.ho-parts img {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+  margin-block-end: var(--space-2);
+}
+.ho-parts strong {
+  font-size: 1.125rem;
+}
+.ho-parts span {
+  color: var(--muted);
+}
 .ho-nowrap {
   white-space: nowrap;
 }
