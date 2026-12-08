@@ -274,6 +274,8 @@ export function abstractHead(
       path,
       type: "article",
       name: title,
+      // A paper's own title, whole: cut to a search result's width it ends in "...", which reads as a different title.
+      fullTitle: true,
       description,
       breadcrumbs: [
         { name: SITE_NAME, path: "/" },
