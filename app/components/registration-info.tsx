@@ -1,0 +1,168 @@
+import "../styles/registration-info.css";
+import { Stack } from "capsomer/react/stack";
+import { Title } from "capsomer/react/text";
+import { ButtonLink } from "capsomer/react/link";
+import { Empty } from "capsomer/react/empty";
+import { RichText } from "capsomer/react/trusted-html";
+import { formatDate } from "capsomer/behavior/time";
+import { wrapRendered } from "@drdustinedwards/site-helpers/stored-render";
+import { DATE_MEDIUM } from "~/lib/format";
+import { dateRange, venueLine } from "~/lib/meeting-display";
+import type { RegistrationInfo as Info } from "~/lib/registration-info.server";
+
+const day = DATE_MEDIUM;
+
+/** The fees, as the database has them: the early price beside the full one when any fee has one. */
+function FeeTable({ fees }: { fees: Info["meeting"]["fees"] }) {
+  const early = fees.some((f) => f.early);
+  return (
+    <table className="ri-fees">
+      <caption className="cap-sr-only">Registration fees</caption>
+      <thead>
+        <tr>
+          <th scope="col">Registration type</th>
+          {early ? (
+            <th scope="col" className="ri-num">
+              Early
+            </th>
+          ) : null}
+          <th scope="col" className="ri-num">
+            Fee
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {fees.map((fee) => (
+          <tr key={fee.id}>
+            <th scope="row">{fee.label}</th>
+            {early ? <td className="ri-num">{fee.early ?? fee.amount}</td> : null}
+            <td className="ri-num">{fee.amount}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const Dates = ({ rows }: { rows: [string, string | null][] }) => (
+  <dl className="ri-dates">
+    {rows
+      .filter((row): row is [string, string] => row[1] !== null)
+      .map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+  </dl>
+);
+
+/**
+ * A meeting's Registration Information, laid out as the old site's Registration page: the meeting under the title,
+ * registration and abstract submission side by side, then the meeting's own text from Carrel. A meeting that has
+ * passed keeps its page without the buttons.
+ */
+export function RegistrationInfo({ meeting, page, past }: Info & { past: boolean }) {
+  const when = dateRange(meeting.meetingStartsAt, meeting.meetingEndsAt);
+  const where = venueLine(meeting.venueName, meeting.city);
+  const dated = (d: Date | null) => (d ? formatDate(d, day) : null);
+  const showParts = !past || meeting.fees.length > 0;
+  return (
+    <Stack gap={7}>
+      <Stack as="header" gap={2}>
+        <Title as="h1" size={2}>
+          Registration Information
+        </Title>
+        <p className="ri-meeting">
+          {meeting.name}
+          {where ? <span>{where}</span> : null}
+          {when ? <span>{when}</span> : null}
+        </p>
+      </Stack>
+
+      {showParts ? (
+        <div className="ri-columns">
+          <section className="ri-part" aria-labelledby="ri-register">
+            <Title as="h2" id="ri-register" size={4}>
+              Meeting Registration
+            </Title>
+            <Dates
+              rows={[
+                ["Early deadline", dated(meeting.earlyUntil)],
+                ["Registration closes", dated(meeting.registrationClosesAt)],
+              ]}
+            />
+            {meeting.fees.length > 0 ? <FeeTable fees={meeting.fees} /> : null}
+            {meeting.earlyUntil ? (
+              <p className="ri-note">
+                Registration fees are not refunded after {formatDate(meeting.earlyUntil, day)}.
+              </p>
+            ) : null}
+            {past ? null : meeting.registration === "open" ? (
+              <div>
+                <ButtonLink
+                  to={`/meetings/${meeting.slug}/register`}
+                  variant="primary"
+                  size="lg"
+                  data-no-prefetch
+                >
+                  Register Online
+                </ButtonLink>
+              </div>
+            ) : (
+              <p className="ri-note">
+                {meeting.registration === "notYet"
+                  ? "Registration is not open yet."
+                  : "Registration is closed."}
+              </p>
+            )}
+          </section>
+
+          <section className="ri-part" aria-labelledby="ri-submit">
+            <Title as="h2" id="ri-submit" size={4}>
+              Abstract Submission
+            </Title>
+            <Dates
+              rows={[
+                ["Deadline", dated(meeting.submissionDeadline)],
+                ["Word limit", `${meeting.wordLimit} words`],
+              ]}
+            />
+            {past ? null : meeting.submission === "open" ? (
+              <div>
+                <ButtonLink to={`/submit/${meeting.slug}`} size="lg">
+                  Submit Online
+                </ButtonLink>
+              </div>
+            ) : (
+              <p className="ri-note">
+                {meeting.submission === "notYet"
+                  ? "Abstract submission is not open yet."
+                  : "Abstract submission is closed."}
+              </p>
+            )}
+          </section>
+        </div>
+      ) : null}
+
+      {page ? (
+        <RichText
+          className="page-prose ri-prose"
+          html={wrapRendered(page.html, page.renderVersion)}
+        />
+      ) : null}
+    </Stack>
+  );
+}
+
+/** The page when no meeting is coming up. */
+export function NoMeetingYet() {
+  return (
+    <Stack gap={7}>
+      <Title as="h1" size={2}>
+        Registration Information
+      </Title>
+      <Empty kind="nothing-yet" title="Registration for the next meeting is not open yet." />
+    </Stack>
+  );
+}

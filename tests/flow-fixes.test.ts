@@ -16,6 +16,7 @@ import {
   registrationDateLine,
   submissionClosedLine,
 } from "../app/lib/window-notices";
+import { editionSlugOfRegistration } from "../app/lib/registration-info.server";
 import { openTestData } from "./d1";
 
 // The smaller flow fixes: registration controls, the people merge, the awards and fee forms, and the sentences that
@@ -197,6 +198,18 @@ test("a meeting can be renamed, which moves its address, and not onto another me
     AlreadyExistsError,
   );
   await assert.rejects(da.editions.rename(chair, "ed", { name: "x", season: "fall", year: 2027 }));
+});
+
+test("a new meeting starts its Registration Information as a draft copy of the last one", async () => {
+  // Spring 2028 was made in the test above; the migrations hold the kept pages and Spring 2027's.
+  const db = await mf.getD1Database("DB");
+  const row = await db
+    .prepare("SELECT source, published_at FROM page WHERE slug = 'registration-2028-spring'")
+    .first<{ source: string; published_at: number | null }>();
+  assert.ok(row?.source.includes("Frequently Asked Questions"));
+  assert.equal(row?.published_at, null);
+  assert.equal(editionSlugOfRegistration("registration-2026-spring"), "spring-2026");
+  assert.equal(editionSlugOfRegistration("registration-2026-winter"), null);
 });
 
 test("the payment instructions are saved with the meeting and cleared when emptied", async () => {

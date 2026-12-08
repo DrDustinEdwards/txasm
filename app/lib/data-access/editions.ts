@@ -41,6 +41,29 @@ export interface EditionPatch {
   paymentInstructions?: string | null;
 }
 
+// A new meeting's Registration Information text (lib/registration-info.server.ts) starts as a draft copy of the last edited
+// meeting's, so the standing questions carry over; organizers change its contacts and hotel in Carrel and publish it.
+async function startRegistrationPage(db: DB, ed: { year: number; season: Season }) {
+  const [latest] = await db
+    .select()
+    .from(schema.page)
+    .where(sql`${schema.page.slug} GLOB 'registration-[0-9][0-9][0-9][0-9]-*'`)
+    .orderBy(desc(schema.page.updatedAt))
+    .limit(1);
+  if (!latest) return;
+  const now = new Date();
+  await db
+    .insert(schema.page)
+    .values({
+      ...latest,
+      slug: `registration-${ed.year}-${ed.season}`,
+      publishedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoNothing();
+}
+
 export function createEditions(db: DB) {
   return {
     async list(actor: Actor) {
@@ -93,6 +116,7 @@ export function createEditions(db: DB) {
             status: input.status ?? "draft",
           })
           .returning();
+        await startRegistrationPage(db, created);
         return created;
       } catch (error) {
         // Two admins saving the same meeting at once: the unique index answers the one that checked too early.
