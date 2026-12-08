@@ -66,7 +66,7 @@ jobs:
       - name: No dead data-access methods
         run: npm run --silent check:dead-methods
 
-      # public/pdfjs is vendored (the viewer imports it at runtime) and must be the pinned pdfjs-dist; after a bump
+      # public/pdfjs-<version> is vendored (the viewer imports it at runtime) and must be the pinned pdfjs-dist; after a bump
       # run `npm run sync:pdfjs` (scripts/sync-pdfjs.ts).
       - name: Vendored pdf.js matches pdfjs-dist
         run: npm run --silent check:pdfjs

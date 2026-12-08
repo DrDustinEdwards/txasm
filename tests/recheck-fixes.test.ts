@@ -86,3 +86,20 @@ test("the chair's review line uses the same words as the buttons and correct plu
   assert.equal(DECISION_OUTCOME_ACTIONS.revise, "Ask for changes");
   assert.equal(DECISION_OUTCOME_LABELS.revise, "Changes requested");
 });
+
+test("versioned static files are cached for a year and the viewer's folder exists", async () => {
+  const { readFileSync, existsSync } = await import("node:fs");
+  const { PDFJS_PATH } = await import("../app/lib/pdfjs-path");
+  const headers = readFileSync("public/_headers", "utf8");
+  const rule = (path: string) =>
+    new RegExp(`^${path.replace(/[*.]/g, "\\$&")}\\n  Cache-Control: (.*)$`, "m").exec(
+      headers,
+    )?.[1];
+  assert.equal(rule("/pdfjs-*"), "public, max-age=31536000, immutable");
+  assert.equal(rule("/pagedjs/*"), "public, max-age=31536000, immutable");
+  assert.equal(rule("/fonts/*"), "public, max-age=604800");
+  assert.equal(rule("/icon*"), "public, max-age=86400");
+  // The folder is named for the version, so a file under it never changes: the worker and the script are there.
+  assert.ok(existsSync(`public${PDFJS_PATH}pdf.min.mjs`));
+  assert.ok(existsSync(`public${PDFJS_PATH}pdf.worker.min.mjs`));
+});

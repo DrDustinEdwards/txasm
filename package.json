@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "npm run headers && react-router build",
-    "headers": "site-runtime-headers --site txasm --out public/_headers --header \"tdm-reservation: 1\"",
+    "headers": "tsx scripts/write-headers.ts",
     "dev": "react-router dev",
     "typecheck": "devkit-bootstrap --types-only && react-router typegen && tsc -b",
     "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives-severity=error",
