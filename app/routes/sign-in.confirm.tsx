@@ -74,6 +74,7 @@ export default function SignInConfirm({ loaderData, actionData }: Route.Componen
   return (
     <ConfirmLinkForm
       title="Sign in to TXASM"
+      text="Press the button to finish signing in on this device."
       button="Sign in"
       limited={Boolean(actionData?.limited)}
     />

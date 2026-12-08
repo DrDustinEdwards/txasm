@@ -1,10 +1,14 @@
 import { Stack } from "capsomer/react/stack";
-import { Field, TextField } from "capsomer/react/field";
+import { Title } from "capsomer/react/text";
 import { useState } from "react";
-import { Banner } from "capsomer/react/banner";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Link } from "capsomer/react/link";
+import { Link, routerRenderLink } from "capsomer/react/link";
+import { Breadcrumb } from "capsomer/react/breadcrumb";
+import { Pill } from "capsomer/react/status";
+import "capsomer/breadcrumb.css";
+import "capsomer/danger-zone.css";
+import "~/styles/member.css";
 import type { Route } from "./+types/abstracts.$abstractId.edit";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -21,12 +25,9 @@ import {
   ValidationError,
 } from "~/lib/data-access";
 import {
-  ABSTRACT_LEVEL_LABELS,
   ABSTRACT_LEVELS,
   ABSTRACT_STATUS_LABELS,
   type AbstractLevel,
-  isStudentLevel,
-  PRESENTATION_PREFERENCE_LABELS,
   PRESENTATION_PREFERENCES,
   type PresentationPreference,
   SUBMISSION_LEVELS,
@@ -34,8 +35,6 @@ import {
 import { DATE_TIME } from "~/lib/format";
 import { formatDate } from "capsomer/behavior/time";
 import { richTextWords } from "capsomer/behavior/rich-text-field";
-import { RichTextField } from "capsomer/react/rich-text-field";
-import { BODY_TAGS, TITLE_TAGS } from "~/lib/richtext";
 import {
   AffiliationsFieldset,
   type InstitutionSuggestion,
@@ -44,13 +43,11 @@ import {
   type AuthorState,
   emptyAuthor,
 } from "~/components/abstract-authors";
-import { DecisionPanel, ReadOnlyAbstract } from "~/components/abstract-read-only";
+import { AbstractReadOnlyPage, DecisionPanel } from "~/components/abstract-read-only";
+import { AbstractPanel, PresentationPanel } from "~/components/abstract-form-panels";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { FORM_LIMIT } from "~/lib/form.server";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
-import { RichText } from "capsomer/react/trusted-html";
-import "capsomer/toolbar.css";
-import "capsomer/rich-text-field.css";
 
 export const handle = { hydrate: true };
 
@@ -59,7 +56,7 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
-  const { actor } = await requireActor(request);
+  const { actor, user } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
 
@@ -119,6 +116,20 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     })),
     editable,
     decision,
+    // A first draft starts with its submitter as the first author, to correct.
+    me:
+      data.authors.length === 0 && data.abstract.submitterId === actor.userId
+        ? {
+            firstName:
+              (user.name ?? "").trim().split(/\s+/).slice(0, -1).join(" ") ||
+              (user.name ?? "").trim(),
+            lastName:
+              (user.name ?? "").trim().split(/\s+/).length > 1
+                ? (user.name ?? "").trim().split(/\s+/).pop()!
+                : "",
+            email: user.email,
+          }
+        : null,
   };
 }
 
@@ -195,13 +206,34 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       await da.abstracts.submit(actor, params.abstractId);
       return redirect("/my/abstracts");
     }
-    return { ok: "Draft saved." };
+    return { ok: "Saved. You can leave and come back to it." };
   } catch (error) {
     if (error instanceof ValidationError || error instanceof DeadlinePassedError) {
       return { error: error.message };
     }
     refuse(error, request, "abstract");
   }
+}
+
+// A refused save names what is wrong in words; the summary adds a link to the part of the form it is in.
+const WHERE: Array<[RegExp, string, string]> = [
+  [/title|body|word limit/i, "#panel-abstract", "Go to the abstract"],
+  [/topic/i, "#panel-abstract", "Go to the topic"],
+  [/level/i, "#panel-presentation", "Go to the presentation"],
+  [/author|affiliation/i, "#authors", "Go to the authors"],
+];
+function withFieldLinks(status: ReturnType<typeof useActionStatus>) {
+  if (!status || status.ok || typeof status.message !== "string") return status;
+  const where = WHERE.find(([pattern]) => pattern.test(String(status.message)));
+  if (!where) return status;
+  return {
+    ok: false as const,
+    message: (
+      <span>
+        {status.message} <a href={where[1]}>{where[2]}</a>.
+      </span>
+    ),
+  };
 }
 
 export default function EditAbstract({ loaderData }: Route.ComponentProps) {
@@ -212,7 +244,13 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
   const submitting = navigation.state === "submitting";
 
   const [authors, setAuthors] = useState<AuthorState[]>(() =>
-    loaderData.authors.length > 0 ? loaderData.authors : [emptyAuthor()],
+    loaderData.authors.length > 0
+      ? loaderData.authors
+      : [
+          loaderData.me
+            ? { ...emptyAuthor(), ...loaderData.me, isPresenting: true, isCorresponding: true }
+            : emptyAuthor(),
+        ],
   );
   const [affiliations, setAffiliations] = useState<AffiliationState[]>(
     () => loaderData.affiliations,
@@ -268,149 +306,71 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
     );
   }
 
+  const statusPill = (
+    <Pill tone={abstract.status === "draft" ? "warn" : "ok"}>
+      {ABSTRACT_STATUS_LABELS[abstract.status]}
+    </Pill>
+  );
+  const crumbs = [{ label: "My abstracts", href: "/my/abstracts" }, { label: "Abstract" }];
+
   if (!editable) {
     return (
-      <div className="form-page cap-stack" data-gap="6">
-        <h1 className="page-title">
-          <RichText as="span" html={abstract.title} fallback="Untitled abstract" />
-        </h1>
-        <DecisionPanel decision={decision} />
-        <Banner tone="warn">
-          The submission deadline has passed. This abstract can no longer be edited.
-        </Banner>
-        <ReadOnlyAbstract
-          bodyText={abstract.bodyText}
-          authors={loaderData.authors}
-          affiliations={loaderData.affiliations}
-        />
-        <Link to="/my/abstracts" className="strong">
-          Back to my abstracts
-        </Link>
-      </div>
+      <AbstractReadOnlyPage
+        abstract={abstract}
+        edition={edition}
+        categoryName={categories.find((c) => c.id === abstract.categoryId)?.name ?? null}
+        decision={decision}
+        authors={loaderData.authors}
+        affiliations={loaderData.affiliations}
+      />
     );
   }
 
+  const isDraft = abstract.status === "draft";
+
   return (
-    <div className="form-page cap-stack" data-gap="6">
-      <Stack gap={2}>
-        <h1 className="page-title">Abstract</h1>
-        <p className="small cap-muted">
-          {edition.name} . Status: {ABSTRACT_STATUS_LABELS[abstract.status]}
-          {edition.submissionDeadline
-            ? ` . Deadline: ${formatDate(edition.submissionDeadline, DATE_TIME)}`
-            : ""}
+    <div className="member-page">
+      <div className="member-head">
+        <Breadcrumb items={crumbs} renderLink={routerRenderLink} />
+        <Title as="h1" size={2}>
+          {isDraft ? "Write your abstract" : "Your abstract"}
+        </Title>
+        <p className="member-facts">
+          <span>{edition.name}</span>
+          {statusPill}
         </p>
-      </Stack>
+        {edition.submissionDeadline ? (
+          <p className="member-deadline">
+            Deadline: {formatDate(edition.submissionDeadline, DATE_TIME)}. You can change this
+            abstract until then.
+          </p>
+        ) : null}
+      </div>
 
       <DecisionPanel decision={decision} />
 
-      <FormStatus status={status} />
+      <FormStatus status={withFieldLinks(status)} />
 
       <Stack as={Form} method="post" gap={6}>
-        <RichTextField name="title" label="Title" tags={TITLE_TAGS} initialHTML={abstract.title} />
+        <AbstractPanel
+          title={abstract.title}
+          bodyText={abstract.bodyText}
+          categoryId={abstract.categoryId}
+          categories={categories}
+          wordLimit={edition.wordLimit}
+          bodyWords={bodyWords}
+          onBodyChange={(value) => setBodyWords(richTextWords(value))}
+        />
 
-        <Stack gap={2}>
-          <RichTextField
-            name="bodyText"
-            label="Abstract body"
-            tags={BODY_TAGS}
-            lines="multi"
-            initialHTML={abstract.bodyText}
-            describedBy="body-count"
-            onValueChange={(value) => setBodyWords(richTextWords(value))}
-          />
-          <p
-            id="body-count"
-            aria-live="polite"
-            className={overLimit ? "small strong crit-text" : "small cap-muted"}
-          >
-            {bodyWords} / {edition.wordLimit} words
-            {overLimit
-              ? ". Over the limit. Trim the body to submit; you can still save a draft."
-              : ""}
-          </p>
-        </Stack>
-
-        <div className="cap-grid" data-cols="2">
-          <Stack gap={2}>
-            <label htmlFor="level" className="cap-field-label">
-              Level
-            </label>
-            <select
-              id="level"
-              name="level"
-              value={level}
-              onChange={(e) => setLevel(e.target.value)}
-              className="cap-select"
-            >
-              <option value="">Choose a level</option>
-              {levels.map((option) => (
-                <option key={option} value={option}>
-                  {ABSTRACT_LEVEL_LABELS[option]}
-                </option>
-              ))}
-            </select>
-          </Stack>
-
-          <Field label="Topic" id="categoryId">
-            <select name="categoryId" defaultValue={abstract.categoryId} className="cap-select">
-              <option value="">Choose a topic</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
-
-        <Field label="Presentation preference" id="presentationPreference">
-          <select
-            name="presentationPreference"
-            defaultValue={abstract.presentationPreference}
-            className="cap-select"
-          >
-            {PRESENTATION_PREFERENCES.map((pref) => (
-              <option key={pref} value={pref}>
-                {PRESENTATION_PREFERENCE_LABELS[pref]}
-              </option>
-            ))}
-          </select>
-        </Field>
-
-        <div className="cap-grid" data-cols="2">
-          <TextField
-            id="mentorName"
-            name="mentorName"
-            label="Faculty mentor name"
-            defaultValue={abstract.mentorName}
-            help="Optional."
-          />
-          <TextField
-            id="mentorEmail"
-            name="mentorEmail"
-            type="email"
-            label="Faculty mentor email"
-            defaultValue={abstract.mentorEmail}
-            help="Optional. Your mentor will not judge your presentation."
-          />
-        </div>
-
-        <Stack gap={2}>
-          <label className="cap-check">
-            <input
-              type="checkbox"
-              name="inCompetition"
-              defaultChecked={abstract.inCompetition}
-              disabled={!isStudentLevel(level)}
-              aria-describedby="competition-help"
-            />
-            Enter this presentation in the student award competition
-          </label>
-          <p id="competition-help" className="small cap-muted">
-            For undergraduate and graduate students. Judges score your presentation at the meeting.
-          </p>
-        </Stack>
+        <PresentationPanel
+          level={level}
+          levels={levels}
+          onLevel={setLevel}
+          preference={abstract.presentationPreference}
+          mentorName={abstract.mentorName}
+          mentorEmail={abstract.mentorEmail}
+          inCompetition={abstract.inCompetition}
+        />
 
         <AffiliationsFieldset
           affiliations={affiliations}
@@ -431,41 +391,68 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
         <input type="hidden" name="authors" value={JSON.stringify(authors)} />
         <input type="hidden" name="affiliations" value={JSON.stringify(affiliations)} />
 
-        <div className="cap-cluster">
-          <button
-            type="submit"
-            name="intent"
-            value="save"
-            disabled={submitting}
-            className="cap-btn"
-          >
-            Save draft
-          </button>
-          <button
-            type="submit"
-            name="intent"
-            value="submit"
-            disabled={submitting || overLimit}
-            className="cap-btn"
-            data-variant="primary"
-          >
-            Submit abstract
-          </button>
-          <button
-            type="submit"
-            name="intent"
-            value="withdraw"
-            disabled={submitting}
-            onClick={(e) =>
-              confirmSubmit(e, { title: "Withdraw this abstract?", action: "Withdraw abstract" })
-            }
-            className="small strong crit-text"
-          >
-            Withdraw
-          </button>
-          <Link to="/my/abstracts" className="small strong cap-muted">
-            Back
-          </Link>
+        <div className="member-actions member-sticky">
+          {isDraft ? (
+            <>
+              <button
+                type="submit"
+                name="intent"
+                value="submit"
+                disabled={submitting || overLimit}
+                className="cap-btn"
+                data-variant="primary"
+              >
+                Submit abstract
+              </button>
+              <button
+                type="submit"
+                name="intent"
+                value="save"
+                formNoValidate
+                disabled={submitting}
+                className="cap-btn"
+              >
+                Save draft
+              </button>
+            </>
+          ) : (
+            <button
+              type="submit"
+              name="intent"
+              value="submit"
+              disabled={submitting || overLimit}
+              className="cap-btn"
+              data-variant="primary"
+            >
+              Save changes
+            </button>
+          )}
+          <Link to="/my/abstracts">Back to my abstracts</Link>
+        </div>
+
+        <div className="cap-danger" role="group" aria-labelledby="withdraw-h">
+          <p className="cap-danger-title" id="withdraw-h">
+            Withdraw this abstract
+          </p>
+          <div className="cap-danger-actions">
+            <button
+              type="submit"
+              name="intent"
+              value="withdraw"
+              formNoValidate
+              disabled={submitting}
+              onClick={(e) =>
+                confirmSubmit(e, { title: "Withdraw this abstract?", action: "Withdraw abstract" })
+              }
+              className="cap-btn"
+              data-variant="danger"
+            >
+              Withdraw abstract
+            </button>
+            <span className="cap-danger-note">
+              It leaves the meeting and the reviewers. You cannot undo this.
+            </span>
+          </div>
         </div>
       </Stack>
     </div>

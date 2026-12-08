@@ -91,10 +91,11 @@ export function AffiliationsFieldset({
   const rows = useRows(affiliations, onChange);
   const oldIndex = (id: string) => rows.items.findIndex((r) => r.id === id);
   return (
-    <Panel title="Affiliations">
+    <Panel title="Affiliations" id="affiliations">
       <Stack>
         <Text size="small" tone="muted">
-          Start typing to pick a known institution.
+          Add each institution once, then mark below which authors belong to it. Start typing to
+          pick a known institution.
         </Text>
         <SortableList
           aria-label="Affiliations"
@@ -124,12 +125,16 @@ export function AffiliationsFieldset({
           addLabel="Add affiliation"
           empty={
             <Text size="small" tone="muted">
-              No affiliations added.
+              No affiliations yet. Add the institution of each author.
             </Text>
           }
-          renderItem={({ value: affiliation, index }) => (
-            <div className="cap-grid" data-cols="2">
-              <div className="cap-full">
+          renderItem={({ value: affiliation, index }) => {
+            const place = [affiliation.city, affiliation.region, affiliation.country]
+              .map((part) => part.trim())
+              .filter(Boolean)
+              .join(", ");
+            return (
+              <Stack gap={4}>
                 <Suspense
                   fallback={
                     <Stack as="label" gap={2}>
@@ -155,45 +160,54 @@ export function AffiliationsFieldset({
                     minSearchLength={2}
                   />
                 </Suspense>
-              </div>
-              <Stack as="label" gap={2}>
-                <span className="cap-field-label">Department</span>
-                <input
-                  type="text"
-                  value={affiliation.department}
-                  onChange={(e) => updateAffiliation(index, { department: e.target.value })}
-                  className="cap-input"
-                />
+                <Stack as="label" gap={2}>
+                  <span className="cap-field-label">Department (optional)</span>
+                  <input
+                    type="text"
+                    value={affiliation.department}
+                    onChange={(e) => updateAffiliation(index, { department: e.target.value })}
+                    className="cap-input"
+                  />
+                </Stack>
+                {/* A picked institution fills the place; it shows as one line until the author opens it. */}
+                <details className="member-place" open={!place}>
+                  <summary>
+                    <span>Place: {place || "not set yet"}</span>
+                    <span className="member-place-edit">Edit</span>
+                  </summary>
+                  <div className="member-trio">
+                    <Stack as="label" gap={2}>
+                      <span className="cap-field-label">City</span>
+                      <input
+                        type="text"
+                        value={affiliation.city}
+                        onChange={(e) => updateAffiliation(index, { city: e.target.value })}
+                        className="cap-input"
+                      />
+                    </Stack>
+                    <Stack as="label" gap={2}>
+                      <span className="cap-field-label">State or province</span>
+                      <input
+                        type="text"
+                        value={affiliation.region}
+                        onChange={(e) => updateAffiliation(index, { region: e.target.value })}
+                        className="cap-input"
+                      />
+                    </Stack>
+                    <Stack as="label" gap={2}>
+                      <span className="cap-field-label">Country</span>
+                      <input
+                        type="text"
+                        value={affiliation.country}
+                        onChange={(e) => updateAffiliation(index, { country: e.target.value })}
+                        className="cap-input"
+                      />
+                    </Stack>
+                  </div>
+                </details>
               </Stack>
-              <Stack as="label" gap={2}>
-                <span className="cap-field-label">City</span>
-                <input
-                  type="text"
-                  value={affiliation.city}
-                  onChange={(e) => updateAffiliation(index, { city: e.target.value })}
-                  className="cap-input"
-                />
-              </Stack>
-              <Stack as="label" gap={2}>
-                <span className="cap-field-label">State or province</span>
-                <input
-                  type="text"
-                  value={affiliation.region}
-                  onChange={(e) => updateAffiliation(index, { region: e.target.value })}
-                  className="cap-input"
-                />
-              </Stack>
-              <Stack as="label" gap={2}>
-                <span className="cap-field-label">Country</span>
-                <input
-                  type="text"
-                  value={affiliation.country}
-                  onChange={(e) => updateAffiliation(index, { country: e.target.value })}
-                  className="cap-input"
-                />
-              </Stack>
-            </div>
-          )}
+            );
+          }}
         />
       </Stack>
     </Panel>
@@ -217,8 +231,12 @@ export function AuthorsFieldset({
 }) {
   const rows = useRows(authors, onChange);
   return (
-    <Panel title="Authors">
+    <Panel title="Authors" id="authors">
       <Stack>
+        <Text size="small" tone="muted">
+          List every author in the order they should appear. Mark who will present, and who we
+          should write to about this abstract.
+        </Text>
         <SortableList
           aria-label="Authors"
           layout="stack"
@@ -240,12 +258,13 @@ export function AuthorsFieldset({
           addLabel="Add author"
           renderItem={({ value: author, index }) => (
             <Stack gap={4}>
-              <div className="cap-grid" data-cols="2">
+              <div className="member-trio">
                 <Stack as="label" gap={2}>
                   <span className="cap-field-label">First name</span>
                   <input
                     type="text"
                     value={author.firstName}
+                    autoComplete="off"
                     onChange={(e) => updateAuthor(index, { firstName: e.target.value })}
                     className="cap-input"
                   />
@@ -255,28 +274,30 @@ export function AuthorsFieldset({
                   <input
                     type="text"
                     value={author.lastName}
+                    autoComplete="off"
                     onChange={(e) => updateAuthor(index, { lastName: e.target.value })}
                     className="cap-input"
                   />
                 </Stack>
-                <Stack as="label" gap={2} className="cap-full">
+                <Stack as="label" gap={2}>
                   <span className="cap-field-label">Email</span>
                   <input
                     type="email"
                     value={author.email}
+                    autoComplete="off"
                     onChange={(e) => updateAuthor(index, { email: e.target.value })}
                     className="cap-input"
                   />
                 </Stack>
               </div>
-              <div className="cap-cluster">
+              <div className="member-checks">
                 <label className="cap-check">
                   <input
                     type="checkbox"
                     checked={author.isPresenting}
                     onChange={(e) => updateAuthor(index, { isPresenting: e.target.checked })}
                   />
-                  Presenting
+                  Presenting author
                 </label>
                 <label className="cap-check">
                   <input
@@ -284,30 +305,30 @@ export function AuthorsFieldset({
                     checked={author.isCorresponding}
                     onChange={(e) => updateAuthor(index, { isCorresponding: e.target.checked })}
                   />
-                  Corresponding
+                  Corresponding author
                 </label>
               </div>
               {affiliations.length > 0 ? (
-                <Stack as="fieldset" gap={2}>
-                  <Text as="legend" size="small">
-                    Affiliations
-                  </Text>
-                  <div className="cap-cluster">
-                    {affiliations.map((_, affIndex) => {
-                      const ordinal = affIndex + 1;
-                      return (
-                        <Text as="label" key={affIndex} size="small" className="cap-cluster">
-                          <input
-                            type="checkbox"
-                            checked={author.affiliationOrdinals.includes(ordinal)}
-                            onChange={() => toggleAffiliationForAuthor(index, ordinal)}
-                          />
-                          {ordinal}
-                        </Text>
-                      );
-                    })}
-                  </div>
-                </Stack>
+                <fieldset className="member-checks member-checks--stack">
+                  <legend>
+                    <Text as="span" size="small" weight="strong">
+                      Belongs to
+                    </Text>
+                  </legend>
+                  {affiliations.map((aff, affIndex) => {
+                    const ordinal = affIndex + 1;
+                    return (
+                      <label key={affIndex} className="cap-check">
+                        <input
+                          type="checkbox"
+                          checked={author.affiliationOrdinals.includes(ordinal)}
+                          onChange={() => toggleAffiliationForAuthor(index, ordinal)}
+                        />
+                        {ordinal}. {aff.institution.trim() || "Institution not named yet"}
+                      </label>
+                    );
+                  })}
+                </fieldset>
               ) : null}
             </Stack>
           )}

@@ -34,15 +34,18 @@ export function MessagePage({
 // An emailed link's page: one plain form that posts to this URL, token and all, and follows the redirect.
 export function ConfirmLinkForm({
   title,
+  text,
   button,
   limited,
 }: {
   title: string;
+  text?: string;
   button: string;
   limited: boolean;
 }) {
   return (
     <NarrowPage title={title}>
+      {text ? <p>{text}</p> : null}
       <Stack as="form" method="post">
         {limited ? (
           <p role="alert" className="cap-field-error">

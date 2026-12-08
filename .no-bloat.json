@@ -19,7 +19,7 @@
     "legacy": {},
     "size": {
       "app/db/schema.ts": 785,
-      "app/routes/account.tsx": 583,
+      "app/routes/account.tsx": 510,
       "public/pagedjs/paged.polyfill-0.4.3.js": 33251
     },
     "tests": {
