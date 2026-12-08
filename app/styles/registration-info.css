@@ -81,25 +81,12 @@
   margin: 0;
   color: var(--muted);
 }
-/* The questions: one accordion row each, ruled above and below as a block, flush with the heading over them. */
-.ri-prose .cap-disclosure[data-variant="accordion"] {
-  margin-top: 0;
-  border-bottom-width: var(--line-w);
-}
-.ri-prose h2 + .cap-disclosure[data-variant="accordion"] {
-  margin-top: var(--space-4);
-  border-top: var(--line-w) solid var(--line);
-}
-.ri-prose .cap-disclosure > summary {
-  padding-inline: 0;
-  font-weight: var(--weight-semibold);
-  color: var(--text);
-}
-.ri-prose .cap-disclosure-body {
-  padding-inline: 0;
-}
-.ri-prose .cap-disclosure-body > * + * {
+/* The questions: Capsomer's card rows, a small gap between them, below the heading. */
+.ri-prose .cap-disclosure[data-variant="card"] {
   margin-top: var(--space-3);
+}
+.ri-prose h2 + .cap-disclosure[data-variant="card"] {
+  margin-top: var(--space-4);
 }
 .ri-prose .cap-disclosure-body li + li {
   margin-top: var(--space-1);

@@ -60,7 +60,7 @@ export async function registrationInfo(
 export type RegistrationInfo = Awaited<ReturnType<typeof registrationInfo>>;
 
 /**
- * The meeting's questions as an accordion (Capsomer's disclosure, accordion variant: native <details>, no script):
+ * The meeting's questions as an accordion (Capsomer's disclosure, card variant, its questions list: native <details>, no script):
  * each h3 the page renders and what follows it up to the next heading become one row, the question its summary.
  * The h2 above them and any text before the first question stay as they are. The row keeps the heading's id, so a
  * link to a question still lands on it.
@@ -74,7 +74,7 @@ export function questionsAsAccordion(html: string): string {
       const id = /\sid="([^"]+)"/.exec(m[1])?.[1];
       // The heading's own anchor link (Prelum's "#") does not belong inside a summary.
       const question = m[2].replace(/<a class="heading-anchor"[\s\S]*?<\/a>/g, "");
-      return `<details class="cap-disclosure" data-variant="accordion"${id ? ` id="${id}"` : ""}><summary>${question}</summary><div class="cap-disclosure-body">${m[3].trim()}</div></details>\n`;
+      return `<details class="cap-disclosure" data-variant="card"${id ? ` id="${id}"` : ""}><summary>${question}</summary><div class="cap-disclosure-body">${m[3].trim()}</div></details>\n`;
     })
     .join("");
 }

@@ -220,7 +220,7 @@ test("a new meeting starts its Registration Information as a draft copy of the l
   assert.match(rows, /^<h2 id="faq">FAQ<\/h2>/);
   assert.match(
     rows,
-    /<details class="cap-disclosure" data-variant="accordion" id="q1"><summary>One\?<\/summary><div class="cap-disclosure-body"><p>Yes\.<\/p><\/div><\/details>/,
+    /<details class="cap-disclosure" data-variant="card" id="q1"><summary>One\?<\/summary><div class="cap-disclosure-body"><p>Yes\.<\/p><\/div><\/details>/,
   );
 });
 
