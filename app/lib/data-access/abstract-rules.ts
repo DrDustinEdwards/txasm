@@ -9,10 +9,10 @@ import {
   DeadlinePassedError,
   FieldErrors,
   ForbiddenError,
-  isChair,
   NotFoundError,
   ValidationError,
 } from "./core";
+import { chairsAbstract } from "./own-abstract";
 
 // When an author may write an abstract and what it must hold to be submitted: the submission window, the revision
 // window, and the checks a submit and an edit of a submitted abstract share.
@@ -148,20 +148,19 @@ export async function authorCountOf(db: DB, abstractId: string) {
   return rows.length;
 }
 
-// The abstract, if the actor may edit it now: a chair any time, the submitter only before the deadline and only while it is a draft or submitted.
+// The abstract, if the actor may edit it now: a chair who is not its author any time, the submitter (a chair who wrote
+// it included) only before the deadline and only while it is a draft or submitted.
 async function requireEditableAbstract(db: DB, actor: Actor, abstractId: string) {
   const row = await db.query.abstract.findFirst({
     where: eq(schema.abstract.id, abstractId),
   });
   if (!row) throw new NotFoundError();
+  const asChair = await chairsAbstract(db, actor, row);
   // A withdrawn abstract is read-only for everyone: it has left the meeting.
-  if (
-    row.status === "withdrawn" &&
-    (isChair(actor, row.editionId) || row.submitterId === actor.userId)
-  ) {
+  if (row.status === "withdrawn" && (asChair || row.submitterId === actor.userId)) {
     throw new ValidationError("This abstract was withdrawn, so it can no longer be changed.");
   }
-  if (isChair(actor, row.editionId)) return row;
+  if (asChair) return row;
   if (row.submitterId !== actor.userId) throw new ForbiddenError();
   if (!inAuthorHands(row.status)) {
     throw new ValidationError(

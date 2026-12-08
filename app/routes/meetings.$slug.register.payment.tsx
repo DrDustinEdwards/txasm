@@ -67,7 +67,9 @@ export default function FinishPayment({ loaderData, params }: Route.ComponentPro
             {canceled ? "Close this payment" : "Finish payment"}
           </button>
           {canceled ? null : (
-            <ButtonLink to={`/meetings/${params.slug}/register`}>Back to registration</ButtonLink>
+            <ButtonLink to={`/meetings/${params.slug}/register`} data-no-prefetch>
+              Back to registration
+            </ButtonLink>
           )}
         </Form>
       }

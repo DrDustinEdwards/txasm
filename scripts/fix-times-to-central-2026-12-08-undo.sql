@@ -1,5 +1,6 @@
 -- Undo of fix-times-to-central-2026-12-08.sql: puts each moved value back and drops the helper tables.
--- Only rows still holding the value the fix wrote are restored; a row edited since keeps its newer value.
+-- Only rows still holding the value the fix wrote are restored; a row edited since keeps its newer value. The skipped
+-- list (rows saved after the Central-time deploy, which the fix never moved) is dropped with the helper tables.
 
 UPDATE edition SET registration_opens_at = (SELECT b.old_ms FROM time_fix_2026_12_08 b WHERE b.tbl = 'edition' AND b.row_id = edition.id AND b.col = 'registration_opens_at')
 WHERE EXISTS (SELECT 1 FROM time_fix_2026_12_08 b WHERE b.tbl = 'edition' AND b.row_id = edition.id AND b.col = 'registration_opens_at' AND b.new_ms = edition.registration_opens_at);
@@ -36,3 +37,4 @@ WHERE EXISTS (SELECT 1 FROM time_fix_2026_12_08 b WHERE b.tbl = 'program_item' A
 
 DROP TABLE time_fix_2026_12_08;
 DROP TABLE time_fix_2026_12_08_dst;
+DROP TABLE time_fix_2026_12_08_skipped;

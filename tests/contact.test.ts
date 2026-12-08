@@ -21,6 +21,7 @@ const count = async () =>
 function limiter(max: number, globalMax = Infinity) {
   const used = new Map<string, number>();
   return {
+    used,
     idFromName: (name: string) => name,
     get: (id: string) => ({
       hit: async () => {
@@ -141,8 +142,39 @@ test("a visitor is limited to five messages an hour", async () => {
     results.push((await submitContactForm(env, request, form)).status);
   }
   assert.deepEqual(results, [200, 200, 200, 200, 200, 429]);
-  const other = post(good, "198.51.100.4");
+  const other = post({ ...good, email: "other@example.com" }, "198.51.100.4");
   assert.equal((await submitContactForm(env, other.request, other.form)).status, 200);
+  await db.prepare("DELETE FROM contact_message").run();
+});
+
+test("one sender cannot use up the cap everyone shares: their own limits come first and count toward it only when they pass", async () => {
+  const counter = limiter(5);
+  const env = makeEnv({ RATE_LIMITER: counter });
+  const shared = () => counter.used.get("contact-day:all") ?? 0;
+  // One address from one network: five get in, the rest stop at the network's limit and never reach the shared counter.
+  const sameNetwork = [];
+  for (let i = 0; i < 8; i++) {
+    const { request, form } = post({ ...good, email: "bot@example.com" }, "203.0.113.50");
+    sameNetwork.push((await submitContactForm(env, request, form)).status);
+  }
+  assert.deepEqual(sameNetwork, [200, 200, 200, 200, 200, 429, 429, 429]);
+  assert.equal(shared(), 5);
+  // The same address from many networks: stopped by the address limit, again before the shared counter.
+  const sameAddress = [];
+  for (let i = 0; i < 3; i++) {
+    const { request, form } = post({ ...good, email: "bot@example.com" }, `203.0.113.${60 + i}`);
+    sameAddress.push((await submitContactForm(env, request, form)).status);
+  }
+  assert.deepEqual(sameAddress, [429, 429, 429]);
+  assert.equal(shared(), 5);
+  // Everyone else still gets through, and the key holds a digest, never the address.
+  const { request, form } = post({ ...good, email: "real@example.com" }, "203.0.113.70");
+  assert.equal((await submitContactForm(env, request, form)).status, 200);
+  assert.equal(shared(), 6);
+  assert.equal(
+    [...counter.used.keys()].some((key) => key.includes("example.com")),
+    false,
+  );
   await db.prepare("DELETE FROM contact_message").run();
 });
 

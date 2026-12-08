@@ -1,7 +1,14 @@
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { inList, likeContains } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
-import { type Actor, type DB, ValidationError, clampSearchTerm } from "./core";
+import {
+  type Actor,
+  type DB,
+  ForbiddenError,
+  ValidationError,
+  clampSearchTerm,
+  isChairAnywhere,
+} from "./core";
 
 // Institution dedup key: lowercased, trimmed, whitespace collapsed, and LIKE
 // wildcards removed so it is safe to interpolate into a search pattern. The seed
@@ -10,14 +17,33 @@ function normalizeInstitutionName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, " ").replace(/[%_]/g, "");
 }
 
-// Institution master list. Part of authoring, so any signed-in user may search
-// it and append to it (read-and-append only, no admin gating). The affiliation
-// autocomplete searches it; ensure is the self-grow path when an author types a
-// new institution. Dedup is by normalized_name.
+// Institution master list. Part of authoring, so any signed-in user may search it. The affiliation autocomplete
+// searches it; ensure is the self-grow path when an author submits an abstract with a new institution: only someone
+// with an abstract submitted (or a chair or admin) adds to it, so an account made to spam it has nothing to add with.
+// Dedup is by normalized_name.
 const INSTITUTION_NAME_MAX = 200;
 const INSTITUTION_PLACE_MAX = 100;
 
 export function createInstitutions(db: DB) {
+  // The list grows from an abstract that has been submitted: a draft, or an account with none, adds nothing.
+  async function requireSubmitted(actor: Actor) {
+    if (isChairAnywhere(actor)) return;
+    const submitted = await db.query.abstract.findFirst({
+      columns: { id: true },
+      where: and(
+        eq(schema.abstract.submitterId, actor.userId),
+        inArray(schema.abstract.status, [
+          "submitted",
+          "under_review",
+          "revise",
+          "accepted",
+          "rejected",
+        ]),
+      ),
+    });
+    if (!submitted) throw new ForbiddenError();
+  }
+
   return {
     async search(actor: Actor, query: string) {
       // Cut to what D1's LIKE accepts (core.ts clampSearchTerm): a whole institution name is longer.
@@ -77,6 +103,7 @@ export function createInstitutions(db: DB) {
         }
       }
       const normalized = normalizeInstitutionName(name);
+      await requireSubmitted(actor);
 
       const existing = await db.query.institution.findFirst({
         where: eq(schema.institution.normalizedName, normalized),

@@ -90,3 +90,75 @@ test("the fix moves every typed time to its Central instant, once, and the undo 
     .all();
   assert.equal(tables.results.length, 0);
 });
+
+// 2026-12-08T10:04:00Z, the merge of the Central-time code: a row saved after it is already Central.
+const DEPLOY_MS = 1796724240000;
+
+test("a row saved after the Central-time deploy is skipped and listed, not moved a second time", async () => {
+  const typed = asUtc(WALL[7]); // stored as typed: the old reading
+  const central = fromDateTimeLocal(WALL[7], MEETING_ZONE)!.getTime();
+  await db.batch([
+    db
+      .prepare(
+        "INSERT INTO edition (id, slug, name, season, year, status, submission_deadline, created_at, updated_at) VALUES ('ed-old', 'o', 'Old save', 'spring', 2030, 'draft', ?, 1, ?)",
+      )
+      .bind(typed, DEPLOY_MS - 1),
+    db
+      .prepare(
+        "INSERT INTO edition (id, slug, name, season, year, status, submission_deadline, created_at, updated_at) VALUES ('ed-new', 'n', 'New save', 'fall', 2030, 'draft', ?, 1, ?)",
+      )
+      .bind(central, DEPLOY_MS + 1),
+    db
+      .prepare(
+        "INSERT INTO program_session (id, edition_id, title, starts_at, sort_order, created_at, updated_at) VALUES ('ps-new', 'ed-new', 'Saved after', ?, 0, 1, ?)",
+      )
+      .bind(central, DEPLOY_MS + 5),
+    db
+      .prepare(
+        "INSERT INTO registration_category (id, edition_id, kind, label, amount_cents, early_amount_cents, early_until, created_at) VALUES ('rc-new', 'ed-new', 'attendance', 'Early', 100, 50, ?, ?)",
+      )
+      .bind(central, DEPLOY_MS + 9),
+  ]);
+  await run("fix-times-to-central-2026-12-08.sql");
+  const deadlines = await db
+    .prepare(
+      "SELECT id, submission_deadline AS d FROM edition WHERE id IN ('ed-old', 'ed-new') ORDER BY id",
+    )
+    .all<{ id: string; d: number }>();
+  assert.deepEqual(deadlines.results, [
+    { id: "ed-new", d: central }, // left as saved
+    { id: "ed-old", d: central }, // moved from the old reading
+  ]);
+  assert.equal(
+    (
+      await db
+        .prepare("SELECT early_until e FROM registration_category WHERE id = 'rc-new'")
+        .first<{ e: number }>()
+    )?.e,
+    central,
+  );
+  const skipped = await db
+    .prepare("SELECT tbl, row_id, label FROM time_fix_2026_12_08_skipped ORDER BY tbl, row_id")
+    .all();
+  assert.deepEqual(skipped.results, [
+    { tbl: "edition", row_id: "ed-new", label: "New save" },
+    { tbl: "program_session", row_id: "ps-new", label: "Saved after" },
+    { tbl: "registration_category", row_id: "rc-new", label: "Early" },
+  ]);
+  // Running again lists the same rows and moves nothing.
+  await run("fix-times-to-central-2026-12-08.sql");
+  assert.equal(
+    (await db.prepare("SELECT count(*) n FROM time_fix_2026_12_08_skipped").first<{ n: number }>())
+      ?.n,
+    3,
+  );
+  await run("fix-times-to-central-2026-12-08-undo.sql");
+  assert.equal(
+    (
+      await db
+        .prepare("SELECT submission_deadline d FROM edition WHERE id = 'ed-new'")
+        .first<{ d: number }>()
+    )?.d,
+    central,
+  );
+});

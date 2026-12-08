@@ -62,6 +62,21 @@ export function splitPersonName(name: string): {
   return { givenName: parts.slice(0, start).join(" "), familyName: parts.slice(start).join(" ") };
 }
 
+/**
+ * The first and last name of an author as printed. A generational suffix ("Jr.", "III") stays with the family name
+ * (the author record has no field of its own for it), and a single word is a family name.
+ */
+export function splitAuthorName(full: string): { firstName: string; lastName: string } {
+  const text = full.trim().replace(/\s+/g, " ");
+  const suffix = text.match(/^(.*?)(?:,\s*|\s+)((?:jr|sr)\.?|ii|iii|iv)$/i);
+  const base = suffix && suffix[1].trim() ? suffix[1].trim().replace(/,+$/, "") : text;
+  const { givenName, familyName } = splitPersonName(base);
+  const family = [familyName ?? "", suffix && suffix[1].trim() ? suffix[2] : ""]
+    .filter(Boolean)
+    .join(" ");
+  return { firstName: givenName ?? "", lastName: family };
+}
+
 export function institutionKey(value: string | null | undefined): string {
   return (value ?? "")
     .normalize("NFKD")

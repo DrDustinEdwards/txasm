@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import type { Actor } from "../app/lib/data-access";
 import { ForbiddenError } from "../app/lib/data-access/core";
-import { normalizeName, splitPersonName } from "../app/lib/data-access/people-names";
+import {
+  normalizeName,
+  splitAuthorName,
+  splitPersonName,
+} from "../app/lib/data-access/people-names";
 import { openTestData } from "./d1";
 
 // People (migration 0047): one record per human, linked beside the printed names on officer rows, award recipients and
@@ -150,4 +154,18 @@ test("a signed-in address finds its person's record; an unknown address finds no
   const [loser] = await da.people.list(admin, "Qsignin");
   await da.people.merge(admin, winner.id, loser.id);
   assert.equal((await da.people.recordForEmail("ivo.qsignin@example.edu"))?.person.id, winner.id);
+});
+
+test("an author name keeps a generational suffix with the family name and the shared particles", () => {
+  assert.deepEqual(splitAuthorName("John Smith Jr."), { firstName: "John", lastName: "Smith Jr." });
+  assert.deepEqual(splitAuthorName("Ana Cruz, III"), { firstName: "Ana", lastName: "Cruz III" });
+  assert.deepEqual(splitAuthorName("Maria de la Cruz"), {
+    firstName: "Maria",
+    lastName: "de la Cruz",
+  });
+  assert.deepEqual(splitAuthorName("Ludwig van der Berg"), {
+    firstName: "Ludwig",
+    lastName: "van der Berg",
+  });
+  assert.deepEqual(splitAuthorName("Madonna"), { firstName: "", lastName: "Madonna" });
 });

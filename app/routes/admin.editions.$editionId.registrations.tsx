@@ -254,6 +254,13 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                             </Pill>
                           )}
                           {row.paidTwice ? <Pill tone="crit">Paid twice: refund due</Pill> : null}
+                          {row.paymentReceived ? (
+                            <Pill tone="crit">
+                              {row.paymentReceived.owedCents !== null
+                                ? `Payment taken, amount differs: ${formatMoney(row.paymentReceived.amountCents, row.currency)} taken, ${formatMoney(row.paymentReceived.owedCents, row.currency)} owed. Check PayPal`
+                                : `Payment received, check this registration: ${formatMoney(row.paymentReceived.amountCents, row.currency)}`}
+                            </Pill>
+                          ) : null}
                           {row.checkedInAt && !canceled ? <Pill tone="ok">Checked in</Pill> : null}
                         </span>
                       </div>

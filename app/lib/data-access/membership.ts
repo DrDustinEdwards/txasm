@@ -15,6 +15,7 @@ export type MembershipSource = Pick<
   | "id"
   | "editionId"
   | "personId"
+  | "registeredById"
   | "email"
   | "firstName"
   | "lastName"
@@ -39,8 +40,9 @@ function plan(
   db: DB,
   reg: MembershipSource,
   known: { personId: string | null; meetingEndsAt: Date | null },
+  withhold = false,
 ): { personId: string | null; statements: BatchItem<"sqlite">[] } {
-  if (!earns(reg)) {
+  if (withhold || !earns(reg)) {
     return {
       personId: known.personId,
       statements: [
@@ -94,14 +96,29 @@ export async function membershipWrites(
   reg: MembershipSource,
 ): Promise<BatchItem<"sqlite">[]> {
   if (!earns(reg)) return plan(db, reg, { personId: null, meetingEndsAt: null }).statements;
-  const personId = reg.personId
+  const onFile = reg.personId
     ? await topPersonId(db, reg.personId)
     : await personIdForEmail(db, reg.email);
+  // An address on file for a person is theirs: a registration typed with it by someone else, who has not proved it,
+  // does not join that person's record or give them a membership. The registering account's own address is proved.
+  if (onFile && !reg.personId && !(await registrantOwnsEmail(db, reg.registeredById, reg.email))) {
+    return plan(db, reg, { personId: null, meetingEndsAt: null }, true).statements;
+  }
   const [meeting] = await db
     .select({ meetingEndsAt: schema.edition.meetingEndsAt })
     .from(schema.edition)
     .where(eq(schema.edition.id, reg.editionId));
-  return plan(db, reg, { personId, meetingEndsAt: meeting?.meetingEndsAt ?? null }).statements;
+  return plan(db, reg, { personId: onFile, meetingEndsAt: meeting?.meetingEndsAt ?? null })
+    .statements;
+}
+
+/** Whether this address is the sign-in address of the account that made the registration: proved by signing in. */
+export async function registrantOwnsEmail(db: DB, userId: string, email: string): Promise<boolean> {
+  const account = await db.query.user.findFirst({
+    columns: { email: true },
+    where: eq(schema.user.id, userId),
+  });
+  return !!account && account.email.trim().toLowerCase() === email.trim().toLowerCase();
 }
 
 /** A person's membership: the row that ends last, and whether it covers today. Null when they never were one. */

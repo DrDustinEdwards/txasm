@@ -10,6 +10,7 @@
 // txasm --remote --file meeting.sql`.
 
 import { fromDateTimeLocal } from "capsomer/behavior/field";
+import { splitAuthorName } from "../app/lib/data-access/people-names";
 import { MEETING_ZONE } from "../app/lib/format";
 import { EDITION_STATUSES, type EditionStatus } from "../app/lib/vocab";
 import { readFileSync } from "node:fs";
@@ -66,57 +67,6 @@ interface Dataset {
   meeting: DatasetMeeting;
   topics: string[];
   abstracts: DatasetAbstract[];
-}
-
-// Family-name particles that stay with the family name ("de la Cruz", "van der Berg").
-const NAME_PARTICLES = new Set([
-  "al",
-  "bin",
-  "da",
-  "das",
-  "de",
-  "del",
-  "della",
-  "den",
-  "der",
-  "di",
-  "dos",
-  "du",
-  "el",
-  "ibn",
-  "la",
-  "le",
-  "st",
-  "st.",
-  "ter",
-  "van",
-  "von",
-]);
-// Generational suffixes. The schema has no field for them, so they are dropped.
-const NAME_SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv"]);
-
-// The family name is the last token plus any particles before it; a trailing
-// suffix ("Jr.", "III") is kept out of both parts. The schema stores firstName
-// and lastName, so a single-token name goes to lastName.
-function splitName(full: string): { firstName: string; lastName: string } {
-  const parts = full
-    .trim()
-    .split(/\s+/)
-    .map((p) => p.replace(/,+$/, ""))
-    .filter((p) => p.length > 0);
-  while (
-    parts.length > 1 &&
-    NAME_SUFFIXES.has(parts[parts.length - 1].replace(/\.$/, "").toLowerCase())
-  ) {
-    parts.pop();
-  }
-  if (parts.length === 0) return { firstName: "", lastName: "" };
-  let start = parts.length - 1;
-  while (start > 1 && NAME_PARTICLES.has(parts[start - 1].toLowerCase())) start -= 1;
-  return {
-    firstName: parts.slice(0, start).join(" "),
-    lastName: parts.slice(start).join(" "),
-  };
 }
 
 // A YYYY-MM-DD date to the instant of that day's midnight in Central time (the meeting's zone, so the site shows
@@ -272,7 +222,7 @@ async function main() {
         // author's affiliation numbers to ordinals; when a name has no refs and
         // there is exactly one affiliation, attach it to that lone affiliation.
         const authorInputs = (abstract.authors ?? []).map((author, index) => {
-          const { firstName, lastName } = splitName(author.name);
+          const { firstName, lastName } = splitAuthorName(author.name);
           let ordinals: number[];
           const refs = Array.isArray(author.affil_refs) ? author.affil_refs : [];
           if (refs.length > 0) {
