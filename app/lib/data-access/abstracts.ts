@@ -290,7 +290,11 @@ export function createAbstracts(db: DB) {
         ordinal: i + 1,
       }));
       const cleaned = cleanAuthors(input.authors);
-      if (readByReviewers(row.status) && !(await chairsAbstract(db, actor, row)) && cleaned.length < 1) {
+      if (
+        readByReviewers(row.status) &&
+        !(await chairsAbstract(db, actor, row)) &&
+        cleaned.length < 1
+      ) {
         throw new ValidationError("A submitted abstract needs at least one author.");
       }
       // An author who has an account is linked to it, so the conflict-of-interest
