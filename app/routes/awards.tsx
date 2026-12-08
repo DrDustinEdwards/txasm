@@ -1,4 +1,3 @@
-import "capsomer/cta-band.css";
 import "../styles/awards.css";
 import { Title, Text } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
@@ -87,8 +86,8 @@ export default function Awards({ loaderData }: Route.ComponentProps) {
           </ButtonLink>
         }
       >
-        Faculty and graduate student awards are by nomination or application. Student presentation
-        awards go to the best talks and posters at each meeting.
+        The nomination page covers the graduate student award and the faculty education and
+        mentoring awards: who may apply, what to send, and the deadline.
       </CtaBand>
     </Stack>
   );

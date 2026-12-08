@@ -1,4 +1,3 @@
-import "capsomer/breadcrumb.css";
 import "../styles/awards.css";
 import { Title } from "capsomer/react/text";
 import { decadeOf, yearRange } from "~/lib/award-format";
@@ -79,6 +78,10 @@ export default function AwardPage({ loaderData }: Route.ComponentProps) {
     (n, g) => n + g.categories.reduce((m, c) => m + c.recipients.length, 0),
     0,
   );
+  // One grid for the whole page: the placement column stays (empty) in a year with none, so names align.
+  const plain = years.every((g) =>
+    g.categories.every((c) => c.recipients.every((r) => !r.placement)),
+  );
   const yearId = (y: string) => `y${y.replace(/[^0-9a-z]+/gi, "-")}`;
 
   return (
@@ -155,9 +158,6 @@ export default function AwardPage({ loaderData }: Route.ComponentProps) {
                 {d.decade}
               </Title>
               {d.years.map((group) => {
-                const plain = group.categories.every((c) =>
-                  c.recipients.every((r) => !r.placement),
-                );
                 return (
                   <div key={group.year} className="aw-year" id={yearId(group.year)}>
                     <Title as="h3" size={5}>

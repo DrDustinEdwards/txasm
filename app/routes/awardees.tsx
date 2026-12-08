@@ -1,4 +1,3 @@
-import "capsomer/filter-bar.css";
 import "../styles/awards.css";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
@@ -73,42 +72,49 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
         </Text>
       </Stack>
 
-      <Panel>
-        <FilterBar label="Search recipients" Form={Form} applyLabel="Search" applyVariant="primary">
-          <Field label="Name, institution or mentor">
-            <input id="q" name="q" type="search" defaultValue={q} className="cap-input" />
-          </Field>
-          <Field label="Award">
-            <select id="award" name="award" defaultValue={award} className="cap-select">
-              <option value="">All awards</option>
-              {awards.map((a) => (
-                <option key={a.slug} value={a.slug}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Year">
-            <input
-              id="year"
-              name="year"
-              type="text"
-              defaultValue={year}
-              placeholder="2025 or 2025-26"
-              className="cap-input"
-            />
-          </Field>
-          <Field label="Institution">
-            <input
-              id="institution"
-              name="institution"
-              type="text"
-              defaultValue={institution}
-              className="cap-input"
-            />
-          </Field>
-        </FilterBar>
-      </Panel>
+      <div className="aw-search">
+        <Panel>
+          <FilterBar
+            label="Search recipients"
+            Form={Form}
+            applyLabel="Search"
+            applyVariant="primary"
+          >
+            <Field label="Name, institution or mentor">
+              <input id="q" name="q" type="search" defaultValue={q} className="cap-input" />
+            </Field>
+            <Field label="Award">
+              <select id="award" name="award" defaultValue={award} className="cap-select">
+                <option value="">All awards</option>
+                {awards.map((a) => (
+                  <option key={a.slug} value={a.slug}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Year">
+              <input
+                id="year"
+                name="year"
+                type="text"
+                defaultValue={year}
+                placeholder="2025 or 2025-26"
+                className="cap-input"
+              />
+            </Field>
+            <Field label="Institution">
+              <input
+                id="institution"
+                name="institution"
+                type="text"
+                defaultValue={institution}
+                className="cap-input"
+              />
+            </Field>
+          </FilterBar>
+        </Panel>
+      </div>
 
       {results ? (
         <section aria-labelledby="results-title">

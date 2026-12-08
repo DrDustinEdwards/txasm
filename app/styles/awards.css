@@ -1,4 +1,6 @@
 @import "capsomer/cta-band.css";
+@import "capsomer/breadcrumb.css";
+@import "capsomer/filter-bar.css";
 
 /* Awards pages: a dense index, an award's history by decade and year, and the recipient search. */
 .aw-lead {
@@ -166,7 +168,8 @@
 }
 .aw-contents {
   margin: 0;
-  padding-inline-start: var(--space-5);
+  padding: 0;
+  list-style: none;
   display: grid;
   gap: var(--space-1);
 }
@@ -186,5 +189,73 @@
 @media (max-width: 47.99rem) {
   .aw-index > li > span:empty {
     display: none;
+  }
+}
+
+/* The stored text of the nominations page: Prelum wraps it in one div, so the page-prose spacing rules
+   (app/app.css) reach only that wrapper; give its children the same rhythm. */
+.aw-nom-prose {
+  max-inline-size: 68ch;
+  line-height: 1.6;
+}
+.aw-nom-prose > div > * + * {
+  margin-block-start: var(--space-4);
+}
+.aw-nom-prose h2 {
+  margin-block: var(--space-7) var(--space-2);
+  font-size: var(--title-3);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+.aw-nom-prose h3 {
+  margin-block: var(--space-5) var(--space-1);
+  font-size: var(--fs-h3);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+.aw-nom-prose ol,
+.aw-nom-prose ul {
+  padding-inline-start: var(--space-6);
+}
+.aw-nom-prose ol {
+  list-style: decimal;
+}
+.aw-nom-prose ul {
+  list-style: disc;
+}
+.aw-nom-prose li + li {
+  margin-block-start: var(--space-2);
+}
+
+/* The recipient search: one row on a wide screen (four fields share the width, the button sits at the end),
+   stacked on a phone. A grid, because the filter bar's own flex rows size the fields to nothing in a panel. */
+.aw-search .cap-panel-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.aw-search .cap-filter-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+}
+.aw-search .cap-filter-bar-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
+}
+.aw-search .cap-filter-bar-fields > * {
+  min-inline-size: 0;
+}
+.aw-search .cap-input,
+.aw-search .cap-select {
+  inline-size: 100%;
+}
+@media (min-width: 64rem) {
+  .aw-search .cap-filter-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+  .aw-search .cap-filter-bar-fields {
+    grid-template-columns: 1.4fr 1.2fr 0.8fr 1.2fr;
   }
 }
