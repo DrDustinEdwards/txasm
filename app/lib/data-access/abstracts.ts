@@ -409,16 +409,19 @@ export function createAbstracts(db: DB) {
       if (row.status === "withdrawn") {
         throw new ValidationError("This abstract is already withdrawn.");
       }
-      // The status is checked in the statement too, so two withdrawals cannot both write.
-      await db
-        .update(schema.abstract)
-        .set({ status: "withdrawn", withdrawnAt: new Date() })
-        .where(and(eq(schema.abstract.id, abstractId), ne(schema.abstract.status, "withdrawn")));
-      // A withdrawn talk leaves the program: its slot is freed and the chair finds it in the log.
-      const freed = await db
-        .delete(schema.programItem)
-        .where(eq(schema.programItem.abstractId, abstractId))
-        .returning({ id: schema.programItem.id, sessionId: schema.programItem.sessionId });
+      // The status is checked in the statement too, so two withdrawals cannot both write. A withdrawn talk
+      // leaves the program in the same batch, so the status and the freed slot cannot disagree; the chair
+      // finds the freed slot in the log.
+      const [, freed] = await db.batch([
+        db
+          .update(schema.abstract)
+          .set({ status: "withdrawn", withdrawnAt: new Date() })
+          .where(and(eq(schema.abstract.id, abstractId), ne(schema.abstract.status, "withdrawn"))),
+        db
+          .delete(schema.programItem)
+          .where(eq(schema.programItem.abstractId, abstractId))
+          .returning({ id: schema.programItem.id, sessionId: schema.programItem.sessionId }),
+      ]);
       if (freed.length > 0) {
         logEvent("abstract_withdrawn_unscheduled", {
           abstractId,
