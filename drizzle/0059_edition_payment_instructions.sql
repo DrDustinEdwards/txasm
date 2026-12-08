@@ -1,0 +1,1 @@
+ALTER TABLE `edition` ADD `payment_instructions` text;

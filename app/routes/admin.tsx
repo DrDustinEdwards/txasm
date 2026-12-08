@@ -4,12 +4,13 @@ import { Text, Title } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { ButtonLink, Link } from "capsomer/react/link";
 import { dateRange } from "capsomer/behavior/time";
+import { redirect } from "react-router";
 import type { Route } from "./+types/admin";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin } from "~/lib/auth.server";
-import { getDataAccess } from "~/lib/data-access";
+import { requireActor, requireAdmin } from "~/lib/auth.server";
+import { getDataAccess, isAdmin, isChairAnywhere } from "~/lib/data-access";
 import { EditionStatusPill } from "~/components/edition-status-pill";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -17,6 +18,9 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
+  // A chair who is not an admin has their own front door, not a 403.
+  const asked = await requireActor(request);
+  if (!isAdmin(asked.actor) && isChairAnywhere(asked.actor)) throw redirect("/chair");
   const { actor } = await requireAdmin(request);
   const { env } = context.get(cloudflareContext);
   const editions = await getDataAccess(env).editions.list(actor);

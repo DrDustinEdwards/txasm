@@ -17,6 +17,7 @@ import {
   getDataAccess,
   isAdmin,
   isChair,
+  isChairAnywhere,
   isJudgeAnywhere,
   isReviewerAnywhere,
   type Actor,
@@ -25,6 +26,7 @@ import { emailChangeEmail, magicLinkEmail, securityNoticeEmail, sendEmail } from
 import { EMAIL_CONFIRM_PATH } from "./site-meta";
 import { adminAccessOk } from "./access.server";
 import { FORM_LIMIT } from "./form.server";
+import { memberNext } from "./sign-in-next";
 
 // Better Auth on D1/Drizzle, with the family's one sign-in (site-runtime ./sign-in): a passkey first, an emailed link
 // before one exists, Turnstile on the link (fails closed without its keys), no passwords, no Google or Apple. Sessions
@@ -178,6 +180,7 @@ export interface UserContext {
   isAdmin: boolean;
   isReviewer: boolean;
   isJudge: boolean;
+  isChair: boolean;
 }
 
 export interface ChairContext {
@@ -221,10 +224,18 @@ export function refuse(error: unknown, request: Request, need: string): never {
   throw error;
 }
 
+// A signed-out visitor goes to sign-in, with the page they asked for as `next` when it is a member page, so signing in
+// brings them back to it.
 export async function requireUser(request: Request): Promise<SessionUser> {
   const user = await getSessionUser(request);
-  if (!user) throw redirect(SIGN_IN_PATH);
+  if (!user) throw redirect(signInUrl(request));
   return user;
+}
+
+function signInUrl(request: Request): string {
+  const url = new URL(request.url);
+  const next = memberNext(`${url.pathname.replace(/\.data$/, "")}${url.search}`);
+  return next ? `${SIGN_IN_PATH}?next=${encodeURIComponent(next)}` : SIGN_IN_PATH;
 }
 
 // A signed-in user and their grants, read fresh on every request.
@@ -287,12 +298,14 @@ export async function requireChairForm(request: Request, editionId: string) {
 
 export async function getUserContext(request: Request): Promise<UserContext> {
   const user = await getSessionUser(request);
-  if (!user) return { user: null, isAdmin: false, isReviewer: false, isJudge: false };
+  if (!user)
+    return { user: null, isAdmin: false, isReviewer: false, isJudge: false, isChair: false };
   const actor = await getActor(env, user);
   return {
     user,
     isAdmin: isAdmin(actor),
     isReviewer: isReviewerAnywhere(actor),
     isJudge: isJudgeAnywhere(actor),
+    isChair: isChairAnywhere(actor),
   };
 }

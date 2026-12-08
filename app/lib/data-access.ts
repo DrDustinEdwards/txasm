@@ -50,6 +50,7 @@ export {
   AlreadyExistsError,
   isAdmin,
   isChair,
+  isChairAnywhere,
   isReviewerAnywhere,
   isJudgeAnywhere,
 } from "./data-access/core";
@@ -78,7 +79,7 @@ export type {
 export type { PublicAbstractSummary } from "./data-access/public-abstracts";
 export type { EditionPatch } from "./data-access/editions";
 export type { SponsorPublic, SpeakerPublic } from "./data-access/speakers-sponsors";
-export type { AwardRecipientView } from "./data-access/awards";
+export type { AwardRecipientView } from "./data-access/award-types";
 export type { Officer, PastOfficer, PastOfficerTab } from "./data-access/officers";
 export type { FooterLink, PlatformSettings, PlatformSettingsPatch } from "./data-access/settings";
 export type { Page, PageSearch, PageWrite, PublishedPage } from "./data-access/pages";

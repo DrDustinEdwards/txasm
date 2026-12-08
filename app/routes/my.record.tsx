@@ -70,7 +70,7 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
               </span>
             </>
           ) : (
-            <span>Not a member yet. Registering for a meeting makes you one.</span>
+            <span>Not a member yet. Membership starts when your registration is paid.</span>
           )}
         </p>
       </div>

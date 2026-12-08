@@ -26,6 +26,8 @@
 }
 .ho-feature > * {
   margin: 0;
+  /* A grid child is as wide as its longest word or button by default, which pushed the card past a phone screen. */
+  min-width: 0;
 }
 .ho-eyebrow {
   text-transform: uppercase;

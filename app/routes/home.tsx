@@ -116,9 +116,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <>
             {registerOpen ? (
               <ButtonLink to={`/meetings/${next.slug}/register`} variant="primary" data-no-prefetch>
-                {next.registrationClosesAt
-                  ? `Register by ${formatDate(next.registrationClosesAt, DATE_TIME)}`
-                  : "Register"}
+                Register
               </ButtonLink>
             ) : null}
             {submitOpen ? (
@@ -126,9 +124,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 to={`/submit/${next.slug}`}
                 variant={registerOpen ? "secondary" : "primary"}
               >
-                {next.submissionDeadline
-                  ? `Submit an abstract by ${formatDate(next.submissionDeadline, DATE_TIME)}`
-                  : "Submit an abstract"}
+                Submit an abstract
               </ButtonLink>
             ) : null}
             {!registerOpen && !submitOpen ? (
@@ -155,6 +151,16 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </>
         ) : null}
       </div>
+      {registerOpen && next?.registrationClosesAt ? (
+        <p className="ho-latest">
+          Registration closes {formatDate(next.registrationClosesAt, DATE_TIME)}.
+        </p>
+      ) : null}
+      {submitOpen && next?.submissionDeadline ? (
+        <p className="ho-latest">
+          Abstracts are due {formatDate(next.submissionDeadline, DATE_TIME)}.
+        </p>
+      ) : null}
       {next && latest ? (
         <p className="ho-latest">
           Latest meeting: <Link to={`/meetings/${latest.slug}/abstracts`}>{latest.name}</Link>

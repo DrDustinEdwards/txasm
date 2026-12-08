@@ -50,7 +50,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const show = SHOWS.find((known) => known === url.searchParams.get("show")) ?? "all";
   const counts = {
     all: all.length,
-    undecided: all.filter((a) => !a.decision).length,
+    undecided: all.filter((a) => !a.decision && a.status !== "withdrawn").length,
     staged: all.filter((a) => a.decision && !a.decision.released).length,
     released: all.filter((a) => a.decision?.released).length,
   };
@@ -118,7 +118,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     if (intent === "release") {
       const r = await da.decisions.releaseDecisions(actor, params.editionId, sendDecision);
       return {
-        ok: `Released ${r.released}.${r.failed ? ` ${r.failed} not notified${r.firstError ? ` (${r.firstError})` : ""}.` : ""}`,
+        ok: `Released ${r.released}.${r.failed ? ` ${r.failed} not notified${r.firstError ? ` (${r.firstError})` : ""}.` : ""}${r.held ? ` ${r.held} of your own ${r.held === 1 ? "abstract was" : "abstracts were"} left for another chair or an admin.` : ""}`,
       };
     }
 
@@ -169,7 +169,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
   const busy = navigation.state === "submitting";
   const { picked, setPicked, toggle } = useTicked();
   const base = `/admin/editions/${edition.id}/decisions`;
-  const undecidedHere = abstracts.filter((a) => !a.decision);
+  const undecidedHere = abstracts.filter((a) => !a.decision && !a.own && a.status !== "withdrawn");
   const pickedHere = undecidedHere.filter((a) => picked.has(a.id)).length;
   const stagedLabel = `${counts.staged} staged decision${counts.staged === 1 ? "" : "s"}`;
   const hrefFor = findHref(base, q, show);

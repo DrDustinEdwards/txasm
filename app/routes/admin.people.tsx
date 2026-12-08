@@ -6,7 +6,9 @@ import { Pill } from "capsomer/react/status";
 import { Text, Title } from "capsomer/react/text";
 import "capsomer/disclosure.css";
 import "~/styles/admin-pages.css";
-import { Link } from "capsomer/react/link";
+import { Link, routerRenderLink } from "capsomer/react/link";
+import { Pagination, pageEnvelope, pageHref, parsePage } from "capsomer/react/pagination";
+import "capsomer/pagination.css";
 import { TextField } from "capsomer/react/field";
 import { Form, useActionData, useNavigation } from "react-router";
 import type { Route } from "./+types/admin.people";
@@ -22,11 +24,22 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "People"));
 }
 
+const PER_PAGE = 50;
+
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireAdmin(request);
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const q = new URL(request.url).searchParams.get("q") ?? "";
-  return { q, people: await da.people.list(actor, q, 200) };
+  const url = new URL(request.url);
+  const q = url.searchParams.get("q") ?? "";
+  const total = await da.people.count(actor, q);
+  const paging = pageEnvelope(parsePage(url.searchParams.get("page")), PER_PAGE, total);
+  return {
+    q,
+    total,
+    page: paging.page,
+    pageCount: paging.pageCount,
+    people: await da.people.list(actor, q, PER_PAGE, paging.offset),
+  };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -46,7 +59,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function AdminPeople({ loaderData }: Route.ComponentProps) {
-  const { q, people } = loaderData;
+  const { q, people, total, page, pageCount } = loaderData;
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
@@ -69,7 +82,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
 
       <Stack as="section" aria-labelledby="people-heading">
         <Title as="h2" size={4} id="people-heading">
-          {people.length} {people.length === 1 ? "person" : "people"}
+          {total.toLocaleString("en-US")} {total === 1 ? "person" : "people"}
           {q ? ` matching "${q}"` : ""}
         </Title>
         <Stack as={Form} method="get" role="search" gap={3}>
@@ -108,7 +121,22 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
             ))}
           </ul>
         )}
+        <Pagination
+          page={page}
+          pageCount={pageCount}
+          total={total}
+          perPage={PER_PAGE}
+          noun="people"
+          hrefFor={(n) => pageHref("/admin/people", { q: q || undefined }, n)}
+          label="People pages"
+          renderLink={routerRenderLink}
+        />
       </Stack>
+
+      <Text>
+        Names the matching could not decide are kept on their own page:{" "}
+        <Link to="/admin/people/review">names to review</Link>.
+      </Text>
 
       <Disclosure
         summary="Match names and link records"
@@ -141,7 +169,8 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
               <Stack gap={3}>
                 <p>
                   {report.created} people created, {report.linked} names linked, {report.skipped}{" "}
-                  left alone for an initial-only first name, {report.toReview} to review.
+                  left alone for an initial-only first name, {report.toReview} to review.{" "}
+                  {report.toReview > 0 ? <Link to="/admin/people/review">See them all</Link> : null}
                 </p>
                 <ul className="cap-stack" data-gap="2">
                   {report.suggestions.map((s, i) => (

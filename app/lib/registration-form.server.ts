@@ -11,6 +11,10 @@ const field = (form: FormData, name: string) => String(form.get(name) ?? "").tri
 function money(form: FormData, name: string, what: string, required: boolean): number | null {
   const raw = field(form, name);
   if (!raw && !required) return null;
+  // Cents are the smallest unit: "12.345" is refused rather than quietly rounded to 12.35.
+  if ((raw.split(".")[1] ?? "").replace(/0+$/, "").length > 2) {
+    throw new ValidationError(`Enter ${what} in dollars and cents, like 12.50.`);
+  }
   const cents = parseMoneyInput(raw, "usd");
   if (cents === null) throw new ValidationError(`Enter ${what} of zero or more dollars.`);
   return cents;

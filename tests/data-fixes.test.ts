@@ -101,7 +101,13 @@ async function validAbstract(id: string) {
   await raw.batch([
     raw.prepare(abstractRow(id, "draft")),
     raw.prepare(
-      `INSERT INTO author (id, abstract_id, first_name, last_name, ordinal, is_presenting, created_at) VALUES ('au-${id}', '${id}', 'Ann', 'Author', 1, 1, 1)`,
+      `INSERT INTO author (id, abstract_id, first_name, last_name, email, ordinal, is_presenting, is_corresponding, created_at) VALUES ('au-${id}', '${id}', 'Ann', 'Author', 'ann@example.com', 1, 1, 1, 1)`,
+    ),
+    raw.prepare(
+      `INSERT INTO affiliation (id, abstract_id, ordinal, institution) VALUES ('af-${id}', '${id}', 1, 'Rice University')`,
+    ),
+    raw.prepare(
+      `INSERT INTO author_affiliation (author_id, affiliation_id) VALUES ('au-${id}', 'af-${id}')`,
     ),
   ]);
   return da.abstracts.submit(author, id);
@@ -145,6 +151,21 @@ test("revise and resubmit: the author edits after the deadline, resubmits, and t
     affiliations: [{ institution: "Rice University" }],
     authors: [{ firstName: "Ann", lastName: "Author", isPresenting: true }],
   });
+  // A resubmission is held to the same checks on the people as a first submission.
+  await assert.rejects(da.abstracts.submit(author, "r1"), /corresponding author/);
+  await da.abstracts.setContributors(author, "r1", {
+    affiliations: [{ institution: "Rice University" }],
+    authors: [
+      {
+        firstName: "Ann",
+        lastName: "Author",
+        email: "ann@example.com",
+        isPresenting: true,
+        isCorresponding: true,
+        affiliationOrdinals: [1],
+      },
+    ],
+  });
   const again = await da.abstracts.submit(author, "r1");
   assert.equal(again.status, "submitted");
   assert.equal((await field("SELECT count(*) n FROM decision WHERE abstract_id = 'r1'")).n, 0);
@@ -169,6 +190,13 @@ test("revise and resubmit: the author edits after the deadline, resubmits, and t
     DeadlinePassedError,
   );
   await setEdition("submission_open");
+});
+
+test("a withdrawn abstract is read-only for its author and for a chair", async () => {
+  await validAbstract("w1");
+  await da.abstracts.withdraw(author, "w1");
+  await assert.rejects(da.abstracts.update(author, "w1", { bodyText: "Edit." }), /withdrawn/);
+  await assert.rejects(da.abstracts.update(chair, "w1", { bodyText: "Edit." }), /withdrawn/);
 });
 
 test("a submitted abstract is held to the submit checks when it is edited", async () => {

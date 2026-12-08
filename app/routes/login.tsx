@@ -4,7 +4,6 @@ import { Panel } from "capsomer/react/panel";
 import { Link } from "capsomer/react/link";
 import "~/styles/member.css";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { safeAdminNext } from "@dustinedwards/site-runtime/access";
 import { mountTurnstile } from "@dustinedwards/site-runtime/turnstile";
 import { Form, data, redirect, useActionData, useNavigation } from "react-router";
 import { Banner } from "capsomer/react/banner";
@@ -19,6 +18,7 @@ import { emailEnabled } from "~/lib/email.server";
 import { authClient, signalAfterPasskeySignIn } from "~/lib/auth-client.client";
 import { signInWithPasskey as passkeySignIn } from "@dustinedwards/site-runtime/sign-in-client";
 import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
+import { MEMBER_PREFIXES, isReauthPath, memberNext } from "~/lib/sign-in-next";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { FORM_LIMIT } from "~/lib/form.server";
 
@@ -31,18 +31,14 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Sign in"));
 }
 
-// `next` is the page to return to after signing in again: adding a passkey needs a sign-in from
-// the last 10 minutes (site-runtime ./sign-in, FRESH_SECONDS). Only /account pages qualify.
-function nextPath(next: unknown): string | null {
-  return typeof next === "string" && next
-    ? safeAdminNext(next, { prefix: "/account", path: SIGN_IN_PATH })
-    : null;
-}
-
+// `next` is the page to return to after signing in: a member page the visitor was turned away from, or an /account page
+// that asked for a fresh sign-in (adding a passkey needs one from the last 10 minutes, site-runtime ./sign-in,
+// FRESH_SECONDS). Only member pages on this site qualify (app/lib/sign-in-next.ts), never another address.
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const next = nextPath(new URL(request.url).searchParams.get("next"));
+  const next = memberNext(new URL(request.url).searchParams.get("next"));
   const user = await getSessionUser(request);
-  if (user && !next) throw redirect("/");
+  // Someone already signed in who is sent here for a page goes straight to it; only /account asks them to sign in again.
+  if (user && !(next && isReauthPath(next))) throw redirect(next ?? "/");
   const deleted = new URL(request.url).searchParams.has("deleted");
   const { env } = context.get(cloudflareContext);
   return {
@@ -69,7 +65,11 @@ export async function action({ request, context }: Route.ActionArgs) {
     await readForm(request, FORM_LIMIT),
     // The link and the code land on /account, which offers a passkey to someone who has none and sends everyone else
     // on home; or back on the page that asked for a new sign-in.
-    { landing: (next) => next, next: { fallback: "/account?welcome=1", within: ["/account"] } },
+    {
+      landing: (next) => next,
+      // "/meetings" is for a registration page; memberNext (above) allows only its register path.
+      next: { fallback: "/account?welcome=1", within: [...MEMBER_PREFIXES, "/meetings"] },
+    },
   );
   if ("location" in result) throw redirect(result.location, { headers: result.headers });
   return data(result.state, { status: result.status, headers: result.headers });
@@ -84,6 +84,7 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
   const confirmRef = useRef<HTMLHeadingElement>(null);
   const turnstileRef = useRef<HTMLDivElement>(null);
   const { turnstileSiteKey: siteKey, next, deleted, emailOn } = loaderData;
+  const reauth = next !== null && isReauthPath(next);
 
   const sent = actionData?.sent ?? null;
   const error = actionData?.error ?? null;
@@ -198,14 +199,18 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
       {deleted ? <Banner tone="ok">Your account was deleted.</Banner> : null}
       <Stack gap={3}>
         <Title as="h1" size={2}>
-          {next ? "Sign in again" : "Sign in"}
+          {reauth ? "Sign in again" : "Sign in"}
         </Title>
         <p>
-          {next
+          {reauth
             ? "To change your passkeys, email or signed-in devices, or to delete your account, sign in again."
             : emailOn
-              ? "Use a passkey, or we email you a link. There are no passwords."
-              : "Use a passkey. There are no passwords."}
+              ? next
+                ? "Sign in to open that page. Use a passkey, or we email you a link."
+                : "Use a passkey, or we email you a link. There are no passwords."
+              : next
+                ? "Sign in to open that page. Use a passkey."
+                : "Use a passkey. There are no passwords."}
         </p>
       </Stack>
 

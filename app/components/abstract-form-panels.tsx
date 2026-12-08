@@ -14,6 +14,9 @@ import "capsomer/toolbar.css";
 import "capsomer/rich-text-field.css";
 import "~/styles/member.css";
 
+// The toolbar formats the text that is selected; choosing a format with nothing selected and then typing does nothing.
+const FORMAT_HELP = "Select the text first, then choose italic, superscript or subscript.";
+
 // The abstract form's first two panels: the text, then the presentation. The form's state lives in the route.
 export function AbstractPanel({
   title,
@@ -36,7 +39,14 @@ export function AbstractPanel({
   return (
     <Panel title="1. The abstract" id="panel-abstract">
       <div className="member-fields">
-        <RichTextField name="title" label="Title" tags={TITLE_TAGS} initialHTML={title} required />
+        <RichTextField
+          name="title"
+          label="Title"
+          tags={TITLE_TAGS}
+          initialHTML={title}
+          help={FORMAT_HELP}
+          required
+        />
         <div className="member-fields">
           <RichTextField
             name="bodyText"
@@ -44,7 +54,7 @@ export function AbstractPanel({
             tags={BODY_TAGS}
             lines="multi"
             initialHTML={bodyText}
-            describedBy="body-count"
+            describedBy="body-count body-format"
             required
             onValueChange={onBodyChange}
           />
@@ -57,6 +67,9 @@ export function AbstractPanel({
             {over > 0
               ? `. ${over} over the limit. Trim the text to submit; you can still save a draft.`
               : ""}
+          </p>
+          <p id="body-format" className="member-help">
+            {FORMAT_HELP} The Enter key does not start a new line.
           </p>
         </div>
         <Field label="Topic" id="categoryId" required>

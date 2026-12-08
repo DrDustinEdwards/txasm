@@ -72,6 +72,7 @@ export function createProgramItems(db: DB) {
           code: codes.get(n.abstractId) ?? null,
           title: n.title,
           presentingAuthorName: n.presentingAuthorName,
+          format: n.format,
         }));
     },
 
@@ -80,8 +81,6 @@ export function createProgramItems(db: DB) {
       input: { sessionId: string; abstractId: string; kind?: ProgramItemKind },
     ) {
       const session = await chairSession(db, actor, input.sessionId);
-      const kind = assertKind(input.kind ?? "talk");
-
       const abs = await db.query.abstract.findFirst({
         where: eq(schema.abstract.id, input.abstractId),
       });
@@ -91,6 +90,20 @@ export function createProgramItems(db: DB) {
       }
       if (abs.status !== "accepted") {
         throw new ValidationError("Only accepted abstracts can be added to the program.");
+      }
+      // A talk is an oral presentation and a poster is a poster: the item's kind follows what was decided.
+      const decided = await db.query.decision.findFirst({
+        columns: { presentationType: true },
+        where: eq(schema.decision.abstractId, input.abstractId),
+      });
+      const format = decided?.presentationType ?? abs.format;
+      // Without a kind, a poster is added as a Poster and anything else as a Talk.
+      const kind = assertKind(input.kind ?? (format === "poster" ? "poster" : "talk"));
+      if (kind === "talk" && format === "poster") {
+        throw new ValidationError("That abstract was accepted as a poster. Add it as a Poster.");
+      }
+      if (kind === "poster" && format === "oral") {
+        throw new ValidationError("That abstract was accepted as an oral talk. Add it as a Talk.");
       }
 
       // One placement per abstract across the edition. The picker only offers
@@ -154,6 +167,15 @@ export function createProgramItems(db: DB) {
         throw new ValidationError("That speaker belongs to a different meeting.");
       }
       const kind = assertKind(input.kind ?? "keynote");
+
+      const already = await db.query.programItem.findFirst({
+        columns: { id: true },
+        where: and(
+          eq(schema.programItem.sessionId, input.sessionId),
+          eq(schema.programItem.speakerId, input.speakerId),
+        ),
+      });
+      if (already) throw new AlreadyExistsError("That speaker is already in this session.");
 
       const nextOrder = await nextSortOrder(db, input.sessionId);
       const [created] = await db

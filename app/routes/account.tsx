@@ -16,6 +16,7 @@ import { Panel } from "capsomer/react/panel";
 import { Banner } from "capsomer/react/banner";
 import "~/styles/member.css";
 import { ActivityRows, DeviceRows, PasskeyRows } from "~/components/account-lists";
+import { DeletePanel, NamePanel } from "~/components/account-forms";
 import {
   FRESH_SECONDS,
   accountSessions,
@@ -82,6 +83,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     welcome,
     userId: current.user.id,
     email: current.user.email,
+    name: current.user.name ?? "",
     // Changing the email and deleting the account need a sign-in in the last FRESH_SECONDS (site-runtime ./sign-in).
     fresh: Date.now() - new Date(current.session.createdAt).getTime() < FRESH_SECONDS * 1000,
     deletionBlockers: welcome
@@ -105,6 +107,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const auth = await getAuth(env);
   const form = await readForm(request, 4 * 1024);
   if (form.get("intent") === "delete") return deleteAccount(auth, request);
+  if (form.get("intent") === "name") return saveName(auth, request, String(form.get("name") ?? ""));
   if (form.get("intent") === "not-now") {
     const current = await auth.api.getSession(sessionLookup(request));
     if (current) await dismissPasskeyOffer(env.DB, current.user.id, { request });
@@ -117,6 +120,16 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (isAPIError(error) && error.body?.code === "SESSION_NOT_FRESH") return { revoked: false };
     throw error;
   }
+}
+
+// The name on the account, kept by Better Auth. A name already printed on an abstract or registration stays as it was.
+async function saveName(auth: Awaited<ReturnType<typeof getAuth>>, request: Request, raw: string) {
+  const name = raw.trim().replace(/\s+/g, " ");
+  if (!name) return { nameNote: { ok: false, text: "Enter a name." } };
+  if (name.length > 80)
+    return { nameNote: { ok: false, text: "Keep the name under 80 characters." } };
+  await auth.api.updateUser({ headers: request.headers, body: { name } });
+  return { nameNote: { ok: true, text: "Name saved." } };
 }
 
 // Through Better Auth's handler, for its limiter and origin check, as the sign-in form does. Better
@@ -147,7 +160,7 @@ async function deleteAccount(auth: Awaited<ReturnType<typeof getAuth>>, request:
       deleteError: "Your sign-in is too old to delete the account. Sign in again, then try.",
     };
   if (code === "ACCOUNT_HAS_ROLE")
-    return { deleteError: "Your account holds a role in a Meeting, so it was not deleted." };
+    return { deleteError: "Your account holds a role in a meeting, so it was not deleted." };
   return { deleteError: "The account was not deleted. Try again." };
 }
 
@@ -156,6 +169,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     welcome,
     userId,
     email,
+    name,
     fresh,
     deletionBlockers,
     rpId,
@@ -166,8 +180,10 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   } = loaderData;
   const revalidator = useRevalidator();
   const signOut = useFetcher<typeof action>();
-  const deleted = useActionData<typeof action>();
-  const deleting = useNavigation().formData?.get("intent") === "delete";
+  const result = useActionData<typeof action>();
+  const navigation = useNavigation();
+  const deleting = navigation.formData?.get("intent") === "delete";
+  const renamingName = navigation.formData?.get("intent") === "name";
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // The email form saves through script; pressed before the page hydrates, the browser would send it as a
@@ -338,6 +354,12 @@ export default function Account({ loaderData }: Route.ComponentProps) {
         </p>
       </div>
 
+      <NamePanel
+        name={name}
+        note={result && "nameNote" in result ? result.nameNote : null}
+        busy={renamingName}
+      />
+
       <Panel title="Email address">
         <Stack gap={4}>
           <Text size="small" tone="muted">
@@ -464,47 +486,12 @@ export default function Account({ loaderData }: Route.ComponentProps) {
         </Stack>
       </Panel>
 
-      <Panel title="Delete your account">
-        <Stack gap={4}>
-          {deletionBlockers.length > 0 ? (
-            <p>
-              Your account holds a role in a Meeting (admin, chair or reviewer).{" "}
-              <Link to="/contact">Contact the branch</Link> to hand it over, then you can delete
-              your account here.
-            </p>
-          ) : (
-            <p>
-              This deletes your account, its passkeys and its signed-in devices, and removes your
-              email and name from it. It cannot be undone. Your abstracts and reviews stay in the
-              Meeting archive, with author names as you submitted them, no longer connected to an
-              account. You can make a new account later with any email address.
-            </p>
-          )}
-          {deletionBlockers.length > 0 ? null : !fresh ? (
-            <p>
-              <Link to={`${SIGN_IN_PATH}?next=/account`}>Sign in again to delete your account</Link>
-            </p>
-          ) : (
-            <Stack as={Form} method="post" gap={4}>
-              <input type="hidden" name="intent" value="delete" />
-              <label className="cap-check">
-                <input type="checkbox" name="confirm" required />I understand my account is deleted
-                for good
-              </label>
-              {deleted && "deleteError" in deleted ? (
-                <p role="alert" className="cap-field-error">
-                  {deleted.deleteError}
-                </p>
-              ) : null}
-              <div>
-                <button type="submit" className="cap-btn" data-variant="danger" disabled={deleting}>
-                  {deleting ? "Deleting..." : "Delete my account"}
-                </button>
-              </div>
-            </Stack>
-          )}
-        </Stack>
-      </Panel>
+      <DeletePanel
+        blocked={deletionBlockers.length > 0}
+        fresh={fresh}
+        error={result && "deleteError" in result ? result.deleteError : null}
+        deleting={deleting}
+      />
     </div>
   );
 }

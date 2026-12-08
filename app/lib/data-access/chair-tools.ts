@@ -4,6 +4,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import type { PresentationType } from "../vocab";
 import { submittedAbstracts } from "./abstracts";
+import { ownAbstractIds } from "./own-abstract";
 import {
   type Actor,
   ConflictOfInterestError,
@@ -100,7 +101,7 @@ export function createChairTools(db: DB) {
       const skipped: { abstractId: string; reason: string }[] = [];
       if (ids.length === 0) return { assigned: 0, skipped };
 
-      const [reviewer, grant, found, existing, authors, declared] = await Promise.all([
+      const [reviewer, grant, found, existing, authors, declared, own] = await Promise.all([
         db.query.user.findFirst({ where: eq(schema.user.id, input.reviewerId) }),
         db.query.roleGrant.findFirst({
           columns: { id: true },
@@ -112,7 +113,11 @@ export function createChairTools(db: DB) {
           ),
         }),
         db
-          .select({ id: schema.abstract.id, submitterId: schema.abstract.submitterId })
+          .select({
+            id: schema.abstract.id,
+            submitterId: schema.abstract.submitterId,
+            status: schema.abstract.status,
+          })
           .from(schema.abstract)
           .where(
             and(inList(schema.abstract.id, ids), eq(schema.abstract.editionId, input.editionId)),
@@ -146,6 +151,7 @@ export function createChairTools(db: DB) {
               eq(schema.reviewConflict.reviewerId, input.reviewerId),
             ),
           ),
+        ownAbstractIds(db, actor, ids),
       ]);
       const abstractById = new Map(found.map((a) => [a.id, a]));
       const already = new Set(existing.map((a) => a.abstractId));
@@ -160,6 +166,20 @@ export function createChairTools(db: DB) {
           skipped.push({ abstractId, reason: "Already assigned to this reviewer." });
         } else if (!abs) {
           skipped.push({ abstractId, reason: new NotFoundError().message });
+        } else if (abs.status === "withdrawn" || abs.status === "draft") {
+          skipped.push({
+            abstractId,
+            reason:
+              abs.status === "withdrawn"
+                ? "The author withdrew this abstract."
+                : "This abstract has not been submitted.",
+          });
+        } else if (own.has(abstractId)) {
+          skipped.push({
+            abstractId,
+            reason:
+              "This is your own abstract. Another chair or an admin has to assign reviewers to it.",
+          });
         } else if (!reviewer) {
           skipped.push({ abstractId, reason: new NotFoundError("reviewer not found").message });
         } else if (
@@ -214,7 +234,7 @@ export function createChairTools(db: DB) {
       const skipped: { abstractId: string; reason: string }[] = [];
       if (ids.length === 0) return { decided: 0, skipped };
 
-      const [decided, inEdition] = await Promise.all([
+      const [decided, inEdition, own] = await Promise.all([
         db
           .select({ abstractId: schema.decision.abstractId })
           .from(schema.decision)
@@ -225,6 +245,7 @@ export function createChairTools(db: DB) {
           .where(
             and(inList(schema.abstract.id, ids), eq(schema.abstract.editionId, input.editionId)),
           ),
+        ownAbstractIds(db, actor, ids),
       ]);
       const decidedIds = new Set(decided.map((d) => d.abstractId));
       const statusOf = new Map(inEdition.map((a) => [a.id, a.status]));
@@ -234,6 +255,11 @@ export function createChairTools(db: DB) {
         const status = statusOf.get(abstractId);
         if (status === undefined) {
           skipped.push({ abstractId, reason: "Not found." });
+        } else if (own.has(abstractId)) {
+          skipped.push({
+            abstractId,
+            reason: "This is your own abstract. Another chair or an admin has to decide it.",
+          });
         } else if (decidedIds.has(abstractId)) {
           skipped.push({ abstractId, reason: "Already has a decision." });
         } else if (status === "draft" || status === "withdrawn") {

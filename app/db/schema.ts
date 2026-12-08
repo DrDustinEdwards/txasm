@@ -126,7 +126,6 @@ export const passkey = sqliteTable(
 );
 
 // Editions: the spine. Every domain row below carries edition_id.
-
 export const edition = sqliteTable(
   "edition",
   {
@@ -160,6 +159,7 @@ export const edition = sqliteTable(
     venueName: text("venue_name"),
     venueAddress: text("venue_address"),
     city: text("city"),
+    paymentInstructions: text("payment_instructions"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

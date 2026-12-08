@@ -11,6 +11,7 @@ import {
   type PresentationType,
 } from "../vocab";
 import { submittedAbstracts } from "./abstracts";
+import { ownAbstractIds, refuseOwnAbstract } from "./own-abstract";
 import {
   type Actor,
   type DB,
@@ -89,6 +90,7 @@ export function createDecisions(db: DB) {
       if (abs.status === "draft" || abs.status === "withdrawn") {
         throw new ValidationError("Only a submitted abstract can be decided.");
       }
+      await refuseOwnAbstract(db, actor, abs.id, "decide");
 
       if (await isReleased(db, input.abstractId)) {
         throw new ValidationError("Clear the released decision before deciding again.");
@@ -151,6 +153,7 @@ export function createDecisions(db: DB) {
       }
 
       const decisionByAbstract = new Map(decisionRows.map((d) => [d.decision.abstractId, d]));
+      const own = await ownAbstractIds(db, actor, ids);
 
       return rows.map((r) => {
         const found = decisionByAbstract.get(r.id);
@@ -162,6 +165,8 @@ export function createDecisions(db: DB) {
           status: r.status,
           submittedAt: r.submittedAt,
           authorNames: namesByAbstract.get(r.id) ?? [],
+          // A chair's own abstract: another chair or an admin decides it.
+          own: own.has(r.id),
           reviewCount: summary.total,
           recommendationSummary: {
             accept: summary.accept,
@@ -294,8 +299,18 @@ export function createDecisions(db: DB) {
         .where(
           and(eq(schema.decision.editionId, editionId), isNull(schema.decisionRelease.abstractId)),
         );
+      // A chair does not release the decision on their own abstract; it waits for another chair or an admin.
+      const own = await ownAbstractIds(
+        db,
+        actor,
+        staged.map((r) => r.abstractId),
+      );
+      const held = staged.filter((r) => own.has(r.abstractId)).length;
       const open = staged.filter(
-        (r) => r.abstractStatus !== "draft" && r.abstractStatus !== "withdrawn",
+        (r) =>
+          r.abstractStatus !== "draft" &&
+          r.abstractStatus !== "withdrawn" &&
+          !own.has(r.abstractId),
       );
       // Released earlier and never mailed (an earlier run stopped part way, or a send failed): they are mailed again now.
       const unmailed = (
@@ -315,7 +330,7 @@ export function createDecisions(db: DB) {
           )
       ).filter((r) => r.abstractStatus !== "draft" && r.abstractStatus !== "withdrawn");
       if (open.length === 0 && unmailed.length === 0)
-        return { released: 0, failed: 0, firstError: undefined };
+        return { released: 0, failed: 0, held, firstError: undefined };
 
       // One abstract at a time: its release and its status change together, then its author is told. A failure on one
       // leaves the others to go on, and leaves no author released and unmailed without a later run mailing them.
@@ -382,7 +397,7 @@ export function createDecisions(db: DB) {
           fail("notify", r.abstractId, error);
         }
       }
-      return { released, failed, firstError };
+      return { released, failed, held, firstError };
     },
 
     // Notify the abstract's author of the decision. The email is sent by the

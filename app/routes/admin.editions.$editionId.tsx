@@ -61,6 +61,20 @@ function parseWordLimit(value: FormDataEntryValue | null): number | null {
 export async function action({ request, context, params }: Route.ActionArgs) {
   const { actor } = await requireAdmin(request);
   const form = await readForm(request, FORM_LIMIT);
+  if (form.get("intent") === "rename") {
+    try {
+      const { env } = context.get(cloudflareContext);
+      const season = String(form.get("season") ?? "") as Season;
+      await getDataAccess(env).editions.rename(actor, params.editionId, {
+        name: String(form.get("name") ?? ""),
+        season,
+        year: Number(form.get("year")),
+      });
+    } catch (error) {
+      return formError(error);
+    }
+    return { ok: "Name saved." };
+  }
   const status = String(form.get("status") ?? "");
 
   if (!EDITION_STATUSES.includes(status as EditionStatus)) {
@@ -81,6 +95,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       venueName: String(form.get("venueName") ?? ""),
       venueAddress: String(form.get("venueAddress") ?? ""),
       city: String(form.get("city") ?? ""),
+      paymentInstructions: String(form.get("paymentInstructions") ?? ""),
     };
     const { env } = context.get(cloudflareContext);
     await getDataAccess(env).editions.update(actor, params.editionId, patch);
@@ -219,6 +234,53 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
 
       <FormStatus status={status} />
 
+      <Panel title="Name and web address" level={2}>
+        <Stack as={Form} method="post" noValidate>
+          <input type="hidden" name="intent" value="rename" />
+          <TextField
+            id="name"
+            name="name"
+            label="Name"
+            type="text"
+            required
+            defaultValue={edition.name}
+          />
+          <div className="cap-grid" data-cols="2">
+            <Stack gap={2}>
+              <label htmlFor="season" className="cap-field-label">
+                Season
+              </label>
+              <select
+                id="season"
+                name="season"
+                defaultValue={edition.season}
+                className="cap-select"
+              >
+                {Object.entries(SEASON_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </Stack>
+            <TextField
+              id="year"
+              name="year"
+              label="Year"
+              type="number"
+              required
+              defaultValue={edition.year}
+              help={`The meeting's pages live at /meetings/${edition.slug}. Changing the season or year moves them, so links to the old address stop working.`}
+            />
+          </div>
+          <div>
+            <button type="submit" disabled={submitting} className="cap-btn">
+              Save name
+            </button>
+          </div>
+        </Stack>
+      </Panel>
+
       <Stack as={Form} method="post" noValidate>
         <Panel title="Stage and place" level={2}>
           <Stack>
@@ -333,6 +395,27 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
               />
             </div>
           </Stack>
+        </Panel>
+
+        <Panel title="Paying" level={2}>
+          <div className="cap-field">
+            <label htmlFor="paymentInstructions" className="cap-field-label">
+              How to pay
+            </label>
+            <textarea
+              id="paymentInstructions"
+              name="paymentInstructions"
+              rows={4}
+              maxLength={1500}
+              aria-describedby="paymentInstructions-help"
+              defaultValue={edition.paymentInstructions ?? ""}
+              className="cap-input"
+            />
+            <p id="paymentInstructions-help" className="cap-field-help">
+              Shown on the register page. Say who to make a check out to, where to send it, and who
+              to ask. Leave it empty if you have nothing to add.
+            </p>
+          </div>
         </Panel>
 
         <div className="cap-cluster">

@@ -80,6 +80,8 @@ export interface ProgramAbstractOption {
   code: string | null; // book_entry.code from the published book, null until publish
   title: string; // sanitized HTML
   presentingAuthorName: string | null;
+  /** The decided format (the decision's, else the abstract's own), null when it was never set. */
+  format: "oral" | "poster" | null;
 }
 
 // One day of the program: its key (yyyy-mm-dd, or capsomer's NO_DATE for
@@ -186,6 +188,7 @@ export async function acceptedAbstractsInBookOrder(
     abstractId: string;
     title: string;
     presentingAuthorName: string | null;
+    format: "oral" | "poster" | null;
   }>
 > {
   const absRows = await db
@@ -193,8 +196,11 @@ export async function acceptedAbstractsInBookOrder(
       id: schema.abstract.id,
       title: schema.abstract.title,
       categoryId: schema.abstract.categoryId,
+      format: schema.abstract.format,
+      decided: schema.decision.presentationType,
     })
     .from(schema.abstract)
+    .leftJoin(schema.decision, eq(schema.decision.abstractId, schema.abstract.id))
     .where(and(eq(schema.abstract.editionId, editionId), eq(schema.abstract.status, "accepted")));
   if (absRows.length === 0) return [];
 
@@ -213,6 +219,7 @@ export async function acceptedAbstractsInBookOrder(
     abstractId: row.id,
     title: row.title,
     presentingAuthorName: presenting.get(row.id) ?? null,
+    format: (row.decided ?? row.format) as "oral" | "poster" | null,
   }));
 }
 
