@@ -1,6 +1,7 @@
 {
   "name": "txasm",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "npm run headers && react-router build",
