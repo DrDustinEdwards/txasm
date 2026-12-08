@@ -87,6 +87,8 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   };
 }
 
+// Organizers type Texas clock times and they are stored as typed (read as UTC), so show them as typed, in UTC,
+// with no zone name: that is the clock time an attendee reads.
 const TIME = { style: "time", zone: "UTC" } as const;
 // A talk or poster is the ordinary thing in a session; the label is for what is not.
 const PLAIN_KINDS = new Set(["talk", "poster"]);
@@ -293,6 +295,7 @@ export default function PublicProgram({ loaderData }: Route.ComponentProps) {
           <Schedule
             days={program.days}
             zone="UTC"
+            zoneNote={false}
             idPrefix="day-"
             year={edition.past}
             keyOf={(s) => s.id}

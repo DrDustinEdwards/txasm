@@ -18,6 +18,10 @@
 .pt-item:first-child {
   border-top: 0;
 }
+/* In parallel tracks the columns are narrow: the time sits above the title, not beside it. */
+.cap-schedule-slot[data-parallel] .pt-item[data-timed] {
+  grid-template-columns: 1fr;
+}
 .pt-time {
   color: var(--muted);
   font-size: 0.875rem;

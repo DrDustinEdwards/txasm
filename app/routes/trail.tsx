@@ -34,19 +34,36 @@ const mark = (n: number) =>
 // meetings have something to read: a built program, else a program PDF, else the abstract book.
 export async function loader({ context }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [page, editions, programs, books] = await Promise.all([
+  const [page, editions, programs, books, withProgram] = await Promise.all([
     da.trail.getPage(),
     da.editions.listPublic(),
     da.documents.listByCategory("program"),
     da.documents.listByCategory("abstract_book"),
+    da.programSessions.listSlugsWithProgram(),
   ]);
-  return { ...page, hrefs: meetingHrefs(editions, programs, books) };
+  return { ...page, hrefs: meetingHrefs(editions, programs, books, new Set(withProgram)) };
 }
 
-function placeLine(m: { noMeeting: boolean; virtual: boolean; place: string | null }): string {
+// null when the host city is not on record: the list shows a dash, and the section says why once.
+function placeLine(m: {
+  noMeeting: boolean;
+  virtual: boolean;
+  place: string | null;
+}): string | null {
   if (m.noMeeting) return "No meeting";
   if (m.virtual) return m.place ? `Virtual, ${m.place}` : "Virtual";
-  return m.place ?? "City not recorded";
+  return m.place;
+}
+
+function PlaceCell({ place }: { place: string | null }) {
+  return place ? (
+    <span className="trail-meeting-place">{place}</span>
+  ) : (
+    <span className="trail-meeting-place" data-unknown="">
+      <span aria-hidden="true">&ndash;</span>
+      <span className="cap-sr-only">City not on record</span>
+    </span>
+  );
 }
 
 const decadeOf = (year: number) => Math.floor(year / 10) * 10;
@@ -136,6 +153,9 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
         <Title as="h2" id="meetings-heading" size={3}>
           Branch meetings by decade
         </Title>
+        <p className="cap-muted">
+          The host city is not on record for many meetings before 2000; those show a dash.
+        </p>
         <div className="trail-decades">
           {decadeList.map(([decade, list]) => (
             <section key={decade} aria-labelledby={`decade-${decade}`}>
@@ -154,7 +174,7 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
                         {href ? <Link to={href}>{label}</Link> : label}
                         {footnote ? mark(footnote.n) : null}
                       </span>
-                      <span className="trail-meeting-place">{placeLine(m)}</span>
+                      <PlaceCell place={placeLine(m)} />
                     </li>
                   );
                 })}
