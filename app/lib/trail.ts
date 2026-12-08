@@ -6,21 +6,28 @@ export const meetingLabel = (m: { year: number; season: Season }) =>
 
 /**
  * Where each meeting's record can be read, by "<season>-<year>": its built program (/meetings/<slug>/program), else
- * its program PDF in the archive, else its abstract book. A meeting with none has no entry and shows as plain text.
+ * its program PDF in the archive, else its abstract book, else the meeting's abstracts page. A meeting with none has
+ * no entry and shows as plain text. withProgram is the slugs that have a built program; left out, every edition counts.
  */
 export function meetingHrefs(
-  editions: ReadonlyArray<{ slug: string }>,
+  editions: ReadonlyArray<{ slug: string; abstractCount?: number }>,
   programs: ReadonlyArray<{ slug: string }>,
   abstractBooks: ReadonlyArray<{ slug: string }>,
+  withProgram?: ReadonlySet<string>,
 ): Record<string, string> {
   const hrefs: Record<string, string> = {};
+  for (const e of editions) {
+    if ((e.abstractCount ?? 0) > 0) hrefs[e.slug] = `/meetings/${e.slug}/abstracts`;
+  }
   for (const d of abstractBooks) {
     hrefs[d.slug.replace(/-abstract-book$/, "")] = `/archive/abstract-books/${d.slug}`;
   }
   for (const d of programs) {
     hrefs[d.slug.replace(/-program$/, "")] = `/archive/programs/${d.slug}`;
   }
-  for (const e of editions) hrefs[e.slug] = `/meetings/${e.slug}/program`;
+  for (const e of editions) {
+    if (!withProgram || withProgram.has(e.slug)) hrefs[e.slug] = `/meetings/${e.slug}/program`;
+  }
   return hrefs;
 }
 

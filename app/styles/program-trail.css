@@ -1,0 +1,144 @@
+/* Program page: compact item rows, speakers, sponsors. */
+
+/* Program items: a time column and one line per item. */
+.pt-items {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+.pt-item {
+  display: grid;
+  gap: 0.15rem 0.75rem;
+  padding-block: 0.45rem;
+  border-top: 1px solid var(--line);
+}
+.pt-item[data-timed] {
+  grid-template-columns: 4.75rem 1fr;
+}
+.pt-item:first-child {
+  border-top: 0;
+}
+/* In parallel tracks the columns are narrow: the time sits above the title, not beside it. */
+.cap-schedule-slot[data-parallel] .pt-item[data-timed] {
+  grid-template-columns: 1fr;
+}
+.pt-time {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pt-what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.5rem;
+  min-width: 0;
+}
+.pt-line {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pt-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pt-who,
+.pt-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.pt-note {
+  flex-basis: 100%;
+}
+.pt-kind {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text);
+  white-space: nowrap;
+}
+.pt-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  color: var(--muted);
+}
+.pt-archive {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.pt-section {
+  display: grid;
+  gap: 1rem;
+  scroll-margin-block-start: 1rem;
+}
+.pt-section > h2 {
+  padding-block-end: 0.5rem;
+  border-block-end: 1px solid var(--line);
+}
+.pt-speakers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.25rem 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+.pt-speakers p {
+  margin: 0;
+}
+.pt-speaker-name {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.pt-speaker-meta {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.pt-speaker-talk {
+  font-weight: 600;
+  margin-block-start: 0.25rem !important;
+}
+.pt-speaker-bio {
+  margin-block-start: 0.35rem;
+}
+.pt-sponsors {
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.pt-sponsors > div {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 0.25rem 1rem;
+}
+.pt-sponsors dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.pt-sponsors dd {
+  margin: 0;
+}
+.pt-sponsors ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+@media (max-width: 30rem) {
+  .pt-sponsors > div {
+    grid-template-columns: 1fr;
+  }
+  .pt-item[data-timed] {
+    grid-template-columns: 4.25rem 1fr;
+  }
+}

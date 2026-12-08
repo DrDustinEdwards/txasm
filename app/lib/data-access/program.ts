@@ -147,6 +147,16 @@ export function createProgramSessions(db: DB) {
       };
     },
 
+    // Slugs of the public meetings that have a built program (at least one session). Read-only; the Trail uses it
+    // to link a meeting to its program only when there is one to read.
+    async listSlugsWithProgram(): Promise<string[]> {
+      const rows = await db
+        .selectDistinct({ slug: schema.edition.slug, status: schema.edition.status })
+        .from(schema.programSession)
+        .innerJoin(schema.edition, eq(schema.edition.id, schema.programSession.editionId));
+      return rows.filter((r) => PROGRAM_PUBLIC_STATUSES.includes(r.status)).map((r) => r.slug);
+    },
+
     async getScheduleForEdition(actor: Actor, editionId: string): Promise<ProgramSchedule> {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
       const ed = await db.query.edition.findFirst({
