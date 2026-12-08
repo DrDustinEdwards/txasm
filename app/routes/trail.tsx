@@ -78,8 +78,6 @@ function PlaceCell({ place }: { place: string | null }) {
   );
 }
 
-const decadeOf = (year: number) => Math.floor(year / 10) * 10;
-
 export default function Trail({ loaderData }: Route.ComponentProps) {
   const { hrefs, cities, meetings } = loaderData;
   // Each meeting with a note gets the next footnote number, newest first.
@@ -108,12 +106,6 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
       };
     })
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
-  const decades = new Map<number, typeof meetings>();
-  for (const m of meetings) {
-    const d = decadeOf(m.year);
-    decades.set(d, [...(decades.get(d) ?? []), m]);
-  }
-  const decadeList = [...decades].sort(([a], [b]) => b - a);
   return (
     <Stack gap={7}>
       <Stack as="header" gap={3}>
@@ -121,8 +113,8 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
           Where the Texas Branch has met
         </Title>
         <p className="trail-jump">
-          <a href="#meetings-heading">Meetings by decade</a>
-          <a href="#national-heading">National meetings in Texas</a>
+          <a href="#meetings-heading">Branch Meetings</a>
+          <a href="#national-heading">National Meetings in Texas</a>
         </p>
       </Stack>
 
@@ -158,36 +150,25 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
 
       <Stack as="section" gap={4} aria-labelledby="meetings-heading">
         <Title as="h2" id="meetings-heading" size={3}>
-          Branch meetings by decade
+          Branch Meetings
         </Title>
-        <div className="trail-decades">
-          {decadeList.map(([decade, list], index) => (
-            <details key={decade} className="trail-decade" open={index === 0}>
-              <summary>
-                <Title as="h3" size={5}>
-                  {decade}s
-                </Title>
-              </summary>
-              <ul className="trail-meetings">
-                {list.map((m) => {
-                  const key = `${m.season}-${m.year}`;
-                  const href = hrefs[key];
-                  const label = meetingLabel(m);
-                  const footnote = noteFor(key);
-                  return (
-                    <li key={key}>
-                      <span className="trail-meeting-name">
-                        {href ? <Link to={href}>{label}</Link> : label}
-                        {footnote ? mark(footnote.n) : null}
-                      </span>
-                      <PlaceCell place={placeLine(m)} />
-                    </li>
-                  );
-                })}
-              </ul>
-            </details>
-          ))}
-        </div>
+        <ul className="trail-meetings">
+          {meetings.map((m) => {
+            const key = `${m.season}-${m.year}`;
+            const href = hrefs[key];
+            const label = meetingLabel(m);
+            const footnote = noteFor(key);
+            return (
+              <li key={key}>
+                <span className="trail-meeting-name">
+                  {href ? <Link to={href}>{label}</Link> : label}
+                  {footnote ? mark(footnote.n) : null}
+                </span>
+                <PlaceCell place={placeLine(m)} />
+              </li>
+            );
+          })}
+        </ul>
         {footnotes.length > 0 ? (
           <ul className="trail-notes" aria-label="Notes">
             {footnotes.map((f) => (
@@ -209,7 +190,7 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
 
       <Stack as="section" gap={3} aria-labelledby="national-heading">
         <Title as="h2" id="national-heading" size={3}>
-          National meetings in Texas
+          National Meetings in Texas
         </Title>
         <ul className="trail-meetings trail-national">
           {trail.national.map((n) => (

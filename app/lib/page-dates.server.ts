@@ -10,6 +10,7 @@ const PAGE_DATES_KEY = "sitemap";
 export const TRACKED_PATHS = [
   "/",
   "/meetings",
+  "/registration",
   "/awards",
   "/awardees",
   "/award-nominations",

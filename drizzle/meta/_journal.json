@@ -442,6 +442,13 @@
       "when": 1796767067431,
       "tag": "0062_registration_refund_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "6",
+      "when": 1796769315179,
+      "tag": "0063_registration_page",
+      "breakpoints": true
     }
   ]
 }

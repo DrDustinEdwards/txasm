@@ -4,7 +4,7 @@ import { Empty } from "capsomer/react/empty";
 import type { Route } from "./+types/archive.$category";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
-import { DocumentDecades, documentListLinks } from "~/components/document-decades";
+import { DocumentIndex, documentListLinks } from "~/components/document-index";
 import { archiveCategory, categoryPath } from "~/lib/document-nav";
 import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
@@ -58,7 +58,7 @@ export default function ArchiveCategory({ loaderData }: Route.ComponentProps) {
         {documents.length === 0 ? (
           <Empty kind="nothing-yet" title="No documents yet." />
         ) : (
-          <DocumentDecades docs={documents} basePath={basePath} />
+          <DocumentIndex docs={documents} basePath={basePath} label={title} />
         )}
       </section>
     </Stack>

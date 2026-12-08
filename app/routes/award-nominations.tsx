@@ -1,8 +1,5 @@
 import "../styles/awards.css";
-import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
-import { routerRenderLink } from "capsomer/react/link";
-import { Breadcrumb } from "capsomer/react/breadcrumb";
 import type { Route } from "./+types/award-nominations";
 import { getDataAccess } from "~/lib/data-access";
 import { pageHead } from "~/lib/site-meta";
@@ -13,6 +10,7 @@ import { RichText } from "capsomer/react/trusted-html";
 import { wrapRendered } from "@drdustinedwards/site-helpers/stored-render";
 import { withDeadlineYear } from "~/lib/nominations";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
+import { AwardsHead } from "~/components/awards-head";
 
 // The same for every reader, so the edge stores it (workers/app.ts); admin and Carrel writes purge it.
 export const headers = () => publicPageHeaders();
@@ -36,7 +34,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 export function meta({ matches, loaderData }: Route.MetaArgs) {
   return pageHead(matches, {
     path: "/award-nominations",
-    name: loaderData?.title ?? "Award nominations",
+    name: "Award Nominations",
     description:
       loaderData?.description || "How to nominate a member for a Texas Branch ASM award.",
     search: loaderData?.searchFields,
@@ -46,20 +44,8 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
 export default function AwardNominations({ loaderData }: Route.ComponentProps) {
   const { contents } = loaderData;
   return (
-    <div className="cap-column cap-stack" data-width="reading" data-gap="5">
-      <Stack as="header" gap={3}>
-        <Breadcrumb
-          renderLink={routerRenderLink}
-          items={[
-            { label: "Home", href: "/" },
-            { label: "Awards", href: "/awards" },
-            { label: loaderData.title },
-          ]}
-        />
-        <Title as="h1" size={2}>
-          {loaderData.title}
-        </Title>
-      </Stack>
+    <Stack gap={6}>
+      <AwardsHead title="Award Nominations" current="nominations" />
 
       {contents.length > 1 ? (
         <nav aria-label="Awards on this page">
@@ -77,6 +63,6 @@ export default function AwardNominations({ loaderData }: Route.ComponentProps) {
         className="page-prose aw-nom-prose"
         html={wrapRendered(loaderData.html, loaderData.renderVersion)}
       />
-    </div>
+    </Stack>
   );
 }
