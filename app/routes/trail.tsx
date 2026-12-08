@@ -56,7 +56,7 @@ function noteHost(href: string | null): string | null {
   }
 }
 
-// null when the host city is not on record: the list shows a dash, and the section says why once.
+// null when the host city is not on record: the list shows a dash, named for screen readers.
 function placeLine(m: {
   noMeeting: boolean;
   virtual: boolean;
@@ -113,7 +113,6 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
     const d = decadeOf(m.year);
     decades.set(d, [...(decades.get(d) ?? []), m]);
   }
-  const held = meetings.filter((m) => !m.noMeeting).length;
   const decadeList = [...decades].sort(([a], [b]) => b - a);
   return (
     <Stack gap={7}>
@@ -121,10 +120,6 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
         <Title as="h1" size={2}>
           Where the Texas Branch has met
         </Title>
-        <p className="cap-muted cap-measure">
-          {held} meetings in {cities.length} cities since 1941. Select a dot or a city to see its
-          meetings.
-        </p>
         <p className="trail-jump">
           <a href="#meetings-heading">Meetings by decade</a>
           <a href="#national-heading">National meetings in Texas</a>
@@ -165,15 +160,14 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
         <Title as="h2" id="meetings-heading" size={3}>
           Branch meetings by decade
         </Title>
-        <p className="cap-muted">
-          The host city is not on record for many meetings before 2000; those show a dash.
-        </p>
         <div className="trail-decades">
-          {decadeList.map(([decade, list]) => (
-            <section key={decade} aria-labelledby={`decade-${decade}`}>
-              <Title as="h3" id={`decade-${decade}`} size={5}>
-                {decade}s
-              </Title>
+          {decadeList.map(([decade, list], index) => (
+            <details key={decade} className="trail-decade" open={index === 0}>
+              <summary>
+                <Title as="h3" size={5}>
+                  {decade}s
+                </Title>
+              </summary>
               <ul className="trail-meetings">
                 {list.map((m) => {
                   const key = `${m.season}-${m.year}`;
@@ -191,7 +185,7 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
                   );
                 })}
               </ul>
-            </section>
+            </details>
           ))}
         </div>
         {footnotes.length > 0 ? (
@@ -217,9 +211,6 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
         <Title as="h2" id="national-heading" size={3}>
           National meetings in Texas
         </Title>
-        <p className="cap-muted">
-          The American Society for Microbiology&apos;s own meetings held in Texas.
-        </p>
         <ul className="trail-meetings trail-national">
           {trail.national.map((n) => (
             <li key={n.year}>
