@@ -10,5 +10,5 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
   const query = new URL(request.url).searchParams.get("q") ?? "";
   const results = await getDataAccess(env).institutions.search(actor, query);
-  return Response.json({ results });
+  return Response.json({ results }, { headers: { "Cache-Control": "private, max-age=60" } });
 }

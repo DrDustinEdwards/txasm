@@ -15,7 +15,7 @@ export interface CheckoutQuote {
   count: number;
 }
 
-export type SettleOutcome = "completed" | "already" | "mismatch";
+export type SettleOutcome = "completed" | "already" | "mismatch" | "orphan";
 
 // How a registration records a payment each provider took.
 const METHOD = { paypal: "paypal", stripe: "card" } as const;
@@ -60,6 +60,8 @@ async function settle(db: DB, row: Payment, capture: Capture): Promise<SettleOut
         and(
           inArray(schema.registration.id, covered(db, row.id)),
           eq(schema.registration.paymentStatus, "unpaid"),
+          // A registration canceled since the payment began is not marked paid; see the orphan check below.
+          eq(schema.registration.status, "active"),
           exists(db.select({ id: schema.payment.id }).from(schema.payment).where(open)),
         ),
       ),
@@ -71,6 +73,22 @@ async function settle(db: DB, row: Payment, capture: Capture): Promise<SettleOut
   ]);
   if (done.length === 0) return "already";
   await followMemberships(db, row.id);
+  // The money moved but a registration it covered is no longer active: the payment stays completed, and the admin
+  // list shows the registration as paid and canceled, so an organizer refunds it.
+  const [orphan] = await db
+    .select({ id: schema.registration.id })
+    .from(schema.registration)
+    .where(
+      and(
+        inArray(schema.registration.id, covered(db, row.id)),
+        eq(schema.registration.status, "canceled"),
+      ),
+    )
+    .limit(1);
+  if (orphan) {
+    logEvent("payment_orphan", { payment: row.id, provider: row.provider }, { level: "error" });
+    return "orphan";
+  }
   return "completed";
 }
 

@@ -1,0 +1,76 @@
+import { PRIVATE_PAGE_HEADERS } from "@dustinedwards/site-runtime/edge-cache";
+import { cloudflareContext } from "@dustinedwards/site-runtime/context";
+import { privateMeta } from "@drdustinedwards/site-helpers/head";
+import { ButtonLink } from "capsomer/react/link";
+import { Form, redirect, useNavigation } from "react-router";
+import type { Route } from "./+types/meetings.$slug.register.payment";
+import { MessagePage } from "~/components/message-page";
+import { requireActor } from "~/lib/auth.server";
+import { getDataAccess, orNotFound } from "~/lib/data-access";
+import { finishCheckout, paymentProvider, registerPath } from "~/lib/payments/checkout.server";
+import { pageTitle } from "~/lib/site-meta";
+
+// Where the payment provider sends the payer back, approved or canceled. Opening it only shows a page, so a link,
+// a prefetch or a crawler cannot spend or cancel anything; the button's POST takes the money for the payer's own
+// attempt (anyone else's is a 404), then shows the result on the registration page.
+export function meta({ matches }: Route.MetaArgs) {
+  return privateMeta(pageTitle(matches, "Finish payment"));
+}
+
+export const headers = () => ({ ...PRIVATE_PAGE_HEADERS, "X-Robots-Tag": "noindex" });
+
+export async function loader({ request, context, params }: Route.LoaderArgs) {
+  await requireActor(request);
+  await orNotFound(getDataAccess(context.get(cloudflareContext).env).editions.get(params.slug));
+  return { canceled: new URL(request.url).searchParams.has("canceled") };
+}
+
+export async function action({ request, context, params }: Route.ActionArgs) {
+  const { actor } = await requireActor(request);
+  const { env } = context.get(cloudflareContext);
+  const da = getDataAccess(env);
+  await orNotFound(da.editions.get(params.slug));
+  const form = await request.formData();
+  const outcome = await orNotFound(
+    finishCheckout(
+      da,
+      paymentProvider(env),
+      actor,
+      new URL(request.url).searchParams.get("payment") ?? "",
+      form.get("intent") === "cancel",
+    ),
+  );
+  return redirect(`${registerPath(params.slug)}?payment=${outcome}`);
+}
+
+export default function FinishPayment({ loaderData, params }: Route.ComponentProps) {
+  const submitting = useNavigation().state === "submitting";
+  const { canceled } = loaderData;
+  return (
+    <MessagePage
+      title={canceled ? "Payment not finished" : "Finish your payment"}
+      text={
+        canceled
+          ? "You left the payment page before approving. Nothing was charged."
+          : "Your payment is approved. Press the button to finish it and record your registration as paid."
+      }
+      action={
+        <Form method="post" className="cap-cluster">
+          <button
+            type="submit"
+            name="intent"
+            value={canceled ? "cancel" : "finish"}
+            className="cap-btn"
+            data-variant="primary"
+            disabled={submitting}
+          >
+            {canceled ? "Close this payment" : "Finish payment"}
+          </button>
+          {canceled ? null : (
+            <ButtonLink to={`/meetings/${params.slug}/register`}>Back to registration</ButtonLink>
+          )}
+        </Form>
+      }
+    />
+  );
+}

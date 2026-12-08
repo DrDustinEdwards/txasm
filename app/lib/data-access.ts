@@ -21,7 +21,8 @@ import { createProgram, createProgramSessions } from "./data-access/program";
 import { createProgramItems } from "./data-access/program-items";
 import { createPublicAbstracts } from "./data-access/public-abstracts";
 import { createAbstractCategories, createEditions } from "./data-access/editions";
-import { createRegistrationCategories, createRegistrations } from "./data-access/registrations";
+import { createRegistrationCategories } from "./data-access/registration-fees";
+import { createRegistrations } from "./data-access/registrations";
 import { createPaymentEvents, createPayments } from "./data-access/payments";
 import { createInvitedSpeakers, createSponsors } from "./data-access/speakers-sponsors";
 import { createAwardRecipients, createAwards } from "./data-access/awards";
@@ -37,6 +38,7 @@ import { createCarrelPages, createPages } from "./data-access/pages";
 import { createSitemap } from "./data-access/sitemap";
 import { createCarrelMedia } from "./data-access/media";
 import { createAccount } from "./data-access/account";
+import { createRetention } from "./data-access/retention";
 
 export {
   ForbiddenError,
@@ -52,7 +54,7 @@ export {
   isJudgeAnywhere,
 } from "./data-access/core";
 export type { Actor } from "./data-access/core";
-export { submissionWindow } from "./data-access/abstracts";
+export { authorMayEdit, submissionWindow } from "./data-access/abstracts";
 export { registrationWindow } from "./data-access/registrations";
 export type { SettleOutcome } from "./data-access/payments";
 export type { AuthorInput, AffiliationInput } from "./data-access/abstracts";
@@ -141,6 +143,11 @@ export function getActor(env: Env, user: { id: string; email: string }): Promise
 // signature on each delivery. Only app/lib/payments calls it.
 export function getPaymentEvents(env: Env) {
   return createPaymentEvents(getDb(env));
+}
+
+// The daily prune of personal details past their retention period (app/lib/cron.server.ts): a machine caller.
+export function getRetention(env: Env) {
+  return createRetention(getDb(env));
 }
 
 export function getMeetingImporter(env: Env) {

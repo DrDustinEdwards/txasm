@@ -1,5 +1,8 @@
 import { Stack } from "capsomer/react/stack";
-import { Title } from "capsomer/react/text";
+import { Text, Title } from "capsomer/react/text";
+import { Panel } from "capsomer/react/panel";
+import { Link } from "capsomer/react/link";
+import "~/styles/member.css";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { safeAdminNext } from "@dustinedwards/site-runtime/access";
 import { mountTurnstile } from "@dustinedwards/site-runtime/turnstile";
@@ -122,42 +125,52 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
 
   if (sent) {
     return (
-      <div className="cap-column cap-stack" data-width="narrow">
-        <Title as="h1" ref={confirmRef} tabIndex={-1} size={2}>
-          Check your inbox
-        </Title>
-        <p>Open the link, or enter the code. Expires in {SIGN_IN_EXPIRES_IN_WORDS}.</p>
-        <Stack as={Form} method="post" noValidate>
-          <input type="hidden" name="intent" value="code" />
-          {next ? <input type="hidden" name="next" value={next} /> : null}
-          <input type="hidden" name="email" value={sent} />
-          <div className="cap-field">
-            <label htmlFor="code" className="cap-field-label">
-              Code
-            </label>
-            <input
-              id="code"
-              name="code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]*"
-              maxLength={6}
-              required
-              aria-invalid={actionData?.codeError ? true : undefined}
-              aria-describedby={actionData?.codeError ? "code-error" : undefined}
-              className="cap-input"
-            />
-            {actionData?.codeError ? (
-              <p id="code-error" role="alert" className="cap-field-error">
-                {actionData?.codeError}
-              </p>
-            ) : null}
-          </div>
-          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-            {submitting ? "Signing in..." : "Sign in with the code"}
-          </button>
+      <div className="member-card-page">
+        <Stack gap={3}>
+          <Title as="h1" ref={confirmRef} tabIndex={-1} size={2}>
+            Check your inbox
+          </Title>
+          <p>
+            We sent a sign-in link and a code to <strong>{sent}</strong>. Open the link, or enter
+            the code below. They expire in {SIGN_IN_EXPIRES_IN_WORDS}.
+          </p>
         </Stack>
+        <Panel>
+          <Stack as={Form} method="post" noValidate>
+            <input type="hidden" name="intent" value="code" />
+            {next ? <input type="hidden" name="next" value={next} /> : null}
+            <input type="hidden" name="email" value={sent} />
+            <div className="cap-field">
+              <label htmlFor="code" className="cap-field-label">
+                Six-digit code
+              </label>
+              <input
+                id="code"
+                name="code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]*"
+                maxLength={6}
+                required
+                aria-invalid={actionData?.codeError ? true : undefined}
+                aria-describedby={actionData?.codeError ? "code-error" : undefined}
+                className="cap-input"
+              />
+              {actionData?.codeError ? (
+                <p id="code-error" role="alert" className="cap-field-error">
+                  {actionData?.codeError}
+                </p>
+              ) : null}
+            </div>
+            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
+              {submitting ? "Signing in..." : "Sign in with the code"}
+            </button>
+          </Stack>
+        </Panel>
+        <Text size="small" tone="muted">
+          Wrong address? <Link to={SIGN_IN_PATH}>Start again</Link>
+        </Text>
         {import.meta.env.DEV ? (
           <Banner tone="neutral">
             Development note: mail is off until cutover (EMAIL_ENABLED and the send_email binding),
@@ -170,69 +183,77 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
   }
 
   return (
-    <div className="cap-column cap-stack" data-width="narrow" data-gap="6">
-      {deleted ? <p role="status">Your account was deleted.</p> : null}
+    <div className="member-card-page">
+      {deleted ? <Banner tone="ok">Your account was deleted.</Banner> : null}
       <Stack gap={3}>
         <Title as="h1" size={2}>
           {next ? "Sign in again" : "Sign in"}
         </Title>
-        {next ? (
-          <p>
-            To change your passkeys, email or signed-in devices, or to delete your account, sign in
-            again.
-          </p>
-        ) : null}
+        <p>
+          {next
+            ? "To change your passkeys, email or signed-in devices, or to delete your account, sign in again."
+            : "Use a passkey, or we email you a link. There are no passwords."}
+        </p>
       </Stack>
 
-      <Stack gap={3}>
-        <button
-          type="button"
-          className="cap-btn"
-          data-variant="primary"
-          onClick={() => void signInWithPasskeyButton()}
-        >
-          Sign in with a passkey
-        </button>
-        {passkeyError ? (
-          <p role="alert" className="cap-field-error">
-            {passkeyError}
-          </p>
-        ) : null}
-      </Stack>
+      <Panel>
+        <Stack gap={5}>
+          <Stack gap={3}>
+            <button
+              type="button"
+              className="cap-btn"
+              data-variant="primary"
+              onClick={() => void signInWithPasskeyButton()}
+            >
+              Sign in with a passkey
+            </button>
+            {passkeyError ? (
+              <p role="alert" className="cap-field-error">
+                {passkeyError}
+              </p>
+            ) : null}
+          </Stack>
 
-      <p className="cap-muted">Or get a link by email</p>
+          <p className="member-or">or get a link by email</p>
 
-      <Stack as={Form} method="post" noValidate>
-        {next ? <input type="hidden" name="next" value={next} /> : null}
-        <div className="cap-field">
-          <label htmlFor="email" className="cap-field-label">
-            Email
-          </label>
-          <input
-            ref={inputRef}
-            id="email"
-            name="email"
-            type="email"
-            // oxlint-disable-next-line jsx-a11y/autocomplete-valid -- "username webauthn" is valid HTML autofill: the webauthn token offers saved passkeys
-            autoComplete="username webauthn"
-            required
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? "email-error" : undefined}
-            className="cap-input"
-          />
-          {error ? (
-            <p id="email-error" role="alert" className="cap-field-error">
-              {error}
-            </p>
-          ) : null}
-        </div>
+          <Stack as={Form} method="post" noValidate>
+            {next ? <input type="hidden" name="next" value={next} /> : null}
+            <div className="cap-field">
+              <label htmlFor="email" className="cap-field-label">
+                Email address
+              </label>
+              <input
+                ref={inputRef}
+                id="email"
+                name="email"
+                type="email"
+                // oxlint-disable-next-line jsx-a11y/autocomplete-valid -- "username webauthn" is valid HTML autofill: the webauthn token offers saved passkeys
+                autoComplete="username webauthn"
+                required
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? "email-error" : undefined}
+                className="cap-input"
+              />
+              {error ? (
+                <p id="email-error" role="alert" className="cap-field-error">
+                  {error}
+                </p>
+              ) : null}
+            </div>
 
-        {siteKey ? <div ref={turnstileRef} /> : null}
+            {siteKey ? <div ref={turnstileRef} /> : null}
 
-        <button type="submit" disabled={submitting} className="cap-btn" data-variant="secondary">
-          {submitting ? "Sending..." : "Email me a sign-in link"}
-        </button>
-      </Stack>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="cap-btn"
+              data-variant="secondary"
+            >
+              {submitting ? "Sending..." : "Email me a sign-in link"}
+            </button>
+          </Stack>
+        </Stack>
+      </Panel>
     </div>
   );
 }

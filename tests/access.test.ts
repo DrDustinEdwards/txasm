@@ -17,3 +17,28 @@ test("the admin Access check fails closed", async () => {
     false,
   );
 });
+
+// Registration and its payment return, and judging, are private like the other signed-in pages.
+test("registration, its payment return and judging are private paths", async () => {
+  const { isPrivatePath, ROBOTS_DISALLOW } = await import("../app/lib/site-meta");
+  for (const path of [
+    "/judging",
+    "/judging/abc",
+    "/meetings/spring-2027/register",
+    "/meetings/spring-2027/register/payment",
+    "/admin/x",
+  ]) {
+    assert.equal(isPrivatePath(path), true, path);
+  }
+  for (const path of [
+    "/meetings",
+    "/meetings/spring-2027",
+    "/meetings/spring-2027/abstracts",
+    "/meetings/register",
+    "/registered",
+  ]) {
+    assert.equal(isPrivatePath(path), false, path);
+  }
+  assert.ok(ROBOTS_DISALLOW.includes("/judging"));
+  assert.ok(ROBOTS_DISALLOW.includes("/meetings/*/register"));
+});

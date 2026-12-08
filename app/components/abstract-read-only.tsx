@@ -7,6 +7,19 @@ import {
   type PresentationType,
 } from "~/lib/vocab";
 import { RichText } from "capsomer/react/trusted-html";
+import { Banner } from "capsomer/react/banner";
+import { ButtonLink, Link } from "capsomer/react/link";
+import { Pill } from "capsomer/react/status";
+import {
+  ABSTRACT_LEVEL_LABELS,
+  ABSTRACT_STATUS_LABELS,
+  PRESENTATION_PREFERENCE_LABELS,
+  type AbstractLevel,
+  type AbstractStatus,
+  type PresentationPreference,
+} from "~/lib/vocab";
+import { MemberHead } from "~/components/member-parts";
+import "~/styles/member.css";
 
 export function DecisionPanel({
   decision,
@@ -22,7 +35,9 @@ export function DecisionPanel({
     decision.outcome === "accept" ? "ok" : decision.outcome === "reject" ? "crit" : "warn";
   return (
     <section role="status" className="cap-banner cap-stack" data-gap="3" data-tone={tone}>
-      <Title size={5}>Decision</Title>
+      <Title as="h2" size={5}>
+        Decision
+      </Title>
       <Text size="small">
         <Text as="span" weight="strong">
           Outcome:
@@ -37,9 +52,9 @@ export function DecisionPanel({
       </Text>
       {decision.decisionMessage ? (
         <Stack gap={2}>
-          <Text as="h3" size="small" weight="strong">
+          <Title as="h3" size={6}>
             Message from the organizers
-          </Text>
+          </Title>
           <RichText className="cap-text" data-size="small" html={decision.decisionMessage} />
         </Stack>
       ) : null}
@@ -47,43 +62,55 @@ export function DecisionPanel({
   );
 }
 
-export function ReadOnlyAbstract({
+function ReadOnlyAbstract({
   bodyText,
   authors,
   affiliations,
 }: {
   bodyText: string;
-  authors: Array<{ firstName: string; lastName: string }>;
+  authors: Array<{
+    firstName: string;
+    lastName: string;
+    isPresenting?: boolean;
+    affiliationOrdinals?: number[];
+  }>;
   affiliations: Array<{ institution: string }>;
 }) {
   return (
-    <Stack>
+    <Stack gap={6}>
       {bodyText.trim().length > 0 ? (
-        <Stack as="section" gap={2}>
-          <Text as="h2" size="small" weight="strong">
+        <Stack as="section" gap={3}>
+          <Title as="h2" size={4}>
             Abstract
-          </Text>
+          </Title>
           <RichText html={bodyText} />
         </Stack>
       ) : null}
       {authors.length > 0 ? (
-        <Stack as="section" gap={2}>
-          <Text as="h2" size="small" weight="strong">
+        <Stack as="section" gap={3}>
+          <Title as="h2" size={4}>
             Authors
-          </Text>
-          <p>
-            {authors
-              .map((a) => `${a.firstName} ${a.lastName}`.trim())
-              .filter(Boolean)
-              .join(", ")}
-          </p>
+          </Title>
+          <ul className="member-bullets">
+            {authors.map((a, i) => (
+              <li key={i}>
+                {`${a.firstName} ${a.lastName}`.trim()}
+                {a.isPresenting ? " (presenting)" : ""}
+                {a.affiliationOrdinals && a.affiliationOrdinals.length > 0 ? (
+                  <Text as="span" size="small" tone="muted">
+                    {` \u00b7 affiliation ${a.affiliationOrdinals.join(", ")}`}
+                  </Text>
+                ) : null}
+              </li>
+            ))}
+          </ul>
         </Stack>
       ) : null}
       {affiliations.length > 0 ? (
-        <Stack as="section" gap={2}>
-          <Text as="h2" size="small" weight="strong">
+        <Stack as="section" gap={3}>
+          <Title as="h2" size={4}>
             Affiliations
-          </Text>
+          </Title>
           <ol className="numbered">
             {affiliations.map((a, i) => (
               <li key={i}>{a.institution}</li>
@@ -92,5 +119,85 @@ export function ReadOnlyAbstract({
         </Stack>
       ) : null}
     </Stack>
+  );
+}
+
+const STATUS_TONE = {
+  draft: "warn",
+  submitted: "ok",
+  under_review: "ok",
+  accepted: "ok",
+  rejected: "crit",
+  withdrawn: "nodata",
+} as const;
+
+// An abstract its author can no longer change (the deadline passed, or it is decided): the finished page.
+export function AbstractReadOnlyPage({
+  abstract,
+  edition,
+  categoryName,
+  decision,
+  authors,
+  affiliations,
+}: {
+  abstract: {
+    title: string;
+    bodyText: string;
+    status: AbstractStatus;
+    level: string;
+    presentationPreference: PresentationPreference;
+  };
+  edition: { name: string; submissionDeadline: Date | null };
+  categoryName: string | null;
+  decision: Parameters<typeof DecisionPanel>[0]["decision"];
+  authors: Array<{
+    firstName: string;
+    lastName: string;
+    isPresenting: boolean;
+    affiliationOrdinals: number[];
+  }>;
+  affiliations: Array<{ institution: string }>;
+}) {
+  return (
+    <div className="member-page">
+      <MemberHead
+        crumbs={[{ label: "My abstracts", href: "/my/abstracts" }, { label: "Abstract" }]}
+        title={<RichText as="span" html={abstract.title} fallback="Untitled abstract" />}
+        facts={
+          <>
+            <span>{edition.name}</span>
+            <Pill tone={STATUS_TONE[abstract.status]}>
+              {ABSTRACT_STATUS_LABELS[abstract.status]}
+            </Pill>
+            {abstract.level ? (
+              <span>
+                {ABSTRACT_LEVEL_LABELS[abstract.level as AbstractLevel] ?? abstract.level}
+              </span>
+            ) : null}
+            {categoryName ? <span>{categoryName}</span> : null}
+            <span>{PRESENTATION_PREFERENCE_LABELS[abstract.presentationPreference]}</span>
+          </>
+        }
+      />
+      <DecisionPanel decision={decision} />
+      <Banner tone="neutral">
+        {decision
+          ? "This abstract is decided, so it can no longer be edited."
+          : "The submission deadline has passed, so this abstract can no longer be edited."}{" "}
+        To ask for a change, <Link to="/contact">contact the branch</Link>.
+      </Banner>
+      <div className="member-reading">
+        <ReadOnlyAbstract
+          bodyText={abstract.bodyText}
+          authors={authors}
+          affiliations={affiliations}
+        />
+      </div>
+      <div>
+        <ButtonLink to="/my/abstracts" variant="secondary">
+          Back to my abstracts
+        </ButtonLink>
+      </div>
+    </div>
   );
 }

@@ -2,7 +2,7 @@
 // added first, each linking to its page. The public layout links it as the site's feed.
 import { rssDocument } from "@drdustinedwards/site-helpers/feeds";
 import { getDataAccess } from "~/lib/data-access";
-import { CATEGORY_PATHS, documentSubtitle } from "~/lib/document-nav";
+import { categoryPath, documentSubtitle } from "~/lib/document-nav";
 import { FEED_PATH, SITE_ORIGIN } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import type { Route } from "./+types/rss";
@@ -17,7 +17,7 @@ export async function loader({ context }: Route.LoaderArgs) {
     da.documents.listRecent(FEED_CATEGORIES, FEED_ITEMS),
   ]);
   const posts = rows.map((doc) => {
-    const section = CATEGORY_PATHS[doc.category];
+    const section = categoryPath(doc.category);
     const subtitle = documentSubtitle(doc);
     return {
       // The full path, so one feed links each category's own page (itemPath is empty below).

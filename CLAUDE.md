@@ -8,4 +8,4 @@ txasm.org: the meeting platform for the Texas Branch of the American Society for
 
 ## Commands
 
-- `npm run typecheck`, `npm run lint`, `npm test`.
+- `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`. CI also runs `check:console`, `check:migrations`, `check:session`, `check:dead-methods`, `check:pdfjs` (`npm run sync:pdfjs` after a pdfjs-dist bump) and `build`.

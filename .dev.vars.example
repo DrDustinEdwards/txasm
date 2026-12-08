@@ -27,6 +27,21 @@ TURNSTILE_SECRET_KEY=
 # Platform admins sign in through Cloudflare Access in production (app/lib/access.server.ts);
 # "1" lets localhost in.
 ACCESS_DEV_BYPASS="1"
+# In production the admin pages check the Cloudflare Access token: the team address
+# (https://<team>.cloudflareaccess.com) and the application's Audience (AUD) tag. Unset: nobody passes.
+ACCESS_TEAM_DOMAIN=
+ACCESS_AUD=
+
+# Signs the admin idle-timeout cookie (the deploy mints it; locally any long random string).
+ADMIN_IDLE_SECRET=
+
+# Carrel's key for the site API (/api/carrel/v1) and the bearer for /api/operator, 32 characters or more each.
+# Unset or shorter: both are refused.
+CARREL_SITE_KEY=
+OPERATOR_TOKEN=
+
+# "1" or "true" shows the maintenance page instead of the site.
+MAINTENANCE=
 
 # Online payment for registrations (docs/payments.md). With any of the first three empty the site takes no
 # payments and organizers record them by hand. PAYPAL_ENV is "sandbox" or "live".

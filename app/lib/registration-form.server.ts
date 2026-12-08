@@ -1,7 +1,8 @@
 // The registration forms' field parsers, shared by the routes that post them.
 import { parseMoneyInput } from "@dustinedwards/site-runtime/money";
 import { ValidationError } from "./data-access";
-import type { FeeInput, RegistrationInput } from "./data-access/registrations";
+import type { FeeInput } from "./data-access/registration-fees";
+import type { RegistrationInput } from "./data-access/registrations";
 import { optionalId, parseDateTime, parseSortOrder } from "./form.server";
 import { REGISTRATION_KINDS, type RegistrationKind } from "./vocab";
 

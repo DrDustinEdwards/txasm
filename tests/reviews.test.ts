@@ -320,6 +320,7 @@ test("a decision email that was refused is a failure, not an in-app notice", asy
   const refused = async () => ({ sent: false as const, code: "E_SENDER_NOT_VERIFIED" });
   const released = await dataAccess.decisions.releaseDecisions(chair, "ed-a", refused);
   assert.equal(released.failed, 1);
+  assert.match(released.firstError ?? "", /could not be sent/);
   const state = () =>
     d1
       .prepare("SELECT notify_state AS s FROM decision WHERE abstract_id = 'a-2'")

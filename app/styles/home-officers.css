@@ -1,0 +1,263 @@
+@import "capsomer/hero.css";
+@import "capsomer/stat-tile.css";
+@import "capsomer/cta-band.css";
+@import "capsomer/table.css";
+@import "capsomer/disclosure.css";
+
+/* Styles for the home page, the officers page, the document lists, sponsorship and the not-found page. */
+
+/* Home */
+.ho-hero {
+  --hero-title: clamp(2rem, 1.3rem + 2.6vw, 3.25rem);
+  --hero-gap: var(--space-7);
+  margin-block-end: 0;
+}
+.ho-hero .cap-hero-aside {
+  align-self: center;
+}
+.ho-feature {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--accent, currentColor);
+  border-radius: var(--radius-lg, 12px);
+}
+.ho-feature > * {
+  margin: 0;
+}
+.ho-eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.ho-latest {
+  font-size: var(--fs-small, 0.875rem);
+  color: var(--muted);
+}
+.ho-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.ho-links {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ho-recent {
+  display: grid;
+  gap: var(--space-3) var(--space-6);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ho-recent li {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--line);
+}
+.ho-closing {
+  display: grid;
+  gap: var(--space-7);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--line);
+  align-items: start;
+}
+.ho-people {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.ho-people > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+}
+.ho-people dt {
+  min-width: 7.5rem;
+  color: var(--muted);
+}
+.ho-people dd {
+  margin: 0;
+}
+.ho-more {
+  margin: var(--space-2) 0 0;
+}
+
+/* Officers page */
+.ho-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+.ho-jump a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+.ho-inst {
+  display: block;
+  color: var(--muted);
+}
+.ho-contact {
+  display: grid;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.ho-board {
+  display: grid;
+  gap: var(--space-3) var(--space-5);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ho-eras {
+  display: grid;
+  gap: var(--space-5) var(--space-6);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+}
+.ho-era {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.ho-era-anchor {
+  scroll-margin-top: var(--space-7);
+  min-width: 0;
+}
+.ho-era-table {
+  width: 100%;
+}
+.ho-era-table th,
+.ho-era-table td {
+  padding-block: var(--space-2);
+  vertical-align: baseline;
+}
+.ho-term {
+  width: 6.5rem;
+  font-weight: 400;
+  text-align: start;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ho-officers {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ho-officers > li {
+  display: grid;
+  gap: var(--space-1) var(--space-5);
+  grid-template-columns: 9rem minmax(0, 1fr) minmax(0, 16rem);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.ho-officers > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.ho-office {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding-top: 0.2em;
+}
+@media (max-width: 48rem) {
+  .ho-officers > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ho-inst-inline {
+  color: var(--muted);
+}
+
+.ho-era-table th:first-child,
+.ho-era-table td:first-child {
+  padding-inline-start: 0;
+}
+
+/* Document lists: decades side by side on a wide screen, one column on a phone. */
+.ho-decades {
+  display: grid;
+  gap: var(--space-5);
+}
+.ho-decade-grid {
+  display: grid;
+  gap: var(--space-6);
+}
+.ho-doc-grid {
+  display: grid;
+  gap: var(--space-1) var(--space-5);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ho-doc-grid a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+}
+.ho-decade {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  scroll-margin-top: var(--space-7);
+}
+
+/* Sponsorship: the level columns' price and audience under each name. */
+.ho-level-amount {
+  display: block;
+  font-weight: 600;
+}
+.ho-level-for {
+  display: block;
+  max-width: 14rem;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: var(--fs-small, 0.875rem);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.ho-lost .ho-jump {
+  justify-content: center;
+}
+.ho-nowrap {
+  white-space: nowrap;
+}
+.ho-facts .cap-tile-figure {
+  font-size: var(--fs-h2, 1.75rem);
+  font-weight: 700;
+  letter-spacing: var(--tracking-snug, -0.01em);
+}
+.ho-facts .cap-tile-line {
+  display: flex;
+  flex-direction: column;
+}
+.ho-facts {
+  --tiles-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+
+/* The accessibility statement is Prelum's plain markup (h2, p, ul); this gives its headings and lists their weight. */
+.ho-statement h2 {
+  margin-block: var(--space-4) 0;
+  font-family: var(--display);
+  font-size: var(--title-4);
+  line-height: var(--leading-snug);
+}
+.ho-statement ul {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+  display: grid;
+  gap: var(--space-2);
+}

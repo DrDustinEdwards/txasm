@@ -30,6 +30,9 @@ export const meetingRole = sqliteTable(
     institution: text("institution"),
     note: text("note"), // a session title, say
     email: text("email"), // lowercased; never shown publicly
+    // The account the admin's "access on" granted this row's role to, so "off" revokes from that account even if
+    // the email was edited since. Null while access is off. Plain text, not a foreign key: it is only ever a user id.
+    grantedUserId: text("granted_user_id"),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

@@ -1,7 +1,7 @@
 import "capsomer/breadcrumb.css";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
-import { routerRenderLink } from "capsomer/react/link";
+import { Link, routerRenderLink } from "capsomer/react/link";
 import type { Route } from "./+types/meetings.$slug.program";
 import { jsonLd } from "@drdustinedwards/site-helpers/schema";
 import { meetingLd, pageHead } from "~/lib/site-meta";
@@ -13,19 +13,21 @@ import {
   type SpeakerPublic,
   type SponsorPublic,
 } from "~/lib/data-access";
-import { DATE_TIME, joinParts } from "~/lib/format";
+import { joinParts } from "~/lib/format";
 import { dateRange, formatDate } from "capsomer/behavior/time";
 import { programKindLabel, speakerRoleLabel } from "~/lib/vocab";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
-import { Pill } from "capsomer/react/status";
 import { Schedule, ScheduleDayNav, ScheduleSession } from "capsomer/react/schedule";
 import { RichText } from "capsomer/react/trusted-html";
-import { ProgramItemTitle } from "~/components/program-item-title";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import schedule from "capsomer/schedule.css?url";
+import programTrail from "~/styles/program-trail.css?url";
 import { isHttpUrl } from "@dustinedwards/site-runtime/url";
 
-export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: schedule }];
+export const links: Route.LinksFunction = () => [
+  { rel: "stylesheet", href: schedule },
+  { rel: "stylesheet", href: programTrail },
+];
 
 export const headers = () => publicPageHeaders();
 
@@ -53,7 +55,25 @@ export async function loader({ context, params }: Route.LoaderArgs) {
 
   const program = await da.programSessions.getPublicProgram(edition.id);
   if (!program) throw new Response("Not found", { status: 404 });
+  // A meeting with no built program may still have its printed program or abstract book in the archive.
+  const [programs, books] =
+    program.days.length === 0
+      ? await Promise.all([
+          da.documents.listByCategory("program"),
+          da.documents.listByCategory("abstract_book"),
+        ])
+      : [[], []];
+  const archive = [
+    ...programs
+      .filter((d) => d.slug === `${edition.slug}-program`)
+      .map((d) => ({ label: "Printed program", href: `/archive/programs/${d.slug}` })),
+    ...books
+      .filter((d) => d.slug === `${edition.slug}-abstract-book`)
+      .map((d) => ({ label: "Abstract book", href: `/archive/abstract-books/${d.slug}` })),
+  ];
   return {
+    slug: edition.slug,
+    archive,
     edition: {
       name: edition.name,
       meetingStartsAt: edition.meetingStartsAt,
@@ -67,24 +87,49 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   };
 }
 
+const TIME = { style: "time", zone: "UTC" } as const;
+// A talk or poster is the ordinary thing in a session; the label is for what is not.
+const PLAIN_KINDS = new Set(["talk", "poster"]);
+
 function ProgramItemView({ item }: { item: ProgramSessionResolved["items"][number] }) {
+  const time = item.startsAt ? formatDate(item.startsAt, TIME) : null;
+  const label = PLAIN_KINDS.has(item.kind) ? null : programKindLabel(item.kind);
   return (
-    <Stack as="li" gap={2}>
-      <div className="cap-cluster" data-align="baseline" data-gap="3">
-        <Pill variant="secondary">{programKindLabel(item.kind)}</Pill>
-        <ProgramItemTitle item={item} />
+    <li className="pt-item" data-timed={time ? "" : undefined}>
+      {time ? <span className="pt-time">{time}</span> : null}
+      <div className="pt-what">
+        {label ? <span className="pt-kind">{label}</span> : null}
+        <ProgramItemLine item={item} />
+        {item.note ? <span className="pt-note">{item.note}</span> : null}
       </div>
-      {item.startsAt ? (
-        <Text size="small" tone="muted">
-          {formatDate(item.startsAt, DATE_TIME)}
-        </Text>
-      ) : null}
-      {item.note ? (
-        <Text size="small" tone="muted">
-          {item.note}
-        </Text>
-      ) : null}
-    </Stack>
+    </li>
+  );
+}
+
+function ProgramItemLine({ item }: { item: ProgramSessionResolved["items"][number] }) {
+  if (item.abstractId) {
+    return (
+      <span className="pt-line">
+        <RichText as="span" className="pt-title" html={item.abstractTitle} fallback="Abstract" />
+        {item.presentingAuthorName ? (
+          <span className="pt-who">{item.presentingAuthorName}</span>
+        ) : null}
+      </span>
+    );
+  }
+  if (item.speakerId) {
+    return (
+      <span className="pt-line">
+        <strong className="pt-title">{item.speakerName ?? "Invited speaker"}</strong>
+        {item.speakerTalkTitle ? <span className="pt-who">{item.speakerTalkTitle}</span> : null}
+      </span>
+    );
+  }
+  // An item whose abstract or speaker was removed keeps its slot and shows its kind.
+  return (
+    <span className="pt-line">
+      <strong className="pt-title">{item.customTitle ?? programKindLabel(item.kind)}</strong>
+    </span>
   );
 }
 
@@ -100,11 +145,11 @@ function SessionBlock({ session, level }: { session: ProgramSessionResolved; lev
           No items listed.
         </Text>
       ) : (
-        <Stack as="ol" gap={4}>
+        <ol className="pt-items">
           {session.items.map((item) => (
             <ProgramItemView key={item.id} item={item} />
           ))}
-        </Stack>
+        </ol>
       )}
     </ScheduleSession>
   );
@@ -112,61 +157,77 @@ function SessionBlock({ session, level }: { session: ProgramSessionResolved; lev
 
 function SpeakerList({ speakers }: { speakers: SpeakerPublic[] }) {
   return (
-    <Stack as="section" gap={4}>
-      <Title size={4}>Invited speakers</Title>
-      <Stack as="ul">
-        {speakers.map((speaker) => (
-          <li key={speaker.id}>
-            <article className="cap-card">
-              <h3>{speaker.name}</h3>
-              <div>
-                <Text size="small" tone="muted">
-                  {[speaker.role ? speakerRoleLabel(speaker.role) : "", speaker.affiliation ?? ""]
-                    .filter((part) => part.length > 0)
-                    .join(" . ")}
-                </Text>
-                {speaker.talkTitle ? <Text size="small">{speaker.talkTitle}</Text> : null}
-                <RichText className="cap-text speaker-bio" data-size="small" html={speaker.bio} />
-              </div>
-            </article>
-          </li>
-        ))}
-      </Stack>
-    </Stack>
+    <section className="pt-section" aria-labelledby="speakers-h">
+      <Title as="h2" id="speakers-h" size={3}>
+        Invited speakers
+      </Title>
+      <ul className="pt-speakers">
+        {speakers.map((speaker) => {
+          const meta = [
+            speaker.role ? speakerRoleLabel(speaker.role) : "",
+            speaker.affiliation ?? "",
+          ]
+            .filter((part) => part.length > 0)
+            .join(", ");
+          return (
+            <li key={speaker.id}>
+              <h3 className="pt-speaker-name">{speaker.name}</h3>
+              {meta ? <p className="pt-speaker-meta">{meta}</p> : null}
+              {speaker.talkTitle ? <p className="pt-speaker-talk">{speaker.talkTitle}</p> : null}
+              <RichText className="cap-text pt-speaker-bio" data-size="small" html={speaker.bio} />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
 function SponsorList({ sponsors }: { sponsors: SponsorPublic[] }) {
+  // Tiers in the order they first appear; sponsors with no tier close the list.
+  const tiers = new Map<string, SponsorPublic[]>();
+  for (const sponsor of sponsors) {
+    const key = sponsor.tier ?? "";
+    tiers.set(key, [...(tiers.get(key) ?? []), sponsor]);
+  }
+  const groups = [...tiers].sort(([a], [b]) => (a === "" ? 1 : 0) - (b === "" ? 1 : 0));
   return (
-    <Stack as="section" gap={4}>
-      <Title size={4}>Sponsors</Title>
-      <ul className="cap-cluster">
-        {sponsors.map((sponsor) => (
-          <Text as="li" key={sponsor.id} size="small">
-            <article className="cap-card">
-              <h3>
-                {isHttpUrl(sponsor.url) ? <a href={sponsor.url}>{sponsor.name}</a> : sponsor.name}
-              </h3>
-              {sponsor.tier ? (
-                <Text size="small" tone="muted">
-                  {sponsor.tier}
-                </Text>
-              ) : null}
-            </article>
-          </Text>
+    <section className="pt-section" aria-labelledby="sponsors-h">
+      <Title as="h2" id="sponsors-h" size={3}>
+        Sponsors
+      </Title>
+      <dl className="pt-sponsors">
+        {groups.map(([tier, list]) => (
+          <div key={tier}>
+            <dt>{tier || "Also supporting"}</dt>
+            <dd>
+              <ul>
+                {list.map((sponsor) => (
+                  <li key={sponsor.id}>
+                    {isHttpUrl(sponsor.url) ? (
+                      <a href={sponsor.url}>{sponsor.name}</a>
+                    ) : (
+                      sponsor.name
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
         ))}
-      </ul>
-    </Stack>
+      </dl>
+    </section>
   );
 }
 
 export default function PublicProgram({ loaderData }: Route.ComponentProps) {
-  const { edition, program } = loaderData;
+  const { edition, program, slug, archive } = loaderData;
   const dateLine = dateRange(edition.meetingStartsAt, edition.meetingEndsAt) ?? "";
   const venueLine = joinParts([edition.venueName, edition.city]);
+  const hasProgram = program.days.length > 0;
 
   return (
-    <Stack gap={7}>
+    <Stack gap={6}>
       <Breadcrumb
         renderLink={routerRenderLink}
         items={[
@@ -175,16 +236,48 @@ export default function PublicProgram({ loaderData }: Route.ComponentProps) {
           { label: `${edition.name} program` },
         ]}
       />
-      <Stack gap={3}>
+      <Stack as="header" gap={3}>
         <Title as="h1" size={2}>
-          {edition.name}
+          {edition.name} program
         </Title>
-        {dateLine ? <p className="cap-muted">{dateLine}</p> : null}
-        {venueLine ? <p className="cap-muted">{venueLine}</p> : null}
+        <p className="cap-muted">{[dateLine, venueLine].filter(Boolean).join(" at ")}</p>
+        {hasProgram ? (
+          <p className="pt-jump">
+            {program.speakers.length > 0 ? <a href="#speakers-h">Invited speakers</a> : null}
+            {program.sponsors.length > 0 ? <a href="#sponsors-h">Sponsors</a> : null}
+          </p>
+        ) : null}
       </Stack>
 
-      {program.days.length === 0 ? (
-        <p>No sessions yet.</p>
+      {!hasProgram ? (
+        <Stack gap={3} as="section" aria-labelledby="no-program-h">
+          <Title as="h2" id="no-program-h" size={3}>
+            {edition.past
+              ? "No program is posted online for this meeting"
+              : "The program is not posted yet"}
+          </Title>
+          {archive.length > 0 ? (
+            <>
+              <p>The archive has it as a document.</p>
+              <ul className="pt-archive">
+                {archive.map((a) => (
+                  <li key={a.href}>
+                    <Link to={a.href}>{a.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p>
+              {edition.past
+                ? "You can still read the abstracts presented at the meeting."
+                : "Check back closer to the meeting."}
+            </p>
+          )}
+          <p>
+            <Link to={`/meetings/${slug}/abstracts`}>Abstracts from this meeting</Link>
+          </p>
+        </Stack>
       ) : (
         <Stack gap={6}>
           {program.days.length > 1 ? (
@@ -215,11 +308,6 @@ export default function PublicProgram({ loaderData }: Route.ComponentProps) {
       {program.speakers.length > 0 ? <SpeakerList speakers={program.speakers} /> : null}
 
       {program.sponsors.length > 0 ? <SponsorList sponsors={program.sponsors} /> : null}
-
-      {/* Printable Program PDF hooks in here as a follow-up build: assemble this
-          same schedule (days, concurrency groups, items, speakers, sponsors) into
-          a print document via Browser Rendering to R2, mirroring the abstract
-          book pipeline (book.server.ts). Not built in this pass. */}
     </Stack>
   );
 }

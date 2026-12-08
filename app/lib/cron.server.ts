@@ -4,7 +4,7 @@
 //
 // Every minute: site-api's upkeep (Carrel's failed hooks tried again), with 50 seconds so a hung run never runs into the
 // next minute's.
-// Daily at 03:00 UTC: the nightly D1 backup, the uploads copy, and the 404 and auth-event pruning, eleven minutes in
+// Daily at 03:00 UTC: the nightly D1 backup, the uploads copy, the retention prune and the 404 and auth-event pruning, eleven minutes in
 // all inside a scheduled invocation's 15. The dump must land before capsid-backups' 11:23 UTC Amazon copy, or the copy
 // takes the day before's dump and ages past 30 hours. Deadline jobs and reminders join the daily list when wired.
 import {
@@ -19,6 +19,7 @@ import { backupUploads, runNightlyBackup } from "~/lib/backup.server";
 import { runCarrelMaintenance } from "~/lib/carrel/handler.server";
 import { rerenderStalePages } from "~/lib/carrel/render.server";
 import { logEvent } from "@dustinedwards/site-runtime/log";
+import { getRetention } from "~/lib/data-access";
 import { runPageDates } from "~/lib/page-dates.server";
 
 const MINUTE_CRON = "* * * * *";
@@ -53,6 +54,15 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
         everyMinutes: DAILY_MINUTES,
         timeoutMs: 2 * 60_000,
         run: () => runPageDates(env),
+      },
+      // Dietary, access and emergency-contact details 90 days after a meeting, contact messages after 12 months.
+      {
+        name: "retention",
+        everyMinutes: DAILY_MINUTES,
+        timeoutMs: 60_000,
+        run: async () => {
+          logEvent("retention_pruned", await getRetention(env).prune());
+        },
       },
       pruneNotFoundJob(env.DB),
       pruneAuthEventsJob(env.DB),

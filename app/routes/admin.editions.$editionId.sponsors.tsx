@@ -3,18 +3,20 @@ import { Stack } from "capsomer/react/stack";
 import { TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
+import { Text } from "capsomer/react/text";
+import { Empty } from "capsomer/react/empty";
+import { ButtonLink } from "capsomer/react/link";
+import { Pill } from "capsomer/react/status";
+import "capsomer/disclosure.css";
 import { Disclosure } from "capsomer/react/disclosure";
 import { EditionPageHead } from "~/components/edition-page-head";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.sponsors";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
-import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireChair, requireChairEdition } from "~/lib/auth.server";
-import { getDataAccess } from "~/lib/data-access";
+import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
 import { SPONSOR_TIERS } from "~/lib/vocab";
-import { readForm } from "@dustinedwards/site-runtime/body";
-import { formError, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
+import { formError, parseSortOrder } from "~/lib/form.server";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -36,11 +38,8 @@ function readInput(form: FormData) {
   };
 }
 
-export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireChair(request, params.editionId);
-  const da = getDataAccess(context.get(cloudflareContext).env);
-  const form = await readForm(request, FORM_LIMIT);
-  const intent = String(form.get("intent") ?? "");
+export async function action({ request, params }: Route.ActionArgs) {
+  const { actor, da, form, intent } = await requireChairForm(request, params.editionId);
   const back = `/admin/editions/${params.editionId}/sponsors`;
 
   try {
@@ -125,27 +124,37 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
   const status = useActionStatus(actionData);
 
   return (
-    <Stack gap={7}>
+    <Stack gap={6}>
       <EditionPageHead title="Sponsors" edition={edition} />
+      <Text tone="muted">
+        Who supports this meeting, shown on the public sponsors page by tier.
+      </Text>
 
       <FormStatus status={status} />
 
       {sponsors.length === 0 ? (
-        <p>No sponsors yet.</p>
+        <Empty
+          kind="nothing-yet"
+          title="No sponsors yet."
+          action={<ButtonLink to="#add-sponsor">Add a sponsor</ButtonLink>}
+        />
       ) : (
-        <Stack as="ul">
+        <ul className="divided" aria-label="Sponsors">
           {sponsors.map((sponsor) => (
-            <li key={sponsor.id} className="cap-panel">
-              <div className="cap-panel-body cap-stack" data-gap="4">
+            <li key={sponsor.id} className="row-pad">
+              <Stack gap={2}>
                 <div className="cap-spread">
-                  <div>
-                    <p className="strong">{sponsor.name}</p>
-                    <p className="small cap-muted">
-                      {[sponsor.tier ?? "", sponsor.url ?? ""]
-                        .filter((p) => p.length > 0)
-                        .join(" . ")}
-                    </p>
-                  </div>
+                  <Stack gap={1}>
+                    <span className="cap-cluster">
+                      <strong>{sponsor.name}</strong>
+                      {sponsor.tier ? <Pill tone="info">{sponsor.tier}</Pill> : null}
+                    </span>
+                    {sponsor.url ? (
+                      <Text as="span" size="small" tone="muted">
+                        {sponsor.url}
+                      </Text>
+                    ) : null}
+                  </Stack>
                   <Form method="post">
                     <input type="hidden" name="intent" value="remove" />
                     <input type="hidden" name="sponsorId" value={sponsor.id} />
@@ -157,36 +166,47 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
                           action: "Remove sponsor",
                         })
                       }
-                      className="small strong"
+                      className="cap-btn"
+                      data-variant="danger"
+                      data-size="sm"
                     >
-                      Remove
+                      Remove<span className="cap-sr-only"> {sponsor.name}</span>
                     </button>
                   </Form>
                 </div>
 
-                <Disclosure summary="Edit sponsor" variant="card" size="sm" marker="triangle">
+                <Disclosure summary="Edit sponsor" size="sm" marker="triangle">
                   <Stack as={Form} method="post" noValidate gap={4}>
                     <input type="hidden" name="intent" value="update" />
                     <input type="hidden" name="sponsorId" value={sponsor.id} />
                     <SponsorFields sponsor={sponsor} />
-                    <button type="submit" disabled={submitting} className="cap-btn" data-size="sm">
-                      Save sponsor
-                    </button>
+                    <div className="cap-cluster">
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className="cap-btn"
+                        data-size="sm"
+                      >
+                        Save sponsor
+                      </button>
+                    </div>
                   </Stack>
                 </Disclosure>
-              </div>
+              </Stack>
             </li>
           ))}
-        </Stack>
+        </ul>
       )}
 
-      <Panel title="Add a sponsor">
+      <Panel title="Add a sponsor" id="add-sponsor">
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="create" />
           <SponsorFields />
-          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-            {submitting ? "Adding..." : "Add sponsor"}
-          </button>
+          <div className="cap-cluster">
+            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
+              {submitting ? "Adding..." : "Add sponsor"}
+            </button>
+          </div>
         </Stack>
       </Panel>
     </Stack>

@@ -1,0 +1,80 @@
+/* The older organizer pages, rebuilt on the same patterns as registrations and judging. */
+
+/* A list row you can tick: the box, the text, then what sits on the right. A second line spans under the text. */
+.pick-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-3);
+  row-gap: var(--space-2);
+  align-items: start;
+}
+.pick-row > .cap-check {
+  padding-block-start: 0.2em;
+}
+.pick-row > .pick-more {
+  grid-column: 2 / -1;
+}
+/* The bar over a ticked list: how many are ticked, and what to do with them. */
+.tick-bar {
+  position: sticky;
+  inset-block-start: var(--space-2);
+  z-index: 2;
+  padding: var(--space-3);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+}
+
+/* Where a field's own wide control (a date and time) must not squeeze its neighbor. */
+.field-narrow {
+  inline-size: min(100%, 14rem);
+}
+
+/* A line of facts under a title: dates, city, counts. */
+.fact-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+/* Holds a ticked list's box column on rows that have no box, so the text lines up. */
+.pick-spacer {
+  inline-size: 1.25rem;
+}
+
+/* The program builder: a session's or item's title, and the quiet line under it. */
+.item-title {
+  margin: 0;
+  font-weight: var(--text-strong);
+}
+.cap-meta {
+  margin: 0;
+  font-size: var(--text-small, var(--fs-detail));
+  color: var(--muted);
+}
+.item-body {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* A sort number beside a name: a few digits wide. */
+.sort-num {
+  inline-size: 5rem;
+}
+
+/* The abstract book board on a phone: the title keeps a readable width and wraps under the code
+   instead of being squeezed into a one-letter column by the move controls beside it. */
+.book-entry > .cap-stack {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+.sort-book .cap-sortable-item {
+  flex-wrap: wrap;
+}
+.sort-book .cap-sortable-body {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+.sort-book .cap-select {
+  max-inline-size: 100%;
+}

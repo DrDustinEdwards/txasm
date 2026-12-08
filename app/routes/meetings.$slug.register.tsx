@@ -16,6 +16,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { requireActor } from "~/lib/auth.server";
+import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
 import { orNotFound, getDataAccess, registrationWindow } from "~/lib/data-access";
 import { DATE_TIME } from "~/lib/format";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
@@ -84,9 +85,19 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
   const edition = await orNotFound(da.editions.get(params.slug));
   const form = await readForm(request, FORM_LIMIT);
+  const { env } = context.get(cloudflareContext);
+  const paying = form.get("intent") === "pay";
+  if (
+    await overLimit(
+      env,
+      `${paying ? "pay" : "register"}:${actor.userId}`,
+      RATES[paying ? "pay" : "register"],
+    )
+  ) {
+    return { error: TOO_MANY };
+  }
   try {
-    if (form.get("intent") === "pay") {
-      const { env } = context.get(cloudflareContext);
+    if (paying) {
       const provider = paymentProvider(env);
       if (!provider) return { error: "Online payment is not available. An organizer records it." };
       const started = await startCheckout(da, provider, actor, edition, env.BETTER_AUTH_URL);

@@ -1,4 +1,5 @@
 import { and, asc, desc, eq } from "drizzle-orm";
+import { isHttpUrl } from "@dustinedwards/site-runtime/url";
 import * as schema from "../../db/schema";
 import {
   type Actor,
@@ -9,6 +10,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "./core";
+import { summarizeTrail } from "../trail";
 import { SEASONS, type Season } from "../vocab";
 
 export interface TrailCityInput {
@@ -52,7 +54,7 @@ function validateMeeting(input: TrailMeetingInput) {
   }
   if (!SEASONS.includes(input.season)) throw new ValidationError("Choose spring or fall.");
   const noteHref = clean(input.noteHref);
-  if (noteHref && !/^https?:\/\//.test(noteHref)) {
+  if (noteHref && !isHttpUrl(noteHref)) {
     throw new ValidationError("The note link starts with http:// or https://.");
   }
   const noMeeting = Boolean(input.noMeeting);
@@ -97,6 +99,11 @@ export function createTrail(db: DB) {
   const cities = () => db.select().from(schema.trailCity).orderBy(asc(schema.trailCity.name));
 
   return {
+    /** Public, read-only: meetings held, host cities and first year, for the home page's facts. */
+    async summary() {
+      return summarizeTrail(await meetings());
+    },
+
     // Public: the Trail page and its map.
     async getPage() {
       const [cityRows, meetingRows] = await Promise.all([cities(), meetings()]);

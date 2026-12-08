@@ -150,6 +150,10 @@ export function createMeetingRoles(db: DB) {
     async update(actor: Actor, id: string, input: MeetingRoleInput) {
       const row = await mustManage(actor, id);
       const values = clean(input);
+      // While the row's access is on, the address says which account holds it: only an admin may change it.
+      if (row.grantedUserId && (values.email ?? null) !== (row.email ?? null) && !isAdmin(actor)) {
+        throw new ForbiddenError();
+      }
       const byEmail = values.email ? await personIdForEmail(db, values.email) : null;
       const sameName = normalizeName(values.name) === normalizeName(row.name);
       const [updated] = await db
@@ -177,14 +181,28 @@ export function createMeetingRoles(db: DB) {
       if (!row.email) throw new ValidationError("Add this person's email first.");
       const target = { editionId: row.editionId, role };
       if (on) {
-        await roles.grant(actor, { ...target, email: row.email });
+        const { userId } = await roles.grant(actor, { ...target, email: row.email });
+        await db
+          .update(schema.meetingRole)
+          .set({ grantedUserId: userId })
+          .where(eq(schema.meetingRole.id, id));
         return;
       }
-      const [account] = await db
-        .select({ id: schema.user.id })
-        .from(schema.user)
-        .where(eq(schema.user.email, row.email));
-      if (account) await roles.revoke(actor, { ...target, userId: account.id });
+      // The account that was granted it, even if the row's email was edited since; a row switched on before this
+      // was recorded falls back to the account under its email.
+      const userId =
+        row.grantedUserId ??
+        (
+          await db
+            .select({ id: schema.user.id })
+            .from(schema.user)
+            .where(eq(schema.user.email, row.email))
+        )[0]?.id;
+      if (userId) await roles.revoke(actor, { ...target, userId });
+      await db
+        .update(schema.meetingRole)
+        .set({ grantedUserId: null })
+        .where(eq(schema.meetingRole.id, id));
     },
   };
 }

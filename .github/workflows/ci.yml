@@ -62,6 +62,15 @@ jobs:
       - name: Session reads go through sessionLookup
         run: npm run --silent check:session
 
+      # knip sees exports, not the methods of the data-access objects: one nothing calls is dead code.
+      - name: No dead data-access methods
+        run: npm run --silent check:dead-methods
+
+      # public/pdfjs is vendored (the viewer imports it at runtime) and must be the pinned pdfjs-dist; after a bump
+      # run `npm run sync:pdfjs` (scripts/sync-pdfjs.ts).
+      - name: Vendored pdf.js matches pdfjs-dist
+        run: npm run --silent check:pdfjs
+
       - name: Build
         run: npm run build
 

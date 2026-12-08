@@ -1,17 +1,14 @@
-import { Title } from "capsomer/react/text";
+import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import type { Route } from "./+types/newsletters";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { Empty } from "capsomer/react/empty";
-import { DocumentList } from "capsomer/react/document-archive";
-import { routerRenderLink } from "capsomer/react/link";
-import { documentSubtitle } from "~/lib/document-nav";
+import { DocumentDecades, documentListLinks } from "~/components/document-decades";
 import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
-import documentList from "~/styles/document-list.css?url";
 
-export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: documentList }];
+export const links = documentListLinks;
 
 export const headers = () => publicPageHeaders();
 
@@ -41,11 +38,15 @@ export default function Newsletters({ loaderData }: Route.ComponentProps) {
   const { documents } = loaderData;
 
   return (
-    <Stack gap={7}>
-      <Stack as="header" gap={4}>
+    <Stack gap={6}>
+      <Stack as="header" gap={3}>
         <Title as="h1" size={2}>
           Newsletters
         </Title>
+        <Text size="lead" tone="ink" className="cap-measure">
+          Past issues of the branch newsletter, each a PDF to read in the browser or download.
+          {documents.length > 0 ? ` ${documents.length} in the archive.` : ""}
+        </Text>
       </Stack>
 
       {documents.length === 0 ? (
@@ -54,16 +55,7 @@ export default function Newsletters({ loaderData }: Route.ComponentProps) {
         </section>
       ) : (
         <section aria-label="Newsletter archive">
-          <DocumentList
-            docs={documents.map((d) => ({
-              key: d.slug,
-              title: d.title,
-              href: `/newsletters/${d.slug}`,
-              detail: documentSubtitle(d) || undefined,
-            }))}
-            label="Newsletter archive"
-            renderLink={routerRenderLink}
-          />
+          <DocumentDecades docs={documents} basePath="/newsletters" />
         </section>
       )}
     </Stack>

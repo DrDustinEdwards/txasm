@@ -1,6 +1,10 @@
 import { Text, Title } from "capsomer/react/text";
-import { Stack } from "capsomer/react/stack";
+import { Empty } from "capsomer/react/empty";
+import { Panel } from "capsomer/react/panel";
+import { Pill } from "capsomer/react/status";
 import { Link } from "capsomer/react/link";
+import { RichText } from "capsomer/react/trusted-html";
+import { formatDate } from "capsomer/behavior/time";
 import type { Route } from "./+types/my.record";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -8,7 +12,8 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireUser } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { termLabel } from "~/lib/data-access/officers";
-import { MembershipLine, ServedList } from "~/components/person-service";
+import { MEETING_ROLE_LABELS } from "~/lib/vocab";
+import "~/styles/member.css";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "My record"));
@@ -20,96 +25,134 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return { record: await da.people.recordForEmail(user.email) };
 }
 
+const DAY = { style: "medium" } as const;
+
 export default function MyRecord({ loaderData }: Route.ComponentProps) {
   const { record } = loaderData;
   if (!record) {
     return (
-      <Stack gap={4}>
-        <Title as="h1" size={2}>
-          My record
-        </Title>
-        <Text>
-          No record is linked to the address you signed in with. Your submitted abstracts are under{" "}
-          <Link to="/my/abstracts">My abstracts</Link>.
-        </Text>
-      </Stack>
+      <div className="member-page">
+        <div className="member-head">
+          <Title as="h1" size={2}>
+            My record
+          </Title>
+          <p>What the branch has on file for you: membership, service, awards and abstracts.</p>
+        </div>
+        <Empty
+          kind="nothing-yet"
+          title="No record is linked to the address you signed in with."
+          action={<Link to="/my/abstracts">See your submitted abstracts</Link>}
+        />
+      </div>
     );
   }
   const { person, officers, awards, mentored, abstracts, roles, membership } = record;
+  const none =
+    officers.length + roles.length + awards.length + mentored.length + abstracts.length === 0;
   return (
-    <Stack gap={6}>
-      <Title as="h1" size={2}>
-        {person.displayName}
-      </Title>
-      {person.institution ? <Text>{person.institution}</Text> : null}
-      <Stack as="section" gap={3} aria-labelledby="record-membership">
-        <Title as="h2" size={3} id="record-membership">
-          Membership
+    <div className="member-page">
+      <div className="member-head">
+        <p className="member-eyebrow">My record</p>
+        <Title as="h1" size={2}>
+          {person.displayName}
         </Title>
-        <Text>
-          <MembershipLine membership={membership} />
-        </Text>
-      </Stack>
-      <Stack as="section" gap={3} aria-labelledby="record-service">
-        <Title as="h2" size={3} id="record-service">
-          Service to the branch
-        </Title>
-        {officers.length === 0 ? (
-          <Text>None on record.</Text>
-        ) : (
-          <ul>
+        {person.institution ? <p>{person.institution}</p> : null}
+        <p className="member-facts">
+          {membership ? (
+            <>
+              <Pill tone={membership.current ? "ok" : "warn"}>
+                {membership.current ? "Member" : "Membership ended"}
+              </Pill>
+              <span>
+                {membership.current ? "Until" : "Ended"} {formatDate(membership.endsAt, DAY)}
+                {membership.meeting ? `, from registering for ${membership.meeting}` : ""}
+              </span>
+            </>
+          ) : (
+            <span>Not a member yet. Registering for a meeting makes you one.</span>
+          )}
+        </p>
+      </div>
+
+      {none ? (
+        <Empty
+          kind="nothing-yet"
+          title="No service, awards or accepted abstracts are on record yet."
+        />
+      ) : null}
+
+      {officers.length > 0 ? (
+        <Panel title="Service to the branch" count={officers.length}>
+          <ul className="member-timeline">
             {officers.map((o) => (
               <li key={o.id}>
-                {o.role ?? "Advisory board"}
-                {termLabel(o) ? `, ${termLabel(o)}` : ""}
+                <span className="when">{termLabel(o) || "Term not recorded"}</span>
+                <span>{o.role ?? "Advisory board"}</span>
               </li>
             ))}
           </ul>
-        )}
-      </Stack>
-      <Stack as="section" gap={3} aria-labelledby="record-meetings">
-        <Title as="h2" size={3} id="record-meetings">
-          Service at meetings
-        </Title>
-        {roles.length === 0 ? <Text>None on record.</Text> : <ServedList roles={roles} />}
-      </Stack>
-      <Stack as="section" gap={3} aria-labelledby="record-awards">
-        <Title as="h2" size={3} id="record-awards">
-          Awards
-        </Title>
-        {awards.length === 0 && mentored.length === 0 ? (
-          <Text>None on record.</Text>
-        ) : (
-          <ul>
+        </Panel>
+      ) : null}
+
+      {roles.length > 0 ? (
+        <Panel title="Service at meetings" count={roles.length}>
+          <ul className="member-timeline">
+            {roles.map((r) => (
+              <li key={r.id}>
+                <span className="when">{r.meeting}</span>
+                <span>
+                  {MEETING_ROLE_LABELS[r.role]}
+                  {r.note ? (
+                    <Text as="span" tone="muted">
+                      {" "}
+                      ({r.note})
+                    </Text>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
+      {awards.length + mentored.length > 0 ? (
+        <Panel title="Awards" count={awards.length + mentored.length}>
+          <ul className="member-timeline">
             {awards.map((a) => (
               <li key={a.id}>
-                <Link to={`/awards/${a.awardSlug}`}>{a.award}</Link>, {a.year}
+                <span className="when">{a.year}</span>
+                <Link to={`/awards/${a.awardSlug}`}>{a.award}</Link>
               </li>
             ))}
             {mentored.map((a) => (
               <li key={a.id}>
-                Mentor of {a.student}, {a.award} {a.year}
+                <span className="when">{a.year}</span>
+                <span>
+                  Mentor of {a.student}, {a.award}
+                </span>
               </li>
             ))}
           </ul>
-        )}
-      </Stack>
-      <Stack as="section" gap={3} aria-labelledby="record-abstracts">
-        <Title as="h2" size={3} id="record-abstracts">
-          Abstracts
-        </Title>
-        {abstracts.length === 0 ? (
-          <Text>None on record.</Text>
-        ) : (
-          <ul>
+        </Panel>
+      ) : null}
+
+      {abstracts.length > 0 ? (
+        <Panel title="Accepted abstracts" count={abstracts.length}>
+          <ul className="member-timeline">
             {abstracts.map((a) => (
               <li key={a.id}>
-                {a.title} ({a.meeting})
+                <span className="when">{a.meeting}</span>
+                <RichText as="span" html={a.title} fallback="Untitled abstract" />
               </li>
             ))}
           </ul>
-        )}
-      </Stack>
-    </Stack>
+        </Panel>
+      ) : null}
+
+      <Text size="small" tone="muted">
+        Something missing or wrong? <Link to="/contact">Tell the branch</Link>. Your submitted and
+        draft abstracts are under <Link to="/my/abstracts">My abstracts</Link>.
+      </Text>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { Stack } from "capsomer/react/stack";
-import { Title } from "capsomer/react/text";
+import { Text } from "capsomer/react/text";
 import { useState } from "react";
 import { Form, useActionData, useNavigation } from "react-router";
 import { SchemaFields } from "capsomer/react/schema-form";
@@ -124,16 +124,18 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
   const [footerLinks, setFooterLinks] = useState<FooterLink[]>(() => settings.footerLinks);
 
   return (
-    <div className="cap-column cap-stack" data-gap="7">
+    <div className="cap-column cap-stack" data-gap="6">
       <Stack gap={3}>
-        <Title as="h1" size={2}>
-          Platform settings
-        </Title>
+        <h1 className="page-title">Platform settings</h1>
+        <Text tone="muted">
+          The name, contact details and footer links every page of the site shows, and the default
+          word limit for abstracts.
+        </Text>
       </Stack>
 
       <FormStatus status={status} />
 
-      <Stack as={Form} method="post" noValidate gap={7}>
+      <Stack as={Form} method="post" noValidate gap={6}>
         <Panel title="Identity">
           <SchemaFields specs={IDENTITY} values={settings} />
         </Panel>
@@ -173,9 +175,11 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
           <SchemaFields specs={DEFAULTS} values={settings} />
         </Panel>
 
-        <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-          {submitting ? "Saving..." : "Save settings"}
-        </button>
+        <div className="cap-cluster">
+          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
+            {submitting ? "Saving..." : "Save settings"}
+          </button>
+        </div>
       </Stack>
     </div>
   );

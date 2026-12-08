@@ -1,6 +1,6 @@
 import { slugify } from "@drdustinedwards/site-helpers/slug";
 import { likeContains } from "@dustinedwards/site-runtime/d1";
-import { type AnyColumn, type SQL, and, desc, eq, or } from "drizzle-orm";
+import { type AnyColumn, type SQL, and, count, desc, eq, max, min, or } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
 import { sanitizeBody } from "../richtext";
@@ -75,6 +75,12 @@ export interface AwardRecipientView {
   sortOrder: number;
 }
 
+export type AwardWithStats = typeof schema.award.$inferSelect & {
+  recipientCount: number;
+  firstYear: string | null;
+  lastYear: string | null;
+};
+
 export interface AwardYearGroup {
   year: string;
   categories: Array<{
@@ -147,6 +153,22 @@ export function createAwards(db: DB) {
   return {
     async listAll() {
       return db.select().from(schema.award).orderBy(schema.award.sortOrder, schema.award.name);
+    },
+
+    // Every award with how many recipients it has and the earliest and latest year on record, for the public index.
+    async listWithStats(): Promise<AwardWithStats[]> {
+      const rows = await db
+        .select({
+          award: schema.award,
+          recipientCount: count(schema.awardRecipient.id),
+          firstYear: min(schema.awardRecipient.year),
+          lastYear: max(schema.awardRecipient.year),
+        })
+        .from(schema.award)
+        .leftJoin(schema.awardRecipient, eq(schema.awardRecipient.awardId, schema.award.id))
+        .groupBy(schema.award.id)
+        .orderBy(schema.award.sortOrder, schema.award.name);
+      return rows.map(({ award, ...stats }) => ({ ...award, ...stats }));
     },
 
     // The slug an award renamed away from `slug` has now, or null for a slug never renamed (award_slug_redirect).
@@ -291,6 +313,26 @@ function recipientsForAward(db: DB, awardId: string): Promise<AwardRecipientView
 
 export function createAwardRecipients(db: DB) {
   return {
+    /** Public, read-only: how many recipients the awards list. */
+    async count(): Promise<number> {
+      const [row] = await db.select({ n: count() }).from(schema.awardRecipient);
+      return row?.n ?? 0;
+    },
+
+    /** Public, read-only: the most recent recipients, newest year first. */
+    async recent(limit: number): Promise<AwardSearchResult[]> {
+      return db
+        .select({
+          ...recipientColumns,
+          awardSlug: schema.award.slug,
+          awardName: schema.award.name,
+        })
+        .from(schema.awardRecipient)
+        .innerJoin(schema.award, eq(schema.award.id, schema.awardRecipient.awardId))
+        .orderBy(desc(schema.awardRecipient.year), schema.awardRecipient.sortOrder)
+        .limit(limit);
+    },
+
     async listForAward(awardId: string): Promise<AwardRecipientView[]> {
       return recipientsForAward(db, awardId);
     },

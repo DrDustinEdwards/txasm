@@ -9,6 +9,7 @@ import {
   ValidationError,
 } from "../app/lib/data-access";
 import { priceNow, registrationWindow } from "../app/lib/data-access/registrations";
+import { parseFee, parseRegistration } from "../app/lib/registration-form.server";
 import { openTestData } from "./d1";
 
 // Registration (migrations 0049 and 0050): a meeting defines its own fees, a signed-in person registers themselves or
@@ -175,14 +176,19 @@ test("organizers see the list and record payments; a canceled place opens up aga
   const prof = rows.find((row) => row.email === "prof@example.com");
   assert.ok(prof);
   await reg.cancelMine(other, prof.id);
-  const again = await reg.register(mentor, "ed-open", attendee("prof@example.com", faculty), NOW);
+  // Someone else cannot take the canceled row over; the person who made it can register again.
+  await assert.rejects(
+    reg.register(mentor, "ed-open", attendee("prof@example.com", faculty), NOW),
+    AlreadyExistsError,
+  );
+  const again = await reg.register(other, "ed-open", attendee("prof@example.com", faculty), NOW);
   assert.equal(again.id, prof.id);
 
   const after = await reg.listForEdition(admin, "ed-open");
   const paid = after.find((row) => row.id === first.id);
   assert.equal(paid?.paymentStatus, "paid");
   assert.equal(paid?.paymentRef, "1042");
-  assert.equal(after.find((row) => row.id === prof.id)?.registeredById, "u-mentor");
+  assert.equal(after.find((row) => row.id === prof.id)?.registeredById, "u-other");
 });
 
 test("a new meeting copies the last one's fees without its early dates", async () => {
@@ -211,4 +217,119 @@ test("two people registering for the last place at the same moment never oversel
   );
   assert.ok(tries.filter((t) => t.status === "fulfilled").length <= 1);
   assert.ok((await da.registrations.taken(fee)) <= 1);
+});
+
+test("a canceled registration is taken over only by its own registrant or a chair, and never once paid", async () => {
+  const first = await da.registrations.register(
+    mentor,
+    "ed-open",
+    attendee("takeover@example.com", student),
+    NOW,
+  );
+  await da.registrations.setStatus(admin, first.id, "canceled");
+
+  // Someone else cannot take the address over, and is not told whose it was.
+  await assert.rejects(
+    da.registrations.register(other, "ed-open", attendee("takeover@example.com", student), NOW),
+    (error) => error instanceof AlreadyExistsError && !/takeover@example\.com/.test(error.message),
+  );
+  const db = await mf.getD1Database("DB");
+  const row = await db
+    .prepare("SELECT registered_by_id FROM registration WHERE id = ?")
+    .bind(first.id)
+    .first<{ registered_by_id: string }>();
+  assert.equal(row?.registered_by_id, "u-mentor");
+
+  // The registrant can register again, and the row keeps its id.
+  const again = await da.registrations.register(
+    mentor,
+    "ed-open",
+    attendee("takeover@example.com", student),
+    NOW,
+  );
+  assert.equal(again.id, first.id);
+
+  // Active rows give the same plain answer, without the address.
+  await assert.rejects(
+    da.registrations.register(other, "ed-open", attendee("takeover@example.com", student), NOW),
+    (error) => error instanceof AlreadyExistsError && !/takeover@example\.com/.test(error.message),
+  );
+
+  // A paid row that was canceled keeps its payment record and is refused, even for its registrant or a chair.
+  await da.registrations.markPaid(admin, again.id, { method: "check", ref: "chk-1" });
+  await da.registrations.setStatus(admin, again.id, "canceled");
+  for (const actor of [mentor, admin]) {
+    await assert.rejects(
+      da.registrations.register(actor, "ed-open", attendee("takeover@example.com", student), NOW),
+      AlreadyExistsError,
+    );
+  }
+  const kept = await db
+    .prepare("SELECT payment_status, payment_ref, paid_at FROM registration WHERE id = ?")
+    .bind(first.id)
+    .first<{ payment_status: string; payment_ref: string; paid_at: number }>();
+  assert.equal(kept?.payment_status, "paid");
+  assert.equal(kept?.payment_ref, "chk-1");
+  assert.ok(kept?.paid_at);
+});
+
+test("a fee's price and limit, and an add-on's quantity, refuse negative, fractional and huge numbers", async () => {
+  const fee = { kind: "attendance" as const, label: "Odd", amountCents: 100 };
+  const create = (extra: object) =>
+    da.registrationCategories.create(admin, "ed-open", { ...fee, ...extra });
+  for (const amountCents of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    await assert.rejects(create({ amountCents }), ValidationError, String(amountCents));
+  }
+  for (const capacity of [0, -3, 2.5, Number.NaN]) {
+    await assert.rejects(create({ capacity }), ValidationError, String(capacity));
+  }
+  await assert.rejects(
+    create({ earlyAmountCents: -5, earlyUntil: new Date(NOW) }),
+    ValidationError,
+  );
+
+  // The forms: a price in dollars is bounded and a limit must be a whole number.
+  const form = (fields: Record<string, string>) => {
+    const data = new FormData();
+    data.set("kind", "attendance");
+    data.set("label", "Odd");
+    for (const [name, value] of Object.entries(fields)) data.set(name, value);
+    return data;
+  };
+  assert.throws(() => parseFee(form({ fee: "-5" })), ValidationError);
+  assert.throws(() => parseFee(form({ fee: "1e12" })), ValidationError);
+  assert.throws(() => parseFee(form({ fee: "99999999999999" })), ValidationError);
+  assert.equal(parseFee(form({ fee: "12.50" })).amountCents, 1250);
+  const limited = parseFee(form({ fee: "5", capacity: "2.5" }));
+  await assert.rejects(create(limited), ValidationError);
+
+  const addonsOf = (quantity: string) => {
+    const data = form({ firstName: "A" });
+    data.set(`addon:${room}`, quantity);
+    return parseRegistration(data).addons;
+  };
+  for (const quantity of ["2.5", "21", "1e9", "Infinity"]) {
+    await assert.rejects(
+      da.registrations.register(
+        other,
+        "ed-open",
+        attendee(`q${quantity.replace(/\W/g, "")}@example.com`, student, {
+          addons: addonsOf(quantity),
+        }),
+        NOW,
+      ),
+      ValidationError,
+      quantity,
+    );
+  }
+  // A negative or unreadable quantity is no add-on at all, not a discount.
+  const none = await da.registrations.register(
+    other,
+    "ed-open",
+    attendee("nodiscount@example.com", student, {
+      addons: { ...addonsOf("-3"), ...addonsOf("abc") },
+    }),
+    NOW,
+  );
+  assert.equal(none.totalCents, 4500);
 });

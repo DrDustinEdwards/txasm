@@ -6,21 +6,28 @@ export const meetingLabel = (m: { year: number; season: Season }) =>
 
 /**
  * Where each meeting's record can be read, by "<season>-<year>": its built program (/meetings/<slug>/program), else
- * its program PDF in the archive, else its abstract book. A meeting with none has no entry and shows as plain text.
+ * its program PDF in the archive, else its abstract book, else the meeting's abstracts page. A meeting with none has
+ * no entry and shows as plain text. withProgram is the slugs that have a built program; left out, every edition counts.
  */
 export function meetingHrefs(
-  editions: ReadonlyArray<{ slug: string }>,
+  editions: ReadonlyArray<{ slug: string; abstractCount?: number }>,
   programs: ReadonlyArray<{ slug: string }>,
   abstractBooks: ReadonlyArray<{ slug: string }>,
+  withProgram?: ReadonlySet<string>,
 ): Record<string, string> {
   const hrefs: Record<string, string> = {};
+  for (const e of editions) {
+    if ((e.abstractCount ?? 0) > 0) hrefs[e.slug] = `/meetings/${e.slug}/abstracts`;
+  }
   for (const d of abstractBooks) {
     hrefs[d.slug.replace(/-abstract-book$/, "")] = `/archive/abstract-books/${d.slug}`;
   }
   for (const d of programs) {
     hrefs[d.slug.replace(/-program$/, "")] = `/archive/programs/${d.slug}`;
   }
-  for (const e of editions) hrefs[e.slug] = `/meetings/${e.slug}/program`;
+  for (const e of editions) {
+    if (!withProgram || withProgram.has(e.slug)) hrefs[e.slug] = `/meetings/${e.slug}/program`;
+  }
   return hrefs;
 }
 
@@ -69,4 +76,18 @@ export function mapPoint(
   const x = Math.min(MAP_SIZE.width - EDGE, Math.max(EDGE, px));
   const y = Math.min(MAP_SIZE.height - EDGE, Math.max(EDGE, py));
   return { x, y, offMap: x !== px || y !== py };
+}
+
+/** The Trail page's own count of what the branch has done: meetings held (a year with no meeting is not one), the
+ *  host cities that have had one, and the first year. Null when no meeting is recorded. */
+export function summarizeTrail(
+  meetings: ReadonlyArray<{ year: number; cityId: string | null; noMeeting: boolean }>,
+): { meetings: number; cities: number; firstYear: number } | null {
+  const held = meetings.filter((m) => !m.noMeeting);
+  if (held.length === 0) return null;
+  return {
+    meetings: held.length,
+    cities: new Set(held.map((m) => m.cityId).filter((c) => c !== null)).size,
+    firstYear: Math.min(...held.map((m) => m.year)),
+  };
 }

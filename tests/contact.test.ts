@@ -18,7 +18,7 @@ const count = async () =>
   (await db.prepare("SELECT count(*) AS n FROM contact_message").first<{ n: number }>())?.n;
 
 // A counter that allows `max` hits per key, standing in for the RateLimiter Durable Object.
-function limiter(max: number) {
+function limiter(max: number, globalMax = Infinity) {
   const used = new Map<string, number>();
   return {
     idFromName: (name: string) => name,
@@ -26,7 +26,7 @@ function limiter(max: number) {
       hit: async () => {
         used.set(id, (used.get(id) ?? 0) + 1);
         return {
-          ok: (used.get(id) ?? 0) <= max,
+          ok: (used.get(id) ?? 0) <= (id.startsWith("contact-day") ? globalMax : max),
           used: 0,
           limit: max,
           retryAfterSeconds: 60,
@@ -163,11 +163,11 @@ test("Turnstile is required when its keys are set", async () => {
 
 test("only an admin lists messages or marks one handled", async () => {
   await assert.rejects(da.contactMessages.list(visitor), ForbiddenError);
-  const [row] = await da.contactMessages.list(admin);
+  const [row] = (await da.contactMessages.list(admin)).rows;
   assert.equal(row.handledAt, null);
   await assert.rejects(da.contactMessages.markHandled(visitor, row.id), ForbiddenError);
   await da.contactMessages.markHandled(admin, row.id);
-  const [after] = await da.contactMessages.list(admin);
+  const [after] = (await da.contactMessages.list(admin)).rows;
   assert.ok(after.handledAt);
   assert.equal(after.handledById, "u-admin");
   await assert.rejects(da.contactMessages.markHandled(admin, "missing"), NotFoundError);
@@ -179,6 +179,44 @@ test("messages are listed newest first", async () => {
       "INSERT INTO contact_message (id, name, email, message, created_at) VALUES ('old', 'A', 'a@example.com', 'm', 1), ('new', 'B', 'b@example.com', 'm', 9999999999999)",
     )
     .run();
-  const rows = await da.contactMessages.list(admin);
+  const { rows } = await da.contactMessages.list(admin);
   assert.equal(rows[0].id, "new");
+});
+
+test("the admin list comes a page at a time, and a daily cap stops a flood", async () => {
+  await db.prepare("DELETE FROM contact_message").run();
+  await db.batch(
+    Array.from({ length: 5 }, (_, i) =>
+      db
+        .prepare(
+          "INSERT INTO contact_message (id, name, email, message, created_at) VALUES (?, 'N', 'n@example.com', 'm', ?)",
+        )
+        .bind(`m${i}`, 1000 + i),
+    ),
+  );
+  const first = await da.contactMessages.list(admin, { limit: 2 });
+  assert.deepEqual(
+    first.rows.map((r) => r.id),
+    ["m4", "m3"],
+  );
+  assert.equal(first.more, true);
+  const last = await da.contactMessages.list(admin, { limit: 2, offset: 4 });
+  assert.deepEqual(
+    last.rows.map((r) => r.id),
+    ["m0"],
+  );
+  assert.equal(last.more, false);
+  assert.equal(await da.contactMessages.waiting(admin), 5);
+  await assert.rejects(da.contactMessages.waiting(visitor), ForbiddenError);
+
+  // 300 a day for everyone together, whatever the address.
+  await db.prepare("DELETE FROM contact_message").run();
+  const env = makeEnv({ RATE_LIMITER: limiter(1000, 2) });
+  const statuses = [];
+  for (let i = 0; i < 3; i++) {
+    const { request, form } = post(good, `203.0.113.${i + 1}`);
+    statuses.push((await submitContactForm(env, request, form)).status);
+  }
+  assert.deepEqual(statuses, [200, 200, 429]);
+  await db.prepare("DELETE FROM contact_message").run();
 });

@@ -48,3 +48,11 @@ test("a term needs both years, in order, from 1941", async () => {
     await assert.rejects(da.branchOfficers.create(admin, past(bad)), ValidationError);
   }
 });
+
+test("an officer's email must be an address, or empty", async () => {
+  for (const email of ["not an email", "a@b", "mailto:x@y.org"]) {
+    await assert.rejects(da.branchOfficers.create(admin, past({ email })), ValidationError, email);
+  }
+  await da.branchOfficers.create(admin, past({ name: "Mailable", email: "chair@example.org" }));
+  await da.branchOfficers.create(admin, past({ name: "No mail", email: "  " }));
+});

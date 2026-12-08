@@ -1,10 +1,7 @@
-import "capsomer/row-list.css";
-import "capsomer/tabs.css";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "capsomer/react/tabs";
-import { Row, RowList } from "capsomer/react/row-list";
 import { Panel } from "capsomer/react/panel";
+import { Disclosure } from "capsomer/react/disclosure";
 import type { Route } from "./+types/branch-officers";
 import { pageHead } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -15,6 +12,9 @@ import {
   type PastOfficerTab,
 } from "~/lib/data-access";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
+import homeStyles from "~/styles/home-officers.css?url";
+
+export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: homeStyles }];
 
 export const headers = () => publicPageHeaders();
 
@@ -31,147 +31,206 @@ export function meta({ matches }: Route.MetaArgs) {
   });
 }
 
-function OfficerCard({ officer }: { officer: Officer }) {
-  return (
-    <article className="cap-card">
-      <header>
-        <p className="cap-label">{officer.role}</p>
-        <h3>{officer.name}</h3>
-      </header>
-      <div>
-        <Text size="small" tone="muted">
-          {officer.affiliation}
-        </Text>
-        <Text size="small" tone="muted">
-          {officer.location}
-        </Text>
-        <Text as="div" data-gap="2" size="small" className="cap-stack officer-contact">
-          {officer.phone ? (
-            <p>
-              <a href={`tel:${officer.phone}`}>{officer.phone}</a>
-            </p>
-          ) : null}
-          {officer.email ? (
-            <p>
-              <a href={`mailto:${officer.email}`}>{officer.email}</a>
-            </p>
-          ) : null}
-        </Text>
-      </div>
-    </article>
-  );
+// A past term is shown as the record has it ("2023-2025"); its decade comes from the first year in it. A row with no
+// readable year goes to the last group, never to a guessed decade.
+function startYear(entry: PastOfficer): number | null {
+  const match = /^(\d{4})/.exec(entry.term ?? "");
+  return match ? Number(match[1]) : null;
 }
 
-function PastOfficerRow({ entry }: { entry: PastOfficer }) {
-  return (
-    <Row
-      status={
-        <Text as="span" size="small" tone="muted" weight="strong">
-          {entry.term ?? "Dates not recorded"}
-        </Text>
-      }
-      title={
-        entry.name ? (
-          <>
-            <Text as="span" weight="strong">
-              {entry.name}
-            </Text>
-            {entry.institution ? (
-              <span className="cap-muted"> &middot; {entry.institution}</span>
-            ) : null}
-          </>
-        ) : (
-          <span className="cap-muted">Not recorded</span>
-        )
-      }
-    />
-  );
+interface Era {
+  id: string;
+  label: string;
+  entries: PastOfficer[];
 }
 
-// The past-officer role histories, one tab per role (Capsomer's tabs: arrow,
-// Home and End keys, activation follows focus). The page does not hydrate, so
-// the tabs island (app/islands/tabs.ts) wires the server's markup.
-function PastOfficersTabs({ tabs }: { tabs: PastOfficerTab[] }) {
+function groupByDecade(tab: PastOfficerTab): Era[] {
+  const byDecade = new Map<number, PastOfficer[]>();
+  const undated: PastOfficer[] = [];
+  for (const entry of tab.entries) {
+    const year = startYear(entry);
+    if (year === null) {
+      undated.push(entry);
+      continue;
+    }
+    const decade = Math.floor(year / 10) * 10;
+    byDecade.set(decade, [...(byDecade.get(decade) ?? []), entry]);
+  }
+  const eras: Era[] = [...byDecade.entries()]
+    .sort(([a], [b]) => b - a)
+    .map(([decade, entries]) => ({
+      id: `${tab.id}-${decade}s`,
+      label: `${decade}s`,
+      entries: entries.sort((a, b) => (startYear(b) ?? 0) - (startYear(a) ?? 0)),
+    }));
+  if (undated.length > 0) {
+    eras.push({ id: `${tab.id}-undated`, label: "Dates not recorded", entries: undated });
+  }
+  return eras;
+}
+
+function EraTable({ era, office }: { era: Era; office: string }) {
   return (
-    <div data-island="tabs">
-      <Tabs defaultValue={tabs[0]?.id ?? ""} data-cap="tabs">
-        <TabsList aria-label="Past branch officers by role">
-          {tabs.map((tab) => (
-            <TabsTrigger key={tab.id} value={tab.id}>
-              {tab.label}
-            </TabsTrigger>
+    <section className="ho-era" aria-label={`${office}, ${era.label}`}>
+      <Title as="h4" size={5}>
+        {era.label}
+      </Title>
+      <table className="cap-table ho-era-table">
+        <caption className="cap-sr-only">
+          {office}, {era.label}
+        </caption>
+        <thead className="cap-sr-only">
+          <tr>
+            <th scope="col">Term</th>
+            <th scope="col">Name and institution</th>
+          </tr>
+        </thead>
+        <tbody>
+          {era.entries.map((entry, i) => (
+            <tr key={`${entry.term}-${entry.name}-${i}`}>
+              <th scope="row" className="ho-term">
+                {entry.term ?? "Not recorded"}
+              </th>
+              <td>
+                {entry.name ? (
+                  <>
+                    <strong>{entry.name}</strong>
+                    {entry.institution ? (
+                      <span className="ho-inst-inline"> {entry.institution}</span>
+                    ) : null}
+                  </>
+                ) : (
+                  <Text as="span" tone="muted">
+                    Not recorded
+                  </Text>
+                )}
+              </td>
+            </tr>
           ))}
-        </TabsList>
-        {tabs.map((tab) => (
-          <TabsContent key={tab.id} value={tab.id}>
-            <Panel flush>
-              <RowList label={tab.label}>
-                {tab.entries.map((entry, entryIndex) => (
-                  <PastOfficerRow key={`${tab.id}-${entryIndex}`} entry={entry} />
-                ))}
-              </RowList>
-            </Panel>
-          </TabsContent>
-        ))}
-      </Tabs>
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function Eras({ tab }: { tab: PastOfficerTab }) {
+  return (
+    <div className="ho-eras">
+      {groupByDecade(tab).map((era) => (
+        <EraTable key={era.id} era={era} office={tab.label} />
+      ))}
     </div>
+  );
+}
+
+function Contact({ officer }: { officer: Officer }) {
+  return (
+    <span className="ho-contact">
+      {officer.phone ? <a href={`tel:${officer.phone}`}>{officer.phone}</a> : null}
+      {officer.email ? <a href={`mailto:${officer.email}`}>{officer.email}</a> : null}
+    </span>
   );
 }
 
 export default function BranchOfficers({ loaderData }: Route.ComponentProps) {
   const { officers, board, pastTabs } = loaderData;
+  // Presidents lead the history; the other offices fold away under it.
+  const presidents = pastTabs.find((t) => t.id === "president") ?? null;
+  const otherOffices = pastTabs.filter((t) => t !== presidents);
+  const presidentEras = presidents ? groupByDecade(presidents) : [];
+
   return (
-    <Stack gap={8}>
+    <Stack gap={7}>
       <Stack as="header" gap={4}>
         <Title as="h1" size={2}>
           Branch officers
         </Title>
-        <p className="cap-muted cap-measure">
+        <Text size="lead" tone="ink" className="cap-measure">
           Elected officers and volunteers from member institutions across Texas organize the
           twice-yearly meetings, steward the awards and represent Texas microbiologists to the
           national society.
-        </p>
+        </Text>
+        <nav aria-label="On this page" className="ho-jump">
+          <a href="#current">Current officers</a>
+          {board.length > 0 ? <a href="#board">Advisory board</a> : null}
+          {presidents ? <a href="#presidents">Past presidents</a> : null}
+          {otherOffices.length > 0 ? <a href="#other-offices">Other past offices</a> : null}
+        </nav>
       </Stack>
 
-      <Stack as="section" aria-labelledby="current-officers-heading">
-        <Title id="current-officers-heading" size={4}>
-          Current officers
-        </Title>
-        <ul className="cap-grid" data-cols="2">
-          {officers.map((officer) => (
-            <li key={`${officer.role}-${officer.name}`}>
-              <OfficerCard officer={officer} />
-            </li>
-          ))}
-        </ul>
-      </Stack>
-
-      <Stack as="section" aria-labelledby="advisory-board-heading">
-        <Title id="advisory-board-heading" size={4}>
-          Advisory board
-        </Title>
-        <ul className="cap-grid" data-cols="2">
-          {board.map((member) => (
-            <li key={member.name}>
-              <article className="cap-card">
-                <h3>{member.name}</h3>
-                <Text size="small" tone="muted">
-                  {member.institution}
+      <Panel title="Current officers" level={2} id="current">
+        {officers.length === 0 ? (
+          <Text tone="muted">No officers are listed.</Text>
+        ) : (
+          <ul className="ho-officers">
+            {officers.map((o) => (
+              <li key={`${o.role}-${o.name}`}>
+                <Text as="span" size="small" tone="muted" weight="strong" className="ho-office">
+                  {o.role}
                 </Text>
-              </article>
-            </li>
-          ))}
-        </ul>
-      </Stack>
+                <span>
+                  <strong>{o.name}</strong>
+                  <span className="ho-inst">{o.affiliation}</span>
+                  {o.location ? <span className="ho-inst">{o.location}</span> : null}
+                </span>
+                <Contact officer={o} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
 
-      <Stack as="section" aria-labelledby="past-officers-heading">
-        <Stack gap={3}>
-          <Title id="past-officers-heading" size={4}>
-            Past branch officers
+      {board.length > 0 ? (
+        <Panel title="Advisory board" level={2} id="board" count={board.length}>
+          <ul className="ho-board">
+            {board.map((m) => (
+              <li key={m.name}>
+                <strong>{m.name}</strong>
+                <span className="ho-inst">{m.institution}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
+      {presidents ? (
+        <Stack as="section" gap={4} id="presidents" aria-labelledby="presidents-heading">
+          <Title as="h2" size={4} id="presidents-heading">
+            Past presidents
           </Title>
+          <nav aria-label="Presidents by decade" className="ho-jump">
+            {presidentEras.map((era) => (
+              <a key={era.id} href={`#${era.id}`}>
+                {era.label}
+              </a>
+            ))}
+          </nav>
+          <div className="ho-eras">
+            {presidentEras.map((era) => (
+              <div key={era.id} id={era.id} className="ho-era-anchor">
+                <EraTable era={era} office="President" />
+              </div>
+            ))}
+          </div>
         </Stack>
-        <PastOfficersTabs tabs={pastTabs} />
-      </Stack>
+      ) : null}
+
+      {otherOffices.length > 0 ? (
+        <Stack as="section" gap={3} id="other-offices" aria-labelledby="other-offices-heading">
+          <Title as="h2" size={4} id="other-offices-heading">
+            Other past offices
+          </Title>
+          {otherOffices.map((tab) => (
+            <Disclosure
+              key={tab.id}
+              variant="card"
+              summary={`${tab.label} (${tab.entries.length})`}
+            >
+              <Eras tab={tab} />
+            </Disclosure>
+          ))}
+        </Stack>
+      ) : null}
     </Stack>
   );
 }

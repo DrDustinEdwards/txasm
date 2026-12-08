@@ -24,6 +24,8 @@ type Fetch = typeof fetch;
 type Json = Record<string, unknown>;
 
 const WEBHOOK_LIMIT = 256 * 1024;
+/** Longest the site waits for PayPal on any one request; a Worker request is not left hanging on a slow provider. */
+const PAYPAL_TIMEOUT_MS = 10_000;
 const obj = (value: unknown): Json =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Json) : {};
 const list = (value: unknown): Json[] => (Array.isArray(value) ? value.map(obj) : []);
@@ -35,11 +37,38 @@ const tokens = new Map<string, { token: string; until: number }>();
 export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): PaymentProvider {
   const base = config.live ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
 
+  // One PayPal request, bounded in time, whose answer is read in full. A network failure, a timeout (also while the
+  // body is read) and an unreadable body all become PaymentProviderError, so callers treat them as "unknown", never
+  // as a refusal. A non-JSON body gives null body; the caller decides whether that matters.
+  async function send(url: string, init: RequestInit) {
+    try {
+      const response = await fetcher(url, {
+        ...init,
+        signal: AbortSignal.timeout(PAYPAL_TIMEOUT_MS),
+      });
+      const text = await response.text();
+      let body: Json = {};
+      let parsed = false;
+      try {
+        body = obj(JSON.parse(text));
+        parsed = true;
+      } catch {
+        // Not JSON (an HTML error page, an empty body).
+      }
+      return { status: response.status, ok: response.ok, body, parsed };
+    } catch (error) {
+      const timedOut = error instanceof Error && error.name === "TimeoutError";
+      throw new PaymentProviderError(
+        timedOut ? "PayPal did not answer in time" : "PayPal could not be reached",
+      );
+    }
+  }
+
   async function token(): Promise<string> {
     const key = `${base}|${config.clientId}`;
     const held = tokens.get(key);
     if (held && held.until > Date.now()) return held.token;
-    const response = await fetcher(`${base}/v1/oauth2/token`, {
+    const response = await send(`${base}/v1/oauth2/token`, {
       method: "POST",
       headers: {
         Authorization: `Basic ${btoa(`${config.clientId}:${config.clientSecret}`)}`,
@@ -47,7 +76,7 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
       },
       body: "grant_type=client_credentials",
     });
-    const body = obj(await response.json().catch(() => null));
+    const body = response.body;
     const value = str(body.access_token);
     if (!response.ok || !value) {
       throw new PaymentProviderError(`PayPal token request failed (${response.status})`);
@@ -62,7 +91,7 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
     path: string,
     options: { body?: string; requestId?: string } = {},
   ) {
-    const response = await fetcher(`${base}${path}`, {
+    const response = await send(`${base}${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${await token()}`,
@@ -71,11 +100,10 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
       },
       body: options.body,
     });
-    return {
-      status: response.status,
-      ok: response.ok,
-      body: obj(await response.json().catch(() => null)),
-    };
+    // A success whose body cannot be read leaves the outcome unknown (the money may have moved), so it is an error.
+    if (response.ok && !response.parsed)
+      throw new PaymentProviderError("PayPal answered with an unreadable body");
+    return { status: response.status, ok: response.ok, body: response.body };
   }
 
   const issues = (body: Json) => list(body.details).map((detail) => str(detail.issue));

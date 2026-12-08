@@ -97,13 +97,13 @@ export function SessionCard({
       <Stack>
         <div className="cap-spread">
           <div>
-            <H className="strong">{session.title}</H>
-            <p className="small cap-muted">
+            <H className="item-title">{session.title}</H>
+            <p className="cap-meta">
               {session.location ? session.location : "No room set"} ·{" "}
               {slotLabel(session.startsAt?.getTime() ?? null, session.endsAt?.getTime() ?? null)}
             </p>
             {session.moderator ? (
-              <p className="small cap-muted">Moderated by {session.moderator}</p>
+              <p className="cap-meta">Moderated by {session.moderator}</p>
             ) : null}
           </div>
           <div className="cap-cluster">
@@ -139,7 +139,9 @@ export function SessionCard({
         </div>
 
         <Stack gap={3}>
-          <Sub className="small strong">Items</Sub>
+          <Sub className="item-title" data-small="">
+            Items
+          </Sub>
           <SessionItems session={session} busy={busy} />
         </Stack>
 
@@ -169,7 +171,9 @@ export function SessionCard({
                     action: "Delete session",
                   })
                 }
-                className="small strong"
+                className="cap-btn"
+                data-variant="danger"
+                data-size="sm"
               >
                 Delete session
               </button>
@@ -195,7 +199,7 @@ export function ConcurrentSessionForm({
       <Form method="post" className="cap-cluster" data-align="end">
         <input type="hidden" name="intent" value="session-add-concurrent" />
         <input type="hidden" name="sessionId" value={source.id} />
-        <div className="grow cap-stack" data-gap="2">
+        <div className="cap-grow cap-stack" data-gap="2">
           <label htmlFor={`concurrent-title-${source.id}`} className="cap-field-label">
             Add a concurrent session
           </label>
@@ -208,7 +212,7 @@ export function ConcurrentSessionForm({
             className="cap-input"
           />
         </div>
-        <div className="grow cap-stack" data-gap="2">
+        <div className="cap-grow cap-stack" data-gap="2">
           <label htmlFor={`concurrent-room-${source.id}`} className="cap-field-label">
             Room
           </label>

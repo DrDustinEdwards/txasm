@@ -5,6 +5,10 @@ import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { Disclosure } from "capsomer/react/disclosure";
 import { ButtonLink } from "capsomer/react/link";
+import { Empty } from "capsomer/react/empty";
+import { Pill } from "capsomer/react/status";
+import { Text } from "capsomer/react/text";
+import "~/styles/admin-pages.css";
 import type { Route } from "./+types/admin.documents";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
@@ -225,43 +229,44 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
       </nav>
 
       {documents.length === 0 ? (
-        <p className="cap-muted">No documents yet.</p>
+        <Empty
+          kind={filter ? "no-match" : "nothing-yet"}
+          title={filter ? "No documents in this category." : "No documents yet."}
+          action={<ButtonLink to="#upload-document">Upload a document</ButtonLink>}
+        />
       ) : (
-        <Stack as="ul" gap={4}>
+        <ul className="divided" aria-label="Documents">
           {documents.map((doc) => (
-            <li key={doc.id} className="cap-panel">
-              <div className="cap-panel-body cap-stack" data-gap="4">
+            <li key={doc.id} className="row-pad">
+              <Stack gap={2}>
                 <div className="cap-spread">
                   <div className="cap-cluster shrink" data-align="start">
                     {doc.fileKind === "image" && doc.hasFile ? (
                       <img src={`/documents/${doc.slug}/inline`} alt="" className="logo-thumb" />
                     ) : null}
                     <div className="shrink">
-                      <p className="strong">{doc.title}</p>
-                      <p className="small cap-muted">
-                        {[
-                          DOCUMENT_CATEGORY_LABELS[doc.category],
-                          doc.category === "brand_image"
-                            ? "Internal only"
-                            : doc.status === "published"
-                              ? "Published"
-                              : "Draft",
-                          doc.source === "generated" ? "Generated" : "Uploaded",
-                          doc.hasFile ? "" : "No file",
-                        ]
-                          .filter((p) => p.length > 0)
-                          .join(" · ")}
-                      </p>
+                      <strong>{doc.title}</strong>
+                      <span className="cap-cluster">
+                        <Text as="span" size="small" tone="muted">
+                          {[
+                            DOCUMENT_CATEGORY_LABELS[doc.category],
+                            doc.source === "generated" ? "Generated" : "Uploaded",
+                          ].join(" · ")}
+                        </Text>
+                        {doc.category === "brand_image" ? (
+                          <Pill tone="muted">Internal only</Pill>
+                        ) : (
+                          <Pill tone={doc.status === "published" ? "ok" : "warn"}>
+                            {doc.status === "published" ? "Published" : "Draft"}
+                          </Pill>
+                        )}
+                        {doc.hasFile ? null : <Pill tone="crit">No file</Pill>}
+                      </span>
                     </div>
                   </div>
                   <div className="cap-cluster">
                     {doc.status === "published" ? (
-                      <a
-                        href={`/documents/${doc.slug}/inline`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="small strong"
-                      >
+                      <a href={`/documents/${doc.slug}/inline`} target="_blank" rel="noreferrer">
                         View
                         <span className="cap-sr-only"> (opens in a new tab)</span>
                       </a>
@@ -277,15 +282,17 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
                             action: "Remove document",
                           })
                         }
-                        className="small strong"
+                        className="cap-btn"
+                        data-variant="link"
+                        data-size="sm"
                       >
-                        Remove
+                        Remove<span className="cap-sr-only"> {doc.title}</span>
                       </button>
                     </Form>
                   </div>
                 </div>
 
-                <Disclosure summary="Edit details" variant="card" size="sm" marker="triangle">
+                <Disclosure summary="Edit details" size="sm" marker="triangle">
                   <Stack as={Form} method="post" noValidate gap={4}>
                     <input type="hidden" name="intent" value="update" />
                     <input type="hidden" name="documentId" value={doc.id} />
@@ -303,13 +310,13 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
                     </button>
                   </Stack>
                 </Disclosure>
-              </div>
+              </Stack>
             </li>
           ))}
-        </Stack>
+        </ul>
       )}
 
-      <Panel title="Upload a document" headingId="upload-heading">
+      <Panel title="Upload a document" headingId="upload-heading" id="upload-document">
         <Stack as={Form} method="post" encType="multipart/form-data" noValidate>
           <input type="hidden" name="intent" value="create" />
           <MetaFields editions={editions} />
@@ -325,7 +332,7 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
               required
               className="cap-input"
             />
-            <p className="tiny cap-muted">
+            <p className="cap-meta">
               PDF for newsletters, abstract books, and programs; PNG, JPEG, WebP, GIF, or SVG for
               brand images. Up to 50 MB for PDFs, 5 MB for images.
             </p>

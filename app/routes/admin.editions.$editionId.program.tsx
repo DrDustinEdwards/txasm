@@ -4,7 +4,11 @@ import { Form, useActionData, useNavigation, useSearchParams } from "react-route
 import { fromDateTimeLocal } from "capsomer/behavior/field";
 import { Panel } from "capsomer/react/panel";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
+import { Empty } from "capsomer/react/empty";
 import { Link } from "capsomer/react/link";
+import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
+import "capsomer/stat-tile.css";
+import "~/styles/admin-pages.css";
 import { EditionPageHead } from "~/components/edition-page-head";
 import type { Route } from "./+types/admin.editions.$editionId.program";
 import { pageTitle } from "~/lib/site-meta";
@@ -125,10 +129,11 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       return { ok: "The program PDF is ready." };
     } catch (error) {
       await da.documents.recordFailed(actor, generatingId);
+      // The detail can name internal addresses, so it goes to the log and the chair gets a fixed message.
       console.error("[program] generation failed", error);
-      const detail = error instanceof Error ? error.message : "";
       return {
-        error: `The program could not be generated.${detail ? ` ${detail}` : ""}`,
+        error:
+          "The program could not be generated. Try again, and tell the site's owner if it keeps failing.",
       };
     }
   }
@@ -282,6 +287,10 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
   const flatOrder = day ? day.slots.flatMap((slot) => slot.items).map((s) => s.id) : [];
   const flatIndexOf = (id: string) => flatOrder.indexOf(id);
 
+  const allSessions = schedule.days.flatMap((d) => d.slots.flatMap((slot) => slot.items));
+  const sessionCount = allSessions.length;
+  const itemCount = allSessions.reduce((sum, session) => sum + session.items.length, 0);
+
   function selectDay(key: string) {
     const next = new URLSearchParams(searchParams);
     next.set("day", key);
@@ -290,9 +299,28 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
 
   return (
     <Stack gap={6}>
-      <EditionPageHead title="Schedule" edition={edition} />
+      <EditionPageHead
+        title="Program"
+        edition={edition}
+        links={[
+          { to: `/admin/editions/${edition.id}/speakers`, label: "Invited speakers" },
+          { to: `/admin/editions/${edition.id}/decisions`, label: "Decisions" },
+        ]}
+      />
 
       <FormStatus status={status} />
+
+      <div className="tiles-compact">
+        <StatTiles label="Program so far" layout="grid">
+          <StaticStatTile label="Sessions" figure={sessionCount} />
+          <StaticStatTile label="Items scheduled" figure={itemCount} />
+          <StaticStatTile
+            label="Accepted, not placed"
+            figure={unplaced.length}
+            tone={unplaced.length > 0 ? "warn" : "ok"}
+          />
+        </StatTiles>
+      </div>
 
       <ScheduleDayNav
         days={keys}
@@ -322,7 +350,11 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
       </ScheduleDayNav>
 
       {selectedDay === null ? (
-        <p>No days yet.</p>
+        <Empty
+          kind="nothing-yet"
+          title="No days yet."
+          action={<Link to={`/admin/editions/${edition.id}`}>Set the meeting dates</Link>}
+        />
       ) : (
         <Stack gap={7}>
           <Title size={5}>{dayLabel(selectedDay, { noDate: "No date" })}</Title>

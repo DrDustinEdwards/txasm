@@ -4,12 +4,13 @@ import { TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { capitalize } from "@drdustinedwards/site-helpers/text";
 import { Panel } from "capsomer/react/panel";
+import { Text } from "capsomer/react/text";
 import { EditionPageHead } from "~/components/edition-page-head";
 import type { Route } from "./+types/admin.editions.$editionId.roles";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin } from "~/lib/auth.server";
+import { requireAdmin, requireAdminEdition } from "~/lib/auth.server";
 import { getDataAccess, GRANTABLE_ROLES, type GrantableRole } from "~/lib/data-access";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
@@ -18,11 +19,8 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Chairs, reviewers and judges"));
 }
 
-export async function loader({ request, context, params }: Route.LoaderArgs) {
-  const { actor } = await requireAdmin(request);
-  const { env } = context.get(cloudflareContext);
-  const da = getDataAccess(env);
-  const edition = await da.editions.getById(actor, params.editionId);
+export async function loader({ request, params }: Route.LoaderArgs) {
+  const { actor, da, edition } = await requireAdminEdition(request, params.editionId);
   const grants = await da.roles.listForEdition(actor, params.editionId);
   return { edition, grants };
 }
@@ -75,46 +73,60 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
   const judges = grants.filter((g) => g.role === "judge");
 
   return (
-    <Stack gap={7}>
-      <EditionPageHead title="Chairs, reviewers and judges" edition={edition}>
-        <p className="cap-muted">
-          The person must have signed in once. Roles apply to this meeting only.
-        </p>
-      </EditionPageHead>
+    <Stack gap={6}>
+      <EditionPageHead
+        title="Chairs, reviewers and judges"
+        edition={edition}
+        links={[
+          { to: `/admin/editions/${edition.id}/review`, label: "Assign reviewers" },
+          { to: `/admin/editions/${edition.id}/judging`, label: "Student award judging" },
+        ]}
+      />
+      <Text tone="muted">
+        Chairs run this meeting, reviewers score abstracts and judges score student talks. Roles
+        apply to this meeting only.
+      </Text>
 
       <FormStatus status={status} />
 
-      <RoleList title="Chairs" empty="No chairs yet." grants={chairs} />
-      <RoleList title="Reviewers" empty="No reviewers yet." grants={reviewers} />
-      <RoleList title="Judges" empty="No judges yet." grants={judges} />
-
-      <Panel title="Add a chair, reviewer or judge">
+      <Panel title="Add a person" id="add-role">
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="grant" />
-          <TextField
-            id="email"
-            label="Email"
-            name="email"
-            type="email"
-            required
-            autoComplete="off"
-            placeholder="person@university.edu"
-          />
-          <Stack gap={2}>
-            <label htmlFor="role" className="cap-field-label">
-              Role
-            </label>
-            <select id="role" name="role" defaultValue="reviewer" className="cap-select">
-              <option value="reviewer">Reviewer</option>
-              <option value="chair">Chair</option>
-              <option value="judge">Judge (student awards)</option>
-            </select>
-          </Stack>
-          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-            {submitting ? "Adding..." : "Add role"}
-          </button>
+          <div className="cap-grid" data-cols="2">
+            <TextField
+              id="email"
+              label="Email"
+              name="email"
+              type="email"
+              required
+              autoComplete="off"
+              placeholder="person@university.edu"
+              help="They must have signed in once."
+            />
+            <Stack gap={2}>
+              <label htmlFor="role" className="cap-field-label">
+                Role
+              </label>
+              <select id="role" name="role" defaultValue="reviewer" className="cap-select">
+                <option value="reviewer">Reviewer</option>
+                <option value="chair">Chair</option>
+                <option value="judge">Judge (student awards)</option>
+              </select>
+            </Stack>
+          </div>
+          <div className="cap-cluster">
+            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
+              {submitting ? "Adding..." : "Add role"}
+            </button>
+          </div>
         </Stack>
       </Panel>
+
+      <div className="cap-grid" data-cols="3">
+        <RoleList title="Chairs" empty="No chairs yet." grants={chairs} />
+        <RoleList title="Reviewers" empty="No reviewers yet." grants={reviewers} />
+        <RoleList title="Judges" empty="No judges yet." grants={judges} />
+      </div>
     </Stack>
   );
 }
@@ -134,19 +146,24 @@ function RoleList({
   }>;
 }) {
   return (
-    <Stack as="section" gap={4}>
-      <h2 className="subsection-title">{title}</h2>
+    <Panel title={title} count={grants.length} level={2} size="sm">
       {grants.length === 0 ? (
-        <p>{empty}</p>
+        <Text size="small" tone="muted">
+          {empty}
+        </Text>
       ) : (
-        <Stack as="ul" gap={3}>
+        <ul className="divided">
           {grants.map((grant) => (
-            <li key={`${grant.userId}-${grant.role}`} className="cap-panel" data-size="sm">
-              <div className="cap-panel-body cap-spread">
-                <span className="small">
-                  <span className="strong">{grant.name || grant.email}</span>
-                  {grant.name ? <span className="cap-muted"> {grant.email}</span> : null}
-                </span>
+            <li key={`${grant.userId}-${grant.role}`} className="row-pad">
+              <div className="cap-spread">
+                <Stack gap={1}>
+                  <strong>{grant.name || grant.email}</strong>
+                  {grant.name ? (
+                    <Text as="span" size="small" tone="muted">
+                      {grant.email}
+                    </Text>
+                  ) : null}
+                </Stack>
                 <Form method="post">
                   <input type="hidden" name="intent" value="revoke" />
                   <input type="hidden" name="userId" value={grant.userId} />
@@ -161,8 +178,8 @@ function RoleList({
               </div>
             </li>
           ))}
-        </Stack>
+        </ul>
       )}
-    </Stack>
+    </Panel>
   );
 }

@@ -2,6 +2,7 @@ import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
+import { Link } from "capsomer/react/link";
 import { Form, useNavigation } from "react-router";
 import { formatDate } from "capsomer/behavior/time";
 import type { Route } from "./+types/admin.messages";
@@ -10,6 +11,7 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
+import { MESSAGES_PER_PAGE } from "~/lib/data-access/contact";
 import { DATE_TIME } from "~/lib/format";
 import { FORM_LIMIT, formError } from "~/lib/form.server";
 import { pageTitle } from "~/lib/site-meta";
@@ -21,7 +23,15 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireAdmin(request);
   const da = getDataAccess(context.get(cloudflareContext).env);
-  return { rows: await da.contactMessages.list(actor) };
+  const page = Math.min(
+    Math.max(Number(new URL(request.url).searchParams.get("page")) || 1, 1),
+    1000,
+  );
+  const { rows, more } = await da.contactMessages.list(actor, {
+    limit: MESSAGES_PER_PAGE,
+    offset: (page - 1) * MESSAGES_PER_PAGE,
+  });
+  return { rows, more, page, waiting: await da.contactMessages.waiting(actor) };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -37,10 +47,8 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function Messages({ loaderData }: Route.ComponentProps) {
-  const { rows } = loaderData;
+  const { rows, more, page, waiting } = loaderData;
   const submitting = useNavigation().state === "submitting";
-
-  const waiting = rows.filter((row) => !row.handledAt).length;
 
   return (
     <Stack gap={6}>
@@ -101,6 +109,12 @@ export default function Messages({ loaderData }: Route.ComponentProps) {
           ))}
         </Stack>
       )}
+      {page > 1 || more ? (
+        <nav aria-label="Pages" className="cap-cluster">
+          {page > 1 ? <Link to={page === 2 ? "?" : `?page=${page - 1}`}>Newer</Link> : null}
+          {more ? <Link to={`?page=${page + 1}`}>Older</Link> : null}
+        </nav>
+      ) : null}
     </Stack>
   );
 }

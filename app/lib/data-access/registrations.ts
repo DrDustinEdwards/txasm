@@ -1,20 +1,12 @@
 import { and, asc, count, eq, inArray } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import {
-  DEFAULT_CURRENCY,
-  EDITION_STATUSES,
-  PAYMENT_METHODS,
-  type PaymentMethod,
-  REGISTRATION_KINDS,
-  type RegistrationKind,
-} from "../vocab";
+import { EDITION_STATUSES, PAYMENT_METHODS, type PaymentMethod } from "../vocab";
 import {
   type Actor,
   AlreadyExistsError,
   type DB,
   DeadlinePassedError,
   ForbiddenError,
-  isAdmin,
   isChair,
   NotFoundError,
   runBatch,
@@ -24,19 +16,6 @@ import { membershipWrites } from "./membership";
 
 type Edition = typeof schema.edition.$inferSelect;
 type Category = typeof schema.registrationCategory.$inferSelect;
-
-export interface FeeInput {
-  kind: RegistrationKind;
-  label: string;
-  description?: string | null;
-  amountCents: number;
-  earlyAmountCents?: number | null;
-  earlyUntil?: Date | null;
-  capacity?: number | null;
-  currency?: string;
-  sortOrder?: number;
-  active?: boolean;
-}
 
 export interface RegistrationInput {
   categoryId: string;
@@ -77,112 +56,8 @@ export function priceNow(
   return early ? (fee.earlyAmountCents as number) : fee.amountCents;
 }
 
-function assertCents(value: number, what: string) {
-  if (!Number.isInteger(value) || value < 0) {
-    throw new ValidationError(`${what} must be zero or more.`);
-  }
-}
-
-function cleanFee(input: FeeInput) {
-  const label = input.label.trim();
-  if (!label) throw new ValidationError("Name is required.");
-  if (!REGISTRATION_KINDS.includes(input.kind)) throw new ValidationError("Choose a kind.");
-  assertCents(input.amountCents, "The price");
-  const earlyAmountCents = input.earlyAmountCents ?? null;
-  const earlyUntil = input.earlyUntil ?? null;
-  if ((earlyAmountCents === null) !== (earlyUntil === null)) {
-    throw new ValidationError("An early price needs both the price and the date it ends.");
-  }
-  if (earlyAmountCents !== null) assertCents(earlyAmountCents, "The early price");
-  const capacity = input.capacity ?? null;
-  if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1)) {
-    throw new ValidationError("A limit must be a whole number of one or more.");
-  }
-  return {
-    kind: input.kind,
-    label,
-    description: input.description?.trim() || null,
-    amountCents: input.amountCents,
-    earlyAmountCents,
-    earlyUntil,
-    capacity,
-    currency: input.currency?.trim().toLowerCase() || DEFAULT_CURRENCY,
-    sortOrder: input.sortOrder ?? 0,
-    active: input.active ?? true,
-  };
-}
-
 const text = (value: string | null | undefined, max = 200) =>
   (value ?? "").trim().slice(0, max) || null;
-
-export function createRegistrationCategories(db: DB) {
-  const byEdition = (editionId: string) =>
-    db
-      .select()
-      .from(schema.registrationCategory)
-      .where(eq(schema.registrationCategory.editionId, editionId))
-      .orderBy(
-        asc(schema.registrationCategory.kind),
-        asc(schema.registrationCategory.sortOrder),
-        asc(schema.registrationCategory.label),
-      );
-
-  return {
-    async listForEdition(actor: Actor, editionId: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
-      return byEdition(editionId);
-    },
-
-    /** The fees a person can pick from, each with what it costs today. */
-    async listOpen(editionId: string, now = Date.now()) {
-      const rows = (await byEdition(editionId)).filter((row) => row.active);
-      return rows.map((row) => ({ ...row, priceCents: priceNow(row, now) }));
-    },
-
-    async create(actor: Actor, editionId: string, input: FeeInput) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
-      const [created] = await db
-        .insert(schema.registrationCategory)
-        .values({ editionId, ...cleanFee(input) })
-        .returning();
-      return created;
-    },
-
-    async update(actor: Actor, id: string, input: FeeInput) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
-      const [row] = await db
-        .update(schema.registrationCategory)
-        .set(cleanFee(input))
-        .where(eq(schema.registrationCategory.id, id))
-        .returning();
-      if (!row) throw new NotFoundError();
-      return row;
-    },
-
-    /** Copies another meeting's fees into this one, so a new meeting starts from the last one's list. */
-    async copyFrom(actor: Actor, editionId: string, fromEditionId: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
-      const rows = await byEdition(fromEditionId);
-      await runBatch(
-        db,
-        rows.map((row) =>
-          db.insert(schema.registrationCategory).values({
-            editionId,
-            kind: row.kind,
-            label: row.label,
-            description: row.description,
-            amountCents: row.amountCents,
-            capacity: row.capacity,
-            currency: row.currency,
-            sortOrder: row.sortOrder,
-            active: row.active,
-          }),
-        ),
-      );
-      return { copied: rows.length };
-    },
-  };
-}
 
 export function createRegistrations(db: DB) {
   const editionOf = async (editionId: string) => {
@@ -274,7 +149,24 @@ export function createRegistrations(db: DB) {
         ),
       });
       if (existing && existing.status === "active") {
-        throw new AlreadyExistsError(`${email} is already registered for this meeting.`);
+        // Does not say whose registration it is, so the form cannot be used to look addresses up.
+        throw new AlreadyExistsError(
+          "Someone is already registered with that email. Ask an organizer if you need to change it.",
+        );
+      }
+      if (existing) {
+        // A canceled row is only taken over by the person who made it or a chair, and never once it was paid:
+        // the payment record stays as it is.
+        if (existing.paymentStatus === "paid") {
+          throw new AlreadyExistsError(
+            "That registration was paid and then canceled. Ask an organizer to help.",
+          );
+        }
+        if (existing.registeredById !== actor.userId && !isChair(actor, editionId)) {
+          throw new AlreadyExistsError(
+            "Someone is already registered with that email. Ask an organizer if you need to change it.",
+          );
+        }
       }
 
       const limitedFees = [
@@ -322,6 +214,7 @@ export function createRegistrations(db: DB) {
         currency: fee.currency,
         // Nothing to pay is settled at once; anything else waits for a payment.
         paymentStatus: totalCents === 0 ? ("waived" as const) : ("unpaid" as const),
+        // A taken-over row was never paid (refused above), so there is no payment record to keep.
         paymentMethod: null,
         paymentRef: null,
         paidAt: null,
@@ -430,7 +323,30 @@ export function createRegistrations(db: DB) {
         .from(schema.registration)
         .where(eq(schema.registration.editionId, editionId))
         .orderBy(asc(schema.registration.lastName), asc(schema.registration.firstName));
-      return withItems(rows);
+      // Canceled while a payment for it was in flight: the money was taken but the row never became paid.
+      const orphans = await db
+        .select({ id: schema.registration.id })
+        .from(schema.registration)
+        .innerJoin(
+          schema.paymentRegistration,
+          eq(schema.paymentRegistration.registrationId, schema.registration.id),
+        )
+        .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
+        .where(
+          and(
+            eq(schema.registration.editionId, editionId),
+            eq(schema.registration.status, "canceled"),
+            eq(schema.registration.paymentStatus, "unpaid"),
+            eq(schema.payment.status, "completed"),
+          ),
+        );
+      const orphaned = new Set(orphans.map((o) => o.id));
+      return (await withItems(rows)).map((row) => ({
+        ...row,
+        // Paid and then canceled, or canceled before a payment finished: either way money is owed back.
+        refundDue:
+          row.status === "canceled" && (row.paymentStatus === "paid" || orphaned.has(row.id)),
+      }));
     },
 
     /** An organizer records a payment taken outside the site (a check, an invoice) or one made at the desk. */
@@ -469,14 +385,6 @@ export function createRegistrations(db: DB) {
       await db
         .update(schema.registration)
         .set({ checkedInAt: here ? new Date() : null })
-        .where(eq(schema.registration.id, registrationId));
-    },
-
-    async setNote(actor: Actor, registrationId: string, note: string) {
-      await mustManage(actor, registrationId);
-      await db
-        .update(schema.registration)
-        .set({ adminNote: text(note, 1000) })
         .where(eq(schema.registration.id, registrationId));
     },
   };

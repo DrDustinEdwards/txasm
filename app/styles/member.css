@@ -1,0 +1,326 @@
+/* The signed-in member pages: sign-in, account, my abstracts and record, the abstract form, the review queue and sheet.
+   Capsomer's parts do the work; this file holds only the page shapes they do not have. */
+
+/* One column for a list or a form, left on the page's edge like the rest of the site; sign-in is its own centered card. */
+.member-page {
+  display: grid;
+  gap: var(--space-6);
+  max-inline-size: 52rem;
+  min-inline-size: 0;
+}
+.member-page > * {
+  min-width: 0;
+}
+.member-wide {
+  max-inline-size: none;
+}
+.member-head {
+  display: grid;
+  gap: var(--space-2);
+}
+.member-head > p {
+  margin: 0;
+}
+.member-eyebrow {
+  margin: 0;
+  font-size: var(--fs-small, 0.875rem);
+  color: var(--muted);
+}
+.member-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+
+/* Sign-in: a centered card, the one thing on the page. */
+.member-card-page {
+  display: grid;
+  gap: var(--space-5);
+  max-inline-size: 28rem;
+  margin-inline: auto;
+  padding-block: var(--space-6);
+}
+.member-or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-small, 0.875rem);
+}
+.member-or::before,
+.member-or::after {
+  content: "";
+  flex: 1;
+  border-top: var(--line-w) solid var(--line);
+}
+
+/* A form section: a heading with its one-line help, then the fields. */
+.member-section {
+  display: grid;
+  gap: var(--space-5);
+}
+.member-section > header {
+  display: grid;
+  gap: var(--space-1);
+}
+.member-section > header > * {
+  margin: 0;
+}
+.member-fields {
+  display: grid;
+  gap: var(--space-5);
+}
+.member-pair {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+}
+.member-trio {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  align-items: start;
+}
+.member-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-small, 0.875rem);
+}
+.member-over {
+  color: var(--crit);
+  font-weight: var(--weight-semibold);
+}
+/* A boxed repeat (an author, an institution): a quiet frame, its number and buttons on one line. */
+.member-item {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+.member-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.member-item-head h3 {
+  margin: 0;
+}
+.member-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.member-checks legend {
+  padding: 0;
+  margin-block-end: var(--space-2);
+  font-weight: var(--weight-semibold);
+}
+.member-checks--stack {
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* The save bar that stays at the foot of the abstract form while it is long. */
+.member-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.member-actions .member-grow {
+  flex: 1;
+}
+
+/* The review sheet: the abstract to read beside the form to fill in, one above the other on a phone. */
+.member-split {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+}
+@media (min-width: 62rem) {
+  .member-split {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+.member-read {
+  display: grid;
+  gap: var(--space-5);
+}
+.member-read h3 {
+  margin: 0;
+}
+
+/* A dated list: the date or term at the left, what it was at the right. */
+.member-timeline {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.member-timeline > li {
+  display: contents;
+}
+.member-timeline .when {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 30rem) {
+  .member-timeline {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .member-timeline > li > :first-child {
+    margin-block-start: var(--space-3);
+  }
+}
+
+/* A choice with a line under it (a recommendation): the radio, its name, and what it means. */
+.member-choice {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+.member-choice:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--sunken);
+}
+.member-choice:focus-within {
+  outline: var(--focus-width) solid var(--ring);
+  outline-offset: var(--focus-offset);
+}
+.member-choice .member-help {
+  padding-inline-start: 1.75rem;
+}
+
+/* A list of the member's own things: a row is a title, a status and one line of facts. */
+.member-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.member-rows > li {
+  display: grid;
+  gap: var(--space-2) var(--space-4);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  padding-block: var(--space-4);
+  border-block-start: var(--line-w) solid var(--line);
+}
+.member-rows > li:first-child {
+  border-block-start: 0;
+}
+.member-rows .member-row-main {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.member-rows .member-row-main > * {
+  margin: 0;
+}
+.member-rows .member-row-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+@media (max-width: 36rem) {
+  .member-rows > li {
+    grid-template-columns: 1fr;
+  }
+  .member-rows .member-row-side {
+    justify-content: flex-start;
+  }
+}
+
+.member-bullets {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  display: grid;
+  gap: var(--space-2);
+  list-style: disc;
+}
+
+/* The abstract form's Save and Submit stay in reach on a long form. */
+.member-sticky {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+  padding-block: var(--space-4);
+  border-block-start: var(--line-w) solid var(--line);
+  background: var(--bg, var(--surface));
+}
+
+/* The finished abstract, as prose. */
+.member-reading {
+  max-inline-size: 42rem;
+}
+.member-deadline {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: var(--weight-semibold);
+}
+
+/* An institution's place: one line (city, state, country) that opens to its three fields. */
+.member-place {
+  display: grid;
+  gap: var(--space-3);
+}
+.member-place > summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+  cursor: pointer;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--fs-small, 0.875rem);
+}
+.member-place > summary::-webkit-details-marker {
+  display: none;
+}
+.member-place-edit {
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+}
+.member-place[open] .member-place-edit {
+  display: none;
+}
+.member-place > summary:focus-visible {
+  outline: var(--focus-width) solid var(--ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* On a short screen (a phone with its keyboard up) the action bar scrolls with the form instead of covering it. */
+@media (max-height: 40rem) {
+  .member-sticky {
+    position: static;
+  }
+}
+html:has(.member-sticky) {
+  scroll-padding-block-end: 8rem;
+}
+.member-reading p + p {
+  margin-block-start: var(--space-4);
+}
