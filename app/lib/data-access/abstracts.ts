@@ -203,6 +203,12 @@ export function createAbstracts(db: DB) {
         .orderBy(desc(schema.abstract.updatedAt));
     },
 
+    // The body's word limit for a meeting: its own, else the platform default. Public, like the meeting itself.
+    async wordLimit(editionId: string) {
+      const ed = await db.query.edition.findFirst({ where: eq(schema.edition.id, editionId) });
+      return wordLimitFor(db, ed ?? { abstractWordLimit: null });
+    },
+
     async listMineAll(actor: Actor) {
       return db
         .select({

@@ -12,6 +12,10 @@ import {
   useRevalidator,
 } from "react-router";
 import { Link } from "capsomer/react/link";
+import { Panel } from "capsomer/react/panel";
+import { Pill } from "capsomer/react/status";
+import { Banner } from "capsomer/react/banner";
+import "~/styles/member.css";
 import {
   FRESH_SECONDS,
   accountSessions,
@@ -290,7 +294,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     <button
       type="button"
       className="cap-btn"
-      data-variant="primary"
+      data-variant={passkeys.length > 0 && !welcome ? "secondary" : "primary"}
       disabled={busy}
       onClick={() => void addPasskey()}
     >
@@ -304,12 +308,16 @@ export default function Account({ loaderData }: Route.ComponentProps) {
 
   if (welcome) {
     return (
-      <div className="cap-column cap-stack" data-width="narrow" data-gap="6">
+      <div className="member-card-page">
         <Stack gap={3}>
           <Title as="h1" size={2}>
             You are signed in
           </Title>
-          {offerable ? <p>Add a passkey to skip the email next time.</p> : null}
+          {offerable ? (
+            <p>
+              Add a passkey to this device and skip the email next time. It takes a few seconds.
+            </p>
+          ) : null}
         </Stack>
         {error ? (
           <p role="alert" className="cap-field-error">
@@ -334,250 +342,299 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     );
   }
 
+  const when = (value: string | Date) => formatDate(new Date(value), DATE_TIME);
+
   return (
-    <div className="cap-column cap-stack" data-width="narrow" data-gap="6">
-      <Title as="h1" size={2}>
-        Account
-      </Title>
-      <Stack gap={3}>
-        <Title size={5}>Email address</Title>
+    <div className="member-page">
+      <div className="member-head">
+        <Title as="h1" size={2}>
+          Your account
+        </Title>
         <p>
-          <strong>{email}</strong>. Changing it signs out your other devices.
+          Signed in as <strong>{email}</strong>. Your abstracts are under{" "}
+          <Link to="/my/abstracts">My abstracts</Link>.
         </p>
-      </Stack>
-      {!fresh ? (
-        <p>
-          <Link to={`${SIGN_IN_PATH}?next=/account`}>Sign in again to change your email</Link>
-        </p>
-      ) : (
-        <Stack
-          as="form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void changeEmail(event.currentTarget);
-          }}
-          gap={4}
-        >
-          <div className="cap-field">
-            <label htmlFor="newEmail" className="cap-field-label">
-              New email address
-            </label>
-            <input
-              id="newEmail"
-              name="newEmail"
-              type="email"
-              autoComplete="email"
-              required
-              aria-invalid={emailNote && !emailNote.ok ? true : undefined}
-              aria-describedby={emailNote ? "email-note" : undefined}
-              className="cap-input"
-            />
-            {emailNote ? (
-              <p
-                id="email-note"
-                role={emailNote.ok ? "status" : "alert"}
-                className={emailNote.ok ? undefined : "cap-field-error"}
-              >
-                {emailNote.text}
-              </p>
-            ) : null}
-          </div>
-          <div>
-            <button type="submit" className="cap-btn" disabled={!hydrated}>
-              Change email
-            </button>
-          </div>
-        </Stack>
-      )}
-      <Stack gap={3}>
-        <Title size={5}>Passkeys</Title>
-      </Stack>
-      {passkeys.length === 0 ? (
-        <p className="cap-muted">No passkeys yet.</p>
-      ) : (
-        <Stack as="ul" aria-label="Your passkeys" gap={4}>
-          {passkeys.map((p) =>
-            renaming === p.id ? (
-              <li key={p.id}>
-                <form
-                  className="cap-cluster"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void renamePasskey(p.id, event.currentTarget);
-                  }}
-                >
-                  <label htmlFor={`name-${p.id}`} className="cap-sr-only">
-                    New name for {p.name}
-                  </label>
-                  <input
-                    id={`name-${p.id}`}
-                    name="name"
-                    defaultValue={p.name}
-                    maxLength={60}
-                    required
-                    className="cap-input"
-                  />
-                  <button type="submit" className="cap-btn">
-                    Save
-                  </button>
-                  <button
-                    type="button"
-                    className="cap-btn"
-                    data-variant="quiet"
-                    onClick={() => setRenaming(null)}
+      </div>
+
+      <Panel title="Email address">
+        <Stack gap={4}>
+          <Text size="small" tone="muted">
+            Sign-in links go to this address. Changing it signs out your other devices.
+          </Text>
+          {!fresh ? (
+            <p>
+              <Link to={`${SIGN_IN_PATH}?next=/account`}>Sign in again to change your email</Link>
+            </p>
+          ) : (
+            <Stack
+              as="form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void changeEmail(event.currentTarget);
+              }}
+              gap={4}
+            >
+              <div className="cap-field">
+                <label htmlFor="newEmail" className="cap-field-label">
+                  New email address
+                </label>
+                <input
+                  id="newEmail"
+                  name="newEmail"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  aria-invalid={emailNote && !emailNote.ok ? true : undefined}
+                  aria-describedby={emailNote ? "email-note" : undefined}
+                  className="cap-input"
+                />
+                {emailNote ? (
+                  <p
+                    id="email-note"
+                    role={emailNote.ok ? "status" : "alert"}
+                    className={emailNote.ok ? undefined : "cap-field-error"}
                   >
-                    Cancel
-                  </button>
-                </form>
-              </li>
-            ) : (
-              <li key={p.id} className="cap-cluster">
-                <span>
-                  {p.name}
-                  <Text as="span" size="small" tone="muted">
-                    {p.provider !== p.name ? ` (${p.provider})` : ""}
-                    {p.createdAt ? `, added ${formatDate(new Date(p.createdAt), DATE_TIME)}` : ""}
-                    {`, ${p.lastUsedAt ? `last used ${formatDate(new Date(p.lastUsedAt), DATE_TIME)}` : "not used to sign in yet"}`}
-                  </Text>
-                </span>
-                <button
-                  type="button"
-                  className="cap-btn"
-                  data-variant="quiet"
-                  aria-label={`Rename passkey ${p.name}`}
-                  onClick={() => setRenaming(p.id)}
-                >
-                  Rename
+                    {emailNote.text}
+                  </p>
+                ) : null}
+              </div>
+              <div>
+                <button type="submit" className="cap-btn" disabled={!hydrated}>
+                  Change email
                 </button>
-                <button
-                  type="button"
-                  className="cap-btn"
-                  data-variant="quiet"
-                  aria-label={`Remove passkey ${p.name}`}
-                  onClick={() => void removePasskey(p.id, p.credentialId)}
-                >
-                  Remove passkey
-                </button>
-              </li>
-            ),
+              </div>
+            </Stack>
           )}
         </Stack>
-      )}
-      {secondPasskey ? (
-        <p>
-          You have one passkey. Add another on a second device, such as your phone or a security
-          key, so you can still sign in if you lose this one.
-        </p>
-      ) : null}
-      <div>{addButton}</div>
-      <Stack gap={3}>
-        <Title size={5}>Signed-in devices</Title>
-      </Stack>
-      {sessions === null ? (
-        <p>
-          <Link to={`${SIGN_IN_PATH}?next=/account`}>Sign in again to see your devices</Link>
-        </p>
-      ) : (
-        <>
-          <Stack as="ul" aria-label="Your signed-in devices" gap={4}>
-            {sessions.map((s) => (
-              <li key={s.id} className="cap-cluster">
-                <span>
-                  {s.device ?? "Unknown device"}
-                  <Text as="span" size="small" tone="muted">
-                    {s.current
-                      ? " (this device)"
-                      : ` signed in ${formatDate(new Date(s.signedInAt), DATE_TIME)}, last active ${formatDate(new Date(s.lastActiveAt), DATE_TIME)}${s.location ? ` near ${s.location}` : ""}`}
-                  </Text>
-                </span>
-                {s.current ? null : (
+      </Panel>
+
+      <Panel title="Passkeys" count={passkeys.length || undefined}>
+        <Stack gap={4}>
+          <Text size="small" tone="muted">
+            A passkey signs you in with your fingerprint, face or device PIN, with no email.
+          </Text>
+          {passkeys.length === 0 ? (
+            <p>You have no passkeys yet.</p>
+          ) : (
+            <ul className="member-rows" aria-label="Your passkeys">
+              {passkeys.map((p) =>
+                renaming === p.id ? (
+                  <li key={p.id}>
+                    <form
+                      className="cap-cluster"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void renamePasskey(p.id, event.currentTarget);
+                      }}
+                    >
+                      <label htmlFor={`name-${p.id}`} className="cap-sr-only">
+                        New name for {p.name}
+                      </label>
+                      <input
+                        id={`name-${p.id}`}
+                        name="name"
+                        defaultValue={p.name}
+                        maxLength={60}
+                        required
+                        className="cap-input"
+                      />
+                      <button type="submit" className="cap-btn">
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        className="cap-btn"
+                        data-variant="quiet"
+                        onClick={() => setRenaming(null)}
+                      >
+                        Cancel
+                      </button>
+                    </form>
+                  </li>
+                ) : (
+                  <li key={p.id}>
+                    <div className="member-row-main">
+                      <strong>{p.name}</strong>
+                      <Text size="small" tone="muted">
+                        {p.provider !== p.name ? `${p.provider}. ` : ""}
+                        {p.createdAt ? `Added ${when(p.createdAt)}. ` : ""}
+                        {p.lastUsedAt
+                          ? `Last used ${when(p.lastUsedAt)}.`
+                          : "Not used to sign in yet."}
+                      </Text>
+                    </div>
+                    <div className="member-row-side">
+                      <button
+                        type="button"
+                        className="cap-btn"
+                        data-variant="quiet"
+                        aria-label={`Rename passkey ${p.name}`}
+                        onClick={() => setRenaming(p.id)}
+                      >
+                        Rename
+                      </button>
+                      <button
+                        type="button"
+                        className="cap-btn"
+                        data-variant="quiet"
+                        aria-label={`Remove passkey ${p.name}`}
+                        onClick={() => void removePasskey(p.id, p.credentialId)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </li>
+                ),
+              )}
+            </ul>
+          )}
+          {secondPasskey ? (
+            <Banner tone="info">
+              You have one passkey. Add another on a second device, such as your phone or a security
+              key, so you can still sign in if you lose this one.
+            </Banner>
+          ) : null}
+          <div>{addButton}</div>
+        </Stack>
+      </Panel>
+
+      <Panel title="Signed-in devices" count={sessions?.length}>
+        <Stack gap={4}>
+          {sessions === null ? (
+            <p>
+              <Link to={`${SIGN_IN_PATH}?next=/account`}>Sign in again to see your devices</Link>
+            </p>
+          ) : (
+            <>
+              <ul className="member-rows" aria-label="Your signed-in devices">
+                {sessions.map((s) => (
+                  <li key={s.id}>
+                    <div className="member-row-main">
+                      <strong>
+                        {s.device ?? "Unknown device"}
+                        {s.current ? (
+                          <>
+                            {" "}
+                            <Pill tone="ok">This device</Pill>
+                          </>
+                        ) : null}
+                      </strong>
+                      {s.current ? null : (
+                        <Text size="small" tone="muted">
+                          Signed in {when(s.signedInAt)}. Last active {when(s.lastActiveAt)}
+                          {s.location ? ` near ${s.location}` : ""}.
+                        </Text>
+                      )}
+                    </div>
+                    {s.current ? null : (
+                      <div className="member-row-side">
+                        <button
+                          type="button"
+                          className="cap-btn"
+                          data-variant="quiet"
+                          aria-label={`Sign out ${s.device ?? "Unknown device"}, signed in ${when(s.signedInAt)}`}
+                          onClick={() => void signOut.submit({ session: s.id }, { method: "post" })}
+                        >
+                          Sign out
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {sessions.length > 1 ? (
+                <div>
                   <button
                     type="button"
                     className="cap-btn"
-                    data-variant="quiet"
-                    aria-label={`Sign out ${s.device ?? "Unknown device"}, signed in ${formatDate(new Date(s.signedInAt), DATE_TIME)}`}
-                    onClick={() => void signOut.submit({ session: s.id }, { method: "post" })}
+                    onClick={() => void signOutOtherDevices()}
                   >
-                    Sign out
+                    Sign out of all other devices
                   </button>
-                )}
-              </li>
-            ))}
-          </Stack>
-          {sessions.length > 1 ? (
-            <div>
-              <button type="button" className="cap-btn" onClick={() => void signOutOtherDevices()}>
-                Sign out of all other devices
-              </button>
-            </div>
-          ) : null}
-        </>
-      )}
-      {error || (signOut.data && "revoked" in signOut.data && !signOut.data.revoked) ? (
-        <p role="alert" className="cap-field-error">
-          {error ?? "That device was not signed out. Try again."}
-        </p>
-      ) : null}
-      <Stack gap={3}>
-        <Title size={5}>Recent security activity</Title>
-        <p>If you do not recognize one, sign out of that device.</p>
-      </Stack>
-      {history.length === 0 ? (
-        <p className="cap-muted">Nothing yet.</p>
-      ) : (
-        <Stack as="ul" aria-label="Your recent security activity" gap={4}>
-          {history.map((h, i) => (
-            <li key={`${new Date(h.at).getTime()}-${i}`}>
-              {historyWords(h.kind, h.via)}
-              <Text as="span" size="small" tone="muted">
-                {` ${formatDate(new Date(h.at), DATE_TIME)}`}
-                {h.device ? `, ${h.device}` : ""}
-                {h.location ? ` near ${h.location}` : ""}
-              </Text>
-            </li>
-          ))}
-        </Stack>
-      )}
-      <Stack gap={3}>
-        <Title size={5}>Delete your account</Title>
-        {deletionBlockers.length > 0 ? (
-          <p>
-            Your account holds a role in a Meeting (admin, chair or reviewer).{" "}
-            <Link to="/contact">Contact the branch</Link> to hand it over, then you can delete your
-            account here.
-          </p>
-        ) : (
-          <p>
-            This deletes your account, its passkeys and its signed-in devices, and removes your
-            email and name from it. It cannot be undone. Your abstracts and reviews stay in the
-            Meeting archive, with author names as you submitted them, no longer connected to an
-            account. You can make a new account later with any email address.
-          </p>
-        )}
-      </Stack>
-      {deletionBlockers.length > 0 ? null : !fresh ? (
-        <p>
-          <Link to={`${SIGN_IN_PATH}?next=/account`}>Sign in again to delete your account</Link>
-        </p>
-      ) : (
-        <Stack as={Form} method="post" gap={4}>
-          <input type="hidden" name="intent" value="delete" />
-          <label className="cap-check">
-            <input type="checkbox" name="confirm" required />I understand my account is deleted for
-            good
-          </label>
-          {deleted && "deleteError" in deleted ? (
+                </div>
+              ) : null}
+            </>
+          )}
+          {error || (signOut.data && "revoked" in signOut.data && !signOut.data.revoked) ? (
             <p role="alert" className="cap-field-error">
-              {deleted.deleteError}
+              {error ?? "That device was not signed out. Try again."}
             </p>
           ) : null}
-          <div>
-            <button type="submit" className="cap-btn" data-variant="danger" disabled={deleting}>
-              {deleting ? "Deleting..." : "Delete my account"}
-            </button>
-          </div>
         </Stack>
-      )}
+      </Panel>
+
+      <Panel title="Recent security activity">
+        <Stack gap={4}>
+          <Text size="small" tone="muted">
+            If you do not recognize one, sign out of that device.
+          </Text>
+          {history.length === 0 ? (
+            <p>Nothing yet.</p>
+          ) : (
+            <ul className="member-rows" aria-label="Your recent security activity">
+              {history.map((h, i) => (
+                <li key={`${new Date(h.at).getTime()}-${i}`}>
+                  <div className="member-row-main">
+                    <span>{historyWords(h.kind, h.via)}</span>
+                    {h.device || h.location ? (
+                      <Text size="small" tone="muted">
+                        {h.device ?? ""}
+                        {h.device && h.location ? ", " : ""}
+                        {h.location ? `near ${h.location}` : ""}
+                      </Text>
+                    ) : null}
+                  </div>
+                  <Text size="small" tone="muted" className="member-row-side">
+                    {when(h.at)}
+                  </Text>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Stack>
+      </Panel>
+
+      <Panel title="Delete your account">
+        <Stack gap={4}>
+          {deletionBlockers.length > 0 ? (
+            <p>
+              Your account holds a role in a Meeting (admin, chair or reviewer).{" "}
+              <Link to="/contact">Contact the branch</Link> to hand it over, then you can delete
+              your account here.
+            </p>
+          ) : (
+            <p>
+              This deletes your account, its passkeys and its signed-in devices, and removes your
+              email and name from it. It cannot be undone. Your abstracts and reviews stay in the
+              Meeting archive, with author names as you submitted them, no longer connected to an
+              account. You can make a new account later with any email address.
+            </p>
+          )}
+          {deletionBlockers.length > 0 ? null : !fresh ? (
+            <p>
+              <Link to={`${SIGN_IN_PATH}?next=/account`}>Sign in again to delete your account</Link>
+            </p>
+          ) : (
+            <Stack as={Form} method="post" gap={4}>
+              <input type="hidden" name="intent" value="delete" />
+              <label className="cap-check">
+                <input type="checkbox" name="confirm" required />I understand my account is deleted
+                for good
+              </label>
+              {deleted && "deleteError" in deleted ? (
+                <p role="alert" className="cap-field-error">
+                  {deleted.deleteError}
+                </p>
+              ) : null}
+              <div>
+                <button type="submit" className="cap-btn" data-variant="danger" disabled={deleting}>
+                  {deleting ? "Deleting..." : "Delete my account"}
+                </button>
+              </div>
+            </Stack>
+          )}
+        </Stack>
+      </Panel>
     </div>
   );
 }

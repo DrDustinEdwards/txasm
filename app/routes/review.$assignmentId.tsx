@@ -4,7 +4,13 @@ import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { Banner } from "capsomer/react/banner";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Link } from "capsomer/react/link";
+import { Link, routerRenderLink } from "capsomer/react/link";
+import { Breadcrumb } from "capsomer/react/breadcrumb";
+import { Disclosure } from "capsomer/react/disclosure";
+import { Pill } from "capsomer/react/status";
+import "capsomer/breadcrumb.css";
+import "capsomer/disclosure.css";
+import "~/styles/member.css";
 import type { Route } from "./+types/review.$assignmentId";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -79,10 +85,19 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 const RECOMMENDATION_OPTIONS = [
-  { value: "accept", label: "Accept" },
-  { value: "revise", label: "Revise" },
-  { value: "reject", label: "Reject" },
+  { value: "accept", label: "Accept", help: "Ready to present as it stands." },
+  {
+    value: "revise",
+    label: "Revise",
+    help: "Could be accepted after changes. Say what in your comment.",
+  },
+  { value: "reject", label: "Reject", help: "Not suitable for this meeting." },
 ] as const;
+const RECOMMENDATION_LABELS: Record<string, string> = Object.fromEntries(
+  RECOMMENDATION_OPTIONS.map((o) => [o.value, o.label]),
+);
+const recommendationWords = (value: string | null) =>
+  value ? (RECOMMENDATION_LABELS[value] ?? value) : "None";
 
 function AbstractSections({
   abstract,
@@ -111,16 +126,18 @@ function AbstractSections({
     );
   }
   return (
-    <Stack>
+    <div className="member-read">
       {filled.map(([label, html]) => (
-        <Stack as="section" key={label} gap={2}>
-          <Text as="h3" size="small" weight="strong">
-            {label}
-          </Text>
-          <RichText className="cap-text" data-size="small" html={html} />
-        </Stack>
+        <section key={label} className="member-read">
+          {filled.length > 1 || label !== "Abstract" ? (
+            <Title as="h3" size={5}>
+              {label}
+            </Title>
+          ) : null}
+          <RichText className="cap-text" html={html} />
+        </section>
       ))}
-    </Stack>
+    </div>
   );
 }
 
@@ -136,171 +153,196 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
     .filter(Boolean)
     .join(", ");
   const editable = !edition.deadlinePassed;
+  const sent = review?.status === "submitted";
 
   return (
-    <div className="cap-column cap-stack" data-gap="6">
-      <Stack gap={2}>
+    <div className="member-page member-wide">
+      <div className="member-head">
+        <Breadcrumb
+          items={[{ label: "Review", href: "/review" }, { label: "This abstract" }]}
+          renderLink={routerRenderLink}
+        />
         <Title as="h1" size={2}>
           <RichText as="span" html={abstract.title} fallback="Untitled abstract" />
         </Title>
-        <Text size="small" tone="muted">
-          {edition.name}
-          {authorLine ? ` . ${authorLine}` : ""}
-          {assignment.dueAt ? ` . Due: ${formatDate(assignment.dueAt, DATE_TIME)}` : ""}
-        </Text>
-      </Stack>
-
-      <Panel title="Abstract">
-        <Stack gap={4}>
-          <AbstractSections abstract={abstract} />
-        </Stack>
-      </Panel>
+        <p className="member-facts">
+          <span>{edition.name}</span>
+          {authorLine ? <span>{authorLine}</span> : null}
+          {assignment.dueAt ? <span>Due {formatDate(assignment.dueAt, DATE_TIME)}</span> : null}
+          <Pill tone={sent ? "ok" : "warn"}>{sent ? "Review sent" : "To review"}</Pill>
+        </p>
+      </div>
 
       <FormStatus status={status} />
 
-      {editable ? (
-        <Stack as={Form} method="post" gap={6}>
-          <input type="hidden" name="intent" value="submit" />
+      <div className="member-split">
+        <Panel title="Abstract">
+          <AbstractSections abstract={abstract} />
+        </Panel>
 
-          <Stack as="fieldset" gap={3}>
-            <Text as="legend" size="small" weight="strong">
-              Recommendation
-            </Text>
-            <div className="cap-cluster">
-              {RECOMMENDATION_OPTIONS.map((option) => (
-                <label key={option.value} className="cap-check">
-                  <input
-                    type="radio"
-                    name="recommendation"
-                    value={option.value}
-                    required
-                    defaultChecked={review?.recommendation === option.value}
-                  />
-                  {option.label}
-                </label>
-              ))}
-            </div>
-          </Stack>
-
-          <RichTextField
-            name="overallComment"
-            label="Overall comment"
-            tags={BODY_TAGS}
-            lines="multi"
-            initialHTML={review?.overallComment ?? ""}
-            help="Shared with the chairs. Optional."
-          />
-
-          <RichTextField
-            name="confidentialComment"
-            label="Confidential comment to chairs"
-            tags={BODY_TAGS}
-            lines="multi"
-            initialHTML={review?.confidentialComment ?? ""}
-            help="Seen only by chairs and admins, never by the authors. Optional."
-          />
-
-          <div className="cap-cluster">
-            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-              {review?.status === "submitted" ? "Update review" : "Submit review"}
-            </button>
-            <Text as={Link} to="/review" size="small" weight="strong">
-              Back to review
-            </Text>
-          </div>
-        </Stack>
-      ) : (
-        <Stack>
-          <Banner tone="warn">
-            The review deadline has passed. This review can no longer be edited.
-          </Banner>
-          {review ? (
+        <div className="member-page">
+          {editable ? (
             <Panel title="Your review">
-              <Stack gap={3}>
-                <Text size="small">
-                  <Text as="span" weight="strong">
-                    Recommendation:
-                  </Text>{" "}
-                  {review.recommendation ?? "None"}
+              <Stack as={Form} method="post" gap={6}>
+                <input type="hidden" name="intent" value="submit" />
+
+                <Stack as="fieldset" gap={3} className="member-checks member-checks--stack">
+                  <legend>
+                    Recommendation <span className="member-help">(required)</span>
+                  </legend>
+                  {RECOMMENDATION_OPTIONS.map((option) => (
+                    <label key={option.value} className="member-choice">
+                      <span className="cap-check">
+                        <input
+                          type="radio"
+                          name="recommendation"
+                          value={option.value}
+                          required
+                          aria-describedby={`rec-${option.value}`}
+                          defaultChecked={review?.recommendation === option.value}
+                        />
+                        <strong>{option.label}</strong>
+                      </span>
+                      <span id={`rec-${option.value}`} className="member-help">
+                        {option.help}
+                      </span>
+                    </label>
+                  ))}
+                </Stack>
+
+                <RichTextField
+                  name="overallComment"
+                  label="Overall comment"
+                  tags={BODY_TAGS}
+                  lines="multi"
+                  initialHTML={review?.overallComment ?? ""}
+                  help="Shared with the chairs. Optional."
+                />
+
+                <RichTextField
+                  name="confidentialComment"
+                  label="Confidential comment to chairs"
+                  tags={BODY_TAGS}
+                  lines="multi"
+                  initialHTML={review?.confidentialComment ?? ""}
+                  help="Seen only by chairs and admins, never by the authors. Optional."
+                />
+
+                <div className="member-actions">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="cap-btn"
+                    data-variant="primary"
+                  >
+                    {sent ? "Update review" : "Submit review"}
+                  </button>
+                  <Link to="/review">Back to review</Link>
+                </div>
+                <Text size="small" tone="muted">
+                  You can change your review until the review deadline.
                 </Text>
-                {review.overallComment ? (
-                  <Stack gap={2}>
-                    <Text as="h3" size="small" weight="strong">
-                      Overall comment
+              </Stack>
+            </Panel>
+          ) : (
+            <Stack>
+              <Banner tone="warn">
+                The review deadline has passed. This review can no longer be edited.
+              </Banner>
+              {review ? (
+                <Panel title="Your review">
+                  <Stack gap={3}>
+                    <Text>
+                      <Text as="span" weight="strong">
+                        Recommendation:
+                      </Text>{" "}
+                      {recommendationWords(review.recommendation)}
                     </Text>
-                    <RichText className="cap-text" data-size="small" html={review.overallComment} />
+                    {review.overallComment ? (
+                      <Stack gap={2}>
+                        <Title as="h3" size={5}>
+                          Overall comment
+                        </Title>
+                        <RichText className="cap-text" html={review.overallComment} />
+                      </Stack>
+                    ) : null}
                   </Stack>
-                ) : null}
+                </Panel>
+              ) : null}
+              <Link to="/review">Back to review</Link>
+            </Stack>
+          )}
+
+          {otherReviews.length > 0 ? (
+            <Panel title="Other reviews" count={otherReviews.length}>
+              <Stack gap={4}>
+                {otherReviews.map((other) => (
+                  <Stack key={other.id} gap={2}>
+                    <Text>
+                      <Text as="span" weight="strong">
+                        {other.reviewerName}:
+                      </Text>{" "}
+                      {recommendationWords(other.recommendation)}
+                    </Text>
+                    {other.overallComment ? (
+                      <RichText className="cap-text" html={other.overallComment} />
+                    ) : null}
+                  </Stack>
+                ))}
               </Stack>
             </Panel>
           ) : null}
-          <Text as={Link} to="/review" weight="strong">
-            Back to review
-          </Text>
-        </Stack>
-      )}
 
-      {otherReviews.length > 0 ? (
-        <Panel title="Other reviews">
-          <Stack gap={4}>
-            {otherReviews.map((other) => (
-              <Stack key={other.id} gap={2}>
-                <Text size="small">
-                  <Text as="span" weight="strong">
-                    {other.reviewerName}:
-                  </Text>{" "}
-                  {other.recommendation}
-                </Text>
-                {other.overallComment ? (
-                  <RichText className="cap-text" data-size="small" html={other.overallComment} />
-                ) : null}
+          <Disclosure summary="Have a conflict of interest?" variant="card">
+            <Stack gap={4}>
+              <Text size="small" tone="muted">
+                Declaring a conflict removes this assignment from your list.
+              </Text>
+              <Stack
+                as={Form}
+                method="post"
+                onSubmit={(e) =>
+                  confirmSubmit(e, {
+                    title: "Declare a conflict and remove this assignment?",
+                    action: "Declare conflict",
+                  })
+                }
+                gap={4}
+              >
+                <input type="hidden" name="intent" value="conflict" />
+                <input type="hidden" name="abstractId" value={abstract.id} />
+                <Stack gap={2}>
+                  <label htmlFor="reason" className="cap-field-label">
+                    Reason
+                  </label>
+                  <select id="reason" name="reason" defaultValue="colleague" className="cap-select">
+                    <option value="author">I am an author</option>
+                    <option value="coauthor">I have co-authored with an author</option>
+                    <option value="colleague">An author is a close colleague</option>
+                    <option value="other">Other</option>
+                  </select>
+                </Stack>
+                <Stack gap={2}>
+                  <label htmlFor="note" className="cap-field-label">
+                    Note (optional)
+                  </label>
+                  <textarea id="note" name="note" rows={2} className="cap-input" />
+                </Stack>
+                <div>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="cap-btn"
+                    data-variant="danger"
+                  >
+                    I have a conflict
+                  </button>
+                </div>
               </Stack>
-            ))}
-          </Stack>
-        </Panel>
-      ) : null}
-
-      <Panel title="Have a conflict of interest?">
-        <Stack gap={4}>
-          <Text size="small" tone="muted">
-            Declaring a conflict removes this assignment.
-          </Text>
-          <Stack
-            as={Form}
-            method="post"
-            onSubmit={(e) =>
-              confirmSubmit(e, {
-                title: "Declare a conflict and remove this assignment?",
-                action: "Declare conflict",
-              })
-            }
-            gap={4}
-          >
-            <input type="hidden" name="intent" value="conflict" />
-            <input type="hidden" name="abstractId" value={abstract.id} />
-            <Stack gap={2}>
-              <label htmlFor="reason" className="cap-field-label">
-                Reason
-              </label>
-              <select id="reason" name="reason" defaultValue="colleague" className="cap-select">
-                <option value="author">I am an author</option>
-                <option value="coauthor">I have co-authored with an author</option>
-                <option value="colleague">An author is a close colleague</option>
-                <option value="other">Other</option>
-              </select>
             </Stack>
-            <Stack gap={2}>
-              <label htmlFor="note" className="cap-field-label">
-                Note (optional)
-              </label>
-              <textarea id="note" name="note" rows={2} className="cap-input" />
-            </Stack>
-            <button type="submit" disabled={submitting} className="cap-btn" data-variant="danger">
-              I have a conflict
-            </button>
-          </Stack>
-        </Stack>
-      </Panel>
+          </Disclosure>
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,22 +1,26 @@
 import { Text, Title } from "capsomer/react/text";
-import { Stack } from "capsomer/react/stack";
-import "capsomer/table.css";
-import { Link } from "capsomer/react/link";
-import { Table } from "capsomer/react/table";
+import { Banner } from "capsomer/react/banner";
+import { Empty } from "capsomer/react/empty";
+import { Link, ButtonLink } from "capsomer/react/link";
+import { Pill } from "capsomer/react/status";
+import { formatDate } from "capsomer/behavior/time";
 import type { Route } from "./+types/my.abstracts";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireActor } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
+import { DATE_TIME } from "~/lib/format";
 import {
   ABSTRACT_STATUS_LABELS,
   DECISION_OUTCOME_LABELS,
   PRESENTATION_TYPE_LABELS,
+  type AbstractStatus,
   type DecisionOutcome,
   type PresentationType,
 } from "~/lib/vocab";
 import { RichText } from "capsomer/react/trusted-html";
+import "~/styles/member.css";
 
 export const handle = { hydrate: true };
 
@@ -28,86 +32,140 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
-  // Two queries for any number of abstracts; the data layer limits both to the actor's own.
-  const [abstracts, decisions] = await Promise.all([
+  // Three reads for any number of abstracts; the data layer limits the first two to the actor's own.
+  const [abstracts, decisions, upcoming] = await Promise.all([
     da.abstracts.listMineAll(actor),
     da.decisions.listForMine(actor),
+    da.editions.listUpcoming(),
   ]);
   return {
     abstracts: abstracts.map((abstract) => ({
       ...abstract,
       decision: decisions.get(abstract.id) ?? null,
     })),
+    // Meetings taking abstracts now, so a member can start one from here.
+    open: upcoming
+      .filter((meeting) => meeting.submission === "open")
+      .map((meeting) => ({
+        slug: meeting.slug,
+        name: meeting.name,
+        deadline: meeting.submissionDeadline,
+      })),
   };
 }
 
+const STATUS_TONE: Record<AbstractStatus, "ok" | "warn" | "crit" | "nodata"> = {
+  draft: "warn",
+  submitted: "ok",
+  under_review: "ok",
+  accepted: "ok",
+  rejected: "crit",
+  withdrawn: "nodata",
+};
+
 export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
-  const { abstracts } = loaderData;
+  const { abstracts, open } = loaderData;
+  const drafts = abstracts.filter((a) => a.status === "draft").length;
+
+  // Newest meeting first; the data layer already orders by last edit.
+  const meetings = new Map<string, { name: string; items: typeof abstracts }>();
+  for (const abstract of abstracts) {
+    const group = meetings.get(abstract.editionId) ?? { name: abstract.editionName, items: [] };
+    group.items.push(abstract);
+    meetings.set(abstract.editionId, group);
+  }
 
   return (
-    <Stack gap={6}>
-      <Title as="h1" size={2}>
-        My abstracts
-      </Title>
-      <Text>
-        <Link to="/my/record">My record</Link> shows your service, awards and abstracts across all
-        meetings.
-      </Text>
+    <div className="member-page">
+      <div className="member-head">
+        <Title as="h1" size={2}>
+          My abstracts
+        </Title>
+        <p>
+          {abstracts.length === 0
+            ? "Abstracts you submit to a Texas Branch meeting are listed here."
+            : `${abstracts.length} ${abstracts.length === 1 ? "abstract" : "abstracts"}${
+                drafts > 0 ? `, ${drafts} not submitted yet` : ""
+              }.`}{" "}
+          <Link to="/my/record">My record</Link> shows your service and awards across all meetings.
+        </p>
+      </div>
+
+      {open.map((meeting) => (
+        <Banner
+          key={meeting.slug}
+          tone="info"
+          title={`${meeting.name} is taking abstracts`}
+          actions={
+            <ButtonLink to={`/submit/${meeting.slug}`} variant="primary">
+              Submit an abstract
+            </ButtonLink>
+          }
+        >
+          {meeting.deadline
+            ? `The deadline is ${formatDate(meeting.deadline, DATE_TIME)}.`
+            : "Send yours any time before the deadline."}
+        </Banner>
+      ))}
 
       {abstracts.length === 0 ? (
-        <p>No abstracts yet.</p>
+        <Empty kind="nothing-yet" title="You have not started an abstract yet." />
       ) : (
-        <Table caption="Your abstracts" captionHidden>
-          <thead>
-            <tr>
-              <th scope="col">Title</th>
-              <th scope="col">Meeting</th>
-              <th scope="col">Status</th>
-              <th scope="col">Decision</th>
-              <Text as="th" scope="col" align="end">
-                <span className="cap-sr-only">Actions</span>
-              </Text>
-            </tr>
-          </thead>
-          <tbody>
-            {abstracts.map((abstract) => (
-              <tr key={abstract.id}>
-                <td>
-                  <RichText
-                    as="span"
-                    html={abstract.title}
-                    fallback={<span className="cap-muted">Untitled</span>}
-                  />
-                </td>
-                <td>{abstract.editionName}</td>
-                <td>{ABSTRACT_STATUS_LABELS[abstract.status]}</td>
-                <td>
-                  {abstract.decision ? (
-                    <span>
-                      {DECISION_OUTCOME_LABELS[abstract.decision.outcome as DecisionOutcome] ??
-                        abstract.decision.outcome}
-                      {abstract.decision.presentationType
-                        ? ` (${
-                            PRESENTATION_TYPE_LABELS[
-                              abstract.decision.presentationType as PresentationType
-                            ] ?? abstract.decision.presentationType
-                          })`
-                        : ""}
-                    </span>
-                  ) : (
-                    <span className="cap-muted">Pending</span>
-                  )}
-                </td>
-                <Text as="td" align="end">
-                  <Text as={Link} to={`/abstracts/${abstract.id}/edit`} weight="strong">
-                    {abstract.status === "draft" ? "Edit" : "View or edit"}
-                  </Text>
-                </Text>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
+        [...meetings.entries()].map(([editionId, group]) => (
+          <section key={editionId} aria-labelledby={`m-${editionId}`} className="member-section">
+            <header>
+              <Title as="h2" size={4} id={`m-${editionId}`}>
+                {group.name}
+              </Title>
+            </header>
+            <ul className="member-rows">
+              {group.items.map((abstract) => {
+                const decision = abstract.decision;
+                return (
+                  <li key={abstract.id}>
+                    <div className="member-row-main">
+                      <Text as="span" weight="strong">
+                        <Link to={`/abstracts/${abstract.id}/edit`}>
+                          <RichText as="span" html={abstract.title} fallback="Untitled abstract" />
+                        </Link>
+                      </Text>
+                      <Text size="small" tone="muted">
+                        {decision
+                          ? `Decision: ${
+                              DECISION_OUTCOME_LABELS[decision.outcome as DecisionOutcome] ??
+                              decision.outcome
+                            }${
+                              decision.presentationType
+                                ? `, ${(
+                                    PRESENTATION_TYPE_LABELS[
+                                      decision.presentationType as PresentationType
+                                    ] ?? decision.presentationType
+                                  ).toLowerCase()}`
+                                : ""
+                            }.`
+                          : abstract.status === "draft"
+                            ? "Not sent to the reviewers yet."
+                            : abstract.status === "withdrawn"
+                              ? "You withdrew this abstract."
+                              : "No decision yet."}{" "}
+                        Last edited {formatDate(abstract.updatedAt, { style: "medium" })}.
+                      </Text>
+                    </div>
+                    <div className="member-row-side">
+                      <Pill tone={STATUS_TONE[abstract.status]}>
+                        {ABSTRACT_STATUS_LABELS[abstract.status]}
+                      </Pill>
+                      <Link to={`/abstracts/${abstract.id}/edit`}>
+                        {abstract.status === "draft" ? "Continue" : "View or edit"}
+                      </Link>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))
       )}
-    </Stack>
+    </div>
   );
 }

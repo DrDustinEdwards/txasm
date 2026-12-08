@@ -22,7 +22,9 @@ export function DecisionPanel({
     decision.outcome === "accept" ? "ok" : decision.outcome === "reject" ? "crit" : "warn";
   return (
     <section role="status" className="cap-banner cap-stack" data-gap="3" data-tone={tone}>
-      <Title size={5}>Decision</Title>
+      <Title as="h2" size={5}>
+        Decision
+      </Title>
       <Text size="small">
         <Text as="span" weight="strong">
           Outcome:
@@ -37,9 +39,9 @@ export function DecisionPanel({
       </Text>
       {decision.decisionMessage ? (
         <Stack gap={2}>
-          <Text as="h3" size="small" weight="strong">
+          <Title as="h3" size={6}>
             Message from the organizers
-          </Text>
+          </Title>
           <RichText className="cap-text" data-size="small" html={decision.decisionMessage} />
         </Stack>
       ) : null}
@@ -53,37 +55,50 @@ export function ReadOnlyAbstract({
   affiliations,
 }: {
   bodyText: string;
-  authors: Array<{ firstName: string; lastName: string }>;
+  authors: Array<{
+    firstName: string;
+    lastName: string;
+    isPresenting?: boolean;
+    affiliationOrdinals?: number[];
+  }>;
   affiliations: Array<{ institution: string }>;
 }) {
   return (
-    <Stack>
+    <Stack gap={6}>
       {bodyText.trim().length > 0 ? (
-        <Stack as="section" gap={2}>
-          <Text as="h2" size="small" weight="strong">
+        <Stack as="section" gap={3}>
+          <Title as="h2" size={4}>
             Abstract
-          </Text>
+          </Title>
           <RichText html={bodyText} />
         </Stack>
       ) : null}
       {authors.length > 0 ? (
-        <Stack as="section" gap={2}>
-          <Text as="h2" size="small" weight="strong">
+        <Stack as="section" gap={3}>
+          <Title as="h2" size={4}>
             Authors
-          </Text>
-          <p>
-            {authors
-              .map((a) => `${a.firstName} ${a.lastName}`.trim())
-              .filter(Boolean)
-              .join(", ")}
-          </p>
+          </Title>
+          <ul className="member-bullets">
+            {authors.map((a, i) => (
+              <li key={i}>
+                {`${a.firstName} ${a.lastName}`.trim()}
+                {a.isPresenting ? " (presenting)" : ""}
+                {a.affiliationOrdinals && a.affiliationOrdinals.length > 0 ? (
+                  <Text as="span" size="small" tone="muted">
+                    {" "}
+                    , affiliation {a.affiliationOrdinals.join(", ")}
+                  </Text>
+                ) : null}
+              </li>
+            ))}
+          </ul>
         </Stack>
       ) : null}
       {affiliations.length > 0 ? (
-        <Stack as="section" gap={2}>
-          <Text as="h2" size="small" weight="strong">
+        <Stack as="section" gap={3}>
+          <Title as="h2" size={4}>
             Affiliations
-          </Text>
+          </Title>
           <ol className="numbered">
             {affiliations.map((a, i) => (
               <li key={i}>{a.institution}</li>

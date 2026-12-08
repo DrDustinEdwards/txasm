@@ -4,6 +4,9 @@ import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Banner } from "capsomer/react/banner";
 import { Link } from "capsomer/react/link";
+import { Panel } from "capsomer/react/panel";
+import { Pill } from "capsomer/react/status";
+import "~/styles/member.css";
 import type { Route } from "./+types/submit.$slug";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -35,6 +38,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const open = window === "open";
 
   const mine = await da.abstracts.listMine(actor, edition.id);
+  const wordLimit = await da.abstracts.wordLimit(edition.id);
 
   return {
     edition: {
@@ -47,6 +51,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     notYet,
     closed,
     mine,
+    wordLimit,
   };
 }
 
@@ -68,30 +73,35 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   }
 }
 
+const STATUS_TONE = {
+  draft: "warn",
+  submitted: "ok",
+  under_review: "ok",
+  accepted: "ok",
+  rejected: "crit",
+  withdrawn: "nodata",
+} as const;
+
 export default function SubmitStart({ loaderData }: Route.ComponentProps) {
-  const { edition, open, notYet, closed, mine } = loaderData;
+  const { edition, open, notYet, closed, mine, wordLimit } = loaderData;
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
 
   return (
-    <div className="cap-column cap-stack" data-gap="6">
-      <Stack gap={3}>
+    <div className="member-page">
+      <div className="member-head">
         <Title as="h1" size={2}>
           Submit an abstract
         </Title>
-        <p>{edition.name}</p>
-        {edition.submissionDeadline ? (
-          <Text size="small" tone="muted">
-            Submission deadline: {formatDate(edition.submissionDeadline, DATE_TIME)}
-          </Text>
-        ) : null}
-        <Text size="small" tone="muted">
-          Your abstract and its author names stay in the Meeting archive for good. Deleting your
-          account later does not remove them.
-        </Text>
-      </Stack>
+        <p>
+          For the <strong>{edition.name}</strong>.{" "}
+          {open && edition.submissionDeadline
+            ? `Open until ${formatDate(edition.submissionDeadline, DATE_TIME)}.`
+            : null}
+        </p>
+      </div>
 
       <FormStatus status={status} />
 
@@ -103,39 +113,78 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
         </Banner>
       ) : null}
 
-      {closed ? <Banner tone="warn">The submission deadline has passed.</Banner> : null}
+      {closed ? (
+        <Banner tone="warn">
+          The submission deadline
+          {edition.submissionDeadline
+            ? ` was ${formatDate(edition.submissionDeadline, DATE_TIME)}`
+            : " has passed"}
+          . New abstracts are not being taken.
+        </Banner>
+      ) : null}
 
       {mine.length > 0 ? (
-        <Stack as="section" gap={4}>
-          <Title size={5}>Your abstracts for this meeting</Title>
-          <ul className="divided">
+        <section aria-labelledby="mine-h" className="member-section">
+          <header>
+            <Title as="h2" size={4} id="mine-h">
+              Your abstracts for this meeting
+            </Title>
+          </header>
+          <ul className="member-rows">
             {mine.map((abstract) => (
-              <li key={abstract.id} className="cap-spread row-pad">
-                <span>
-                  <RichText
-                    as="span"
-                    html={abstract.title}
-                    fallback={<span className="cap-muted">Untitled</span>}
-                  />{" "}
-                  <Text as="span" size="small" tone="muted">
-                    ({ABSTRACT_STATUS_LABELS[abstract.status]})
+              <li key={abstract.id}>
+                <div className="member-row-main">
+                  <Text as="span" weight="strong">
+                    <Link to={`/abstracts/${abstract.id}/edit`}>
+                      <RichText as="span" html={abstract.title} fallback="Untitled draft" />
+                    </Link>
                   </Text>
-                </span>
-                <Text as={Link} to={`/abstracts/${abstract.id}/edit`} weight="strong">
-                  Continue
-                </Text>
+                </div>
+                <div className="member-row-side">
+                  <Pill tone={STATUS_TONE[abstract.status]}>
+                    {ABSTRACT_STATUS_LABELS[abstract.status]}
+                  </Pill>
+                  <Link to={`/abstracts/${abstract.id}/edit`}>
+                    {abstract.status === "draft" ? "Continue" : "View or edit"}
+                  </Link>
+                </div>
               </li>
             ))}
           </ul>
-        </Stack>
+        </section>
       ) : null}
 
       {open ? (
-        <Form method="post">
-          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-            {submitting ? "Starting..." : "Start a new abstract"}
-          </button>
-        </Form>
+        <Panel title={mine.length > 0 ? "Submit another abstract" : "Before you start"}>
+          <Stack gap={4}>
+            <p>
+              Have these ready. You can save a draft and come back; nothing reaches the reviewers
+              until you press Submit.
+            </p>
+            <ul className="member-bullets">
+              <li>
+                A title and the abstract text, up to <strong>{wordLimit} words</strong>.
+              </li>
+              <li>Each author&rsquo;s name and email, and the institution they belong to.</li>
+              <li>Your level (for example graduate or faculty) and a topic.</li>
+              <li>Students: your faculty mentor&rsquo;s name and email, if you have one.</li>
+            </ul>
+            <Text size="small" tone="muted">
+              Your abstract and its author names stay in the Meeting archive for good. Deleting your
+              account later does not remove them.
+            </Text>
+            <Form method="post">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="cap-btn"
+                data-variant={mine.some((a) => a.status === "draft") ? "secondary" : "primary"}
+              >
+                {submitting ? "Starting..." : "Start a new abstract"}
+              </button>
+            </Form>
+          </Stack>
+        </Panel>
       ) : null}
     </div>
   );

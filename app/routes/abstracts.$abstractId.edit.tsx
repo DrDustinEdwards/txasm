@@ -1,10 +1,17 @@
 import { Stack } from "capsomer/react/stack";
+import { Title } from "capsomer/react/text";
 import { Field, TextField } from "capsomer/react/field";
 import { useState } from "react";
 import { Banner } from "capsomer/react/banner";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Link } from "capsomer/react/link";
+import { Link, ButtonLink, routerRenderLink } from "capsomer/react/link";
+import { Breadcrumb } from "capsomer/react/breadcrumb";
+import { Panel } from "capsomer/react/panel";
+import { Pill } from "capsomer/react/status";
+import "capsomer/breadcrumb.css";
+import "capsomer/danger-zone.css";
+import "~/styles/member.css";
 import type { Route } from "./+types/abstracts.$abstractId.edit";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -58,7 +65,7 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
-  const { actor } = await requireActor(request);
+  const { actor, user } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
 
@@ -117,6 +124,20 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     })),
     editable,
     decision,
+    // A first draft starts with its submitter as the first author, to correct.
+    me:
+      data.authors.length === 0 && data.abstract.submitterId === actor.userId
+        ? {
+            firstName:
+              (user.name ?? "").trim().split(/\s+/).slice(0, -1).join(" ") ||
+              (user.name ?? "").trim(),
+            lastName:
+              (user.name ?? "").trim().split(/\s+/).length > 1
+                ? (user.name ?? "").trim().split(/\s+/).pop()!
+                : "",
+            email: user.email,
+          }
+        : null,
   };
 }
 
@@ -193,7 +214,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       await da.abstracts.submit(actor, params.abstractId);
       return redirect("/my/abstracts");
     }
-    return { ok: "Draft saved." };
+    return { ok: "Saved. You can leave and come back to it." };
   } catch (error) {
     if (error instanceof ValidationError || error instanceof DeadlinePassedError) {
       return { error: error.message };
@@ -210,7 +231,13 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
   const submitting = navigation.state === "submitting";
 
   const [authors, setAuthors] = useState<AuthorState[]>(() =>
-    loaderData.authors.length > 0 ? loaderData.authors : [emptyAuthor()],
+    loaderData.authors.length > 0
+      ? loaderData.authors
+      : [
+          loaderData.me
+            ? { ...emptyAuthor(), ...loaderData.me, isPresenting: true, isCorresponding: true }
+            : emptyAuthor(),
+        ],
   );
   const [affiliations, setAffiliations] = useState<AffiliationState[]>(
     () => loaderData.affiliations,
@@ -266,12 +293,26 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
     );
   }
 
+  const statusPill = (
+    <Pill tone={abstract.status === "draft" ? "warn" : "ok"}>
+      {ABSTRACT_STATUS_LABELS[abstract.status]}
+    </Pill>
+  );
+  const crumbs = [{ label: "My abstracts", href: "/my/abstracts" }, { label: "Abstract" }];
+
   if (!editable) {
     return (
-      <div className="form-page cap-stack" data-gap="6">
-        <h1 className="page-title">
-          <RichText as="span" html={abstract.title} fallback="Untitled abstract" />
-        </h1>
+      <div className="member-page">
+        <div className="member-head">
+          <Breadcrumb items={crumbs} renderLink={routerRenderLink} />
+          <Title as="h1" size={2}>
+            <RichText as="span" html={abstract.title} fallback="Untitled abstract" />
+          </Title>
+          <p className="member-facts">
+            <span>{edition.name}</span>
+            {statusPill}
+          </p>
+        </div>
         <DecisionPanel decision={decision} />
         <Banner tone="warn">
           The submission deadline has passed. This abstract can no longer be edited.
@@ -281,134 +322,157 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
           authors={loaderData.authors}
           affiliations={loaderData.affiliations}
         />
-        <Link to="/my/abstracts" className="strong">
-          Back to my abstracts
-        </Link>
+        <div>
+          <ButtonLink to="/my/abstracts" variant="secondary">
+            Back to my abstracts
+          </ButtonLink>
+        </div>
       </div>
     );
   }
 
+  const isDraft = abstract.status === "draft";
+  const student = isStudentLevel(level);
+
   return (
-    <div className="form-page cap-stack" data-gap="6">
-      <Stack gap={2}>
-        <h1 className="page-title">Abstract</h1>
-        <p className="small cap-muted">
-          {edition.name} . Status: {ABSTRACT_STATUS_LABELS[abstract.status]}
-          {edition.submissionDeadline
-            ? ` . Deadline: ${formatDate(edition.submissionDeadline, DATE_TIME)}`
-            : ""}
+    <div className="member-page">
+      <div className="member-head">
+        <Breadcrumb items={crumbs} renderLink={routerRenderLink} />
+        <Title as="h1" size={2}>
+          {isDraft ? "Write your abstract" : "Your abstract"}
+        </Title>
+        <p className="member-facts">
+          <span>{edition.name}</span>
+          {statusPill}
+          {edition.submissionDeadline ? (
+            <span>Deadline {formatDate(edition.submissionDeadline, DATE_TIME)}</span>
+          ) : null}
         </p>
-      </Stack>
+      </div>
 
       <DecisionPanel decision={decision} />
 
       <FormStatus status={status} />
 
       <Stack as={Form} method="post" gap={6}>
-        <RichTextField name="title" label="Title" tags={TITLE_TAGS} initialHTML={abstract.title} />
-
-        <Stack gap={2}>
-          <RichTextField
-            name="bodyText"
-            label="Abstract body"
-            tags={BODY_TAGS}
-            lines="multi"
-            initialHTML={abstract.bodyText}
-            describedBy="body-count"
-            onValueChange={(value) => setBodyWords(richTextWords(value))}
-          />
-          <p
-            id="body-count"
-            aria-live="polite"
-            className={overLimit ? "small strong crit-text" : "small cap-muted"}
-          >
-            {bodyWords} / {edition.wordLimit} words
-            {overLimit
-              ? ". Over the limit. Trim the body to submit; you can still save a draft."
-              : ""}
-          </p>
-        </Stack>
-
-        <div className="cap-grid" data-cols="2">
-          <Stack gap={2}>
-            <label htmlFor="level" className="cap-field-label">
-              Level
-            </label>
-            <select
-              id="level"
-              name="level"
-              value={level}
-              onChange={(e) => setLevel(e.target.value)}
-              className="cap-select"
-            >
-              <option value="">Choose a level</option>
-              {levels.map((option) => (
-                <option key={option} value={option}>
-                  {ABSTRACT_LEVEL_LABELS[option]}
-                </option>
-              ))}
-            </select>
-          </Stack>
-
-          <Field label="Topic" id="categoryId">
-            <select name="categoryId" defaultValue={abstract.categoryId} className="cap-select">
-              <option value="">Choose a topic</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
-
-        <Field label="Presentation preference" id="presentationPreference">
-          <select
-            name="presentationPreference"
-            defaultValue={abstract.presentationPreference}
-            className="cap-select"
-          >
-            {PRESENTATION_PREFERENCES.map((pref) => (
-              <option key={pref} value={pref}>
-                {PRESENTATION_PREFERENCE_LABELS[pref]}
-              </option>
-            ))}
-          </select>
-        </Field>
-
-        <div className="cap-grid" data-cols="2">
-          <TextField
-            id="mentorName"
-            name="mentorName"
-            label="Faculty mentor name"
-            defaultValue={abstract.mentorName}
-            help="Optional."
-          />
-          <TextField
-            id="mentorEmail"
-            name="mentorEmail"
-            type="email"
-            label="Faculty mentor email"
-            defaultValue={abstract.mentorEmail}
-            help="Optional. Your mentor will not judge your presentation."
-          />
-        </div>
-
-        <Stack gap={2}>
-          <label className="cap-check">
-            <input
-              type="checkbox"
-              name="inCompetition"
-              defaultChecked={abstract.inCompetition}
-              disabled={!isStudentLevel(level)}
-              aria-describedby="competition-help"
+        <Panel title="1. The abstract">
+          <div className="member-fields">
+            <RichTextField
+              name="title"
+              label="Title"
+              tags={TITLE_TAGS}
+              initialHTML={abstract.title}
+              required
             />
-            Enter this presentation in the student award competition
-          </label>
-          <p id="competition-help" className="small cap-muted">
-            For undergraduate and graduate students. Judges score your presentation at the meeting.
-          </p>
-        </Stack>
+
+            <div className="member-fields">
+              <RichTextField
+                name="bodyText"
+                label="Abstract text"
+                tags={BODY_TAGS}
+                lines="multi"
+                initialHTML={abstract.bodyText}
+                describedBy="body-count"
+                required
+                onValueChange={(value) => setBodyWords(richTextWords(value))}
+              />
+              <p
+                id="body-count"
+                aria-live="polite"
+                className={overLimit ? "member-over" : "member-help"}
+              >
+                {bodyWords} of {edition.wordLimit} words
+                {overLimit
+                  ? `. ${bodyWords - edition.wordLimit} over the limit. Trim the text to submit; you can still save a draft.`
+                  : ""}
+              </p>
+            </div>
+
+            <Field label="Topic" id="categoryId" required>
+              <select name="categoryId" defaultValue={abstract.categoryId} className="cap-select">
+                <option value="">Choose a topic</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+        </Panel>
+
+        <Panel title="2. The presentation">
+          <div className="member-fields">
+            <div className="member-pair">
+              <Field label="Your level" id="level" required>
+                <select
+                  name="level"
+                  value={level}
+                  onChange={(e) => setLevel(e.target.value)}
+                  className="cap-select"
+                >
+                  <option value="">Choose a level</option>
+                  {levels.map((option) => (
+                    <option key={option} value={option}>
+                      {ABSTRACT_LEVEL_LABELS[option]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label="Oral or poster" id="presentationPreference">
+                <select
+                  name="presentationPreference"
+                  defaultValue={abstract.presentationPreference}
+                  className="cap-select"
+                >
+                  {PRESENTATION_PREFERENCES.map((pref) => (
+                    <option key={pref} value={pref}>
+                      {PRESENTATION_PREFERENCE_LABELS[pref]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+
+            {/* Hidden, not removed, when the level is not a student's: the mentor fields keep their values. */}
+            <div className="member-fields" hidden={!student}>
+              <div className="member-pair">
+                <TextField
+                  id="mentorName"
+                  name="mentorName"
+                  label="Faculty mentor name"
+                  defaultValue={abstract.mentorName}
+                  help="Optional."
+                />
+                <TextField
+                  id="mentorEmail"
+                  name="mentorEmail"
+                  type="email"
+                  label="Faculty mentor email"
+                  defaultValue={abstract.mentorEmail}
+                  help="Optional. Your mentor will not judge your presentation."
+                />
+              </div>
+              <div className="member-fields">
+                <label className="cap-check">
+                  <input
+                    type="checkbox"
+                    name="inCompetition"
+                    defaultChecked={abstract.inCompetition}
+                    disabled={!student}
+                    aria-describedby="competition-help"
+                  />
+                  Enter this presentation in the student award competition
+                </label>
+                <p id="competition-help" className="member-help">
+                  For undergraduate and graduate students. Judges score your presentation at the
+                  meeting.
+                </p>
+              </div>
+            </div>
+          </div>
+        </Panel>
 
         <AffiliationsFieldset
           affiliations={affiliations}
@@ -429,41 +493,66 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
         <input type="hidden" name="authors" value={JSON.stringify(authors)} />
         <input type="hidden" name="affiliations" value={JSON.stringify(affiliations)} />
 
-        <div className="cap-cluster">
-          <button
-            type="submit"
-            name="intent"
-            value="save"
-            disabled={submitting}
-            className="cap-btn"
-          >
-            Save draft
-          </button>
-          <button
-            type="submit"
-            name="intent"
-            value="submit"
-            disabled={submitting || overLimit}
-            className="cap-btn"
-            data-variant="primary"
-          >
-            Submit abstract
-          </button>
-          <button
-            type="submit"
-            name="intent"
-            value="withdraw"
-            disabled={submitting}
-            onClick={(e) =>
-              confirmSubmit(e, { title: "Withdraw this abstract?", action: "Withdraw abstract" })
-            }
-            className="small strong crit-text"
-          >
-            Withdraw
-          </button>
-          <Link to="/my/abstracts" className="small strong cap-muted">
-            Back
-          </Link>
+        <div className="member-actions member-sticky">
+          {isDraft ? (
+            <>
+              <button
+                type="submit"
+                name="intent"
+                value="submit"
+                disabled={submitting || overLimit}
+                className="cap-btn"
+                data-variant="primary"
+              >
+                Submit abstract
+              </button>
+              <button
+                type="submit"
+                name="intent"
+                value="save"
+                disabled={submitting}
+                className="cap-btn"
+              >
+                Save draft
+              </button>
+            </>
+          ) : (
+            <button
+              type="submit"
+              name="intent"
+              value="submit"
+              disabled={submitting || overLimit}
+              className="cap-btn"
+              data-variant="primary"
+            >
+              Save changes
+            </button>
+          )}
+          <Link to="/my/abstracts">Back to my abstracts</Link>
+        </div>
+
+        <div className="cap-danger" role="group" aria-labelledby="withdraw-h">
+          <p className="cap-danger-title" id="withdraw-h">
+            Withdraw this abstract
+          </p>
+          <div className="cap-danger-actions">
+            <button
+              type="submit"
+              name="intent"
+              value="withdraw"
+              disabled={submitting}
+              onClick={(e) =>
+                confirmSubmit(e, { title: "Withdraw this abstract?", action: "Withdraw abstract" })
+              }
+              className="cap-btn"
+              data-variant="danger"
+            >
+              Withdraw abstract
+            </button>
+            <span className="cap-danger-note">
+              It leaves the meeting and the reviewers. You cannot undo this.
+            </span>
+          </div>
         </div>
       </Stack>
     </div>
