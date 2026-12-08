@@ -10,7 +10,8 @@ import { refuse, requireActor } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { EditionStatusPill } from "~/components/edition-status-pill";
 import { chairSteps } from "~/lib/chair-pages";
-import { StepList } from "~/components/step-list";
+import { Link } from "capsomer/react/link";
+import "~/styles/member.css";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Chair tools"));
@@ -31,14 +32,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 export default function ChairIndex({ loaderData }: Route.ComponentProps) {
   const { editions } = loaderData;
   return (
-    <Stack gap={6}>
-      <Stack gap={2}>
-        <h1 className="page-title">Chair tools</h1>
-        <Text tone="muted">
-          Your meetings, and what you can do for each. Dates, fees and who has a role are set by the
-          site owner.
-        </Text>
-      </Stack>
+    <div className="member-page">
+      <Title as="h1" size={2}>
+        Chair tools
+      </Title>
       {editions.length === 0 ? (
         <Empty kind="nothing-yet" title="You do not chair a meeting yet." />
       ) : (
@@ -63,7 +60,18 @@ export default function ChairIndex({ loaderData }: Route.ComponentProps) {
                   </div>
                   <div className="cap-grid" data-cols="2">
                     {chairSteps(edition.id).map((group) => (
-                      <StepList key={group.title} title={group.title} steps={group.steps} />
+                      <Stack key={group.title} gap={2}>
+                        <Title as="h3" size={5}>
+                          {group.title}
+                        </Title>
+                        <ul className="divided">
+                          {group.steps.map((step) => (
+                            <li key={step.to} className="row-pad">
+                              <Link to={step.to}>{step.label}</Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </Stack>
                     ))}
                   </div>
                 </Stack>
@@ -72,6 +80,6 @@ export default function ChairIndex({ loaderData }: Route.ComponentProps) {
           })}
         </ul>
       )}
-    </Stack>
+    </div>
   );
 }

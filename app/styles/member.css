@@ -21,11 +21,6 @@
 .member-head > p {
   margin: 0;
 }
-.member-eyebrow {
-  margin: 0;
-  font-size: var(--fs-small, 0.875rem);
-  color: var(--muted);
-}
 .member-facts {
   display: flex;
   flex-wrap: wrap;
@@ -261,16 +256,6 @@
   list-style: disc;
 }
 
-/* The abstract form's Save and Submit stay in reach on a long form. */
-.member-sticky {
-  position: sticky;
-  inset-block-end: 0;
-  z-index: 2;
-  padding-block: var(--space-4);
-  border-block-start: var(--line-w) solid var(--line);
-  background: var(--bg, var(--surface));
-}
-
 /* The finished abstract, as prose. */
 .member-reading {
   max-inline-size: 42rem;
@@ -312,15 +297,6 @@
   outline-offset: var(--focus-offset);
 }
 
-/* On a short screen (a phone with its keyboard up) the action bar scrolls with the form instead of covering it. */
-@media (max-height: 40rem) {
-  .member-sticky {
-    position: static;
-  }
-}
-html:has(.member-sticky) {
-  scroll-padding-block-end: 8rem;
-}
 .member-reading p + p {
   margin-block-start: var(--space-4);
 }

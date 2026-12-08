@@ -256,6 +256,8 @@
   --sortable-item-bg: transparent;
   --sortable-card-pad: 0;
   --sortable-item-gap: var(--space-2);
+  --sortable-empty-pad: 0;
+  --sortable-empty-border: 0;
 }
 
 /* A session's program items: 12px rows 8px apart, the text and the buttons on one baseline 12px apart (the buttons

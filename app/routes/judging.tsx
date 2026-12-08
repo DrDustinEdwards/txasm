@@ -10,6 +10,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireActor } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { JudgingEntryLines } from "~/components/judging-entry";
+import "~/styles/member.css";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Judging"));
@@ -25,7 +26,7 @@ export default function JudgingList({ loaderData }: Route.ComponentProps) {
   const { meetings } = loaderData;
 
   return (
-    <div className="cap-column cap-stack" data-gap="6">
+    <div className="member-page">
       <Title as="h1" size={2}>
         Judging
       </Title>
@@ -39,10 +40,7 @@ export default function JudgingList({ loaderData }: Route.ComponentProps) {
             <h2 className="subsection-title">{meeting.name}</h2>
             <Text size="small" tone="muted">
               {meeting.entries.filter((entry) => entry.scored).length} of {meeting.entries.length}{" "}
-              scored.{" "}
-              {meeting.closed
-                ? "Judging is closed."
-                : "You can change a score until judging closes."}
+              scored{meeting.closed ? ". Judging is closed." : ""}
             </Text>
             <Stack as="ul" gap={3}>
               {meeting.entries.map((entry) => (

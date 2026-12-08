@@ -15,9 +15,6 @@ import "capsomer/rich-text-field.css";
 import "~/styles/member.css";
 import { errorFor, type FieldError } from "~/lib/field-errors";
 
-// The toolbar formats the text that is selected; choosing a format with nothing selected and then typing does nothing.
-const FORMAT_HELP = "Select the text first, then choose italic, superscript or subscript.";
-
 // The abstract form's first two panels: the text, then the presentation. The form's state lives in the route.
 export function AbstractPanel({
   title,
@@ -40,7 +37,7 @@ export function AbstractPanel({
 }) {
   const over = bodyWords - wordLimit;
   return (
-    <Panel title="1. The abstract" id="panel-abstract">
+    <Panel title="The abstract" id="panel-abstract">
       <div className="member-fields">
         <div id="title">
           <RichTextField
@@ -48,7 +45,6 @@ export function AbstractPanel({
             label="Title"
             tags={TITLE_TAGS}
             initialHTML={title}
-            help={FORMAT_HELP}
             error={errorFor(errors, "title")}
             required
           />
@@ -60,7 +56,7 @@ export function AbstractPanel({
             tags={BODY_TAGS}
             lines="multi"
             initialHTML={bodyText}
-            describedBy="body-count body-format"
+            describedBy="body-count"
             error={errorFor(errors, "bodyText")}
             required
             onValueChange={onBodyChange}
@@ -75,9 +71,6 @@ export function AbstractPanel({
             {over > 0
               ? `. ${over} over the limit. Trim the text to submit; you can still save a draft.`
               : ""}
-          </p>
-          <p id="body-format" className="member-help">
-            {FORMAT_HELP} The Enter key does not start a new line.
           </p>
         </div>
         <Field label="Topic" id="categoryId" error={errorFor(errors, "categoryId")} required>
@@ -116,7 +109,7 @@ export function PresentationPanel({
 }) {
   const student = isStudentLevel(level);
   return (
-    <Panel title="2. The presentation" id="panel-presentation">
+    <Panel title="The presentation" id="panel-presentation">
       <div className="member-fields">
         <div className="member-pair">
           <Field label="Your level" id="level" error={errorFor(errors, "level")} required>
@@ -151,18 +144,16 @@ export function PresentationPanel({
             <TextField
               id="mentorName"
               name="mentorName"
-              label="Faculty mentor name"
+              label="Faculty mentor name (optional)"
               defaultValue={mentorName}
-              help="Optional."
             />
             <TextField
               id="mentorEmail"
               name="mentorEmail"
               type="email"
-              label="Faculty mentor email"
+              label="Faculty mentor email (optional)"
               error={errorFor(errors, "mentorEmail")}
               defaultValue={mentorEmail}
-              help="Optional. Your mentor will not judge your presentation."
             />
           </div>
           <div className="member-fields">
@@ -174,12 +165,11 @@ export function PresentationPanel({
                 disabled={!student}
                 aria-invalid={errorFor(errors, "inCompetition") ? true : undefined}
                 aria-describedby={
-                  errorFor(errors, "inCompetition")
-                    ? "competition-error competition-help"
-                    : "competition-help"
+                  errorFor(errors, "inCompetition") ? "competition-error" : undefined
                 }
               />
-              Enter this presentation in the student award competition
+              Enter this presentation in the student award competition (undergraduate and graduate
+              students)
             </label>
             <p
               id="competition-error"
@@ -187,10 +177,6 @@ export function PresentationPanel({
               hidden={!errorFor(errors, "inCompetition")}
             >
               {errorFor(errors, "inCompetition")}
-            </p>
-            <p id="competition-help" className="member-help">
-              For undergraduate and graduate students. Judges score your presentation at the
-              meeting.
             </p>
           </div>
         </div>
