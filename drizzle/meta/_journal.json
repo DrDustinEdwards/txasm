@@ -337,6 +337,13 @@
       "when": 1796703541346,
       "tag": "0047_people",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1796711480235,
+      "tag": "0048_people_authors",
+      "breakpoints": true
     }
   ]
 }
