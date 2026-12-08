@@ -25,6 +25,9 @@
 @import "capsomer/card.css";
 @import "capsomer/trusted-html.css";
 @import "capsomer/site-footer.css";
+/* The type roles and titles (Text, Title). Without this every heading and every small or muted line on the site
+   rendered as plain body text. */
+@import "capsomer/text.css";
 
 /* Brand ink for the inline logos (BrandWordmark, BrandMark, BrandFooter): the
    navy is the family's accent text (#002868 in light); the red is txasm's own,
@@ -365,4 +368,14 @@
 /* Fields side by side in a form line up at the top, so one with a help line does not stretch its neighbor's box. */
 form .cap-grid {
   align-items: start;
+}
+
+/* A page's own title on the pages that write a bare h1: the same look as Title size 2. */
+.page-title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: var(--title-weight);
+  font-size: var(--title-2);
+  line-height: var(--leading-tight);
+  color: var(--text);
 }
