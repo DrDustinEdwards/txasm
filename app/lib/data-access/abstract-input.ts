@@ -1,5 +1,21 @@
 import { type AbstractLevel, isStudentLevel } from "../vocab";
 import { EMAIL_PATTERN } from "./abstract-people";
+
+export interface AuthorInput {
+  firstName: string;
+  lastName: string;
+  email?: string;
+  isPresenting?: boolean;
+  isCorresponding?: boolean;
+  affiliationOrdinals?: number[]; // which affiliation numbers attach to this author
+}
+
+export interface AffiliationInput {
+  institution: string;
+  department?: string;
+  city?: string;
+  country?: string;
+}
 import { ValidationError } from "./core";
 
 export interface CompetitionInput {

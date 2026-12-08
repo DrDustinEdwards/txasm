@@ -232,7 +232,7 @@ export async function requireUser(request: Request): Promise<SessionUser> {
   return user;
 }
 
-export function signInUrl(request: Request): string {
+function signInUrl(request: Request): string {
   const url = new URL(request.url);
   const next = memberNext(`${url.pathname.replace(/\.data$/, "")}${url.search}`);
   return next ? `${SIGN_IN_PATH}?next=${encodeURIComponent(next)}` : SIGN_IN_PATH;

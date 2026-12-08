@@ -7,8 +7,8 @@ import { type DB, ValidationError } from "./core";
 // author, the reviewers' conflict check and the People page read the author emails, and the contact is the corresponding
 // author, so a submitted abstract needs each of them to be real.
 
-export const MAX_TITLE_CHARACTERS = 300;
-export const MAX_AUTHORS = 30;
+const MAX_TITLE_CHARACTERS = 300;
+const MAX_AUTHORS = 30;
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function assertPeopleSubmittable(

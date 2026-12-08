@@ -16,6 +16,8 @@ import { ownAbstractIds } from "./own-abstract";
 import {
   cleanAffiliations,
   cleanAuthors,
+  type AffiliationInput,
+  type AuthorInput,
   type CompetitionInput,
   competitionFields,
 } from "./abstract-input";
@@ -45,21 +47,7 @@ export interface AbstractInput extends CompetitionInput {
   presentationPreference?: "oral" | "poster" | "either";
 }
 
-export interface AuthorInput {
-  firstName: string;
-  lastName: string;
-  email?: string;
-  isPresenting?: boolean;
-  isCorresponding?: boolean;
-  affiliationOrdinals?: number[]; // which affiliation numbers attach to this author
-}
-
-export interface AffiliationInput {
-  institution: string;
-  department?: string;
-  city?: string;
-  country?: string;
-}
+export type { AffiliationInput, AuthorInput } from "./abstract-input";
 
 // Whether authors may start and edit abstracts for a meeting: only at the "submission open" stage, inside the
 // opens-at and deadline times when they are set. Earlier stages are not open yet; later ones, and archived

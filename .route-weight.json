@@ -5,6 +5,7 @@
   "signed_in": [
     "routes/abstracts.",
     "routes/admin",
+    "routes/chair",
     "routes/my.",
     "routes/review",
     "routes/submit."
@@ -25,6 +26,10 @@
     "routes/sign-in.confirm": {
       "budget_bytes": 183200,
       "reason": "hydrates React for the sign-in form"
+    },
+    "routes/meetings.$slug.register": {
+      "budget_bytes": 192000,
+      "reason": "signed-in registration form; it hydrates React so the typed values and the fee choices survive an error"
     }
   },
   "baseline": {
