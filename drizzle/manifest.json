@@ -48,6 +48,7 @@
     "0043_decision_checks.sql": "0a5f7ceeb4099be4ec36aa81985a395407600aa10a2b08cbc880fe084d082eea",
     "0044_drop_scheduled_updates.sql": "4a8a37c1e9cb98a5dda826d91a006da78a9de040ca963bd5751b6ffe1a59ff93",
     "0045_trail_meetings.sql": "1d332992448a7c8afa31ff56a93cb01b7ebdd2b4cd529962f7c4bef4aefba80e",
-    "0046_officer_term_years.sql": "dfa96d9ca0e91323c727b33fa0a00426d44ad96dfe618d837e958de916f1466f"
+    "0046_officer_term_years.sql": "dfa96d9ca0e91323c727b33fa0a00426d44ad96dfe618d837e958de916f1466f",
+    "0047_people.sql": "8f1e6e8c1646738d410ec0d09cbd4add4ec615510bdcefc6d2b69b1039864366"
   }
 }
