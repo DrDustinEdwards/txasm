@@ -60,6 +60,7 @@
     "0055_meeting_role_granted_user.sql": "50440e06f28a8bc18aa59de88888adc5ad1c84f1dcdbde99eb2fbaececcc3f59",
     "0056_abstract_search.sql": "6e6a3b767a121b0f4b5408320160ae6559e82be082e15f898756b5cbe21fbfc2",
     "0057_abstract_search_backfill.sql": "5b7b34f7dc86abb1f048dbd07cbdbfd0f4567d3ca77fd55edd9c8b65ebadf77b",
-    "0058_lookup_indexes.sql": "42a2978e76cf17373bdb589560518041e45203bd2c0a9754822fc0429671b41c"
+    "0058_lookup_indexes.sql": "42a2978e76cf17373bdb589560518041e45203bd2c0a9754822fc0429671b41c",
+    "0059_edition_payment_instructions.sql": "d7a72aab7e9104cde407abcb0cf4ee6d7fe95b35c9cc30a104393d90b1bb42b2"
   }
 }

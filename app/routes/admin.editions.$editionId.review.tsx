@@ -51,12 +51,12 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const show = SHOWS.find((known) => known === url.searchParams.get("show")) ?? "all";
   const counts = {
     all: abstracts.length,
-    none: abstracts.filter((a) => a.assignmentCount === 0).length,
+    none: abstracts.filter((a) => a.assignmentCount === 0 && a.status !== "withdrawn").length,
     waiting: abstracts.filter((a) => a.assignmentCount > a.reviewCount).length,
   };
   const needle = q.toLowerCase();
   const matching = abstracts.filter((a) => {
-    if (show === "none" && a.assignmentCount > 0) return false;
+    if (show === "none" && (a.assignmentCount > 0 || a.status === "withdrawn")) return false;
     if (show === "waiting" && a.assignmentCount <= a.reviewCount) return false;
     return (
       !needle || `${htmlToText(a.title)} ${a.authorNames.join(" ")}`.toLowerCase().includes(needle)
@@ -246,7 +246,9 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
   const base = `/admin/editions/${edition.id}/review`;
   const titleOf = (id: string) =>
     htmlToText(rows.find((a) => a.id === id)?.title ?? "") || "Untitled";
-  const pickedHere = rows.filter((a) => picked.has(a.id)).length;
+  // A withdrawn abstract has no reviewers to assign; a chair's own abstract is assigned by another chair or an admin.
+  const assignable = rows.filter((a) => !a.own && a.status !== "withdrawn");
+  const pickedHere = assignable.filter((a) => picked.has(a.id)).length;
 
   const byAbstract = new Map<string, Assignment[]>();
   for (const a of assignments) {
@@ -373,10 +375,14 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
               data-variant="link"
               data-size="sm"
               onClick={() =>
-                setPicked(pickedHere === rows.length ? new Set() : new Set(rows.map((a) => a.id)))
+                setPicked(
+                  pickedHere === assignable.length
+                    ? new Set()
+                    : new Set(assignable.map((a) => a.id)),
+                )
               }
             >
-              {pickedHere === rows.length ? "Clear ticks" : "Tick all on this page"}
+              {pickedHere === assignable.length ? "Clear ticks" : "Tick all on this page"}
             </button>
           </Form>
 
@@ -389,20 +395,25 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
                 const names = assigned.map((a) => a.reviewerName || a.reviewerEmail);
                 const showError =
                   rowError && "abstractId" in rowError && rowError.abstractId === abstract.id;
+                const locked = abstract.own || abstract.status === "withdrawn";
                 return (
                   <li key={abstract.id} className="row-pad">
                     <div className="pick-row">
-                      <label className="cap-check">
-                        <input
-                          type="checkbox"
-                          name="abstractId"
-                          value={abstract.id}
-                          form="bulk-assign"
-                          checked={picked.has(abstract.id)}
-                          onChange={() => toggle(abstract.id)}
-                        />
-                        <span className="cap-sr-only">Tick {htmlToText(abstract.title)}</span>
-                      </label>
+                      {locked ? (
+                        <span aria-hidden="true" className="pick-spacer" />
+                      ) : (
+                        <label className="cap-check">
+                          <input
+                            type="checkbox"
+                            name="abstractId"
+                            value={abstract.id}
+                            form="bulk-assign"
+                            checked={picked.has(abstract.id)}
+                            onChange={() => toggle(abstract.id)}
+                          />
+                          <span className="cap-sr-only">Tick {htmlToText(abstract.title)}</span>
+                        </label>
+                      )}
                       <Stack gap={1}>
                         <strong>
                           <RichText
@@ -418,34 +429,37 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
                         </Text>
                       </Stack>
                       <div className="pick-more cap-cluster">
-                        {names.length === 0 ? (
+                        {abstract.status === "withdrawn" ? null : names.length === 0 ? (
                           <Pill tone="warn">No reviewer</Pill>
                         ) : (
                           <Text as="span" size="small">
                             {names.join(", ")}
                           </Text>
                         )}
-                        <Disclosure
-                          summary={names.length === 0 ? "Assign" : "Change reviewers"}
-                          size="sm"
-                          marker="triangle"
-                          defaultOpen={Boolean(showError)}
-                        >
-                          <Stack gap={2}>
-                            {showError && rowError ? (
-                              <Text size="small" role="alert" tone="crit">
-                                {rowError.error}
-                              </Text>
-                            ) : null}
-                            <ReviewerForms
-                              editionId={edition.id}
-                              abstract={abstract}
-                              assigned={assigned}
-                              reviewers={reviewers}
-                              busy={busy}
-                            />
-                          </Stack>
-                        </Disclosure>
+                        {abstract.own ? <Pill tone="warn">Your own abstract</Pill> : null}
+                        {locked ? null : (
+                          <Disclosure
+                            summary={names.length === 0 ? "Assign" : "Change reviewers"}
+                            size="sm"
+                            marker="triangle"
+                            defaultOpen={Boolean(showError)}
+                          >
+                            <Stack gap={2}>
+                              {showError && rowError ? (
+                                <Text size="small" role="alert" tone="crit">
+                                  {rowError.error}
+                                </Text>
+                              ) : null}
+                              <ReviewerForms
+                                editionId={edition.id}
+                                abstract={abstract}
+                                assigned={assigned}
+                                reviewers={reviewers}
+                                busy={busy}
+                              />
+                            </Stack>
+                          </Disclosure>
+                        )}
                         <Pill tone="muted">
                           {ABSTRACT_STATUS_LABELS[abstract.status as AbstractStatus] ??
                             abstract.status}

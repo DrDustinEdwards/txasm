@@ -14,9 +14,12 @@ import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 export function SessionFields({
   session,
   defaultDate,
+  timesOnDate,
 }: {
   session?: ProgramSessionResolved;
   defaultDate?: string;
+  /** A new session: the date is typed once and Starts and Ends are times on it. */
+  timesOnDate?: boolean;
 }) {
   const idBase = session ? session.id : "new";
   return (
@@ -47,20 +50,41 @@ export function SessionFields({
         defaultValue={session?.location ?? ""}
         placeholder="Room A"
       />
-      <DateTimeField
-        timeZone={MEETING_ZONE}
-        id={`start-${idBase}`}
-        name="startsAt"
-        label="Starts"
-        defaultDate={session?.startsAt ?? null}
-      />
-      <DateTimeField
-        timeZone={MEETING_ZONE}
-        id={`end-${idBase}`}
-        name="endsAt"
-        label="Ends"
-        defaultDate={session?.endsAt ?? null}
-      />
+      {timesOnDate ? (
+        <>
+          <TextField
+            id={`start-${idBase}`}
+            name="startsTime"
+            label="Starts"
+            type="time"
+            help="Central Time, on the date above."
+          />
+          <TextField
+            id={`end-${idBase}`}
+            name="endsTime"
+            label="Ends"
+            type="time"
+            help="Central Time, on the date above."
+          />
+        </>
+      ) : (
+        <>
+          <DateTimeField
+            timeZone={MEETING_ZONE}
+            id={`start-${idBase}`}
+            name="startsAt"
+            label="Starts"
+            defaultDate={session?.startsAt ?? null}
+          />
+          <DateTimeField
+            timeZone={MEETING_ZONE}
+            id={`end-${idBase}`}
+            name="endsAt"
+            label="Ends"
+            defaultDate={session?.endsAt ?? null}
+          />
+        </>
+      )}
       <div className="span-2">
         <TextField
           id={`mod-${idBase}`}
@@ -103,7 +127,11 @@ export function SessionCard({
             <H className="item-title">{session.title}</H>
             <p className="cap-meta">
               {session.location ? session.location : "No room set"} ·{" "}
-              {slotLabel(session.startsAt?.getTime() ?? null, session.endsAt?.getTime() ?? null)}
+              {slotLabel(
+                session.startsAt?.getTime() ?? null,
+                session.endsAt?.getTime() ?? null,
+                MEETING_ZONE,
+              )}
             </p>
             {session.moderator ? (
               <p className="cap-meta">Moderated by {session.moderator}</p>

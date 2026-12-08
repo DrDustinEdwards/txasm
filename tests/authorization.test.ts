@@ -505,7 +505,15 @@ test("an author edits an abstract only while it is a draft or submitted; a chair
       ValidationError,
       status,
     );
-    await dataAccess.abstracts.update(chair, id, { title: `Chair ${status}` });
+    // A withdrawn abstract is read-only for everyone; any other status a chair may still edit.
+    if (status === "withdrawn") {
+      await assert.rejects(
+        dataAccess.abstracts.update(chair, id, { title: "Chair change" }),
+        ValidationError,
+      );
+    } else {
+      await dataAccess.abstracts.update(chair, id, { title: `Chair ${status}` });
+    }
   }
   // The page and the data layer agree: an author may change a draft or submitted abstract while submission is open, and
   // one sent back for revision until the program is set; accepted, rejected and withdrawn stay read-only.

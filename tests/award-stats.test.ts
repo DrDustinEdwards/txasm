@@ -14,8 +14,8 @@ test("listWithStats counts recipients and gives the first and last year, and an 
   const { da } = await open;
   const full = await da.awards.create(admin, { name: "Full", slug: "full", sortOrder: 1 });
   await da.awards.create(admin, { name: "Empty", slug: "empty", sortOrder: 2 });
-  for (const year of ["1999", "2004", "2004"]) {
-    await da.awardRecipients.create(admin, { awardId: full.id, year, personName: `P ${year}` });
+  for (const [index, year] of ["1999", "2004", "2004"].entries()) {
+    await da.awardRecipients.create(admin, { awardId: full.id, year, personName: `P ${index}` });
   }
   const list = await da.awards.listWithStats();
   const byName = new Map(list.map((a) => [a.name, a]));

@@ -29,7 +29,7 @@ import { Schedule, ScheduleDayNav } from "capsomer/react/schedule";
 import { GeneratedFile } from "capsomer/react/generated-file";
 import { Status } from "capsomer/react/status";
 import { readForm } from "@dustinedwards/site-runtime/body";
-import { formError, FORM_LIMIT, parseDateTime } from "~/lib/form.server";
+import { formError, FORM_LIMIT, parseDateTime, parseTimeOnDay } from "~/lib/form.server";
 import { MEETING_ZONE } from "~/lib/format";
 import schedule from "capsomer/schedule.css?url";
 import generatedFile from "~/styles/generated-file.css?url";
@@ -144,8 +144,9 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         editionId,
         title: String(form.get("title") ?? ""),
         sessionDate: parseDay(form.get("sessionDate")),
-        startsAt: parseDateTime(form.get("startsAt")),
-        endsAt: parseDateTime(form.get("endsAt")),
+        // The date is typed once; Starts and Ends are times on it, in Central.
+        startsAt: parseTimeOnDay(form.get("sessionDate"), form.get("startsTime")),
+        endsAt: parseTimeOnDay(form.get("sessionDate"), form.get("endsTime")),
         location: String(form.get("location") ?? ""),
         moderator: String(form.get("moderator") ?? ""),
       });
@@ -387,6 +388,7 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
               {/* Keyed by day so the date prefill remounts when the tab changes;
                 an unkeyed defaultValue would keep the previous day's date. */}
               <SessionFields
+                timesOnDate
                 key={selectedDay}
                 defaultDate={selectedDay === NO_DATE ? "" : (selectedDay ?? "")}
               />

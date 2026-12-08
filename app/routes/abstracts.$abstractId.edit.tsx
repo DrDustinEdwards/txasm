@@ -69,8 +69,10 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const regions = await da.institutions.regionsOf(data.affiliations.map((a) => a.institution));
   const categories = await da.abstractCategories.listForSubmission(data.abstract.editionId);
   const deadline = data.edition.submissionDeadline;
+  // A withdrawn abstract is read-only for everyone.
   const editable =
-    isChair(actor, data.abstract.editionId) || authorMayEdit(data.edition, data.abstract.status);
+    data.abstract.status !== "withdrawn" &&
+    (isChair(actor, data.abstract.editionId) || authorMayEdit(data.edition, data.abstract.status));
 
   const canSeeDecision =
     isChair(actor, data.abstract.editionId) || data.abstract.submitterId === actor.userId;
@@ -93,6 +95,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     },
     edition: {
       name: data.edition.name,
+      status: data.edition.status,
       submissionDeadline: deadline,
       wordLimit: data.wordLimit,
     },
@@ -325,6 +328,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
   }
 
   const isDraft = abstract.status === "draft";
+  const isRevise = abstract.status === "revise";
 
   return (
     <div className="member-page">
@@ -337,7 +341,12 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
           <span>{edition.name}</span>
           {statusPill}
         </p>
-        {edition.submissionDeadline ? (
+        {isRevise ? (
+          <p className="member-deadline">
+            The organizers asked for changes. Change the abstract and resubmit it; you can do this
+            until the program is set, whatever the submission deadline was.
+          </p>
+        ) : edition.submissionDeadline ? (
           <p className="member-deadline">
             Deadline: {formatDate(edition.submissionDeadline, DATE_TIME)}. You can change this
             abstract until then.
@@ -422,7 +431,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
               className="cap-btn"
               data-variant="primary"
             >
-              Save changes
+              {isRevise ? "Resubmit abstract" : "Save changes"}
             </button>
           )}
           <Link to="/my/abstracts">Back to my abstracts</Link>

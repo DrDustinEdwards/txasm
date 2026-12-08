@@ -342,6 +342,16 @@
   align-items: center;
   gap: var(--space-4);
 }
+/* What a registration costs, a line each, and the organizer's words on how to pay with their own line breaks. */
+.plain-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pay-instructions {
+  white-space: pre-line;
+  margin: 0;
+}
 /* A find box and a payment-method picker sit in a row at their own width instead of filling it. */
 .find {
   inline-size: min(100%, 20rem);

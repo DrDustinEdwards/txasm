@@ -1,5 +1,5 @@
 import { likeContains } from "@dustinedwards/site-runtime/d1";
-import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, or } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import {
@@ -22,6 +22,26 @@ import { meetingRolesOf } from "./service";
 // or an abstract author stays as printed and gains a pointer to its person; this module edits, merges and splits
 // people, and ./people-match links the printed names.
 
+function liveMatching(db: DB, query: string) {
+  const term = clampSearchTerm(query).trim();
+  return and(
+    isNull(schema.person.mergedIntoId),
+    term
+      ? or(
+          likeContains(schema.person.displayName, term),
+          likeContains(schema.person.institution, term),
+          inArray(
+            schema.person.id,
+            db
+              .select({ id: schema.personName.personId })
+              .from(schema.personName)
+              .where(likeContains(schema.personName.name, term)),
+          ),
+        )
+      : undefined,
+  );
+}
+
 export function createPeople(db: DB) {
   async function resolve(id: string): Promise<string> {
     let current = id;
@@ -37,53 +57,95 @@ export function createPeople(db: DB) {
     throw new ValidationError("Merged people point in a circle.");
   }
 
+  // A merged-away record is kept only so the merge can be undone; changes go to the person it was merged into.
+  async function refuseIfMerged(id: string) {
+    const [row] = await db
+      .select({ mergedIntoId: schema.person.mergedIntoId })
+      .from(schema.person)
+      .where(eq(schema.person.id, id));
+    if (row?.mergedIntoId) {
+      throw new ValidationError("This record was merged into another person. Change that person.");
+    }
+  }
+
   return {
     ...createPeopleMatching(db),
     ...createPeopleAccount(db),
 
-    async list(actor: Actor, query = "", limit = 100) {
+    // Live people (not merged away) whose name, institution or any spelling holds the search words.
+    async list(actor: Actor, query = "", limit = 100, offset = 0) {
       if (!isAdmin(actor)) throw new ForbiddenError();
-      const term = clampSearchTerm(query).trim();
-      const rows = await db
+      return db
         .select()
         .from(schema.person)
-        .where(
-          and(
-            isNull(schema.person.mergedIntoId),
-            term
-              ? or(
-                  likeContains(schema.person.displayName, term),
-                  likeContains(schema.person.institution, term),
-                  inArray(
-                    schema.person.id,
-                    db
-                      .select({ id: schema.personName.personId })
-                      .from(schema.personName)
-                      .where(likeContains(schema.personName.name, term)),
-                  ),
-                )
-              : undefined,
-          ),
-        )
+        .where(liveMatching(db, query))
         .orderBy(asc(schema.person.familyName), asc(schema.person.displayName))
-        .limit(Math.min(Math.max(limit, 1), 500));
-      return rows;
+        .limit(Math.min(Math.max(limit, 1), 500))
+        .offset(Math.max(offset, 0));
+    },
+
+    /** How many people `list` would find with no limit: the real total behind the page. */
+    async count(actor: Actor, query = "") {
+      if (!isAdmin(actor)) throw new ForbiddenError();
+      const [row] = await db
+        .select({ n: count() })
+        .from(schema.person)
+        .where(liveMatching(db, query));
+      return row?.n ?? 0;
     },
 
     async get(actor: Actor, id: string) {
       if (!isAdmin(actor)) throw new ForbiddenError();
       const [person] = await db.select().from(schema.person).where(eq(schema.person.id, id));
       if (!person) throw new NotFoundError();
-      const [names, emails, officers, awards, mentored, roles, membership] = await Promise.all([
-        db.select().from(schema.personName).where(eq(schema.personName.personId, id)),
-        db.select().from(schema.personEmail).where(eq(schema.personEmail.personId, id)),
-        db.select().from(schema.branchOfficer).where(eq(schema.branchOfficer.personId, id)),
-        db.select().from(schema.awardRecipient).where(eq(schema.awardRecipient.personId, id)),
-        db.select().from(schema.awardRecipient).where(eq(schema.awardRecipient.mentorPersonId, id)),
-        meetingRolesOf(db, id),
-        membershipOf(db, id),
-      ]);
-      return { person, names, emails, officers, awards, mentored, roles, membership };
+      const [names, emails, officers, awards, mentored, roles, membership, mergedFrom, winner] =
+        await Promise.all([
+          db.select().from(schema.personName).where(eq(schema.personName.personId, id)),
+          db.select().from(schema.personEmail).where(eq(schema.personEmail.personId, id)),
+          db.select().from(schema.branchOfficer).where(eq(schema.branchOfficer.personId, id)),
+          db.select().from(schema.awardRecipient).where(eq(schema.awardRecipient.personId, id)),
+          db
+            .select()
+            .from(schema.awardRecipient)
+            .where(eq(schema.awardRecipient.mentorPersonId, id)),
+          meetingRolesOf(db, id),
+          membershipOf(db, id),
+          // Records merged into this one, with their own spellings: shown beside this person's, and still read by matching.
+          db.select().from(schema.person).where(eq(schema.person.mergedIntoId, id)),
+          person.mergedIntoId
+            ? db
+                .select({ id: schema.person.id, displayName: schema.person.displayName })
+                .from(schema.person)
+                .where(eq(schema.person.id, person.mergedIntoId))
+            : Promise.resolve([]),
+        ]);
+      const mergedNames = mergedFrom.length
+        ? await db
+            .select()
+            .from(schema.personName)
+            .where(
+              inArray(
+                schema.personName.personId,
+                mergedFrom.map((m) => m.id),
+              ),
+            )
+        : [];
+      return {
+        person,
+        names,
+        emails,
+        officers,
+        awards,
+        mentored,
+        roles,
+        membership,
+        mergedInto: winner[0] ?? null,
+        mergedFrom: mergedFrom.map((m) => ({
+          id: m.id,
+          displayName: m.displayName,
+          names: mergedNames.filter((n) => n.personId === m.id),
+        })),
+      };
     },
 
     async update(
@@ -97,6 +159,7 @@ export function createPeople(db: DB) {
       },
     ) {
       if (!isAdmin(actor)) throw new ForbiddenError();
+      await refuseIfMerged(id);
       const set: Partial<typeof schema.person.$inferInsert> = {};
       if (patch.displayName !== undefined) {
         const name = patch.displayName.trim();
@@ -124,6 +187,7 @@ export function createPeople(db: DB) {
     /** Adds another spelling to a person, so later imports match it. */
     async addName(actor: Actor, id: string, name: string) {
       if (!isAdmin(actor)) throw new ForbiddenError();
+      await refuseIfMerged(id);
       const normalized = normalizeName(name);
       if (!normalized) throw new ValidationError("Enter a name.");
       await db

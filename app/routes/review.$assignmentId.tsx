@@ -73,6 +73,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       scores: [],
       overallComment: String(form.get("overallComment") ?? ""),
       confidentialComment: String(form.get("confidentialComment") ?? ""),
+      basedOn: Number(form.get("basedOn") ?? 0) || 0,
     });
     return redirect("/review");
   } catch (error) {
@@ -180,6 +181,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
           {editable ? (
             <Panel title="Your review">
               <Stack as={Form} method="post" gap={6}>
+                <input type="hidden" name="basedOn" value={review?.submittedAt ?? 0} />
                 <input type="hidden" name="intent" value="submit" />
 
                 <Stack as="fieldset" gap={3} className="member-checks member-checks--stack">
@@ -212,7 +214,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
                   tags={BODY_TAGS}
                   lines="multi"
                   initialHTML={review?.overallComment ?? ""}
-                  help="Shared with the chairs. Optional."
+                  help="Shared with the chairs and the other reviewers of this abstract. Optional."
                 />
 
                 <RichTextField

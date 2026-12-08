@@ -45,8 +45,8 @@ export const headers = () => PRIVATE_PAGE_HEADERS;
 // the existing user context to decide which menu entries to show, and the
 // active meeting name for the page.
 export async function loader({ request }: Route.LoaderArgs) {
-  const { user, isAdmin, isReviewer, isJudge } = await getUserContext(request);
-  return { email: user?.email ?? null, isAdmin, isReviewer, isJudge };
+  const { user, isAdmin, isReviewer, isJudge, isChair } = await getUserContext(request);
+  return { email: user?.email ?? null, isAdmin, isReviewer, isJudge, isChair };
 }
 
 interface MatchData {
@@ -90,14 +90,15 @@ const ICONS = {
 // "up to five ... and no More, because the menu button opens the full list").
 const TAB_LABELS: Record<string, string> = {
   "All meetings": "Meetings",
+  "Chair tools": "Chair",
   "Branch officers": "Officers",
   "My review queue": "Reviews",
 };
 function phoneTabs(nav: AdminEntry[], editionId?: string): AdminEntry[] {
   const meeting = `/admin/editions/${editionId}`;
   const wanted = editionId
-    ? ["/admin", meeting, `${meeting}/decisions`, `${meeting}/program`, "/review"]
-    : ["/admin", "/admin/awards", "/admin/officers", "/admin/documents", "/review"];
+    ? ["/admin", "/chair", meeting, `${meeting}/decisions`, `${meeting}/program`, "/review"]
+    : ["/admin", "/chair", "/admin/awards", "/admin/officers", "/admin/documents", "/review"];
   return wanted
     .map((href) => nav.find((n) => n.href === href))
     .filter((n): n is AdminEntry => n !== undefined)
@@ -109,7 +110,12 @@ function phoneTabs(nav: AdminEntry[], editionId?: string): AdminEntry[] {
 // meeting config, a selected meeting shows its chair tools, reviewers see their
 // queue.
 function adminNav(
-  { isAdmin, isReviewer, isJudge }: { isAdmin: boolean; isReviewer: boolean; isJudge: boolean },
+  {
+    isAdmin,
+    isReviewer,
+    isJudge,
+    isChair,
+  }: { isAdmin: boolean; isReviewer: boolean; isJudge: boolean; isChair: boolean },
   editionId?: string,
 ): Entry[] {
   const e = (
@@ -128,6 +134,7 @@ function adminNav(
   });
   const meeting = `/admin/editions/${editionId}`;
   return [
+    ...(isChair && !isAdmin ? [e("Meetings", "Chair tools", "/chair", "meetings", true)] : []),
     ...(isAdmin
       ? [
           e("Meetings", "All meetings", "/admin", "meetings", true),
@@ -144,17 +151,28 @@ function adminNav(
       : []),
     ...(editionId
       ? [
-          e("This meeting", "Overview", meeting, "overview", true),
-          e("This meeting", "Registration fees", `${meeting}/categories`, "ticket"),
+          // The meeting's settings are the admin's; a chair gets the pages they may open.
+          ...(isAdmin
+            ? [
+                e("This meeting", "Overview", meeting, "overview", true),
+                e("This meeting", "Registration fees", `${meeting}/categories`, "ticket"),
+              ]
+            : []),
           e("This meeting", "Registrations", `${meeting}/registrations`, "people"),
-          e("This meeting", "Abstract categories", `${meeting}/abstract-categories`, "tag"),
-          e("This meeting", "Chairs, reviewers and judges", `${meeting}/roles`, "roles"),
+          ...(isAdmin
+            ? [
+                e("This meeting", "Abstract categories", `${meeting}/abstract-categories`, "tag"),
+                e("This meeting", "Chairs, reviewers and judges", `${meeting}/roles`, "roles"),
+              ]
+            : []),
           e("This meeting", "Who served", `${meeting}/people`, "people"),
           e("This meeting", "Assign reviewers", `${meeting}/review`, "assign"),
           e("This meeting", "Decisions", `${meeting}/decisions`, "decide"),
           e("This meeting", "Student award judging", `${meeting}/judging`, "award"),
           e("This meeting", "Program", `${meeting}/program`, "program"),
           e("This meeting", "Abstract book", `${meeting}/book`, "book"),
+          e("This meeting", "Invited speakers", `${meeting}/speakers`, "people"),
+          e("This meeting", "Sponsors", `${meeting}/sponsors`, "award"),
         ]
       : []),
     ...(isReviewer ? [e("Reviewing", "My review queue", "/review", "queue")] : []),
