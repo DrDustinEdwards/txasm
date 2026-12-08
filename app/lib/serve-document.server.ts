@@ -1,7 +1,7 @@
 import { attachmentResponse, retryR2Read } from "@dustinedwards/site-runtime/r2-object";
 import { forbidden, getSessionUser, requireChair } from "./auth.server";
 import { ForbiddenError, NotFoundError, getActor, getDataAccess } from "./data-access";
-import { applyDocumentHeaders } from "./document-headers";
+import { applyDocumentHeaders, documentCacheControl } from "./document-headers";
 import { type DocumentCategory, extensionForMime, PDF_MIME_TYPE } from "./vocab";
 
 // Stream a document's stored file from R2 for the inline viewer or a download.
@@ -47,7 +47,12 @@ export async function serveDocument(
   const contentType = doc.mimeType || PDF_MIME_TYPE;
   // The fallback filename's extension matches the stored type.
   const defaultFileName = `${slug}.${extensionForMime(contentType)}`;
-  const response = fileResponse(object, doc.fileName, defaultFileName, disposition, contentType);
+  // A published file is the same for everyone, so a browser keeps it for five minutes; a draft, a generated book
+  // and anything else a chair opens stays no-store. workers/app.ts's cacheable() leaves /documents out of the edge
+  // cache, so unpublishing needs no purge: the longest a copy lives is the browser's five minutes.
+  const response = fileResponse(object, doc.fileName, defaultFileName, disposition, contentType, {
+    cacheControl: documentCacheControl(doc),
+  });
 
   applyDocumentHeaders(response.headers, doc.fileKind);
 
@@ -62,11 +67,13 @@ function fileResponse(
   defaultFileName: string,
   disposition: "inline" | "attachment" = "attachment",
   contentType: string = PDF_MIME_TYPE,
+  { cacheControl }: { cacheControl?: string } = {},
 ): Response {
   const response = attachmentResponse(object.body, {
     filename: fileName?.trim() || defaultFileName,
     type: contentType,
     disposition,
+    ...(cacheControl ? { cacheControl } : {}),
   });
   if (typeof object.size === "number") response.headers.set("Content-Length", String(object.size));
   if (object.httpEtag) response.headers.set("ETag", object.httpEtag);

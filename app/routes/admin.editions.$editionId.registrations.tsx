@@ -229,7 +229,11 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                             {formatMoney(row.totalCents, row.currency)}
                           </strong>
                           {canceled ? (
-                            <Pill tone="muted">Canceled</Pill>
+                            <Pill tone={row.refundDue ? "crit" : "muted"}>
+                              {row.refundDue
+                                ? "Paid, registration canceled: refund due"
+                                : "Canceled"}
+                            </Pill>
                           ) : (
                             <Pill tone={PAYMENT_TONES[row.paymentStatus]}>
                               {PAYMENT_STATUS_LABELS[row.paymentStatus]}

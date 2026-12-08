@@ -5,7 +5,7 @@
 import { sitemapDocument } from "@drdustinedwards/site-helpers/sitemap";
 import { pageRecordStore, TRACKED_PATHS } from "~/lib/page-dates.server";
 import { getDataAccess } from "~/lib/data-access";
-import { CATEGORY_PATHS } from "~/lib/document-nav";
+import { categoryPath } from "~/lib/document-nav";
 import { SITE_ORIGIN } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import type { Route } from "./+types/sitemap";
@@ -23,7 +23,7 @@ export async function loader({ context }: Route.LoaderArgs) {
     da.sitemap.lastModified(),
     pageRecordStore(env).load(),
     ...(["newsletter", "abstract_book", "program"] as const).map(async (category) => {
-      const basePath = CATEGORY_PATHS[category]?.basePath;
+      const basePath = categoryPath(category)?.basePath;
       const docs = (await da.documents.listByCategory(category)).map((d) => ({
         path: `${basePath}/${d.slug}`,
         lastmod: d.updatedAt,

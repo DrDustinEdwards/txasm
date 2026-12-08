@@ -175,14 +175,19 @@ test("organizers see the list and record payments; a canceled place opens up aga
   const prof = rows.find((row) => row.email === "prof@example.com");
   assert.ok(prof);
   await reg.cancelMine(other, prof.id);
-  const again = await reg.register(mentor, "ed-open", attendee("prof@example.com", faculty), NOW);
+  // Someone else cannot take the canceled row over; the person who made it can register again.
+  await assert.rejects(
+    reg.register(mentor, "ed-open", attendee("prof@example.com", faculty), NOW),
+    AlreadyExistsError,
+  );
+  const again = await reg.register(other, "ed-open", attendee("prof@example.com", faculty), NOW);
   assert.equal(again.id, prof.id);
 
   const after = await reg.listForEdition(admin, "ed-open");
   const paid = after.find((row) => row.id === first.id);
   assert.equal(paid?.paymentStatus, "paid");
   assert.equal(paid?.paymentRef, "1042");
-  assert.equal(after.find((row) => row.id === prof.id)?.registeredById, "u-mentor");
+  assert.equal(after.find((row) => row.id === prof.id)?.registeredById, "u-other");
 });
 
 test("a new meeting copies the last one's fees without its early dates", async () => {
@@ -211,4 +216,58 @@ test("two people registering for the last place at the same moment never oversel
   );
   assert.ok(tries.filter((t) => t.status === "fulfilled").length <= 1);
   assert.ok((await da.registrations.taken(fee)) <= 1);
+});
+
+test("a canceled registration is taken over only by its own registrant or a chair, and never once paid", async () => {
+  const first = await da.registrations.register(
+    mentor,
+    "ed-open",
+    attendee("takeover@example.com", student),
+    NOW,
+  );
+  await da.registrations.setStatus(admin, first.id, "canceled");
+
+  // Someone else cannot take the address over, and is not told whose it was.
+  await assert.rejects(
+    da.registrations.register(other, "ed-open", attendee("takeover@example.com", student), NOW),
+    (error) => error instanceof AlreadyExistsError && !/takeover@example\.com/.test(error.message),
+  );
+  const db = await mf.getD1Database("DB");
+  const row = await db
+    .prepare("SELECT registered_by_id FROM registration WHERE id = ?")
+    .bind(first.id)
+    .first<{ registered_by_id: string }>();
+  assert.equal(row?.registered_by_id, "u-mentor");
+
+  // The registrant can register again, and the row keeps its id.
+  const again = await da.registrations.register(
+    mentor,
+    "ed-open",
+    attendee("takeover@example.com", student),
+    NOW,
+  );
+  assert.equal(again.id, first.id);
+
+  // Active rows give the same plain answer, without the address.
+  await assert.rejects(
+    da.registrations.register(other, "ed-open", attendee("takeover@example.com", student), NOW),
+    (error) => error instanceof AlreadyExistsError && !/takeover@example\.com/.test(error.message),
+  );
+
+  // A paid row that was canceled keeps its payment record and is refused, even for its registrant or a chair.
+  await da.registrations.markPaid(admin, again.id, { method: "check", ref: "chk-1" });
+  await da.registrations.setStatus(admin, again.id, "canceled");
+  for (const actor of [mentor, admin]) {
+    await assert.rejects(
+      da.registrations.register(actor, "ed-open", attendee("takeover@example.com", student), NOW),
+      AlreadyExistsError,
+    );
+  }
+  const kept = await db
+    .prepare("SELECT payment_status, payment_ref, paid_at FROM registration WHERE id = ?")
+    .bind(first.id)
+    .first<{ payment_status: string; payment_ref: string; paid_at: number }>();
+  assert.equal(kept?.payment_status, "paid");
+  assert.equal(kept?.payment_ref, "chk-1");
+  assert.ok(kept?.paid_at);
 });

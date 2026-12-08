@@ -274,7 +274,24 @@ export function createRegistrations(db: DB) {
         ),
       });
       if (existing && existing.status === "active") {
-        throw new AlreadyExistsError(`${email} is already registered for this meeting.`);
+        // Does not say whose registration it is, so the form cannot be used to look addresses up.
+        throw new AlreadyExistsError(
+          "Someone is already registered with that email. Ask an organizer if you need to change it.",
+        );
+      }
+      if (existing) {
+        // A canceled row is only taken over by the person who made it or a chair, and never once it was paid:
+        // the payment record stays as it is.
+        if (existing.paymentStatus === "paid") {
+          throw new AlreadyExistsError(
+            "That registration was paid and then canceled. Ask an organizer to help.",
+          );
+        }
+        if (existing.registeredById !== actor.userId && !isChair(actor, editionId)) {
+          throw new AlreadyExistsError(
+            "Someone is already registered with that email. Ask an organizer if you need to change it.",
+          );
+        }
       }
 
       const limitedFees = [
@@ -322,6 +339,7 @@ export function createRegistrations(db: DB) {
         currency: fee.currency,
         // Nothing to pay is settled at once; anything else waits for a payment.
         paymentStatus: totalCents === 0 ? ("waived" as const) : ("unpaid" as const),
+        // A taken-over row was never paid (refused above), so there is no payment record to keep.
         paymentMethod: null,
         paymentRef: null,
         paidAt: null,
@@ -430,7 +448,30 @@ export function createRegistrations(db: DB) {
         .from(schema.registration)
         .where(eq(schema.registration.editionId, editionId))
         .orderBy(asc(schema.registration.lastName), asc(schema.registration.firstName));
-      return withItems(rows);
+      // Canceled while a payment for it was in flight: the money was taken but the row never became paid.
+      const orphans = await db
+        .select({ id: schema.registration.id })
+        .from(schema.registration)
+        .innerJoin(
+          schema.paymentRegistration,
+          eq(schema.paymentRegistration.registrationId, schema.registration.id),
+        )
+        .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
+        .where(
+          and(
+            eq(schema.registration.editionId, editionId),
+            eq(schema.registration.status, "canceled"),
+            eq(schema.registration.paymentStatus, "unpaid"),
+            eq(schema.payment.status, "completed"),
+          ),
+        );
+      const orphaned = new Set(orphans.map((o) => o.id));
+      return (await withItems(rows)).map((row) => ({
+        ...row,
+        // Paid and then canceled, or canceled before a payment finished: either way money is owed back.
+        refundDue:
+          row.status === "canceled" && (row.paymentStatus === "paid" || orphaned.has(row.id)),
+      }));
     },
 
     /** An organizer records a payment taken outside the site (a check, an invoice) or one made at the desk. */

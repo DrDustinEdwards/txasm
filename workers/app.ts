@@ -81,9 +81,14 @@ const site = defineSite<Env>({
         backgroundColor: "#ffffff",
       },
     })(request),
-  // What the hover prefetch never fetches: every private path (robots.txt's Disallow list), registration and its
-  // payment, and the files under /documents and /media, which open as files.
-  speculationExclude: [...ROBOTS_DISALLOW, "/documents", "/media"],
+  // What the hover prefetch never fetches: every private path in robots.txt's Disallow list except the wildcard ones
+  // (the exclusion takes plain prefixes; the registration links carry data-no-prefetch instead), and the files under
+  // /documents and /media, which open as files.
+  speculationExclude: [
+    ...ROBOTS_DISALLOW.filter((path) => !path.includes("*")),
+    "/documents",
+    "/media",
+  ],
   // Capsid Admin's backups and run_job, behind the OPERATOR_TOKEN bearer.
   operator: (env) =>
     operatorJobTools({

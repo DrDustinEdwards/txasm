@@ -1,4 +1,5 @@
 import { asc, eq } from "drizzle-orm";
+import { isEmail } from "@dustinedwards/site-runtime/email";
 import * as schema from "../../db/schema";
 import {
   type Actor,
@@ -150,6 +151,9 @@ function validate(input: BranchOfficerInput) {
     ...termYears(input),
     sortOrder: input.sortOrder ?? 0,
   };
+  if (values.email && !isEmail(values.email)) {
+    throw new ValidationError("Enter a valid email address, or leave it empty.");
+  }
   if (values.section !== "past" && !values.name) {
     throw new ValidationError("Name is required.");
   }

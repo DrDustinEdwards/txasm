@@ -125,10 +125,11 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       return { ok: "The program PDF is ready." };
     } catch (error) {
       await da.documents.recordFailed(actor, generatingId);
+      // The detail can name internal addresses, so it goes to the log and the chair gets a fixed message.
       console.error("[program] generation failed", error);
-      const detail = error instanceof Error ? error.message : "";
       return {
-        error: `The program could not be generated.${detail ? ` ${detail}` : ""}`,
+        error:
+          "The program could not be generated. Try again, and tell the site's owner if it keeps failing.",
       };
     }
   }

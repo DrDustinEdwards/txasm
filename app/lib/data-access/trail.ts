@@ -1,4 +1,5 @@
 import { and, asc, desc, eq } from "drizzle-orm";
+import { isHttpUrl } from "@dustinedwards/site-runtime/url";
 import * as schema from "../../db/schema";
 import {
   type Actor,
@@ -53,7 +54,7 @@ function validateMeeting(input: TrailMeetingInput) {
   }
   if (!SEASONS.includes(input.season)) throw new ValidationError("Choose spring or fall.");
   const noteHref = clean(input.noteHref);
-  if (noteHref && !/^https?:\/\//.test(noteHref)) {
+  if (noteHref && !isHttpUrl(noteHref)) {
     throw new ValidationError("The note link starts with http:// or https://.");
   }
   const noMeeting = Boolean(input.noMeeting);

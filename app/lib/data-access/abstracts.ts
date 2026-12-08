@@ -101,7 +101,13 @@ async function wordLimitFor(db: DB, edition: { abstractWordLimit: number | null 
   return settings?.defaultAbstractWordLimit ?? DEFAULT_WORD_LIMIT;
 }
 
-// The abstract, if the actor may edit it now: a chair any time, the submitter only before the deadline.
+/** The statuses an author may still change: once review starts, the text the reviewers scored stays as it was. */
+export function authorMayEdit(status: string) {
+  return status === "draft" || status === "submitted";
+}
+
+// The abstract, if the actor may edit it now: a chair any time, the submitter only before the deadline and only
+// while it is a draft or submitted.
 async function requireEditableAbstract(db: DB, actor: Actor, abstractId: string) {
   const row = await db.query.abstract.findFirst({
     where: eq(schema.abstract.id, abstractId),
@@ -109,6 +115,11 @@ async function requireEditableAbstract(db: DB, actor: Actor, abstractId: string)
   if (!row) throw new NotFoundError();
   if (isChair(actor, row.editionId)) return row;
   if (row.submitterId !== actor.userId) throw new ForbiddenError();
+  if (!authorMayEdit(row.status)) {
+    throw new ValidationError(
+      "This abstract can no longer be changed. Ask the meeting's organizers.",
+    );
+  }
   await assertBeforeDeadline(db, row.editionId);
   return row;
 }

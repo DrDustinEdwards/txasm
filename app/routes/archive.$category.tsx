@@ -5,7 +5,7 @@ import type { Route } from "./+types/archive.$category";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { DocumentDecades } from "~/components/document-decades";
-import { ARCHIVE_SEGMENTS, CATEGORY_PATHS } from "~/lib/document-nav";
+import { archiveCategory, categoryPath } from "~/lib/document-nav";
 import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import documentList from "~/styles/document-list.css?url";
@@ -29,11 +29,11 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
 }
 
 export async function loader({ context, params }: Route.LoaderArgs) {
-  const category = ARCHIVE_SEGMENTS[params.category];
+  const category = archiveCategory(params.category);
   if (!category) {
     throw new Response("Archive not found.", { status: 404 });
   }
-  const config = CATEGORY_PATHS[category];
+  const config = categoryPath(category);
   const da = getDataAccess(context.get(cloudflareContext).env);
   const rows = await da.documents.listByCategory(category);
   const documents = rows.map((d) => ({

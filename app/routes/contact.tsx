@@ -111,7 +111,7 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
         </Title>
         {sent ? (
           <Banner tone="info">
-            <span role="status">Thank you. Your message was sent to the branch.</span>
+            <span role="status">Thank you. Your message was received.</span>
           </Banner>
         ) : (
           <Stack as={Form} method="post" noValidate>

@@ -20,6 +20,18 @@ export const ARCHIVE_SEGMENTS: Record<string, DocumentCategory> = {
   programs: "program",
 };
 
+// Lookups that ignore what every object inherits ("constructor", "__proto__", "toString"), so a made-up URL segment
+// is a miss, never a function.
+export function archiveCategory(segment: string): DocumentCategory | undefined {
+  return Object.hasOwn(ARCHIVE_SEGMENTS, segment) ? ARCHIVE_SEGMENTS[segment] : undefined;
+}
+
+export function categoryPath(category: string) {
+  return Object.hasOwn(CATEGORY_PATHS, category)
+    ? CATEGORY_PATHS[category as DocumentCategory]
+    : undefined;
+}
+
 export interface ArchiveDoc {
   slug: string;
   title: string;
@@ -47,7 +59,7 @@ export async function loadArchiveDocument(
   slug: string,
 ) {
   const doc = await documents.getBySlug(slug);
-  const series = CATEGORY_PATHS[category];
+  const series = categoryPath(category);
   if (!doc || doc.category !== category || !series) {
     throw new Response("Document not found.", { status: 404 });
   }

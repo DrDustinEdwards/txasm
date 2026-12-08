@@ -53,6 +53,9 @@ export const ROBOTS_DISALLOW = [
   "/review",
   "/submit/",
   "/abstracts/",
+  "/judging",
+  // A wildcard, as robots.txt allows: registration and its payment return (isPrivatePath reads it too).
+  "/meetings/*/register",
   "/login",
   "/sign-in",
   "/signout",
@@ -60,11 +63,16 @@ export const ROBOTS_DISALLOW = [
 
 /** True for a path under ROBOTS_DISALLOW: those responses carry X-Robots-Tag: noindex. */
 export function isPrivatePath(pathname: string): boolean {
-  return ROBOTS_DISALLOW.some((prefix) =>
-    prefix.endsWith("/")
+  return ROBOTS_DISALLOW.some((prefix) => {
+    // "*" is one path segment.
+    if (prefix.includes("*")) {
+      const pattern = prefix.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"));
+      return new RegExp(`^${pattern.join("[^/]+")}(/|$)`).test(pathname);
+    }
+    return prefix.endsWith("/")
       ? pathname.startsWith(prefix)
-      : pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+      : pathname === prefix || pathname.startsWith(`${prefix}/`);
+  });
 }
 
 const SECTIONS: Record<string, string> = {

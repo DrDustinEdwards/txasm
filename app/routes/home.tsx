@@ -115,7 +115,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         {next ? (
           <>
             {registerOpen ? (
-              <ButtonLink to={`/meetings/${next.slug}/register`} variant="primary">
+              <ButtonLink to={`/meetings/${next.slug}/register`} variant="primary" data-no-prefetch>
                 {next.registrationClosesAt
                   ? `Register by ${formatDate(next.registrationClosesAt, { style: "medium" })}`
                   : "Register"}

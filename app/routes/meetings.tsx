@@ -110,7 +110,11 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
                 </div>
                 <div className="cap-cluster">
                   {m.registration === "open" ? (
-                    <ButtonLink to={`/meetings/${m.slug}/register`} variant="primary">
+                    <ButtonLink
+                      to={`/meetings/${m.slug}/register`}
+                      variant="primary"
+                      data-no-prefetch
+                    >
                       {`Register${m.registrationClosesAt ? ` by ${formatDate(m.registrationClosesAt, { style: "medium" })}` : ""}`}
                     </ButtonLink>
                   ) : null}
