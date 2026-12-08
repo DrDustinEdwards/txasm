@@ -3,9 +3,10 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
 import { csvFile } from "~/lib/csv.server";
 import { getDataAccess } from "~/lib/data-access";
+import { centralDay } from "~/lib/format";
 import { MEMBERSHIP_KIND_LABELS } from "~/lib/vocab";
 
-const day = (date: Date) => date.toISOString().slice(0, 10);
+const day = centralDay;
 
 /** The members list as a CSV file: current members, or lapsed ones with ?show=lapsed. */
 export async function loader({ request, context }: Route.LoaderArgs) {

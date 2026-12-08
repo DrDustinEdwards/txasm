@@ -15,6 +15,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { SIGN_IN_EXPIRES_IN_WORDS, signInMethods } from "@dustinedwards/site-runtime/sign-in";
 import { signInFormAction } from "@dustinedwards/site-runtime/sign-in-form";
 import { getAuth, getSessionUser } from "~/lib/auth.server";
+import { emailEnabled } from "~/lib/email.server";
 import { authClient, signalAfterPasskeySignIn } from "~/lib/auth-client.client";
 import { signInWithPasskey as passkeySignIn } from "@dustinedwards/site-runtime/sign-in-client";
 import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
@@ -22,6 +23,9 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { FORM_LIMIT } from "~/lib/form.server";
 
 export const handle = { hydrate: true };
+
+const EMAIL_OFF_NOTICE =
+  "Sign-in by email is not available yet. Use a passkey if you have one; email sign-in starts when the site moves to txasm.org.";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Sign in"));
@@ -40,10 +44,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const user = await getSessionUser(request);
   if (user && !next) throw redirect("/");
   const deleted = new URL(request.url).searchParams.has("deleted");
+  const { env } = context.get(cloudflareContext);
   return {
-    turnstileSiteKey: signInMethods(context.get(cloudflareContext).env).turnstileSiteKey,
+    turnstileSiteKey: signInMethods(env).turnstileSiteKey,
     next,
     deleted,
+    // With mail off a sign-in link is never sent, so the page does not offer one (a local dev server still does: its
+    // log says the mail would have gone).
+    emailOn: emailEnabled(env) || import.meta.env.DEV,
   };
 }
 
@@ -52,6 +60,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 // ties its code to this browser, so a sent answer carries its headers.
 export async function action({ request, context }: Route.ActionArgs) {
   const { env } = context.get(cloudflareContext);
+  if (!emailEnabled(env) && !import.meta.env.DEV) {
+    return data({ error: EMAIL_OFF_NOTICE, sent: null, codeError: null }, { status: 503 });
+  }
   const result = await signInFormAction(
     await getAuth(env),
     request,
@@ -72,7 +83,7 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLHeadingElement>(null);
   const turnstileRef = useRef<HTMLDivElement>(null);
-  const { turnstileSiteKey: siteKey, next, deleted } = loaderData;
+  const { turnstileSiteKey: siteKey, next, deleted, emailOn } = loaderData;
 
   const sent = actionData?.sent ?? null;
   const error = actionData?.error ?? null;
@@ -192,7 +203,9 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
         <p>
           {next
             ? "To change your passkeys, email or signed-in devices, or to delete your account, sign in again."
-            : "Use a passkey, or we email you a link. There are no passwords."}
+            : emailOn
+              ? "Use a passkey, or we email you a link. There are no passwords."
+              : "Use a passkey. There are no passwords."}
         </p>
       </Stack>
 
@@ -214,44 +227,52 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
             ) : null}
           </Stack>
 
-          <p className="member-or">or get a link by email</p>
+          {emailOn ? (
+            <>
+              <p className="member-or">or get a link by email</p>
 
-          <Stack as={Form} method="post" noValidate>
-            {next ? <input type="hidden" name="next" value={next} /> : null}
-            <div className="cap-field">
-              <label htmlFor="email" className="cap-field-label">
-                Email address
-              </label>
-              <input
-                ref={inputRef}
-                id="email"
-                name="email"
-                type="email"
-                // oxlint-disable-next-line jsx-a11y/autocomplete-valid -- "username webauthn" is valid HTML autofill: the webauthn token offers saved passkeys
-                autoComplete="username webauthn"
-                required
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? "email-error" : undefined}
-                className="cap-input"
-              />
-              {error ? (
-                <p id="email-error" role="alert" className="cap-field-error">
-                  {error}
-                </p>
-              ) : null}
-            </div>
+              <Stack as={Form} method="post" noValidate>
+                {next ? <input type="hidden" name="next" value={next} /> : null}
+                <div className="cap-field">
+                  <label htmlFor="email" className="cap-field-label">
+                    Email address
+                  </label>
+                  <input
+                    ref={inputRef}
+                    id="email"
+                    name="email"
+                    type="email"
+                    // oxlint-disable-next-line jsx-a11y/autocomplete-valid -- "username webauthn" is valid HTML autofill: the webauthn token offers saved passkeys
+                    autoComplete="username webauthn"
+                    required
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? "email-error" : undefined}
+                    className="cap-input"
+                  />
+                  {error ? (
+                    <p id="email-error" role="alert" className="cap-field-error">
+                      {error}
+                    </p>
+                  ) : null}
+                </div>
 
-            {siteKey ? <div ref={turnstileRef} /> : null}
+                {siteKey ? <div ref={turnstileRef} /> : null}
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="cap-btn"
-              data-variant="secondary"
-            >
-              {submitting ? "Sending..." : "Email me a sign-in link"}
-            </button>
-          </Stack>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="cap-btn"
+                  data-variant="secondary"
+                >
+                  {submitting ? "Sending..." : "Email me a sign-in link"}
+                </button>
+              </Stack>
+            </>
+          ) : (
+            <p role="note" className="cap-muted">
+              {EMAIL_OFF_NOTICE}
+            </p>
+          )}
         </Stack>
       </Panel>
     </div>

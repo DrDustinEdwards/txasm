@@ -123,7 +123,7 @@ export function createDocuments(db: DB) {
             eq(schema.document.status, "published"),
           ),
         )
-        .orderBy(desc(schema.document.createdAt))
+        .orderBy(desc(schema.document.createdAt), desc(schema.document.year), schema.document.slug)
         .limit(limit);
     },
 
@@ -244,6 +244,10 @@ export function createDocuments(db: DB) {
       });
       if (!row) throw new NotFoundError();
       assertDocumentWrite(actor, row.editionId);
+      // Moving it to another meeting needs the right to write there too, as awards do.
+      if (patch.editionId !== undefined && patch.editionId !== row.editionId) {
+        assertDocumentWrite(actor, patch.editionId);
+      }
 
       const set: Partial<typeof schema.document.$inferInsert> = {};
       if (patch.category !== undefined) {

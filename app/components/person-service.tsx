@@ -1,7 +1,8 @@
 import { formatDate } from "capsomer/behavior/time";
+import { DATE_MEDIUM } from "~/lib/format";
 import { MEETING_ROLE_LABELS, type MeetingRole } from "~/lib/vocab";
 
-const DAY = { style: "medium" } as const;
+const DAY = DATE_MEDIUM;
 
 /** One sentence on a person's membership, for their own record and the admin's page for them. */
 export function MembershipLine({

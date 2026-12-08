@@ -11,10 +11,11 @@ import {
   isChair,
   NotFoundError,
   ValidationError,
+  isUniqueViolation,
 } from "./core";
 import { PROGRAM_PUBLIC_STATUSES } from "./program-model";
 import { registrationWindow } from "./registrations";
-import { submissionWindow } from "./abstracts";
+import { submissionWindow } from "./abstract-rules";
 import { publicEditionSummary, type PublicMeeting } from "./public-abstracts";
 
 export interface EditionInput {
@@ -67,17 +68,27 @@ export function createEditions(db: DB) {
         throw new AlreadyExistsError(`A meeting for ${input.season} ${input.year} already exists.`);
       }
 
-      const [created] = await db
-        .insert(schema.edition)
-        .values({
-          slug: `${input.season}-${input.year}`,
-          name,
-          season: input.season,
-          year: input.year,
-          status: input.status ?? "draft",
-        })
-        .returning();
-      return created;
+      try {
+        const [created] = await db
+          .insert(schema.edition)
+          .values({
+            slug: `${input.season}-${input.year}`,
+            name,
+            season: input.season,
+            year: input.year,
+            status: input.status ?? "draft",
+          })
+          .returning();
+        return created;
+      } catch (error) {
+        // Two admins saving the same meeting at once: the unique index answers the one that checked too early.
+        if (isUniqueViolation(error)) {
+          throw new AlreadyExistsError(
+            `A meeting for ${input.season} ${input.year} already exists.`,
+          );
+        }
+        throw error;
+      }
     },
 
     // Chair-readable: chair-gated pages (program, speakers, book) load their
@@ -129,6 +140,11 @@ export function createEditions(db: DB) {
       const meetEnds = patch.meetingEndsAt !== undefined ? patch.meetingEndsAt : row.meetingEndsAt;
       if (meetStarts && meetEnds && meetEnds.getTime() < meetStarts.getTime()) {
         throw new ValidationError("The meeting cannot end before it starts.");
+      }
+
+      const status = patch.status ?? row.status;
+      if (status === "scheduled" && patch.status !== undefined && !meetStarts) {
+        throw new ValidationError("Set when the meeting starts before scheduling it.");
       }
 
       const set: Partial<typeof schema.edition.$inferInsert> = {};
@@ -284,6 +300,12 @@ export function createAbstractCategories(db: DB) {
       if (existing) {
         throw new AlreadyExistsError(`A category named "${name}" already exists for this meeting.`);
       }
+
+      const edition = await db.query.edition.findFirst({
+        columns: { id: true },
+        where: eq(schema.edition.id, input.editionId),
+      });
+      if (!edition) throw new NotFoundError("meeting not found");
 
       const [created] = await db
         .insert(schema.abstractCategory)

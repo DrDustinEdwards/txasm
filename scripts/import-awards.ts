@@ -3,7 +3,7 @@
 //
 //   npm run import:awards -- --parse    refresh the dataset from the live txasm.org pages (needs network; recipients are
 //                                       replaced, definitions kept; review before seeding)
-//   npm run import:awards [-- <file>]   seed LOCAL D1; idempotent per award slug (an existing award is deleted and reinserted)
+//   npm run import:awards [-- <file>]   seed LOCAL D1; idempotent per award slug (an existing award is kept and only missing recipients are added)
 //
 // Remote is deliberately not supported: getPlatformProxy against a remote binding has silently hit local before.
 // Production is seeded later through `wrangler d1 execute txasm --remote`.
@@ -19,18 +19,18 @@ import {
   getMeetingImporter,
   type Actor,
 } from "../app/lib/data-access";
+import { parseRecipientsFromHtml, type DatasetRecipient } from "./award-lines";
 
 const DEFAULT_DATA_PATH = "scripts/seed-data/awards.json";
 const LIVE_BASE_URL = "https://txasm.org";
 
-interface DatasetRecipient {
-  year: string;
-  category?: string | null;
-  placement?: string | null;
-  personName: string;
-  institution?: string | null;
-  mentor?: string | null;
-}
+// A recipient as the file and the database both name it: year, category, placement and printed name.
+const recipientKey = (
+  year: string,
+  category: string | null | undefined,
+  placement: string | null | undefined,
+  name: string,
+) => [year, category ?? "", placement ?? "", name.trim().toLowerCase()].join("|");
 
 interface DatasetAward {
   slug: string;
@@ -43,119 +43,6 @@ interface DatasetAward {
 interface Dataset {
   _note?: string;
   awards: DatasetAward[];
-}
-
-function toText(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&#8217;|&#039;|&#39;|&rsquo;/g, "'")
-    .replace(/&#8211;|&#8212;|&ndash;|&mdash;/g, "-")
-    .replace(/&quot;/g, '"')
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-// A year heading looks like "2024-25", "2024-2025", or "1971". Categories are any
-// other h3 text. Return the year string when the heading is a year, else null.
-function asYear(text: string): string | null {
-  return /^\d{4}(\s*[-–]\s*\d{2,4})?$/.test(text) ? text.replace(/\s*[-–]\s*/, "-") : null;
-}
-
-// Pull placement, name, institution, and mentor out of one entry line. Handles
-// "1st Place - Name, Institution (Mentor: X)" and "Name, Institution, Mentor: X"
-// and "Name (Institution)". Best-effort: anything unparsed stays in personName.
-function parseEntryLine(line: string): DatasetRecipient | null {
-  let text = line.trim();
-  if (!text) return null;
-
-  let placement: string | null = null;
-  const place = text.match(
-    /^(1st|2nd|3rd|first|second|third|honorable\s+mention)\b\s*(place)?\s*[:.\-–]*\s*/i,
-  );
-  if (place) {
-    const map: Record<string, string> = {
-      first: "1st",
-      second: "2nd",
-      third: "3rd",
-    };
-    const token = place[1].toLowerCase();
-    placement = map[token] ?? place[1].replace(/\s+/g, " ");
-    text = text.slice(place[0].length).trim();
-  }
-
-  let mentor: string | null = null;
-  const mentorMatch = text.match(/\(?\s*(?:mentor|advisor|pi)\s*:?\s*([^)]+?)\s*\)?\s*$/i);
-  if (mentorMatch) {
-    mentor = mentorMatch[1].trim();
-    text = text.slice(0, text.length - mentorMatch[0].length).trim();
-  }
-  text = text.replace(/[,;]\s*$/, "").trim();
-
-  let personName = text;
-  let institution: string | null = null;
-  const paren = text.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
-  if (paren) {
-    personName = paren[1].trim();
-    institution = paren[2].trim();
-  } else {
-    const comma = text.indexOf(",");
-    if (comma >= 0) {
-      personName = text.slice(0, comma).trim();
-      institution = text.slice(comma + 1).trim() || null;
-    }
-  }
-
-  if (!personName) return null;
-  // Skip footer and navigation links (social buttons, menu items) that live in
-  // list items after the last year heading and would otherwise parse as a
-  // trailing recipient.
-  if (
-    /^(facebook|twitter|x|instagram|linkedin|youtube|email|menu|home|search|contact)$/i.test(
-      personName,
-    )
-  ) {
-    return null;
-  }
-  return { year: "", placement, personName, institution, mentor };
-}
-
-function parseRecipientsFromHtml(html: string): DatasetRecipient[] {
-  const recipients: DatasetRecipient[] = [];
-  let currentYear: string | null = null;
-  let currentCategory: string | null = null;
-
-  const blockRe = /<(h2|h3|li|p)\b[^>]*>([\s\S]*?)<\/\1>/gi;
-  let match: RegExpExecArray | null;
-  while ((match = blockRe.exec(html)) !== null) {
-    const tag = match[1].toLowerCase();
-    const text = toText(match[2]);
-    if (!text) continue;
-    if (tag === "h2") {
-      currentYear = asYear(text) ?? currentYear;
-      currentCategory = null;
-      continue;
-    }
-    if (tag === "h3") {
-      const year = asYear(text);
-      if (year) {
-        currentYear = year;
-        currentCategory = null;
-      } else {
-        currentCategory = text;
-      }
-      continue;
-    }
-    // A list item or paragraph is a recipient only once a year is in scope.
-    if (!currentYear) continue;
-    const entry = parseEntryLine(text);
-    if (!entry) continue;
-    entry.year = currentYear;
-    entry.category = currentCategory;
-    recipients.push(entry);
-  }
-  return recipients;
 }
 
 async function runParse(dataPath: string): Promise<void> {
@@ -206,7 +93,7 @@ async function runSeed(dataPath: string): Promise<void> {
 
   const summary = {
     awardsCreated: 0,
-    awardsReplaced: 0,
+    awardsKept: 0,
     recipientsCreated: 0,
     perAward: [] as Array<{ slug: string; recipients: number }>,
     failures: [] as Array<{ slug: string; error: string }>,
@@ -223,31 +110,51 @@ async function runSeed(dataPath: string): Promise<void> {
     for (let i = 0; i < data.awards.length; i += 1) {
       const award = data.awards[i];
       try {
-        // Idempotency: delete an existing award by slug first (recipients
-        // cascade), then reinsert, so a re-run converges to the file.
+        // Idempotency without losing work: an existing award is kept (its people, abstract links and every hand
+        // correction stay) and only the recipients the file has and the award lacks are added. A re-run converges
+        // on the file's recipients without replacing any row.
+        let awardId: string;
+        let known = new Set<string>();
         try {
           const existing = await da.awards.getBySlug(award.slug);
-          await da.awards.remove(actor, existing.award.id);
-          summary.awardsReplaced += 1;
+          awardId = existing.award.id;
+          known = new Set(
+            existing.years.flatMap((y) =>
+              y.categories.flatMap((c) =>
+                c.recipients.map((r) =>
+                  recipientKey(r.year, r.category, r.placement, r.personName),
+                ),
+              ),
+            ),
+          );
+          summary.awardsKept += 1;
         } catch (error) {
           if (!(error instanceof NotFoundError)) throw error;
+          const created = await da.awards.create(actor, {
+            slug: award.slug,
+            name: award.name,
+            namesakeBio: award.namesakeBio ?? null,
+            description: award.description ?? null,
+            sortOrder: i,
+          });
+          awardId = created.id;
+          summary.awardsCreated += 1;
         }
-
-        const created = await da.awards.create(actor, {
-          slug: award.slug,
-          name: award.name,
-          namesakeBio: award.namesakeBio ?? null,
-          description: award.description ?? null,
-          sortOrder: i,
-        });
-        summary.awardsCreated += 1;
 
         let recipientCount = 0;
         const recipients = Array.isArray(award.recipients) ? award.recipients : [];
         for (let r = 0; r < recipients.length; r += 1) {
           const recipient = recipients[r];
+          const key = recipientKey(
+            recipient.year,
+            recipient.category,
+            recipient.placement,
+            recipient.personName,
+          );
+          if (known.has(key)) continue;
+          known.add(key);
           await da.awardRecipients.create(actor, {
-            awardId: created.id,
+            awardId,
             year: recipient.year,
             category: recipient.category ?? null,
             placement: recipient.placement ?? null,
@@ -275,7 +182,7 @@ async function runSeed(dataPath: string): Promise<void> {
   console.log("");
   console.log("Awards import summary (local D1)");
   console.log(`  awards created:   ${summary.awardsCreated}`);
-  console.log(`  awards replaced:  ${summary.awardsReplaced}`);
+  console.log(`  awards kept:      ${summary.awardsKept}`);
   console.log(`  recipients:       ${summary.recipientsCreated}`);
   for (const row of summary.perAward) {
     console.log(`    ${row.slug}: ${row.recipients}`);

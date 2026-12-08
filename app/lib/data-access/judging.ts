@@ -112,7 +112,12 @@ export function createJudging(db: DB) {
       const existing = await listCriteria(db, editionId);
       await db
         .insert(schema.judgingCriterion)
-        .values({ editionId, ...values, sortOrder: existing.length });
+        // After the last one, not the count: a criterion removed earlier leaves a gap the count would reuse.
+        .values({
+          editionId,
+          ...values,
+          sortOrder: existing.reduce((top, c) => Math.max(top, c.sortOrder + 1), 0),
+        });
     },
 
     async updateCriterion(actor: Actor, criterionId: string, input: CriterionInput) {
@@ -280,6 +285,8 @@ export function createJudging(db: DB) {
       });
       if (!row) throw new NotFoundError();
       requireChair(actor, row.editionId);
+      // Closed judging keeps the scores that were saved: taking a judge off would delete them.
+      await assertJudgingOpen(db, row.editionId);
       await db.delete(schema.judgeAssignment).where(eq(schema.judgeAssignment.id, assignmentId));
     },
 

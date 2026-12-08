@@ -1,6 +1,7 @@
-import { asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
+import type { AbstractStatus } from "../vocab";
 import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
 import {
   compatible,
@@ -27,7 +28,7 @@ interface Entry {
 
 interface NameSuggestion {
   /** Why these are offered together. */
-  reason: "different institutions" | "middle name or initial" | "near spelling";
+  reason: "different institutions" | "no institution" | "middle name or initial" | "near spelling";
   names: string[];
   institutions: string[];
 }
@@ -102,10 +103,14 @@ async function officerEntries(db: DB): Promise<Entry[]> {
   for (const r of officers) out.push(entry("officer", r.id, r.name, r.institution));
   for (const r of awards) {
     if (!r.personId) out.push(entry("award", r.id, r.name, r.institution));
-    if (!r.mentorPersonId) out.push(entry("mentor", r.id, r.mentor, null));
+    // A mentor is usually at the student's institution: that is the evidence a mentor's name matches the right person.
+    if (!r.mentorPersonId) out.push(entry("mentor", r.id, r.mentor, r.institution));
   }
   return out.filter((e): e is Entry => e !== null);
 }
+
+// Only an abstract that is in play makes a person: a draft, a withdrawn or a rejected abstract does not.
+const LINKABLE_STATUSES: AbstractStatus[] = ["submitted", "under_review", "revise", "accepted"];
 
 // An author's institution is the first affiliation printed for them.
 async function authorEntries(db: DB): Promise<Entry[]> {
@@ -116,7 +121,8 @@ async function authorEntries(db: DB): Promise<Entry[]> {
       lastName: schema.author.lastName,
     })
     .from(schema.author)
-    .where(isNull(schema.author.personId));
+    .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
+    .where(and(isNull(schema.author.personId), inArray(schema.abstract.status, LINKABLE_STATUSES)));
   const affiliations = await db
     .select({
       authorId: schema.authorAffiliation.authorId,
@@ -129,7 +135,8 @@ async function authorEntries(db: DB): Promise<Entry[]> {
       eq(schema.affiliation.id, schema.authorAffiliation.affiliationId),
     )
     .innerJoin(schema.author, eq(schema.author.id, schema.authorAffiliation.authorId))
-    .where(isNull(schema.author.personId))
+    .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
+    .where(and(isNull(schema.author.personId), inArray(schema.abstract.status, LINKABLE_STATUSES)))
     .orderBy(asc(schema.affiliation.ordinal));
   const first = new Map<string, string>();
   for (const a of affiliations) if (!first.has(a.authorId)) first.set(a.authorId, a.institution);
@@ -157,7 +164,7 @@ function suggestionsFor(
   for (const key of blocked) {
     const rows = groups.get(key)!;
     out.push({
-      reason: "different institutions",
+      reason: rows.some((r) => !r.institution) ? "no institution" : "different institutions",
       names: [mostCommon(rows.map((r) => r.name))],
       institutions: [...new Set(rows.map((r) => r.institution).filter(Boolean))],
     });
@@ -240,6 +247,12 @@ async function matchEntries(db: DB, all: Entry[], pairs: boolean): Promise<LinkR
 
   for (const [key, rows] of groups) {
     const institutions = [...new Set(rows.map((r) => r.institution).filter(Boolean))];
+    // A row with no institution printed proves nothing about which person it is: it is never compatible with a name
+    // at some institution, only reported for an admin.
+    if (rows.some((r) => !r.institution)) {
+      blocked.add(key);
+      continue;
+    }
     const known = byKey.get(key);
     if (known && known.size > 1) {
       blocked.add(key);
@@ -379,7 +392,7 @@ export function createPeopleMatching(db: DB) {
         .from(schema.author)
         .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
         .innerJoin(schema.edition, eq(schema.edition.id, schema.abstract.editionId))
-        .where(isNull(schema.abstract.withdrawnAt));
+        .where(eq(schema.abstract.status, "accepted"));
       const byNameYear = new Map<string, Set<string>>();
       for (const a of authors) {
         const key = `${a.year}|${normalizeName(`${a.firstName} ${a.lastName}`)}`;

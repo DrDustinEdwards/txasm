@@ -13,6 +13,7 @@ import { Pill } from "capsomer/react/status";
 import {
   ABSTRACT_LEVEL_LABELS,
   ABSTRACT_STATUS_LABELS,
+  ABSTRACT_STATUS_TONE,
   PRESENTATION_PREFERENCE_LABELS,
   type AbstractLevel,
   type AbstractStatus,
@@ -122,15 +123,6 @@ function ReadOnlyAbstract({
   );
 }
 
-const STATUS_TONE = {
-  draft: "warn",
-  submitted: "ok",
-  under_review: "ok",
-  accepted: "ok",
-  rejected: "crit",
-  withdrawn: "nodata",
-} as const;
-
 // An abstract its author can no longer change (the deadline passed, or it is decided): the finished page.
 export function AbstractReadOnlyPage({
   abstract,
@@ -166,7 +158,7 @@ export function AbstractReadOnlyPage({
         facts={
           <>
             <span>{edition.name}</span>
-            <Pill tone={STATUS_TONE[abstract.status]}>
+            <Pill tone={ABSTRACT_STATUS_TONE[abstract.status]}>
               {ABSTRACT_STATUS_LABELS[abstract.status]}
             </Pill>
             {abstract.level ? (

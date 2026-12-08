@@ -3,6 +3,7 @@ import { isoDay } from "@drdustinedwards/site-helpers/xml";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { groupByDay, type ScheduleDay } from "capsomer/behavior/schedule";
+import { MEETING_ZONE } from "../format";
 import { type EditionStatus, PROGRAM_ITEM_KINDS, type ProgramItemKind } from "../vocab";
 import { inBookOrder, presentingAuthorNames } from "./book-model";
 import { type DB, ValidationError } from "./core";
@@ -116,7 +117,7 @@ export interface ProgramBookData {
   sponsors: SponsorPublic[];
 }
 
-// Group resolved sessions by day (the session date, else its start's UTC day),
+// Group resolved sessions by day (the session date, else its start's day in Central time),
 // then within a day into slots: overlapping [startsAt, endsAt) run in parallel,
 // ordered by location; sessions with no time each stand alone. The no-date
 // bucket is last.
@@ -130,7 +131,7 @@ export function programDays(sessions: ProgramSessionResolved[]): ProgramDay[] {
       track: s.location,
       order: s.sortOrder,
     }),
-    "UTC",
+    MEETING_ZONE,
   );
 }
 

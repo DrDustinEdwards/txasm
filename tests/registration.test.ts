@@ -288,6 +288,18 @@ test("a fee's price and limit, and an add-on's quantity, refuse negative, fracti
     ValidationError,
   );
 
+  // An upper bound too: a price over $10,000 or a limit over 100,000 is refused with a message that names it.
+  await assert.rejects(create({ amountCents: 1_000_001 }), /\$10,000 or less/);
+  await assert.rejects(
+    create({ earlyAmountCents: 2_000_000, earlyUntil: new Date(NOW) }),
+    /early price must be \$10,000/,
+  );
+  await assert.rejects(create({ capacity: 100_001 }), /100,000 or fewer/);
+  await assert.rejects(create({ capacity: Number.MAX_SAFE_INTEGER }), ValidationError);
+  const edge = await create({ amountCents: 1_000_000, capacity: 100_000, label: "Edge" });
+  assert.equal(edge.amountCents, 1_000_000);
+  assert.equal(edge.capacity, 100_000);
+
   // The forms: a price in dollars is bounded and a limit must be a whole number.
   const form = (fields: Record<string, string>) => {
     const data = new FormData();

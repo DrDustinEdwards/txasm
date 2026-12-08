@@ -8,7 +8,8 @@ import {
   venueLine,
 } from "../app/lib/meeting-display";
 
-const d = (iso: string) => new Date(`${iso}T00:00:00Z`);
+// Noon UTC is the same calendar day in Central; a midnight-UTC start would read as the evening before.
+const d = (iso: string) => new Date(`${iso}T12:00:00Z`);
 
 describe("dateRange", () => {
   it("writes a range inside one month", () => {
@@ -25,6 +26,15 @@ describe("dateRange", () => {
     assert.equal(dateRange(d("2026-03-26"), null), "March 26, 2026");
     assert.equal(dateRange(d("2026-03-26"), d("2026-03-26")), "March 26, 2026");
     assert.equal(dateRange(null, null), "");
+  });
+});
+
+describe("dateRange in Central time", () => {
+  it("reads a late-evening Central start as that day, not the next UTC day", () => {
+    assert.equal(dateRange(new Date("2026-03-27T03:30:00Z"), null), "March 26, 2026");
+  });
+  it("reads a midnight-UTC instant as the evening before", () => {
+    assert.equal(dateRange(new Date("2026-03-26T00:00:00Z"), null), "March 25, 2026");
   });
 });
 

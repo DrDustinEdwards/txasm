@@ -1,10 +1,7 @@
-import {
-  articleDates,
-  defineHead,
-  rootLoaderData,
-  shareCard,
-} from "@drdustinedwards/site-helpers/head";
-import { graph, thing, website } from "@drdustinedwards/site-helpers/schema";
+import { defineHead, rootLoaderData, shareCard } from "@drdustinedwards/site-helpers/head";
+import { graph, jsonLd, thing, website } from "@drdustinedwards/site-helpers/schema";
+import { citationTags } from "@drdustinedwards/site-helpers/scholar";
+import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import type { PageSearch, PlatformSettings } from "./data-access";
 import { CATEGORY_PATHS } from "./document-nav";
 
@@ -59,6 +56,9 @@ export const ROBOTS_DISALLOW = [
   "/login",
   "/sign-in",
   "/signout",
+  "/judging",
+  // A meeting's registration and its payment (a `*` is one path segment, as in robots.txt and the prefetch rules).
+  "/meetings/*/register",
 ];
 
 /** True for a path under ROBOTS_DISALLOW: those responses carry X-Robots-Tag: noindex. A `*` is one path segment. */
@@ -92,6 +92,7 @@ export function pageHead(
   {
     name,
     search,
+    noindex,
     ...page
   }: {
     path: string;
@@ -102,6 +103,10 @@ export function pageHead(
     breadcrumbs?: Array<{ name: string; path: string }>;
     /** A Carrel page's search fields: searchTitle is the <title> (the share card keeps the name), image the card. */
     search?: PageSearch | null;
+    /** Open Graph type; a page is a "website" unless it says otherwise. */
+    type?: "article" | "website";
+    /** The page asks not to be indexed (a stub with nothing of its own yet). */
+    noindex?: boolean;
   },
 ) {
   const head = defineHead({
@@ -125,7 +130,7 @@ export function pageHead(
     title: search?.searchTitle ?? name,
     ...(search?.searchTitle ? { socialTitle: name } : {}),
     canonical: search?.canonical,
-    noindex: search?.noindex,
+    noindex: search?.noindex || noindex,
     image,
   });
 }
@@ -149,8 +154,29 @@ function organizationLd() {
   });
 }
 
+/** A date stored at midnight UTC is a calendar day ("2026-10-15", no zone, so no evening before in Central time); any other is an instant. */
+function eventDate(value: Date | string | null): string | undefined {
+  if (!value) return undefined;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return undefined;
+  const iso = date.toISOString();
+  return iso.endsWith("T00:00:00.000Z") ? iso.slice(0, 10) : iso;
+}
+
+/** "Houston, TX" as a PostalAddress; a city with no state is the locality alone. */
+function eventAddress(city: string) {
+  const [, locality, region] = /^(.*?),\s*([A-Za-z]{2})$/.exec(city.trim()) ?? [];
+  return locality
+    ? thing("PostalAddress", {
+        addressLocality: locality.trim(),
+        addressRegion: region!.toUpperCase(),
+        addressCountry: "US",
+      })
+    : thing("PostalAddress", { addressLocality: city.trim() });
+}
+
 /** A meeting as a schema.org Event, on its program page. Fields the edition lacks are left out. */
-export function meetingLd(
+function meetingLd(
   edition: {
     name: string;
     meetingStartsAt: Date | string | null;
@@ -160,25 +186,160 @@ export function meetingLd(
   },
   path: string,
 ) {
-  const { published: startDate, modified: endDate } = articleDates({
-    published: edition.meetingStartsAt,
-    modified: edition.meetingEndsAt,
-  });
   return thing("Event", {
+    "@id": `${SITE_ORIGIN}${path}#event`,
     name: edition.name,
+    description: `The ${edition.name} of the Texas Branch of the American Society for Microbiology.`,
     url: `${SITE_ORIGIN}${path}`,
-    startDate,
-    endDate: edition.meetingEndsAt ? endDate : undefined,
+    startDate: eventDate(edition.meetingStartsAt),
+    endDate: eventDate(edition.meetingEndsAt),
+    eventStatus: "https://schema.org/EventScheduled",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     location:
       edition.venueName || edition.city
         ? thing("Place", {
             name: edition.venueName ?? edition.city,
-            address: edition.city ? `${edition.city}, Texas` : undefined,
+            address: edition.city ? eventAddress(edition.city) : undefined,
           })
         : undefined,
     organizer: { "@type": "Organization", name: SITE_NAME, url: `${SITE_ORIGIN}/` },
   });
+}
+
+interface AbstractHeadInput {
+  edition: {
+    slug: string;
+    name: string;
+    year: number;
+    meetingStartsAt: Date | string | null;
+    meetingEndsAt: Date | string | null;
+    venueName: string | null;
+    city: string | null;
+  };
+  abstract: {
+    id: string;
+    title: string; // sanitized HTML
+    bodyText: string | null; // sanitized HTML
+    topic: string | null;
+    authors: Array<{ name: string; affiliationOrdinals: number[] }>;
+    affiliations: Array<{ ordinal: number; institution: string }>;
+  };
+}
+
+/** The first `max` characters of `text` cut at a word, with an ellipsis when cut. */
+function excerpt(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max / 2)).trimEnd()}...`;
+}
+
+/**
+ * The head of one abstract's page, from the stored fields only: the description starts with the abstract's own text
+ * (150 characters), the Highwire `citation_*` tags Google Scholar reads (title, one tag per author, the meeting's date,
+ * the meeting as the conference), and a schema.org ScholarlyArticle with its authors, their institutions and the
+ * meeting it was presented at. No PDF is named: the abstract's PDF is the meeting's whole book, in another directory,
+ * and Scholar wants a file of the same directory. A page with no author carries no citation tags (Scholar would skip a
+ * partial set), only the JSON-LD.
+ */
+export function abstractHead(
+  matches: Matches,
+  path: string,
+  { edition, abstract }: AbstractHeadInput,
+) {
+  const title = htmlToText(abstract.title);
+  const text = abstract.bodyText ? htmlToText(abstract.bodyText).replace(/\s+/g, " ").trim() : "";
+  const authors = abstract.authors.map((a) => a.name);
+  const description = text
+    ? excerpt(text, 150)
+    : `${authors.length ? `${authors.join(", ")}. ` : ""}Abstract from the ${edition.name} of the Texas Branch ASM.`;
+  const url = `${SITE_ORIGIN}${path}`;
+  const started = edition.meetingStartsAt ? new Date(edition.meetingStartsAt) : null;
+  // Scholar wants the date a work would be cited with: the meeting's first day (UTC date, as it is stored), else its year.
+  const published = started ? started.toISOString().slice(0, 10) : String(edition.year);
+  const institutionOf = new Map(abstract.affiliations.map((a) => [a.ordinal, a.institution]));
+  return [
+    ...pageHead(matches, {
+      path,
+      type: "article",
+      name: title,
+      description,
+      breadcrumbs: [
+        { name: SITE_NAME, path: "/" },
+        { name: "Meetings", path: "/meetings" },
+        { name: `${edition.name} abstracts`, path: `/meetings/${edition.slug}/abstracts` },
+        { name: title, path },
+      ],
+    }),
+    ...(authors.length
+      ? [
+          ...citationTags(
+            { title, authors, year: edition.year, publishedDate: published },
+            { abstractUrl: url },
+          ),
+          { name: "citation_conference_title", content: edition.name },
+          { name: "citation_language", content: "en" },
+        ]
+      : []),
+    jsonLd(
+      thing("ScholarlyArticle", {
+        headline: title,
+        name: title,
+        url,
+        inLanguage: "en",
+        abstract: text || undefined,
+        datePublished: published,
+        genre: abstract.topic ?? undefined,
+        author: abstract.authors.map((a) => {
+          const institutions = a.affiliationOrdinals
+            .map((n) => institutionOf.get(n))
+            .filter((name): name is string => Boolean(name));
+          return thing("Person", {
+            name: a.name,
+            affiliation: institutions.map((name) => ({ "@type": "Organization", name })),
+          });
+        }),
+        isPartOf: thing("Event", {
+          name: edition.name,
+          startDate: published,
+          location: edition.venueName ? { "@type": "Place", name: edition.venueName } : undefined,
+          organizer: { "@type": "Organization", name: SITE_NAME, url: `${SITE_ORIGIN}/` },
+        }),
+        publisher: { "@type": "Organization", name: SITE_NAME, url: `${SITE_ORIGIN}/` },
+      }),
+    ),
+  ];
+}
+
+/**
+ * The head of a meeting's program page. With no program yet the page only points to the archive, so it asks not to be
+ * indexed and carries no Event (an Event on a program page says the page holds the program).
+ */
+export function programHead(
+  matches: Matches,
+  path: string,
+  edition:
+    | {
+        name: string;
+        meetingStartsAt: Date | string | null;
+        meetingEndsAt: Date | string | null;
+        venueName: string | null;
+        city: string | null;
+      }
+    | undefined,
+  hasProgram: boolean,
+) {
+  return [
+    ...pageHead(matches, {
+      path,
+      pageType: "CollectionPage",
+      noindex: !hasProgram,
+      name: edition ? `${edition.name} program` : "Program",
+      description: edition
+        ? `The program of the ${edition.name} of the Texas Branch ASM${edition.city ? `, ${edition.city}` : ""}.`
+        : "A Texas Branch ASM meeting program.",
+    }),
+    ...(edition && hasProgram ? [jsonLd(meetingLd(edition, path))] : []),
+  ];
 }
 
 /**

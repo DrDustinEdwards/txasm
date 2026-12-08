@@ -3,8 +3,7 @@ import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Link, routerRenderLink } from "capsomer/react/link";
 import type { Route } from "./+types/meetings.$slug.program";
-import { jsonLd } from "@drdustinedwards/site-helpers/schema";
-import { meetingLd, pageHead } from "~/lib/site-meta";
+import { programHead } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import {
   orNotFound,
@@ -13,7 +12,7 @@ import {
   type SpeakerPublic,
   type SponsorPublic,
 } from "~/lib/data-access";
-import { joinParts } from "~/lib/format";
+import { DATE_RANGE, MEETING_ZONE, joinParts } from "~/lib/format";
 import { dateRange, formatDate } from "capsomer/behavior/time";
 import { programKindLabel, speakerRoleLabel } from "~/lib/vocab";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
@@ -32,19 +31,12 @@ export const links: Route.LinksFunction = () => [
 export const headers = () => publicPageHeaders();
 
 export function meta({ matches, location, loaderData }: Route.MetaArgs) {
-  const edition = loaderData?.edition;
-  const name = edition ? `${edition.name} program` : "Program";
-  return [
-    ...pageHead(matches, {
-      path: location.pathname,
-      pageType: "CollectionPage",
-      name,
-      description: edition
-        ? `The program of the ${edition.name} of the Texas Branch ASM${edition.city ? `, ${edition.city}` : ""}.`
-        : "A Texas Branch ASM meeting program.",
-    }),
-    ...(edition ? [jsonLd(meetingLd(edition, location.pathname))] : []),
-  ];
+  return programHead(
+    matches,
+    location.pathname,
+    loaderData?.edition,
+    (loaderData?.program.days.length ?? 0) > 0,
+  );
 }
 
 export async function loader({ context, params }: Route.LoaderArgs) {
@@ -87,7 +79,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   };
 }
 
-const TIME = { style: "time", zone: "UTC" } as const;
+const TIME = { style: "time", zone: MEETING_ZONE } as const;
 // A talk or poster is the ordinary thing in a session; the label is for what is not.
 const PLAIN_KINDS = new Set(["talk", "poster"]);
 
@@ -222,7 +214,7 @@ function SponsorList({ sponsors }: { sponsors: SponsorPublic[] }) {
 
 export default function PublicProgram({ loaderData }: Route.ComponentProps) {
   const { edition, program, slug, archive } = loaderData;
-  const dateLine = dateRange(edition.meetingStartsAt, edition.meetingEndsAt) ?? "";
+  const dateLine = dateRange(edition.meetingStartsAt, edition.meetingEndsAt, DATE_RANGE) ?? "";
   const venueLine = joinParts([edition.venueName, edition.city]);
   const hasProgram = program.days.length > 0;
 
@@ -292,7 +284,7 @@ export default function PublicProgram({ loaderData }: Route.ComponentProps) {
           ) : null}
           <Schedule
             days={program.days}
-            zone="UTC"
+            zone={MEETING_ZONE}
             idPrefix="day-"
             year={edition.past}
             keyOf={(s) => s.id}

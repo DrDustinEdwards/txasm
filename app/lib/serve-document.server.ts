@@ -1,8 +1,9 @@
 import { logEvent } from "@dustinedwards/site-runtime/log";
-import { attachmentResponse, retryR2Read } from "@dustinedwards/site-runtime/r2-object";
+import { attachmentResponse } from "@dustinedwards/site-runtime/r2-object";
 import { forbidden, getSessionUser, requireChair } from "./auth.server";
 import { ForbiddenError, NotFoundError, getActor, getDataAccess } from "./data-access";
 import { applyDocumentHeaders, documentCacheControl } from "./document-headers";
+import { readDocumentObject, withRange } from "./document-range";
 import { type DocumentCategory, extensionForMime, PDF_MIME_TYPE } from "./vocab";
 
 // Stream a document's stored file from R2 for the inline viewer or a download.
@@ -40,12 +41,13 @@ export async function serveDocument(
 
   const bucket = doc.source === "generated" ? env.BOOKS : env.UPLOADS;
   const r2Key = doc.r2Key;
-  const object = await retryR2Read(() => bucket.get(r2Key));
+  const object = await readDocumentObject(bucket, r2Key, request);
   if (!object) {
     // A row names a file that is not in the bucket: the one 404 here that is a fault, not a bad address.
     logEvent("r2_object_missing", { key: r2Key, bucket: doc.source }, { level: "warn" });
     throw new Response("The document file is missing.", { status: 404 });
   }
+  if (object instanceof Response) return object; // 416: the range is past the end
 
   const contentType = doc.mimeType || PDF_MIME_TYPE;
   // The fallback filename's extension matches the stored type.
@@ -53,9 +55,13 @@ export async function serveDocument(
   // A published file is the same for everyone, so a browser keeps it for five minutes; a draft, a generated book
   // and anything else a chair opens stays no-store. workers/app.ts's cacheable() leaves /documents out of the edge
   // cache, so unpublishing needs no purge: the longest a copy lives is the browser's five minutes.
-  const response = fileResponse(object, doc.fileName, defaultFileName, disposition, contentType, {
-    cacheControl: documentCacheControl(doc),
-  });
+  const response = withRange(
+    fileResponse(object, doc.fileName, defaultFileName, disposition, contentType, {
+      cacheControl: documentCacheControl(doc),
+    }),
+    object,
+    request,
+  );
 
   applyDocumentHeaders(response.headers, doc.fileKind);
 

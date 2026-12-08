@@ -30,7 +30,10 @@ export async function loadEntries(
       format: schema.abstract.format,
       submitterId: schema.abstract.submitterId,
       mentorEmail: schema.abstract.mentorEmail,
-      code: sql<string | null>`coalesce(${schema.bookEntry.code}, ${schema.abstract.code})`,
+      // A draft book's codes can still change, so judges see only a published book's code (or the abstract's own).
+      code: sql<
+        string | null
+      >`coalesce(case when exists (select 1 from abstract_book where abstract_book.id = ${schema.bookEntry.bookId} and abstract_book.status = 'published') then ${schema.bookEntry.code} end, ${schema.abstract.code})`,
       sessionTitle: schema.programSession.title,
       sessionStartsAt: sql<
         number | null

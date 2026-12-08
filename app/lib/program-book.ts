@@ -17,12 +17,12 @@ import { coverArt, printBaseStyles } from "./cover";
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { pagedContent } from "@dustinedwards/site-runtime/print-pdf";
 import { PAGED_JS_SCRIPTS } from "./paged";
-import { joinParts } from "./format";
+import { DATE_RANGE, joinParts, MEETING_ZONE } from "./format";
 import { dateRange, formatDate } from "capsomer/behavior/time";
 import { programKindLabel, speakerRoleLabel } from "./vocab";
 
-// The meeting's times, in UTC like the rest of the site; the schedule says so once.
-const ZONE = "UTC";
+// The meeting's times, in Central like the rest of the site; the schedule says so once.
+const ZONE = MEETING_ZONE;
 
 function sessionTimes(session: ProgramSessionResolved): string {
   return slotLabel(
@@ -148,7 +148,7 @@ function sponsorsSection(sponsors: SponsorPublic[]): string {
 function titlePage(data: ProgramBookData): string {
   return coverArt({
     meetingName: data.meeting.name,
-    dates: dateRange(data.meeting.meetingStartsAt, data.meeting.meetingEndsAt) ?? "",
+    dates: dateRange(data.meeting.meetingStartsAt, data.meeting.meetingEndsAt, DATE_RANGE) ?? "",
     title: "Program",
   });
 }

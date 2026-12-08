@@ -1,6 +1,6 @@
 // Student award judging, the judge's side (their own entries and score sheets) and the chair's results.
 import { and, asc, eq } from "drizzle-orm";
-import { inList } from "@dustinedwards/site-runtime/d1";
+import { chunked, inList, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { type AbstractFormat, JUDGING_SCORES, STUDENT_LEVELS, type StudentLevel } from "../vocab";
 import {
@@ -163,7 +163,8 @@ export function createJudgeScores(db: DB) {
       });
       await db.batch([
         db.delete(schema.judgeScore).where(eq(schema.judgeScore.assignmentId, assignment.id)),
-        db.insert(schema.judgeScore).values(rows),
+        // A score row binds 3 columns: a long rubric is more than one insert (D1 binds 100 values a statement).
+        ...chunked(rows, rowsPerInsert(3)).map((part) => db.insert(schema.judgeScore).values(part)),
         db
           .update(schema.judgeAssignment)
           .set({ comment: input.comment?.trim() || null, submittedAt: new Date() })

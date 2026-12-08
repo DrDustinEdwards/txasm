@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ne } from "drizzle-orm";
+import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { inList, chunked, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
@@ -6,12 +6,14 @@ import { sanitizeBody } from "../richtext";
 import { CONFLICT_REASONS, type ConflictReason, REVIEW_RECOMMENDATIONS } from "../vocab";
 import {
   type Actor,
+  AlreadyExistsError,
   ConflictOfInterestError,
   type DB,
   DeadlinePassedError,
   ForbiddenError,
   isChair,
   isReviewer,
+  isUniqueViolation,
   NotFoundError,
   ValidationError,
 } from "./core";
@@ -35,6 +37,11 @@ async function refuseIfSubmitted(db: DB, assignmentId: string, what: string) {
     throw new ValidationError(`${what} would delete a review that was already submitted.`);
   }
 }
+
+// The delete's own guard against a review submitted after the check above ran: the row goes only while no submitted
+// review hangs on it (review.assignment_id cascades).
+const noSubmittedReview = (assignmentId: string) =>
+  sql`NOT EXISTS (SELECT 1 FROM review WHERE assignment_id = ${assignmentId} AND status = 'submitted')`;
 
 export function createReviews(db: DB) {
   return {
@@ -92,17 +99,24 @@ export function createReviews(db: DB) {
       });
       if (!grant) throw new ValidationError("That person is not a reviewer for this meeting.");
 
-      const [created] = await db
-        .insert(schema.reviewAssignment)
-        .values({
-          editionId: abs.editionId,
-          abstractId: input.abstractId,
-          reviewerId: input.reviewerId,
-          assignedById: actor.userId,
-          dueAt: input.dueAt,
-        })
-        .returning();
-      return created;
+      try {
+        const [created] = await db
+          .insert(schema.reviewAssignment)
+          .values({
+            editionId: abs.editionId,
+            abstractId: input.abstractId,
+            reviewerId: input.reviewerId,
+            assignedById: actor.userId,
+            dueAt: input.dueAt,
+          })
+          .returning();
+        return created;
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          throw new AlreadyExistsError("That reviewer is already assigned to this abstract.");
+        }
+        throw error;
+      }
     },
 
     // The reviewer who owns the assignment submits the review. Scores are
@@ -137,6 +151,20 @@ export function createReviews(db: DB) {
       });
       if (edition?.reviewDeadline && Date.now() > edition.reviewDeadline.getTime()) {
         throw new DeadlinePassedError("The review deadline has passed.");
+      }
+      // A review of a draft or withdrawn abstract is not a review of anything.
+      const reviewed = await db.query.abstract.findFirst({
+        columns: { status: true },
+        where: eq(schema.abstract.id, assignment.abstractId),
+      });
+      if (!reviewed || reviewed.status === "draft" || reviewed.status === "withdrawn") {
+        throw new ValidationError("This abstract is not open for review.");
+      }
+      const seen = new Set<string>();
+      for (const s of input.scores) {
+        if (!Number.isInteger(s.score)) throw new ValidationError("Each score is a whole number.");
+        if (seen.has(s.criterionId)) throw new ValidationError("Score each criterion once.");
+        seen.add(s.criterionId);
       }
 
       const criteria = await db
@@ -407,7 +435,12 @@ export function createReviews(db: DB) {
       await refuseIfSubmitted(db, input.assignmentId, "Unassign");
       await db
         .delete(schema.reviewAssignment)
-        .where(eq(schema.reviewAssignment.id, input.assignmentId));
+        .where(
+          and(
+            eq(schema.reviewAssignment.id, input.assignmentId),
+            noSubmittedReview(input.assignmentId),
+          ),
+        );
       return { id: input.assignmentId };
     },
 
@@ -456,6 +489,7 @@ export function createReviews(db: DB) {
             and(
               eq(schema.reviewAssignment.abstractId, input.abstractId),
               eq(schema.reviewAssignment.reviewerId, actor.userId),
+              own ? noSubmittedReview(own.id) : undefined,
             ),
           ),
       ]);

@@ -80,6 +80,7 @@ export const registration = sqliteTable(
     unique("uq_registration_email").on(t.editionId, t.email),
     index("ix_registration_by").on(t.registeredById),
     index("ix_registration_person").on(t.personId),
+    index("ix_registration_category").on(t.categoryId),
   ],
 );
 
@@ -97,7 +98,10 @@ export const registrationItem = sqliteTable(
     quantity: integer("quantity").notNull().default(1),
     amountCents: integer("amount_cents").notNull(), // each
   },
-  (t) => [index("ix_registration_item").on(t.registrationId)],
+  (t) => [
+    index("ix_registration_item").on(t.registrationId),
+    index("ix_registration_item_category").on(t.categoryId),
+  ],
 );
 export * from "./service-schema";
 export * from "./payment-schema";

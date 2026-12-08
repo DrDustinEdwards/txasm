@@ -13,9 +13,9 @@ import { getDataAccess } from "~/lib/data-access";
 import { DATE_TIME } from "~/lib/format";
 import {
   ABSTRACT_STATUS_LABELS,
+  ABSTRACT_STATUS_TONE,
   DECISION_OUTCOME_LABELS,
   PRESENTATION_TYPE_LABELS,
-  type AbstractStatus,
   type DecisionOutcome,
   type PresentationType,
 } from "~/lib/vocab";
@@ -53,15 +53,6 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       })),
   };
 }
-
-const STATUS_TONE: Record<AbstractStatus, "ok" | "warn" | "crit" | "nodata"> = {
-  draft: "warn",
-  submitted: "ok",
-  under_review: "ok",
-  accepted: "ok",
-  rejected: "crit",
-  withdrawn: "nodata",
-};
 
 const DECISION_TONE: Record<DecisionOutcome, "ok" | "warn" | "crit"> = {
   accept: "ok",
@@ -154,7 +145,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
                             : abstract.status === "withdrawn"
                               ? "You withdrew this abstract."
                               : "No decision yet."}{" "}
-                        Last edited {formatDate(abstract.updatedAt, { style: "medium" })}.
+                        Last edited {formatDate(abstract.updatedAt, DATE_TIME)}.
                       </Text>
                     </div>
                     <div className="member-row-side">
@@ -164,7 +155,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
                             decision.outcome}
                         </Pill>
                       ) : (
-                        <Pill tone={STATUS_TONE[abstract.status]}>
+                        <Pill tone={ABSTRACT_STATUS_TONE[abstract.status]}>
                           {ABSTRACT_STATUS_LABELS[abstract.status]}
                         </Pill>
                       )}

@@ -2,6 +2,7 @@ import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { useState } from "react";
 import { Panel } from "capsomer/react/panel";
+import { Banner } from "capsomer/react/banner";
 import { Form, useFetcher } from "react-router";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { SortableBoard } from "capsomer/react/sortable-list";
@@ -215,6 +216,17 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
         />
       ) : (
         <>
+          {!published && (book.missingCount > 0 || book.droppedCount > 0) ? (
+            <Banner tone="warn">
+              {book.missingCount > 0
+                ? `${book.missingCount} abstract${book.missingCount === 1 ? " was" : "s were"} accepted after this book was generated and ${book.missingCount === 1 ? "is" : "are"} not in it. `
+                : ""}
+              {book.droppedCount > 0
+                ? `${book.droppedCount} ${book.droppedCount === 1 ? "entry is" : "entries are"} no longer accepted and will not print. `
+                : ""}
+              Regenerate the book to bring it up to date; that resets the arrangement.
+            </Banner>
+          ) : null}
           <Panel size="sm">
             <div className="cap-cluster">
               <Pill tone={published ? "ok" : "warn"}>{published ? "Published" : "Draft"}</Pill>

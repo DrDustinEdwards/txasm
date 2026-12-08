@@ -92,9 +92,13 @@ export async function finishCheckout(
     if (!(error instanceof PaymentProviderError)) throw error;
     // Unknown whether the money moved: the attempt stays open for the webhook or another try.
     logEvent("payment_provider_error", { reason: error.message }, { level: "error" });
+    await da.payments.markPending(actor, paymentId);
     return "pending";
   }
-  if (result.status === "pending") return "pending";
+  if (result.status === "pending") {
+    await da.payments.markPending(actor, paymentId);
+    return "pending";
+  }
   if (result.status === "failed") {
     await da.payments.markFailed(actor, paymentId);
     return "failed";

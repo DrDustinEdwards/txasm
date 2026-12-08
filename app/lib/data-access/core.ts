@@ -55,6 +55,16 @@ export class ValidationError extends Error {
 
 export class AlreadyExistsError extends errorClass("AlreadyExistsError", "already exists") {}
 
+// A write that lost a race to the unique index it checked first: D1 reports "UNIQUE constraint failed" in the error or
+// its cause. Callers turn it into the AlreadyExistsError the pre-check would have thrown.
+export function isUniqueViolation(error: unknown): boolean {
+  for (let e: unknown = error, hops = 0; e && hops < 4; hops += 1) {
+    if (e instanceof Error && /UNIQUE constraint failed/i.test(e.message)) return true;
+    e = (e as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
 // Actor and authorization helpers. Grants are loaded once per request.
 // author is not a role; it is derived from ownership, checked inline where it matters.
 

@@ -3,7 +3,7 @@
 //
 //   npm run load:documents -- --dir <folder of PDFs> --category newsletter
 //
-// Idempotent per slug: an existing document is removed (and its R2 object deleted) first. LOCAL D1 and R2 only;
+// Idempotent per slug: an existing document is replaced, and its old R2 object is deleted once the new one is stored. LOCAL D1 and R2 only;
 // getPlatformProxy against a remote binding has silently hit local before, so production goes through `wrangler d1
 // execute txasm --remote` and `wrangler r2 object put`.
 
@@ -119,12 +119,19 @@ async function main() {
       const slug = `${season}-${year}-${meta.slugSuffix}`;
       const title = `${SEASON_LABELS[season]} ${year} ${meta.titleSuffix}`;
 
+      // Two files for one season and year would replace each other; the second is left out and named.
+      if (summary.slugs.includes(slug)) {
+        summary.skipped.push({ file, reason: `another file already loaded as ${slug}` });
+        continue;
+      }
+
       try {
-        // Idempotency: drop an existing document with this slug and its object.
+        // Idempotency: drop an existing document with this slug. Its object goes only after the new one is stored.
+        let oldKey: string | null = null;
         try {
           const existing = await da.documents.getForServe(actor, slug);
           const removed = await da.documents.remove(actor, existing.id);
-          if (removed.r2Key) await env.UPLOADS.delete(removed.r2Key);
+          oldKey = removed.r2Key ?? null;
           summary.replaced += 1;
         } catch (error) {
           if (!(error instanceof NotFoundError)) throw error;
@@ -146,6 +153,7 @@ async function main() {
         });
         await da.documents.update(actor, created.id, { r2Key });
         await da.documents.publish(actor, created.id);
+        if (oldKey && oldKey !== r2Key) await env.UPLOADS.delete(oldKey);
 
         summary.loaded += 1;
         summary.slugs.push(slug);

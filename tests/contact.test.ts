@@ -220,3 +220,27 @@ test("the admin list comes a page at a time, and a daily cap stops a flood", asy
   assert.deepEqual(statuses, [200, 200, 429]);
   await db.prepare("DELETE FROM contact_message").run();
 });
+
+test("a settings read that fails after the message is stored does not turn it into an error", async () => {
+  const before = (await count()) ?? 0;
+  const failing = new Proxy(db, {
+    get(target, prop) {
+      if (prop === "prepare") {
+        return (sql: string) => {
+          if (/platform_settings/.test(sql)) throw new Error("D1 is unavailable");
+          return target.prepare(sql);
+        };
+      }
+      const value = Reflect.get(target, prop, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  const { request, form } = post(
+    { ...good, message: "kept although settings failed" },
+    "198.51.100.77",
+  );
+  const result = await submitContactForm(makeEnv({ DB: failing }), request, form);
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body, { sent: true });
+  assert.equal(await count(), before + 1);
+});

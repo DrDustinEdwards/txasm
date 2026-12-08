@@ -1,3 +1,4 @@
+import { logEvent } from "@dustinedwards/site-runtime/log";
 import { ipKey, limit } from "@dustinedwards/site-runtime/rate-limit";
 import { signInMethods } from "@dustinedwards/site-runtime/sign-in";
 import { verifyTurnstile } from "@dustinedwards/site-runtime/turnstile";
@@ -77,7 +78,12 @@ export async function submitContactForm(
 
   const da = getDataAccess(env);
   await da.contactMessages.submit(fields);
-  const to = (await da.settings.get()).contactEmail;
-  if (to) await sendEmail(env, { to, replyTo: fields.email, ...contactMessageEmail(fields) });
+  // The message is kept: telling the branch is best effort, and a failure here must not turn it into an error page.
+  try {
+    const to = (await da.settings.get()).contactEmail;
+    if (to) await sendEmail(env, { to, replyTo: fields.email, ...contactMessageEmail(fields) });
+  } catch {
+    logEvent("contact_notify_failed", {}, { level: "error" });
+  }
   return { status: 200, body: { sent: true } };
 }

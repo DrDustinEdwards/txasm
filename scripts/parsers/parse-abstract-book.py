@@ -178,17 +178,22 @@ def spans_to_html(spans):
             # Merge consecutive italic spans
             run = escaped
             j = i + 1
+            gap = ''  # whitespace-only spans between italic words belong to the run, or stay outside it
             while j < len(spans):
                 ns = spans[j]
                 nt = ns.get('text', '')
                 if is_italic(ns) and not is_superscript(ns) and nt.strip():
-                    run += html.escape(nt)
+                    run += html.escape(gap) + html.escape(nt)
+                    gap = ''
                     j += 1
                 elif not nt.strip():
+                    gap += nt
                     j += 1
                 else:
                     break
             parts.append(f'<em>{run}</em>')
+            if gap:
+                parts.append(' ')
             i = j
         else:
             parts.append(escaped)
@@ -220,9 +225,9 @@ def parse_author_line(spans):
         flags = []
         if stripped:
             flags.append(f'honorific_stripped:{name}')
-        if _is_lowercase_name(name):
+        if _is_lowercase_name(name) and not NAME_SUFFIX_RE.match(name):
             flags.append(f'lowercase_name:{name}')
-        authors.append({'name': name, 'affil_refs': [str(r) for r in current_refs]})
+        _add_author(authors, name, [str(r) for r in current_refs])
         review_flags.extend(flags)
         current_parts.clear()
         current_refs.clear()
@@ -262,6 +267,19 @@ def parse_author_line(spans):
 
     flush()
     return authors, review_flags
+
+
+# A suffix after a comma ("John Smith, Jr.") is part of the name, not another author.
+NAME_SUFFIX_RE = re.compile(r'^(Jr|Sr|II|III|IV|Ph\.?D|M\.?D)\.?$', re.IGNORECASE)
+
+
+def _add_author(authors, name, refs):
+    """Append an author, or fold a lone suffix (Jr., III) into the one before it."""
+    if authors and NAME_SUFFIX_RE.match(name.strip()):
+        authors[-1]['name'] = f"{authors[-1]['name']}, {name.strip()}"
+        authors[-1]['affil_refs'].extend(refs)
+        return
+    authors.append({'name': name, 'affil_refs': refs})
 
 
 def _strip_honorific(name):
@@ -340,18 +358,23 @@ def spans_to_html_sized(spans):
         if is_italic_sized(span):
             run = escaped
             j = i + 1
+            gap = ''
             while j < len(spans):
                 ns = spans[j]
                 nt = ns.get('text', '')
                 if not nt.strip():
+                    gap += nt
                     j += 1
                     continue
                 if is_italic_sized(ns) and not is_small(ns):
-                    run += html.escape(nt)
+                    run += html.escape(gap) + html.escape(nt)
+                    gap = ''
                     j += 1
                 else:
                     break
             parts.append(f'<em>{run}</em>')
+            if gap:
+                parts.append(' ')
             i = j
         else:
             parts.append(escaped)
@@ -375,10 +398,10 @@ def parse_author_line_sized(spans):
         name, stripped = _strip_honorific(raw)
         if stripped:
             review_flags.append(f'honorific_stripped:{name}')
-        if _is_lowercase_name(name):
+        if _is_lowercase_name(name) and not NAME_SUFFIX_RE.match(name):
             review_flags.append(f'lowercase_name:{name}')
         if name:
-            authors.append({'name': name, 'affil_refs': [str(r) for r in current_refs]})
+            _add_author(authors, name, [str(r) for r in current_refs])
         current_parts.clear()
         current_refs.clear()
 
@@ -537,7 +560,7 @@ class AbstractBookParser:
     def _extract_lines(self):
         lines = []
         for page_num, page in enumerate(self.doc):
-            blocks = page.get_text('rawdict', flags=fitz.TEXT_PRESERVE_WHITESPACE)['blocks']
+            blocks = page.get_text('dict', flags=fitz.TEXT_PRESERVE_WHITESPACE)['blocks']
             for block in blocks:
                 if block.get('type') != 0:
                     continue
@@ -797,6 +820,7 @@ class AbstractBookParser:
                 self._flag('review_needed', '; '.join(ab['_rflags']) + f' [{ab.get("code") or "no-code"}]')
             del ab['_rflags']
             if not (ab['title_html'] or ab['body_html']):
+                self._flag('empty_abstract_dropped', ab.get('code') or 'no-code')
                 return
             if is_withdrawn(ab):
                 withdrawn.append(ab)

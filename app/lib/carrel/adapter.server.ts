@@ -193,8 +193,13 @@ export function createCarrelAdapter(
 
     async list(query) {
       const needle = query.q?.toLowerCase();
-      const after = query.publishedAfter ? Date.parse(query.publishedAfter) : null;
-      const before = query.publishedBefore ? Date.parse(query.publishedBefore) : null;
+      // A bound that is not a date is no bound, not a filter that hides every page.
+      const bound = (value: string | undefined) => {
+        const at = value ? Date.parse(value) : Number.NaN;
+        return Number.isNaN(at) ? null : at;
+      };
+      const after = bound(query.publishedAfter);
+      const before = bound(query.publishedBefore);
       const published = (p: Page) => p.publishedAt?.getTime() ?? null;
       const rows = (await pages.list()).filter((p) => {
         const at = published(p);
@@ -232,12 +237,14 @@ export function createCarrelAdapter(
       }),
 
     publish: (id, input) =>
-      write(id, "publish", input, async (current) => ({
-        fields: await publishFields(
-          input.source ?? current.source,
-          input.publishedAt ? new Date(input.publishedAt) : new Date(),
-        ),
-      })),
+      write(id, "publish", input, async (current) => {
+        const publishedAt = input.publishedAt ? new Date(input.publishedAt) : new Date();
+        // An unreadable date would be stored as an invalid time and break the page's listing.
+        if (Number.isNaN(publishedAt.getTime())) {
+          throw new RefusedError("publishedAt is not a date and time.");
+        }
+        return { fields: await publishFields(input.source ?? current.source, publishedAt) };
+      }),
 
     // The page goes back to a draft: its source stays, and the route stops showing it.
     unpublish: (id, input) =>

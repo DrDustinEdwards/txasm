@@ -1,4 +1,5 @@
 import { Stack } from "capsomer/react/stack";
+import { MEETING_ZONE } from "~/lib/format";
 import { Form } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { isoDay } from "@drdustinedwards/site-helpers/xml";
@@ -47,12 +48,14 @@ export function SessionFields({
         placeholder="Room A"
       />
       <DateTimeField
+        timeZone={MEETING_ZONE}
         id={`start-${idBase}`}
         name="startsAt"
         label="Starts"
         defaultDate={session?.startsAt ?? null}
       />
       <DateTimeField
+        timeZone={MEETING_ZONE}
         id={`end-${idBase}`}
         name="endsAt"
         label="Ends"

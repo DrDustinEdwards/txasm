@@ -274,9 +274,9 @@
         {
           "year": "2016",
           "placement": "1st",
-          "personName": "Luke",
-          "institution": null,
-          "mentor": "ckerill, University of Texas at Austin, Mentor: Gerald Palmer",
+          "personName": "Luke Pickerill",
+          "institution": "University of Texas at Austin",
+          "mentor": "Gerald Palmer",
           "category": null
         },
         {
@@ -850,9 +850,9 @@
         {
           "year": "2023",
           "placement": "1st",
-          "personName": "Brittany Sha",
-          "institution": null,
-          "mentor": "ro, Texas A&M University Health Science Center, Mentor: Jon Skare",
+          "personName": "Brittany Shapiro",
+          "institution": "Texas A&M University Health Science Center",
+          "mentor": "Jon Skare",
           "category": null
         },
         {
@@ -1282,9 +1282,9 @@
         {
           "year": "2016",
           "placement": "2nd",
-          "personName": "Sara",
-          "institution": null,
-          "mentor": "ng, University of Texas at Dallas, Mentor: Kelli Palmer",
+          "personName": "Sara Ping",
+          "institution": "University of Texas at Dallas",
+          "mentor": "Kelli Palmer",
           "category": "Medical Microbiology"
         },
         {
@@ -1346,9 +1346,9 @@
         {
           "year": "2014",
           "placement": "1st",
-          "personName": "John",
-          "institution": null,
-          "mentor": "nard, Sam Houston State University, Mentor: Todd Primm",
+          "personName": "John Pinard",
+          "institution": "Sam Houston State University",
+          "mentor": "Todd Primm",
           "category": "Medical Microbiology"
         },
         {

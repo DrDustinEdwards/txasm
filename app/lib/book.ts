@@ -14,7 +14,7 @@ import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { pagedContent } from "@dustinedwards/site-runtime/print-pdf";
 import { PAGED_JS_SCRIPTS } from "./paged";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
-import { joinParts } from "./format";
+import { DATE_RANGE, joinParts } from "./format";
 import { dateRange } from "capsomer/behavior/time";
 
 function authorLine(authors: BookAuthor[]): string {
@@ -78,7 +78,7 @@ function bodyBlock(abstract: BookBodyFields): string {
 function arrangedCover(data: BookRenderData): string {
   return coverArt({
     meetingName: data.edition.name,
-    dates: dateRange(data.edition.meetingStartsAt, data.edition.meetingEndsAt) ?? "",
+    dates: dateRange(data.edition.meetingStartsAt, data.edition.meetingEndsAt, DATE_RANGE) ?? "",
     title: "Abstract Book",
   });
 }

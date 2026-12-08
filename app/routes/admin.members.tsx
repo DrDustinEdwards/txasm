@@ -6,6 +6,7 @@ import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import { Text } from "capsomer/react/text";
 import { formatDate } from "capsomer/behavior/time";
+import { DATE_MEDIUM } from "~/lib/format";
 import { Form, useActionData, useNavigation } from "react-router";
 import type { Route } from "./+types/admin.members";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -99,7 +100,7 @@ export default function AdminMembers({ loaderData }: Route.ComponentProps) {
                   </Text>
                 </Stack>
                 <Pill tone={lapsed ? "muted" : "ok"}>
-                  {lapsed ? "Ended" : "Until"} {formatDate(m.endsAt, { style: "medium" })}
+                  {lapsed ? "Ended" : "Until"} {formatDate(m.endsAt, DATE_MEDIUM)}
                 </Pill>
               </li>
             ))}

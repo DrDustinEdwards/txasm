@@ -467,10 +467,26 @@ test("an author edits an abstract only while it is a draft or submitted; a chair
     editionId: "ed-dec",
     title: "Sample",
   });
+  // A submitted abstract is held to the submit checks when its author edits it, so this one passes them.
+  await d1.batch([
+    d1.prepare(
+      "INSERT INTO abstract_category (id, edition_id, name, created_at) VALUES ('cat-dec', 'ed-dec', 'Topic', 1)",
+    ),
+    d1
+      .prepare(
+        "UPDATE abstract SET body_text = 'A body.', level = 'graduate', category_id = 'cat-dec' WHERE id = ?",
+      )
+      .bind(id),
+    d1
+      .prepare(
+        "INSERT INTO author (id, abstract_id, first_name, last_name, ordinal, is_presenting, created_at) VALUES ('au-dec', ?, 'Ann', 'Author', 1, 1, 1)",
+      )
+      .bind(id),
+  ]);
   const setStatus = (status: string) =>
     d1.prepare("UPDATE abstract SET status = ? WHERE id = ?").bind(status, id).run();
 
-  for (const status of ["draft", "submitted"]) {
+  for (const status of ["draft", "submitted", "revise"]) {
     await setStatus(status);
     await dataAccess.abstracts.update(submitter, id, { title: `Edit ${status}` });
   }
@@ -491,8 +507,24 @@ test("an author edits an abstract only while it is a draft or submitted; a chair
     );
     await dataAccess.abstracts.update(chair, id, { title: `Chair ${status}` });
   }
-  assert.equal(authorMayEdit("accepted"), false);
-  assert.equal(authorMayEdit("draft"), true);
+  // The page and the data layer agree: an author may change a draft or submitted abstract while submission is open, and
+  // one sent back for revision until the program is set; accepted, rejected and withdrawn stay read-only.
+  const open = {
+    status: "submission_open",
+    submissionOpensAt: null,
+    submissionDeadline: null,
+  } as const;
+  const afterDeadline = { ...open, submissionDeadline: new Date(Date.now() - 1000) };
+  const scheduled = { ...open, status: "scheduled" } as const;
+  assert.equal(authorMayEdit(open, "draft"), true);
+  assert.equal(authorMayEdit(open, "submitted"), true);
+  assert.equal(authorMayEdit(open, "revise"), true);
+  for (const status of ["accepted", "rejected", "withdrawn", "under_review"] as const) {
+    assert.equal(authorMayEdit(open, status), false, status);
+  }
+  assert.equal(authorMayEdit(afterDeadline, "submitted"), false);
+  assert.equal(authorMayEdit(afterDeadline, "revise"), true);
+  assert.equal(authorMayEdit(scheduled, "revise"), false);
 });
 
 test("an institution's name and place are capped", async () => {
@@ -562,7 +594,7 @@ test("award search matches %, _ and backslash as typed, in the term and the inst
 test("a very long search term returns no results instead of failing the query", async () => {
   for (const char of ["x", "%", "é", "細"]) {
     const long = char.repeat(200);
-    assert.deepEqual(await dataAccess.publicAbstracts.search(long), []);
+    assert.deepEqual((await dataAccess.publicAbstracts.search(long)).results, []);
     assert.deepEqual(await dataAccess.awardRecipients.search(long), []);
   }
 });
@@ -659,12 +691,14 @@ test("public abstract numbers agree across the listing, the page, the search and
     assert.equal(page?.abstract.bodyText, `body-${id.slice(2)}`);
     assert.equal(page?.abstract.topic, listing!.abstracts[i].topic);
   }
-  const found = await dataAccess.publicAbstracts.search("study", { meeting: "summer-2026" });
+  const found = (await dataAccess.publicAbstracts.search("study", { meeting: "summer-2026" }))
+    .results;
   assert.deepEqual(
-    found.map((r) => [r.id, r.number]),
+    [...found].sort((a, b) => (a.number ?? 0) - (b.number ?? 0)).map((r) => [r.id, r.number]),
     expected.map((id, i) => [id, i + 1]),
   );
-  const some = await dataAccess.publicAbstracts.search("apple", { meeting: "summer-2026" });
+  const some = (await dataAccess.publicAbstracts.search("apple", { meeting: "summer-2026" }))
+    .results;
   assert.deepEqual(
     some.map((r) => [r.id, r.number]),
     [["n-4", 1]],

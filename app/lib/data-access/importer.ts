@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
 import { sanitizeBody, sanitizeTitle } from "../richtext";
@@ -173,7 +173,32 @@ export function createMeetingImporter(db: DB) {
       where: eq(schema.edition.slug, slug),
     });
     if (!ed) return { deleted: false, editionId: null };
-    await db.delete(schema.edition).where(eq(schema.edition.id, ed.id));
+    // Only an archived meeting nobody registered for: a live one is never cleared by a re-import.
+    if (ed.status !== "archived") {
+      throw new ValidationError("Only an archived meeting can be cleared.");
+    }
+    const registered = await db.query.registration.findFirst({
+      columns: { id: true },
+      where: eq(schema.registration.editionId, ed.id),
+    });
+    if (registered) throw new ValidationError("This meeting has registrations and is not cleared.");
+    // award_recipient.abstract_id was added by ALTER TABLE (migration 0048) with no ON DELETE action, though
+    // schema.ts says SET NULL: unlink the awards first or the delete fails once awards point at these abstracts.
+    await db.batch([
+      db
+        .update(schema.awardRecipient)
+        .set({ abstractId: null })
+        .where(
+          inArray(
+            schema.awardRecipient.abstractId,
+            db
+              .select({ id: schema.abstract.id })
+              .from(schema.abstract)
+              .where(eq(schema.abstract.editionId, ed.id)),
+          ),
+        ),
+      db.delete(schema.edition).where(eq(schema.edition.id, ed.id)),
+    ]);
     return { deleted: true, editionId: ed.id };
   }
 

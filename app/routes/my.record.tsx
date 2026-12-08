@@ -1,4 +1,5 @@
 import { Text, Title } from "capsomer/react/text";
+import { DATE_MEDIUM } from "~/lib/format";
 import { Empty } from "capsomer/react/empty";
 import { Panel } from "capsomer/react/panel";
 import { Pill } from "capsomer/react/status";
@@ -25,7 +26,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return { record: await da.people.recordForEmail(user.email) };
 }
 
-const DAY = { style: "medium" } as const;
+const DAY = DATE_MEDIUM;
 
 export default function MyRecord({ loaderData }: Route.ComponentProps) {
   const { record } = loaderData;

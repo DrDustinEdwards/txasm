@@ -18,7 +18,7 @@ import { orNotFound, getDataAccess, submissionWindow } from "~/lib/data-access";
 import { DATE_TIME } from "~/lib/format";
 import { formError } from "~/lib/form.server";
 import { formatDate } from "capsomer/behavior/time";
-import { ABSTRACT_STATUS_LABELS } from "~/lib/vocab";
+import { ABSTRACT_STATUS_LABELS, ABSTRACT_STATUS_TONE } from "~/lib/vocab";
 
 export const handle = { hydrate: true };
 
@@ -74,15 +74,6 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     return formError(error);
   }
 }
-
-const STATUS_TONE = {
-  draft: "warn",
-  submitted: "ok",
-  under_review: "ok",
-  accepted: "ok",
-  rejected: "crit",
-  withdrawn: "nodata",
-} as const;
 
 export default function SubmitStart({ loaderData }: Route.ComponentProps) {
   const { edition, open, notYet, closed, mine, wordLimit } = loaderData;
@@ -143,7 +134,7 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
                   />
                 </div>
                 <div className="member-row-side">
-                  <Pill tone={STATUS_TONE[abstract.status]}>
+                  <Pill tone={ABSTRACT_STATUS_TONE[abstract.status]}>
                     {ABSTRACT_STATUS_LABELS[abstract.status]}
                   </Pill>
                   <Link to={`/abstracts/${abstract.id}/edit`}>

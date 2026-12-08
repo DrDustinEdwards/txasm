@@ -9,6 +9,7 @@ import {
   ForbiddenError,
   isChair,
   NotFoundError,
+  runBatch,
   ValidationError,
 } from "./core";
 import { isHttpUrl } from "@dustinedwards/site-runtime/url";
@@ -142,9 +143,16 @@ export function createInvitedSpeakers(db: DB) {
       });
       if (!row) throw new NotFoundError();
       if (!isChair(actor, row.editionId)) throw new ForbiddenError();
-      // program_item.speaker_id is ON DELETE SET NULL, so any item pointing here
-      // keeps its slot and falls back to its kind label.
-      await db.delete(schema.invitedSpeaker).where(eq(schema.invitedSpeaker.id, id));
+      // schema.ts says program_item.speaker_id is ON DELETE SET NULL, but the live column was added by ALTER TABLE
+      // (migration 0008) with no action, which SQLite cannot change without rebuilding the table. So the items are
+      // released here, in the same batch: each keeps its slot and falls back to its kind label.
+      await runBatch(db, [
+        db
+          .update(schema.programItem)
+          .set({ speakerId: null })
+          .where(eq(schema.programItem.speakerId, id)),
+        db.delete(schema.invitedSpeaker).where(eq(schema.invitedSpeaker.id, id)),
+      ]);
       return { id };
     },
   };

@@ -20,6 +20,8 @@ import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
 import { formatDate } from "capsomer/behavior/time";
+import { SearchCount, SearchPager, searchPaging } from "~/components/search-paging";
+import { DATE_TIME } from "~/lib/format";
 
 export const headers = () => publicPageHeaders();
 
@@ -56,20 +58,36 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   const format = url.searchParams.get("format")?.trim() ?? "";
   const meeting = url.searchParams.get("meeting")?.trim() ?? "";
 
+  const pageParam = Number(url.searchParams.get("page"));
+
   const hasQuery = Boolean(q || level || format || meeting);
-  const results = hasQuery
-    ? await da.publicAbstracts.search(q, {
-        level: (level || undefined) as AbstractLevel | undefined,
-        format: (format || undefined) as AbstractFormat | undefined,
-        meeting: meeting || undefined,
-      })
+  const found = hasQuery
+    ? await da.publicAbstracts.search(
+        q,
+        {
+          level: (level || undefined) as AbstractLevel | undefined,
+          format: (format || undefined) as AbstractFormat | undefined,
+          meeting: meeting || undefined,
+        },
+        pageParam,
+      )
     : null;
 
-  return { meetings, upcoming, links, q, level, format, meeting, results };
+  return {
+    meetings,
+    upcoming,
+    links,
+    q,
+    level,
+    format,
+    meeting,
+    results: found?.results ?? null,
+    paging: found ? searchPaging(url, found) : null,
+  };
 }
 
 export default function Meetings({ loaderData }: Route.ComponentProps) {
-  const { meetings, upcoming, links, q, level, format, meeting, results } = loaderData;
+  const { meetings, upcoming, links, q, level, format, meeting, results, paging } = loaderData;
   const decades = groupByDecade(meetings);
   const earliest = meetings.reduce((min, m) => Math.min(min, m.year), Infinity);
   const latest = meetings.reduce((max, m) => Math.max(max, m.year), -Infinity);
@@ -115,12 +133,12 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
                       variant="primary"
                       data-no-prefetch
                     >
-                      {`Register${m.registrationClosesAt ? ` by ${formatDate(m.registrationClosesAt, { style: "medium" })}` : ""}`}
+                      {`Register${m.registrationClosesAt ? ` by ${formatDate(m.registrationClosesAt, DATE_TIME)}` : ""}`}
                     </ButtonLink>
                   ) : null}
                   {m.submission === "open" ? (
                     <ButtonLink to={`/submit/${m.slug}`}>
-                      {`Submit an abstract${m.submissionDeadline ? ` by ${formatDate(m.submissionDeadline, { style: "medium" })}` : ""}`}
+                      {`Submit an abstract${m.submissionDeadline ? ` by ${formatDate(m.submissionDeadline, DATE_TIME)}` : ""}`}
                     </ButtonLink>
                   ) : null}
                 </div>
@@ -166,7 +184,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
         {results ? (
           <Stack as="section" aria-labelledby="results-heading">
             <Title as="h3" id="results-heading" size={5}>
-              {results.length} {results.length === 1 ? "result" : "results"}
+              {paging ? <SearchCount paging={paging} /> : null}
             </Title>
             {results.length === 0 ? (
               <Empty
@@ -195,6 +213,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
                 </RowList>
               </Panel>
             )}
+            {paging ? <SearchPager paging={paging} /> : null}
           </Stack>
         ) : null}
       </Stack>
