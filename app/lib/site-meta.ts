@@ -173,7 +173,7 @@ function eventAddress(city: string) {
 }
 
 /** A meeting as a schema.org Event, on its program page. Fields the edition lacks are left out. */
-export function meetingLd(
+function meetingLd(
   edition: {
     name: string;
     meetingStartsAt: Date | string | null;

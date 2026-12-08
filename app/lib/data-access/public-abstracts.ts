@@ -84,6 +84,7 @@ export interface PublicAbstractSearchFilters {
   meeting?: string; // edition slug
 }
 
+/** @public Named by the meetings loader's inferred return type. */
 export interface PublicAbstractSearchResult {
   editionSlug: string;
   editionName: string;
@@ -117,7 +118,7 @@ interface SearchRow {
   presenting_author: string | null;
 }
 
-export const SEARCH_PAGE_SIZE = 50;
+const SEARCH_PAGE_SIZE = 50;
 const MAX_SEARCH_PAGE = 400;
 const MAX_SEARCH_WORDS = 8;
 const MAX_WORD_LENGTH = 40;
@@ -125,7 +126,7 @@ const MAX_WORD_LENGTH = 40;
 // The FTS5 MATCH expression for what a visitor typed: each word (letters, digits and marks of any script) quoted, as a
 // prefix, all required. Quoting means no FTS5 operator or column filter in the text is ever read as one. "" is no text
 // at all (no MATCH); null is text without a single word, which matches nothing.
-export function searchMatch(query: string): string | null {
+function searchMatch(query: string): string | null {
   if (!query.trim()) return "";
   const words = query.match(/[\p{L}\p{N}\p{M}]+/gu);
   if (!words) return null;
