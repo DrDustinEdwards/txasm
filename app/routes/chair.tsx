@@ -1,7 +1,6 @@
 import { Stack } from "capsomer/react/stack";
 import { Text, Title } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
-import { Link } from "capsomer/react/link";
 import { dateRange } from "capsomer/behavior/time";
 import type { Route } from "./+types/chair";
 import { pageTitle } from "~/lib/site-meta";
@@ -10,7 +9,8 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { refuse, requireActor } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { EditionStatusPill } from "~/components/edition-status-pill";
-import { chairPages } from "~/lib/chair-pages";
+import { chairSteps } from "~/lib/chair-pages";
+import { StepList } from "~/components/step-list";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Chair tools"));
@@ -35,8 +35,8 @@ export default function ChairIndex({ loaderData }: Route.ComponentProps) {
       <Stack gap={2}>
         <h1 className="page-title">Chair tools</h1>
         <Text tone="muted">
-          Your meetings, and the pages you can open for each. Reviewers, decisions, the program and
-          the abstract book are all here.
+          Your meetings, and what you can do for each. Dates, fees and who has a role are set by the
+          site owner.
         </Text>
       </Stack>
       {editions.length === 0 ? (
@@ -61,13 +61,11 @@ export default function ChairIndex({ loaderData }: Route.ComponentProps) {
                     </Stack>
                     <EditionStatusPill status={edition.status} />
                   </div>
-                  <ul className="cap-cluster" aria-label={`Pages for ${edition.name}`}>
-                    {chairPages(edition.id).map((page) => (
-                      <li key={page.href}>
-                        <Link to={page.href}>{page.label}</Link>
-                      </li>
+                  <div className="cap-grid" data-cols="2">
+                    {chairSteps(edition.id).map((group) => (
+                      <StepList key={group.title} title={group.title} steps={group.steps} />
                     ))}
-                  </ul>
+                  </div>
                 </Stack>
               </li>
             );

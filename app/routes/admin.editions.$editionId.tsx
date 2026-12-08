@@ -3,8 +3,9 @@ import { DATE_RANGE, MEETING_ZONE } from "~/lib/format";
 import { Stack } from "capsomer/react/stack";
 import { Form, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
-import { ButtonLink, Link } from "capsomer/react/link";
+import { ButtonLink } from "capsomer/react/link";
 import { Text } from "capsomer/react/text";
+import { StepList } from "~/components/step-list";
 import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
 import { dateRange } from "capsomer/behavior/time";
 import { EditionStatusPill } from "~/components/edition-status-pill";
@@ -104,29 +105,6 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   }
 
   return { ok: "Meeting saved." };
-}
-
-type Step = { to: string; label: string; detail: string };
-
-function StepList({ title, steps }: { title: string; steps: Step[] }) {
-  return (
-    <Panel title={title} level={2} size="sm">
-      <ul className="divided">
-        {steps.map((step) => (
-          <li key={step.to} className="row-pad">
-            <Stack gap={1}>
-              <Link to={step.to}>
-                <strong>{step.label}</strong>
-              </Link>
-              <Text as="span" size="small" tone="muted">
-                {step.detail}
-              </Text>
-            </Stack>
-          </li>
-        ))}
-      </ul>
-    </Panel>
-  );
 }
 
 export default function EditEdition({ loaderData }: Route.ComponentProps) {

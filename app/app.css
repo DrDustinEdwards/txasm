@@ -394,7 +394,18 @@ form .cap-grid {
 
 /* A title can be one long string with no spaces (a gene name, a web address). Wherever titles are drawn, headings, rows
    of a list, the breadcrumb and the next or previous links, it breaks to fit the screen and never pushes the page sideways. */
-:is(h1, h2, h3, h4, .page-title, .cap-breadcrumb, .member-row-main, .row-pad, .abstract-pager-link, .pick-row) {
+:is(
+  h1,
+  h2,
+  h3,
+  h4,
+  .page-title,
+  .cap-breadcrumb,
+  .member-row-main,
+  .row-pad,
+  .abstract-pager-link,
+  .pick-row
+) {
   overflow-wrap: anywhere;
 }
 
