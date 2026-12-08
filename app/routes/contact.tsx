@@ -1,3 +1,4 @@
+import { Banner } from "capsomer/react/banner";
 import { useEffect, useRef } from "react";
 import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
@@ -109,38 +110,42 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
           Send a message
         </Title>
         {sent ? (
-          <p role="status">Thank you. Your message was sent to the branch.</p>
+          <Banner tone="info">
+            <span role="status">Thank you. Your message was sent to the branch.</span>
+          </Banner>
         ) : (
           <Stack as={Form} method="post" noValidate>
             <FormStatus status={status} />
-            <div className="cap-field">
-              <label htmlFor="contact-name" className="cap-field-label">
-                Name
-              </label>
-              <input
-                id="contact-name"
-                name="name"
-                type="text"
-                autoComplete="name"
-                maxLength={CONTACT_NAME_MAX}
-                required
-                defaultValue={values?.name}
-                className="cap-input"
-              />
-            </div>
-            <div className="cap-field">
-              <label htmlFor="contact-email" className="cap-field-label">
-                Email
-              </label>
-              <input
-                id="contact-email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                defaultValue={values?.email}
-                className="cap-input"
-              />
+            <div className="cap-grid" data-cols="2">
+              <div className="cap-field">
+                <label htmlFor="contact-name" className="cap-field-label">
+                  Name
+                </label>
+                <input
+                  id="contact-name"
+                  name="name"
+                  type="text"
+                  autoComplete="name"
+                  maxLength={CONTACT_NAME_MAX}
+                  required
+                  defaultValue={values?.name}
+                  className="cap-input"
+                />
+              </div>
+              <div className="cap-field">
+                <label htmlFor="contact-email" className="cap-field-label">
+                  Email
+                </label>
+                <input
+                  id="contact-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  defaultValue={values?.email}
+                  className="cap-input"
+                />
+              </div>
             </div>
             <div className="cap-field">
               <label htmlFor="contact-message" className="cap-field-label">

@@ -9,7 +9,8 @@ import {
   NotFoundError,
   ValidationError,
 } from "../app/lib/data-access";
-import { meanOf, rankEntries } from "../app/lib/data-access/judging-model";
+import { meanOf, rankEntries, sameInstitution } from "../app/lib/data-access/judging-model";
+import { institutionKey } from "../app/lib/data-access/people-names";
 import { openTestData } from "./d1";
 
 // Student award judging (migration 0051): the chair sets a rubric and assigns judges, a judge scores only their own
@@ -319,4 +320,17 @@ test("only undergraduate and graduate abstracts enter the competition", async ()
     da.abstracts.update(chair, "out", { level: "high_school" }),
     ValidationError,
   );
+});
+
+test("a judge's institution conflicts with the same place however it is printed, and not with a different one", () => {
+  const same = (a: string, b: string) => sameInstitution(institutionKey(a), institutionKey(b));
+  assert.ok(same("Texas State", "Texas State University"));
+  assert.ok(same("Department of Biology, Baylor University", "Baylor University"));
+  assert.ok(same("UNT", "University of North Texas"));
+  assert.ok(same("Baylor", "Baylor University"));
+  assert.ok(!same("University", "Texas State University"));
+  assert.ok(!same("State University", "Texas State University"));
+  assert.ok(!same("University of Texas at Austin", "Texas A&M University"));
+  assert.ok(!same("University of Texas at Austin", "University of Texas at Dallas"));
+  assert.ok(!same("Baylor College of Medicine", "Baylor University"));
 });

@@ -1,6 +1,9 @@
 import { Banner } from "capsomer/react/banner";
 import { Stack } from "capsomer/react/stack";
-import { Table } from "capsomer/react/table";
+import { Disclosure } from "capsomer/react/disclosure";
+import { Empty } from "capsomer/react/empty";
+import { ButtonLink } from "capsomer/react/link";
+import { Pill } from "capsomer/react/status";
 import { Text } from "capsomer/react/text";
 import { RichText } from "capsomer/react/trusted-html";
 import { EditionPageHead } from "~/components/edition-page-head";
@@ -10,7 +13,7 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { requireChairEdition } from "~/lib/auth.server";
 import { MIN_JUDGES } from "~/lib/data-access/judging-model";
 import { competitionGroupLabel } from "~/lib/vocab";
-import "capsomer/table.css";
+import "capsomer/disclosure.css";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Judging results"));
@@ -35,70 +38,79 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
           { to: `${base}/results/export`, label: "Download spreadsheet" },
         ]}
       >
-        <p className="cap-muted">
+        <Text size="small" tone="muted">
           Only chairs see this page. Each group is ranked by the average of its judges&apos; totals,
           out of {results.maxTotal}.
-        </p>
+        </Text>
       </EditionPageHead>
       {results.closedAt ? null : (
         <Banner tone="info">Judging is still open, so these results can change.</Banner>
       )}
 
+      {results.groups.length === 0 ? (
+        <Empty
+          kind="nothing-yet"
+          title="No presentations are in the competition yet."
+          action={<ButtonLink to={base}>Go to judging</ButtonLink>}
+        />
+      ) : null}
+
       {results.groups.map((group) => (
-        <Stack as="section" gap={3} key={`${group.level}-${group.format}`}>
+        <Stack as="section" gap={2} key={`${group.level}-${group.format}`}>
           <h2 className="subsection-title">{competitionGroupLabel(group.level, group.format)}</h2>
           {group.entries.length === 0 ? (
-            <p>No presentations in this group.</p>
+            <Text size="small" tone="muted">
+              No presentations in this group.
+            </Text>
           ) : (
-            <Table caption={competitionGroupLabel(group.level, group.format)} captionHidden>
-              <thead>
-                <tr>
-                  <th scope="col">Place</th>
-                  <th scope="col">Presentation</th>
-                  <th scope="col">Average</th>
-                  <th scope="col">Judges</th>
-                  <th scope="col">Each judge</th>
-                </tr>
-              </thead>
-              <tbody>
-                {group.entries.map((entry) => (
-                  <tr key={entry.id}>
-                    <td>{entry.rank ?? "Not scored"}</td>
-                    <td>
-                      {entry.code ? <strong>{entry.code} </strong> : null}
-                      <RichText as="span" html={entry.title} fallback="Untitled" />
-                      <Text as="span" size="small" tone="muted">
-                        <br />
-                        {entry.presenter}
-                      </Text>
-                    </td>
-                    <td>{entry.mean === null ? "" : entry.mean.toFixed(2)}</td>
-                    <td>
-                      {entry.judges.length} of {entry.assigned}
-                      {entry.short ? (
-                        <Text as="span" size="small" tone="crit">
-                          <br />
-                          Fewer than {MIN_JUDGES} scores
+            <ol className="divided">
+              {group.entries.map((entry) => (
+                <li key={entry.id} className="row-pad">
+                  <Stack gap={2}>
+                    <div className="cap-spread">
+                      <Stack gap={1}>
+                        <span>
+                          <strong>{entry.rank === null ? "Not scored" : `${entry.rank}.`} </strong>
+                          {entry.code ? <strong>{entry.code} </strong> : null}
+                          <RichText as="span" html={entry.title} fallback="Untitled" />
+                        </span>
+                        <Text as="span" size="small" tone="muted">
+                          {entry.presenter}
                         </Text>
-                      ) : null}
-                    </td>
-                    <td>
-                      {entry.judges.map((judge) => (
-                        <p key={judge.name}>
-                          {judge.name}: {judge.total}
-                          {judge.comment ? (
-                            <Text as="span" size="small" tone="muted">
-                              <br />
-                              {judge.comment}
-                            </Text>
-                          ) : null}
-                        </p>
-                      ))}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
+                      </Stack>
+                      <span className="cap-cluster" data-justify="end">
+                        {entry.mean === null ? null : (
+                          <strong className="tabular">{entry.mean.toFixed(2)}</strong>
+                        )}
+                        <Pill tone={entry.short ? "warn" : "ok"}>
+                          {entry.judges.length} of {entry.assigned} scored
+                          {entry.short ? `, fewer than ${MIN_JUDGES}` : ""}
+                        </Pill>
+                      </span>
+                    </div>
+                    {entry.judges.length > 0 ? (
+                      <Disclosure summary="Each judge" size="sm" marker="triangle">
+                        <ul className="divided">
+                          {entry.judges.map((judge) => (
+                            <li key={judge.name} className="cap-spread row-pad">
+                              <Stack gap={1}>
+                                <span>{judge.name}</span>
+                                {judge.comment ? (
+                                  <Text as="span" size="small" tone="muted">
+                                    {judge.comment}
+                                  </Text>
+                                ) : null}
+                              </Stack>
+                              <span className="tabular">{judge.total}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </Disclosure>
+                    ) : null}
+                  </Stack>
+                </li>
+              ))}
+            </ol>
           )}
         </Stack>
       ))}

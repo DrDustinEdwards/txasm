@@ -1,6 +1,8 @@
 import { Stack } from "capsomer/react/stack";
 import { Text, Title } from "capsomer/react/text";
 import { Link } from "capsomer/react/link";
+import { Empty } from "capsomer/react/empty";
+import { Pill } from "capsomer/react/status";
 import type { Route } from "./+types/judging";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -28,7 +30,7 @@ export default function JudgingList({ loaderData }: Route.ComponentProps) {
         Judging
       </Title>
       {meetings.every((meeting) => meeting.entries.length === 0) ? (
-        <p>No presentations are assigned to you yet.</p>
+        <Empty kind="nothing-yet" title="No presentations are assigned to you yet." />
       ) : null}
       {meetings
         .filter((meeting) => meeting.entries.length > 0)
@@ -47,9 +49,11 @@ export default function JudgingList({ loaderData }: Route.ComponentProps) {
                 <li key={entry.assignmentId} className="cap-panel" data-size="sm">
                   <Link to={`/judging/${entry.assignmentId}`} className="cap-panel-body cap-stack">
                     <JudgingEntryLines entry={entry} />
-                    <Text size="small" tone={entry.scored ? "ok" : undefined} weight="strong">
-                      {entry.scored ? "Scored" : "Not scored yet"}
-                    </Text>
+                    <span>
+                      <Pill tone={entry.scored ? "ok" : "warn"}>
+                        {entry.scored ? "Scored" : "Not scored yet"}
+                      </Pill>
+                    </span>
                   </Link>
                 </li>
               ))}

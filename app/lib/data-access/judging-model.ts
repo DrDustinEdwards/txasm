@@ -1,6 +1,6 @@
 // The rules of student award judging that need no database: who may not judge what, how judges are spread over the
 // entries, and how the scores rank.
-import { compatible, institutionKey } from "./people-names";
+import { institutionKey } from "./people-names";
 
 export interface EntryFacts {
   id: string;
@@ -28,6 +28,38 @@ export const JUDGE_CONFLICT_WORDS: Record<JudgeConflict | "declared", string> = 
 
 const same = (a: string | null, b: string) => !!a && a.trim().toLowerCase() === b;
 
+// Words too common to tell one institution from another when they stand alone.
+const GENERIC = new Set(
+  "university college school institute center department texas state health science sciences medical medicine community system".split(
+    " ",
+  ),
+);
+
+/**
+ * Whether two printed institutions (as institutionKey writes them) are the same place. One is the other with words
+ * left off either end ("Texas State" and "Texas State University"; "Department of Biology, Baylor University" and
+ * "Baylor University"), or one is the other's initials ("UNT" and "University of North Texas"). A lone common word
+ * ("University") matches nothing, and two campuses that only share words ("University of Texas at Austin" and
+ * "Texas A&M University") are different places.
+ */
+export function sameInstitution(a: string, b: string): boolean {
+  if (a === b) return true;
+  const [small, large] = a.length <= b.length ? [a, b] : [b, a];
+  const words = small.split(" ");
+  if (words.length === 1) {
+    if (GENERIC.has(small)) return false;
+    const initials = large
+      .split(" ")
+      .map((w) => w[0])
+      .join("");
+    if (small.length > 2 && small === initials) return true;
+  } else if (words.every((w) => GENERIC.has(w))) {
+    // "Texas State" is a place; "State University" is not.
+    if (!large.startsWith(`${small} `)) return false;
+  }
+  return ` ${large} `.includes(` ${small} `);
+}
+
 /** Why this judge may not score this entry, or null when they may. */
 export function conflictOf(judge: JudgeFacts, entry: EntryFacts): JudgeConflict | null {
   const email = judge.email.trim().toLowerCase();
@@ -40,7 +72,7 @@ export function conflictOf(judge: JudgeFacts, entry: EntryFacts): JudgeConflict 
   if (same(entry.mentorEmail, email)) return "mentor";
   const theirs = entry.presenterInstitutions.map(institutionKey).filter(Boolean);
   const mine = judge.institutions.map(institutionKey).filter(Boolean);
-  return mine.some((m) => theirs.some((t) => compatible(m, t))) ? "institution" : null;
+  return mine.some((m) => theirs.some((t) => sameInstitution(m, t))) ? "institution" : null;
 }
 
 export const pairKey = (abstractId: string, judgeId: string) => `${abstractId} ${judgeId}`;

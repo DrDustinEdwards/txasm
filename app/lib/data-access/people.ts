@@ -166,6 +166,14 @@ export function createPeople(db: DB) {
           .update(schema.membership)
           .set({ personId: target })
           .where(eq(schema.membership.personId, loserId)),
+        db
+          .update(schema.author)
+          .set({ personId: target })
+          .where(eq(schema.author.personId, loserId)),
+        db
+          .update(schema.registration)
+          .set({ personId: target })
+          .where(eq(schema.registration.personId, loserId)),
         db.update(schema.person).set({ mergedIntoId: target }).where(eq(schema.person.id, loserId)),
       ]);
     },
@@ -223,6 +231,43 @@ export function createPeople(db: DB) {
               .where(eq(schema.awardRecipient.id, r.id)),
           );
         }
+      }
+      // Service, authorship and registrations come back the same way, by the name printed on each row; a membership
+      // follows the registration that made it.
+      const [roles, authors, registrations] = await Promise.all([
+        db.select().from(schema.meetingRole).where(eq(schema.meetingRole.personId, winnerId)),
+        db.select().from(schema.author).where(eq(schema.author.personId, winnerId)),
+        db.select().from(schema.registration).where(eq(schema.registration.personId, winnerId)),
+      ]);
+      const back = { personId: loserId };
+      const ids = <T extends { id: string }>(rows: T[], name: (row: T) => string) =>
+        rows.filter((row) => claim(name(row))).map((row) => row.id);
+      const full = (row: { firstName: string; lastName: string }) =>
+        `${row.firstName} ${row.lastName}`;
+      const roleIds = ids(roles, (r) => r.name);
+      const authorIds = ids(authors, full);
+      const registrationIds = ids(registrations, full);
+      // D1 takes 100 bound values a statement.
+      const chunks = (list: string[]) =>
+        Array.from({ length: Math.ceil(list.length / 80) }, (_, i) =>
+          list.slice(i * 80, i * 80 + 80),
+        );
+      for (const part of chunks(roleIds)) {
+        statements.push(
+          db.update(schema.meetingRole).set(back).where(inArray(schema.meetingRole.id, part)),
+        );
+      }
+      for (const part of chunks(authorIds)) {
+        statements.push(db.update(schema.author).set(back).where(inArray(schema.author.id, part)));
+      }
+      for (const part of chunks(registrationIds)) {
+        statements.push(
+          db.update(schema.registration).set(back).where(inArray(schema.registration.id, part)),
+          db
+            .update(schema.membership)
+            .set(back)
+            .where(inArray(schema.membership.registrationId, part)),
+        );
       }
       await runBatch(db, statements);
     },

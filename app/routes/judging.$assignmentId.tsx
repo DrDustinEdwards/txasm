@@ -103,6 +103,10 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
         <Banner tone="info">The rubric is not ready yet. Check back soon.</Banner>
       ) : (
         <Stack as={Form} method="post" gap={6}>
+          <Text size="small" tone="muted">
+            Score each item from 1 ({JUDGING_SCORE_LABELS[0].toLowerCase()}) to 5 (
+            {JUDGING_SCORE_LABELS[4].toLowerCase()}).
+          </Text>
           {JUDGING_SECTIONS.map((section) => (
             <Stack as="section" gap={4} key={section}>
               <h2 className="subsection-title">{JUDGING_SECTION_LABELS[section]}</h2>
@@ -112,18 +116,16 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
                   <fieldset
                     key={criterion.id}
                     className="cap-seg"
-                    data-size="lg"
-                    data-fill=""
                     disabled={sheet.closed}
                     aria-describedby={criterion.description ? `about-${criterion.id}` : undefined}
                   >
                     <legend>{criterion.label}</legend>
                     {criterion.description ? (
-                      <p id={`about-${criterion.id}`} className="small cap-muted">
+                      <Text id={`about-${criterion.id}`} size="small" tone="muted">
                         {criterion.description}
-                      </p>
+                      </Text>
                     ) : null}
-                    <div className="cap-seg-options">
+                    <div className="cap-seg-options" data-size="lg" data-fill="">
                       {JUDGING_SCORES.map((score) => (
                         <label key={score}>
                           <input
@@ -142,14 +144,10 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
                 ))}
             </Stack>
           ))}
-          <Text size="small" tone="muted">
-            1 is {JUDGING_SCORE_LABELS[0].toLowerCase()}, 5 is{" "}
-            {JUDGING_SCORE_LABELS[4].toLowerCase()}.
-          </Text>
 
           <Stack gap={2}>
             <label htmlFor="comment" className="cap-field-label">
-              Comment (optional)
+              Comment
             </label>
             <textarea
               id="comment"
@@ -160,9 +158,9 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
               aria-describedby="comment-help"
               className="cap-input"
             />
-            <p id="comment-help" className="small cap-muted">
-              Only the chairs read this.
-            </p>
+            <Text id="comment-help" size="small" tone="muted">
+              If you like. Only the chairs read this.
+            </Text>
           </Stack>
 
           {sheet.closed ? null : (
@@ -183,13 +181,13 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
         <details>
           <summary>I should not judge this presentation</summary>
           <Stack as={Form} method="post" gap={3}>
-            <p className="small cap-muted">
+            <Text size="small" tone="muted">
               Say so if you know the presenter well, worked on this project, or cannot be fair for
               any reason. The presentation leaves your list and the chairs are told.
-            </p>
+            </Text>
             <Stack gap={2}>
               <label htmlFor="note" className="cap-field-label">
-                Reason (optional)
+                Reason, if you want to give one
               </label>
               <textarea id="note" name="note" rows={2} className="cap-input" />
             </Stack>

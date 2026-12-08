@@ -25,6 +25,9 @@
 @import "capsomer/card.css";
 @import "capsomer/trusted-html.css";
 @import "capsomer/site-footer.css";
+/* The type roles and titles (Text, Title). Without this every heading and every small or muted line on the site
+   rendered as plain body text. */
+@import "capsomer/text.css";
 
 /* Brand ink for the inline logos (BrandWordmark, BrandMark, BrandFooter): the
    navy is the family's accent text (#002868 in light); the red is txasm's own,
@@ -299,4 +302,80 @@
    table, so the table's own region scrolls instead of the page. */
 .cap-admin-page > * {
   min-width: 0;
+}
+
+/* Money and counts line up in a column of figures. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.block {
+  display: block;
+}
+/* A how-many box beside its label: wide enough for two digits, never the full row. */
+.quantity {
+  inline-size: 5.5rem;
+  flex: none;
+}
+/* A fee list: one option to a row, its price at the right edge where the eye compares them, and the note under
+   the name. Capsomer's plan choice sets options side by side, which suits two or three plans, not seven fees. */
+.fee-list .cap-plan-choice-options {
+  grid-template-columns: 1fr;
+}
+.fee-list .cap-plan-option-text {
+  grid-template-columns: 1fr auto;
+  column-gap: var(--space-4);
+  flex: 1;
+}
+.fee-list .cap-plan-option-price {
+  color: var(--text);
+  font-size: var(--text-size);
+  font-weight: var(--weight-semibold);
+}
+.fee-list .cap-plan-option-note {
+  grid-column: 1 / -1;
+}
+/* A label with its how-many box: the box keeps the right edge however long the label runs. */
+.addon-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-4);
+}
+/* A find box and a payment-method picker sit in a row at their own width instead of filling it. */
+.find {
+  inline-size: min(100%, 20rem);
+}
+.method {
+  inline-size: auto;
+}
+/* Stat tiles two across on a phone, so the list under them is not pushed off the first screen. */
+.tiles-compact {
+  --tiles-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+/* A row of filter links: the one in force is plain text with a rule under it, the others are links. */
+.filter-links a[aria-current="page"] {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
+/* A message as its writer typed it: line breaks kept, long words wrapped. */
+.pre-wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Fields side by side in a form line up at the top, so one with a help line does not stretch its neighbor's box. */
+form .cap-grid {
+  align-items: start;
+}
+
+/* A page's own title on the pages that write a bare h1: the same look as Title size 2. */
+.page-title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: var(--title-weight);
+  font-size: var(--title-2);
+  line-height: var(--leading-tight);
+  color: var(--text);
 }
