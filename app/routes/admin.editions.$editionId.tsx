@@ -1,6 +1,6 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
-import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { Form, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { ButtonLink, Link } from "capsomer/react/link";
 import { Text } from "capsomer/react/text";
@@ -90,7 +90,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     return formError(error);
   }
 
-  return redirect("/admin");
+  return { ok: "Meeting saved." };
 }
 
 type Step = { to: string; label: string; detail: string };

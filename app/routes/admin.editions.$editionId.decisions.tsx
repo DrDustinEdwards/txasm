@@ -208,18 +208,21 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
       />
       <FormStatus status={status} />
       {actionData && "skipped" in actionData && actionData.skipped?.length ? (
-        <Banner tone="info">
-          Skipped:
-          <ul>
-            {actionData.skipped.map((item) => (
-              <li key={item.abstractId}>
-                {htmlToText(abstracts.find((a) => a.id === item.abstractId)?.title ?? "") ||
-                  "An abstract"}
-                . {item.reason}
-              </li>
-            ))}
-          </ul>
-        </Banner>
+        <Banner
+          tone="info"
+          title="Some abstracts were skipped"
+          body={
+            <ul>
+              {actionData.skipped.map((item) => (
+                <li key={item.abstractId}>
+                  {htmlToText(abstracts.find((a) => a.id === item.abstractId)?.title ?? "") ||
+                    "An abstract"}
+                  . {item.reason}
+                </li>
+              ))}
+            </ul>
+          }
+        />
       ) : null}
 
       {counts.all === 0 ? (
@@ -246,26 +249,30 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
           </div>
 
           {counts.staged > 0 ? (
-            <Banner tone="info">
-              <Form method="post" className="cap-cluster">
-                <input type="hidden" name="intent" value="release" />
-                <span>Authors are not told until you release their decisions.</span>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  onClick={(e) =>
-                    confirmSubmit(e, {
-                      title: `Release ${stagedLabel}?`,
-                      action: "Release decisions",
-                    })
-                  }
-                  className="cap-btn"
-                  data-variant="primary"
-                  data-size="sm"
-                >
-                  Release {stagedLabel}
-                </button>
-              </Form>
+            <Banner
+              tone="info"
+              actions={
+                <Form method="post">
+                  <input type="hidden" name="intent" value="release" />
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    onClick={(e) =>
+                      confirmSubmit(e, {
+                        title: `Release ${stagedLabel}?`,
+                        action: "Release decisions",
+                      })
+                    }
+                    className="cap-btn"
+                    data-variant="primary"
+                    data-size="sm"
+                  >
+                    Release {stagedLabel}
+                  </button>
+                </Form>
+              }
+            >
+              Authors are not told until you release their decisions.
             </Banner>
           ) : null}
 

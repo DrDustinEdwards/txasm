@@ -95,7 +95,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     if (intent === "unassign") {
       const assignmentId = String(form.get("assignmentId") ?? "");
       if (assignmentId) await da.reviews.unassign(actor, { assignmentId });
-      return { ok: true };
+      return { ok: "Reviewer removed." };
     }
 
     if (intent === "assign-many") {
@@ -132,7 +132,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         abstractId,
         reviewerId,
       });
-      return { ok: true };
+      return { ok: "Reviewer assigned." };
     }
   } catch (error) {
     if (error instanceof ConflictOfInterestError) {
@@ -326,19 +326,21 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
           />
 
           {bulk ? (
-            <Banner tone="info">
-              Assigned {bulk.assigned} abstract{bulk.assigned === 1 ? "" : "s"}.
-              {bulk.skipped.length > 0 ? ` Skipped ${bulk.skipped.length}:` : ""}
-              {bulk.skipped.length > 0 ? (
-                <ul>
-                  {bulk.skipped.map((item) => (
-                    <li key={item.abstractId}>
-                      {titleOf(item.abstractId)}. {item.reason}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </Banner>
+            <Banner
+              tone="info"
+              title={`Assigned ${bulk.assigned} abstract${bulk.assigned === 1 ? "" : "s"}.${bulk.skipped.length > 0 ? ` Skipped ${bulk.skipped.length}:` : ""}`}
+              body={
+                bulk.skipped.length > 0 ? (
+                  <ul>
+                    {bulk.skipped.map((item) => (
+                      <li key={item.abstractId}>
+                        {titleOf(item.abstractId)}. {item.reason}
+                      </li>
+                    ))}
+                  </ul>
+                ) : undefined
+              }
+            />
           ) : null}
 
           <Form

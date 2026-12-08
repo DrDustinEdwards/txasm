@@ -54,17 +54,16 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   const { env } = context.get(cloudflareContext);
   try {
-    await getDataAccess(env).editions.create(actor, {
+    const created = await getDataAccess(env).editions.create(actor, {
       name,
       season: season as Season,
       year,
       status: status as EditionStatus,
     });
+    return redirect(`/admin/editions/${created.id}`);
   } catch (error) {
     return formError(error);
   }
-
-  return redirect("/admin");
 }
 
 export default function NewEdition() {

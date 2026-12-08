@@ -61,3 +61,20 @@
 .sort-num {
   inline-size: 5rem;
 }
+
+/* The abstract book board on a phone: the title keeps a readable width and wraps under the code
+   instead of being squeezed into a one-letter column by the move controls beside it. */
+.book-entry > .cap-stack {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+.sort-book .cap-sortable-item {
+  flex-wrap: wrap;
+}
+.sort-book .cap-sortable-body {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+.sort-book .cap-select {
+  max-inline-size: 100%;
+}
