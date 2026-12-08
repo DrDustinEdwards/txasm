@@ -1,0 +1,197 @@
+// What judging reads about a meeting's competition entries and its judges. Nothing here checks who is asking; the
+// callers in judging.ts and judging-scores.ts do.
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { inList } from "@dustinedwards/site-runtime/d1";
+import * as schema from "../../db/schema";
+import { STUDENT_LEVELS, type AbstractFormat, type StudentLevel } from "../vocab";
+import { type DB, DeadlinePassedError } from "./core";
+import { type EntryFacts, type JudgeFacts, pairKey } from "./judging-model";
+
+export interface CompetitionEntry extends EntryFacts {
+  code: string | null;
+  title: string;
+  level: StudentLevel;
+  format: AbstractFormat | null;
+  presenter: string;
+  session: { title: string; startsAt: Date | null; location: string | null } | null;
+}
+
+/** The competition entries of a meeting: accepted student abstracts entered for the award. One id narrows to it. */
+export async function loadEntries(
+  db: DB,
+  editionId: string,
+  abstractId?: string,
+): Promise<CompetitionEntry[]> {
+  const rows = await db
+    .select({
+      id: schema.abstract.id,
+      title: schema.abstract.title,
+      level: schema.abstract.level,
+      format: schema.abstract.format,
+      submitterId: schema.abstract.submitterId,
+      mentorEmail: schema.abstract.mentorEmail,
+      code: sql<string | null>`coalesce(${schema.bookEntry.code}, ${schema.abstract.code})`,
+      sessionTitle: schema.programSession.title,
+      sessionStartsAt: sql<
+        number | null
+      >`coalesce(${schema.programItem.startsAt}, ${schema.programSession.startsAt})`,
+      sessionLocation: schema.programSession.location,
+    })
+    .from(schema.abstract)
+    .leftJoin(schema.bookEntry, eq(schema.bookEntry.abstractId, schema.abstract.id))
+    .leftJoin(schema.programItem, eq(schema.programItem.abstractId, schema.abstract.id))
+    .leftJoin(schema.programSession, eq(schema.programSession.id, schema.programItem.sessionId))
+    .where(
+      and(
+        eq(schema.abstract.editionId, editionId),
+        eq(schema.abstract.status, "accepted"),
+        eq(schema.abstract.inCompetition, true),
+        inList(schema.abstract.level, STUDENT_LEVELS),
+        abstractId ? eq(schema.abstract.id, abstractId) : undefined,
+      ),
+    )
+    .orderBy(asc(schema.abstract.title));
+  const ids = rows.map((r) => r.id);
+  const authors = await db
+    .select()
+    .from(schema.author)
+    .where(inList(schema.author.abstractId, ids))
+    .orderBy(asc(schema.author.ordinal));
+  const places = await db
+    .select({
+      abstractId: schema.affiliation.abstractId,
+      institution: schema.affiliation.institution,
+      authorId: schema.authorAffiliation.authorId,
+    })
+    .from(schema.affiliation)
+    .leftJoin(
+      schema.authorAffiliation,
+      eq(schema.authorAffiliation.affiliationId, schema.affiliation.id),
+    )
+    .where(inList(schema.affiliation.abstractId, ids));
+
+  return rows.map((row) => {
+    const mine = authors.filter((a) => a.abstractId === row.id);
+    const presenter = mine.find((a) => a.isPresenting) ?? mine[0];
+    const printed = places.filter((p) => p.abstractId === row.id);
+    const linked = printed.filter((p) => presenter && p.authorId === presenter.id);
+    // A presenter with no affiliation ticked is taken to be at every institution on the abstract.
+    const institutions = (linked.length > 0 ? linked : printed).map((p) => p.institution);
+    return {
+      id: row.id,
+      title: row.title,
+      code: row.code,
+      level: row.level as StudentLevel,
+      format: row.format,
+      submitterId: row.submitterId,
+      mentorEmail: row.mentorEmail,
+      authors: mine.map((a) => ({ userId: a.userId, email: a.email })),
+      presenter: presenter ? `${presenter.firstName} ${presenter.lastName}`.trim() : "",
+      presenterInstitutions: [...new Set(institutions)],
+      session: row.sessionTitle
+        ? {
+            title: row.sessionTitle,
+            startsAt: row.sessionStartsAt === null ? null : new Date(row.sessionStartsAt),
+            location: row.sessionLocation,
+          }
+        : null,
+    };
+  });
+}
+
+export interface JudgeRow extends JudgeFacts {
+  name: string | null;
+  /** The institution the chair typed for this judge, if any. */
+  institution: string;
+}
+
+/**
+ * The people holding an active judge grant for the meeting. A judge's institutions are the one the chair typed, the
+ * one on their registration for this meeting and the one on their person record, each matched by their sign-in
+ * address.
+ */
+export async function loadJudges(db: DB, editionId: string): Promise<JudgeRow[]> {
+  const rows = await db
+    .select({
+      userId: schema.user.id,
+      name: schema.user.name,
+      email: schema.user.email,
+      typed: schema.judgeProfile.institution,
+      registered: schema.registration.institution,
+      onRecord: schema.person.institution,
+    })
+    .from(schema.roleGrant)
+    .innerJoin(schema.user, eq(schema.roleGrant.userId, schema.user.id))
+    .leftJoin(
+      schema.judgeProfile,
+      and(
+        eq(schema.judgeProfile.userId, schema.user.id),
+        eq(schema.judgeProfile.editionId, editionId),
+      ),
+    )
+    .leftJoin(
+      schema.registration,
+      and(
+        eq(schema.registration.editionId, editionId),
+        eq(schema.registration.email, sql`lower(${schema.user.email})`),
+      ),
+    )
+    .leftJoin(schema.personEmail, eq(schema.personEmail.email, sql`lower(${schema.user.email})`))
+    .leftJoin(
+      schema.person,
+      and(eq(schema.person.id, schema.personEmail.personId), isNull(schema.person.mergedIntoId)),
+    )
+    .where(
+      and(
+        eq(schema.roleGrant.editionId, editionId),
+        eq(schema.roleGrant.role, "judge"),
+        eq(schema.roleGrant.status, "active"),
+      ),
+    )
+    .orderBy(asc(schema.user.email));
+  return rows.map((row) => ({
+    userId: row.userId,
+    name: row.name,
+    email: row.email,
+    institution: row.typed ?? "",
+    institutions: [row.typed, row.registered, row.onRecord].filter((v): v is string => !!v),
+  }));
+}
+
+/** The conflicts judges declared themselves, and the same as a set of pairKey strings. */
+export async function loadDeclared(db: DB, editionId: string) {
+  const rows = await db
+    .select({
+      abstractId: schema.judgeConflict.abstractId,
+      judgeId: schema.judgeConflict.judgeId,
+      note: schema.judgeConflict.note,
+    })
+    .from(schema.judgeConflict)
+    .where(eq(schema.judgeConflict.editionId, editionId));
+  return { rows, pairs: new Set(rows.map((r) => pairKey(r.abstractId, r.judgeId))) };
+}
+
+export async function closedAt(db: DB, editionId: string): Promise<Date | null> {
+  const round = await db.query.judgingRound.findFirst({
+    where: eq(schema.judgingRound.editionId, editionId),
+  });
+  return round?.closedAt ?? null;
+}
+
+export async function assertJudgingOpen(db: DB, editionId: string) {
+  if (await closedAt(db, editionId)) {
+    throw new DeadlinePassedError("Judging is closed for this meeting.");
+  }
+}
+
+export function listCriteria(db: DB, editionId: string) {
+  return db
+    .select()
+    .from(schema.judgingCriterion)
+    .where(eq(schema.judgingCriterion.editionId, editionId))
+    .orderBy(
+      asc(schema.judgingCriterion.section),
+      asc(schema.judgingCriterion.sortOrder),
+      asc(schema.judgingCriterion.createdAt),
+    );
+}

@@ -1,0 +1,184 @@
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import type { Miniflare } from "miniflare";
+import { type Actor, ForbiddenError, NotFoundError } from "../app/lib/data-access";
+import { submitContactForm } from "../app/lib/contact-form.server";
+import { HONEYPOT } from "../app/lib/contact-limits";
+import { openTestData } from "./d1";
+
+// The contact form: the three bot layers, what is stored, who may read it, and that no log line holds the message.
+let mf: Miniflare;
+let da: Awaited<ReturnType<typeof openTestData>>["da"];
+let db: D1Database;
+const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
+const visitor: Actor = { userId: "u-visitor", grants: [] } as Actor;
+const SECRET_WORDS = "zebra-quartz-private-words";
+
+const count = async () =>
+  (await db.prepare("SELECT count(*) AS n FROM contact_message").first<{ n: number }>())?.n;
+
+// A counter that allows `max` hits per key, standing in for the RateLimiter Durable Object.
+function limiter(max: number) {
+  const used = new Map<string, number>();
+  return {
+    idFromName: (name: string) => name,
+    get: (id: string) => ({
+      hit: async () => {
+        used.set(id, (used.get(id) ?? 0) + 1);
+        return {
+          ok: (used.get(id) ?? 0) <= max,
+          used: 0,
+          limit: max,
+          retryAfterSeconds: 60,
+          window: 3600,
+        };
+      },
+    }),
+  };
+}
+
+const makeEnv = (extra: Record<string, unknown> = {}) =>
+  ({
+    DB: db,
+    BETTER_AUTH_URL: "https://txasm.test",
+    RATE_LIMITER: limiter(5),
+    ...extra,
+  }) as unknown as Env;
+
+const post = (fields: Record<string, string>, ip = "198.51.100.1") => {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) form.set(key, value);
+  const request = new Request("https://txasm.test/contact", {
+    method: "POST",
+    headers: { "CF-Connecting-IP": ip },
+  });
+  return { request, form };
+};
+const good = { name: "Zed Quill", email: "zed@example.com", message: SECRET_WORDS };
+
+before(async () => {
+  ({ mf, da } = await openTestData());
+  db = (await mf.getD1Database("DB")) as unknown as D1Database;
+  await db
+    .prepare(
+      "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-admin', 'admin@example.com', 1, 1)",
+    )
+    .run();
+});
+
+after(() => mf.dispose());
+
+test("a filled honeypot is thanked and stores nothing", async () => {
+  const { request, form } = post({ ...good, [HONEYPOT]: "http://spam.example" });
+  const result = await submitContactForm(makeEnv(), request, form);
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body, { sent: true });
+  assert.equal(await count(), 0);
+});
+
+test("a message is checked before anything is stored", async () => {
+  const env = makeEnv();
+  for (const bad of [
+    { ...good, name: "  " },
+    { ...good, email: "not-an-email" },
+    { ...good, message: "" },
+    { ...good, message: "x".repeat(4001) },
+  ]) {
+    const { request, form } = post(bad);
+    const result = await submitContactForm(env, request, form);
+    assert.equal(result.status, 400);
+  }
+  assert.equal(await count(), 0);
+  const edge = post({ ...good, message: "x".repeat(4000) });
+  assert.equal((await submitContactForm(env, edge.request, edge.form)).status, 200);
+  assert.equal(await count(), 1);
+  await db.prepare("DELETE FROM contact_message").run();
+});
+
+test("a stored message never appears in a log line", async () => {
+  const lines: string[] = [];
+  const originals = {
+    log: console.log,
+    warn: console.warn,
+    error: console.error,
+    info: console.info,
+  };
+  for (const key of Object.keys(originals) as (keyof typeof originals)[]) {
+    console[key] = (...args: unknown[]) => void lines.push(args.map(String).join(" "));
+  }
+  try {
+    await da.settings.update(admin, { contactEmail: "branch@example.com" });
+    const { request, form } = post(good, "198.51.100.2");
+    assert.equal((await submitContactForm(makeEnv(), request, form)).status, 200);
+  } finally {
+    Object.assign(console, originals);
+  }
+  assert.ok(lines.some((line) => line.includes("contact_message_stored")));
+  for (const line of lines) {
+    assert.ok(!line.includes(SECRET_WORDS), line);
+    assert.ok(!line.includes("zed@example.com"), line);
+  }
+  assert.equal(await count(), 1);
+  await db.prepare("DELETE FROM contact_message").run();
+});
+
+test("a visitor is limited to five messages an hour", async () => {
+  const env = makeEnv();
+  const results = [];
+  for (let i = 0; i < 6; i++) {
+    const { request, form } = post(good, "198.51.100.3");
+    results.push((await submitContactForm(env, request, form)).status);
+  }
+  assert.deepEqual(results, [200, 200, 200, 200, 200, 429]);
+  const other = post(good, "198.51.100.4");
+  assert.equal((await submitContactForm(env, other.request, other.form)).status, 200);
+  await db.prepare("DELETE FROM contact_message").run();
+});
+
+test("Turnstile is required when its keys are set", async () => {
+  const env = makeEnv({ TURNSTILE_SITE_KEY: "site", TURNSTILE_SECRET_KEY: "secret" });
+  const siteverify = (success: boolean) =>
+    (async () => Response.json({ success, hostname: "txasm.test" })) as typeof fetch;
+
+  const refused = post({ ...good, "cf-turnstile-response": "bad" }, "198.51.100.5");
+  const no = await submitContactForm(env, refused.request, refused.form, {
+    fetch: siteverify(false),
+  });
+  assert.equal(no.status, 400);
+  const missing = post(good, "198.51.100.5");
+  assert.equal(
+    (await submitContactForm(env, missing.request, missing.form, { fetch: siteverify(false) }))
+      .status,
+    400,
+  );
+  assert.equal(await count(), 0);
+
+  const passed = post({ ...good, "cf-turnstile-response": "ok" }, "198.51.100.5");
+  const yes = await submitContactForm(env, passed.request, passed.form, {
+    fetch: siteverify(true),
+  });
+  assert.equal(yes.status, 200);
+  assert.equal(await count(), 1);
+});
+
+test("only an admin lists messages or marks one handled", async () => {
+  await assert.rejects(da.contactMessages.list(visitor), ForbiddenError);
+  const [row] = await da.contactMessages.list(admin);
+  assert.equal(row.handledAt, null);
+  await assert.rejects(da.contactMessages.markHandled(visitor, row.id), ForbiddenError);
+  await da.contactMessages.markHandled(admin, row.id);
+  const [after] = await da.contactMessages.list(admin);
+  assert.ok(after.handledAt);
+  assert.equal(after.handledById, "u-admin");
+  await assert.rejects(da.contactMessages.markHandled(admin, "missing"), NotFoundError);
+});
+
+test("messages are listed newest first", async () => {
+  await db
+    .prepare(
+      "INSERT INTO contact_message (id, name, email, message, created_at) VALUES ('old', 'A', 'a@example.com', 'm', 1), ('new', 'B', 'b@example.com', 'm', 9999999999999)",
+    )
+    .run();
+  const rows = await da.contactMessages.list(admin);
+  assert.equal(rows[0].id, "new");
+});

@@ -10,6 +10,12 @@ type SiteSecrets = import("@dustinedwards/site-runtime/worker").SiteSecrets;
 interface TxasmSecrets extends SiteSecrets {
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL: string;
+  // Online payment (app/lib/payments). All optional: without the three PayPal values the site takes no payments.
+  PAYPAL_CLIENT_ID?: string;
+  PAYPAL_CLIENT_SECRET?: string;
+  PAYPAL_WEBHOOK_ID?: string;
+  /** "live" for real money; anything else, or unset, is PayPal's sandbox. */
+  PAYPAL_ENV?: string;
 }
 
 interface Env extends TxasmSecrets {}

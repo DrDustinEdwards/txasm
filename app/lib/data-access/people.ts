@@ -15,6 +15,8 @@ import {
 import { normalizeName, splitPersonName } from "./people-names";
 import { createPeopleMatching } from "./people-match";
 import { createPeopleAccount } from "./people-account";
+import { membershipOf } from "./membership";
+import { meetingRolesOf } from "./service";
 
 // People: one record per human, apart from any login. A printed name on an officer row, an award recipient, a mentor
 // or an abstract author stays as printed and gains a pointer to its person; this module edits, merges and splits
@@ -72,14 +74,16 @@ export function createPeople(db: DB) {
       if (!isAdmin(actor)) throw new ForbiddenError();
       const [person] = await db.select().from(schema.person).where(eq(schema.person.id, id));
       if (!person) throw new NotFoundError();
-      const [names, emails, officers, awards, mentored] = await Promise.all([
+      const [names, emails, officers, awards, mentored, roles, membership] = await Promise.all([
         db.select().from(schema.personName).where(eq(schema.personName.personId, id)),
         db.select().from(schema.personEmail).where(eq(schema.personEmail.personId, id)),
         db.select().from(schema.branchOfficer).where(eq(schema.branchOfficer.personId, id)),
         db.select().from(schema.awardRecipient).where(eq(schema.awardRecipient.personId, id)),
         db.select().from(schema.awardRecipient).where(eq(schema.awardRecipient.mentorPersonId, id)),
+        meetingRolesOf(db, id),
+        membershipOf(db, id),
       ]);
-      return { person, names, emails, officers, awards, mentored };
+      return { person, names, emails, officers, awards, mentored, roles, membership };
     },
 
     async update(
@@ -154,6 +158,14 @@ export function createPeople(db: DB) {
           .update(schema.awardRecipient)
           .set({ mentorPersonId: target })
           .where(eq(schema.awardRecipient.mentorPersonId, loserId)),
+        db
+          .update(schema.meetingRole)
+          .set({ personId: target })
+          .where(eq(schema.meetingRole.personId, loserId)),
+        db
+          .update(schema.membership)
+          .set({ personId: target })
+          .where(eq(schema.membership.personId, loserId)),
         db.update(schema.person).set({ mergedIntoId: target }).where(eq(schema.person.id, loserId)),
       ]);
     },

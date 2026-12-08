@@ -27,6 +27,7 @@ import { decisionEmail, sendEmail } from "~/lib/email.server";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
+import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import { RichText } from "capsomer/react/trusted-html";
 import "capsomer/toolbar.css";
 import "capsomer/rich-text-field.css";
@@ -59,6 +60,24 @@ export async function action({ request, context, params }: Route.ActionArgs) {
           ? "The author was emailed the decision."
           : "The author is marked notified in-app. Email goes live at cutover.",
         abstractId,
+      };
+    }
+
+    if (intent === "accept-many") {
+      const type = String(form.get("presentationType") ?? "");
+      const abstractIds = form.getAll("abstractId").map(String);
+      if (!(PRESENTATION_TYPES as readonly string[]).includes(type)) {
+        return { error: "Choose poster or oral." };
+      }
+      if (abstractIds.length === 0) return { error: "Select at least one abstract." };
+      const r = await da.chairTools.acceptMany(actor, {
+        editionId: params.editionId,
+        abstractIds,
+        presentationType: type as PresentationType,
+      });
+      return {
+        ok: `Staged ${r.decided} decision${r.decided === 1 ? "" : "s"}.`,
+        skipped: r.skipped,
       };
     }
 
@@ -130,6 +149,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
             to: `/admin/editions/${edition.id}/review`,
             label: "Assign reviewers",
           },
+          { to: `/admin/editions/${edition.id}/abstracts/export`, label: "Download spreadsheet" },
         ]}
       ></EditionPageHead>
 
@@ -154,6 +174,34 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
       ) : null}
 
       <FormStatus status={status} />
+      {actionData && "skipped" in actionData && actionData.skipped?.length ? (
+        <ul className="small">
+          {actionData.skipped.map((item) => (
+            <li key={item.abstractId}>
+              Skipped {htmlToText(abstracts.find((a) => a.id === item.abstractId)?.title ?? "")}.{" "}
+              {item.reason}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {abstracts.some((a) => !a.decision) ? (
+        <Form method="post" id="bulk-decide" className="cap-cluster" data-align="end">
+          <input type="hidden" name="intent" value="accept-many" />
+          <Field label="Accept the selected abstracts as" id="bulk-presentation">
+            <select name="presentationType" defaultValue="poster" className="cap-select">
+              {PRESENTATION_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {PRESENTATION_TYPE_LABELS[type]}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
+            Accept selected
+          </button>
+        </Form>
+      ) : null}
 
       {abstracts.length === 0 ? (
         <p>No submitted abstracts yet.</p>
@@ -186,6 +234,12 @@ function DecisionRow({ editionId, abstract }: { editionId: string; abstract: Abs
     <li className="cap-panel">
       <div className="cap-panel-body cap-stack">
         <div className="cap-spread">
+          {decision ? null : (
+            <label className="cap-check">
+              <input type="checkbox" name="abstractId" value={abstract.id} form="bulk-decide" />
+              <span className="cap-sr-only">Select {htmlToText(abstract.title)}</span>
+            </label>
+          )}
           <Stack gap={2}>
             <h2 className="strong">
               <RichText

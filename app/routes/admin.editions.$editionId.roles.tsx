@@ -10,12 +10,12 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
-import { getDataAccess, type GrantableRole } from "~/lib/data-access";
+import { getDataAccess, GRANTABLE_ROLES, type GrantableRole } from "~/lib/data-access";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Chairs and reviewers"));
+  return privateMeta(pageTitle(matches, "Chairs, reviewers and judges"));
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
@@ -26,6 +26,9 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const grants = await da.roles.listForEdition(actor, params.editionId);
   return { edition, grants };
 }
+
+const isGrantable = (role: string): role is GrantableRole =>
+  (GRANTABLE_ROLES as readonly string[]).includes(role);
 
 export async function action({ request, context, params }: Route.ActionArgs) {
   const { actor } = await requireAdmin(request);
@@ -38,12 +41,8 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     if (intent === "revoke") {
       const userId = String(form.get("userId") ?? "");
       const role = String(form.get("role") ?? "");
-      if (userId && (role === "chair" || role === "reviewer")) {
-        await da.roles.revoke(actor, {
-          editionId: params.editionId,
-          userId,
-          role,
-        });
+      if (userId && isGrantable(role)) {
+        await da.roles.revoke(actor, { editionId: params.editionId, userId, role });
       }
       return redirect(back);
     }
@@ -51,14 +50,10 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     if (intent === "grant") {
       const email = String(form.get("email") ?? "");
       const role = String(form.get("role") ?? "");
-      if (role !== "chair" && role !== "reviewer") {
-        return { error: "Choose chair or reviewer." };
+      if (!isGrantable(role)) {
+        return { error: "Choose chair, reviewer or judge." };
       }
-      await da.roles.grant(actor, {
-        editionId: params.editionId,
-        email,
-        role: role as GrantableRole,
-      });
+      await da.roles.grant(actor, { editionId: params.editionId, email, role });
       return redirect(back);
     }
   } catch (error) {
@@ -77,10 +72,11 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
 
   const chairs = grants.filter((g) => g.role === "chair");
   const reviewers = grants.filter((g) => g.role === "reviewer");
+  const judges = grants.filter((g) => g.role === "judge");
 
   return (
     <Stack gap={7}>
-      <EditionPageHead title="Chairs and reviewers" edition={edition}>
+      <EditionPageHead title="Chairs, reviewers and judges" edition={edition}>
         <p className="cap-muted">
           The person must have signed in once. Roles apply to this meeting only.
         </p>
@@ -90,8 +86,9 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
 
       <RoleList title="Chairs" empty="No chairs yet." grants={chairs} />
       <RoleList title="Reviewers" empty="No reviewers yet." grants={reviewers} />
+      <RoleList title="Judges" empty="No judges yet." grants={judges} />
 
-      <Panel title="Add a chair or reviewer">
+      <Panel title="Add a chair, reviewer or judge">
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="grant" />
           <TextField
@@ -110,6 +107,7 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
             <select id="role" name="role" defaultValue="reviewer" className="cap-select">
               <option value="reviewer">Reviewer</option>
               <option value="chair">Chair</option>
+              <option value="judge">Judge (student awards)</option>
             </select>
           </Stack>
           <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">

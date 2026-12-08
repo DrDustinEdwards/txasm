@@ -1,5 +1,5 @@
 import { Stack } from "capsomer/react/stack";
-import { Field } from "capsomer/react/field";
+import { Field, TextField } from "capsomer/react/field";
 import { useState } from "react";
 import { Banner } from "capsomer/react/banner";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
@@ -24,9 +24,11 @@ import {
   ABSTRACT_LEVELS,
   ABSTRACT_STATUS_LABELS,
   type AbstractLevel,
+  isStudentLevel,
   PRESENTATION_PREFERENCE_LABELS,
   PRESENTATION_PREFERENCES,
   type PresentationPreference,
+  SUBMISSION_LEVELS,
 } from "~/lib/vocab";
 import { DATE_TIME } from "~/lib/format";
 import { formatDate } from "capsomer/behavior/time";
@@ -87,6 +89,9 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       level: data.abstract.level ?? "",
       categoryId: data.abstract.categoryId ?? "",
       presentationPreference: data.abstract.presentationPreference,
+      mentorName: data.abstract.mentorName ?? "",
+      mentorEmail: data.abstract.mentorEmail ?? "",
+      inCompetition: data.abstract.inCompetition,
       status: data.abstract.status,
     },
     edition: {
@@ -158,6 +163,9 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       level,
       categoryId: String(form.get("categoryId") ?? ""),
       presentationPreference,
+      mentorName: String(form.get("mentorName") ?? ""),
+      mentorEmail: String(form.get("mentorEmail") ?? ""),
+      inCompetition: form.get("inCompetition") === "on",
     });
     await da.abstracts.setContributors(actor, params.abstractId, {
       affiliations: affiliations as AffiliationInput[],
@@ -209,6 +217,11 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
   );
   const [bodyWords, setBodyWords] = useState(() => richTextWords(abstract.bodyText));
   const overLimit = bodyWords > edition.wordLimit;
+  const [level, setLevel] = useState<string>(abstract.level);
+  // An old abstract keeps a level the form no longer offers.
+  const levels = ABSTRACT_LEVELS.filter(
+    (l) => (SUBMISSION_LEVELS as readonly string[]).includes(l) || l === abstract.level,
+  );
 
   function updateAuthor(index: number, patch: Partial<AuthorState>) {
     setAuthors((prev) => prev.map((a, i) => (i === index ? { ...a, ...patch } : a)));
@@ -321,11 +334,17 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
             <label htmlFor="level" className="cap-field-label">
               Level
             </label>
-            <select id="level" name="level" defaultValue={abstract.level} className="cap-select">
+            <select
+              id="level"
+              name="level"
+              value={level}
+              onChange={(e) => setLevel(e.target.value)}
+              className="cap-select"
+            >
               <option value="">Choose a level</option>
-              {ABSTRACT_LEVELS.map((level) => (
-                <option key={level} value={level}>
-                  {ABSTRACT_LEVEL_LABELS[level]}
+              {levels.map((option) => (
+                <option key={option} value={option}>
+                  {ABSTRACT_LEVEL_LABELS[option]}
                 </option>
               ))}
             </select>
@@ -356,6 +375,40 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
             ))}
           </select>
         </Field>
+
+        <div className="cap-grid" data-cols="2">
+          <TextField
+            id="mentorName"
+            name="mentorName"
+            label="Faculty mentor name"
+            defaultValue={abstract.mentorName}
+            help="Optional."
+          />
+          <TextField
+            id="mentorEmail"
+            name="mentorEmail"
+            type="email"
+            label="Faculty mentor email"
+            defaultValue={abstract.mentorEmail}
+            help="Optional. Your mentor will not judge your presentation."
+          />
+        </div>
+
+        <Stack gap={2}>
+          <label className="cap-check">
+            <input
+              type="checkbox"
+              name="inCompetition"
+              defaultChecked={abstract.inCompetition}
+              disabled={!isStudentLevel(level)}
+              aria-describedby="competition-help"
+            />
+            Enter this presentation in the student award competition
+          </label>
+          <p id="competition-help" className="small cap-muted">
+            For undergraduate and graduate students. Judges score your presentation at the meeting.
+          </p>
+        </Stack>
 
         <AffiliationsFieldset
           affiliations={affiliations}

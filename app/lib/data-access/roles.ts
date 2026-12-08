@@ -10,7 +10,14 @@ import {
   ValidationError,
 } from "./core";
 
-export type GrantableRole = "chair" | "reviewer";
+export const GRANTABLE_ROLES = ["chair", "reviewer", "judge"] as const;
+export type GrantableRole = (typeof GRANTABLE_ROLES)[number];
+
+function assertGrantable(role: string) {
+  if (!(GRANTABLE_ROLES as readonly string[]).includes(role)) {
+    throw new ValidationError("Role must be chair, reviewer or judge.");
+  }
+}
 
 export interface RoleGrantInput {
   editionId: string;
@@ -24,7 +31,7 @@ export interface RoleRevokeInput {
   role: GrantableRole;
 }
 
-// Roles: admins grant and revoke chair and reviewer per meeting. admin itself
+// Roles: admins grant and revoke chair, reviewer and judge per meeting. admin itself
 // is not grantable here; it is the ADMIN_EMAIL and CO_OWNER_EMAILS roster (getActor). Accounts are created
 // on first sign-in, so a grant needs the person to have signed in once.
 export function createRoles(db: DB) {
@@ -45,7 +52,7 @@ export function createRoles(db: DB) {
           and(
             eq(schema.roleGrant.editionId, editionId),
             eq(schema.roleGrant.status, "active"),
-            inArray(schema.roleGrant.role, ["chair", "reviewer"]),
+            inArray(schema.roleGrant.role, [...GRANTABLE_ROLES]),
           ),
         )
         .orderBy(asc(schema.roleGrant.role), asc(schema.user.email));
@@ -75,9 +82,7 @@ export function createRoles(db: DB) {
 
     async grant(actor: Actor, input: RoleGrantInput) {
       if (!isAdmin(actor)) throw new ForbiddenError();
-      if (input.role !== "chair" && input.role !== "reviewer") {
-        throw new ValidationError("Role must be chair or reviewer.");
-      }
+      assertGrantable(input.role);
       const email = input.email.trim().toLowerCase();
       if (!email) throw new ValidationError("Enter an email address.");
 
@@ -108,13 +113,11 @@ export function createRoles(db: DB) {
 
     // Delete the grant rather than mark it revoked, so a later grant of the same
     // role reinstates cleanly (a legacy revoked row is made active again). admin grants are never
-    // touched here: role is constrained to chair or reviewer and the delete is
+    // touched here: role is constrained to the grantable roles and the delete is
     // scoped to a single edition.
     async revoke(actor: Actor, input: RoleRevokeInput) {
       if (!isAdmin(actor)) throw new ForbiddenError();
-      if (input.role !== "chair" && input.role !== "reviewer") {
-        throw new ValidationError("Role must be chair or reviewer.");
-      }
+      assertGrantable(input.role);
       await db
         .delete(schema.roleGrant)
         .where(

@@ -16,6 +16,7 @@ import {
   getDataAccess,
   isAdmin,
   isChair,
+  isJudgeAnywhere,
   isReviewerAnywhere,
   type Actor,
 } from "./data-access";
@@ -174,6 +175,7 @@ export interface UserContext {
   user: SessionUser | null;
   isAdmin: boolean;
   isReviewer: boolean;
+  isJudge: boolean;
 }
 
 export interface ChairContext {
@@ -268,11 +270,12 @@ export async function requireChairEdition(request: Request, editionId: string) {
 
 export async function getUserContext(request: Request): Promise<UserContext> {
   const user = await getSessionUser(request);
-  if (!user) return { user: null, isAdmin: false, isReviewer: false };
+  if (!user) return { user: null, isAdmin: false, isReviewer: false, isJudge: false };
   const actor = await getActor(env, user);
   return {
     user,
     isAdmin: isAdmin(actor),
     isReviewer: isReviewerAnywhere(actor),
+    isJudge: isJudgeAnywhere(actor),
   };
 }

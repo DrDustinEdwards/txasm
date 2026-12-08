@@ -1,0 +1,53 @@
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { createdAt, edition, pk, tsMs, updatedAt, user } from "./schema";
+import { registration } from "./registration-schema";
+
+// One row per checkout attempt: one payer paying for one or more registrations of one meeting. The amount is the sum
+// of those registrations when the checkout started, worked out on the server. providerOrderId is what the provider
+// calls the checkout (a PayPal order, a Stripe Checkout Session); providerCaptureId is the money movement itself and
+// becomes each registration's paymentRef.
+export const payment = sqliteTable(
+  "payment",
+  {
+    id: pk(),
+    editionId: text("edition_id")
+      .notNull()
+      .references(() => edition.id, { onDelete: "cascade" }),
+    payerId: text("payer_id")
+      .notNull()
+      .references(() => user.id),
+    provider: text("provider", { enum: ["paypal", "stripe"] }).notNull(),
+    providerOrderId: text("provider_order_id").notNull().unique("uq_payment_order"),
+    providerCaptureId: text("provider_capture_id"),
+    amountCents: integer("amount_cents").notNull(),
+    currency: text("currency").notNull().default("usd"),
+    status: text("status", { enum: ["created", "completed", "failed", "refunded"] })
+      .notNull()
+      .default("created"),
+    completedAt: tsMs("completed_at"),
+    refundedAt: tsMs("refunded_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("ix_payment_payer").on(t.payerId, t.editionId),
+    index("ix_payment_capture").on(t.providerCaptureId),
+  ],
+);
+
+export const paymentRegistration = sqliteTable(
+  "payment_registration",
+  {
+    paymentId: text("payment_id")
+      .notNull()
+      .references(() => payment.id, { onDelete: "cascade" }),
+    registrationId: text("registration_id")
+      .notNull()
+      .references(() => registration.id, { onDelete: "cascade" }),
+    amountCents: integer("amount_cents").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.paymentId, t.registrationId] }),
+    index("ix_payment_registration").on(t.registrationId),
+  ],
+);

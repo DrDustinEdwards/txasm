@@ -17,8 +17,8 @@ import { FEED_PATH, SITE_NAME } from "~/lib/site-meta";
 import { ErrorPage, errorTitle } from "capsomer/react/error-page";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const { user, isAdmin, isReviewer } = await getUserContext(request);
-  return { email: user?.email ?? null, isAdmin, isReviewer };
+  const { user, isAdmin, isReviewer, isJudge } = await getUserContext(request);
+  return { email: user?.email ?? null, isAdmin, isReviewer, isJudge };
 }
 
 // The site's RSS feed (app/routes/rss.ts), on every public page so a reader finds it from any.
@@ -62,12 +62,14 @@ function PublicHeader({
   email,
   isAdmin,
   isReviewer,
+  isJudge,
   wordmark,
   theme,
 }: {
   email?: string | null;
   isAdmin?: boolean;
   isReviewer?: boolean;
+  isJudge?: boolean;
   wordmark?: string;
   theme: Theme | null;
 }) {
@@ -96,6 +98,7 @@ function PublicHeader({
   const rows = [
     { label: "My abstracts", href: "/my/abstracts" },
     ...(isReviewer ? [{ label: "Review", href: "/review" }] : []),
+    ...(isJudge ? [{ label: "Judging", href: "/judging" }] : []),
     ...(isAdmin ? [{ label: "Admin", href: "/admin" }] : []),
     { label: "Account", href: "/account" },
   ].map((r) => ({ ...r, current: pathname.startsWith(r.href) }));
@@ -182,7 +185,7 @@ function Frame({
   user,
   children,
 }: {
-  user?: { email: string | null; isAdmin: boolean; isReviewer: boolean };
+  user?: { email: string | null; isAdmin: boolean; isReviewer: boolean; isJudge: boolean };
   children: React.ReactNode;
 }) {
   const rootData = useRouteLoaderData<typeof rootLoader>("root");

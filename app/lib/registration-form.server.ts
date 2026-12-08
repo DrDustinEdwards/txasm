@@ -1,0 +1,55 @@
+// The registration forms' field parsers, shared by the routes that post them.
+import { parseMoneyInput } from "@dustinedwards/site-runtime/money";
+import { ValidationError } from "./data-access";
+import type { FeeInput, RegistrationInput } from "./data-access/registrations";
+import { optionalId, parseDateTime, parseSortOrder } from "./form.server";
+import { REGISTRATION_KINDS, type RegistrationKind } from "./vocab";
+
+const field = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+
+function money(form: FormData, name: string, what: string, required: boolean): number | null {
+  const raw = field(form, name);
+  if (!raw && !required) return null;
+  const cents = parseMoneyInput(raw, "usd");
+  if (cents === null) throw new ValidationError(`Enter ${what} of zero or more dollars.`);
+  return cents;
+}
+
+export function parseFee(form: FormData): FeeInput {
+  const kind = field(form, "kind") as RegistrationKind;
+  if (!REGISTRATION_KINDS.includes(kind)) throw new ValidationError("Choose a kind.");
+  const capacity = field(form, "capacity");
+  return {
+    kind,
+    label: field(form, "label"),
+    description: optionalId(form.get("description")),
+    amountCents: money(form, "fee", "a price", true) as number,
+    earlyAmountCents: money(form, "earlyFee", "an early price", false),
+    earlyUntil: parseDateTime(form.get("earlyUntil")),
+    capacity: capacity ? Number(capacity) : null,
+    sortOrder: parseSortOrder(form.get("sortOrder")),
+    active: form.get("active") != null,
+  };
+}
+
+/** The attendee form. Add-ons post as `addon:<id>` with a quantity. */
+export function parseRegistration(form: FormData): RegistrationInput {
+  const addons: Record<string, number> = {};
+  for (const [name, value] of form.entries()) {
+    if (name.startsWith("addon:")) addons[name.slice(6)] = Number(value) || 0;
+  }
+  return {
+    categoryId: field(form, "categoryId"),
+    firstName: field(form, "firstName"),
+    lastName: field(form, "lastName"),
+    email: field(form, "email"),
+    institution: field(form, "institution"),
+    badgeName: field(form, "badgeName"),
+    dietary: field(form, "dietary"),
+    accessNeeds: field(form, "accessNeeds"),
+    emergencyContact: field(form, "emergencyContact"),
+    photoOk: form.get("photoOk") != null,
+    conductAgreed: form.get("conductAgreed") != null,
+    addons,
+  };
+}

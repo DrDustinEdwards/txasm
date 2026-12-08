@@ -73,6 +73,29 @@ export const ABSTRACT_LEVEL_LABELS: Record<AbstractLevel, string> = {
   faculty: "Faculty",
 };
 
+// What the submission form offers: high school stays a valid level for the archive, but is no longer taken.
+export const SUBMISSION_LEVELS = ABSTRACT_LEVELS.filter((level) => level !== "high_school");
+// The levels that may enter the student award competition, each ranked on its own.
+export const STUDENT_LEVELS = ["undergraduate", "graduate"] as const;
+export type StudentLevel = (typeof STUDENT_LEVELS)[number];
+export const isStudentLevel = (level: string | null | undefined): level is StudentLevel =>
+  (STUDENT_LEVELS as readonly string[]).includes(level ?? "");
+
+/** A competition group's name: "Undergraduate oral", "Graduate poster". */
+export function competitionGroupLabel(level: StudentLevel, format: "oral" | "poster" | null) {
+  return `${ABSTRACT_LEVEL_LABELS[level]} ${format ?? "(oral or poster not decided)"}`;
+}
+
+export const JUDGING_SECTIONS = ["content", "presentation"] as const;
+export type JudgingSection = (typeof JUDGING_SECTIONS)[number];
+export const JUDGING_SECTION_LABELS: Record<JudgingSection, string> = {
+  content: "Content",
+  presentation: "Presentation",
+};
+export const JUDGING_SCORES = [1, 2, 3, 4, 5] as const;
+export const JUDGING_SCORE_LABELS = ["Poor", "Fair", "Good", "Very good", "Excellent"] as const;
+export const DEFAULT_JUDGES_PER_ENTRY = 3;
+
 export const ABSTRACT_FORMATS = ["oral", "poster"] as const;
 export type AbstractFormat = (typeof ABSTRACT_FORMATS)[number];
 export const ABSTRACT_FORMAT_LABELS: Record<AbstractFormat, string> = {
@@ -117,12 +140,53 @@ export const PRESENTATION_TYPE_LABELS: Record<PresentationType, string> = {
   poster: "Poster",
 };
 
-export const REGISTRATION_CATEGORY_KEYS = ["member", "student", "nonmember"] as const;
-export type RegistrationCategoryKey = (typeof REGISTRATION_CATEGORY_KEYS)[number];
-export const REGISTRATION_CATEGORY_KEY_LABELS: Record<RegistrationCategoryKey, string> = {
-  member: "Member",
-  student: "Student",
-  nonmember: "Nonmember",
+export const REGISTRATION_KINDS = ["attendance", "addon"] as const;
+export type RegistrationKind = (typeof REGISTRATION_KINDS)[number];
+export const REGISTRATION_KIND_LABELS: Record<RegistrationKind, string> = {
+  attendance: "Registration type",
+  addon: "Add-on",
+};
+const PAYMENT_STATUSES = ["unpaid", "paid", "refunded", "waived"] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  unpaid: "Not paid",
+  paid: "Paid",
+  refunded: "Refunded",
+  waived: "No charge",
+};
+// Who served at a meeting (app/db/service-schema.ts, meeting_role), in the order the page lists them.
+export const MEETING_ROLES = [
+  "organizer",
+  "local_host",
+  "program_chair",
+  "reviewer",
+  "judge",
+  "moderator",
+  "speaker",
+] as const;
+export type MeetingRole = (typeof MEETING_ROLES)[number];
+export const MEETING_ROLE_LABELS: Record<MeetingRole, string> = {
+  organizer: "Organizer",
+  local_host: "Local host",
+  program_chair: "Program chair",
+  reviewer: "Reviewer",
+  judge: "Judge",
+  moderator: "Moderator",
+  speaker: "Speaker",
+};
+export type MembershipKind = "registration" | "dues";
+export const MEMBERSHIP_KIND_LABELS: Record<MembershipKind, string> = {
+  registration: "Registered for a meeting",
+  dues: "Paid dues",
+};
+export const PAYMENT_METHODS = ["card", "paypal", "check", "invoice", "other"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  card: "Card",
+  paypal: "PayPal",
+  check: "Check",
+  invoice: "Invoice",
+  other: "Other",
 };
 
 export const REVIEW_RECOMMENDATIONS = ["accept", "reject", "revise"] as const;

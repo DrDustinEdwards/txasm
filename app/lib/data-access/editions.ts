@@ -1,14 +1,7 @@
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
-import {
-  DEFAULT_CURRENCY,
-  EDITION_STATUSES,
-  type EditionStatus,
-  REGISTRATION_CATEGORY_KEYS,
-  type RegistrationCategoryKey,
-  type Season,
-} from "../vocab";
+import { EDITION_STATUSES, type EditionStatus, type Season } from "../vocab";
 import {
   type Actor,
   AlreadyExistsError,
@@ -20,6 +13,8 @@ import {
   ValidationError,
 } from "./core";
 import { PROGRAM_PUBLIC_STATUSES } from "./program-model";
+import { registrationWindow } from "./registrations";
+import { submissionWindow } from "./abstracts";
 import { publicEditionSummary, type PublicMeeting } from "./public-abstracts";
 
 export interface EditionInput {
@@ -42,34 +37,6 @@ export interface EditionPatch {
   venueName?: string | null;
   venueAddress?: string | null;
   city?: string | null;
-}
-
-export interface RegistrationCategoryInput {
-  editionId: string;
-  key: RegistrationCategoryKey;
-  label: string;
-  amountCents: number; // money is stored in cents, formatted to dollars in the UI
-  currency?: string;
-  sortOrder?: number;
-}
-
-export interface RegistrationCategoryPatch {
-  label?: string;
-  amountCents?: number;
-  currency?: string;
-  sortOrder?: number;
-  active?: boolean;
-}
-
-function assertAmountCents(amountCents: number) {
-  if (!Number.isInteger(amountCents) || amountCents < 0) {
-    throw new ValidationError("Fee must be a whole, non-negative number of cents.");
-  }
-}
-
-function normalizeCurrency(currency?: string) {
-  const value = currency?.trim().toLowerCase();
-  return value && value.length > 0 ? value : DEFAULT_CURRENCY;
 }
 
 export function createEditions(db: DB) {
@@ -244,6 +211,30 @@ export function createEditions(db: DB) {
       }));
     },
 
+    /** Meetings announced but not yet scheduled, soonest first: what the public sees before a program exists. */
+    async listUpcoming() {
+      const rows = await db
+        .select()
+        .from(schema.edition)
+        .where(
+          inArray(schema.edition.status, [
+            "registration_open",
+            "submission_open",
+            "review",
+            "decisions",
+          ]),
+        )
+        .orderBy(schema.edition.meetingStartsAt);
+      return rows.map((ed) => ({
+        ...publicEditionSummary(ed),
+        status: ed.status,
+        registration: registrationWindow(ed),
+        registrationClosesAt: ed.registrationClosesAt,
+        submission: submissionWindow(ed),
+        submissionDeadline: ed.submissionDeadline,
+      }));
+    },
+
     // Public read by slug, used by the author submission routes to resolve a
     // meeting. No actor: it exposes only meeting metadata, not abstracts.
     async get(slug: string) {
@@ -252,100 +243,6 @@ export function createEditions(db: DB) {
       });
       if (!row) throw new NotFoundError();
       return row;
-    },
-  };
-}
-
-export function createRegistrationCategories(db: DB) {
-  return {
-    async listForEdition(actor: Actor, editionId: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
-      return db
-        .select()
-        .from(schema.registrationCategory)
-        .where(eq(schema.registrationCategory.editionId, editionId))
-        .orderBy(schema.registrationCategory.sortOrder, schema.registrationCategory.key);
-    },
-
-    async create(actor: Actor, input: RegistrationCategoryInput) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
-
-      const label = input.label.trim();
-      if (!label) throw new ValidationError("Label is required.");
-      assertAmountCents(input.amountCents);
-      if (!REGISTRATION_CATEGORY_KEYS.includes(input.key)) {
-        throw new ValidationError("Category type must be member, student, or nonmember.");
-      }
-
-      const existing = await db.query.registrationCategory.findFirst({
-        where: and(
-          eq(schema.registrationCategory.editionId, input.editionId),
-          eq(schema.registrationCategory.key, input.key),
-        ),
-      });
-      if (existing) {
-        throw new AlreadyExistsError(`A ${input.key} category already exists for this meeting.`);
-      }
-
-      const [created] = await db
-        .insert(schema.registrationCategory)
-        .values({
-          editionId: input.editionId,
-          key: input.key,
-          label,
-          amountCents: input.amountCents,
-          currency: normalizeCurrency(input.currency),
-          sortOrder: input.sortOrder ?? 0,
-        })
-        .returning();
-      return created;
-    },
-
-    async update(actor: Actor, id: string, patch: RegistrationCategoryPatch) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
-      const row = await db.query.registrationCategory.findFirst({
-        where: eq(schema.registrationCategory.id, id),
-      });
-      if (!row) throw new NotFoundError();
-
-      if (patch.label !== undefined && !patch.label.trim()) {
-        throw new ValidationError("Label is required.");
-      }
-      if (patch.amountCents !== undefined) assertAmountCents(patch.amountCents);
-
-      const set: Partial<typeof schema.registrationCategory.$inferInsert> = {};
-      if (patch.label !== undefined) set.label = patch.label.trim();
-      if (patch.amountCents !== undefined) set.amountCents = patch.amountCents;
-      if (patch.currency !== undefined) {
-        set.currency = normalizeCurrency(patch.currency);
-      }
-      if (patch.sortOrder !== undefined) set.sortOrder = patch.sortOrder;
-      if (patch.active !== undefined) set.active = patch.active;
-
-      if (Object.keys(set).length > 0) {
-        await db
-          .update(schema.registrationCategory)
-          .set(set)
-          .where(eq(schema.registrationCategory.id, id));
-      }
-      return db.query.registrationCategory.findFirst({
-        where: eq(schema.registrationCategory.id, id),
-      });
-    },
-
-    // Soft delete: the schema carries an active flag, so the row stays for
-    // history and for any registration that already referenced it.
-    async deactivate(actor: Actor, id: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
-      const row = await db.query.registrationCategory.findFirst({
-        where: eq(schema.registrationCategory.id, id),
-      });
-      if (!row) throw new NotFoundError();
-      await db
-        .update(schema.registrationCategory)
-        .set({ active: false })
-        .where(eq(schema.registrationCategory.id, id));
-      return { id, active: false };
     },
   };
 }

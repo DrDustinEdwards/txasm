@@ -33,6 +33,8 @@ const SINK = { reportUri: CSP_REPORT_PATH, reportTo: CSP_ENDPOINT };
 // - script, frame: Cloudflare Turnstile on the sign-in form (app/routes/login.tsx).
 // - style attributes: React style={{...}} props (brand marks, the program grid), which a nonce
 //   cannot cover.
+// - form-action: PayPal's checkout, where the registration page's Pay form redirects (app/lib/payments). No PayPal
+//   script, frame or image is loaded.
 // - The Cloudflare Web Analytics beacon, allowed like every family site.
 // - Trusted Types, enforced: a string never reaches an injection sink, and only the shared
 //   policy names exist.
@@ -45,6 +47,7 @@ function contentSecurityPolicies(nonce: string | undefined) {
       frame: [TURNSTILE_ORIGIN],
       img: ["data:"],
     },
+    formTargets: ["https://www.paypal.com", "https://www.sandbox.paypal.com"],
     nonce,
     styleAttributesInline: true,
     cloudflareWebAnalytics: true,

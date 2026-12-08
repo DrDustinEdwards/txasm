@@ -27,3 +27,10 @@ TURNSTILE_SECRET_KEY=
 # Platform admins sign in through Cloudflare Access in production (app/lib/access.server.ts);
 # "1" lets localhost in.
 ACCESS_DEV_BYPASS="1"
+
+# Online payment for registrations (docs/payments.md). With any of the first three empty the site takes no
+# payments and organizers record them by hand. PAYPAL_ENV is "sandbox" or "live".
+PAYPAL_CLIENT_ID=
+PAYPAL_CLIENT_SECRET=
+PAYPAL_WEBHOOK_ID=
+PAYPAL_ENV=sandbox

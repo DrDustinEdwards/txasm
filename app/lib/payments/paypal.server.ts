@@ -1,0 +1,221 @@
+// PayPal over its REST API with fetch: Orders v2 (create with intent CAPTURE, then capture), the OAuth
+// client-credentials token, and the verify-webhook-signature call. Field names follow PayPal's published OpenAPI
+// (Orders 2.36, Webhooks v1), read December 2026. No SDK and no browser script: the payer is redirected to PayPal.
+import { readText } from "@dustinedwards/site-runtime/body";
+import {
+  type CaptureResult,
+  centsToDecimal,
+  type CheckoutRequest,
+  decimalToCents,
+  type PaymentEvent,
+  type PaymentProvider,
+  PaymentProviderError,
+  WebhookRefusedError,
+} from "./provider";
+
+export interface PayPalConfig {
+  clientId: string;
+  clientSecret: string;
+  webhookId: string;
+  live: boolean;
+}
+
+type Fetch = typeof fetch;
+type Json = Record<string, unknown>;
+
+const WEBHOOK_LIMIT = 256 * 1024;
+const obj = (value: unknown): Json =>
+  value && typeof value === "object" && !Array.isArray(value) ? (value as Json) : {};
+const list = (value: unknown): Json[] => (Array.isArray(value) ? value.map(obj) : []);
+const str = (value: unknown) => (typeof value === "string" ? value : "");
+
+// One token per client per isolate, reused until shortly before PayPal says it ends.
+const tokens = new Map<string, { token: string; until: number }>();
+
+export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): PaymentProvider {
+  const base = config.live ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
+
+  async function token(): Promise<string> {
+    const key = `${base}|${config.clientId}`;
+    const held = tokens.get(key);
+    if (held && held.until > Date.now()) return held.token;
+    const response = await fetcher(`${base}/v1/oauth2/token`, {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${btoa(`${config.clientId}:${config.clientSecret}`)}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: "grant_type=client_credentials",
+    });
+    const body = obj(await response.json().catch(() => null));
+    const value = str(body.access_token);
+    if (!response.ok || !value) {
+      throw new PaymentProviderError(`PayPal token request failed (${response.status})`);
+    }
+    const seconds = typeof body.expires_in === "number" ? body.expires_in : 0;
+    tokens.set(key, { token: value, until: Date.now() + Math.max(0, seconds - 60) * 1000 });
+    return value;
+  }
+
+  async function call(
+    method: "GET" | "POST",
+    path: string,
+    options: { body?: string; requestId?: string } = {},
+  ) {
+    const response = await fetcher(`${base}${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${await token()}`,
+        "Content-Type": "application/json",
+        ...(options.requestId ? { "PayPal-Request-Id": options.requestId } : {}),
+      },
+      body: options.body,
+    });
+    return {
+      status: response.status,
+      ok: response.ok,
+      body: obj(await response.json().catch(() => null)),
+    };
+  }
+
+  const issues = (body: Json) => list(body.details).map((detail) => str(detail.issue));
+
+  // An order's first capture, as PayPal reports it on the capture call and on a later read of the order.
+  function captureOf(order: Json): CaptureResult {
+    const capture = list(obj(list(order.purchase_units)[0]?.payments).captures)[0];
+    const status = str(capture?.status);
+    if (!capture || !status) return { status: "failed", reason: "no capture" };
+    if (status === "PENDING") return { status: "pending" };
+    if (status !== "COMPLETED") return { status: "failed", reason: status.toLowerCase() };
+    const amount = obj(capture.amount);
+    return {
+      status: "completed",
+      captureId: str(capture.id),
+      amountCents: decimalToCents(amount.value),
+      currency: str(amount.currency_code).toLowerCase(),
+    };
+  }
+
+  return {
+    id: "paypal",
+    label: "PayPal",
+
+    async createCheckout(request: CheckoutRequest) {
+      const { status, ok, body } = await call("POST", "/v2/checkout/orders", {
+        requestId: request.reference,
+        body: JSON.stringify({
+          intent: "CAPTURE",
+          purchase_units: [
+            {
+              reference_id: request.reference,
+              custom_id: request.reference,
+              description: request.description.slice(0, 127),
+              amount: {
+                currency_code: request.currency.toUpperCase(),
+                value: centsToDecimal(request.amountCents),
+              },
+            },
+          ],
+          payment_source: {
+            paypal: {
+              experience_context: {
+                user_action: "PAY_NOW",
+                shipping_preference: "NO_SHIPPING",
+                return_url: request.returnUrl,
+                cancel_url: request.cancelUrl,
+              },
+            },
+          },
+        }),
+      });
+      // With a payment source PayPal names the link payer-action; without one it was approve.
+      const links = list(body.links);
+      const approve =
+        links.find((link) => link.rel === "payer-action") ??
+        links.find((link) => link.rel === "approve");
+      const orderId = str(body.id);
+      const approveUrl = str(approve?.href);
+      if (!ok || !orderId || !approveUrl.startsWith("https://")) {
+        throw new PaymentProviderError(
+          `PayPal create order failed (${status} ${issues(body).join(" ")})`,
+        );
+      }
+      return { orderId, approveUrl };
+    },
+
+    async capture(orderId: string) {
+      const path = `/v2/checkout/orders/${encodeURIComponent(orderId)}`;
+      const { status, ok, body } = await call("POST", `${path}/capture`, {
+        requestId: `capture-${orderId}`,
+        body: "{}",
+      });
+      if (ok) return captureOf(body);
+      const found = issues(body);
+      if (found.includes("ORDER_ALREADY_CAPTURED")) {
+        const order = await call("GET", path);
+        if (order.ok) return captureOf(order.body);
+      }
+      // 422 is PayPal's refusal of this order (not approved, the card or balance declined); anything else is a fault.
+      if (status === 422)
+        return { status: "failed", reason: found.join(" ").toLowerCase() || "refused" };
+      throw new PaymentProviderError(`PayPal capture failed (${status} ${found.join(" ")})`);
+    },
+
+    async readWebhook(request: Request): Promise<PaymentEvent> {
+      const raw = await readText(request, WEBHOOK_LIMIT);
+      let event: Json;
+      try {
+        event = obj(JSON.parse(raw));
+      } catch {
+        throw new WebhookRefusedError("webhook body is not JSON");
+      }
+      const header = (name: string) => request.headers.get(name) ?? "";
+      const fields = {
+        auth_algo: header("paypal-auth-algo"),
+        cert_url: header("paypal-cert-url"),
+        transmission_id: header("paypal-transmission-id"),
+        transmission_sig: header("paypal-transmission-sig"),
+        transmission_time: header("paypal-transmission-time"),
+        webhook_id: config.webhookId,
+      };
+      if (!raw.trimStart().startsWith("{") || Object.values(fields).some((value) => !value)) {
+        throw new WebhookRefusedError();
+      }
+      // The event goes back byte for byte: PayPal signed the bytes it sent, and a re-serialized copy can differ.
+      const verify = await call("POST", "/v1/notifications/verify-webhook-signature", {
+        body: `${JSON.stringify(fields).slice(0, -1)},"webhook_event":${raw}}`,
+      });
+      if (!verify.ok && verify.status >= 500) {
+        throw new PaymentProviderError(`PayPal webhook verification failed (${verify.status})`);
+      }
+      if (verify.body.verification_status !== "SUCCESS") throw new WebhookRefusedError();
+
+      const type = str(event.event_type);
+      const resource = obj(event.resource);
+      const orderId = str(obj(obj(resource.supplementary_data).related_ids).order_id);
+      if (type === "PAYMENT.CAPTURE.COMPLETED" && orderId) {
+        const amount = obj(resource.amount);
+        return {
+          kind: "completed",
+          orderId,
+          captureId: str(resource.id),
+          amountCents: decimalToCents(amount.value),
+          currency: str(amount.currency_code).toLowerCase(),
+        };
+      }
+      if ((type === "PAYMENT.CAPTURE.DENIED" || type === "PAYMENT.CAPTURE.DECLINED") && orderId) {
+        return { kind: "failed", orderId };
+      }
+      if (type === "PAYMENT.CAPTURE.REFUNDED" || type === "PAYMENT.CAPTURE.REVERSED") {
+        // The resource is the refund; its "up" link is the capture it came out of.
+        const up = str(list(resource.links).find((link) => link.rel === "up")?.href);
+        const captureId = up.split("/").pop() ?? "";
+        const total = obj(obj(resource.seller_payable_breakdown).total_refunded_amount).value;
+        const refundedCents = decimalToCents(total ?? obj(resource.amount).value);
+        if (captureId && Number.isFinite(refundedCents))
+          return { kind: "refunded", captureId, refundedCents };
+      }
+      return { kind: "ignored", type };
+    },
+  };
+}

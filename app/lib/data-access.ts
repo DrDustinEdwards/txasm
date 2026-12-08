@@ -11,20 +11,24 @@ import { createAbstracts } from "./data-access/abstracts";
 import { createReviews } from "./data-access/reviews";
 import { createInstitutions } from "./data-access/institutions";
 import { createRoles } from "./data-access/roles";
+import { createJudging } from "./data-access/judging";
+import { createJudgeScores } from "./data-access/judging-scores";
+import { createChairTools } from "./data-access/chair-tools";
+import { createContactMessages } from "./data-access/contact";
 import { createDecisions } from "./data-access/decisions";
 import { createBooks } from "./data-access/books";
 import { createProgram, createProgramSessions } from "./data-access/program";
 import { createProgramItems } from "./data-access/program-items";
 import { createPublicAbstracts } from "./data-access/public-abstracts";
-import {
-  createAbstractCategories,
-  createEditions,
-  createRegistrationCategories,
-} from "./data-access/editions";
+import { createAbstractCategories, createEditions } from "./data-access/editions";
+import { createRegistrationCategories, createRegistrations } from "./data-access/registrations";
+import { createPaymentEvents, createPayments } from "./data-access/payments";
 import { createInvitedSpeakers, createSponsors } from "./data-access/speakers-sponsors";
 import { createAwardRecipients, createAwards } from "./data-access/awards";
 import { createBranchOfficers } from "./data-access/officers";
 import { createPeople } from "./data-access/people";
+import { createMeetingRoles } from "./data-access/service";
+import { createMemberships } from "./data-access/membership";
 import { createTrail } from "./data-access/trail";
 import { createDocuments } from "./data-access/documents";
 import { createSettings } from "./data-access/settings";
@@ -45,10 +49,14 @@ export {
   isAdmin,
   isChair,
   isReviewerAnywhere,
+  isJudgeAnywhere,
 } from "./data-access/core";
 export type { Actor } from "./data-access/core";
 export { submissionWindow } from "./data-access/abstracts";
+export { registrationWindow } from "./data-access/registrations";
+export type { SettleOutcome } from "./data-access/payments";
 export type { AuthorInput, AffiliationInput } from "./data-access/abstracts";
+export { GRANTABLE_ROLES } from "./data-access/roles";
 export type { GrantableRole } from "./data-access/roles";
 export type {
   BookAuthor,
@@ -81,7 +89,11 @@ function createDataAccess(db: DB) {
     abstracts: createAbstracts(db),
     reviews: createReviews(db),
     roles: createRoles(db),
+    judging: createJudging(db),
+    judgeScores: createJudgeScores(db),
     decisions: createDecisions(db),
+    chairTools: createChairTools(db),
+    contactMessages: createContactMessages(db),
     books: createBooks(db),
     programSessions: createProgramSessions(db),
     programItems: createProgramItems(db),
@@ -93,11 +105,15 @@ function createDataAccess(db: DB) {
     awardRecipients: createAwardRecipients(db),
     branchOfficers: createBranchOfficers(db),
     people: createPeople(db),
+    meetingRoles: createMeetingRoles(db),
+    memberships: createMemberships(db),
     trail: createTrail(db),
     publicAbstracts: createPublicAbstracts(db),
     institutions: createInstitutions(db),
     editions: createEditions(db),
     registrationCategories: createRegistrationCategories(db),
+    registrations: createRegistrations(db),
+    payments: createPayments(db),
     abstractCategories: createAbstractCategories(db),
     settings: createSettings(db),
     pages: createPages(db),
@@ -119,6 +135,12 @@ export function getActor(env: Env, user: { id: string; email: string }): Promise
   return loadActor(getDb(env), user.id, {
     admin: adminEmails(env).includes(user.email.trim().toLowerCase()),
   });
+}
+
+// The payment provider's webhook, a machine caller like the two below: no acting user, let in by the provider's
+// signature on each delivery. Only app/lib/payments calls it.
+export function getPaymentEvents(env: Env) {
+  return createPaymentEvents(getDb(env));
 }
 
 export function getMeetingImporter(env: Env) {

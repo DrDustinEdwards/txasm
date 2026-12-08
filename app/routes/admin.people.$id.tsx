@@ -14,6 +14,7 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import { termLabel } from "~/lib/data-access/officers";
+import { MembershipLine, ServedList } from "~/components/person-service";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Person"));
@@ -69,6 +70,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
 export default function AdminPerson({ loaderData }: Route.ComponentProps) {
   const { person, names, emails, officers, awards, mentored, find, candidates } = loaderData;
+  const { roles, membership } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const submitting = useNavigation().state === "submitting";
 
@@ -135,6 +137,17 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
         {emails.length > 0 ? (
           <p className="small cap-muted">Emails on file: {emails.map((e) => e.email).join(", ")}</p>
         ) : null}
+      </Panel>
+
+      <Panel title="Membership and meetings" headingId="service-heading">
+        <p>
+          <MembershipLine membership={membership} />
+        </p>
+        {roles.length === 0 ? (
+          <p className="cap-muted">No service at a meeting is linked yet.</p>
+        ) : (
+          <ServedList roles={roles} printed />
+        )}
       </Panel>
 
       <Panel title="Where this person appears" headingId="rows-heading">

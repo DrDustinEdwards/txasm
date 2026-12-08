@@ -2,6 +2,9 @@ import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
+import { membershipOf } from "./membership";
+import { personIdForEmail } from "./people-find";
+import { meetingRolesOf } from "./service";
 
 // A signed-in person and their own record. An account reaches its person through person_email: the address it signed
 // in with (proved by the emailed link or a passkey bound to it) against the addresses on file for each person. No
@@ -27,8 +30,12 @@ export function createPeopleAccount(db: DB) {
         .select({ personId: schema.author.personId, email: schema.author.email })
         .from(schema.author)
         .where(and(isNotNull(schema.author.personId), isNotNull(schema.author.email)));
+      const served = await db
+        .select({ personId: schema.meetingRole.personId, email: schema.meetingRole.email })
+        .from(schema.meetingRole)
+        .where(and(isNotNull(schema.meetingRole.personId), isNotNull(schema.meetingRole.email)));
       const seen = new Map<string, string>();
-      for (const r of [...officers, ...authors]) {
+      for (const r of [...officers, ...authors, ...served]) {
         const email = lower(r.email ?? "");
         if (email.includes("@") && r.personId && !seen.has(email)) seen.set(email, r.personId);
       }
@@ -44,24 +51,12 @@ export function createPeopleAccount(db: DB) {
 
     /** The record behind a signed-in address: who they are, what they served, won, mentored and presented. */
     async recordForEmail(email: string) {
-      const [match] = await db
-        .select({ personId: schema.personEmail.personId })
-        .from(schema.personEmail)
-        .where(eq(schema.personEmail.email, lower(email)));
-      if (!match) return null;
       // A merged person's record is the one it was merged into.
-      let personId = match.personId;
-      for (let hops = 0; hops < 20; hops += 1) {
-        const [row] = await db
-          .select({ mergedIntoId: schema.person.mergedIntoId })
-          .from(schema.person)
-          .where(eq(schema.person.id, personId));
-        if (!row?.mergedIntoId) break;
-        personId = row.mergedIntoId;
-      }
+      const personId = await personIdForEmail(db, email);
+      if (!personId) return null;
       const [person] = await db.select().from(schema.person).where(eq(schema.person.id, personId));
       if (!person) return null;
-      const [officers, awards, mentored, abstracts] = await Promise.all([
+      const [officers, awards, mentored, abstracts, roles, membership] = await Promise.all([
         db
           .select()
           .from(schema.branchOfficer)
@@ -109,8 +104,10 @@ export function createPeopleAccount(db: DB) {
             ),
           )
           .orderBy(desc(schema.edition.year)),
+        meetingRolesOf(db, personId),
+        membershipOf(db, personId),
       ]);
-      return { person, officers, awards, mentored, abstracts };
+      return { person, officers, awards, mentored, abstracts, roles, membership };
     },
   };
 }

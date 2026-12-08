@@ -87,6 +87,24 @@ export function emailChangeEmail(
   return renderEmail(emailChange, { brand: BRAND, to, url, step, newEmail, expiresIn });
 }
 
+// The branch's copy of a contact form message. The subject names no one: it is what a log line may show.
+export function contactMessageEmail(input: {
+  name: string;
+  email: string;
+  message: string;
+}): EmailContent {
+  return {
+    subject: "New message from the contact form",
+    text: [
+      `From: ${input.name} <${input.email}>`,
+      "",
+      input.message,
+      "",
+      "Reply to this email to answer. It is also listed under Messages in the admin area.",
+    ].join("\n"),
+  };
+}
+
 function presentationLabel(value: "oral" | "poster"): string {
   return value === "oral" ? "Oral" : "Poster";
 }
