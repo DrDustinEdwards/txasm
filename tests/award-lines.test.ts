@@ -135,7 +135,7 @@ test("the reviewed SQL fixes the four live rows, nothing else, and its undo rest
           .prepare(
             "SELECT id, person_name n, institution i, mentor m, person_id p FROM award_recipient ORDER BY id",
           )
-          .all()
+          .all<Record<string, unknown>>()
       ).results;
 
     const before = await rows();
