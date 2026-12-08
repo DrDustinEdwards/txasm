@@ -19,6 +19,7 @@ import {
   type AuthorInput,
   authorMayEdit,
   DeadlinePassedError,
+  FieldErrors,
   getDataAccess,
   isChair,
   ValidationError,
@@ -46,6 +47,8 @@ import { AbstractReadOnlyPage, DecisionPanel } from "~/components/abstract-read-
 import { AbstractPanel, PresentationPanel } from "~/components/abstract-form-panels";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { FORM_LIMIT } from "~/lib/form.server";
+import { FormErrors } from "~/components/form-errors";
+import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 
 export const handle = { hydrate: true };
@@ -209,6 +212,8 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     }
     return { ok: "Saved. You can leave and come back to it." };
   } catch (error) {
+    // Every field in error at once, for the summary; any other refusal is one message.
+    if (error instanceof FieldErrors) return { fieldErrors: error.fields };
     if (error instanceof ValidationError || error instanceof DeadlinePassedError) {
       return { error: error.message };
     }
@@ -216,31 +221,11 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   }
 }
 
-// A refused save names what is wrong in words; the summary adds a link to the part of the form it is in.
-const WHERE: Array<[RegExp, string, string]> = [
-  [/title|body|word limit/i, "#panel-abstract", "Go to the abstract"],
-  [/topic/i, "#panel-abstract", "Go to the topic"],
-  [/level/i, "#panel-presentation", "Go to the presentation"],
-  [/author|affiliation/i, "#authors", "Go to the authors"],
-];
-function withFieldLinks(status: ReturnType<typeof useActionStatus>) {
-  if (!status || status.ok || typeof status.message !== "string") return status;
-  const where = WHERE.find(([pattern]) => pattern.test(String(status.message)));
-  if (!where) return status;
-  return {
-    ok: false as const,
-    message: (
-      <span>
-        {status.message} <a href={where[1]}>{where[2]}</a>.
-      </span>
-    ),
-  };
-}
-
 export default function EditAbstract({ loaderData }: Route.ComponentProps) {
   const { abstract, edition, categories, editable, decision } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
+  const errors = fieldErrorsOf(actionData);
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
 
@@ -356,7 +341,8 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
 
       <DecisionPanel decision={decision} />
 
-      <FormStatus status={withFieldLinks(status)} />
+      <FormErrors errors={errors} post={actionData} />
+      <FormStatus status={status} />
 
       <Stack as={Form} method="post" gap={6}>
         <AbstractPanel
@@ -367,6 +353,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
           wordLimit={edition.wordLimit}
           bodyWords={bodyWords}
           onBodyChange={(value) => setBodyWords(richTextWords(value))}
+          errors={errors}
         />
 
         <PresentationPanel
@@ -377,6 +364,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
           mentorName={abstract.mentorName}
           mentorEmail={abstract.mentorEmail}
           inCompetition={abstract.inCompetition}
+          errors={errors}
         />
 
         <AffiliationsFieldset
@@ -385,6 +373,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
           updateAffiliation={updateAffiliation}
           selectInstitution={selectInstitution}
           renumber={renumberAffiliations}
+          error={errorFor(errors, "affiliations")}
         />
 
         <AuthorsFieldset
@@ -393,6 +382,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
           onChange={setAuthors}
           updateAuthor={updateAuthor}
           toggleAffiliationForAuthor={toggleAffiliationForAuthor}
+          error={errorFor(errors, "authors")}
         />
 
         <input type="hidden" name="authors" value={JSON.stringify(authors)} />

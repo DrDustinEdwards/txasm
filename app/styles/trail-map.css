@@ -52,19 +52,43 @@
   font-variant-numeric: tabular-nums;
   color: var(--primary);
 }
-.trail-map-dot:hover {
-  fill-opacity: 1;
+/* The dot is drawn small in the svg; the button over it is the target, 24 by 24 px at least and invisible, so the
+   map keeps its look and a thumb or a pointer has room (WCAG 2.5.8). */
+.trail-map-stage {
+  position: relative;
 }
-.trail-map-dot {
+.trail-map-hits {
+  position: absolute;
+  inset: 0;
+}
+.trail-map-hits[hidden] {
+  display: none;
+}
+.trail-map-hit {
+  position: absolute;
+  inline-size: max(1.5rem, 24px);
+  block-size: max(1.5rem, 24px);
+  padding: 0;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   cursor: pointer;
 }
-.trail-map-dot:focus-visible {
+.trail-map-hit:hover,
+.trail-map-hit[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--primary) 25%, transparent);
+}
+.trail-map-hit:focus-visible {
   outline: 3px solid var(--text);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 .trail-map-card {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
+  inline-size: max-content;
+  max-inline-size: min(16rem, 85%);
   max-block-size: 18rem;
   overflow-y: auto;
   padding: 0.75rem 1rem;
@@ -79,6 +103,15 @@
   padding: 0;
   list-style: none;
 }
+.trail-map-card a {
+  display: inline-block;
+  min-block-size: 1.5rem;
+}
+@media (forced-colors: active) {
+  .trail-map-hit {
+    border: 1px solid ButtonText;
+  }
+}
 
 @media (max-width: 40rem) {
   .trail-map-label:not([data-major]) {
@@ -87,6 +120,13 @@
   .trail-map-label {
     font-size: 34px;
     stroke-width: 7px;
+  }
+}
+/* On a phone the map is about 290 px wide, so even the large labels come out near 9 px. They are left off; a dot's
+   name and its card give the city, and the table of cities follows the map. */
+@media (max-width: 30rem) {
+  .trail-map-label {
+    display: none;
   }
 }
 .trail-jump {

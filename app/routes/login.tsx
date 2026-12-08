@@ -121,9 +121,11 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
   }, []);
 
   useEffect(() => {
+    // Not on first load: focus stays at the top of the page, so the heading and the passkey button above the field
+    // are read first. After a post the page has changed under the person, so focus goes to what they need next.
     if (sent) {
       confirmRef.current?.focus();
-    } else {
+    } else if (actionData) {
       inputRef.current?.focus();
     }
   }, [actionData, sent]);

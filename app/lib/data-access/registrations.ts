@@ -6,6 +6,7 @@ import {
   AlreadyExistsError,
   type DB,
   DeadlinePassedError,
+  FieldErrors,
   ForbiddenError,
   isAdmin,
   isChair,
@@ -13,6 +14,7 @@ import {
   runBatch,
   ValidationError,
 } from "./core";
+import type { FieldError } from "../field-errors";
 import { membershipWrites } from "./membership";
 
 type Edition = typeof schema.edition.$inferSelect;
@@ -117,14 +119,6 @@ export function createRegistrations(db: DB) {
       const firstName = text(input.firstName, 80);
       const lastName = text(input.lastName, 80);
       const email = (text(input.email, 200) ?? "").toLowerCase();
-      if (!firstName || !lastName) throw new ValidationError("Enter a first and last name.");
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        throw new ValidationError("Enter a valid email address.");
-      }
-      if (!input.conductAgreed) {
-        throw new ValidationError("Agree to the meeting code of conduct to register.");
-      }
-
       const fees = (
         await db
           .select()
@@ -132,15 +126,36 @@ export function createRegistrations(db: DB) {
           .where(eq(schema.registrationCategory.editionId, editionId))
       ).filter((fee) => fee.active);
       const fee = fees.find((f) => f.id === input.categoryId && f.kind === "attendance");
-      if (!fee) throw new ValidationError("Choose a registration type.");
-
       const wanted = Object.entries(input.addons ?? {}).filter(([, quantity]) => quantity > 0);
-      const addons = wanted.map(([id, quantity]) => {
+      const badAddon = wanted.find(
+        ([id, quantity]) =>
+          !fees.some((f) => f.id === id && f.kind === "addon") ||
+          !Number.isInteger(quantity) ||
+          quantity > 20,
+      );
+
+      // Every field in error at once, each with the id of its field on the form.
+      const errors: FieldError[] = [];
+      if (!fee) errors.push({ id: "categoryId", text: "Choose a registration type." });
+      if (!firstName) errors.push({ id: "firstName", text: "Enter a first name." });
+      if (!lastName) errors.push({ id: "lastName", text: "Enter a last name." });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        errors.push({ id: "email", text: "Enter a valid email address." });
+      }
+      if (badAddon) {
+        errors.push({ id: `addon-${badAddon[0]}`, text: "Choose a quantity from 0 to 20." });
+      }
+      if (!input.conductAgreed) {
+        errors.push({
+          id: "conductAgreed",
+          text: "Agree to the meeting code of conduct to register.",
+        });
+      }
+      if (errors.length > 0 || !fee || !firstName || !lastName) throw new FieldErrors(errors);
+
+      const addons = wanted.flatMap(([id, quantity]) => {
         const addon = fees.find((f) => f.id === id && f.kind === "addon");
-        if (!addon || !Number.isInteger(quantity) || quantity > 20) {
-          throw new ValidationError("Check the add-ons.");
-        }
-        return { addon, quantity };
+        return addon ? [{ addon, quantity }] : [];
       });
 
       const existing = await db.query.registration.findFirst({

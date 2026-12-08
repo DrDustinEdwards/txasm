@@ -1,11 +1,13 @@
 import { eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { isEmptyRichText, richTextWords } from "capsomer/behavior/rich-text-field";
+import type { FieldError } from "../field-errors";
 import { type AbstractStatus, DEFAULT_WORD_LIMIT, EDITION_STATUSES } from "../vocab";
 import {
   type Actor,
   type DB,
   DeadlinePassedError,
+  FieldErrors,
   ForbiddenError,
   isChair,
   NotFoundError,
@@ -85,33 +87,53 @@ type SubmittableState = Pick<
   "title" | "bodyText" | "level" | "categoryId"
 >;
 
-// What an abstract needs to be submitted: the same checks run when it is submitted and when a submitted one is
-// edited, so an edit cannot leave an abstract that would not pass.
+// What an abstract needs to be submitted, every part that is missing at once, each with the id of its field on the form.
+export async function submitErrors(
+  db: DB,
+  ed: { abstractWordLimit: number | null },
+  state: SubmittableState,
+  authorCount: number,
+): Promise<FieldError[]> {
+  const errors: FieldError[] = [];
+  if (isEmptyRichText(state.title)) {
+    errors.push({ id: "title", text: "Add a title before submitting." });
+  }
+  if (authorCount < 1) {
+    errors.push({ id: "authors", text: "Add at least one author before submitting." });
+  }
+  if (!state.bodyText || isEmptyRichText(state.bodyText)) {
+    errors.push({ id: "bodyText", text: "Add the abstract body before submitting." });
+  } else {
+    const wordLimit = await wordLimitFor(db, ed);
+    if (richTextWords(state.bodyText) > wordLimit) {
+      errors.push({
+        id: "bodyText",
+        text: `The abstract body is over the ${wordLimit} word limit.`,
+      });
+    }
+  }
+  if (!state.level) errors.push({ id: "level", text: "Choose a level before submitting." });
+  if (!state.categoryId)
+    errors.push({ id: "categoryId", text: "Choose a topic before submitting." });
+  return errors;
+}
+
+// The fields of the abstract form from top to bottom: the order a summary lists what is wrong.
+const FORM_ORDER = ["title", "bodyText", "categoryId", "level", "affiliations", "authors"];
+export function inFormOrder(errors: FieldError[]): FieldError[] {
+  const place = (e: FieldError) => FORM_ORDER.indexOf(e.id);
+  return [...errors].sort((a, b) => place(a) - place(b));
+}
+
+// The same checks as a refusal: run when a submitted abstract is edited, so an edit cannot leave one that would not pass.
 export async function assertSubmittable(
   db: DB,
   ed: { abstractWordLimit: number | null },
   state: SubmittableState,
   authorCount: number,
 ) {
-  if (isEmptyRichText(state.title)) {
-    throw new ValidationError("Add a title before submitting.");
-  }
-  if (authorCount < 1) {
-    throw new ValidationError("Add at least one author before submitting.");
-  }
-  if (!state.bodyText || isEmptyRichText(state.bodyText)) {
-    throw new ValidationError("Add the abstract body before submitting.");
-  }
-  const wordLimit = await wordLimitFor(db, ed);
-  if (richTextWords(state.bodyText) > wordLimit) {
-    throw new ValidationError(`The abstract body is over the ${wordLimit} word limit.`);
-  }
-  if (!state.level) {
-    throw new ValidationError("Choose a level before submitting.");
-  }
-  if (!state.categoryId) {
-    throw new ValidationError("Choose a topic before submitting.");
-  }
+  const errors = await submitErrors(db, ed, state, authorCount);
+  if (errors.length > 0) throw new FieldErrors(errors);
 }
 
 // A submitted abstract is read by reviewers: an edit of one is held to the submit checks.

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Pill } from "capsomer/react/status";
 import { Text } from "capsomer/react/text";
 import "~/styles/member.css";
@@ -44,6 +45,11 @@ export function PasskeyRows({
   remove: (id: string, credentialId: string) => Promise<void>;
   when: When;
 }) {
+  // Opening the rename form moves focus to its field (the Rename button it replaced is gone). Cancel puts focus back
+  // on that row's Rename button; Save leaves it to the status message the page shows.
+  useEffect(() => {
+    if (renaming) document.getElementById(`name-${renaming}`)?.focus();
+  }, [renaming]);
   return (
     <ul className="member-rows" aria-label="Your passkeys">
       {passkeys.map((p) =>
@@ -74,7 +80,10 @@ export function PasskeyRows({
                 type="button"
                 className="cap-btn"
                 data-variant="quiet"
-                onClick={() => setRenaming(null)}
+                onClick={() => {
+                  setRenaming(null);
+                  requestAnimationFrame(() => document.getElementById(`rename-${p.id}`)?.focus());
+                }}
               >
                 Cancel
               </button>
@@ -93,6 +102,7 @@ export function PasskeyRows({
             <div className="member-row-side">
               <button
                 type="button"
+                id={`rename-${p.id}`}
                 className="cap-btn"
                 data-variant="quiet"
                 aria-label={`Rename passkey ${p.name}`}

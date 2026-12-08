@@ -8,7 +8,7 @@ import { Empty } from "capsomer/react/empty";
 import { ButtonLink } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
 import "capsomer/disclosure.css";
-import { Disclosure } from "capsomer/react/disclosure";
+import { EditDisclosure } from "~/components/hidden-subject";
 import { EditionPageHead } from "~/components/edition-page-head";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.sponsors";
@@ -175,7 +175,7 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
                   </Form>
                 </div>
 
-                <Disclosure summary="Edit sponsor" size="sm" marker="triangle">
+                <EditDisclosure label="Edit sponsor" subject={sponsor.name}>
                   <Stack as={Form} method="post" noValidate gap={4}>
                     <input type="hidden" name="intent" value="update" />
                     <input type="hidden" name="sponsorId" value={sponsor.id} />
@@ -191,7 +191,7 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
                       </button>
                     </div>
                   </Stack>
-                </Disclosure>
+                </EditDisclosure>
               </Stack>
             </li>
           ))}

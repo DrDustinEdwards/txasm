@@ -1,7 +1,8 @@
 import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
 import { Stack } from "capsomer/react/stack";
 import { Text, Title } from "capsomer/react/text";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { FormStatus, type ActionStatus } from "capsomer/react/form-status";
 import { isAPIError } from "better-auth/api";
 import {
   Form,
@@ -17,6 +18,9 @@ import { Banner } from "capsomer/react/banner";
 import "~/styles/member.css";
 import { ActivityRows, DeviceRows, PasskeyRows } from "~/components/account-lists";
 import { DeletePanel, NamePanel } from "~/components/account-forms";
+import { EmailPanel, signInHref } from "~/components/account-email";
+import { FormErrors } from "~/components/form-errors";
+import { fieldErrorsOf } from "~/lib/field-errors";
 import {
   FRESH_SECONDS,
   accountSessions,
@@ -45,11 +49,8 @@ import { authClient } from "~/lib/auth-client.client";
 import { DATE_TIME } from "~/lib/format";
 import { formatDate } from "capsomer/behavior/time";
 import { readForm } from "@dustinedwards/site-runtime/body";
-import { useHydrated } from "capsomer/react/hooks";
 
 export const handle = { hydrate: true };
-
-const signInHref = (next: string) => `${SIGN_IN_PATH}?next=${encodeURIComponent(next)}`;
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Account"));
@@ -125,11 +126,11 @@ export async function action({ request, context }: Route.ActionArgs) {
 // The name on the account, kept by Better Auth. A name already printed on an abstract or registration stays as it was.
 async function saveName(auth: Awaited<ReturnType<typeof getAuth>>, request: Request, raw: string) {
   const name = raw.trim().replace(/\s+/g, " ");
-  if (!name) return { nameNote: { ok: false, text: "Enter a name." } };
-  if (name.length > 80)
-    return { nameNote: { ok: false, text: "Keep the name under 80 characters." } };
+  const refuse = (text: string) => ({ fieldErrors: [{ id: "account-name", text }] });
+  if (!name) return refuse("Enter a name.");
+  if (name.length > 80) return refuse("Keep the name under 80 characters.");
   await auth.api.updateUser({ headers: request.headers, body: { name } });
-  return { nameNote: { ok: true, text: "Name saved." } };
+  return { nameSaved: "Name saved." };
 }
 
 // Through Better Auth's handler, for its limiter and origin check, as the sign-in form does. Better
@@ -183,13 +184,19 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   const result = useActionData<typeof action>();
   const navigation = useNavigation();
   const deleting = navigation.formData?.get("intent") === "delete";
+  const nameErrors = fieldErrorsOf(result);
   const renamingName = navigation.formData?.get("intent") === "name";
-  const [error, setError] = useState<string | null>(null);
+  // Results of the client-side actions, in a FormStatus that stays in the page: focus moves to it (the pressed button may be gone).
+  const [passkeyStatus, setPasskeyStatus] = useState<ActionStatus | null>(null);
+  const [deviceStatus, setDeviceStatus] = useState<ActionStatus | null>(null);
+  const failed = signOut.data && "revoked" in signOut.data && !signOut.data.revoked;
+  const devicesShown = useMemo(
+    () =>
+      deviceStatus ??
+      (failed ? { ok: false, message: "That device was not signed out. Try again." } : null),
+    [deviceStatus, failed],
+  );
   const [busy, setBusy] = useState(false);
-  // The email form saves through script; pressed before the page hydrates, the browser would send it as a
-  // GET and put the new address in the URL, so its button waits.
-  const hydrated = useHydrated();
-  const [emailNote, setEmailNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   // The offer shows only where this device can make a passkey (a platform authenticator); null until the browser says.
   const [offerable, setOfferable] = useState<boolean | null>(null);
@@ -213,43 +220,16 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     });
   }, [welcome, userId, rpId, credentialKey, email]);
 
-  // Better Auth mails the current address to approve, then the new one to confirm
-  // (app/lib/auth.server.ts). An address already in use gets the same answer, so the
-  // form never says whether someone has an account.
-  async function changeEmail(form: HTMLFormElement) {
-    const newEmail = String(new FormData(form).get("newEmail") ?? "").trim();
-    setEmailNote(null);
-    if (newEmail.toLowerCase() === email.toLowerCase()) {
-      setEmailNote({ ok: false, text: "That is already your email address." });
-      return;
-    }
-    const result = await authClient.changeEmail({ newEmail });
-    // The sign-in got older than FRESH_SECONDS while the page was open: sign in again, then come back.
-    if (signInAgainIfStale(result?.error, signInHref)) return;
-    if (result?.error) {
-      setEmailNote({
-        ok: false,
-        text: "The change was not started. Check the address and try again.",
-      });
-      return;
-    }
-    form.reset();
-    setEmailNote({
-      ok: true,
-      text: `We sent an email to ${email}. Approve the change there within an hour, then confirm it from ${newEmail}.`,
-    });
-  }
-
   async function addPasskey() {
     setBusy(true);
-    setError(null);
+    setPasskeyStatus(null);
     const result = await authClient.passkey.addPasskey();
     // A sign-in older than 10 minutes cannot add a passkey (site-runtime ./sign-in, FRESH_SECONDS):
     // sign in again, then come back here.
     if (signInAgainIfStale(result?.error, signInHref)) return;
     setBusy(false);
     if (result?.error) {
-      setError("The passkey was not saved. Try again.");
+      setPasskeyStatus({ ok: false, message: "The passkey was not saved. Try again." });
       return;
     }
     if (welcome) window.location.assign("/");
@@ -261,11 +241,12 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     // Removing a passkey needs a sign-in in the last FRESH_SECONDS, as adding one does.
     if (signInAgainIfStale(result?.error, signInHref)) return;
     if (result?.error) {
-      setError("The passkey was not removed. Try again.");
+      setPasskeyStatus({ ok: false, message: "The passkey was not removed. Try again." });
       return;
     }
     // So the password manager stops offering it (the WebAuthn Signal API, where the browser has it).
     await signalUnknownCredential({ rpId, credentialId });
+    setPasskeyStatus({ ok: true, message: "Passkey removed." });
     void revalidator.revalidate();
   }
 
@@ -275,17 +256,22 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     if (!name) return;
     const result = await authClient.passkey.updatePasskey({ id, name });
     if (result?.error) {
-      setError("The passkey was not renamed. Try again.");
+      setPasskeyStatus({ ok: false, message: "The passkey was not renamed. Try again." });
       return;
     }
     setRenaming(null);
+    setPasskeyStatus({ ok: true, message: `Passkey renamed to ${name}.` });
     void revalidator.revalidate();
   }
 
   async function signOutOtherDevices() {
     const result = await authClient.revokeOtherSessions();
-    if (result?.error) setError("The other devices were not signed out. Try again.");
-    else void revalidator.revalidate();
+    setDeviceStatus(
+      result?.error
+        ? { ok: false, message: "The other devices were not signed out. Try again." }
+        : { ok: true, message: "Signed out of all other devices." },
+    );
+    if (!result?.error) void revalidator.revalidate();
   }
 
   const addButton = (
@@ -317,11 +303,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
             </p>
           ) : null}
         </Stack>
-        {error ? (
-          <p role="alert" className="cap-field-error">
-            {error}
-          </p>
-        ) : null}
+        <FormStatus status={passkeyStatus} />
         {offerable ? (
           <Form method="post" className="cap-cluster">
             {addButton}
@@ -354,63 +336,15 @@ export default function Account({ loaderData }: Route.ComponentProps) {
         </p>
       </div>
 
+      <FormErrors errors={nameErrors} post={result} />
       <NamePanel
         name={name}
-        note={result && "nameNote" in result ? result.nameNote : null}
+        error={nameErrors[0]?.text}
+        saved={result && "nameSaved" in result ? result.nameSaved : null}
         busy={renamingName}
       />
 
-      <Panel title="Email address">
-        <Stack gap={4}>
-          <Text size="small" tone="muted">
-            Sign-in links go to this address. Changing it signs out your other devices.
-          </Text>
-          {!fresh ? (
-            <p>
-              <Link to={`${SIGN_IN_PATH}?next=/account`}>Sign in again to change your email</Link>
-            </p>
-          ) : (
-            <Stack
-              as="form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void changeEmail(event.currentTarget);
-              }}
-              gap={4}
-            >
-              <div className="cap-field">
-                <label htmlFor="newEmail" className="cap-field-label">
-                  New email address
-                </label>
-                <input
-                  id="newEmail"
-                  name="newEmail"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  aria-invalid={emailNote && !emailNote.ok ? true : undefined}
-                  aria-describedby={emailNote ? "email-note" : undefined}
-                  className="cap-input"
-                />
-                {emailNote ? (
-                  <p
-                    id="email-note"
-                    role={emailNote.ok ? "status" : "alert"}
-                    className={emailNote.ok ? undefined : "cap-field-error"}
-                  >
-                    {emailNote.text}
-                  </p>
-                ) : null}
-              </div>
-              <div>
-                <button type="submit" className="cap-btn" disabled={!hydrated}>
-                  Change email
-                </button>
-              </div>
-            </Stack>
-          )}
-        </Stack>
-      </Panel>
+      <EmailPanel email={email} fresh={fresh} />
 
       <Panel title="Passkeys" count={passkeys.length || undefined}>
         <Stack gap={4}>
@@ -435,6 +369,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
               key, so you can still sign in if you lose this one.
             </Banner>
           ) : null}
+          <FormStatus status={passkeyStatus} />
           <div>{addButton}</div>
         </Stack>
       </Panel>
@@ -465,11 +400,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
               ) : null}
             </>
           )}
-          {error || (signOut.data && "revoked" in signOut.data && !signOut.data.revoked) ? (
-            <p role="alert" className="cap-field-error">
-              {error ?? "That device was not signed out. Try again."}
-            </p>
-          ) : null}
+          <FormStatus status={devicesShown} />
         </Stack>
       </Panel>
 

@@ -1,3 +1,4 @@
+import { EditDisclosure } from "~/components/hidden-subject";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
@@ -199,7 +200,7 @@ function OfficerRow({ row, submitting }: { row: Row; submitting: boolean }) {
             </button>
           </Form>
         </div>
-        <Disclosure summary="Edit" size="sm" marker="triangle">
+        <EditDisclosure label="Edit" subject={row.name ?? "this entry"}>
           <Stack as={Form} method="post" noValidate gap={4}>
             <input type="hidden" name="intent" value="update" />
             <input type="hidden" name="id" value={row.id} />
@@ -208,7 +209,7 @@ function OfficerRow({ row, submitting }: { row: Row; submitting: boolean }) {
               Save
             </button>
           </Stack>
-        </Disclosure>
+        </EditDisclosure>
       </Stack>
     </li>
   );

@@ -1,3 +1,4 @@
+import { EditDisclosure } from "~/components/hidden-subject";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
@@ -181,7 +182,17 @@ function MeetingFields({ row, cities }: { row?: Meeting; cities: City[] }) {
   );
 }
 
-function RemoveForm({ id, intent, title }: { id: string; intent: string; title: string }) {
+function RemoveForm({
+  id,
+  intent,
+  title,
+  what,
+}: {
+  id: string;
+  intent: string;
+  title: string;
+  what: string;
+}) {
   return (
     <Form method="post">
       <input type="hidden" name="intent" value={intent} />
@@ -193,7 +204,7 @@ function RemoveForm({ id, intent, title }: { id: string; intent: string; title: 
         data-variant="danger"
         data-size="sm"
       >
-        Remove
+        Remove<span className="cap-sr-only"> {what}</span>
       </button>
     </Form>
   );
@@ -281,9 +292,10 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
                         id={m.id}
                         intent="meeting-remove"
                         title={`Remove ${meetingLabel(m)}?`}
+                        what={meetingLabel(m)}
                       />
                     </div>
-                    <Disclosure summary="Edit" size="sm" marker="triangle">
+                    <EditDisclosure label="Edit" subject={meetingLabel(m)}>
                       <Stack as={Form} method="post" noValidate gap={4}>
                         <input type="hidden" name="intent" value="meeting-update" />
                         <input type="hidden" name="id" value={m.id} />
@@ -299,7 +311,7 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
                           </button>
                         </div>
                       </Stack>
-                    </Disclosure>
+                    </EditDisclosure>
                   </Stack>
                 </li>
               ))}
@@ -345,9 +357,14 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
                         {c.latitude}, {c.longitude}
                       </Text>
                     </span>
-                    <RemoveForm id={c.id} intent="city-remove" title={`Remove ${c.name}?`} />
+                    <RemoveForm
+                      id={c.id}
+                      intent="city-remove"
+                      title={`Remove ${c.name}?`}
+                      what={c.name}
+                    />
                   </div>
-                  <Disclosure summary="Edit" size="sm" marker="triangle">
+                  <EditDisclosure label="Edit" subject={c.name}>
                     <Stack as={Form} method="post" noValidate gap={4}>
                       <input type="hidden" name="intent" value="city-update" />
                       <input type="hidden" name="id" value={c.id} />
@@ -363,7 +380,7 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
                         </button>
                       </div>
                     </Stack>
-                  </Disclosure>
+                  </EditDisclosure>
                 </Stack>
               </li>
             ))}

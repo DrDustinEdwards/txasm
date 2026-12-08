@@ -5,6 +5,7 @@ import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Banner } from "capsomer/react/banner";
 import { Link } from "capsomer/react/link";
+import { plainTitle } from "~/lib/a11y-names";
 import { Panel } from "capsomer/react/panel";
 import { Pill } from "capsomer/react/status";
 import { RowTitle } from "~/components/member-parts";
@@ -133,6 +134,10 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
                   </Pill>
                   <Link to={`/abstracts/${abstract.id}/edit`}>
                     {abstract.status === "draft" ? (open ? "Continue" : "View") : "View or edit"}
+                    <span className="cap-sr-only">
+                      {" "}
+                      {plainTitle(abstract.title, "untitled draft")}
+                    </span>
                   </Link>
                 </div>
               </li>

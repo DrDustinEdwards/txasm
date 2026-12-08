@@ -12,24 +12,24 @@
   ],
   "routes": {
     "routes/account": {
-      "budget_bytes": 206500,
-      "reason": "signed-in account page, rebuilt with the member pages; the shared client chunk grew about 5 KB with Central-time formatting and the revise status (batch 3 merge); a signed_in prefix would also cover the public email link page"
+      "budget_bytes": 211500,
+      "reason": "signed-in account page, rebuilt with the member pages; the shared client chunk grew about 5 KB with Central-time formatting and the revise status (batch 3 merge); a signed_in prefix would also cover the public email link page Batch 5: the shared client chunk grew about 0.5 to 2 KB with the error summary and the accessibility merge."
     },
     "routes/account.email": {
-      "budget_bytes": 182900,
-      "reason": "hydrates React for the email-change link"
+      "budget_bytes": 183700,
+      "reason": "hydrates React for the email-change link Batch 5: the shared client chunk grew about 0.5 to 2 KB with the error summary and the accessibility merge."
     },
     "routes/login": {
       "budget_bytes": 204800,
       "reason": "hydrates React for the sign-in form; the rebuilt member sign-in card adds about 2 KB, and the shared client chunk grew about 4 KB in the batch 3 merge"
     },
     "routes/sign-in.confirm": {
-      "budget_bytes": 183200,
-      "reason": "hydrates React for the sign-in form"
+      "budget_bytes": 184000,
+      "reason": "hydrates React for the sign-in form Batch 5: the shared client chunk grew about 0.5 to 2 KB with the error summary and the accessibility merge."
     },
     "routes/meetings.$slug.register": {
-      "budget_bytes": 194000,
-      "reason": "signed-in registration form; it hydrates React so the typed values and the fee choices survive an error; the shared client chunk grew about 1.5 KB with Central-time formatting (batch 4 merge)"
+      "budget_bytes": 196500,
+      "reason": "signed-in registration form; it hydrates React so the typed values and the fee choices survive an error; the shared client chunk grew about 1.5 KB with Central-time formatting (batch 4 merge) Batch 5: the shared client chunk grew about 0.5 to 2 KB with the error summary and the accessibility merge."
     }
   },
   "baseline": {

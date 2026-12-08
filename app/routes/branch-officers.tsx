@@ -72,7 +72,7 @@ function groupByDecade(tab: PastOfficerTab): Era[] {
 function EraTable({ era, office }: { era: Era; office: string }) {
   return (
     <section className="ho-era" aria-label={`${office}, ${era.label}`}>
-      <Title as="h4" size={5}>
+      <Title as="h3" size={5}>
         {era.label}
       </Title>
       <table className="cap-table ho-era-table">

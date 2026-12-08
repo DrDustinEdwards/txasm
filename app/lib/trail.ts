@@ -4,6 +4,44 @@ import { SEASON_LABELS, type Season } from "./vocab";
 export const meetingLabel = (m: { year: number; season: Season }) =>
   `${m.year} ${SEASON_LABELS[m.season]}`;
 
+const plural = (n: number) => `${n} ${n === 1 ? "meeting" : "meetings"}`;
+
+/**
+ * The accessible name of a city's dot on the map: the city, its meetings and the span of years, so a button heard
+ * out of context still says what it opens ("Austin, 24 meetings, 1941 to 2008"; one meeting: "Waco, 1 meeting, 1950").
+ */
+export function cityButtonName(label: string, years: ReadonlyArray<number>): string {
+  if (years.length === 0) return `${label}, no meetings`;
+  const first = Math.min(...years);
+  const last = Math.max(...years);
+  return `${label}, ${plural(years.length)}, ${first === last ? first : `${first} to ${last}`}`;
+}
+
+/**
+ * Which dots share a button on the map. Buttons are `size` px squares centered on their dots, so two whose centers are
+ * closer than `size` in both directions would overlap and leave each a target smaller than `size`. The city with the most
+ * meetings (then the first in the list) keeps its button and takes in each nearby city that would overlap it; a city
+ * that overlaps no button keeps its own. Returns, for each button that stays, the cities it also stands for.
+ */
+export function clusterHits(
+  spots: ReadonlyArray<{ id: string; x: number; y: number; weight: number }>,
+  size: number,
+): Map<string, string[]> {
+  const groups = new Map<string, string[]>();
+  const leaders: Array<(typeof spots)[number]> = [];
+  for (const spot of [...spots].sort((a, b) => b.weight - a.weight)) {
+    const near = leaders.find(
+      (l) => Math.abs(l.x - spot.x) < size && Math.abs(l.y - spot.y) < size,
+    );
+    if (near) groups.get(near.id)!.push(spot.id);
+    else {
+      leaders.push(spot);
+      groups.set(spot.id, []);
+    }
+  }
+  return groups;
+}
+
 /**
  * Where each meeting's record can be read, by "<season>-<year>": its built program (/meetings/<slug>/program), else
  * its program PDF in the archive, else its abstract book, else the meeting's abstracts page. A meeting with none has

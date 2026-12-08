@@ -9,3 +9,66 @@
   font-size: var(--title-2);
   line-height: var(--leading-tight);
 }
+
+/* The PDF viewer's text layer (app/islands/pdf-viewer.ts): PDF.js's own text spans, laid transparent over the
+   canvas so the page's text can be selected, found and read. The rules are the part of PDF.js's pdf_viewer.css
+   (Apache-2.0) that the text layer needs; its sizing runs on --total-scale-factor, set here from the zoom. */
+.pdf-stage {
+  --scale-factor: 1;
+  --user-unit: 1;
+  --total-scale-factor: calc(var(--scale-factor) * var(--user-unit));
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  position: relative;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin-inline: auto;
+}
+.pdf-stage .textLayer {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  overflow: clip;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  transform: scale(var(--fit, 1));
+  caret-color: CanvasText;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.pdf-stage .textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+  user-select: text;
+}
+.pdf-stage .textLayer > :not(.markedContent),
+.pdf-stage .textLayer .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.pdf-stage .textLayer .markedContent {
+  display: contents;
+}
+.pdf-stage .textLayer ::selection {
+  background: color-mix(in srgb, Highlight 45%, transparent);
+  color: transparent;
+}
+.pdf-facts {
+  margin: 0;
+}
+.pdf-region {
+  display: grid;
+  gap: 0.75rem;
+}

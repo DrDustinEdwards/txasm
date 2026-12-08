@@ -1,5 +1,7 @@
 import { type AbstractLevel, isStudentLevel } from "../vocab";
+import type { FieldError } from "../field-errors";
 import { EMAIL_PATTERN } from "./abstract-people";
+import { FieldErrors, ValidationError } from "./core";
 
 export interface AuthorInput {
   firstName: string;
@@ -16,7 +18,6 @@ export interface AffiliationInput {
   city?: string;
   country?: string;
 }
-import { ValidationError } from "./core";
 
 export interface CompetitionInput {
   mentorName?: string;
@@ -34,23 +35,29 @@ export function competitionFields(
   const set: { mentorName?: string | null; mentorEmail?: string | null; inCompetition?: boolean } =
     {};
   if (patch.mentorName !== undefined) set.mentorName = patch.mentorName.trim() || null;
+  const errors: FieldError[] = [];
   if (patch.mentorEmail !== undefined) {
     const email = patch.mentorEmail.trim().toLowerCase();
     if (email && !/^[^@\s]+@[^@\s]+$/.test(email)) {
-      throw new ValidationError("Enter the mentor's email address, or leave it blank.");
+      errors.push({
+        id: "mentorEmail",
+        text: "Enter the mentor's email address, or leave it blank.",
+      });
     }
     set.mentorEmail = email || null;
   }
   if (patch.inCompetition) {
     if (!isStudentLevel(level)) {
-      throw new ValidationError(
-        "Only undergraduate and graduate presentations can enter the student award competition.",
-      );
+      errors.push({
+        id: "inCompetition",
+        text: "Only undergraduate and graduate presentations can enter the student award competition.",
+      });
     }
     set.inCompetition = true;
   } else if (patch.inCompetition === false || (wasEntered && !isStudentLevel(level))) {
     set.inCompetition = false;
   }
+  if (errors.length > 0) throw new FieldErrors(errors);
   return set;
 }
 
@@ -84,7 +91,8 @@ export function cleanAffiliations(input: unknown) {
 }
 
 export function cleanAuthors(input: unknown) {
-  return listOf(input, "authors")
+  const errors: FieldError[] = [];
+  const cleaned = listOf(input, "authors")
     .map((a, i) => {
       const what = `author ${i + 1}`;
       const ordinals = a.affiliationOrdinals ?? [];
@@ -94,7 +102,10 @@ export function cleanAuthors(input: unknown) {
       const email = textField(a.email, what);
       // A draft may leave the address empty, but one that is typed must be an address.
       if (email && !EMAIL_PATTERN.test(email)) {
-        throw new ValidationError(`Enter a valid email address for ${what}, or leave it blank.`);
+        errors.push({
+          id: "authors",
+          text: `Enter a valid email address for ${what}, or leave it blank.`,
+        });
       }
       return {
         firstName: textField(a.firstName, what),
@@ -106,4 +117,6 @@ export function cleanAuthors(input: unknown) {
       };
     })
     .filter((a) => a.firstName.length > 0 || a.lastName.length > 0);
+  if (errors.length > 0) throw new FieldErrors(errors);
+  return cleaned;
 }

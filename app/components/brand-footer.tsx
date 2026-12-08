@@ -18,6 +18,9 @@ type Props = {
 export function BrandFooter({ className, size = 36, tagline = true }: Props) {
   const blue = "var(--brand-blue, var(--accent-text))";
   const red = "var(--brand-red, var(--accent))";
+  // Sizes in rem (the cap size is px at a 16 px root), so the wordmark follows the reader's text size, and the row
+  // wraps, so wide text spacing at 320 px never makes the page scroll sideways (WCAG 1.4.4, 1.4.12).
+  const rem = (px: number) => `${(px / 16).toFixed(3)}rem`;
 
   return (
     <div
@@ -26,13 +29,22 @@ export function BrandFooter({ className, size = 36, tagline = true }: Props) {
         display: "inline-flex",
         flexDirection: "column",
         alignItems: "center",
-        gap: Math.round(size * 0.22),
+        gap: rem(Math.round(size * 0.22)),
+        maxInlineSize: "100%",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: Math.round(size * 0.38) }}>
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          alignItems: "center",
+          gap: `${rem(Math.round(size * 0.1))} ${rem(Math.round(size * 0.38))}`,
+        }}
+      >
         <span
           style={{
-            fontSize: size,
+            fontSize: rem(size),
             fontWeight: 600,
             letterSpacing: "-0.01em",
             lineHeight: 1,
@@ -45,13 +57,13 @@ export function BrandFooter({ className, size = 36, tagline = true }: Props) {
           viewBox="0 0 200 190"
           role="img"
           aria-label="Texas"
-          style={{ height: size * 1.15, width: "auto", color: "var(--muted)" }}
+          style={{ height: rem(size * 1.15), width: "auto", color: "var(--muted)" }}
         >
           <path d={TEXAS_STATE_PATH} fill="currentColor" />
         </svg>
         <span
           style={{
-            fontSize: size,
+            fontSize: rem(size),
             fontWeight: 600,
             letterSpacing: "-0.01em",
             lineHeight: 1,
@@ -64,7 +76,9 @@ export function BrandFooter({ className, size = 36, tagline = true }: Props) {
       {tagline ? (
         <div
           style={{
-            fontSize: Math.round(size * 0.3),
+            fontSize: rem(Math.round(size * 0.3)),
+            textAlign: "center",
+            overflowWrap: "anywhere",
             fontWeight: 500,
             letterSpacing: "0.22em",
             color: "var(--muted)",

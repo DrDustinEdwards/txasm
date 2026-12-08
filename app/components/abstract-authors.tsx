@@ -69,6 +69,12 @@ export function emptyAuthor(): AuthorState {
   };
 }
 
+// These lists have no drag handle (grip={false}); the Up and Down buttons are the way to move a row, so the
+// list's help text says so instead of describing a handle that is not there.
+const NO_GRIP_MESSAGES = {
+  help: "Use each row's Up and Down buttons to move it.",
+};
+
 function emptyAffiliation(): AffiliationState {
   return { institution: "", department: "", city: "", region: "", country: "" };
 }
@@ -79,7 +85,9 @@ export function AffiliationsFieldset({
   updateAffiliation,
   selectInstitution,
   renumber,
+  error,
 }: {
+  error?: string;
   affiliations: AffiliationState[];
   onChange: (next: AffiliationState[]) => void;
   updateAffiliation: (index: number, patch: Partial<AffiliationState>) => void;
@@ -104,6 +112,7 @@ export function AffiliationsFieldset({
           steps="labeled"
           removeStyle="bordered"
           grip={false}
+          messages={NO_GRIP_MESSAGES}
           items={rows.items}
           getId={rows.getId}
           getLabel={(row) => row.value.institution.trim() || `Affiliation ${row.index + 1}`}
@@ -134,7 +143,7 @@ export function AffiliationsFieldset({
               .filter(Boolean)
               .join(", ");
             return (
-              <Stack gap={4}>
+              <Stack gap={4} role="group" aria-label={`Affiliation ${index + 1}`}>
                 <Suspense
                   fallback={
                     <Stack as="label" gap={2}>
@@ -209,6 +218,9 @@ export function AffiliationsFieldset({
             );
           }}
         />
+        <p className="cap-field-error" id="affiliations-error" hidden={!error}>
+          {error}
+        </p>
       </Stack>
     </Panel>
   );
@@ -222,7 +234,9 @@ export function AuthorsFieldset({
   onChange,
   updateAuthor,
   toggleAffiliationForAuthor,
+  error,
 }: {
+  error?: string;
   authors: AuthorState[];
   affiliations: AffiliationState[];
   onChange: (next: AuthorState[]) => void;
@@ -244,6 +258,7 @@ export function AuthorsFieldset({
           steps="labeled"
           removeStyle="bordered"
           grip={false}
+          messages={NO_GRIP_MESSAGES}
           items={rows.items}
           getId={rows.getId}
           getLabel={(row) => authorName(row.value) || `Author ${row.index + 1}`}
@@ -257,7 +272,7 @@ export function AuthorsFieldset({
           onAdd={() => onChange([...authors, emptyAuthor()])}
           addLabel="Add author"
           renderItem={({ value: author, index }) => (
-            <Stack gap={4}>
+            <Stack gap={4} role="group" aria-label={`Author ${index + 1}`}>
               <div className="member-trio">
                 <Stack as="label" gap={2}>
                   <span className="cap-field-label">First name</span>
@@ -333,6 +348,9 @@ export function AuthorsFieldset({
             </Stack>
           )}
         />
+        <p className="cap-field-error" id="authors-error" hidden={!error}>
+          {error}
+        </p>
       </Stack>
     </Panel>
   );

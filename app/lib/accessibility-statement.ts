@@ -1,0 +1,53 @@
+import { accessibilityStatement } from "@drdustinedwards/site-helpers/accessibility";
+import { escapeHtml } from "@dustinedwards/site-runtime/html";
+
+// The statement is the network's shared text (Prelum); only the name, the contact page, the date and what is open
+// are this site's. Two of its fixed sentences say more than has been done here, so they are replaced with what is
+// true (the unit test fails if a Prelum update rewords them, so a stale claim cannot come back unnoticed).
+const SITE = "txasm.org";
+const SCREEN_READER_CLAIM = `${SITE} is built to be accessible and is tested with screen-reader and keyboard tools.`;
+const TESTED = `${SITE} is built to be accessible. Its pages are checked with automated tools and by keyboard, but no one has yet tested them with a screen reader.`;
+const LIVE_CHECK_CLAIM =
+  "A live accessibility check loads this site's public pages in a real browser and reports what it finds.";
+
+const DATE = "2026-12-08";
+
+// Checked against the archive files on 2026-12-08 (73 PDFs, read with pdfinfo and pdftotext).
+export const LIMITATIONS = [
+  "No manual screen-reader test (NVDA, JAWS or VoiceOver) has been done on this site, so how the pages sound is not confirmed. Forced colors (Windows High Contrast) and right-to-left text have not been tested here either.",
+  "Nine historical PDFs in the archive are scans with no text layer, so a screen reader finds nothing in them: the Fall 1979, Fall 1981, Fall 1982, Fall 1983, Fall 1984, Spring 1982, Spring 1983 and Fall 1991 programs, and the Fall 1991 newsletter file, which is the same scan as the Fall 1991 program. The viewer says so on their pages. If you need one of them in another form, tell us through the contact page.",
+  "Most of the 73 archive PDFs are not tagged (65 of them), so a screen reader gets their text as one run, without headings, lists or tables. Only the Fall 1985, Fall 2003, Fall 2018, Fall 2024 and Fall 2026 files, and the abstract books of Spring 2017 and Spring 2026, are tagged. Few declare their language and many have no title in the file. We have not re-tagged them. The viewer's text layer follows each file's own text.",
+  "The Spring 2023 program PDF has a damaged text layer, so a screen reader reads it as meaningless characters. The older newsletter scans (the 1960s to 1980s) carry machine-read text with errors.",
+  "The Fall 2017 abstract list gives titles and presenters only, because the printed book for that meeting has no abstract text.",
+  "On the Trail map, host cities close together (around Dallas) have touch areas that overlap, so the table of cities beside the map is the reliable way to reach each one.",
+];
+
+const MEASURES = [
+  "Pages were checked with the axe-core automated tool in light and dark themes, at 1280 and 320 pixels wide, on the public pages and on the signed-in and admin pages. The Trail map and the PDF viewer were also driven by keyboard.",
+];
+
+/** The statement as HTML, with the two over-claims replaced. */
+export function statementHtml(): {
+  title: string;
+  description: string;
+  html: string;
+  body: string;
+} {
+  const s = accessibilityStatement({
+    siteName: SITE,
+    contact: { href: "/contact", label: "the contact page" },
+    date: DATE,
+    // Built from Capsomer; links in running text are semibold in the link color (no link.css marks), WCAG 1.4.1 by weight.
+    capsomer: true,
+    links: "bold",
+    measures: MEASURES,
+    limitations: LIMITATIONS,
+  });
+  const fix = (text: string, escape: boolean) => {
+    const h = (v: string) => (escape ? escapeHtml(v) : v);
+    return text
+      .replace(h(SCREEN_READER_CLAIM), h(TESTED))
+      .replace(escape ? `<li>${h(LIVE_CHECK_CLAIM)}</li>` : `- ${LIVE_CHECK_CLAIM}\n`, "");
+  };
+  return { ...s, html: fix(s.html, true), body: fix(s.body, false) };
+}

@@ -6,7 +6,8 @@ import { overLimit, RATES } from "./rate-limits.server";
 import { HONEYPOT } from "./contact-limits";
 import { getDataAccess } from "./data-access";
 import { checkContactMessage } from "./data-access/contact";
-import { ValidationError } from "./data-access/core";
+import { FieldErrors, ValidationError } from "./data-access/core";
+import type { FieldError } from "./field-errors";
 import { contactMessageEmail, sendEmail } from "./email.server";
 
 export const CONTACT_FORM_BYTES = 32 * 1024;
@@ -16,6 +17,7 @@ const RATE_RULES = [{ limit: 5, windowSeconds: 60 * 60 }];
 type Values = { name: string; email: string; message: string };
 export type ContactOutcome =
   | { status: 200; body: { sent: true } }
+  | { status: 400; body: { fieldErrors: FieldError[]; values: Values } }
   | { status: 400 | 429; body: { error: string; values: Values } };
 
 /**
@@ -39,6 +41,9 @@ export async function submitContactForm(
   try {
     fields = checkContactMessage(values);
   } catch (error) {
+    if (error instanceof FieldErrors) {
+      return { status: 400, body: { fieldErrors: error.fields, values } };
+    }
     if (!(error instanceof ValidationError)) throw error;
     return { status: 400, body: { error: error.message, values } };
   }

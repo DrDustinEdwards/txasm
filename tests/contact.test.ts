@@ -95,6 +95,17 @@ test("a message is checked before anything is stored", async () => {
   await db.prepare("DELETE FROM contact_message").run();
 });
 
+test("a refused message names every field in error at once", async () => {
+  const { request, form } = post({ name: "", email: "nope", message: "" });
+  const result = await submitContactForm(makeEnv(), request, form);
+  assert.equal(result.status, 400);
+  assert.deepEqual("fieldErrors" in result.body && result.body.fieldErrors.map((f) => f.id), [
+    "contact-name",
+    "contact-email",
+    "contact-message",
+  ]);
+});
+
 test("a stored message never appears in a log line", async () => {
   const lines: string[] = [];
   const originals = {

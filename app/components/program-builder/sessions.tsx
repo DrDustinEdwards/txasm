@@ -1,3 +1,4 @@
+import { WithSubject } from "~/components/hidden-subject";
 import { Stack } from "capsomer/react/stack";
 import { MEETING_ZONE } from "~/lib/format";
 import { Form } from "react-router";
@@ -9,6 +10,7 @@ import { DateTimeField, TextField } from "capsomer/react/field";
 import { Disclosure } from "capsomer/react/disclosure";
 import { AddItemForms, SessionItems } from "./items";
 import { type SpeakerOption } from "./shared";
+import { moveName } from "~/lib/a11y-names";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 
 export function SessionFields({
@@ -145,7 +147,7 @@ export function SessionCard({
               <button
                 type="submit"
                 disabled={busy || dayIndex === 0}
-                aria-label={`Move ${session.title} earlier`}
+                aria-label={moveName("Up", session.title, "earlier")}
                 className="cap-btn"
                 data-size="sm"
               >
@@ -159,7 +161,7 @@ export function SessionCard({
               <button
                 type="submit"
                 disabled={busy || dayIndex === dayCount - 1}
-                aria-label={`Move ${session.title} later`}
+                aria-label={moveName("Down", session.title, "later")}
                 className="cap-btn"
                 data-size="sm"
               >
@@ -180,7 +182,12 @@ export function SessionCard({
           <AddItemForms session={session} unplaced={unplaced} speakers={speakers} busy={busy} />
         </Disclosure>
 
-        <Disclosure summary="Edit or delete session" variant="card" size="sm" marker="triangle">
+        <Disclosure
+          summary={<WithSubject label="Edit or delete session" subject={session.title} />}
+          variant="card"
+          size="sm"
+          marker="triangle"
+        >
           <Stack gap={4}>
             <Stack as={Form} method="post" noValidate gap={4}>
               <input type="hidden" name="intent" value="session-update" />

@@ -13,6 +13,7 @@ import {
 import "capsomer/toolbar.css";
 import "capsomer/rich-text-field.css";
 import "~/styles/member.css";
+import { errorFor, type FieldError } from "~/lib/field-errors";
 
 // The toolbar formats the text that is selected; choosing a format with nothing selected and then typing does nothing.
 const FORMAT_HELP = "Select the text first, then choose italic, superscript or subscript.";
@@ -26,6 +27,7 @@ export function AbstractPanel({
   wordLimit,
   bodyWords,
   onBodyChange,
+  errors,
 }: {
   title: string;
   bodyText: string;
@@ -34,20 +36,24 @@ export function AbstractPanel({
   wordLimit: number;
   bodyWords: number;
   onBodyChange: (value: string) => void;
+  errors: FieldError[];
 }) {
   const over = bodyWords - wordLimit;
   return (
     <Panel title="1. The abstract" id="panel-abstract">
       <div className="member-fields">
-        <RichTextField
-          name="title"
-          label="Title"
-          tags={TITLE_TAGS}
-          initialHTML={title}
-          help={FORMAT_HELP}
-          required
-        />
-        <div className="member-fields">
+        <div id="title">
+          <RichTextField
+            name="title"
+            label="Title"
+            tags={TITLE_TAGS}
+            initialHTML={title}
+            help={FORMAT_HELP}
+            error={errorFor(errors, "title")}
+            required
+          />
+        </div>
+        <div className="member-fields" id="bodyText">
           <RichTextField
             name="bodyText"
             label="Abstract text"
@@ -55,14 +61,16 @@ export function AbstractPanel({
             lines="multi"
             initialHTML={bodyText}
             describedBy="body-count body-format"
+            error={errorFor(errors, "bodyText")}
             required
             onValueChange={onBodyChange}
           />
-          <p
-            id="body-count"
-            aria-live="polite"
-            className={over > 0 ? "member-over" : "member-help"}
-          >
+          {/* The count is read on request (it describes the field); only crossing the limit is announced, in a region
+              that is always in the page, with words that do not change as the count does. */}
+          <p role="status" className="cap-sr-only">
+            {over > 0 ? "Over the word limit." : ""}
+          </p>
+          <p id="body-count" className={over > 0 ? "member-over" : "member-help"}>
             {bodyWords} of {wordLimit} words
             {over > 0
               ? `. ${over} over the limit. Trim the text to submit; you can still save a draft.`
@@ -72,7 +80,7 @@ export function AbstractPanel({
             {FORMAT_HELP} The Enter key does not start a new line.
           </p>
         </div>
-        <Field label="Topic" id="categoryId" required>
+        <Field label="Topic" id="categoryId" error={errorFor(errors, "categoryId")} required>
           <select name="categoryId" defaultValue={categoryId} className="cap-select">
             <option value="">Choose a topic</option>
             {categories.map((category) => (
@@ -95,6 +103,7 @@ export function PresentationPanel({
   mentorName,
   mentorEmail,
   inCompetition,
+  errors,
 }: {
   level: string;
   levels: readonly AbstractLevel[];
@@ -103,13 +112,14 @@ export function PresentationPanel({
   mentorName: string;
   mentorEmail: string;
   inCompetition: boolean;
+  errors: FieldError[];
 }) {
   const student = isStudentLevel(level);
   return (
     <Panel title="2. The presentation" id="panel-presentation">
       <div className="member-fields">
         <div className="member-pair">
-          <Field label="Your level" id="level" required>
+          <Field label="Your level" id="level" error={errorFor(errors, "level")} required>
             <select
               name="level"
               value={level}
@@ -150,6 +160,7 @@ export function PresentationPanel({
               name="mentorEmail"
               type="email"
               label="Faculty mentor email"
+              error={errorFor(errors, "mentorEmail")}
               defaultValue={mentorEmail}
               help="Optional. Your mentor will not judge your presentation."
             />
@@ -161,10 +172,22 @@ export function PresentationPanel({
                 name="inCompetition"
                 defaultChecked={inCompetition}
                 disabled={!student}
-                aria-describedby="competition-help"
+                aria-invalid={errorFor(errors, "inCompetition") ? true : undefined}
+                aria-describedby={
+                  errorFor(errors, "inCompetition")
+                    ? "competition-error competition-help"
+                    : "competition-help"
+                }
               />
               Enter this presentation in the student award competition
             </label>
+            <p
+              id="competition-error"
+              className="cap-field-error"
+              hidden={!errorFor(errors, "inCompetition")}
+            >
+              {errorFor(errors, "inCompetition")}
+            </p>
             <p id="competition-help" className="member-help">
               For undergraduate and graduate students. Judges score your presentation at the
               meeting.

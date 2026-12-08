@@ -1,9 +1,9 @@
+import { EditDisclosure } from "~/components/hidden-subject";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Field, TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
-import { Disclosure } from "capsomer/react/disclosure";
 import { ButtonLink } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
@@ -267,8 +267,7 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
                   <div className="cap-cluster">
                     {doc.status === "published" ? (
                       <a href={`/documents/${doc.slug}/inline`} target="_blank" rel="noreferrer">
-                        View
-                        <span className="cap-sr-only"> (opens in a new tab)</span>
+                        View<span className="cap-sr-only"> {doc.title} (opens in a new tab)</span>
                       </a>
                     ) : null}
                     <Form method="post">
@@ -292,7 +291,7 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
                   </div>
                 </div>
 
-                <Disclosure summary="Edit details" size="sm" marker="triangle">
+                <EditDisclosure label="Edit details" subject={doc.title}>
                   <Stack as={Form} method="post" noValidate gap={4}>
                     <input type="hidden" name="intent" value="update" />
                     <input type="hidden" name="documentId" value={doc.id} />
@@ -309,7 +308,7 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
                       Save details
                     </button>
                   </Stack>
-                </Disclosure>
+                </EditDisclosure>
               </Stack>
             </li>
           ))}

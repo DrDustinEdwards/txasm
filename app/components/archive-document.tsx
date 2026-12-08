@@ -4,6 +4,7 @@ import { DocumentViewer, type PagerDoc } from "capsomer/react/document-archive";
 import { routerRenderLink } from "capsomer/react/link";
 import { PdfViewer } from "capsomer/react/pdf-viewer";
 import type { ArchiveDoc } from "~/lib/document-nav";
+import { isScannedDocument } from "~/lib/pdf-text";
 
 export function ArchiveDocument({
   doc,
@@ -18,6 +19,7 @@ export function ArchiveDocument({
   prev: PagerDoc | null;
   next: PagerDoc | null;
 }) {
+  const scan = isScannedDocument(doc.slug);
   return (
     <DocumentViewer
       title={doc.title}
@@ -37,8 +39,31 @@ export function ArchiveDocument({
       collection={backTitle}
       renderLink={routerRenderLink}
     >
-      <div data-island="pdf-viewer">
+      <div
+        data-island="pdf-viewer"
+        role="region"
+        aria-label={`${doc.title}, PDF reader`}
+        lang="en"
+        className="pdf-region"
+      >
         <PdfViewer src={`/documents/${doc.slug}/inline`} title={doc.title} />
+        <p className="pdf-facts cap-muted">
+          This is a PDF file
+          <span data-pdf-pages>.</span>{" "}
+          {scan ? (
+            <>
+              It is a scan of a printed document, with no text that a screen reader can read or that
+              you can search or select. If you need its contents in another form,{" "}
+              <a href="/contact">contact us</a>.
+            </>
+          ) : (
+            <>
+              Where a page has text, you can select it above. The whole file is under Download the
+              PDF; the viewer says so when a page has no text.
+            </>
+          )}
+        </p>
+        <p className="cap-muted" role="status" data-pdf-note />
       </div>
     </DocumentViewer>
   );
