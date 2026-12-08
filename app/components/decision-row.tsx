@@ -12,6 +12,7 @@ import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import type { createDecisions } from "~/lib/data-access/decisions";
 import { DATE_TIME } from "~/lib/format";
+import { reviewSummary } from "~/lib/vocab";
 import { BODY_TAGS } from "~/lib/richtext";
 import {
   DECISION_OUTCOME_ACTIONS,
@@ -32,10 +33,8 @@ const OUTCOME_OPTIONS = (["accept", "revise", "reject"] as const).map((value) =>
   label: DECISION_OUTCOME_ACTIONS[value],
 }));
 
-// "3 reviews", with the split of their recommendations beside it once there are any.
 function reviewFigure(abstract: AbstractRow): string {
-  const { reviewCount } = abstract;
-  return `${reviewCount} ${reviewCount === 1 ? "review" : "reviews"}`;
+  return reviewSummary(abstract.reviewCount, abstract.recommendationSummary);
 }
 
 export function DecisionRow({
