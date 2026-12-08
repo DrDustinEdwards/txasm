@@ -16,8 +16,6 @@ export function meta({ matches }: Route.MetaArgs) {
   });
 }
 
-const SPONSOR_REGISTRATION_URL = "https://formsmarts.com/form/2gh9";
-
 type SponsorTier = {
   name: string;
   amount: string;
@@ -107,8 +105,8 @@ export default function Sponsorship() {
           laboratories, academic departments, and individuals.
         </p>
         <p>
-          <ButtonLink href={SPONSOR_REGISTRATION_URL} variant="primary">
-            Sponsor registration
+          <ButtonLink href="/contact" variant="primary">
+            Contact us to sponsor
           </ButtonLink>
         </p>
       </Stack>
@@ -151,8 +149,7 @@ export default function Sponsorship() {
           Become a sponsor
         </Title>
         <p className="cap-measure">
-          <a href={SPONSOR_REGISTRATION_URL}>Sponsor registration form</a> ·{" "}
-          <Link to="/contact">Contact</Link>
+          <Link to="/contact">Contact us to sponsor</Link>
         </p>
       </Stack>
     </Stack>
