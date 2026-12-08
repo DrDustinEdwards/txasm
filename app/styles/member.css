@@ -34,7 +34,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--fs-small, 0.875rem);
   color: var(--muted);
 }
 
@@ -270,4 +269,58 @@
   padding-block: var(--space-4);
   border-block-start: var(--line-w) solid var(--line);
   background: var(--bg, var(--surface));
+}
+
+/* The finished abstract, as prose. */
+.member-reading {
+  max-inline-size: 42rem;
+}
+.member-deadline {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: var(--weight-semibold);
+}
+
+/* An institution's place: one line (city, state, country) that opens to its three fields. */
+.member-place {
+  display: grid;
+  gap: var(--space-3);
+}
+.member-place > summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+  cursor: pointer;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--fs-small, 0.875rem);
+}
+.member-place > summary::-webkit-details-marker {
+  display: none;
+}
+.member-place-edit {
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+}
+.member-place[open] .member-place-edit {
+  display: none;
+}
+.member-place > summary:focus-visible {
+  outline: var(--focus-width) solid var(--ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* On a short screen (a phone with its keyboard up) the action bar scrolls with the form instead of covering it. */
+@media (max-height: 40rem) {
+  .member-sticky {
+    position: static;
+  }
+}
+html:has(.member-sticky) {
+  scroll-padding-block-end: 8rem;
+}
+.member-reading p + p {
+  margin-block-start: var(--space-4);
 }

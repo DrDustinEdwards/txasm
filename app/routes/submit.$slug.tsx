@@ -6,6 +6,7 @@ import { Banner } from "capsomer/react/banner";
 import { Link } from "capsomer/react/link";
 import { Panel } from "capsomer/react/panel";
 import { Pill } from "capsomer/react/status";
+import { RowTitle } from "~/components/member-parts";
 import "~/styles/member.css";
 import type { Route } from "./+types/submit.$slug";
 import { pageTitle } from "~/lib/site-meta";
@@ -17,7 +18,6 @@ import { DATE_TIME } from "~/lib/format";
 import { formError } from "~/lib/form.server";
 import { formatDate } from "capsomer/behavior/time";
 import { ABSTRACT_STATUS_LABELS } from "~/lib/vocab";
-import { RichText } from "capsomer/react/trusted-html";
 
 export const handle = { hydrate: true };
 
@@ -134,11 +134,11 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
             {mine.map((abstract) => (
               <li key={abstract.id}>
                 <div className="member-row-main">
-                  <Text as="span" weight="strong">
-                    <Link to={`/abstracts/${abstract.id}/edit`}>
-                      <RichText as="span" html={abstract.title} fallback="Untitled draft" />
-                    </Link>
-                  </Text>
+                  <RowTitle
+                    to={`/abstracts/${abstract.id}/edit`}
+                    html={abstract.title}
+                    fallback="Untitled draft"
+                  />
                 </div>
                 <div className="member-row-side">
                   <Pill tone={STATUS_TONE[abstract.status]}>

@@ -7,6 +7,19 @@ import {
   type PresentationType,
 } from "~/lib/vocab";
 import { RichText } from "capsomer/react/trusted-html";
+import { Banner } from "capsomer/react/banner";
+import { ButtonLink, Link } from "capsomer/react/link";
+import { Pill } from "capsomer/react/status";
+import {
+  ABSTRACT_LEVEL_LABELS,
+  ABSTRACT_STATUS_LABELS,
+  PRESENTATION_PREFERENCE_LABELS,
+  type AbstractLevel,
+  type AbstractStatus,
+  type PresentationPreference,
+} from "~/lib/vocab";
+import { MemberHead } from "~/components/member-parts";
+import "~/styles/member.css";
 
 export function DecisionPanel({
   decision,
@@ -49,7 +62,7 @@ export function DecisionPanel({
   );
 }
 
-export function ReadOnlyAbstract({
+function ReadOnlyAbstract({
   bodyText,
   authors,
   affiliations,
@@ -85,8 +98,7 @@ export function ReadOnlyAbstract({
                 {a.isPresenting ? " (presenting)" : ""}
                 {a.affiliationOrdinals && a.affiliationOrdinals.length > 0 ? (
                   <Text as="span" size="small" tone="muted">
-                    {" "}
-                    , affiliation {a.affiliationOrdinals.join(", ")}
+                    {` \u00b7 affiliation ${a.affiliationOrdinals.join(", ")}`}
                   </Text>
                 ) : null}
               </li>
@@ -107,5 +119,85 @@ export function ReadOnlyAbstract({
         </Stack>
       ) : null}
     </Stack>
+  );
+}
+
+const STATUS_TONE = {
+  draft: "warn",
+  submitted: "ok",
+  under_review: "ok",
+  accepted: "ok",
+  rejected: "crit",
+  withdrawn: "nodata",
+} as const;
+
+// An abstract its author can no longer change (the deadline passed, or it is decided): the finished page.
+export function AbstractReadOnlyPage({
+  abstract,
+  edition,
+  categoryName,
+  decision,
+  authors,
+  affiliations,
+}: {
+  abstract: {
+    title: string;
+    bodyText: string;
+    status: AbstractStatus;
+    level: string;
+    presentationPreference: PresentationPreference;
+  };
+  edition: { name: string; submissionDeadline: Date | null };
+  categoryName: string | null;
+  decision: Parameters<typeof DecisionPanel>[0]["decision"];
+  authors: Array<{
+    firstName: string;
+    lastName: string;
+    isPresenting: boolean;
+    affiliationOrdinals: number[];
+  }>;
+  affiliations: Array<{ institution: string }>;
+}) {
+  return (
+    <div className="member-page">
+      <MemberHead
+        crumbs={[{ label: "My abstracts", href: "/my/abstracts" }, { label: "Abstract" }]}
+        title={<RichText as="span" html={abstract.title} fallback="Untitled abstract" />}
+        facts={
+          <>
+            <span>{edition.name}</span>
+            <Pill tone={STATUS_TONE[abstract.status]}>
+              {ABSTRACT_STATUS_LABELS[abstract.status]}
+            </Pill>
+            {abstract.level ? (
+              <span>
+                {ABSTRACT_LEVEL_LABELS[abstract.level as AbstractLevel] ?? abstract.level}
+              </span>
+            ) : null}
+            {categoryName ? <span>{categoryName}</span> : null}
+            <span>{PRESENTATION_PREFERENCE_LABELS[abstract.presentationPreference]}</span>
+          </>
+        }
+      />
+      <DecisionPanel decision={decision} />
+      <Banner tone="neutral">
+        {decision
+          ? "This abstract is decided, so it can no longer be edited."
+          : "The submission deadline has passed, so this abstract can no longer be edited."}{" "}
+        To ask for a change, <Link to="/contact">contact the branch</Link>.
+      </Banner>
+      <div className="member-reading">
+        <ReadOnlyAbstract
+          bodyText={abstract.bodyText}
+          authors={authors}
+          affiliations={affiliations}
+        />
+      </div>
+      <div>
+        <ButtonLink to="/my/abstracts" variant="secondary">
+          Back to my abstracts
+        </ButtonLink>
+      </div>
+    </div>
   );
 }

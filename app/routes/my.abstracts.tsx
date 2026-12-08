@@ -19,7 +19,7 @@ import {
   type DecisionOutcome,
   type PresentationType,
 } from "~/lib/vocab";
-import { RichText } from "capsomer/react/trusted-html";
+import { RowTitle } from "~/components/member-parts";
 import "~/styles/member.css";
 
 export const handle = { hydrate: true };
@@ -61,6 +61,12 @@ const STATUS_TONE: Record<AbstractStatus, "ok" | "warn" | "crit" | "nodata"> = {
   accepted: "ok",
   rejected: "crit",
   withdrawn: "nodata",
+};
+
+const DECISION_TONE: Record<DecisionOutcome, "ok" | "warn" | "crit"> = {
+  accept: "ok",
+  revise: "warn",
+  reject: "crit",
 };
 
 export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
@@ -124,11 +130,11 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
                 return (
                   <li key={abstract.id}>
                     <div className="member-row-main">
-                      <Text as="span" weight="strong">
-                        <Link to={`/abstracts/${abstract.id}/edit`}>
-                          <RichText as="span" html={abstract.title} fallback="Untitled abstract" />
-                        </Link>
-                      </Text>
+                      <RowTitle
+                        to={`/abstracts/${abstract.id}/edit`}
+                        html={abstract.title}
+                        fallback="Untitled abstract"
+                      />
                       <Text size="small" tone="muted">
                         {decision
                           ? `Decision: ${
@@ -152,9 +158,16 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
                       </Text>
                     </div>
                     <div className="member-row-side">
-                      <Pill tone={STATUS_TONE[abstract.status]}>
-                        {ABSTRACT_STATUS_LABELS[abstract.status]}
-                      </Pill>
+                      {decision ? (
+                        <Pill tone={DECISION_TONE[decision.outcome as DecisionOutcome] ?? "warn"}>
+                          {DECISION_OUTCOME_LABELS[decision.outcome as DecisionOutcome] ??
+                            decision.outcome}
+                        </Pill>
+                      ) : (
+                        <Pill tone={STATUS_TONE[abstract.status]}>
+                          {ABSTRACT_STATUS_LABELS[abstract.status]}
+                        </Pill>
+                      )}
                       <Link to={`/abstracts/${abstract.id}/edit`}>
                         {abstract.status === "draft" ? "Continue" : "View or edit"}
                       </Link>

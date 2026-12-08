@@ -13,9 +13,9 @@ import {
 } from "react-router";
 import { Link } from "capsomer/react/link";
 import { Panel } from "capsomer/react/panel";
-import { Pill } from "capsomer/react/status";
 import { Banner } from "capsomer/react/banner";
 import "~/styles/member.css";
+import { ActivityRows, DeviceRows, PasskeyRows } from "~/components/account-lists";
 import {
   FRESH_SECONDS,
   accountSessions,
@@ -52,24 +52,6 @@ const signInHref = (next: string) => `${SIGN_IN_PATH}?next=${encodeURIComponent(
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Account"));
-}
-
-const HISTORY_WORDS: Record<string, string> = {
-  "passkey-added": "Passkey added",
-  "passkey-removed": "Passkey removed",
-  "sign-in-linked": "Sign-in method added",
-  "sign-in-unlinked": "Sign-in method removed",
-  "email-changed": "Email address changed",
-  recovery: "Signed in by email with no passkey left",
-};
-const SIGN_IN_VIA: Record<string, string> = {
-  link: "Signed in with an email link",
-  code: "Signed in with an email code",
-  passkey: "Signed in with a passkey",
-};
-function historyWords(kind: string, via: string | null): string {
-  if (kind === "sign-in") return (via && SIGN_IN_VIA[via]) || "Signed in";
-  return HISTORY_WORDS[kind] ?? "Account change";
 }
 
 // A person's email address, passkeys, signed-in devices, recent security activity and the account itself. The email link and code land here
@@ -416,77 +398,14 @@ export default function Account({ loaderData }: Route.ComponentProps) {
           {passkeys.length === 0 ? (
             <p>You have no passkeys yet.</p>
           ) : (
-            <ul className="member-rows" aria-label="Your passkeys">
-              {passkeys.map((p) =>
-                renaming === p.id ? (
-                  <li key={p.id}>
-                    <form
-                      className="cap-cluster"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        void renamePasskey(p.id, event.currentTarget);
-                      }}
-                    >
-                      <label htmlFor={`name-${p.id}`} className="cap-sr-only">
-                        New name for {p.name}
-                      </label>
-                      <input
-                        id={`name-${p.id}`}
-                        name="name"
-                        defaultValue={p.name}
-                        maxLength={60}
-                        required
-                        className="cap-input"
-                      />
-                      <button type="submit" className="cap-btn">
-                        Save
-                      </button>
-                      <button
-                        type="button"
-                        className="cap-btn"
-                        data-variant="quiet"
-                        onClick={() => setRenaming(null)}
-                      >
-                        Cancel
-                      </button>
-                    </form>
-                  </li>
-                ) : (
-                  <li key={p.id}>
-                    <div className="member-row-main">
-                      <strong>{p.name}</strong>
-                      <Text size="small" tone="muted">
-                        {p.provider !== p.name ? `${p.provider}. ` : ""}
-                        {p.createdAt ? `Added ${when(p.createdAt)}. ` : ""}
-                        {p.lastUsedAt
-                          ? `Last used ${when(p.lastUsedAt)}.`
-                          : "Not used to sign in yet."}
-                      </Text>
-                    </div>
-                    <div className="member-row-side">
-                      <button
-                        type="button"
-                        className="cap-btn"
-                        data-variant="quiet"
-                        aria-label={`Rename passkey ${p.name}`}
-                        onClick={() => setRenaming(p.id)}
-                      >
-                        Rename
-                      </button>
-                      <button
-                        type="button"
-                        className="cap-btn"
-                        data-variant="quiet"
-                        aria-label={`Remove passkey ${p.name}`}
-                        onClick={() => void removePasskey(p.id, p.credentialId)}
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </li>
-                ),
-              )}
-            </ul>
+            <PasskeyRows
+              passkeys={passkeys}
+              renaming={renaming}
+              setRenaming={setRenaming}
+              rename={renamePasskey}
+              remove={removePasskey}
+              when={when}
+            />
           )}
           {secondPasskey ? (
             <Banner tone="info">
@@ -506,42 +425,11 @@ export default function Account({ loaderData }: Route.ComponentProps) {
             </p>
           ) : (
             <>
-              <ul className="member-rows" aria-label="Your signed-in devices">
-                {sessions.map((s) => (
-                  <li key={s.id}>
-                    <div className="member-row-main">
-                      <strong>
-                        {s.device ?? "Unknown device"}
-                        {s.current ? (
-                          <>
-                            {" "}
-                            <Pill tone="ok">This device</Pill>
-                          </>
-                        ) : null}
-                      </strong>
-                      {s.current ? null : (
-                        <Text size="small" tone="muted">
-                          Signed in {when(s.signedInAt)}. Last active {when(s.lastActiveAt)}
-                          {s.location ? ` near ${s.location}` : ""}.
-                        </Text>
-                      )}
-                    </div>
-                    {s.current ? null : (
-                      <div className="member-row-side">
-                        <button
-                          type="button"
-                          className="cap-btn"
-                          data-variant="quiet"
-                          aria-label={`Sign out ${s.device ?? "Unknown device"}, signed in ${when(s.signedInAt)}`}
-                          onClick={() => void signOut.submit({ session: s.id }, { method: "post" })}
-                        >
-                          Sign out
-                        </button>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <DeviceRows
+                sessions={sessions}
+                signOut={(id) => void signOut.submit({ session: id }, { method: "post" })}
+                when={when}
+              />
               {sessions.length > 1 ? (
                 <div>
                   <button
@@ -571,25 +459,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
           {history.length === 0 ? (
             <p>Nothing yet.</p>
           ) : (
-            <ul className="member-rows" aria-label="Your recent security activity">
-              {history.map((h, i) => (
-                <li key={`${new Date(h.at).getTime()}-${i}`}>
-                  <div className="member-row-main">
-                    <span>{historyWords(h.kind, h.via)}</span>
-                    {h.device || h.location ? (
-                      <Text size="small" tone="muted">
-                        {h.device ?? ""}
-                        {h.device && h.location ? ", " : ""}
-                        {h.location ? `near ${h.location}` : ""}
-                      </Text>
-                    ) : null}
-                  </div>
-                  <Text size="small" tone="muted" className="member-row-side">
-                    {when(h.at)}
-                  </Text>
-                </li>
-              ))}
-            </ul>
+            <ActivityRows history={history} when={when} />
           )}
         </Stack>
       </Panel>

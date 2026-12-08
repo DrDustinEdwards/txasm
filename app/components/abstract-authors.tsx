@@ -128,9 +128,13 @@ export function AffiliationsFieldset({
               No affiliations yet. Add the institution of each author.
             </Text>
           }
-          renderItem={({ value: affiliation, index }) => (
-            <div className="cap-grid" data-cols="2">
-              <div className="cap-full">
+          renderItem={({ value: affiliation, index }) => {
+            const place = [affiliation.city, affiliation.region, affiliation.country]
+              .map((part) => part.trim())
+              .filter(Boolean)
+              .join(", ");
+            return (
+              <Stack gap={4}>
                 <Suspense
                   fallback={
                     <Stack as="label" gap={2}>
@@ -156,45 +160,54 @@ export function AffiliationsFieldset({
                     minSearchLength={2}
                   />
                 </Suspense>
-              </div>
-              <Stack as="label" gap={2}>
-                <span className="cap-field-label">Department</span>
-                <input
-                  type="text"
-                  value={affiliation.department}
-                  onChange={(e) => updateAffiliation(index, { department: e.target.value })}
-                  className="cap-input"
-                />
+                <Stack as="label" gap={2}>
+                  <span className="cap-field-label">Department (optional)</span>
+                  <input
+                    type="text"
+                    value={affiliation.department}
+                    onChange={(e) => updateAffiliation(index, { department: e.target.value })}
+                    className="cap-input"
+                  />
+                </Stack>
+                {/* A picked institution fills the place; it shows as one line until the author opens it. */}
+                <details className="member-place" open={!place}>
+                  <summary>
+                    <span>Place: {place || "not set yet"}</span>
+                    <span className="member-place-edit">Edit</span>
+                  </summary>
+                  <div className="member-trio">
+                    <Stack as="label" gap={2}>
+                      <span className="cap-field-label">City</span>
+                      <input
+                        type="text"
+                        value={affiliation.city}
+                        onChange={(e) => updateAffiliation(index, { city: e.target.value })}
+                        className="cap-input"
+                      />
+                    </Stack>
+                    <Stack as="label" gap={2}>
+                      <span className="cap-field-label">State or province</span>
+                      <input
+                        type="text"
+                        value={affiliation.region}
+                        onChange={(e) => updateAffiliation(index, { region: e.target.value })}
+                        className="cap-input"
+                      />
+                    </Stack>
+                    <Stack as="label" gap={2}>
+                      <span className="cap-field-label">Country</span>
+                      <input
+                        type="text"
+                        value={affiliation.country}
+                        onChange={(e) => updateAffiliation(index, { country: e.target.value })}
+                        className="cap-input"
+                      />
+                    </Stack>
+                  </div>
+                </details>
               </Stack>
-              <Stack as="label" gap={2}>
-                <span className="cap-field-label">City</span>
-                <input
-                  type="text"
-                  value={affiliation.city}
-                  onChange={(e) => updateAffiliation(index, { city: e.target.value })}
-                  className="cap-input"
-                />
-              </Stack>
-              <Stack as="label" gap={2}>
-                <span className="cap-field-label">State or province</span>
-                <input
-                  type="text"
-                  value={affiliation.region}
-                  onChange={(e) => updateAffiliation(index, { region: e.target.value })}
-                  className="cap-input"
-                />
-              </Stack>
-              <Stack as="label" gap={2}>
-                <span className="cap-field-label">Country</span>
-                <input
-                  type="text"
-                  value={affiliation.country}
-                  onChange={(e) => updateAffiliation(index, { country: e.target.value })}
-                  className="cap-input"
-                />
-              </Stack>
-            </div>
-          )}
+            );
+          }}
         />
       </Stack>
     </Panel>

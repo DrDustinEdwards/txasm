@@ -4,6 +4,7 @@ import { Pill } from "capsomer/react/status";
 import { Link } from "capsomer/react/link";
 import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
 import "capsomer/stat-tile.css";
+import { RowTitle } from "~/components/member-parts";
 import "~/styles/member.css";
 import type { Route } from "./+types/review";
 import { pageTitle } from "~/lib/site-meta";
@@ -12,7 +13,6 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireActor } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { formatDate } from "capsomer/behavior/time";
-import { RichText } from "capsomer/react/trusted-html";
 
 export const handle = { hydrate: true };
 
@@ -83,11 +83,11 @@ export default function ReviewDashboard({ loaderData }: Route.ComponentProps) {
             {assignments.map((assignment) => (
               <li key={assignment.assignmentId}>
                 <div className="member-row-main">
-                  <Text as="span" weight="strong">
-                    <Link to={`/review/${assignment.assignmentId}`}>
-                      <RichText as="span" html={assignment.title} fallback="Untitled abstract" />
-                    </Link>
-                  </Text>
+                  <RowTitle
+                    to={`/review/${assignment.assignmentId}`}
+                    html={assignment.title}
+                    fallback="Untitled abstract"
+                  />
                   <Text size="small" tone="muted">
                     {assignment.editionName}.{" "}
                     {assignment.dueAt

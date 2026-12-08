@@ -4,12 +4,11 @@ import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { Banner } from "capsomer/react/banner";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Link, routerRenderLink } from "capsomer/react/link";
-import { Breadcrumb } from "capsomer/react/breadcrumb";
+import { Link } from "capsomer/react/link";
 import { Disclosure } from "capsomer/react/disclosure";
 import { Pill } from "capsomer/react/status";
-import "capsomer/breadcrumb.css";
 import "capsomer/disclosure.css";
+import { MemberHead } from "~/components/member-parts";
 import "~/styles/member.css";
 import type { Route } from "./+types/review.$assignmentId";
 import { pageTitle } from "~/lib/site-meta";
@@ -157,21 +156,18 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="member-page member-wide">
-      <div className="member-head">
-        <Breadcrumb
-          items={[{ label: "Review", href: "/review" }, { label: "This abstract" }]}
-          renderLink={routerRenderLink}
-        />
-        <Title as="h1" size={2}>
-          <RichText as="span" html={abstract.title} fallback="Untitled abstract" />
-        </Title>
-        <p className="member-facts">
-          <span>{edition.name}</span>
-          {authorLine ? <span>{authorLine}</span> : null}
-          {assignment.dueAt ? <span>Due {formatDate(assignment.dueAt, DATE_TIME)}</span> : null}
-          <Pill tone={sent ? "ok" : "warn"}>{sent ? "Review sent" : "To review"}</Pill>
-        </p>
-      </div>
+      <MemberHead
+        crumbs={[{ label: "Review", href: "/review" }, { label: "This abstract" }]}
+        title={<RichText as="span" html={abstract.title} fallback="Untitled abstract" />}
+        facts={
+          <>
+            <span>{edition.name}</span>
+            {authorLine ? <span>{authorLine}</span> : null}
+            {assignment.dueAt ? <span>Due {formatDate(assignment.dueAt, DATE_TIME)}</span> : null}
+            <Pill tone={sent ? "ok" : "warn"}>{sent ? "Review sent" : "To review"}</Pill>
+          </>
+        }
+      />
 
       <FormStatus status={status} />
 
