@@ -44,3 +44,63 @@ export function groupByDecade<T extends { year: number }>(
   }
   return groups;
 }
+
+/** A meeting's one best "where to read the program" link, or null when none leads anywhere. */
+export type ProgramLink = { href: string; label: string };
+
+type DocRef = ReadonlyArray<{ slug: string }>;
+
+/**
+ * Program (built), else Program (PDF) from the archive, else Abstract book (PDF), else null: the same order as the
+ * Trail (app/lib/trail.ts). programs and books are archive documents named "<season>-<year>-program" and
+ * "<season>-<year>-abstract-book".
+ */
+export function programLinks(
+  slugs: readonly string[],
+  withProgram: ReadonlySet<string>,
+  programs: DocRef,
+  books: DocRef,
+): Record<string, ProgramLink> {
+  const links: Record<string, ProgramLink> = {};
+  for (const d of books) {
+    links[d.slug.replace(/-abstract-book$/, "")] = {
+      href: `/archive/abstract-books/${d.slug}`,
+      label: "Abstract book (PDF)",
+    };
+  }
+  for (const d of programs) {
+    links[d.slug.replace(/-program$/, "")] = {
+      href: `/archive/programs/${d.slug}`,
+      label: "Program (PDF)",
+    };
+  }
+  for (const slug of slugs) {
+    if (withProgram.has(slug))
+      links[slug] = { href: `/meetings/${slug}/program`, label: "Program" };
+  }
+  return links;
+}
+
+export const NO_TOPIC = "none";
+
+export type TopicGroup<T extends { topic: string | null }> = {
+  topic: string | null;
+  abstracts: T[];
+};
+
+/** Group abstracts by topic in order of first appearance: how the abstracts page lists them. */
+export function groupByTopic<T extends { topic: string | null }>(abstracts: T[]): TopicGroup<T>[] {
+  const groups: TopicGroup<T>[] = [];
+  const index = new Map<string, TopicGroup<T>>();
+  for (const a of abstracts) {
+    const key = a.topic ?? NO_TOPIC;
+    let group = index.get(key);
+    if (!group) {
+      group = { topic: a.topic, abstracts: [] };
+      index.set(key, group);
+      groups.push(group);
+    }
+    group.abstracts.push(a);
+  }
+  return groups;
+}

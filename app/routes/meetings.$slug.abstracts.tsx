@@ -16,7 +16,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess, type PublicAbstractSummary } from "~/lib/data-access";
 import { ABSTRACT_FORMAT_LABELS, ABSTRACT_LEVEL_LABELS, SEASON_LABELS } from "~/lib/vocab";
 import { pageHead } from "~/lib/site-meta";
-import { dateRange, venueLine } from "~/lib/meeting-display";
+import { NO_TOPIC, dateRange, groupByTopic, programLinks, venueLine } from "~/lib/meeting-display";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
@@ -35,14 +35,19 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
   });
 }
 
-const NO_TOPIC = "none";
-
 export async function loader({ context, params, request }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const listing = await da.publicAbstracts.listForEdition(params.slug);
+  const [listing, withProgram, programs, books] = await Promise.all([
+    da.publicAbstracts.listForEdition(params.slug),
+    da.programSessions.listSlugsWithProgram(),
+    da.documents.listByCategory("program"),
+    da.documents.listByCategory("abstract_book"),
+  ]);
   if (!listing) {
     throw new Response("Meeting abstracts not found.", { status: 404 });
   }
+  const programLink =
+    programLinks([params.slug], new Set(withProgram), programs, books)[params.slug] ?? null;
 
   const url = new URL(request.url);
   const level = url.searchParams.get("level")?.trim() ?? "";
@@ -69,30 +74,13 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
 
   return {
     edition: listing.edition,
+    programLink,
     topics: listing.topics,
     abstracts,
     total: listing.abstracts.length,
     untopicedLabel,
     filters: { level, format, topic },
   };
-}
-
-type Group = { topic: string | null; abstracts: PublicAbstractSummary[] };
-
-function groupByTopic(abstracts: PublicAbstractSummary[]): Group[] {
-  const groups: Group[] = [];
-  const index = new Map<string, Group>();
-  for (const a of abstracts) {
-    const key = a.topic ?? NO_TOPIC;
-    let group = index.get(key);
-    if (!group) {
-      group = { topic: a.topic, abstracts: [] };
-      index.set(key, group);
-      groups.push(group);
-    }
-    group.abstracts.push(a);
-  }
-  return groups;
 }
 
 function typeLabel(abstract: PublicAbstractSummary): string {
@@ -107,7 +95,7 @@ function typeLabel(abstract: PublicAbstractSummary): string {
 }
 
 export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
-  const { edition, topics, abstracts, total, untopicedLabel, filters } = loaderData;
+  const { edition, programLink, topics, abstracts, total, untopicedLabel, filters } = loaderData;
   const groups = groupByTopic(abstracts);
   const filtered = filters.level || filters.format || filters.topic;
   const when = [
@@ -136,37 +124,43 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
         <Text>
           {`${total} accepted ${total === 1 ? "abstract" : "abstracts"}, grouped by topic. Pick a topic to jump to it, or filter by level and format.`}
         </Text>
-        <div className="cap-cluster">
-          <ButtonLink to={`/meetings/${edition.slug}/program`}>
-            See the program
-          </ButtonLink>
-        </div>
+        {programLink ? (
+          <div className="cap-cluster">
+            <ButtonLink to={programLink.href}>{programLink.label}</ButtonLink>
+          </div>
+        ) : null}
       </Stack>
 
-      <Panel>
-        <FilterBar
-          label="Filter abstracts"
-          Form={Form}
-          applyVariant="primary"
-          clearLabel="Clear"
-          clearHref={filtered ? `/meetings/${edition.slug}/abstracts` : null}
-          renderLink={routerRenderLink}
-          count={countText(abstracts.length, total, { noun: "abstract", plural: "abstracts" })}
-        >
-          <LevelFormatFields level={filters.level} format={filters.format} />
-          <Field label="Topic">
-            <select id="topic" name="topic" defaultValue={filters.topic} className="cap-select">
-              <option value="">All topics</option>
-              {topics.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-              <option value={NO_TOPIC}>{untopicedLabel}</option>
-            </select>
-          </Field>
-        </FilterBar>
-      </Panel>
+      <details className="abstracts-filters" open={Boolean(filtered)}>
+        <summary>
+          Filter by level, format or topic
+          {filtered ? " (on)" : ""}
+        </summary>
+        <Panel>
+          <FilterBar
+            label="Filter abstracts"
+            Form={Form}
+            applyVariant="primary"
+            clearLabel="Clear"
+            clearHref={filtered ? `/meetings/${edition.slug}/abstracts` : null}
+            renderLink={routerRenderLink}
+            count={countText(abstracts.length, total, { noun: "abstract", plural: "abstracts" })}
+          >
+            <LevelFormatFields level={filters.level} format={filters.format} />
+            <Field label="Topic">
+              <select id="topic" name="topic" defaultValue={filters.topic} className="cap-select">
+                <option value="">All topics</option>
+                {topics.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+                <option value={NO_TOPIC}>{untopicedLabel}</option>
+              </select>
+            </Field>
+          </FilterBar>
+        </Panel>
+      </details>
 
       {groups.length > 1 ? (
         <nav className="abstracts-jump" aria-labelledby="jump-heading">
@@ -186,8 +180,14 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
         </nav>
       ) : null}
 
-      {groups.length === 0 ? (
-        <Empty kind="no-match" title="No abstracts match these filters." />
+      {total === 0 ? (
+        <Empty kind="nothing-yet" title="No abstracts are on record for this meeting." />
+      ) : groups.length === 0 ? (
+        <Empty
+          kind="no-match"
+          title="No abstracts match these filters. Try a different level, format or topic."
+          action={<Link to={`/meetings/${edition.slug}/abstracts`}>Clear the filters</Link>}
+        />
       ) : (
         <Stack gap={7}>
           {groups.map((group, i) => {

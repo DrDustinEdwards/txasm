@@ -15,7 +15,7 @@ import type { Route } from "./+types/meetings";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { SEASON_LABELS, type AbstractFormat, type AbstractLevel } from "~/lib/vocab";
-import { dateRange, groupByDecade, venueLine } from "~/lib/meeting-display";
+import { dateRange, groupByDecade, programLinks, venueLine } from "~/lib/meeting-display";
 import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
@@ -35,10 +35,20 @@ export function meta({ matches }: Route.MetaArgs) {
 
 export async function loader({ context, request }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [meetings, upcoming] = await Promise.all([
+  const [meetings, upcoming, withProgram, programs, books] = await Promise.all([
     da.editions.listPublic(),
     da.editions.listUpcoming(),
+    da.programSessions.listSlugsWithProgram(),
+    da.documents.listByCategory("program"),
+    da.documents.listByCategory("abstract_book"),
   ]);
+  // Only links that lead somewhere: most older meetings have no built program, some have a PDF.
+  const links = programLinks(
+    meetings.map((m) => m.slug),
+    new Set(withProgram),
+    programs,
+    books,
+  );
 
   const url = new URL(request.url);
   const q = url.searchParams.get("q")?.trim() ?? "";
@@ -55,13 +65,14 @@ export async function loader({ context, request }: Route.LoaderArgs) {
       })
     : null;
 
-  return { meetings, upcoming, q, level, format, meeting, results };
+  return { meetings, upcoming, links, q, level, format, meeting, results };
 }
 
 export default function Meetings({ loaderData }: Route.ComponentProps) {
-  const { meetings, upcoming, q, level, format, meeting, results } = loaderData;
+  const { meetings, upcoming, links, q, level, format, meeting, results } = loaderData;
   const decades = groupByDecade(meetings);
   const earliest = meetings.reduce((min, m) => Math.min(min, m.year), Infinity);
+  const latest = meetings.reduce((max, m) => Math.max(max, m.year), -Infinity);
   const totalAbstracts = meetings.reduce((sum, m) => sum + m.abstractCount, 0);
   const filtersOpen = Boolean(level || format || meeting);
 
@@ -73,8 +84,9 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
         </Title>
         <Text>
           {meetings.length > 0
-            ? `Two meetings a year since ${earliest}: ${meetings.length} on record, with their programs and ${totalAbstracts.toLocaleString("en-US")} accepted abstracts.`
-            : "The Texas Branch ASM meets in the spring and the fall."}
+            ? `${meetings.length} meetings on record here, ${earliest} to ${latest}, with ${totalAbstracts.toLocaleString("en-US")} accepted abstracts. `
+            : "The Texas Branch ASM meets in the spring and the fall. "}
+          <Link to="/trail">See every meeting since 1941</Link>.
         </Text>
       </Stack>
 
@@ -153,7 +165,11 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
               {results.length} {results.length === 1 ? "result" : "results"}
             </Title>
             {results.length === 0 ? (
-              <Text tone="muted">No abstracts match. Try fewer words or clear a filter.</Text>
+              <Empty
+                kind="no-match"
+                title="No abstracts match. Try fewer words, or pick a different level, format or meeting."
+                action={<Link to="/meetings">Clear the search and filters</Link>}
+              />
             ) : (
               <Panel flush>
                 <RowList label="Search results">
@@ -184,7 +200,11 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
           Past meetings
         </Title>
         {meetings.length === 0 ? (
-          <Empty kind="nothing-yet" title="No meetings yet." />
+          <Empty
+            kind="nothing-yet"
+            title="No past meetings are on record here yet."
+            action={<Link to="/trail">See the meeting history</Link>}
+          />
         ) : (
           decades.map((group) => (
             <Stack
@@ -211,9 +231,12 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
                           <span className="cap-sr-only">{`, ${m.name}`}</span>
                         </Link>
                       ) : null}
-                      <Link to={`/meetings/${m.slug}/program`}>
-                        Program<span className="cap-sr-only">{`, ${m.name}`}</span>
-                      </Link>
+                      {links[m.slug] ? (
+                        <Link to={links[m.slug]!.href}>
+                          {links[m.slug]!.label}
+                          <span className="cap-sr-only">{`, ${m.name}`}</span>
+                        </Link>
+                      ) : null}
                     </span>
                   </li>
                 ))}

@@ -1,6 +1,12 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { dateRange, groupByDecade, venueLine } from "../app/lib/meeting-display";
+import {
+  dateRange,
+  groupByDecade,
+  groupByTopic,
+  programLinks,
+  venueLine,
+} from "../app/lib/meeting-display";
 
 const d = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
@@ -44,5 +50,41 @@ describe("venueLine", () => {
     );
     assert.equal(venueLine(null, " Houston, TX "), "Houston, TX");
     assert.equal(venueLine(null, null), "");
+  });
+});
+
+describe("programLinks", () => {
+  it("prefers a built program, then a program PDF, then the abstract book, else nothing", () => {
+    const links = programLinks(
+      ["fall-2025", "fall-2010", "fall-2006", "fall-2014"],
+      new Set(["fall-2025"]),
+      [{ slug: "fall-2025-program" }, { slug: "fall-2010-program" }],
+      [{ slug: "fall-2010-abstract-book" }, { slug: "fall-2006-abstract-book" }],
+    );
+    assert.equal(links["fall-2025"]?.label, "Program");
+    assert.equal(links["fall-2025"]?.href, "/meetings/fall-2025/program");
+    assert.equal(links["fall-2010"]?.label, "Program (PDF)");
+    assert.equal(links["fall-2006"]?.label, "Abstract book (PDF)");
+    assert.equal(links["fall-2014"], undefined);
+  });
+});
+
+describe("groupByTopic", () => {
+  it("groups by first appearance and keeps untopiced abstracts together", () => {
+    const groups = groupByTopic([
+      { topic: "B" },
+      { topic: null },
+      { topic: "A" },
+      { topic: "B" },
+      { topic: null },
+    ]);
+    assert.deepEqual(
+      groups.map((g) => [g.topic, g.abstracts.length]),
+      [
+        ["B", 2],
+        [null, 2],
+        ["A", 1],
+      ],
+    );
   });
 });
