@@ -113,13 +113,16 @@
   }
 }
 
-/* A page's text from Carrel, as Prelum renders it (app/lib/carrel). The same
-   type the hand-built pages use: muted body text, h2 and h3 in the text color,
-   numbered and bulleted lists indented, links in the link color. */
+/* A page's text from Carrel, as Prelum renders it (app/lib/carrel): body text and
+   h2 and h3 in the text color, numbered and bulleted lists indented, links in the
+   link color. A stored render comes wrapped in one div (wrapRendered), so the
+   spacing reaches through it. */
 .page-prose {
-  color: var(--muted);
-  & > * + * {
-    margin-top: var(--space-5-5);
+  color: var(--text);
+  line-height: 1.6;
+  & > * + *,
+  & > div > * + * {
+    margin-top: var(--space-4);
   }
   & h2 {
     margin-top: var(--space-7-5);

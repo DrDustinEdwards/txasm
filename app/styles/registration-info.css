@@ -1,0 +1,83 @@
+/* Registration Information (routes/registration.tsx): the meeting under the title, then registration and abstract
+   submission side by side on a wide screen, one above the other on a phone, as on the old site. */
+.ri-meeting {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin: 0;
+  font-size: var(--title-5);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+.ri-meeting > span {
+  font-weight: var(--weight-regular);
+  color: var(--muted);
+}
+.ri-columns {
+  display: grid;
+  gap: var(--space-7);
+}
+@media (min-width: 56rem) {
+  .ri-columns {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-8);
+  }
+}
+.ri-part {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  padding-block-start: var(--space-4);
+  border-block-start: 3px solid var(--primary);
+}
+.ri-dates {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+.ri-dates > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+.ri-dates dt {
+  min-inline-size: 10rem;
+  color: var(--muted);
+}
+.ri-dates dd {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+.ri-fees {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.ri-fees th,
+.ri-fees td {
+  padding: var(--space-2) var(--space-3);
+  border-block-end: var(--line-w) solid var(--line);
+  text-align: start;
+}
+.ri-fees th:first-child {
+  padding-inline-start: 0;
+}
+.ri-fees :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+.ri-fees thead th {
+  font-size: var(--fs-small);
+  font-weight: var(--weight-semibold);
+  color: var(--muted);
+}
+.ri-fees tbody th {
+  font-weight: var(--weight-regular);
+}
+.ri-num {
+  text-align: end !important;
+  white-space: nowrap;
+}
+.ri-note {
+  margin: 0;
+  color: var(--muted);
+}

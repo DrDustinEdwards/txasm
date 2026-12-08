@@ -1,13 +1,12 @@
 import "../styles/awards.css";
-import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
-import { Link } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import type { Route } from "./+types/awards";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { AwardIndex } from "~/components/award-index";
+import { AwardsHead } from "~/components/awards-head";
 import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 
@@ -44,18 +43,8 @@ export async function loader({ context }: Route.LoaderArgs) {
 export default function Awards({ loaderData }: Route.ComponentProps) {
   const { awards } = loaderData;
   return (
-    <Stack gap={5}>
-      <Title as="h1" size={2}>
-        Awards
-      </Title>
-      <ul className="aw-links">
-        <li>
-          <Link to="/award-nominations">Nominations</Link>
-        </li>
-        <li>
-          <Link to="/awardees">Awardees</Link>
-        </li>
-      </ul>
+    <Stack gap={6}>
+      <AwardsHead title="Awards" current="awards" />
       {awards.length === 0 ? (
         <Empty kind="nothing-yet" title="No awards yet." />
       ) : (

@@ -1,7 +1,7 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Actor } from "../app/lib/data-access";
-import { decadeOf, yearRange } from "../app/lib/award-format";
+import { yearRange } from "../app/lib/award-format";
 import { openTestData } from "./d1";
 
 // The public awards index shows each award with its recipient count and span of years.
@@ -26,10 +26,8 @@ test("listWithStats counts recipients and gives the first and last year, and an 
   assert.equal(byName.get("Empty")?.firstYear, null);
 });
 
-test("year labels read as ranges and decades", () => {
+test("year labels read as ranges", () => {
   assert.equal(yearRange("1999", "2004"), "1999 to 2004");
   assert.equal(yearRange("2004", "2004"), "2004");
   assert.equal(yearRange(null, null), "");
-  assert.equal(decadeOf("2025-26"), "2020s");
-  assert.equal(decadeOf("1981"), "1980s");
 });

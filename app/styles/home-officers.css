@@ -166,15 +166,7 @@
   padding-inline-start: 0;
 }
 
-/* Document lists: decades side by side on a wide screen, one column on a phone. */
-.ho-decades {
-  display: grid;
-  gap: var(--space-5);
-}
-.ho-decade-grid {
-  display: grid;
-  gap: var(--space-6);
-}
+/* Document lists: one grid, newest first. */
 .ho-doc-grid {
   display: grid;
   gap: var(--space-1) var(--space-5);
@@ -187,12 +179,6 @@
   display: inline-flex;
   align-items: center;
   min-height: 2.25rem;
-}
-.ho-decade {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-  scroll-margin-top: var(--space-7);
 }
 
 /* Sponsorship: each level's name at body size, its price and audience beneath. */

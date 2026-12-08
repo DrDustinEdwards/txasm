@@ -210,13 +210,6 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
   const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
 
-  // Meetings fold by decade, newest first, so 170 rows stay scannable.
-  const decades = new Map<number, Meeting[]>();
-  for (const m of meetings) {
-    const decade = Math.floor(m.year / 10) * 10;
-    decades.set(decade, [...(decades.get(decade) ?? []), m]);
-  }
-
   return (
     <AdminPage title="Trail">
       <FormStatus status={status} />
@@ -244,57 +237,48 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
         {meetings.length === 0 ? (
           <Empty kind="nothing-yet" title="No meetings on the trail yet." />
         ) : null}
-        {[...decades].map(([decade, rows], index) => (
-          <Disclosure
-            key={decade}
-            summary={`${decade}s (${rows.length})`}
-            variant="card"
-            size="sm"
-            marker="triangle"
-            defaultOpen={index === 0}
-          >
-            <ul className="divided" aria-label={`Meetings in the ${decade}s`}>
-              {rows.map((m) => (
-                <li key={m.id} className="row-pad">
-                  <Stack gap={2}>
-                    <div className="cap-spread">
-                      <span className="cap-cluster">
-                        <strong>{meetingLabel(m)}</strong>
-                        <Text as="span" size="small" tone="muted">
-                          {m.noMeeting ? "No meeting" : (m.cityName ?? "City not recorded")}
-                        </Text>
-                        {m.virtual ? <Pill tone="info">Online</Pill> : null}
-                      </span>
-                      <RemoveForm
-                        id={m.id}
-                        intent="meeting-remove"
-                        title={`Remove ${meetingLabel(m)}?`}
-                        what={meetingLabel(m)}
-                      />
-                    </div>
-                    <EditDisclosure label="Edit" subject={meetingLabel(m)}>
-                      <Stack as={Form} method="post" noValidate gap={4}>
-                        <input type="hidden" name="intent" value="meeting-update" />
-                        <input type="hidden" name="id" value={m.id} />
-                        <MeetingFields row={m} cities={cities} />
-                        <div className="cap-cluster">
-                          <button
-                            type="submit"
-                            disabled={submitting}
-                            className="cap-btn"
-                            data-size="sm"
-                          >
-                            Save
-                          </button>
-                        </div>
-                      </Stack>
-                    </EditDisclosure>
-                  </Stack>
-                </li>
-              ))}
-            </ul>
-          </Disclosure>
-        ))}
+        {meetings.length > 0 ? (
+          <ul className="divided" aria-label="Meetings, newest first">
+            {meetings.map((m) => (
+              <li key={m.id} className="row-pad">
+                <Stack gap={2}>
+                  <div className="cap-spread">
+                    <span className="cap-cluster">
+                      <strong>{meetingLabel(m)}</strong>
+                      <Text as="span" size="small" tone="muted">
+                        {m.noMeeting ? "No meeting" : (m.cityName ?? "City not recorded")}
+                      </Text>
+                      {m.virtual ? <Pill tone="info">Online</Pill> : null}
+                    </span>
+                    <RemoveForm
+                      id={m.id}
+                      intent="meeting-remove"
+                      title={`Remove ${meetingLabel(m)}?`}
+                      what={meetingLabel(m)}
+                    />
+                  </div>
+                  <EditDisclosure label="Edit" subject={meetingLabel(m)}>
+                    <Stack as={Form} method="post" noValidate gap={4}>
+                      <input type="hidden" name="intent" value="meeting-update" />
+                      <input type="hidden" name="id" value={m.id} />
+                      <MeetingFields row={m} cities={cities} />
+                      <div className="cap-cluster">
+                        <button
+                          type="submit"
+                          disabled={submitting}
+                          className="cap-btn"
+                          data-size="sm"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </Stack>
+                  </EditDisclosure>
+                </Stack>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </Stack>
 
       <Stack as="section" gap={3} aria-labelledby="cities-heading">

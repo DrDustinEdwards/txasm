@@ -4,7 +4,7 @@ import type { Route } from "./+types/newsletters";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { Empty } from "capsomer/react/empty";
-import { DocumentDecades, documentListLinks } from "~/components/document-decades";
+import { DocumentIndex, documentListLinks } from "~/components/document-index";
 import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 
@@ -49,7 +49,7 @@ export default function Newsletters({ loaderData }: Route.ComponentProps) {
         </section>
       ) : (
         <section aria-label="Newsletter archive">
-          <DocumentDecades docs={documents} basePath="/newsletters" />
+          <DocumentIndex docs={documents} basePath="/newsletters" label="Newsletter issues" />
         </section>
       )}
     </Stack>

@@ -1,6 +1,5 @@
 import "../styles/awards.css";
 import { Title } from "capsomer/react/text";
-import { decadeOf } from "~/lib/award-format";
 import { Stack } from "capsomer/react/stack";
 import { routerRenderLink } from "capsomer/react/link";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
@@ -66,14 +65,7 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
 export default function AwardPage({ loaderData }: Route.ComponentProps) {
   const { award, years } = loaderData;
 
-  // Years arrive newest first; group them by decade for the jump links and the headings.
-  const decades: Array<{ decade: string; years: typeof years }> = [];
-  for (const group of years) {
-    const decade = decadeOf(group.year);
-    const last = decades[decades.length - 1];
-    if (last && last.decade === decade) last.years.push(group);
-    else decades.push({ decade, years: [group] });
-  }
+  // Years arrive newest first, one list.
   // One grid for the whole page: the placement column stays (empty) in a year with none, so names align.
   const plain = years.every((g) =>
     g.categories.every((c) => c.recipients.every((r) => !r.placement)),
@@ -105,60 +97,42 @@ export default function AwardPage({ loaderData }: Route.ComponentProps) {
         </section>
       ) : (
         <>
-          {decades.length > 1 ? (
-            <nav aria-label="Jump to a year">
-              <dl className="aw-jump">
-                {decades.map((d) => (
-                  <div key={d.decade}>
-                    <dt>{d.decade}</dt>
-                    <dd>
-                      {d.years.map((g) => (
-                        <a key={g.year} href={`#${yearId(g.year)}`}>
-                          {g.year}
-                        </a>
-                      ))}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+          {years.length > 1 ? (
+            <nav aria-label="Jump to a year" className="aw-jump">
+              {years.map((g) => (
+                <a key={g.year} href={`#${yearId(g.year)}`}>
+                  {g.year}
+                </a>
+              ))}
             </nav>
           ) : null}
 
-          {decades.map((d) => (
-            <section key={d.decade} className="aw-decade" aria-labelledby={`d-${d.decade}`}>
-              <Title as="h2" size={4} id={`d-${d.decade}`}>
-                {d.decade}
-              </Title>
-              {d.years.map((group) => {
-                return (
-                  <div key={group.year} className="aw-year" id={yearId(group.year)}>
-                    <Title as="h3" size={5}>
-                      {group.year}
-                    </Title>
-                    <div>
-                      {group.categories.map((bucket, index) => (
-                        <div key={bucket.category ?? `none-${index}`}>
-                          {bucket.category ? <h4 className="aw-cat">{bucket.category}</h4> : null}
-                          <ul className="aw-people" data-plain={plain || undefined}>
-                            {bucket.recipients.map((r) => (
-                              <li key={r.id}>
-                                {plain ? null : <span className="aw-place">{r.placement}</span>}
-                                <span className="aw-who">{r.personName}</span>
-                                <span className="aw-where">{r.institution}</span>
-                                <span className="aw-with">
-                                  {r.mentor ? `Mentor: ${r.mentor}` : ""}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
+          <section aria-label="Recipients by year">
+            {years.map((group) => (
+              <div key={group.year} className="aw-year" id={yearId(group.year)}>
+                <Title as="h2" size={5}>
+                  {group.year}
+                </Title>
+                <div>
+                  {group.categories.map((bucket, index) => (
+                    <div key={bucket.category ?? `none-${index}`}>
+                      {bucket.category ? <h3 className="aw-cat">{bucket.category}</h3> : null}
+                      <ul className="aw-people" data-plain={plain || undefined}>
+                        {bucket.recipients.map((r) => (
+                          <li key={r.id}>
+                            {plain ? null : <span className="aw-place">{r.placement}</span>}
+                            <span className="aw-who">{r.personName}</span>
+                            <span className="aw-where">{r.institution}</span>
+                            <span className="aw-with">{r.mentor ? `Mentor: ${r.mentor}` : ""}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                  </div>
-                );
-              })}
-            </section>
-          ))}
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
         </>
       )}
     </Stack>

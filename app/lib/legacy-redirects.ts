@@ -14,10 +14,9 @@ const RULES: ReadonlyArray<readonly [RegExp, (m: RegExpMatchArray) => string]> =
     (m) => `/archive/abstract-books/${m[1]}-${m[2]}-abstract-book`,
   ],
   [new RegExp(`^/${SEASON}-newsletter$`), (m) => `/newsletters/${m[1]}-${m[2]}-newsletter`],
-  // The old per-meeting registration and visitor pages were about one meeting's logistics.
+  // The old pages for past meetings' registration and visitors were about one meeting's logistics (/registration is a page here).
   [new RegExp(`^/${SEASON}-meeting-information$`), () => "/meetings"],
   [new RegExp(`^/registration-\\d{4}-(spring|fall)$`), () => "/meetings"],
-  [/^\/registration$/, () => "/meetings"],
   [/^\/programs$/, () => "/archive/programs"],
   [/^\/abstracts$/, () => "/archive/abstract-books"],
   // WordPress's machine addresses.

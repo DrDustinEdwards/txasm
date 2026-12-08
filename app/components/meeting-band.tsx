@@ -84,7 +84,8 @@ type OpenMeeting = BandMeeting & {
   submissionDeadline: Date | null;
 };
 
-/** The band for a meeting still to come: register and submit while they are open, with their deadlines. */
+/** The band for a meeting still to come: one button to its Registration Information (fees, deadlines, register and
+ * submit, as the old site had it), with the deadlines while they are open. */
 export function UpcomingBand({ meeting, lead }: { meeting: OpenMeeting; lead?: ReactNode }) {
   const registerOpen = meeting.registration === "open";
   const submitOpen = meeting.submission === "open";
@@ -93,27 +94,9 @@ export function UpcomingBand({ meeting, lead }: { meeting: OpenMeeting; lead?: R
       meeting={meeting}
       lead={lead}
       actions={
-        <>
-          {registerOpen ? (
-            <ButtonLink
-              to={`/meetings/${meeting.slug}/register`}
-              variant="primary"
-              size="lg"
-              data-no-prefetch
-            >
-              Register
-            </ButtonLink>
-          ) : null}
-          {submitOpen ? (
-            <ButtonLink
-              to={`/submit/${meeting.slug}`}
-              variant={registerOpen ? undefined : "primary"}
-              size="lg"
-            >
-              Submit an abstract
-            </ButtonLink>
-          ) : null}
-        </>
+        <ButtonLink to="/registration" variant="primary" size="lg">
+          Registration Information
+        </ButtonLink>
       }
       deadlines={[
         { label: "Abstracts due", at: submitOpen ? meeting.submissionDeadline : null },
