@@ -449,6 +449,13 @@
       "when": 1796769315179,
       "tag": "0063_registration_page",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "6",
+      "when": 1796770616966,
+      "tag": "0064_registration_pages_by_meeting",
+      "breakpoints": true
     }
   ]
 }
