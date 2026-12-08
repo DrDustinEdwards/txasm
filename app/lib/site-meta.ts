@@ -56,14 +56,18 @@ export const ROBOTS_DISALLOW = [
   "/login",
   "/sign-in",
   "/signout",
+  "/judging",
+  "/meetings/*/register",
 ];
 
-/** True for a path under ROBOTS_DISALLOW: those responses carry X-Robots-Tag: noindex. */
+/** True for a path under ROBOTS_DISALLOW: those responses carry X-Robots-Tag: noindex. A `*` is one path segment. */
 export function isPrivatePath(pathname: string): boolean {
   return ROBOTS_DISALLOW.some((prefix) =>
-    prefix.endsWith("/")
-      ? pathname.startsWith(prefix)
-      : pathname === prefix || pathname.startsWith(`${prefix}/`),
+    prefix.includes("*")
+      ? new RegExp(`^${prefix.replace("*", "[^/]+")}(/|$)`).test(pathname)
+      : prefix.endsWith("/")
+        ? pathname.startsWith(prefix)
+        : pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 }
 

@@ -2,6 +2,18 @@ import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import type { ReactNode } from "react";
 
+// The narrow single column both pages sit in, with the page's h1.
+function NarrowPage({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="cap-column cap-stack" data-width="narrow" data-gap="6">
+      <Title as="h1" size={2}>
+        {title}
+      </Title>
+      {children}
+    </div>
+  );
+}
+
 export function MessagePage({
   title,
   text,
@@ -12,15 +24,10 @@ export function MessagePage({
   action: ReactNode;
 }) {
   return (
-    <div className="cap-column cap-stack" data-width="narrow" data-gap="6">
-      <Stack gap={3}>
-        <Title as="h1" size={2}>
-          {title}
-        </Title>
-        {text ? <p>{text}</p> : null}
-      </Stack>
+    <NarrowPage title={title}>
+      {text ? <p>{text}</p> : null}
       <div>{action}</div>
-    </div>
+    </NarrowPage>
   );
 }
 
@@ -35,10 +42,7 @@ export function ConfirmLinkForm({
   limited: boolean;
 }) {
   return (
-    <div className="cap-column cap-stack" data-width="narrow" data-gap="6">
-      <Title as="h1" size={2}>
-        {title}
-      </Title>
+    <NarrowPage title={title}>
       <Stack as="form" method="post">
         {limited ? (
           <p role="alert" className="cap-field-error">
@@ -51,6 +55,6 @@ export function ConfirmLinkForm({
           </button>
         </div>
       </Stack>
-    </div>
+    </NarrowPage>
   );
 }

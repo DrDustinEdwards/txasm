@@ -1,3 +1,4 @@
+import { Text } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form } from "react-router";
 import { Panel } from "capsomer/react/panel";
@@ -97,13 +98,17 @@ export function SessionCard({
       <Stack>
         <div className="cap-spread">
           <div>
-            <H className="strong">{session.title}</H>
-            <p className="small cap-muted">
+            <H className="cap-text" data-weight="strong">
+              {session.title}
+            </H>
+            <Text as="p" size="small" tone="muted">
               {session.location ? session.location : "No room set"} ·{" "}
               {slotLabel(session.startsAt?.getTime() ?? null, session.endsAt?.getTime() ?? null)}
-            </p>
+            </Text>
             {session.moderator ? (
-              <p className="small cap-muted">Moderated by {session.moderator}</p>
+              <Text as="p" size="small" tone="muted">
+                Moderated by {session.moderator}
+              </Text>
             ) : null}
           </div>
           <div className="cap-cluster">
@@ -139,7 +144,9 @@ export function SessionCard({
         </div>
 
         <Stack gap={3}>
-          <Sub className="small strong">Items</Sub>
+          <Sub className="cap-text" data-size="small" data-weight="strong">
+            Items
+          </Sub>
           <SessionItems session={session} busy={busy} />
         </Stack>
 
@@ -169,7 +176,9 @@ export function SessionCard({
                     action: "Delete session",
                   })
                 }
-                className="small strong"
+                className="cap-text"
+                data-size="small"
+                data-weight="strong"
               >
                 Delete session
               </button>
@@ -195,7 +204,7 @@ export function ConcurrentSessionForm({
       <Form method="post" className="cap-cluster" data-align="end">
         <input type="hidden" name="intent" value="session-add-concurrent" />
         <input type="hidden" name="sessionId" value={source.id} />
-        <div className="grow cap-stack" data-gap="2">
+        <div className="cap-grow cap-stack" data-gap="2">
           <label htmlFor={`concurrent-title-${source.id}`} className="cap-field-label">
             Add a concurrent session
           </label>
@@ -208,7 +217,7 @@ export function ConcurrentSessionForm({
             className="cap-input"
           />
         </div>
-        <div className="grow cap-stack" data-gap="2">
+        <div className="cap-grow cap-stack" data-gap="2">
           <label htmlFor={`concurrent-room-${source.id}`} className="cap-field-label">
             Room
           </label>

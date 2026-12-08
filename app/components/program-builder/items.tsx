@@ -1,3 +1,4 @@
+import { Text } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form, useNavigation, useSubmit } from "react-router";
 import { Disclosure } from "capsomer/react/disclosure";
@@ -56,7 +57,11 @@ export function SessionItems({
       getId={(item) => item.id}
       getLabel={itemLabel}
       busy={listBusy}
-      empty={<p className="small cap-muted">No items in this session yet.</p>}
+      empty={
+        <Text as="p" size="small" tone="muted">
+          No items in this session yet.
+        </Text>
+      }
       onReorder={(order) =>
         post([
           ["intent", "item-reorder"],
@@ -78,7 +83,7 @@ export function SessionItems({
 
 function ItemBody({ item }: { item: Item }) {
   return (
-    <div className="small">
+    <div className="cap-text" data-size="small">
       <Pill variant="secondary">{programKindLabel(item.kind)}</Pill>
       <ProgramItemTitle item={item} />
       {item.note ? <p className="cap-muted">{item.note}</p> : null}
@@ -152,7 +157,9 @@ export function AddItemForms({
             Add an accepted abstract
           </label>
           {unplaced.length === 0 ? (
-            <p className="small cap-muted">No unplaced accepted abstracts.</p>
+            <Text as="p" size="small" tone="muted">
+              No unplaced accepted abstracts.
+            </Text>
           ) : (
             <>
               <select
@@ -189,7 +196,9 @@ export function AddItemForms({
             Add an invited speaker
           </label>
           {speakers.length === 0 ? (
-            <p className="small cap-muted">No invited speakers yet.</p>
+            <Text as="p" size="small" tone="muted">
+              No invited speakers yet.
+            </Text>
           ) : (
             <>
               <select

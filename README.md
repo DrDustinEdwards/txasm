@@ -7,5 +7,5 @@ How to work in this repo: `CLAUDE.md`. The nightly D1 backup and its restore: `a
 ```sh
 npm ci
 npm run dev        # Vite in workerd, bindings local
-npm run typecheck && npm run lint && npm test
+npm run typecheck && npm run lint && npm run format:check && npm test
 ```

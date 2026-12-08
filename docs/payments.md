@@ -55,6 +55,12 @@ capture id as its reference on the admin list.
   changed since (a registration canceled, added, or recorded as paid by hand). So nobody pays twice.
 - A refund made in PayPal for the whole payment marks the payment and its registrations refunded. A part refund
   changes nothing on the site; the organizer sets the registration on the admin list.
+- Every request to PayPal times out after 10 seconds (`PAYPAL_TIMEOUT_MS` in `paypal.server.ts`), and a network
+  failure, a timeout or an unreadable answer is a `PaymentProviderError`, never a refusal. Starting a checkout then
+  says "Nothing was charged. Try again."; a capture that gets no answer leaves the attempt open and shows "pending",
+  because the money may have moved, and the webhook (or the payer's next return) settles it. Only PayPal's own 422
+  refusal marks an attempt failed. A webhook whose verification call cannot reach PayPal answers 500, so PayPal sends
+  it again.
 - `sendPaymentReceipt` in `checkout.server.ts` is where a receipt will be mailed once the site sends mail.
 
 ## Adding Stripe

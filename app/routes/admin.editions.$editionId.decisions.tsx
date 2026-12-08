@@ -83,7 +83,9 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
     if (intent === "release") {
       const r = await da.decisions.releaseDecisions(actor, params.editionId, sendDecision);
-      return { ok: `Released ${r.released}.${r.failed ? ` ${r.failed} not notified.` : ""}` };
+      return {
+        ok: `Released ${r.released}.${r.failed ? ` ${r.failed} not notified${r.firstError ? ` (${r.firstError})` : ""}.` : ""}`,
+      };
     }
 
     if (intent === "clear") {
