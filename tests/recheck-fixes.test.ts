@@ -103,3 +103,13 @@ test("versioned static files are cached for a year and the viewer's folder exist
   assert.ok(existsSync(`public${PDFJS_PATH}pdf.min.mjs`));
   assert.ok(existsSync(`public${PDFJS_PATH}pdf.worker.min.mjs`));
 });
+
+test("llms-full.txt is cached for an hour and nothing else is touched", async () => {
+  const { cacheLlmsFull } = await import("../app/lib/program-copies");
+  const inner = async () => new Response("text", { headers: { "Cache-Control": "no-store" } });
+  const wrapped = cacheLlmsFull(inner);
+  const get = (path: string) =>
+    wrapped(new Request(`https://x.test${path}`), {} as Env, {} as ExecutionContext);
+  assert.equal((await get("/llms-full.txt")).headers.get("cache-control"), "public, max-age=3600");
+  assert.equal((await get("/llms.txt")).headers.get("cache-control"), "no-store");
+});
