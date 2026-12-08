@@ -8,6 +8,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireUser } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { termLabel } from "~/lib/data-access/officers";
+import { MembershipLine, ServedList } from "~/components/person-service";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "My record"));
@@ -34,13 +35,21 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
       </Stack>
     );
   }
-  const { person, officers, awards, mentored, abstracts } = record;
+  const { person, officers, awards, mentored, abstracts, roles, membership } = record;
   return (
     <Stack gap={6}>
       <Title as="h1" size={2}>
         {person.displayName}
       </Title>
       {person.institution ? <Text>{person.institution}</Text> : null}
+      <Stack as="section" gap={3} aria-labelledby="record-membership">
+        <Title as="h2" size={3} id="record-membership">
+          Membership
+        </Title>
+        <Text>
+          <MembershipLine membership={membership} />
+        </Text>
+      </Stack>
       <Stack as="section" gap={3} aria-labelledby="record-service">
         <Title as="h2" size={3} id="record-service">
           Service to the branch
@@ -57,6 +66,12 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
             ))}
           </ul>
         )}
+      </Stack>
+      <Stack as="section" gap={3} aria-labelledby="record-meetings">
+        <Title as="h2" size={3} id="record-meetings">
+          Service at meetings
+        </Title>
+        {roles.length === 0 ? <Text>None on record.</Text> : <ServedList roles={roles} />}
       </Stack>
       <Stack as="section" gap={3} aria-labelledby="record-awards">
         <Title as="h2" size={3} id="record-awards">

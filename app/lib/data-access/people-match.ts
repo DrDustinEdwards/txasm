@@ -14,7 +14,7 @@ import {
 // name with a compatible institution links by itself; a name at institutions that do not fit, a middle name or initial,
 // or a near spelling is reported for an admin and writes nothing. Printed text is never changed, only a pointer set.
 
-type Source = "officer" | "award" | "mentor" | "author";
+type Source = "officer" | "award" | "mentor" | "author" | "served";
 
 interface Entry {
   source: Source;
@@ -88,7 +88,17 @@ async function officerEntries(db: DB): Promise<Entry[]> {
       mentorPersonId: schema.awardRecipient.mentorPersonId,
     })
     .from(schema.awardRecipient);
+  // Rows of who served at a meeting (meeting_role) that no email linked.
+  const served = await db
+    .select({
+      id: schema.meetingRole.id,
+      name: schema.meetingRole.name,
+      institution: schema.meetingRole.institution,
+    })
+    .from(schema.meetingRole)
+    .where(isNull(schema.meetingRole.personId));
   const out: (Entry | null)[] = [];
+  for (const r of served) out.push(entry("served", r.id, r.name, r.institution));
   for (const r of officers) out.push(entry("officer", r.id, r.name, r.institution));
   for (const r of awards) {
     if (!r.personId) out.push(entry("award", r.id, r.name, r.institution));
@@ -302,6 +312,13 @@ async function matchEntries(db: DB, all: Entry[], pairs: boolean): Promise<LinkR
             .set({ mentorPersonId: personId })
             .where(inArray(schema.awardRecipient.id, chunk)),
         );
+      } else if (source === "served") {
+        statements.push(
+          db
+            .update(schema.meetingRole)
+            .set({ personId })
+            .where(inArray(schema.meetingRole.id, chunk)),
+        );
       } else {
         statements.push(
           db.update(schema.author).set({ personId }).where(inArray(schema.author.id, chunk)),
@@ -323,7 +340,10 @@ async function matchEntries(db: DB, all: Entry[], pairs: boolean): Promise<LinkR
 
 export function createPeopleMatching(db: DB) {
   return {
-    /** Matches unlinked officer rows, award recipients and mentors to people, creating a person where none exists. */
+    /**
+     * Matches unlinked officer rows, award recipients, mentors and rows of who served at a meeting to people,
+     * creating a person where none exists.
+     */
     async linkOfficersAndAwardees(actor: Actor): Promise<LinkReport> {
       if (!isAdmin(actor)) throw new ForbiddenError();
       return matchEntries(db, await officerEntries(db), true);

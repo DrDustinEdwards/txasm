@@ -53,6 +53,7 @@ export default [
     route("admin/officers", "routes/admin.officers.tsx"),
     route("admin/people", "routes/admin.people.tsx"),
     route("admin/people/:id", "routes/admin.people.$id.tsx"),
+    route("admin/members", "routes/admin.members.tsx"),
     route("admin/trail", "routes/admin.trail.tsx"),
     route("admin/editions/new", "routes/admin.editions.new.tsx"),
     route("admin/editions/:editionId", "routes/admin.editions.$editionId.tsx"),
@@ -69,6 +70,7 @@ export default [
       "routes/admin.editions.$editionId.abstract-categories.tsx",
     ),
     route("admin/editions/:editionId/roles", "routes/admin.editions.$editionId.roles.tsx"),
+    route("admin/editions/:editionId/people", "routes/admin.editions.$editionId.people.tsx"),
     route(
       "admin/editions/:editionId/registrations",
       "routes/admin.editions.$editionId.registrations.tsx",
@@ -106,6 +108,7 @@ export default [
     "admin/editions/:editionId/registrations/export",
     "routes/admin.editions.$editionId.registrations.export.ts",
   ),
+  route("admin/members/export", "routes/admin.members.export.ts"),
   // The media library's pictures, at their keys, with responsive sizes (app/lib/media/images.ts).
   route("media/*", "routes/media.$.ts"),
   route("documents/:slug/inline", "routes/documents.$slug.inline.ts"),
