@@ -1,3 +1,4 @@
+import { RouteAnnouncer } from "~/components/route-announcer";
 import { PRIVATE_PAGE_HEADERS } from "@dustinedwards/site-runtime/edge-cache";
 import {
   Icon,
@@ -179,6 +180,9 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
       variant="user"
       title={`${wordmark} admin`}
       page={nav.find((n) => n.current)?.label}
+      // Each admin route sets its own title (meta, pageTitle); the shell would replace it with the menu entry's name
+      // after hydration, or with "admin" alone on a page the menu does not list.
+      documentTitle={false}
       nav={nav}
       tabs={phoneTabs(nav, editionId)}
       navLabel="Admin"
@@ -206,6 +210,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
       }
     >
       <div className="cap-admin-page">
+        <RouteAnnouncer />
         <Outlet />
       </div>
     </AdminShell>

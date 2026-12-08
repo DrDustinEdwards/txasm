@@ -31,7 +31,7 @@ const link = (label: string, href: string) => ({ id: `${href}-${label}`, label, 
 const MEETINGS_GROUPS: HeaderGroup[] = [
   {
     label: "This meeting",
-    links: [link("Programs", "/meetings"), link("Abstracts", "/meetings")],
+    links: [link("Meeting programs", "/meetings"), link("Meeting abstracts", "/meetings")],
   },
   {
     label: "Branch",
@@ -44,9 +44,9 @@ const MEETINGS_GROUPS: HeaderGroup[] = [
   {
     label: "Archive",
     links: [
-      link("Meetings and abstracts", "/meetings"),
+      link("All past meetings", "/meetings"),
       link("Abstract books", "/archive/abstract-books"),
-      link("Programs", "/archive/programs"),
+      link("Past programs (PDF)", "/archive/programs"),
     ],
   },
 ];

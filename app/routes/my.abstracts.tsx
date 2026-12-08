@@ -2,6 +2,7 @@ import { Text, Title } from "capsomer/react/text";
 import { Banner } from "capsomer/react/banner";
 import { Empty } from "capsomer/react/empty";
 import { Link, ButtonLink } from "capsomer/react/link";
+import { plainTitle } from "~/lib/a11y-names";
 import { Pill } from "capsomer/react/status";
 import { formatDate } from "capsomer/behavior/time";
 import type { Route } from "./+types/my.abstracts";
@@ -170,6 +171,10 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
                       )}
                       <Link to={`/abstracts/${abstract.id}/edit`}>
                         {abstract.status === "draft" ? "Continue" : "View or edit"}
+                        <span className="cap-sr-only">
+                          {" "}
+                          {plainTitle(abstract.title, "untitled draft")}
+                        </span>
                       </Link>
                     </div>
                   </li>

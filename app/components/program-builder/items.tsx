@@ -1,3 +1,4 @@
+import { WithSubject } from "~/components/hidden-subject";
 import { Text } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form, useNavigation, useSubmit } from "react-router";
@@ -97,7 +98,11 @@ function ItemBody({ item }: { item: Item }) {
 function ItemEdit({ item, busy }: { item: Item; busy: boolean }) {
   const isCustom = item.abstractId === null && item.speakerId === null;
   return (
-    <Disclosure summary="Edit item" variant="inline" size="sm">
+    <Disclosure
+      summary={<WithSubject label="Edit item" subject={itemLabel(item)} />}
+      variant="inline"
+      size="sm"
+    >
       <Form method="post" className="cap-grid" data-cols="2">
         <input type="hidden" name="intent" value="item-update" />
         <input type="hidden" name="itemId" value={item.id} />

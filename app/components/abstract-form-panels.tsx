@@ -48,11 +48,12 @@ export function AbstractPanel({
             required
             onValueChange={onBodyChange}
           />
-          <p
-            id="body-count"
-            aria-live="polite"
-            className={over > 0 ? "member-over" : "member-help"}
-          >
+          {/* The count is read on request (it describes the field); only crossing the limit is announced, in a region
+              that is always in the page, with words that do not change as the count does. */}
+          <p role="status" className="cap-sr-only">
+            {over > 0 ? "Over the word limit." : ""}
+          </p>
+          <p id="body-count" className={over > 0 ? "member-over" : "member-help"}>
             {bodyWords} of {wordLimit} words
             {over > 0
               ? `. ${over} over the limit. Trim the text to submit; you can still save a draft.`

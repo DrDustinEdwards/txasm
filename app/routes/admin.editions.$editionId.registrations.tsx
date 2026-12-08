@@ -79,11 +79,13 @@ function RowButton({
   intent,
   label,
   primary = false,
+  subject,
 }: {
   id: string;
   intent: string;
   label: string;
   primary?: boolean;
+  subject?: string;
 }) {
   return (
     <Form method="post">
@@ -97,6 +99,7 @@ function RowButton({
         data-size="sm"
       >
         {label}
+        {subject ? <span className="cap-sr-only"> {subject}</span> : null}
       </button>
     </Form>
   );
@@ -247,11 +250,17 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                         </span>
                       </div>
                       {canceled ? (
-                        <RowButton id={row.id} intent="restore" label="Restore" />
+                        <RowButton subject={name} id={row.id} intent="restore" label="Restore" />
                       ) : (
                         <div className="cap-cluster">
                           {row.checkedInAt ? null : (
-                            <RowButton id={row.id} intent="checkin" label="Check in" primary />
+                            <RowButton
+                              subject={name}
+                              id={row.id}
+                              intent="checkin"
+                              label="Check in"
+                              primary
+                            />
                           )}
                           <Disclosure
                             summary={row.paymentStatus === "unpaid" ? "Record payment" : "Change"}
@@ -287,23 +296,44 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                                     className="cap-btn"
                                     data-size="sm"
                                   >
-                                    Mark paid
+                                    Mark paid<span className="cap-sr-only"> {name}</span>
                                   </button>
                                 </Form>
                               ) : null}
                               <div className="cap-cluster">
                                 {row.paymentStatus === "unpaid" ? (
-                                  <RowButton id={row.id} intent="waived" label="No charge" />
+                                  <RowButton
+                                    subject={name}
+                                    id={row.id}
+                                    intent="waived"
+                                    label="No charge"
+                                  />
                                 ) : (
-                                  <RowButton id={row.id} intent="unpaid" label="Mark not paid" />
+                                  <RowButton
+                                    subject={name}
+                                    id={row.id}
+                                    intent="unpaid"
+                                    label="Mark not paid"
+                                  />
                                 )}
                                 {row.paymentStatus === "paid" ? (
-                                  <RowButton id={row.id} intent="refunded" label="Mark refunded" />
+                                  <RowButton
+                                    subject={name}
+                                    id={row.id}
+                                    intent="refunded"
+                                    label="Mark refunded"
+                                  />
                                 ) : null}
                                 {row.checkedInAt ? (
-                                  <RowButton id={row.id} intent="checkout" label="Undo check-in" />
+                                  <RowButton
+                                    subject={name}
+                                    id={row.id}
+                                    intent="checkout"
+                                    label="Undo check-in"
+                                  />
                                 ) : null}
                                 <RowButton
+                                  subject={name}
                                   id={row.id}
                                   intent="cancel"
                                   label="Cancel registration"
