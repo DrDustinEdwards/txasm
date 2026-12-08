@@ -285,25 +285,6 @@ export const abstract = sqliteTable(
   ],
 );
 
-export const author = sqliteTable(
-  "author",
-  {
-    id: pk(),
-    abstractId: text("abstract_id")
-      .notNull()
-      .references(() => abstract.id, { onDelete: "cascade" }),
-    userId: text("user_id").references(() => user.id), // null if co-author has no account
-    firstName: text("first_name").notNull(),
-    lastName: text("last_name").notNull(),
-    email: text("email"),
-    ordinal: integer("ordinal").notNull(), // display order on the abstract
-    isPresenting: integer("is_presenting", { mode: "boolean" }).notNull().default(false),
-    isCorresponding: integer("is_corresponding", { mode: "boolean" }).notNull().default(false),
-    createdAt: createdAt(),
-  },
-  (t) => [index("ix_author_abstract").on(t.abstractId), index("ix_author_user").on(t.userId)],
-);
-
 export const affiliation = sqliteTable(
   "affiliation",
   {
@@ -319,6 +300,8 @@ export const affiliation = sqliteTable(
   },
   (t) => [unique("uq_affiliation_ordinal").on(t.abstractId, t.ordinal)],
 );
+
+import { author } from "./people-schema";
 
 export const authorAffiliation = sqliteTable(
   "author_affiliation",

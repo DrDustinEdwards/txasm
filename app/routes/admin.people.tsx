@@ -29,9 +29,10 @@ export async function action({ request, context }: Route.ActionArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
   const form = await readForm(request, FORM_LIMIT);
   try {
-    if (String(form.get("intent") ?? "") === "match") {
-      return { report: await da.people.linkOfficersAndAwardees(actor) };
-    }
+    const intent = String(form.get("intent") ?? "");
+    if (intent === "match") return { report: await da.people.linkOfficersAndAwardees(actor) };
+    if (intent === "matchAuthors") return { report: await da.people.linkAuthors(actor) };
+    if (intent === "matchAwards") return { awards: await da.people.linkAwardsToAbstracts(actor) };
   } catch (error) {
     return formError(error);
   }
@@ -45,6 +46,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
   const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
   const report = actionData && "report" in actionData ? actionData.report : null;
+  const awards = actionData && "awards" in actionData ? actionData.awards : null;
 
   return (
     <div className="form-page cap-stack" data-gap="7">
@@ -73,8 +75,8 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
         {report ? (
           <Stack gap={3}>
             <p>
-              {report.created} people created, {report.linked} names linked,{" "}
-              {report.suggestions.length} to review.
+              {report.created} people created, {report.linked} names linked, {report.skipped} left
+              alone for an initial-only first name, {report.toReview} to review.
             </p>
             <ul className="cap-stack" data-gap="2">
               {report.suggestions.map((s, i) => (
@@ -85,6 +87,41 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
               ))}
             </ul>
           </Stack>
+        ) : null}
+      </Panel>
+
+      <Panel title="Match abstract authors and awards" headingId="authors-heading">
+        <Stack as={Form} method="post" gap={4}>
+          <p className="small">
+            Authors match the same way, by name and the first institution printed for them. Awards
+            then point at the abstract whose author has the winner's name that year.
+          </p>
+          <div className="cap-cluster">
+            <button
+              type="submit"
+              name="intent"
+              value="matchAuthors"
+              disabled={submitting}
+              className="cap-btn"
+            >
+              Match authors
+            </button>
+            <button
+              type="submit"
+              name="intent"
+              value="matchAwards"
+              disabled={submitting}
+              className="cap-btn"
+            >
+              Link awards to abstracts
+            </button>
+          </div>
+        </Stack>
+        {awards ? (
+          <p>
+            {awards.linked} awards linked to their abstract, {awards.ambiguous} matched more than
+            one, {awards.unmatched} matched none.
+          </p>
         ) : null}
       </Panel>
 
