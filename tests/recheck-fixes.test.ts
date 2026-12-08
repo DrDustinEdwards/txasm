@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { withDeadlineYear } from "../app/lib/nominations";
 import { withoutWaitingLine } from "../app/lib/home-copy";
+import { eventDate } from "../app/lib/site-meta";
 import { resolveSettings } from "../app/lib/data-access/settings";
 
 test("the nominations deadline names the next August 1", () => {
@@ -53,4 +54,14 @@ test("the home text drops its 'on the way' line only when a next meeting exists"
   assert.equal(withoutWaitingLine(html, true), "<p>We bring people together.</p>\n");
   assert.equal(withoutWaitingLine(html, false), html);
   assert.equal(withoutWaitingLine("<p>Other text.</p>", true), "<p>Other text.</p>");
+});
+
+test("a meeting's dates in structured data keep its last day", () => {
+  // Typed as Central dates with no time: midnight CDT is 05:00 UTC, midnight CST 06:00 UTC.
+  assert.equal(eventDate(new Date("2027-10-16T05:00:00.000Z")), "2027-10-16");
+  assert.equal(eventDate(new Date("2027-01-16T06:00:00.000Z")), "2027-01-16");
+  // The archive's dates at midnight UTC are days too; a real time of day stays an instant.
+  assert.equal(eventDate(new Date("2026-10-15T00:00:00.000Z")), "2026-10-15");
+  assert.equal(eventDate(new Date("2027-10-14T14:00:00.000Z")), "2027-10-14T14:00:00.000Z");
+  assert.equal(eventDate(null), undefined);
 });

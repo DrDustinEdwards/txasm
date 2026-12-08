@@ -284,6 +284,9 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
       <Stack as={Form} method="post" noValidate>
         <Panel title="Stage and place" level={2}>
           <Stack>
+            <Text size="small" tone="muted">
+              Dates and times here are Central Time (CST or CDT), the same as on the public pages.
+            </Text>
             <div className="cap-grid" data-cols="2">
               <Stack gap={2}>
                 <label htmlFor="status" className="cap-field-label">
@@ -348,6 +351,9 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
 
         <Panel title="Registration and abstract dates" level={2}>
           <Stack>
+            <Text size="small" tone="muted">
+              Dates and times here are Central Time (CST or CDT), the same as on the public pages.
+            </Text>
             <div className="cap-grid" data-cols="2">
               <DateTimeField
                 timeZone={MEETING_ZONE}
