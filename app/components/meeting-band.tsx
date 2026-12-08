@@ -57,14 +57,20 @@ export function MeetingBand({
       </div>
       <div className="mb-picture">
         <img
-          src="/images/lab.webp"
-          srcSet="/images/lab-640.webp 640w, /images/lab.webp 937w"
+          src="/images/e-coli-sem.webp"
+          srcSet="/images/e-coli-sem-800.webp 800w, /images/e-coli-sem.webp 1600w"
           sizes="(min-width: 60rem) 50vw, 100vw"
-          width={937}
-          height={703}
+          width={1600}
+          height={913}
           alt=""
           fetchPriority="high"
         />
+        <a
+          className="mb-credit"
+          href="https://commons.wikimedia.org/wiki/File:Escherichia_coli_O157-H7_CDC_ID-10071.tif"
+        >
+          E. coli, CDC / Janice Haney Carr, public domain
+        </a>
       </div>
     </section>
   );

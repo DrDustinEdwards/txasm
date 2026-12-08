@@ -1,4 +1,4 @@
-/* The meeting band: the next (or latest) meeting on the branch's navy, full width, with a photograph beside it. It
+/* The meeting band: the next (or latest) meeting on the branch's navy, full width, with a micrograph beside it. It
    re-themes Capsomer's tokens inside itself, so its buttons, links and focus ring read on navy in both themes. */
 .mb-band {
   --band: #0a2259;
@@ -97,9 +97,21 @@
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
-  object-position: 70% 40%;
 }
-/* Wide: text on the left half of the column, the photograph running from the middle to the window's edge, faded into
+.mb-credit {
+  position: absolute;
+  inset-block-end: var(--space-2);
+  inset-inline-end: var(--space-3);
+  font-size: 0.75rem;
+  font-weight: var(--weight-regular, 400);
+  color: rgb(255 255 255 / 0.85);
+  text-decoration: none;
+}
+.mb-credit:hover {
+  color: #ffffff;
+}
+
+/* Wide: text on the left half of the column, the micrograph running from the middle to the window's edge, faded into
    the navy where they meet. */
 @media (min-width: 60rem) {
   .mb-band {

@@ -68,20 +68,29 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
   ];
 }
 
-// The old txasm.org home page's own words (live snapshot 2026-12-07): what the branch is, and the three
+// The old txasm.org home page's own words (live snapshot 2026-12-07), each part beside a CDC scanning electron micrograph: what the branch is, and the three
 // parts of a meeting.
 const MEETING_PARTS = [
   {
     name: "Research",
     line: "recent findings presented by students and faculty",
+    image: "/images/mrsa-sem.webp",
+    credit: "MRSA, CDC / Janice Haney Carr, public domain",
+    page: "https://commons.wikimedia.org/wiki/File:Methicillin-resistant_Staphylococcus_aureus_10047.jpg",
   },
   {
     name: "Young Leaders Panel",
     line: "outreach among ASM student chapters",
+    image: "/images/pseudomonas-sem.webp",
+    credit: "P. aeruginosa, CDC / Janice Haney Carr, public domain",
+    page: "https://commons.wikimedia.org/wiki/File:Pseudomonas_aeruginosa_SEM.jpg",
   },
   {
     name: "Education Workshop",
     line: "discussions on engaging students in microbiology",
+    image: "/images/tb-sem.webp",
+    credit: "M. tuberculosis, CDC / Ray Butler, Janice Carr, public domain",
+    page: "https://commons.wikimedia.org/wiki/File:Mycobacterium_tuberculosis.jpg",
   },
 ] as const;
 
@@ -147,6 +156,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         <ul className="ho-parts">
           {MEETING_PARTS.map((part) => (
             <li key={part.name}>
+              <figure className="ho-part-picture">
+                <img src={part.image} alt="" width={960} height={720} loading="lazy" />
+                <figcaption>
+                  <a href={part.page}>{part.credit}</a>
+                </figcaption>
+              </figure>
               <strong>{part.name}</strong>
               <span>{part.line}</span>
             </li>

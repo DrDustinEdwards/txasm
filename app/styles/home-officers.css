@@ -38,6 +38,36 @@
   align-content: start;
   gap: var(--space-1);
 }
+.ho-part-picture {
+  position: relative;
+  margin: 0 0 var(--space-2);
+}
+.ho-part-picture img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-s);
+}
+/* The credit sits on the picture's foot, as on the meeting band. */
+.ho-part-picture figcaption {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  padding: var(--space-4) var(--space-2) var(--space-1);
+  border-radius: 0 0 var(--radius-s) var(--radius-s);
+  background: linear-gradient(transparent, rgb(6 24 63 / 0.85));
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  text-align: end;
+}
+.ho-part-picture a {
+  color: rgb(255 255 255 / 0.9);
+  text-decoration: none;
+}
+.ho-part-picture a:hover {
+  text-decoration: underline;
+}
 .ho-parts strong {
   font-size: 1.125rem;
 }
