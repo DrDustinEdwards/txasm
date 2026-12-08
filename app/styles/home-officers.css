@@ -4,7 +4,7 @@
 /* Styles for the home page, the officers page, the document lists, sponsorship and the not-found page. */
 
 /* Home */
-/* About: the heading beside the two paragraphs on a wide screen, then the three parts of a meeting as pictures. */
+/* About: the heading beside the two paragraphs on a wide screen, then the three parts of a meeting. */
 .ho-about {
   display: grid;
   gap: var(--space-4);
@@ -37,14 +37,6 @@
   display: grid;
   align-content: start;
   gap: var(--space-1);
-}
-.ho-parts img {
-  inline-size: 100%;
-  block-size: auto;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: var(--radius-s);
-  margin-block-end: var(--space-2);
 }
 .ho-parts strong {
   font-size: 1.125rem;

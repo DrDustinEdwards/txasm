@@ -68,29 +68,20 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
   ];
 }
 
-// The old txasm.org home page's own words and pictures (live snapshot 2026-12-07): what the branch is, and the three
-// parts of a meeting with their illustrations.
+// The old txasm.org home page's own words (live snapshot 2026-12-07): what the branch is, and the three
+// parts of a meeting.
 const MEETING_PARTS = [
   {
     name: "Research",
     line: "recent findings presented by students and faculty",
-    src: "/images/research.webp",
-    w: 800,
-    h: 808,
   },
   {
     name: "Young Leaders Panel",
     line: "outreach among ASM student chapters",
-    src: "/images/young-leaders.webp",
-    w: 800,
-    h: 590,
   },
   {
     name: "Education Workshop",
     line: "discussions on engaging students in microbiology",
-    src: "/images/education-workshop.webp",
-    w: 800,
-    h: 721,
   },
 ] as const;
 
@@ -156,7 +147,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         <ul className="ho-parts">
           {MEETING_PARTS.map((part) => (
             <li key={part.name}>
-              <img src={part.src} alt="" width={part.w} height={part.h} loading="lazy" />
               <strong>{part.name}</strong>
               <span>{part.line}</span>
             </li>
