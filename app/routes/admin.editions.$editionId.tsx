@@ -2,7 +2,13 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
-import { Link } from "capsomer/react/link";
+import { ButtonLink, Link } from "capsomer/react/link";
+import { Text } from "capsomer/react/text";
+import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
+import { dateRange } from "capsomer/behavior/time";
+import { EditionStatusPill } from "~/components/edition-status-pill";
+import "capsomer/stat-tile.css";
+import "~/styles/admin-pages.css";
 import type { Route } from "./+types/admin.editions.$editionId";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -27,8 +33,22 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, context, params }: Route.LoaderArgs) {
   const { actor } = await requireAdmin(request);
   const { env } = context.get(cloudflareContext);
-  const edition = await getDataAccess(env).editions.getById(actor, params.editionId);
-  return { edition };
+  const da = getDataAccess(env);
+  const edition = await da.editions.getById(actor, params.editionId);
+  const [registrations, abstracts, reviewers] = await Promise.all([
+    da.registrations.listForEdition(actor, params.editionId),
+    da.abstracts.listForEdition(actor, params.editionId),
+    da.roles.listReviewersForEdition(actor, params.editionId),
+  ]);
+  return {
+    edition,
+    counts: {
+      registered: registrations.filter((r) => r.status === "active").length,
+      abstracts: abstracts.length,
+      needReviewer: abstracts.filter((a) => a.assignmentCount === 0).length,
+      reviewers: reviewers.length,
+    },
+  };
 }
 
 // An empty field uses the platform default word limit (null); anything else must be a whole number.
@@ -73,170 +93,240 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   return redirect("/admin");
 }
 
+type Step = { to: string; label: string; detail: string };
+
+function StepList({ title, steps }: { title: string; steps: Step[] }) {
+  return (
+    <Panel title={title} level={2} size="sm">
+      <ul className="divided">
+        {steps.map((step) => (
+          <li key={step.to} className="row-pad">
+            <Stack gap={1}>
+              <Link to={step.to}>
+                <strong>{step.label}</strong>
+              </Link>
+              <Text as="span" size="small" tone="muted">
+                {step.detail}
+              </Text>
+            </Stack>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
 export default function EditEdition({ loaderData }: Route.ComponentProps) {
-  const { edition } = loaderData;
+  const { edition, counts } = loaderData;
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
+  const base = `/admin/editions/${edition.id}`;
+  const when = dateRange(edition.meetingStartsAt, edition.meetingEndsAt);
+  const where = [edition.venueName, edition.city].filter(Boolean).join(", ");
 
   return (
     <div className="form-page cap-stack" data-gap="6">
       <Stack gap={3}>
-        <h1 className="page-title">{edition.name}</h1>
-        <p>
-          {SEASON_LABELS[edition.season as Season]} {edition.year}.{" "}
-          <Link to={`/admin/editions/${edition.id}/categories`} className="strong">
-            Registration fees
-          </Link>{" "}
-          <span aria-hidden="true">|</span>{" "}
-          <Link to={`/admin/editions/${edition.id}/registrations`} className="strong">
-            Registrations
-          </Link>{" "}
-          <span aria-hidden="true">|</span>{" "}
-          <Link to={`/admin/editions/${edition.id}/abstract-categories`} className="strong">
-            Abstract categories
-          </Link>{" "}
-          <span aria-hidden="true">|</span>{" "}
-          <Link to={`/admin/editions/${edition.id}/roles`} className="strong">
-            Chairs, reviewers and judges
-          </Link>{" "}
-          <span aria-hidden="true">|</span>{" "}
-          <Link to={`/admin/editions/${edition.id}/people`} className="strong">
-            Who served
-          </Link>{" "}
-          <span aria-hidden="true">|</span>{" "}
-          <Link to={`/admin/editions/${edition.id}/review`} className="strong">
-            Assign reviewers
-          </Link>{" "}
-          <span aria-hidden="true">|</span>{" "}
-          <Link to={`/admin/editions/${edition.id}/decisions`} className="strong">
-            Decisions
-          </Link>{" "}
-          <span aria-hidden="true">|</span>{" "}
-          <Link to={`/admin/editions/${edition.id}/judging`} className="strong">
-            Student award judging
-          </Link>{" "}
-          <span aria-hidden="true">|</span>{" "}
-          <Link to={`/admin/editions/${edition.id}/book`} className="strong">
-            Abstract book
-          </Link>{" "}
-          <span aria-hidden="true">|</span>{" "}
-          <Link to={`/admin/editions/${edition.id}/program`} className="strong">
-            Program
-          </Link>{" "}
-          <span aria-hidden="true">|</span>{" "}
-          <Link to={`/admin/editions/${edition.id}/speakers`} className="strong">
-            Invited speakers
-          </Link>{" "}
-          <span aria-hidden="true">|</span>{" "}
-          <Link to={`/admin/editions/${edition.id}/sponsors`} className="strong">
-            Sponsors
-          </Link>
-        </p>
+        <div className="cap-cluster">
+          <h1 className="page-title">{edition.name}</h1>
+          <EditionStatusPill status={edition.status} />
+        </div>
+        <Text tone="muted">
+          {[`${SEASON_LABELS[edition.season as Season]} ${edition.year}`, when, where]
+            .filter(Boolean)
+            .join(" \u00b7 ")}
+        </Text>
       </Stack>
+
+      <div className="tiles-compact">
+        <StatTiles label="This meeting so far" layout="grid">
+          <StaticStatTile label="Registered" figure={counts.registered} />
+          <StaticStatTile label="Abstracts" figure={counts.abstracts} />
+          <StaticStatTile
+            label="No reviewer yet"
+            figure={counts.needReviewer}
+            tone={counts.needReviewer > 0 ? "warn" : "ok"}
+          />
+          <StaticStatTile label="Reviewers" figure={counts.reviewers} />
+        </StatTiles>
+      </div>
+
+      <div className="cap-grid" data-cols="3">
+        <StepList
+          title="Set up"
+          steps={[
+            { to: `${base}/categories`, label: "Registration fees", detail: "Prices and add-ons." },
+            {
+              to: `${base}/abstract-categories`,
+              label: "Abstract categories",
+              detail: "The topics authors choose from.",
+            },
+            {
+              to: `${base}/roles`,
+              label: "Chairs, reviewers and judges",
+              detail: "Who can sign in to help.",
+            },
+            { to: `${base}/speakers`, label: "Invited speakers", detail: "Keynotes and lectures." },
+            { to: `${base}/sponsors`, label: "Sponsors", detail: "Who supports the meeting." },
+          ]}
+        />
+        <StepList
+          title="Choose the talks"
+          steps={[
+            {
+              to: `${base}/review`,
+              label: "Assign reviewers",
+              detail: `${counts.abstracts} abstracts, ${counts.needReviewer} without a reviewer.`,
+            },
+            {
+              to: `${base}/decisions`,
+              label: "Decisions",
+              detail: "Accept, decline, then release.",
+            },
+            {
+              to: `${base}/judging`,
+              label: "Student award judging",
+              detail: "Judges, rubric and results.",
+            },
+          ]}
+        />
+        <StepList
+          title="Run the meeting"
+          steps={[
+            {
+              to: `${base}/registrations`,
+              label: "Registrations",
+              detail: `${counts.registered} registered. Payments and check-in.`,
+            },
+            {
+              to: `${base}/program`,
+              label: "Program",
+              detail: "Sessions, talks and the program PDF.",
+            },
+            {
+              to: `${base}/book`,
+              label: "Abstract book",
+              detail: "The book of accepted abstracts.",
+            },
+            {
+              to: `${base}/people`,
+              label: "Who served",
+              detail: "The record of who served, for the public page.",
+            },
+          ]}
+        />
+      </div>
 
       <FormStatus status={status} />
 
       <Stack as={Form} method="post" noValidate>
-        <Stack gap={2}>
-          <label htmlFor="status" className="cap-field-label">
-            Status
-          </label>
-          <select id="status" name="status" defaultValue={edition.status} className="cap-select">
-            {EDITION_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {EDITION_STATUS_LABELS[status]}
-              </option>
-            ))}
-          </select>
-        </Stack>
-
-        <Panel title="Meeting dates and venue">
+        <Panel title="Stage and place" level={2}>
           <Stack>
-            <DateTimeField
-              id="meetingStartsAt"
-              name="meetingStartsAt"
-              label="Starts"
-              defaultDate={edition.meetingStartsAt}
-            />
-            <DateTimeField
-              id="meetingEndsAt"
-              name="meetingEndsAt"
-              label="Ends"
-              defaultDate={edition.meetingEndsAt}
-            />
-            <TextField
-              id="venueName"
-              label="Venue"
-              name="venueName"
-              type="text"
-              defaultValue={edition.venueName ?? ""}
-              placeholder="University Conference Center"
-            />
-            <TextField
-              id="venueAddress"
-              label="Address"
-              name="venueAddress"
-              type="text"
-              defaultValue={edition.venueAddress ?? ""}
-            />
-            <TextField
-              id="city"
-              label="City"
-              name="city"
-              type="text"
-              defaultValue={edition.city ?? ""}
-            />
+            <div className="cap-grid" data-cols="2">
+              <Stack gap={2}>
+                <label htmlFor="status" className="cap-field-label">
+                  Stage
+                </label>
+                <select
+                  id="status"
+                  name="status"
+                  defaultValue={edition.status}
+                  className="cap-select"
+                >
+                  {EDITION_STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {EDITION_STATUS_LABELS[status]}
+                    </option>
+                  ))}
+                </select>
+              </Stack>
+              <TextField
+                id="venueName"
+                label="Venue"
+                name="venueName"
+                type="text"
+                defaultValue={edition.venueName ?? ""}
+                placeholder="University Conference Center"
+              />
+            </div>
+            <div className="cap-grid" data-cols="2">
+              <DateTimeField
+                id="meetingStartsAt"
+                name="meetingStartsAt"
+                label="Starts"
+                defaultDate={edition.meetingStartsAt}
+              />
+              <DateTimeField
+                id="meetingEndsAt"
+                name="meetingEndsAt"
+                label="Ends"
+                defaultDate={edition.meetingEndsAt}
+              />
+            </div>
+            <div className="cap-grid" data-cols="2">
+              <TextField
+                id="venueAddress"
+                label="Address"
+                name="venueAddress"
+                type="text"
+                defaultValue={edition.venueAddress ?? ""}
+              />
+              <TextField
+                id="city"
+                label="City"
+                name="city"
+                type="text"
+                defaultValue={edition.city ?? ""}
+              />
+            </div>
           </Stack>
         </Panel>
 
-        <Panel title="Registration window">
+        <Panel title="Registration and abstract dates" level={2}>
           <Stack>
-            <DateTimeField
-              id="registrationOpensAt"
-              name="registrationOpensAt"
-              label="Opens"
-              defaultDate={edition.registrationOpensAt}
-            />
-            <DateTimeField
-              id="registrationClosesAt"
-              name="registrationClosesAt"
-              label="Deadline"
-              defaultDate={edition.registrationClosesAt}
-            />
-          </Stack>
-        </Panel>
-
-        <Panel title="Submission window">
-          <Stack>
-            <DateTimeField
-              id="submissionOpensAt"
-              name="submissionOpensAt"
-              label="Opens"
-              defaultDate={edition.submissionOpensAt}
-            />
-            <DateTimeField
-              id="submissionDeadline"
-              name="submissionDeadline"
-              label="Deadline"
-              defaultDate={edition.submissionDeadline}
-            />
-            <TextField
-              id="abstractWordLimit"
-              label="Abstract word limit"
-              name="abstractWordLimit"
-              type="number"
-              min={1}
-              defaultValue={edition.abstractWordLimit ?? ""}
-              placeholder="Platform default"
-            />
-            <DateTimeField
-              id="reviewDeadline"
-              name="reviewDeadline"
-              label="Review deadline"
-              defaultDate={edition.reviewDeadline}
-            />
+            <div className="cap-grid" data-cols="2">
+              <DateTimeField
+                id="registrationOpensAt"
+                name="registrationOpensAt"
+                label="Registration opens"
+                defaultDate={edition.registrationOpensAt}
+              />
+              <DateTimeField
+                id="registrationClosesAt"
+                name="registrationClosesAt"
+                label="Registration closes"
+                defaultDate={edition.registrationClosesAt}
+              />
+              <DateTimeField
+                id="submissionOpensAt"
+                name="submissionOpensAt"
+                label="Abstracts open"
+                defaultDate={edition.submissionOpensAt}
+              />
+              <DateTimeField
+                id="submissionDeadline"
+                name="submissionDeadline"
+                label="Abstracts due"
+                defaultDate={edition.submissionDeadline}
+              />
+              <DateTimeField
+                id="reviewDeadline"
+                name="reviewDeadline"
+                label="Reviews due"
+                defaultDate={edition.reviewDeadline}
+              />
+              <TextField
+                id="abstractWordLimit"
+                label="Abstract word limit"
+                name="abstractWordLimit"
+                type="number"
+                min={1}
+                defaultValue={edition.abstractWordLimit ?? ""}
+                placeholder="Platform default"
+              />
+            </div>
           </Stack>
         </Panel>
 
@@ -244,9 +334,9 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
           <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
             {submitting ? "Saving..." : "Save changes"}
           </button>
-          <Link to="/admin" className="small strong cap-muted">
+          <ButtonLink to="/admin" variant="link">
             Cancel
-          </Link>
+          </ButtonLink>
         </div>
       </Stack>
     </div>

@@ -3,6 +3,7 @@ import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Field, TextField } from "capsomer/react/field";
 import { Panel } from "capsomer/react/panel";
+import { Text, Title } from "capsomer/react/text";
 import { Disclosure } from "capsomer/react/disclosure";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.officers";
@@ -168,13 +169,17 @@ function summary(row: Row): string {
 function OfficerRow({ row, submitting }: { row: Row; submitting: boolean }) {
   const section = row.section;
   return (
-    <li className="cap-panel">
-      <div className="cap-panel-body cap-stack" data-gap="4">
+    <li className="row-pad">
+      <Stack gap={2}>
         <div className="cap-spread">
-          <div className="shrink">
-            {row.role ? <p className="cap-label">{row.role}</p> : null}
-            <p className="small">{summary(row)}</p>
-          </div>
+          <Stack gap={1}>
+            {row.role ? (
+              <Text as="span" size="small" tone="muted">
+                {row.role}
+              </Text>
+            ) : null}
+            <strong>{summary(row)}</strong>
+          </Stack>
           <Form method="post">
             <input type="hidden" name="intent" value="remove" />
             <input type="hidden" name="id" value={row.id} />
@@ -186,13 +191,15 @@ function OfficerRow({ row, submitting }: { row: Row; submitting: boolean }) {
                   action: "Remove entry",
                 })
               }
-              className="small strong"
+              className="cap-btn"
+              data-variant="link"
+              data-size="sm"
             >
-              Remove
+              Remove<span className="cap-sr-only"> {row.name ?? "this entry"}</span>
             </button>
           </Form>
         </div>
-        <Disclosure summary="Edit" variant="card" size="sm" marker="triangle">
+        <Disclosure summary="Edit" size="sm" marker="triangle">
           <Stack as={Form} method="post" noValidate gap={4}>
             <input type="hidden" name="intent" value="update" />
             <input type="hidden" name="id" value={row.id} />
@@ -202,7 +209,7 @@ function OfficerRow({ row, submitting }: { row: Row; submitting: boolean }) {
             </button>
           </Stack>
         </Disclosure>
-      </div>
+      </Stack>
     </li>
   );
 }
@@ -225,11 +232,11 @@ function PastGroups({ rows, submitting }: { rows: Row[]; submitting: boolean }) 
           size="sm"
           marker="triangle"
         >
-          <Stack as="ul" gap={4}>
+          <ul className="divided">
             {officeRows.map((row) => (
               <OfficerRow key={row.id} row={row} submitting={submitting} />
             ))}
-          </Stack>
+          </ul>
         </Disclosure>
       ))}
     </Stack>
@@ -255,19 +262,19 @@ export default function AdminOfficers({ loaderData }: Route.ComponentProps) {
         const sectionRows = rows.filter((r) => r.section === section);
         return (
           <Stack as="section" key={section} aria-labelledby={`${section}-heading`}>
-            <h2 id={`${section}-heading`} className="subsection-title">
+            <Title as="h2" size={4} id={`${section}-heading`}>
               {OFFICER_SECTION_LABELS[section]}
-            </h2>
+            </Title>
             {sectionRows.length === 0 ? (
-              <p className="cap-muted">None yet.</p>
+              <Text tone="muted">None yet.</Text>
             ) : section === "past" ? (
               <PastGroups rows={sectionRows} submitting={submitting} />
             ) : (
-              <Stack as="ul" gap={4}>
+              <ul className="divided">
                 {sectionRows.map((row) => (
                   <OfficerRow key={row.id} row={row} submitting={submitting} />
                 ))}
-              </Stack>
+              </ul>
             )}
           </Stack>
         );

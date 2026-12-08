@@ -3,7 +3,8 @@ import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
-import { Link } from "capsomer/react/link";
+import { ButtonLink, Link } from "capsomer/react/link";
+import { Empty } from "capsomer/react/empty";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.awards";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -85,12 +86,16 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
       <FormStatus status={status} />
 
       {awards.length === 0 ? (
-        <p className="cap-muted">No awards yet.</p>
+        <Empty
+          kind="nothing-yet"
+          title="No awards yet."
+          action={<ButtonLink to="#add-award-heading">Add an award</ButtonLink>}
+        />
       ) : (
-        <Stack as="ul" gap={4}>
+        <ul className="divided" aria-label="Awards">
           {awards.map((award) => (
-            <li key={award.id} className="cap-panel">
-              <div className="cap-panel-body cap-spread">
+            <li key={award.id} className="row-pad">
+              <div className="cap-spread">
                 <div className="cap-shrink">
                   <Text as={Link} to={`/admin/awards/${award.slug}`} weight="strong">
                     {award.name}
@@ -101,9 +106,9 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
                   </Text>
                 </div>
                 <div className="cap-cluster">
-                  <Text as={Link} to={`/admin/awards/${award.slug}`} size="small" weight="strong">
-                    Manage
-                  </Text>
+                  <ButtonLink to={`/admin/awards/${award.slug}`} size="sm">
+                    Manage<span className="cap-sr-only"> {award.name}</span>
+                  </ButtonLink>
                   <Form method="post">
                     <input type="hidden" name="intent" value="remove" />
                     <input type="hidden" name="awardId" value={award.id} />
@@ -117,18 +122,19 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
                       }
                       className="cap-btn"
                       data-variant="link"
+                      data-size="sm"
                     >
-                      Remove
+                      Remove<span className="cap-sr-only"> {award.name}</span>
                     </button>
                   </Form>
                 </div>
               </div>
             </li>
           ))}
-        </Stack>
+        </ul>
       )}
 
-      <Panel title="Add an award" headingId="add-award-heading">
+      <Panel title="Add an award" id="add-award" headingId="add-award-heading">
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="create" />
           <div className="cap-grid" data-cols="2">

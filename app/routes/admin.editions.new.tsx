@@ -2,7 +2,8 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
-import { Link } from "capsomer/react/link";
+import { ButtonLink } from "capsomer/react/link";
+import { Text } from "capsomer/react/text";
 import type { Route } from "./+types/admin.editions.new";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -76,7 +77,10 @@ export default function NewEdition() {
     <div className="form-page cap-stack" data-gap="6">
       <Stack gap={3}>
         <h1 className="page-title">New meeting</h1>
-        <p>Season and year must be unique.</p>
+        <Text tone="muted">
+          Give it a name, season and year. Dates, fees, categories and the people who help come
+          after, on the meeting's own page. A season and year can be used only once.
+        </Text>
       </Stack>
 
       <FormStatus status={status} />
@@ -91,51 +95,51 @@ export default function NewEdition() {
           placeholder="Spring 2027 Meeting"
         />
 
-        <Stack gap={2}>
-          <label htmlFor="season" className="cap-field-label">
-            Season
-          </label>
-          <select id="season" name="season" defaultValue="spring" className="cap-select">
-            {SEASONS.map((season) => (
-              <option key={season} value={season}>
-                {SEASON_LABELS[season]}
-              </option>
-            ))}
-          </select>
-        </Stack>
-
-        <TextField
-          id="year"
-          label="Year"
-          name="year"
-          type="number"
-          inputMode="numeric"
-          min={2000}
-          max={2100}
-          required
-          placeholder="2027"
-        />
-
-        <Stack gap={2}>
-          <label htmlFor="status" className="cap-field-label">
-            Status
-          </label>
-          <select id="status" name="status" defaultValue="draft" className="cap-select">
-            {EDITION_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {EDITION_STATUS_LABELS[status]}
-              </option>
-            ))}
-          </select>
-        </Stack>
+        <div className="cap-grid" data-cols="3">
+          <Stack gap={2}>
+            <label htmlFor="season" className="cap-field-label">
+              Season
+            </label>
+            <select id="season" name="season" defaultValue="spring" className="cap-select">
+              {SEASONS.map((season) => (
+                <option key={season} value={season}>
+                  {SEASON_LABELS[season]}
+                </option>
+              ))}
+            </select>
+          </Stack>
+          <TextField
+            id="year"
+            label="Year"
+            name="year"
+            type="number"
+            inputMode="numeric"
+            min={2000}
+            max={2100}
+            required
+            placeholder="2027"
+          />
+          <Stack gap={2}>
+            <label htmlFor="status" className="cap-field-label">
+              Stage
+            </label>
+            <select id="status" name="status" defaultValue="draft" className="cap-select">
+              {EDITION_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {EDITION_STATUS_LABELS[status]}
+                </option>
+              ))}
+            </select>
+          </Stack>
+        </div>
 
         <div className="cap-cluster">
           <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
             {submitting ? "Creating..." : "Create meeting"}
           </button>
-          <Link to="/admin" className="small strong cap-muted">
+          <ButtonLink to="/admin" variant="link">
             Cancel
-          </Link>
+          </ButtonLink>
         </div>
       </Stack>
     </div>
