@@ -1,31 +1,28 @@
-import { useState } from "react";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { Disclosure } from "capsomer/react/disclosure";
 import { Empty } from "capsomer/react/empty";
 import { Banner } from "capsomer/react/banner";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Pagination, pageEnvelope, pageHref, parsePage } from "capsomer/react/pagination";
+import { Pagination, pageEnvelope, parsePage } from "capsomer/react/pagination";
 import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
 import { Pill } from "capsomer/react/status";
 import { ButtonLink, Link, routerRenderLink } from "capsomer/react/link";
 import { Form, useActionData, useNavigation } from "react-router";
 import { EditionPageHead } from "~/components/edition-page-head";
-import { PageFind } from "~/components/page-find";
+import { findHref, PageFind, useTicked } from "~/components/page-find";
 import type { Route } from "./+types/admin.editions.$editionId.review";
 import { pageTitle } from "~/lib/site-meta";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireChair } from "~/lib/auth.server";
+import { requireChair, requireChairForm } from "~/lib/auth.server";
 import {
   ConflictOfInterestError,
   NotFoundError,
   ValidationError,
   getDataAccess,
 } from "~/lib/data-access";
-import { readForm } from "@dustinedwards/site-runtime/body";
-import { FORM_LIMIT } from "~/lib/form.server";
 import { ABSTRACT_STATUS_LABELS, type AbstractStatus } from "~/lib/vocab";
 import { RichText } from "capsomer/react/trusted-html";
 import "capsomer/disclosure.css";
@@ -84,11 +81,8 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   };
 }
 
-export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireChair(request, params.editionId);
-  const da = getDataAccess(context.get(cloudflareContext).env);
-  const form = await readForm(request, FORM_LIMIT);
-  const intent = String(form.get("intent") ?? "");
+export async function action({ request, params }: Route.ActionArgs) {
+  const { actor, da, form, intent } = await requireChairForm(request, params.editionId);
   const abstractId = String(form.get("abstractId") ?? "");
 
   try {
@@ -248,7 +242,7 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
   const rowError = actionData && "error" in actionData ? actionData : null;
   const status = useActionStatus(rowError && "abstractId" in rowError ? null : actionData);
   const bulk = actionData && "bulk" in actionData ? actionData.bulk : null;
-  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const { picked, setPicked, toggle } = useTicked();
   const base = `/admin/editions/${edition.id}/review`;
   const titleOf = (id: string) =>
     htmlToText(rows.find((a) => a.id === id)?.title ?? "") || "Untitled";
@@ -260,14 +254,7 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
     list.push(a);
     byAbstract.set(a.abstractId, list);
   }
-  const toggle = (id: string) =>
-    setPicked((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-  const hrefFor = (n: number) =>
-    pageHref(base, { q: q || undefined, show: show === "all" ? undefined : show }, n);
+  const hrefFor = findHref(base, q, show);
 
   return (
     <Stack gap={6}>

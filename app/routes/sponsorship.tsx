@@ -1,6 +1,6 @@
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
-import { ButtonLink, Link } from "capsomer/react/link";
+import { ButtonLink } from "capsomer/react/link";
 import { CtaBand } from "capsomer/react/cta-band";
 import { DataTable } from "capsomer/react/table";
 import type { Route } from "./+types/sponsorship";

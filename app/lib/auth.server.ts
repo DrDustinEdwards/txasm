@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth/minimal";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { redirect } from "react-router";
+import { readForm } from "@dustinedwards/site-runtime/body";
 import { env, waitUntil } from "cloudflare:workers";
 import { accessSignInUrl } from "@dustinedwards/site-runtime/access";
 import { OWASP_EVENTS, logEvent, requestFields } from "@dustinedwards/site-runtime/log";
@@ -23,6 +24,7 @@ import {
 import { emailChangeEmail, magicLinkEmail, securityNoticeEmail, sendEmail } from "./email.server";
 import { EMAIL_CONFIRM_PATH } from "./site-meta";
 import { adminAccessOk } from "./access.server";
+import { FORM_LIMIT } from "./form.server";
 
 // Better Auth on D1/Drizzle, with the family's one sign-in (site-runtime ./sign-in): a passkey first, an emailed link
 // before one exists, Turnstile on the link (fails closed without its keys), no passwords, no Google or Apple. Sessions
@@ -266,6 +268,21 @@ export async function requireChairEdition(request: Request, editionId: string) {
   const da = getDataAccess(env);
   const { id, name } = await da.editions.getById(actor, editionId);
   return { actor, da, edition: { id, name } };
+}
+
+// requireAdmin for an edition page's loader: also the data access and the edition.
+export async function requireAdminEdition(request: Request, editionId: string) {
+  const { actor } = await requireAdmin(request);
+  const da = getDataAccess(env);
+  return { actor, da, edition: await da.editions.getById(actor, editionId) };
+}
+
+// requireChair for an edition page's action: also the data access, the posted form and its intent.
+export async function requireChairForm(request: Request, editionId: string) {
+  const { actor } = await requireChair(request, editionId);
+  const da = getDataAccess(env);
+  const form = await readForm(request, FORM_LIMIT);
+  return { actor, da, form, intent: String(form.get("intent") ?? "") };
 }
 
 export async function getUserContext(request: Request): Promise<UserContext> {

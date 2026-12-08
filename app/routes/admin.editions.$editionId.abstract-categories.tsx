@@ -13,7 +13,7 @@ import type { Route } from "./+types/admin.editions.$editionId.abstract-categori
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin } from "~/lib/auth.server";
+import { requireAdmin, requireAdminEdition } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
@@ -22,11 +22,8 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Abstract categories"));
 }
 
-export async function loader({ request, context, params }: Route.LoaderArgs) {
-  const { actor } = await requireAdmin(request);
-  const { env } = context.get(cloudflareContext);
-  const da = getDataAccess(env);
-  const edition = await da.editions.getById(actor, params.editionId);
+export async function loader({ request, params }: Route.LoaderArgs) {
+  const { actor, da, edition } = await requireAdminEdition(request, params.editionId);
   const categories = await da.abstractCategories.listForEdition(actor, params.editionId);
   return { edition, categories };
 }

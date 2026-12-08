@@ -14,12 +14,9 @@ import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.sponsors";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
-import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireChair, requireChairEdition } from "~/lib/auth.server";
-import { getDataAccess } from "~/lib/data-access";
+import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
 import { SPONSOR_TIERS } from "~/lib/vocab";
-import { readForm } from "@dustinedwards/site-runtime/body";
-import { formError, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
+import { formError, parseSortOrder } from "~/lib/form.server";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -41,11 +38,8 @@ function readInput(form: FormData) {
   };
 }
 
-export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireChair(request, params.editionId);
-  const da = getDataAccess(context.get(cloudflareContext).env);
-  const form = await readForm(request, FORM_LIMIT);
-  const intent = String(form.get("intent") ?? "");
+export async function action({ request, params }: Route.ActionArgs) {
+  const { actor, da, form, intent } = await requireChairForm(request, params.editionId);
   const back = `/admin/editions/${params.editionId}/sponsors`;
 
   try {

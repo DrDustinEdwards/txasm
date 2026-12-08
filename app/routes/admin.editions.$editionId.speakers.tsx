@@ -14,14 +14,12 @@ import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.speakers";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
-import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireChair, requireChairEdition } from "~/lib/auth.server";
-import { getDataAccess, type SpeakerRole } from "~/lib/data-access";
+import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
+import { type SpeakerRole } from "~/lib/data-access";
 import { SPEAKER_ROLES, speakerRoleLabel } from "~/lib/vocab";
 import { RichTextField } from "capsomer/react/rich-text-field";
 import { BODY_TAGS } from "~/lib/richtext";
-import { readForm } from "@dustinedwards/site-runtime/body";
-import { formError, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
+import { formError, parseSortOrder } from "~/lib/form.server";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import "capsomer/toolbar.css";
 import "capsomer/rich-text-field.css";
@@ -53,11 +51,8 @@ function readInput(form: FormData) {
   };
 }
 
-export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireChair(request, params.editionId);
-  const da = getDataAccess(context.get(cloudflareContext).env);
-  const form = await readForm(request, FORM_LIMIT);
-  const intent = String(form.get("intent") ?? "");
+export async function action({ request, params }: Route.ActionArgs) {
+  const { actor, da, form, intent } = await requireChairForm(request, params.editionId);
   const back = `/admin/editions/${params.editionId}/speakers`;
 
   try {

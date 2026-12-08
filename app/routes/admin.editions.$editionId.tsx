@@ -13,7 +13,7 @@ import type { Route } from "./+types/admin.editions.$editionId";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin } from "~/lib/auth.server";
+import { requireAdmin, requireAdminEdition } from "~/lib/auth.server";
 import { ValidationError, getDataAccess, type EditionPatch } from "~/lib/data-access";
 import {
   EDITION_STATUSES,
@@ -30,11 +30,8 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Edit meeting"));
 }
 
-export async function loader({ request, context, params }: Route.LoaderArgs) {
-  const { actor } = await requireAdmin(request);
-  const { env } = context.get(cloudflareContext);
-  const da = getDataAccess(env);
-  const edition = await da.editions.getById(actor, params.editionId);
+export async function loader({ request, params }: Route.LoaderArgs) {
+  const { actor, da, edition } = await requireAdminEdition(request, params.editionId);
   const [registrations, abstracts, reviewers] = await Promise.all([
     da.registrations.listForEdition(actor, params.editionId),
     da.abstracts.listForEdition(actor, params.editionId),

@@ -312,13 +312,10 @@ export function createAbstracts(db: DB) {
       return this.get(actor, abstractId);
     },
 
-    // Replace the abstract's affiliations, authors and their links as one set,
-    // ordinals by position (an author's affiliationOrdinals name affiliations by
-    // position). Every field is checked before anything is written, then the
-    // deletes and inserts go to D1 in one batch, which D1 runs as a transaction:
-    // a failed statement rolls the whole batch back
-    // (https://developers.cloudflare.com/d1/worker-api/d1-database/#batch,
-    // https://orm.drizzle.team/docs/batch-api). A bad save leaves the old lists.
+    // Replace the abstract's affiliations, authors and their links as one set, ordinals by position (an author's
+    // affiliationOrdinals name affiliations by position). Every field is checked before anything is written, then the
+    // deletes and inserts go to D1 in one batch, which D1 runs as a transaction: a failed statement rolls the whole
+    // batch back (https://developers.cloudflare.com/d1/worker-api/d1-database/#batch). A bad save leaves the old lists.
     async setContributors(
       actor: Actor,
       abstractId: string,

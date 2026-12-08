@@ -31,14 +31,17 @@ registerHooks({
         ? next(fromApp(specifier).href, context)
         : next(specifier, context),
   load: (url, context, next) =>
-    url === "txasm-test:cloudflare-workers"
-      ? {
-          format: "module",
-          source:
-            "export const env = globalThis.__txasmTestEnv; export const waitUntil = (promise) => promise;",
-          shortCircuit: true,
-        }
-      : next(url, context),
+    // A route's stylesheet imports are the bundler's; a test has no use for them.
+    url.endsWith(".css")
+      ? { format: "module", source: "export default {};", shortCircuit: true }
+      : url === "txasm-test:cloudflare-workers"
+        ? {
+            format: "module",
+            source:
+              "export const env = globalThis.__txasmTestEnv; export const waitUntil = (promise) => promise;",
+            shortCircuit: true,
+          }
+        : next(url, context),
 });
 
 const ORIGIN = "http://localhost:5173";

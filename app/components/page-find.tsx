@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { pageHref } from "capsomer/react/pagination";
 import { Form } from "react-router";
 import { Stack } from "capsomer/react/stack";
 import { Link } from "capsomer/react/link";
@@ -59,4 +60,22 @@ export function PageFind({
       </nav>
     </Stack>
   );
+}
+
+/** The page address for a find list: the find box and filter kept (the default filter left out), at page n. */
+export function findHref(base: string, q: string, show: string) {
+  return (n: number) =>
+    pageHref(base, { q: q || undefined, show: show === "all" ? undefined : show }, n);
+}
+
+/** The ticked rows of a list: the set, a setter and a toggle for one id. */
+export function useTicked() {
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (id: string) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  return { picked, setPicked, toggle };
 }
