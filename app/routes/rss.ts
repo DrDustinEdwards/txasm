@@ -8,14 +8,24 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import type { Route } from "./+types/rss";
 
 const FEED_CATEGORIES = ["newsletter", "abstract_book", "program"] as const;
-const FEED_ITEMS = 20;
+// A share of each category, so the newest abstract books (all added in one import) do not push every newsletter and
+// program out of the feed.
+const ITEMS_PER_CATEGORY = 7;
 
 export async function loader({ context }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [settings, rows] = await Promise.all([
+  const [settings, ...perCategory] = await Promise.all([
     da.settings.get(),
-    da.documents.listRecent(FEED_CATEGORIES, FEED_ITEMS),
+    ...FEED_CATEGORIES.map((category) => da.documents.listRecent([category], ITEMS_PER_CATEGORY)),
   ]);
+  const rows = perCategory
+    .flat()
+    .sort(
+      (a, b) =>
+        b.createdAt.getTime() - a.createdAt.getTime() ||
+        (b.year ?? 0) - (a.year ?? 0) ||
+        a.slug.localeCompare(b.slug),
+    );
   const posts = rows.map((doc) => {
     const section = categoryPath(doc.category);
     const subtitle = documentSubtitle(doc);

@@ -562,7 +562,7 @@ test("award search matches %, _ and backslash as typed, in the term and the inst
 test("a very long search term returns no results instead of failing the query", async () => {
   for (const char of ["x", "%", "é", "細"]) {
     const long = char.repeat(200);
-    assert.deepEqual(await dataAccess.publicAbstracts.search(long), []);
+    assert.deepEqual((await dataAccess.publicAbstracts.search(long)).results, []);
     assert.deepEqual(await dataAccess.awardRecipients.search(long), []);
   }
 });
@@ -659,12 +659,14 @@ test("public abstract numbers agree across the listing, the page, the search and
     assert.equal(page?.abstract.bodyText, `body-${id.slice(2)}`);
     assert.equal(page?.abstract.topic, listing!.abstracts[i].topic);
   }
-  const found = await dataAccess.publicAbstracts.search("study", { meeting: "summer-2026" });
+  const found = (await dataAccess.publicAbstracts.search("study", { meeting: "summer-2026" }))
+    .results;
   assert.deepEqual(
-    found.map((r) => [r.id, r.number]),
+    [...found].sort((a, b) => (a.number ?? 0) - (b.number ?? 0)).map((r) => [r.id, r.number]),
     expected.map((id, i) => [id, i + 1]),
   );
-  const some = await dataAccess.publicAbstracts.search("apple", { meeting: "summer-2026" });
+  const some = (await dataAccess.publicAbstracts.search("apple", { meeting: "summer-2026" }))
+    .results;
   assert.deepEqual(
     some.map((r) => [r.id, r.number]),
     [["n-4", 1]],

@@ -11,7 +11,7 @@ import { getDataAccess } from "~/lib/data-access";
 import { joinParts } from "~/lib/format";
 import { dateRange, groupByTopic, venueLine } from "~/lib/meeting-display";
 import { ABSTRACT_FORMAT_LABELS, ABSTRACT_LEVEL_LABELS, SEASON_LABELS } from "~/lib/vocab";
-import { SITE_NAME, pageHead } from "~/lib/site-meta";
+import { abstractHead, pageHead } from "~/lib/site-meta";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
@@ -19,22 +19,14 @@ import { RichText } from "capsomer/react/trusted-html";
 export const headers = () => publicPageHeaders();
 
 export function meta({ params, matches, location, loaderData }: Route.MetaArgs) {
-  const abstract = loaderData?.abstract;
-  const title = abstract ? htmlToText(abstract.title) : `Abstract ${params.ref}`;
-  const authors = abstract?.authors.map((a) => a.name).join(", ");
-  return pageHead(matches, {
-    path: location.pathname,
-    name: title,
-    breadcrumbs: loaderData && [
-      { name: SITE_NAME, path: "/" },
-      { name: "Meetings", path: "/meetings" },
-      { name: `${loaderData.edition.name} abstracts`, path: `/meetings/${params.slug}/abstracts` },
-      { name: title, path: location.pathname },
-    ],
-    description: loaderData
-      ? `${authors ? `${authors}. ` : ""}Abstract from the ${loaderData.edition.name} of the Texas Branch ASM.`
-      : "An abstract from a Texas Branch ASM meeting.",
-  });
+  if (!loaderData) {
+    return pageHead(matches, {
+      path: location.pathname,
+      name: `Abstract ${params.ref}`,
+      description: "An abstract from a Texas Branch ASM meeting.",
+    });
+  }
+  return abstractHead(matches, location.pathname, loaderData);
 }
 
 export async function loader({ context, params }: Route.LoaderArgs) {

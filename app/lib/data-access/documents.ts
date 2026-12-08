@@ -123,7 +123,7 @@ export function createDocuments(db: DB) {
             eq(schema.document.status, "published"),
           ),
         )
-        .orderBy(desc(schema.document.createdAt))
+        .orderBy(desc(schema.document.createdAt), desc(schema.document.year), schema.document.slug)
         .limit(limit);
     },
 
