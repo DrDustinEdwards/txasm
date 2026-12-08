@@ -1,9 +1,8 @@
-import "capsomer/row-list.css";
+import "capsomer/filter-bar.css";
+import "../styles/awards.css";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
-import "capsomer/filter-bar.css";
 import { Form } from "react-router";
-import { Row, RowList } from "capsomer/react/row-list";
 import { Panel } from "capsomer/react/panel";
 import { Link } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
@@ -12,9 +11,9 @@ import { FilterBar } from "capsomer/react/filter-bar";
 import type { Route } from "./+types/awardees";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
+import { AwardIndex } from "~/components/award-index";
 import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
-import { RichText } from "capsomer/react/trusted-html";
 
 export const headers = () => publicPageHeaders();
 
@@ -22,9 +21,9 @@ export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
     path: "/awardees",
     pageType: "CollectionPage",
-    name: "Awardees",
+    name: "Award recipients",
     description:
-      "The named awards of the Texas Branch ASM and their recipients. Search by person, institution, mentor, year, or award.",
+      "Find recipients of Texas Branch ASM awards. Search by person, institution, mentor, year, or award.",
   });
 }
 
@@ -36,15 +35,16 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const institution = url.searchParams.get("institution")?.trim() ?? "";
 
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const list = await da.awards.listAll();
+  const list = await da.awards.listWithStats();
   const awards = list.map((a) => ({
     slug: a.slug,
     name: a.name,
-    description: a.description,
+    recipientCount: a.recipientCount,
+    firstYear: a.firstYear,
+    lastYear: a.lastYear,
   }));
 
-  // Search runs only once a term or filter is present, so the default view is
-  // the awards index rather than the whole archive. Same parameterized
+  // Search runs only once a term or filter is present. Same parameterized
   // data-access call the /api/awards-search JSON endpoint uses.
   const hasQuery = Boolean(q || award || year || institution);
   const results = hasQuery
@@ -62,24 +62,21 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
   const { awards, q, award, year, institution, results } = loaderData;
 
   return (
-    <Stack gap={7}>
-      <Stack as="header" gap={4}>
+    <Stack gap={6}>
+      <Stack as="header" gap={3}>
         <Title as="h1" size={2}>
-          Awardees
+          Award recipients
         </Title>
+        <Text className="aw-lead">
+          Search everyone who has received a Texas Branch award. To see what an award honors, or to
+          nominate someone, go to <Link to="/awards">all awards</Link>.
+        </Text>
       </Stack>
 
       <Panel>
-        <FilterBar label="Search awardees" Form={Form} applyLabel="Search" applyVariant="primary">
-          <Field label="Search term">
-            <input
-              id="q"
-              name="q"
-              type="search"
-              defaultValue={q}
-              placeholder="Name, institution, or mentor"
-              className="cap-input"
-            />
+        <FilterBar label="Search recipients" Form={Form} applyLabel="Search" applyVariant="primary">
+          <Field label="Name, institution or mentor">
+            <input id="q" name="q" type="search" defaultValue={q} className="cap-input" />
           </Field>
           <Field label="Award">
             <select id="award" name="award" defaultValue={award} className="cap-select">
@@ -97,7 +94,7 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
               name="year"
               type="text"
               defaultValue={year}
-              placeholder="2025-26"
+              placeholder="2025 or 2025-26"
               className="cap-input"
             />
           </Field>
@@ -114,68 +111,47 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
       </Panel>
 
       {results ? (
-        <Stack as="section" aria-label="Search results">
-          <Title size={5}>
-            {results.length} {results.length === 1 ? "result" : "results"}
-          </Title>
-          {results.length === 0 ? (
-            <p className="cap-muted">No awardees match.</p>
-          ) : (
-            <Panel flush>
-              <RowList label="Search results">
-                {results.map((result) => (
-                  <Row
-                    key={result.id}
-                    title={
-                      <>
-                        <Text as="span" weight="strong">
-                          {result.personName}
-                        </Text>
-                        {result.institution ? (
-                          <span className="cap-muted"> &middot; {result.institution}</span>
-                        ) : null}
-                      </>
-                    }
-                    detail={
-                      <>
-                        <Link to={`/awards/${result.awardSlug}`}>{result.awardName}</Link>
-                        {" · "}
-                        {result.year}
-                        {result.placement ? ` · ${result.placement}` : ""}
-                        {result.mentor ? ` · Mentor: ${result.mentor}` : ""}
-                      </>
-                    }
-                  />
+        <section aria-labelledby="results-title">
+          <Stack gap={3}>
+            <Title as="h2" size={4} id="results-title">
+              {results.length === 200
+                ? "First 200 results"
+                : `${results.length} ${results.length === 1 ? "result" : "results"}`}
+            </Title>
+            {results.length === 0 ? (
+              <Empty
+                kind="nothing-yet"
+                title="No recipients match. Try fewer words or one filter."
+              />
+            ) : (
+              <ul className="aw-index">
+                {results.map((r) => (
+                  <li key={r.id} className="aw-search-hit">
+                    <span>
+                      <strong>{r.personName}</strong>
+                      {r.institution ? <span className="aw-where">, {r.institution}</span> : null}
+                    </span>
+                    <span className="aw-index-facts">
+                      <Link to={`/awards/${r.awardSlug}`}>{r.awardName}</Link>, {r.year}
+                      {r.placement ? `, ${r.placement}` : ""}
+                      {r.mentor ? `. Mentor: ${r.mentor}` : ""}
+                    </span>
+                  </li>
                 ))}
-              </RowList>
-            </Panel>
-          )}
-        </Stack>
-      ) : null}
-
-      <Stack as="section" aria-label="Awards">
-        {awards.length === 0 ? (
-          <Empty kind="nothing-yet" title="No awards yet." />
-        ) : (
-          <ul className="cap-card-grid">
-            {awards.map((a) => (
-              <li key={a.slug}>
-                <Link to={`/awards/${a.slug}`}>
-                  <article className="cap-card">
-                    <h2>{a.name}</h2>
-                    <RichText
-                      as="p"
-                      className="cap-text cap-muted"
-                      data-size="small"
-                      html={a.description}
-                    />
-                  </article>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Stack>
+              </ul>
+            )}
+          </Stack>
+        </section>
+      ) : (
+        <section aria-labelledby="browse-title">
+          <Stack gap={3}>
+            <Title as="h2" size={4} id="browse-title">
+              Or browse an award's recipients
+            </Title>
+            <AwardIndex awards={awards} />
+          </Stack>
+        </section>
+      )}
     </Stack>
   );
 }
