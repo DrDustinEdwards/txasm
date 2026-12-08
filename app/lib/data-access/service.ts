@@ -27,11 +27,10 @@ export interface MeetingRoleInput {
 }
 
 // The access a kind of service carries.
-// JUDGE GRANT: once ./roles can grant "judge", add `judge: "judge"` here. The page and setAccess read this map, so
-// nothing else changes.
 const ROLE_GRANTS: Partial<Record<MeetingRole, GrantableRole>> = {
   program_chair: "chair",
   reviewer: "reviewer",
+  judge: "judge",
 };
 
 /** Where a row's person stands with the access its role carries; only an admin is told. */

@@ -101,3 +101,4 @@ export const registrationItem = sqliteTable(
 );
 export * from "./service-schema";
 export * from "./payment-schema";
+export * from "./judging-schema";

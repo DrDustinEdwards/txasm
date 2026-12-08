@@ -45,8 +45,8 @@ export const headers = () => PRIVATE_PAGE_HEADERS;
 // the existing user context to decide which menu entries to show, and the
 // active meeting name for the page.
 export async function loader({ request }: Route.LoaderArgs) {
-  const { user, isAdmin, isReviewer } = await getUserContext(request);
-  return { email: user?.email ?? null, isAdmin, isReviewer };
+  const { user, isAdmin, isReviewer, isJudge } = await getUserContext(request);
+  return { email: user?.email ?? null, isAdmin, isReviewer, isJudge };
 }
 
 interface MatchData {
@@ -108,7 +108,10 @@ function phoneTabs(nav: AdminEntry[], editionId?: string): AdminEntry[] {
 // The menu, grouped. Entries are shown by what the user already has: admins see
 // meeting config, a selected meeting shows its chair tools, reviewers see their
 // queue.
-function adminNav(isAdmin: boolean, isReviewer: boolean, editionId?: string): Entry[] {
+function adminNav(
+  { isAdmin, isReviewer, isJudge }: { isAdmin: boolean; isReviewer: boolean; isJudge: boolean },
+  editionId?: string,
+): Entry[] {
   const e = (
     group: string,
     label: string,
@@ -143,26 +146,28 @@ function adminNav(isAdmin: boolean, isReviewer: boolean, editionId?: string): En
           e("This meeting", "Overview", meeting, "overview", true),
           e("This meeting", "Registration categories", `${meeting}/categories`, "ticket"),
           e("This meeting", "Abstract categories", `${meeting}/abstract-categories`, "tag"),
-          e("This meeting", "Chairs and reviewers", `${meeting}/roles`, "roles"),
+          e("This meeting", "Chairs, reviewers and judges", `${meeting}/roles`, "roles"),
           e("This meeting", "Who served", `${meeting}/people`, "people"),
           e("This meeting", "Assign reviewers", `${meeting}/review`, "assign"),
           e("This meeting", "Decisions", `${meeting}/decisions`, "decide"),
+          e("This meeting", "Student award judging", `${meeting}/judging`, "award"),
           e("This meeting", "Program", `${meeting}/program`, "program"),
           e("This meeting", "Abstract book", `${meeting}/book`, "book"),
         ]
       : []),
     ...(isReviewer ? [e("Reviewing", "My review queue", "/review", "queue")] : []),
+    ...(isJudge ? [e("Reviewing", "My judging", "/judging", "award")] : []),
   ];
 }
 
 export default function AdminLayout({ loaderData }: Route.ComponentProps) {
-  const { email, isAdmin, isReviewer } = loaderData;
+  const { email } = loaderData;
   const { editionId } = useParams();
   const { pathname } = useLocation();
   const meetingName = useActiveMeetingName();
   const rootData = useRouteLoaderData<typeof rootLoader>("root");
   const wordmark = rootData?.settings?.shortName || "TXASM";
-  const nav = adminNav(isAdmin, isReviewer, editionId).map(({ end, ...entry }) => ({
+  const nav = adminNav(loaderData, editionId).map(({ end, ...entry }) => ({
     ...entry,
     current: pathname === entry.href || (!end && pathname.startsWith(`${entry.href}/`)),
   }));

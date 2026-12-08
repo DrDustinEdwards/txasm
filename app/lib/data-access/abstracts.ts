@@ -11,7 +11,12 @@ import {
   DEFAULT_WORD_LIMIT,
   EDITION_STATUSES,
 } from "../vocab";
-import { cleanAffiliations, cleanAuthors } from "./abstract-input";
+import {
+  cleanAffiliations,
+  cleanAuthors,
+  type CompetitionInput,
+  competitionFields,
+} from "./abstract-input";
 import {
   type Actor,
   type DB,
@@ -24,7 +29,7 @@ import {
 } from "./core";
 
 // Topic (categoryId), level and format organize an abstract; bodyText is its body, the four sections optional.
-export interface AbstractInput {
+export interface AbstractInput extends CompetitionInput {
   editionId: string;
   title: string;
   categoryId?: string; // topic axis
@@ -267,7 +272,9 @@ export function createAbstracts(db: DB) {
         set.categoryId = category?.id ?? null;
       }
       if (patch.level !== undefined) {
-        if (patch.level !== null && !ABSTRACT_LEVELS.includes(patch.level)) {
+        // High school is no longer taken; an old abstract that already has it keeps it.
+        const closed = patch.level === "high_school" && row.level !== "high_school";
+        if (closed || (patch.level !== null && !ABSTRACT_LEVELS.includes(patch.level))) {
           throw new ValidationError("Choose a valid level.");
         }
         set.level = patch.level ?? null;
@@ -278,6 +285,9 @@ export function createAbstracts(db: DB) {
         }
         set.format = patch.format ?? null;
       }
+
+      const level = set.level === undefined ? row.level : set.level;
+      Object.assign(set, competitionFields(patch, level, row.inCompetition));
 
       if (Object.keys(set).length > 0) {
         await db.update(schema.abstract).set(set).where(eq(schema.abstract.id, abstractId));

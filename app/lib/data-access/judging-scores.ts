@@ -1,0 +1,262 @@
+// Student award judging, the judge's side (their own entries and score sheets) and the chair's results.
+import { and, asc, eq } from "drizzle-orm";
+import { inList } from "@dustinedwards/site-runtime/d1";
+import * as schema from "../../db/schema";
+import { type AbstractFormat, JUDGING_SCORES, STUDENT_LEVELS, type StudentLevel } from "../vocab";
+import {
+  type Actor,
+  ConflictOfInterestError,
+  type DB,
+  ForbiddenError,
+  isChair,
+  isJudge,
+  NotFoundError,
+  ValidationError,
+} from "./core";
+import {
+  assertJudgingOpen,
+  closedAt,
+  listCriteria,
+  loadEntries,
+  loadJudges,
+} from "./judging-facts";
+import { conflictOf, JUDGE_CONFLICT_WORDS, rankEntries } from "./judging-model";
+
+/** Fewer scored sheets than this and a result is flagged. */
+export const MIN_JUDGES = 3;
+
+export interface ScoreInput {
+  assignmentId: string;
+  scores: Record<string, number>;
+  comment?: string;
+}
+
+const RESULT_GROUPS: Array<[StudentLevel, AbstractFormat | null]> = STUDENT_LEVELS.flatMap(
+  (level) => [
+    [level, "oral"],
+    [level, "poster"],
+    [level, null],
+  ],
+);
+
+export function createJudgeScores(db: DB) {
+  // The assignment, only for the judge it belongs to while they still hold the meeting's judge grant.
+  async function ownAssignment(actor: Actor, assignmentId: string) {
+    const row = await db.query.judgeAssignment.findFirst({
+      where: eq(schema.judgeAssignment.id, assignmentId),
+    });
+    if (!row) throw new NotFoundError();
+    if (row.judgeId !== actor.userId || !isJudge(actor, row.editionId)) throw new ForbiddenError();
+    return row;
+  }
+
+  function myAssignments(actor: Actor, editionId?: string) {
+    return db
+      .select()
+      .from(schema.judgeAssignment)
+      .where(
+        and(
+          eq(schema.judgeAssignment.judgeId, actor.userId),
+          editionId ? eq(schema.judgeAssignment.editionId, editionId) : undefined,
+        ),
+      )
+      .orderBy(asc(schema.judgeAssignment.createdAt), asc(schema.judgeAssignment.id));
+  }
+
+  return {
+    /** The judge's own entries in every meeting they still judge, in the order they were assigned. */
+    async listMine(actor: Actor) {
+      const mine = (await myAssignments(actor)).filter((a) => isJudge(actor, a.editionId));
+      const editionIds = [...new Set(mine.map((a) => a.editionId))];
+      const meetings = await Promise.all(
+        editionIds.map(async (editionId) => {
+          const [edition] = await db
+            .select({ name: schema.edition.name })
+            .from(schema.edition)
+            .where(eq(schema.edition.id, editionId));
+          const entries = await loadEntries(db, editionId);
+          return {
+            editionId,
+            name: edition?.name ?? "",
+            closed: !!(await closedAt(db, editionId)),
+            entries: mine
+              .filter((a) => a.editionId === editionId)
+              .flatMap((a) => {
+                const entry = entries.find((e) => e.id === a.abstractId);
+                // An entry that left the competition is no longer the judge's to score.
+                if (!entry) return [];
+                return {
+                  assignmentId: a.id,
+                  code: entry.code,
+                  title: entry.title,
+                  presenter: entry.presenter,
+                  level: entry.level,
+                  format: entry.format,
+                  session: entry.session,
+                  scored: !!a.submittedAt,
+                };
+              }),
+          };
+        }),
+      );
+      return meetings;
+    },
+
+    /** One entry's score sheet for its judge: the entry, the rubric, what they saved, and where to go next. */
+    async scoreSheet(actor: Actor, assignmentId: string) {
+      const assignment = await ownAssignment(actor, assignmentId);
+      const [entry] = await loadEntries(db, assignment.editionId, assignment.abstractId);
+      if (!entry) throw new NotFoundError();
+      const scores = await db
+        .select({ criterionId: schema.judgeScore.criterionId, score: schema.judgeScore.score })
+        .from(schema.judgeScore)
+        .where(eq(schema.judgeScore.assignmentId, assignmentId));
+      const all = await myAssignments(actor, assignment.editionId);
+      const at = all.findIndex((a) => a.id === assignmentId);
+      // The next sheet still to score, looking forward from this one and then around to the start.
+      const next = [...all.slice(at + 1), ...all.slice(0, at)].find((a) => !a.submittedAt);
+      return {
+        assignmentId,
+        editionId: assignment.editionId,
+        position: at + 1,
+        total: all.length,
+        nextAssignmentId: next?.id ?? null,
+        closed: !!(await closedAt(db, assignment.editionId)),
+        entry: {
+          code: entry.code,
+          title: entry.title,
+          presenter: entry.presenter,
+          level: entry.level,
+          format: entry.format,
+          session: entry.session,
+        },
+        criteria: await listCriteria(db, assignment.editionId),
+        scores: Object.fromEntries(scores.map((s) => [s.criterionId, s.score])),
+        comment: assignment.comment ?? "",
+        scored: !!assignment.submittedAt,
+      };
+    },
+
+    /** Save a full sheet: every item scored 1 to 5. Refused once judging is closed, and across any conflict. */
+    async save(actor: Actor, input: ScoreInput) {
+      const assignment = await ownAssignment(actor, input.assignmentId);
+      await assertJudgingOpen(db, assignment.editionId);
+      const [entry] = await loadEntries(db, assignment.editionId, assignment.abstractId);
+      if (!entry) throw new NotFoundError();
+      // Checked again at scoring: a mentor or an institution may have been typed after the assignment was made.
+      const judge = (await loadJudges(db, assignment.editionId)).find(
+        (j) => j.userId === actor.userId,
+      );
+      const reason = judge ? conflictOf(judge, entry) : null;
+      if (!judge || reason) {
+        throw new ConflictOfInterestError(
+          reason
+            ? `You cannot score this: a judge who ${JUDGE_CONFLICT_WORDS[reason]}.`
+            : undefined,
+        );
+      }
+      const criteria = await listCriteria(db, assignment.editionId);
+      if (criteria.length === 0) throw new ValidationError("This meeting has no rubric yet.");
+      const rows = criteria.map((criterion) => {
+        const score = input.scores[criterion.id];
+        if (!(JUDGING_SCORES as readonly number[]).includes(score)) {
+          throw new ValidationError(`Choose a score from 1 to 5 for "${criterion.label}".`);
+        }
+        return { assignmentId: assignment.id, criterionId: criterion.id, score };
+      });
+      await db.batch([
+        db.delete(schema.judgeScore).where(eq(schema.judgeScore.assignmentId, assignment.id)),
+        db.insert(schema.judgeScore).values(rows),
+        db
+          .update(schema.judgeAssignment)
+          .set({ comment: input.comment?.trim() || null, submittedAt: new Date() })
+          .where(eq(schema.judgeAssignment.id, assignment.id)),
+      ]);
+    },
+
+    /** A judge steps away from an entry: the conflict is recorded and the assignment, with any scores, removed. */
+    async declareConflict(actor: Actor, input: { assignmentId: string; note?: string }) {
+      const assignment = await ownAssignment(actor, input.assignmentId);
+      await assertJudgingOpen(db, assignment.editionId);
+      await db.batch([
+        db
+          .insert(schema.judgeConflict)
+          .values({
+            editionId: assignment.editionId,
+            abstractId: assignment.abstractId,
+            judgeId: actor.userId,
+            note: input.note?.trim() || null,
+          })
+          .onConflictDoNothing(),
+        db.delete(schema.judgeAssignment).where(eq(schema.judgeAssignment.id, assignment.id)),
+      ]);
+    },
+
+    /**
+     * The chair's results: each group ranked by the mean of its judges' totals, with every judge's total and
+     * comment. Chairs and admins only; no judge or author reaches this.
+     */
+    async results(actor: Actor, editionId: string) {
+      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      const entries = await loadEntries(db, editionId);
+      const sheets = await db
+        .select({
+          id: schema.judgeAssignment.id,
+          abstractId: schema.judgeAssignment.abstractId,
+          comment: schema.judgeAssignment.comment,
+          submittedAt: schema.judgeAssignment.submittedAt,
+          judgeName: schema.user.name,
+          judgeEmail: schema.user.email,
+        })
+        .from(schema.judgeAssignment)
+        .innerJoin(schema.user, eq(schema.judgeAssignment.judgeId, schema.user.id))
+        .where(eq(schema.judgeAssignment.editionId, editionId))
+        .orderBy(asc(schema.user.email));
+      const scores = await db
+        .select()
+        .from(schema.judgeScore)
+        .where(
+          inList(
+            schema.judgeScore.assignmentId,
+            sheets.map((s) => s.id),
+          ),
+        );
+      const totalOf = new Map<string, number>();
+      for (const s of scores) {
+        totalOf.set(s.assignmentId, (totalOf.get(s.assignmentId) ?? 0) + s.score);
+      }
+      const rows = entries.map((entry) => {
+        const mine = sheets.filter((s) => s.abstractId === entry.id);
+        const judges = mine
+          .filter((s) => s.submittedAt)
+          .map((s) => ({
+            name: s.judgeName || s.judgeEmail,
+            total: totalOf.get(s.id) ?? 0,
+            comment: s.comment ?? "",
+          }));
+        return {
+          id: entry.id,
+          code: entry.code,
+          title: entry.title,
+          presenter: entry.presenter,
+          level: entry.level,
+          format: entry.format,
+          assigned: mine.length,
+          judges,
+          totals: judges.map((j) => j.total),
+          short: judges.length < MIN_JUDGES,
+        };
+      });
+      const criteria = await listCriteria(db, editionId);
+      return {
+        closedAt: await closedAt(db, editionId),
+        maxTotal: criteria.length * JUDGING_SCORES.length,
+        groups: RESULT_GROUPS.map(([level, format]) => ({
+          level,
+          format,
+          entries: rankEntries(rows.filter((r) => r.level === level && r.format === format)),
+        })).filter((group) => group.format !== null || group.entries.length > 0),
+      };
+    },
+  };
+}
