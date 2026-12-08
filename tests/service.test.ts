@@ -338,4 +338,15 @@ test("merging two people moves their service and membership to the one kept", as
   await da.people.merge(admin, "p-known", loser.person_id);
   assert.equal(await count("membership", "person_id = 'p-known'"), before + 1);
   assert.equal(await count("membership", `person_id = '${loser.person_id}'`), 0);
+
+  // Splitting hands back the registration printed with the loser's own name, and the membership it carries.
+  await da.people.split(admin, loser.person_id);
+  const zed = await one<{ person_id: string; id: string }>(
+    "SELECT id, person_id FROM registration WHERE email = 'zed@example.com'",
+  );
+  assert.equal(zed.person_id, loser.person_id);
+  assert.equal(
+    await count("membership", `registration_id = '${zed.id}' AND person_id = '${loser.person_id}'`),
+    1,
+  );
 });

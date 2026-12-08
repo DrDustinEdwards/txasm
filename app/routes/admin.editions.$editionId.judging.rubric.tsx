@@ -1,6 +1,9 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Panel } from "capsomer/react/panel";
 import { Stack } from "capsomer/react/stack";
+import { Text } from "capsomer/react/text";
+import { Empty } from "capsomer/react/empty";
+import { Disclosure } from "capsomer/react/disclosure";
 import { Form, useActionData, useNavigation } from "react-router";
 import { EditionPageHead } from "~/components/edition-page-head";
 import type { Route } from "./+types/admin.editions.$editionId.judging.rubric";
@@ -9,6 +12,7 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { requireChairEdition } from "~/lib/auth.server";
 import { chairJudgingForm } from "~/lib/judging-form.server";
 import { formError } from "~/lib/form.server";
+import "capsomer/disclosure.css";
 import { JUDGING_SECTION_LABELS, JUDGING_SECTIONS } from "~/lib/vocab";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -118,59 +122,93 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
         edition={edition}
         links={[{ to: `/admin/editions/${edition.id}/judging`, label: "Judging" }]}
       >
-        <p className="cap-muted">
+        <Text size="small" tone="muted">
           Judges score every item from 1 (poor) to 5 (excellent). A presentation&apos;s total is the
           sum of its items.
-        </p>
+        </Text>
       </EditionPageHead>
       <FormStatus status={status} />
 
       {criteria.length === 0 ? (
-        <Form method="post">
-          <button
-            type="submit"
-            name="intent"
-            value="defaults"
-            disabled={submitting}
-            className="cap-btn"
-            data-variant="primary"
-          >
-            Load the standard rubric
-          </button>
-        </Form>
-      ) : null}
-
-      {JUDGING_SECTIONS.map((section) => (
-        <Stack as="section" gap={3} key={section}>
-          <h2 className="subsection-title">{JUDGING_SECTION_LABELS[section]}</h2>
-          {criteria.filter((c) => c.section === section).length === 0 ? <p>No items yet.</p> : null}
-          {criteria
-            .filter((c) => c.section === section)
-            .map((criterion) => (
-              <Form method="post" key={criterion.id} className="cap-panel" data-size="sm">
-                <div className="cap-panel-body cap-stack" data-gap="3">
-                  <input type="hidden" name="criterionId" value={criterion.id} />
-                  <CriterionFields id={criterion.id} criterion={criterion} />
-                  <div className="cap-cluster">
-                    <button type="submit" name="intent" value="save" className="cap-btn">
-                      Save
-                    </button>
-                    <button
-                      type="submit"
-                      name="intent"
-                      value="remove"
-                      formNoValidate
-                      className="cap-btn"
-                      data-variant="link"
-                    >
-                      Remove <span className="cap-sr-only">{criterion.label}</span>
-                    </button>
-                  </div>
-                </div>
-              </Form>
-            ))}
-        </Stack>
-      ))}
+        <Empty
+          kind="nothing-yet"
+          title="The rubric is empty. Start from the standard one, or add your own items below."
+          action={
+            <Form method="post">
+              <button
+                type="submit"
+                name="intent"
+                value="defaults"
+                disabled={submitting}
+                className="cap-btn"
+                data-variant="primary"
+              >
+                Load the standard rubric
+              </button>
+            </Form>
+          }
+        />
+      ) : (
+        JUDGING_SECTIONS.map((section) => {
+          const items = criteria.filter((c) => c.section === section);
+          return (
+            <Stack as="section" gap={2} key={section}>
+              <h2 className="subsection-title">{JUDGING_SECTION_LABELS[section]}</h2>
+              {items.length === 0 ? (
+                <Text size="small" tone="muted">
+                  No items in this group.
+                </Text>
+              ) : (
+                <ul className="divided">
+                  {items.map((criterion) => (
+                    <li key={criterion.id} className="row-pad">
+                      <Stack gap={2}>
+                        <Stack gap={1}>
+                          <strong>{criterion.label}</strong>
+                          {criterion.description ? (
+                            <Text as="span" size="small" tone="muted">
+                              {criterion.description}
+                            </Text>
+                          ) : null}
+                        </Stack>
+                        <Disclosure
+                          summary={
+                            <>
+                              Edit<span className="cap-sr-only"> {criterion.label}</span>
+                            </>
+                          }
+                          size="sm"
+                          marker="triangle"
+                        >
+                          <Stack as={Form} method="post" gap={3}>
+                            <input type="hidden" name="criterionId" value={criterion.id} />
+                            <CriterionFields id={criterion.id} criterion={criterion} />
+                            <div className="cap-cluster">
+                              <button type="submit" name="intent" value="save" className="cap-btn">
+                                Save
+                              </button>
+                              <button
+                                type="submit"
+                                name="intent"
+                                value="remove"
+                                formNoValidate
+                                className="cap-btn"
+                                data-variant="link"
+                              >
+                                Remove<span className="cap-sr-only"> {criterion.label}</span>
+                              </button>
+                            </div>
+                          </Stack>
+                        </Disclosure>
+                      </Stack>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Stack>
+          );
+        })
+      )}
 
       <Panel title="Add an item">
         <Stack as={Form} method="post" gap={3}>

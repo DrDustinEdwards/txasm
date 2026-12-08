@@ -393,9 +393,21 @@ export function createRegistrations(db: DB) {
             .from(schema.edition)
             .where(inArray(schema.edition.id, [...new Set(rows.map((r) => r.editionId))]))
         : [];
+      const items: (typeof schema.registrationItem.$inferSelect)[] = [];
+      // D1 takes 100 bound values a statement.
+      for (let i = 0; i < rows.length; i += 80) {
+        const ids = rows.slice(i, i + 80).map((r) => r.id);
+        items.push(
+          ...(await db
+            .select()
+            .from(schema.registrationItem)
+            .where(inArray(schema.registrationItem.registrationId, ids))),
+        );
+      }
       return rows.map((row) => ({
         ...row,
         edition: editions.find((e) => e.id === row.editionId) ?? null,
+        items: items.filter((item) => item.registrationId === row.id),
       }));
     },
 

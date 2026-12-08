@@ -1,8 +1,10 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
-import { Panel } from "capsomer/react/panel";
-import { Link } from "capsomer/react/link";
-import { Table } from "capsomer/react/table";
+import { Disclosure } from "capsomer/react/disclosure";
+import { ButtonLink, Link } from "capsomer/react/link";
+import { Empty } from "capsomer/react/empty";
+import { Pill } from "capsomer/react/status";
+import { Text } from "capsomer/react/text";
 import { formatDate } from "capsomer/behavior/time";
 import { Form, useActionData, useNavigation } from "react-router";
 import type { Route } from "./+types/admin.members";
@@ -13,7 +15,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { formError } from "~/lib/form.server";
 import { MEMBERSHIP_KIND_LABELS } from "~/lib/vocab";
-import "capsomer/table.css";
+import "capsomer/disclosure.css";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Members"));
@@ -47,80 +49,79 @@ export default function AdminMembers({ loaderData }: Route.ComponentProps) {
     <Stack gap={7}>
       <Stack as="header" gap={3}>
         <h1 className="page-title">Members</h1>
-        <p className="cap-muted">
+        <Text size="small" tone="muted">
           A member is someone who registered for a meeting or paid dues. Registering gives
           membership until one year after the meeting ends.
-        </p>
-        <p>
-          {lapsed ? (
-            <Link to="/admin/members" className="strong">
-              Show current members
+        </Text>
+        <div className="cap-spread">
+          <nav aria-label="Show" className="cap-cluster filter-links">
+            <Link to="/admin/members" aria-current={lapsed ? undefined : "page"}>
+              Current
             </Link>
-          ) : (
-            <Link to="/admin/members?show=lapsed" className="strong">
-              Show lapsed members
+            <Link to="/admin/members?show=lapsed" aria-current={lapsed ? "page" : undefined}>
+              Lapsed
             </Link>
-          )}{" "}
-          <span aria-hidden="true">|</span>{" "}
-          <Link to={`/admin/members/export${query}`} className="strong" reloadDocument>
+          </nav>
+          <ButtonLink to={`/admin/members/export${query}`} size="sm" reloadDocument>
             Download spreadsheet
-          </Link>
-        </p>
+          </ButtonLink>
+        </div>
       </Stack>
 
       <FormStatus status={status} />
 
-      <Stack as="section" gap={4} aria-labelledby="members-heading">
+      <Stack as="section" gap={2} aria-labelledby="members-heading">
         <h2 id="members-heading" className="subsection-title">
           {members.length} {lapsed ? "lapsed" : "current"}{" "}
           {members.length === 1 ? "member" : "members"}
         </h2>
         {members.length === 0 ? (
-          <p>{lapsed ? "No memberships have lapsed." : "No current members yet."}</p>
+          <Empty
+            kind="nothing-yet"
+            title={lapsed ? "No memberships have lapsed." : "No current members yet."}
+          />
         ) : (
-          <Table caption={lapsed ? "Lapsed members" : "Current members"} captionHidden>
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Institution</th>
-                <th scope="col">Email</th>
-                <th scope="col">Became a member</th>
-                <th scope="col">{lapsed ? "Ended" : "Until"}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {members.map((m) => (
-                <tr key={m.personId}>
-                  <td>
-                    <Link to={`/admin/people/${m.personId}`}>{m.name}</Link>
-                  </td>
-                  <td>{m.institution}</td>
-                  <td>{m.email}</td>
-                  <td>
+          <ul className="divided">
+            {members.map((m) => (
+              <li key={m.personId} className="cap-spread row-pad">
+                <Stack gap={1}>
+                  <Link to={`/admin/people/${m.personId}`}>
+                    <strong>{m.name}</strong>
+                  </Link>
+                  {m.institution || m.email ? (
+                    <Text as="span" size="small" tone="muted">
+                      {[m.institution, m.email].filter(Boolean).join(" \u00b7 ")}
+                    </Text>
+                  ) : null}
+                  <Text as="span" size="small" tone="muted">
                     {MEMBERSHIP_KIND_LABELS[m.kind]}
                     {m.meeting ? `: ${m.meeting}` : ""}
-                  </td>
-                  <td>{formatDate(m.endsAt, { style: "medium" })}</td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+                  </Text>
+                </Stack>
+                <Pill tone={lapsed ? "muted" : "ok"}>
+                  {lapsed ? "Ended" : "Until"} {formatDate(m.endsAt, { style: "medium" })}
+                </Pill>
+              </li>
+            ))}
+          </ul>
         )}
       </Stack>
 
-      <Panel title="Rebuild memberships from registrations" headingId="rebuild-heading">
+      <Disclosure summary="Rebuild memberships from registrations" variant="card" marker="triangle">
         <Stack as={Form} method="post" gap={4}>
-          <p className="small">
+          <Text size="small">
             Writes each membership again from the registrations: paid and no-charge ones give
             membership, canceled and refunded ones do not. Use it once to cover registrations made
-            before memberships existed, or after changing a meeting's end date. Running it again is
-            safe.
-          </p>
-          <button type="submit" disabled={submitting} className="cap-btn">
-            {submitting ? "Rebuilding..." : "Rebuild memberships"}
-          </button>
+            before memberships existed, or after changing a meeting&apos;s end date. Running it
+            again is safe.
+          </Text>
+          <div>
+            <button type="submit" disabled={submitting} className="cap-btn">
+              {submitting ? "Rebuilding..." : "Rebuild memberships"}
+            </button>
+          </div>
         </Stack>
-      </Panel>
+      </Disclosure>
     </Stack>
   );
 }

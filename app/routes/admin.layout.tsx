@@ -145,7 +145,8 @@ function adminNav(
     ...(editionId
       ? [
           e("This meeting", "Overview", meeting, "overview", true),
-          e("This meeting", "Registration categories", `${meeting}/categories`, "ticket"),
+          e("This meeting", "Registration fees", `${meeting}/categories`, "ticket"),
+          e("This meeting", "Registrations", `${meeting}/registrations`, "people"),
           e("This meeting", "Abstract categories", `${meeting}/abstract-categories`, "tag"),
           e("This meeting", "Chairs, reviewers and judges", `${meeting}/roles`, "roles"),
           e("This meeting", "Who served", `${meeting}/people`, "people"),

@@ -2,7 +2,11 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { Form, useActionData } from "react-router";
-import { Table } from "capsomer/react/table";
+import { Disclosure } from "capsomer/react/disclosure";
+import { Empty } from "capsomer/react/empty";
+import { ButtonLink, Link } from "capsomer/react/link";
+import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
+import { Pill } from "capsomer/react/status";
 import { EditionPageHead } from "~/components/edition-page-head";
 import type { Route } from "./+types/admin.editions.$editionId.registrations";
 import { pageTitle } from "~/lib/site-meta";
@@ -19,7 +23,8 @@ import {
   PAYMENT_STATUS_LABELS,
   type PaymentMethod,
 } from "~/lib/vocab";
-import "capsomer/table.css";
+import "capsomer/disclosure.css";
+import "capsomer/stat-tile.css";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Registrations"));
@@ -27,8 +32,20 @@ export function meta({ matches }: Route.MetaArgs) {
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
-  return { edition, rows: await da.registrations.listForEdition(actor, edition.id) };
+  const url = new URL(request.url);
+  const q = (url.searchParams.get("q") ?? "").trim().slice(0, 80);
+  const show = SHOWS.find((known) => known === url.searchParams.get("show")) ?? "all";
+  return { edition, rows: await da.registrations.listForEdition(actor, edition.id), q, show };
 }
+
+const SHOWS = ["all", "unpaid", "arriving", "canceled"] as const;
+const SHOW_LABELS: Record<(typeof SHOWS)[number], string> = {
+  all: "Everyone",
+  unpaid: "Not paid",
+  arriving: "Not checked in",
+  canceled: "Canceled",
+};
+const PAYMENT_TONES = { unpaid: "warn", paid: "ok", refunded: "info", waived: "ok" } as const;
 
 export async function action({ request, context, params }: Route.ActionArgs) {
   const { actor } = await requireChair(request, params.editionId);
@@ -57,7 +74,17 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   return { ok: "Saved." };
 }
 
-function RowButton({ id, intent, label }: { id: string; intent: string; label: string }) {
+function RowButton({
+  id,
+  intent,
+  label,
+  primary = false,
+}: {
+  id: string;
+  intent: string;
+  label: string;
+  primary?: boolean;
+}) {
   return (
     <Form method="post">
       <input type="hidden" name="registrationId" value={id} />
@@ -66,7 +93,7 @@ function RowButton({ id, intent, label }: { id: string; intent: string; label: s
         name="intent"
         value={intent}
         className="cap-btn"
-        data-variant="link"
+        data-variant={primary ? undefined : "link"}
         data-size="sm"
       >
         {label}
@@ -76,11 +103,26 @@ function RowButton({ id, intent, label }: { id: string; intent: string; label: s
 }
 
 export default function EditionRegistrations({ loaderData }: Route.ComponentProps) {
-  const { edition, rows } = loaderData;
+  const { edition, rows, q, show } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const active = rows.filter((row) => row.status === "active");
   const paid = active.filter((row) => row.paymentStatus === "paid");
+  const owing = active.filter((row) => row.paymentStatus === "unpaid");
+  const arrived = active.filter((row) => row.checkedInAt);
   const sum = (list: typeof rows) => list.reduce((total, row) => total + row.totalCents, 0);
+  const base = `/admin/editions/${edition.id}/registrations`;
+  const needle = q.toLowerCase();
+  const shown = rows.filter((row) => {
+    if (show === "canceled" ? row.status !== "canceled" : row.status === "canceled") return false;
+    if (show === "unpaid" && row.paymentStatus !== "unpaid") return false;
+    if (show === "arriving" && row.checkedInAt) return false;
+    return (
+      !needle ||
+      [row.firstName, row.lastName, row.email, row.institution ?? ""].some((text) =>
+        text.toLowerCase().includes(needle),
+      )
+    );
+  });
 
   return (
     <Stack gap={6}>
@@ -89,123 +131,191 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
         edition={edition}
         links={[
           { to: `/admin/editions/${edition.id}/categories`, label: "Fees" },
-          {
-            to: `/admin/editions/${edition.id}/registrations/export`,
-            label: "Download spreadsheet",
-          },
+          { to: `${base}/export`, label: "Download spreadsheet" },
         ]}
       />
       <FormStatus status={status} />
-      <Text>
-        {active.length} registered, {paid.length} paid. {formatMoney(sum(paid), "usd")} received of{" "}
-        {formatMoney(sum(active), "usd")} due. {active.filter((row) => row.checkedInAt).length}{" "}
-        checked in.
-      </Text>
 
       {rows.length === 0 ? (
-        <p>Nobody has registered yet.</p>
+        <Empty
+          kind="nothing-yet"
+          title="Nobody has registered yet."
+          action={
+            <ButtonLink to={`/admin/editions/${edition.id}/categories`}>Set the fees</ButtonLink>
+          }
+        />
       ) : (
-        <Table caption="Registrations" captionHidden>
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Type</th>
-              <th scope="col">Total</th>
-              <th scope="col">Payment</th>
-              <th scope="col" className="cell-end">
-                <span className="cap-sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className={row.status === "canceled" ? "cap-muted" : undefined}>
-                <td>
-                  {row.lastName}, {row.firstName}
-                  <br />
-                  <Text as="span" size="small" tone="muted">
-                    {[row.institution, row.email].filter(Boolean).join(" · ")}
-                  </Text>
-                </td>
-                <td>
-                  {row.categoryLabel}
-                  {row.items.map((item) => (
-                    <Text as="span" size="small" tone="muted" key={item.id}>
-                      <br />
-                      {item.quantity} × {item.label}
-                    </Text>
-                  ))}
-                </td>
-                <td>{formatMoney(row.totalCents, row.currency)}</td>
-                <td>
-                  {row.status === "canceled"
-                    ? "Canceled"
-                    : PAYMENT_STATUS_LABELS[row.paymentStatus]}
-                  {row.paymentMethod ? `, ${PAYMENT_METHOD_LABELS[row.paymentMethod]}` : ""}
-                  {row.paymentRef ? ` ${row.paymentRef}` : ""}
-                  {row.checkedInAt ? ". Checked in" : ""}
-                </td>
-                <td className="cell-end">
-                  {row.status === "canceled" ? (
-                    <RowButton id={row.id} intent="restore" label="Restore" />
-                  ) : (
+        <>
+          <div className="tiles-compact">
+            <StatTiles label="Registration so far" layout="grid">
+              <StaticStatTile label="Registered" figure={active.length} />
+              <StaticStatTile
+                label="Received"
+                figure={formatMoney(sum(paid), "usd")}
+                detail={`of ${formatMoney(sum(active), "usd")}`}
+              />
+              <StaticStatTile
+                label="Not paid"
+                figure={owing.length}
+                tone={owing.length > 0 ? "warn" : "ok"}
+                detail={owing.length > 0 ? formatMoney(sum(owing), "usd") : undefined}
+              />
+              <StaticStatTile
+                label="Checked in"
+                figure={arrived.length}
+                detail={`of ${active.length}`}
+              />
+            </StatTiles>
+          </div>
+
+          <Stack gap={3}>
+            <Form method="get" className="cap-cluster" role="search">
+              <label htmlFor="q" className="cap-sr-only">
+                Find a name, email or institution
+              </label>
+              <input
+                id="q"
+                name="q"
+                type="search"
+                defaultValue={q}
+                placeholder="Find a name, email or institution"
+                className="cap-input find"
+              />
+              {show === "all" ? null : <input type="hidden" name="show" value={show} />}
+              <button type="submit" className="cap-btn" data-size="sm">
+                Find
+              </button>
+            </Form>
+            <nav aria-label="Show" className="cap-cluster filter-links">
+              {SHOWS.map((key) => (
+                <Link
+                  key={key}
+                  to={`${base}?${new URLSearchParams({ ...(q ? { q } : {}), ...(key === "all" ? {} : { show: key }) })}`}
+                  aria-current={key === show ? "page" : undefined}
+                >
+                  {SHOW_LABELS[key]}
+                </Link>
+              ))}
+            </nav>
+          </Stack>
+
+          {shown.length === 0 ? (
+            <Empty kind="no-match" title="No registration matches." />
+          ) : (
+            <ul className="divided" aria-label="Registrations">
+              {shown.map((row) => {
+                const name = `${row.firstName} ${row.lastName}`;
+                const canceled = row.status === "canceled";
+                return (
+                  <li key={row.id} className="row-pad">
                     <Stack gap={2}>
-                      {row.paymentStatus === "unpaid" ? (
-                        <Form method="post" className="cap-cluster" data-justify="end">
-                          <input type="hidden" name="registrationId" value={row.id} />
-                          <select
-                            name="method"
-                            aria-label={`How ${row.firstName} ${row.lastName} paid`}
-                            defaultValue="check"
-                            className="cap-select"
-                          >
-                            {PAYMENT_METHODS.map((method) => (
-                              <option key={method} value={method}>
-                                {PAYMENT_METHOD_LABELS[method]}
-                              </option>
-                            ))}
-                          </select>
-                          <input
-                            name="ref"
-                            aria-label="Check or invoice number"
-                            placeholder="Number"
-                            className="cap-input"
-                            size={8}
-                          />
-                          <button
-                            type="submit"
-                            name="intent"
-                            value="paid"
-                            className="cap-btn"
-                            data-size="sm"
-                          >
-                            Mark paid
-                          </button>
-                        </Form>
-                      ) : null}
-                      <div className="cap-cluster" data-justify="end">
-                        {row.paymentStatus === "unpaid" ? (
-                          <RowButton id={row.id} intent="waived" label="No charge" />
-                        ) : (
-                          <RowButton id={row.id} intent="unpaid" label="Mark not paid" />
-                        )}
-                        {row.paymentStatus === "paid" ? (
-                          <RowButton id={row.id} intent="refunded" label="Refunded" />
-                        ) : null}
-                        {row.checkedInAt ? (
-                          <RowButton id={row.id} intent="checkout" label="Undo check-in" />
-                        ) : (
-                          <RowButton id={row.id} intent="checkin" label="Check in" />
-                        )}
-                        <RowButton id={row.id} intent="cancel" label="Cancel" />
+                      <div className="cap-spread">
+                        <Stack gap={1}>
+                          <strong>
+                            {row.lastName}, {row.firstName}
+                          </strong>
+                          <Text as="span" size="small" tone="muted">
+                            {[row.institution, row.email].filter(Boolean).join(" \u00b7 ")}
+                          </Text>
+                          <Text as="span" size="small">
+                            {[
+                              row.categoryLabel,
+                              ...row.items.map((item) => `${item.quantity} \u00d7 ${item.label}`),
+                            ].join(", ")}
+                          </Text>
+                        </Stack>
+                        <span className="cap-cluster" data-justify="end">
+                          <strong className="tabular">
+                            {formatMoney(row.totalCents, row.currency)}
+                          </strong>
+                          {canceled ? (
+                            <Pill tone="muted">Canceled</Pill>
+                          ) : (
+                            <Pill tone={PAYMENT_TONES[row.paymentStatus]}>
+                              {PAYMENT_STATUS_LABELS[row.paymentStatus]}
+                              {row.paymentMethod
+                                ? `, ${PAYMENT_METHOD_LABELS[row.paymentMethod].toLowerCase()}`
+                                : ""}
+                              {row.paymentRef ? ` ${row.paymentRef}` : ""}
+                            </Pill>
+                          )}
+                          {row.checkedInAt && !canceled ? <Pill tone="ok">Checked in</Pill> : null}
+                        </span>
                       </div>
+                      {canceled ? (
+                        <RowButton id={row.id} intent="restore" label="Restore" />
+                      ) : (
+                        <div className="cap-cluster">
+                          {row.checkedInAt ? null : (
+                            <RowButton id={row.id} intent="checkin" label="Check in" primary />
+                          )}
+                          <Disclosure
+                            summary={row.paymentStatus === "unpaid" ? "Record payment" : "Change"}
+                            size="sm"
+                            marker="triangle"
+                          >
+                            <Stack gap={3}>
+                              {row.paymentStatus === "unpaid" ? (
+                                <Form method="post" className="cap-cluster">
+                                  <input type="hidden" name="registrationId" value={row.id} />
+                                  <select
+                                    name="method"
+                                    aria-label={`How ${name} paid`}
+                                    defaultValue="check"
+                                    className="cap-select method"
+                                  >
+                                    {PAYMENT_METHODS.map((method) => (
+                                      <option key={method} value={method}>
+                                        {PAYMENT_METHOD_LABELS[method]}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <input
+                                    name="ref"
+                                    aria-label="Check or invoice number"
+                                    placeholder="Check or invoice number"
+                                    className="cap-input find"
+                                  />
+                                  <button
+                                    type="submit"
+                                    name="intent"
+                                    value="paid"
+                                    className="cap-btn"
+                                    data-size="sm"
+                                  >
+                                    Mark paid
+                                  </button>
+                                </Form>
+                              ) : null}
+                              <div className="cap-cluster">
+                                {row.paymentStatus === "unpaid" ? (
+                                  <RowButton id={row.id} intent="waived" label="No charge" />
+                                ) : (
+                                  <RowButton id={row.id} intent="unpaid" label="Mark not paid" />
+                                )}
+                                {row.paymentStatus === "paid" ? (
+                                  <RowButton id={row.id} intent="refunded" label="Mark refunded" />
+                                ) : null}
+                                {row.checkedInAt ? (
+                                  <RowButton id={row.id} intent="checkout" label="Undo check-in" />
+                                ) : null}
+                                <RowButton
+                                  id={row.id}
+                                  intent="cancel"
+                                  label="Cancel registration"
+                                />
+                              </div>
+                            </Stack>
+                          </Disclosure>
+                        </div>
+                      )}
                     </Stack>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
       )}
     </Stack>
   );

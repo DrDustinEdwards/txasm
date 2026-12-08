@@ -2,8 +2,10 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
-import { Link } from "capsomer/react/link";
-import { Table } from "capsomer/react/table";
+import { ButtonLink } from "capsomer/react/link";
+import { Empty } from "capsomer/react/empty";
+import { Pill } from "capsomer/react/status";
+import { Text, Title } from "capsomer/react/text";
 import { EditionPageHead } from "~/components/edition-page-head";
 import { FeeFields } from "~/components/fee-fields";
 import type { Route } from "./+types/admin.editions.$editionId.categories";
@@ -12,14 +14,13 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
-import { REGISTRATION_KIND_LABELS } from "~/lib/vocab";
+import { REGISTRATION_KINDS } from "~/lib/vocab";
 import { DATE_TIME } from "~/lib/format";
 import { formatDate } from "capsomer/behavior/time";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { parseFee } from "~/lib/registration-form.server";
-import "capsomer/table.css";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Registration fees"));
@@ -78,47 +79,59 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
       <FormStatus status={status} />
 
       {fees.length === 0 ? (
-        <p>No fees yet. Add each registration type and add-on below, or copy another meeting's.</p>
+        <Empty
+          kind="nothing-yet"
+          title="No fees yet. Add each registration type and add-on below, or copy another meeting's."
+        />
       ) : (
-        <Table caption="Registration fees" captionHidden>
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Kind</th>
-              <th scope="col">Price</th>
-              <th scope="col">Early price</th>
-              <th scope="col">Limit</th>
-              <th scope="col">Offered</th>
-              <th scope="col" className="cell-end">
-                <span className="cap-sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {fees.map((fee) => (
-              <tr key={fee.id}>
-                <td>{fee.label}</td>
-                <td>{REGISTRATION_KIND_LABELS[fee.kind]}</td>
-                <td>{formatMoney(fee.amountCents, fee.currency)}</td>
-                <td>
-                  {fee.earlyAmountCents !== null && fee.earlyUntil
-                    ? `${formatMoney(fee.earlyAmountCents, fee.currency)} until ${formatDate(fee.earlyUntil, DATE_TIME)}`
-                    : ""}
-                </td>
-                <td>{fee.capacity ?? ""}</td>
-                <td>{fee.active ? "Yes" : "No"}</td>
-                <td className="cell-end">
-                  <Link
-                    to={`/admin/editions/${edition.id}/categories/${fee.id}`}
-                    className="strong"
-                  >
-                    Edit
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
+        REGISTRATION_KINDS.map((kind) => {
+          const list = fees.filter((fee) => fee.kind === kind);
+          if (list.length === 0) return null;
+          return (
+            <Stack as="section" gap={2} key={kind}>
+              <Title size={5}>{kind === "attendance" ? "Registration types" : "Add-ons"}</Title>
+              <ul className="divided">
+                {list.map((fee) => (
+                  <li key={fee.id} className="addon-row row-pad">
+                    <Stack gap={1}>
+                      <span>
+                        <strong>{fee.label}</strong>{" "}
+                        {fee.active ? null : <Pill tone="muted">Not offered</Pill>}
+                      </span>
+                      {fee.description ? (
+                        <Text as="span" size="small" tone="muted">
+                          {fee.description}
+                        </Text>
+                      ) : null}
+                      {fee.earlyAmountCents !== null && fee.earlyUntil ? (
+                        <Text as="span" size="small" tone="muted">
+                          {formatMoney(fee.earlyAmountCents, fee.currency)} until{" "}
+                          {formatDate(fee.earlyUntil, DATE_TIME)}
+                        </Text>
+                      ) : null}
+                      {fee.capacity === null ? null : (
+                        <Text as="span" size="small" tone="muted">
+                          Limit of {fee.capacity}
+                        </Text>
+                      )}
+                    </Stack>
+                    <span className="cap-cluster" data-justify="end">
+                      <strong className="tabular">
+                        {formatMoney(fee.amountCents, fee.currency)}
+                      </strong>
+                      <ButtonLink
+                        to={`/admin/editions/${edition.id}/categories/${fee.id}`}
+                        size="sm"
+                      >
+                        Edit<span className="cap-sr-only"> {fee.label}</span>
+                      </ButtonLink>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Stack>
+          );
+        })
       )}
 
       <Panel title="Add a fee">

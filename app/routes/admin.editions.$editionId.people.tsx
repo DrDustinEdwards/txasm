@@ -2,9 +2,10 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { Panel } from "capsomer/react/panel";
-import { Link } from "capsomer/react/link";
+import { ButtonLink, Link } from "capsomer/react/link";
+import { Empty } from "capsomer/react/empty";
+import { Pill } from "capsomer/react/status";
 import { TextField } from "capsomer/react/field";
-import { Table } from "capsomer/react/table";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { EditionPageHead } from "~/components/edition-page-head";
 import { SortOrderField } from "~/components/sort-order-field";
@@ -17,7 +18,6 @@ import { forbidden, requireChair, requireChairEdition } from "~/lib/auth.server"
 import { ForbiddenError, getDataAccess, isAdmin } from "~/lib/data-access";
 import { formError, FORM_LIMIT, parseSortOrder } from "~/lib/form.server";
 import { MEETING_ROLES, MEETING_ROLE_LABELS, type MeetingRole } from "~/lib/vocab";
-import "capsomer/table.css";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Who served"));
@@ -94,27 +94,30 @@ function RowButton({ id, intent, label }: { id: string; intent: string; label: s
 function Access({ row }: { row: Row }) {
   const { grant, state } = row.access;
   if (!grant) return null;
-  if (state === "noEmail") return <Text size="small">Add an email to give {grant} access.</Text>;
+  if (state === "noEmail") {
+    return (
+      <Text size="small" tone="muted">
+        Add an email to give {grant} access.
+      </Text>
+    );
+  }
   if (state === "noAccount") {
     return (
-      <Text size="small">
+      <Text size="small" tone="muted">
         No account under this email yet. Ask them to sign in once, then give {grant} access.
       </Text>
     );
   }
   return (
-    <Stack gap={2}>
-      <Text size="small">{state === "on" ? `Has ${grant} access.` : `No ${grant} access.`}</Text>
-      <RowButton
-        id={row.id}
-        intent={state === "on" ? "removeAccess" : "giveAccess"}
-        label={
-          state === "on"
-            ? `Remove ${grant} access from ${row.name}`
-            : `Give ${row.name} ${grant} access`
-        }
-      />
-    </Stack>
+    <RowButton
+      id={row.id}
+      intent={state === "on" ? "removeAccess" : "giveAccess"}
+      label={
+        state === "on"
+          ? `Remove ${grant} access from ${row.name}`
+          : `Give ${row.name} ${grant} access`
+      }
+    />
   );
 }
 
@@ -127,76 +130,59 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
   return (
     <Stack gap={7}>
       <EditionPageHead title="Who served" edition={edition}>
-        <p className="cap-muted">
+        <Text size="small" tone="muted">
           The record of who helped run this meeting. A name stays as you type it. An email already
-          on file for a person links the line to them; other lines are linked by name when names are
-          matched on the People page. None of this is shown publicly.
-        </p>
+          on file links the line to that person; other lines are linked by name on the People page.
+          None of this is shown publicly.
+        </Text>
       </EditionPageHead>
 
       <FormStatus status={status} />
 
       {rows.length === 0 ? (
-        <p>Nobody is listed yet.</p>
+        <Empty kind="nothing-yet" title="Nobody is listed yet. Add the first person below." />
       ) : (
-        <Table caption="Who served" captionHidden>
-          <thead>
-            <tr>
-              <th scope="col">Role</th>
-              <th scope="col">Name</th>
-              <th scope="col">Person</th>
-              {admin ? <th scope="col">Access</th> : null}
-              <th scope="col" className="cell-end">
-                <span className="cap-sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id}>
-                <td>
-                  {MEETING_ROLE_LABELS[row.role]}
-                  {row.note ? (
-                    <Text as="span" size="small" tone="muted">
-                      <br />
-                      {row.note}
+        <ul className="divided" aria-label="Who served">
+          {rows.map((row) => (
+            <li key={row.id} className="row-pad">
+              <Stack gap={2}>
+                <div className="cap-spread">
+                  <Stack gap={1}>
+                    <strong>{row.name}</strong>
+                    <Text as="span" size="small">
+                      {MEETING_ROLE_LABELS[row.role]}
+                      {row.note ? `, ${row.note}` : ""}
                     </Text>
-                  ) : null}
-                </td>
-                <td>
-                  {row.name}
-                  <br />
-                  <Text as="span" size="small" tone="muted">
-                    {[row.institution, row.email].filter(Boolean).join(" · ")}
-                  </Text>
-                </td>
-                <td>
-                  {!row.personId ? (
-                    "Not linked"
-                  ) : admin ? (
-                    <Link to={`/admin/people/${row.personId}`}>Linked</Link>
-                  ) : (
-                    "Linked"
-                  )}
-                </td>
-                {admin ? (
-                  <td>
-                    {/* A role with no grant behind it (judge, until its grant exists) shows nothing here. */}
-                    <Access row={row} />
-                  </td>
-                ) : null}
-                <td className="cell-end">
-                  <div className="cap-cluster" data-justify="end">
-                    <Link to={`${here}?edit=${row.id}`} className="strong">
-                      Edit <span className="cap-sr-only">{row.name}</span>
-                    </Link>
-                    <RowButton id={row.id} intent="remove" label="Remove" />
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
+                    {row.institution || row.email ? (
+                      <Text as="span" size="small" tone="muted">
+                        {[row.institution, row.email].filter(Boolean).join(" \u00b7 ")}
+                      </Text>
+                    ) : null}
+                  </Stack>
+                  <span className="cap-cluster" data-justify="end">
+                    {row.personId ? (
+                      <Pill tone="ok" href={admin ? `/admin/people/${row.personId}` : undefined}>
+                        Linked to a person
+                      </Pill>
+                    ) : (
+                      <Pill tone="muted">Not linked</Pill>
+                    )}
+                    {admin && row.access.state === "on" ? (
+                      <Pill tone="info">Has {row.access.grant} access</Pill>
+                    ) : null}
+                  </span>
+                </div>
+                <div className="cap-cluster">
+                  <ButtonLink to={`${here}?edit=${row.id}`} size="sm">
+                    Edit<span className="cap-sr-only"> {row.name}</span>
+                  </ButtonLink>
+                  {admin ? <Access row={row} /> : null}
+                  <RowButton id={row.id} intent="remove" label="Remove" />
+                </div>
+              </Stack>
+            </li>
+          ))}
+        </ul>
       )}
 
       <Panel title={editing ? `Edit ${editing.name}` : "Add a person"}>
@@ -204,53 +190,63 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
         <Stack as={Form} method="post" noValidate key={editing?.id ?? "new"}>
           <input type="hidden" name="intent" value="save" />
           <input type="hidden" name="id" value={editing?.id ?? ""} />
-          <Stack gap={2}>
-            <label htmlFor="role" className="cap-field-label">
-              Role
-            </label>
-            <select
-              id="role"
-              name="role"
-              defaultValue={editing?.role ?? "organizer"}
-              className="cap-select"
-            >
-              {MEETING_ROLES.map((role) => (
-                <option key={role} value={role}>
-                  {MEETING_ROLE_LABELS[role]}
-                </option>
-              ))}
-            </select>
-          </Stack>
-          <TextField
-            id="name"
-            label="Name, as it should be printed"
-            name="name"
-            required
-            defaultValue={editing?.name ?? ""}
-          />
-          <TextField
-            id="institution"
-            label="Institution (optional)"
-            name="institution"
-            defaultValue={editing?.institution ?? ""}
-          />
-          <TextField
-            id="email"
-            label="Email (optional)"
-            name="email"
-            type="email"
-            autoComplete="off"
-            defaultValue={editing?.email ?? ""}
-            help="Links this line to the person, and is the account that access is given to."
-          />
-          <TextField
-            id="note"
-            label="Note (optional)"
-            name="note"
-            defaultValue={editing?.note ?? ""}
-            help="A session title, for example."
-          />
-          <SortOrderField id="sortOrder" defaultValue={editing?.sortOrder ?? 0} label="Order" />
+          <div className="cap-grid" data-cols="2">
+            <Stack gap={2}>
+              <label htmlFor="role" className="cap-field-label">
+                Role
+              </label>
+              <select
+                id="role"
+                name="role"
+                defaultValue={editing?.role ?? "organizer"}
+                className="cap-select"
+              >
+                {MEETING_ROLES.map((role) => (
+                  <option key={role} value={role}>
+                    {MEETING_ROLE_LABELS[role]}
+                  </option>
+                ))}
+              </select>
+            </Stack>
+            <TextField
+              id="name"
+              label="Name, as it should be printed"
+              name="name"
+              required
+              defaultValue={editing?.name ?? ""}
+            />
+          </div>
+          <div className="cap-grid" data-cols="2">
+            <TextField
+              id="institution"
+              label="Institution"
+              name="institution"
+              defaultValue={editing?.institution ?? ""}
+            />
+            <TextField
+              id="email"
+              label="Email"
+              name="email"
+              type="email"
+              autoComplete="off"
+              defaultValue={editing?.email ?? ""}
+              help="Links this line to the person. Access is given to the account under it."
+            />
+          </div>
+          <div className="cap-grid" data-cols="2">
+            <TextField
+              id="note"
+              label="Note"
+              name="note"
+              defaultValue={editing?.note ?? ""}
+              help="A session title, for example."
+            />
+            <SortOrderField
+              id="sortOrder"
+              defaultValue={editing?.sortOrder ?? 0}
+              label="Position in the list"
+            />
+          </div>
           <div className="cap-cluster">
             <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
               {editing ? "Save" : "Add"}

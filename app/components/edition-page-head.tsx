@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
 import { Stack } from "capsomer/react/stack";
-import { Link } from "capsomer/react/link";
+import { ButtonLink } from "capsomer/react/link";
 
+/**
+ * The head of a page about one meeting: its title, then the places an organizer goes next as a row of buttons that
+ * wraps on a phone. The meeting's name is in the admin frame above, so it is not repeated here.
+ */
 export function EditionPageHead({
   title,
   edition,
@@ -17,22 +21,13 @@ export function EditionPageHead({
   return (
     <Stack gap={3}>
       <h1 className="page-title">{title}</h1>
-      <p>
-        {edition.name}.{" "}
-        {all.map((l, i) => (
-          <span key={l.to}>
-            {i > 0 ? (
-              <>
-                {" "}
-                <span aria-hidden="true">|</span>{" "}
-              </>
-            ) : null}
-            <Link to={l.to} className="strong">
-              {l.label}
-            </Link>
-          </span>
+      <nav aria-label={`${title}: related pages`} className="cap-cluster">
+        {all.map((l) => (
+          <ButtonLink key={l.to} to={l.to} size="sm">
+            {l.label}
+          </ButtonLink>
         ))}
-      </p>
+      </nav>
       {children}
     </Stack>
   );

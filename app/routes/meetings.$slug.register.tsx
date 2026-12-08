@@ -1,10 +1,14 @@
+import "capsomer/plan-choice.css";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Banner } from "capsomer/react/banner";
 import { Panel } from "capsomer/react/panel";
-import { TextField } from "capsomer/react/field";
+import { Check, FieldSet, TextField } from "capsomer/react/field";
+import { PlanChoice } from "capsomer/react/price-card";
+import { Pill } from "capsomer/react/status";
+import { Empty } from "capsomer/react/empty";
 import type { Route } from "./+types/meetings.$slug.register";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -39,6 +43,8 @@ const PAYMENT_NOTICES: Record<PaymentOutcome, { tone: "info" | "warn"; text: str
   canceled: { tone: "info", text: "Payment canceled. Nothing was charged." },
 };
 
+const PAYMENT_TONES = { unpaid: "warn", paid: "ok", refunded: "info", waived: "ok" } as const;
+
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Register"));
 }
@@ -57,6 +63,9 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   return {
     edition: {
       name: edition.name,
+      meetingStartsAt: edition.meetingStartsAt,
+      venueName: edition.venueName,
+      city: edition.city,
       registrationOpensAt: edition.registrationOpensAt,
       registrationClosesAt: edition.registrationClosesAt,
     },
@@ -106,18 +115,29 @@ export default function Register({ loaderData }: Route.ComponentProps) {
   const due = mine.filter((row) => row.paymentStatus === "unpaid" && row.totalCents > 0);
   const dueCents = due.reduce((sum, row) => sum + row.totalCents, 0);
 
+  const day = { style: "medium" } as const;
+  const place = [edition.venueName, edition.city].filter(Boolean).join(", ");
+
   return (
     <div className="cap-column cap-stack" data-gap="6">
-      <Stack gap={3}>
+      <Stack gap={2}>
         <Title as="h1" size={2}>
           Register
         </Title>
-        <p>{edition.name}</p>
-        {edition.registrationClosesAt ? (
-          <Text size="small" tone="muted">
-            Registration closes {formatDate(edition.registrationClosesAt, DATE_TIME)}.
-          </Text>
-        ) : null}
+        <p>
+          <strong>{edition.name}</strong>
+        </p>
+        <Text size="small" tone="muted">
+          {[
+            edition.meetingStartsAt ? formatDate(edition.meetingStartsAt, day) : null,
+            place || null,
+            edition.registrationClosesAt
+              ? `Registration closes ${formatDate(edition.registrationClosesAt, DATE_TIME)}`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" \u00b7 ")}
+        </Text>
       </Stack>
 
       <FormStatus status={status} />
@@ -137,161 +157,243 @@ export default function Register({ loaderData }: Route.ComponentProps) {
       {window === "closed" ? <Banner tone="warn">Registration has closed.</Banner> : null}
 
       {mine.length > 0 ? (
-        <Stack as="section" gap={4}>
-          <Title size={5}>Registered by you</Title>
-          <ul className="divided">
-            {mine.map((row) => (
-              <li key={row.id} className="cap-spread row-pad">
-                <span>
-                  {row.firstName} {row.lastName}, {row.categoryLabel},{" "}
-                  {formatMoney(row.totalCents, row.currency)}{" "}
-                  <Text as="span" size="small" tone="muted">
-                    ({PAYMENT_STATUS_LABELS[row.paymentStatus]})
-                  </Text>
-                </span>
-                {row.paymentStatus === "paid" ? null : (
-                  <Form method="post">
-                    <input type="hidden" name="intent" value="cancel" />
-                    <input type="hidden" name="registrationId" value={row.id} />
-                    <button type="submit" className="cap-btn" data-variant="link" data-size="sm">
-                      Cancel
-                    </button>
-                  </Form>
-                )}
-              </li>
-            ))}
-          </ul>
-          {payWith && due.length > 0 ? (
-            <Stack as={Form} method="post" gap={2}>
-              <input type="hidden" name="intent" value="pay" />
-              <p>
-                To pay: <strong>{formatMoney(dueCents, due[0].currency)}</strong>
-              </p>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="cap-btn"
-                data-variant="primary"
-              >
-                Pay now with {payWith}
-              </button>
+        <Panel title="Your registrations">
+          <Stack gap={4}>
+            <ul className="divided">
+              {mine.map((row) => (
+                <li key={row.id} className="cap-spread row-pad">
+                  <Stack gap={1}>
+                    <strong>
+                      {row.firstName} {row.lastName}
+                    </strong>
+                    <Text as="span" size="small" tone="muted">
+                      {[
+                        row.categoryLabel,
+                        ...row.items.map((i) => `${i.quantity} \u00d7 ${i.label}`),
+                      ].join(", ")}
+                    </Text>
+                  </Stack>
+                  <span className="cap-cluster">
+                    <span className="tabular">{formatMoney(row.totalCents, row.currency)}</span>
+                    <Pill tone={PAYMENT_TONES[row.paymentStatus]}>
+                      {PAYMENT_STATUS_LABELS[row.paymentStatus]}
+                    </Pill>
+                    {row.paymentStatus === "paid" ? null : (
+                      <Form method="post">
+                        <input type="hidden" name="intent" value="cancel" />
+                        <input type="hidden" name="registrationId" value={row.id} />
+                        <button
+                          type="submit"
+                          className="cap-btn"
+                          data-variant="link"
+                          data-size="sm"
+                          aria-label={`Cancel the registration of ${row.firstName} ${row.lastName}`}
+                        >
+                          Cancel
+                        </button>
+                      </Form>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {due.length > 0 ? (
+              <div className="cap-spread">
+                <strong>Left to pay</strong>
+                <strong className="tabular">{formatMoney(dueCents, due[0].currency)}</strong>
+              </div>
+            ) : null}
+            {payWith && due.length > 0 ? (
+              <Stack as={Form} method="post" gap={2}>
+                <input type="hidden" name="intent" value="pay" />
+                <div>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="cap-btn"
+                    data-variant="primary"
+                  >
+                    Pay {formatMoney(dueCents, due[0].currency)} with {payWith}
+                  </button>
+                </div>
+                <Text size="small" tone="muted">
+                  You pay on {payWith} and come back here. Paying by check or invoice instead? An
+                  organizer records it.
+                </Text>
+              </Stack>
+            ) : null}
+            {!payWith && due.length > 0 ? (
               <Text size="small" tone="muted">
-                You pay on {payWith} and come back here. Paying by check or invoice instead? An
-                organizer records it.
+                Pay by check or at the meeting. An organizer marks it paid here once it arrives.
               </Text>
-            </Stack>
-          ) : null}
-          {payWith ? null : (
-            <Text size="small" tone="muted">
-              Online payment is coming. Until then an organizer records your payment.
-            </Text>
-          )}
-        </Stack>
+            ) : null}
+          </Stack>
+        </Panel>
       ) : null}
 
       {window === "open" && types.length > 0 ? (
         <Panel title={mine.length > 0 ? "Register another person" : "Your registration"}>
-          <Stack as={Form} method="post" noValidate key={mine.length}>
-            <fieldset className="cap-stack" data-gap="2">
-              <legend className="cap-field-label">Registration type</legend>
-              {types.map((fee) => (
-                <label key={fee.id} className="cap-cluster">
-                  <input type="radio" name="categoryId" value={fee.id} required />
-                  <span>
-                    {fee.label}, {formatMoney(fee.priceCents, fee.currency)}
-                    {fee.priceCents !== fee.amountCents && fee.earlyUntil
-                      ? ` (early price until ${formatDate(fee.earlyUntil, DATE_TIME)}, then ${formatMoney(fee.amountCents, fee.currency)})`
-                      : ""}
-                    {fee.description ? `. ${fee.description}` : ""}
-                  </span>
-                </label>
-              ))}
-            </fieldset>
+          <Stack as={Form} method="post" noValidate key={mine.length} gap={6}>
+            <PlanChoice
+              name="categoryId"
+              legend="Registration type"
+              required
+              className="fee-list"
+              options={types.map((fee) => {
+                const early = fee.priceCents !== fee.amountCents && fee.earlyUntil;
+                return {
+                  value: fee.id,
+                  name: fee.label,
+                  price: formatMoney(fee.priceCents, fee.currency),
+                  note:
+                    [
+                      early && fee.earlyUntil
+                        ? `Early price until ${formatDate(fee.earlyUntil, day)}, then ${formatMoney(fee.amountCents, fee.currency)}.`
+                        : null,
+                      fee.description,
+                    ]
+                      .filter(Boolean)
+                      .join(" ") || undefined,
+                };
+              })}
+            />
 
             {addons.length > 0 ? (
-              <fieldset className="cap-stack" data-gap="2">
-                <legend className="cap-field-label">Add-ons</legend>
-                {addons.map((fee) => (
-                  <TextField
-                    key={fee.id}
-                    id={`addon-${fee.id}`}
-                    name={`addon:${fee.id}`}
-                    type="number"
-                    min={0}
-                    max={20}
-                    defaultValue={0}
-                    label={`${fee.label}, ${formatMoney(fee.priceCents, fee.currency)} each${fee.description ? `. ${fee.description}` : ""}`}
-                  />
-                ))}
-              </fieldset>
+              <FieldSet legend="Add-ons">
+                <ul className="divided">
+                  {addons.map((fee) => (
+                    <li key={fee.id} className="addon-row row-pad">
+                      <label htmlFor={`addon-${fee.id}`}>
+                        <strong>{fee.label}</strong>{" "}
+                        <span className="tabular">
+                          {formatMoney(fee.priceCents, fee.currency)} each
+                        </span>
+                        {fee.description ? (
+                          <Text as="span" size="small" tone="muted" className="block">
+                            {fee.description}
+                          </Text>
+                        ) : null}
+                      </label>
+                      <input
+                        id={`addon-${fee.id}`}
+                        name={`addon:${fee.id}`}
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={20}
+                        defaultValue={0}
+                        className="cap-input quantity"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </FieldSet>
             ) : null}
 
-            <TextField
-              id="firstName"
-              name="firstName"
-              label="First name"
-              type="text"
-              required
-              autoComplete="given-name"
-              defaultValue={selfDone ? "" : me.firstName}
-            />
-            <TextField
-              id="lastName"
-              name="lastName"
-              label="Last name"
-              type="text"
-              required
-              autoComplete="family-name"
-              defaultValue={selfDone ? "" : me.lastName}
-            />
-            <TextField
-              id="email"
-              name="email"
-              label="Email"
-              type="email"
-              required
-              defaultValue={selfDone ? "" : me.email}
-            />
-            <TextField id="institution" name="institution" label="Institution" type="text" />
-            <TextField
-              id="badgeName"
-              name="badgeName"
-              label="Name on badge, if different"
-              type="text"
-            />
-            <TextField id="dietary" name="dietary" label="Dietary needs (optional)" type="text" />
-            <TextField
-              id="accessNeeds"
-              name="accessNeeds"
-              label="Access needs (optional)"
-              type="text"
-            />
-            <TextField
-              id="emergencyContact"
-              name="emergencyContact"
-              label="Emergency contact name and phone (optional)"
-              type="text"
-            />
-            <label className="cap-cluster">
-              <input type="checkbox" name="photoOk" defaultChecked />
-              <span>Photos of me at the meeting may be used by the branch.</span>
-            </label>
-            <label className="cap-cluster">
-              <input type="checkbox" name="conductAgreed" required />
-              <span>
-                I will treat everyone at the meeting with respect, and I understand organizers may
-                ask anyone who does not to leave.
-              </span>
-            </label>
-            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-              {submitting ? "Registering..." : "Register"}
-            </button>
+            <FieldSet legend="Who is attending">
+              <Stack gap={4}>
+                <div className="cap-grid" data-cols="2">
+                  <TextField
+                    id="firstName"
+                    name="firstName"
+                    label="First name"
+                    type="text"
+                    required
+                    autoComplete="given-name"
+                    defaultValue={selfDone ? "" : me.firstName}
+                  />
+                  <TextField
+                    id="lastName"
+                    name="lastName"
+                    label="Last name"
+                    type="text"
+                    required
+                    autoComplete="family-name"
+                    defaultValue={selfDone ? "" : me.lastName}
+                  />
+                </div>
+                <TextField
+                  id="email"
+                  name="email"
+                  label="Email"
+                  type="email"
+                  required
+                  help="The receipt and meeting news go here."
+                  defaultValue={selfDone ? "" : me.email}
+                />
+                <div className="cap-grid" data-cols="2">
+                  <TextField
+                    id="institution"
+                    name="institution"
+                    label="Institution"
+                    type="text"
+                    autoComplete="organization"
+                  />
+                  <TextField
+                    id="badgeName"
+                    name="badgeName"
+                    label="Name on badge, if different"
+                    type="text"
+                  />
+                </div>
+              </Stack>
+            </FieldSet>
+
+            <FieldSet legend="Anything we should plan for">
+              <Stack gap={4}>
+                <TextField
+                  id="dietary"
+                  name="dietary"
+                  label="Dietary needs"
+                  help="Vegetarian or an allergy, for example."
+                  type="text"
+                />
+                <TextField id="accessNeeds" name="accessNeeds" label="Access needs" type="text" />
+                <TextField
+                  id="emergencyContact"
+                  name="emergencyContact"
+                  label="Emergency contact"
+                  help="A name and a phone number."
+                  type="text"
+                />
+              </Stack>
+            </FieldSet>
+
+            <Stack gap={3}>
+              <Check
+                name="conductAgreed"
+                required
+                label="I will treat everyone at the meeting with respect, and I understand organizers may ask anyone who does not to leave."
+              />
+              <Check name="photoOk" label="The branch may use photos of me taken at the meeting." />
+            </Stack>
+
+            <Stack gap={2}>
+              <div>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="cap-btn"
+                  data-variant="primary"
+                >
+                  {submitting ? "Registering..." : "Register"}
+                </button>
+              </div>
+              <Text size="small" tone="muted">
+                {payWith
+                  ? "You see your total and pay on the next step."
+                  : "You see your total on the next step."}
+              </Text>
+            </Stack>
           </Stack>
         </Panel>
       ) : null}
 
       {window === "open" && types.length === 0 ? (
-        <Banner tone="info">Registration types have not been set for this meeting yet.</Banner>
+        <Empty
+          kind="nothing-yet"
+          title="Registration types have not been set for this meeting yet."
+        />
       ) : null}
     </div>
   );

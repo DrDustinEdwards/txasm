@@ -45,7 +45,7 @@ export default function EditFee({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="form-page cap-stack" data-gap="6">
-      <h1 className="page-title">Edit fee</h1>
+      <h1 className="page-title">Edit {fee.label}</h1>
       <FormStatus status={status} />
       <Stack as={Form} method="post" noValidate>
         <FeeFields fee={fee} />
@@ -53,9 +53,7 @@ export default function EditFee({ loaderData }: Route.ComponentProps) {
           <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
             {submitting ? "Saving..." : "Save changes"}
           </button>
-          <Link to={`/admin/editions/${editionId}/categories`} className="small strong cap-muted">
-            Cancel
-          </Link>
+          <Link to={`/admin/editions/${editionId}/categories`}>Cancel</Link>
         </div>
       </Stack>
     </div>
