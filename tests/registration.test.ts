@@ -33,6 +33,7 @@ const attendee = (email: string, categoryId: string, extra = {}) => ({
   email,
   photoOk: true,
   conductAgreed: true,
+  refundPolicyAgreed: true,
   ...extra,
 });
 
@@ -355,4 +356,52 @@ test("a fee's price and limit, and an add-on's quantity, refuse negative, fracti
     NOW,
   );
   assert.equal(none.totalCents, 4500);
+});
+
+test("the refund policy is agreed at registration, and a paid fee canceled after its date is kept", async () => {
+  const reg = da.registrations;
+  await assert.rejects(
+    reg.register(
+      mentor,
+      "ed-open",
+      attendee("refund@example.com", student, { refundPolicyAgreed: false }),
+      NOW,
+    ),
+    (error) =>
+      error instanceof FieldErrors && error.fields.some((e) => e.id === "refundPolicyAgreed"),
+  );
+  const early = await reg.register(mentor, "ed-open", attendee("refund@example.com", student), NOW);
+  const late = await reg.register(mentor, "ed-open", attendee("kept@example.com", student), NOW);
+  const db = await mf.getD1Database("DB");
+  const saved = await db
+    .prepare("SELECT no_refund_after, refund_policy_agreed_at FROM registration WHERE id = ?")
+    .bind(early.id)
+    .first<{ no_refund_after: number; refund_policy_agreed_at: number }>();
+  // The latest early date of the meeting's fees, and when the person agreed.
+  assert.equal(saved?.no_refund_after, NOW + DAY);
+  assert.equal(saved?.refund_policy_agreed_at, NOW);
+
+  // One registration's deadline has passed when it is canceled, the other's has not.
+  await db
+    .prepare("UPDATE registration SET no_refund_after = ? WHERE id = ?")
+    .bind(Date.now() - DAY, late.id)
+    .run();
+  for (const row of [early, late]) {
+    await reg.markPaid(admin, row.id, { method: "check" });
+    await reg.setStatus(admin, row.id, "canceled");
+  }
+  const rows = await reg.listForEdition(admin, "ed-open");
+  const of = (id: string) => rows.find((row) => row.id === id);
+  assert.equal(of(early.id)?.refundDue, true);
+  assert.equal(of(early.id)?.feeKept, false);
+  assert.equal(of(late.id)?.refundDue, false);
+  assert.equal(of(late.id)?.feeKept, true);
+  assert.ok(of(late.id)?.canceledAt);
+
+  // Restoring clears the cancellation time.
+  await reg.setStatus(admin, late.id, "active");
+  assert.equal(
+    (await reg.listForEdition(admin, "ed-open")).find((r) => r.id === late.id)?.canceledAt,
+    null,
+  );
 });

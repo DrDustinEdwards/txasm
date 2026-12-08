@@ -141,6 +141,7 @@ before(async () => {
     institution: "+1+1 University",
     photoOk: true,
     conductAgreed: true,
+    refundPolicyAgreed: true,
   });
   await db.prepare("UPDATE registration SET payment_status = 'paid'").run();
   await da.memberships.rebuild(admin);
