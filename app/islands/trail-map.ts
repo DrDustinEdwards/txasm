@@ -17,6 +17,9 @@ const STEP_MS_REDUCED = 1200;
 const YEARS_PER_STEP_REDUCED = 10;
 const HOVER_CLOSE_MS = 300;
 
+// Fresh copies of a card's own content. Nodes, not an HTML string: the page's script policy shows a string as text.
+const copies = (nodes: Node[]): Node[] => nodes.map((node) => node.cloneNode(true));
+
 export default function trailMap(figure: Element) {
   const hits = figure.querySelector<HTMLElement>(".trail-map-hits");
   const cities = [...figure.querySelectorAll<SVGGElement>("g[data-city]")].flatMap((g) => {
@@ -37,7 +40,7 @@ export default function trailMap(figure: Element) {
         radii: (g.dataset.radii ?? "").split(",").map(Number),
         all: dot.getAttribute("r")!,
         name: card.querySelector("strong")?.textContent ?? "",
-        own: card.innerHTML,
+        own: copies([...card.childNodes]),
         label: button.getAttribute("aria-label")!,
       },
     ];
@@ -101,7 +104,7 @@ export default function trailMap(figure: Element) {
     const byId = new Map(cities.map((c) => [c.g.dataset.city!, c]));
     for (const c of cities) {
       c.button.hidden = !groups.has(c.g.dataset.city!);
-      c.card.innerHTML = c.own;
+      c.card.replaceChildren(...copies(c.own));
       c.button.setAttribute("aria-label", c.label);
     }
     for (const [id, others] of groups) {
@@ -109,7 +112,7 @@ export default function trailMap(figure: Element) {
       const lead = byId.get(id)!;
       const members = others.map((o) => byId.get(o)!);
       const all = [lead, ...members];
-      for (const m of members) lead.card.insertAdjacentHTML("beforeend", m.own);
+      for (const m of members) lead.card.append(...copies(m.own));
       const names = all.map((m) => m.name);
       const joined = `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
       lead.card.setAttribute("aria-label", `${joined}, meetings`);
