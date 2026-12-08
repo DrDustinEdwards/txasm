@@ -315,7 +315,7 @@ export function createRegistrations(db: DB) {
         paidAt: null,
       };
       await runBatch(db, [
-        // A cancelled registration for the same address is taken over, so the address stays unique per meeting.
+        // A canceled registration for the same address is taken over, so the address stays unique per meeting.
         existing
           ? db.update(schema.registration).set(values).where(eq(schema.registration.id, id))
           : db.insert(schema.registration).values({ id, ...values }),
@@ -385,7 +385,7 @@ export function createRegistrations(db: DB) {
       }
       await db
         .update(schema.registration)
-        .set({ status: "cancelled" })
+        .set({ status: "canceled" })
         .where(eq(schema.registration.id, registrationId));
     },
 
@@ -432,7 +432,7 @@ export function createRegistrations(db: DB) {
         .where(eq(schema.registration.id, registrationId));
     },
 
-    async setStatus(actor: Actor, registrationId: string, status: "active" | "cancelled") {
+    async setStatus(actor: Actor, registrationId: string, status: "active" | "canceled") {
       await mustManage(actor, registrationId);
       await db
         .update(schema.registration)

@@ -156,7 +156,7 @@ test("the same address cannot register twice, a full type refuses, and the form 
   );
 });
 
-test("organizers see the list and record payments; a cancelled place opens up again", async () => {
+test("organizers see the list and record payments; a canceled place opens up again", async () => {
   const reg = da.registrations;
   await assert.rejects(reg.listForEdition(mentor, "ed-open"), ForbiddenError);
   const rows = await reg.listForEdition(admin, "ed-open");

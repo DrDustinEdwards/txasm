@@ -58,7 +58,7 @@ export const registration = sqliteTable(
     emergencyContact: text("emergency_contact"),
     photoOk: integer("photo_ok", { mode: "boolean" }).notNull().default(true),
     conductAgreedAt: tsMs("conduct_agreed_at"),
-    status: text("status", { enum: ["active", "cancelled"] })
+    status: text("status", { enum: ["active", "canceled"] })
       .notNull()
       .default("active"),
     totalCents: integer("total_cents").notNull(),

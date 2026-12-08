@@ -45,7 +45,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     } else if (intent === "unpaid" || intent === "refunded" || intent === "waived") {
       await registrations.setPayment(actor, id, intent);
     } else if (intent === "cancel" || intent === "restore") {
-      await registrations.setStatus(actor, id, intent === "cancel" ? "cancelled" : "active");
+      await registrations.setStatus(actor, id, intent === "cancel" ? "canceled" : "active");
     } else if (intent === "checkin" || intent === "checkout") {
       await registrations.checkIn(actor, id, intent === "checkin");
     } else {
@@ -119,7 +119,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id} className={row.status === "cancelled" ? "cap-muted" : undefined}>
+              <tr key={row.id} className={row.status === "canceled" ? "cap-muted" : undefined}>
                 <td>
                   {row.lastName}, {row.firstName}
                   <br />
@@ -138,15 +138,15 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                 </td>
                 <td>{formatMoney(row.totalCents, row.currency)}</td>
                 <td>
-                  {row.status === "cancelled"
-                    ? "Cancelled"
+                  {row.status === "canceled"
+                    ? "Canceled"
                     : PAYMENT_STATUS_LABELS[row.paymentStatus]}
                   {row.paymentMethod ? `, ${PAYMENT_METHOD_LABELS[row.paymentMethod]}` : ""}
                   {row.paymentRef ? ` ${row.paymentRef}` : ""}
                   {row.checkedInAt ? ". Checked in" : ""}
                 </td>
                 <td className="cell-end">
-                  {row.status === "cancelled" ? (
+                  {row.status === "canceled" ? (
                     <RowButton id={row.id} intent="restore" label="Restore" />
                   ) : (
                     <Stack gap={2}>

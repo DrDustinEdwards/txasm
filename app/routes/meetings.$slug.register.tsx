@@ -53,7 +53,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   try {
     if (form.get("intent") === "cancel") {
       await da.registrations.cancelMine(actor, String(form.get("registrationId") ?? ""));
-      return { ok: "Registration cancelled." };
+      return { ok: "Registration canceled." };
     }
     const input = parseRegistration(form);
     await da.registrations.register(actor, edition.id, input);
