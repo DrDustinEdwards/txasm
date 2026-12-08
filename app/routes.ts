@@ -35,6 +35,7 @@ export default [
       route("my/record", "routes/my.record.tsx"),
       route("submit/:slug", "routes/submit.$slug.tsx"),
       route("meetings/:slug/register", "routes/meetings.$slug.register.tsx"),
+      route("meetings/:slug/register/payment", "routes/meetings.$slug.register.payment.ts"),
       route("abstracts/:abstractId/edit", "routes/abstracts.$abstractId.edit.tsx"),
       route("review", "routes/review.tsx"),
       route("review/:assignmentId", "routes/review.$assignmentId.tsx"),
@@ -114,5 +115,7 @@ export default [
   route("api/awards-search", "routes/api.awards-search.ts"),
   route("api/abstracts-search", "routes/api.abstracts-search.ts"),
   route("api/auth/*", "routes/api.auth.$.ts"),
+  // The payment provider's webhook: no session, let in by the provider's signature (app/lib/payments).
+  route("api/payments/:provider/webhook", "routes/api.payments.$provider.webhook.ts"),
   route("health", "routes/health.ts"),
 ] satisfies RouteConfig;
