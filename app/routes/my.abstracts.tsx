@@ -16,7 +16,6 @@ import {
   ABSTRACT_STATUS_TONE,
   DECISION_OUTCOME_LABELS,
   PRESENTATION_TYPE_LABELS,
-  type AbstractStatus,
   type DecisionOutcome,
   type PresentationType,
 } from "~/lib/vocab";

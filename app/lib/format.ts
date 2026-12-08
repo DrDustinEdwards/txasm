@@ -18,7 +18,6 @@ export const DATE_TIME = {
 
 // A calendar day in Central, no time ("Nov 3, 2026"): a membership end, an early-price cutoff, a count of days.
 export const DATE_MEDIUM = { style: "medium", zone: MEETING_ZONE } as const;
-export const DATE_LONG = { style: "long", zone: MEETING_ZONE } as const;
 // The meeting's dates, for dateRange.
 export const DATE_RANGE = { zone: MEETING_ZONE } as const;
 

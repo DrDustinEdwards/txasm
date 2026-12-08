@@ -467,6 +467,22 @@ test("an author edits an abstract only while it is a draft or submitted; a chair
     editionId: "ed-dec",
     title: "Sample",
   });
+  // A submitted abstract is held to the submit checks when its author edits it, so this one passes them.
+  await d1.batch([
+    d1.prepare(
+      "INSERT INTO abstract_category (id, edition_id, name, created_at) VALUES ('cat-dec', 'ed-dec', 'Topic', 1)",
+    ),
+    d1
+      .prepare(
+        "UPDATE abstract SET body_text = 'A body.', level = 'graduate', category_id = 'cat-dec' WHERE id = ?",
+      )
+      .bind(id),
+    d1
+      .prepare(
+        "INSERT INTO author (id, abstract_id, first_name, last_name, ordinal, is_presenting, created_at) VALUES ('au-dec', ?, 'Ann', 'Author', 1, 1, 1)",
+      )
+      .bind(id),
+  ]);
   const setStatus = (status: string) =>
     d1.prepare("UPDATE abstract SET status = ? WHERE id = ?").bind(status, id).run();
 

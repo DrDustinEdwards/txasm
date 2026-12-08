@@ -77,7 +77,7 @@ test("a program page with no program has no Markdown copy, one with a program ha
     seen.push("plain"),
     // The site's own answer: the stub page itself, and a 404 for a Markdown copy that does not exist.
     new Response("site", {
-      status: /\.md$|text\/markdown/.test(`${request.url} ${request.headers.get("Accept")}`)
+      status: /\.md |text\/markdown/.test(`${request.url} ${request.headers.get("Accept")}`)
         ? 404
         : 200,
     })

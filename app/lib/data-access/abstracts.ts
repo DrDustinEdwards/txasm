@@ -13,8 +13,8 @@ import {
   assertSubmissionOpen,
   assertSubmittable,
   authorCountOf,
-  inAuthorHands,
   isLive,
+  requireEditable,
   revisionOpen,
   wordLimitFor,
 } from "./abstract-rules";
@@ -64,38 +64,6 @@ export interface AffiliationInput {
   department?: string;
   city?: string;
   country?: string;
-}
-
-// The abstract, if the actor may edit it now: a chair any time, the submitter only before the deadline and only while it is a draft or submitted.
-async function requireEditableAbstract(db: DB, actor: Actor, abstractId: string) {
-  const row = await db.query.abstract.findFirst({
-    where: eq(schema.abstract.id, abstractId),
-  });
-  if (!row) throw new NotFoundError();
-  if (isChair(actor, row.editionId)) return row;
-  if (row.submitterId !== actor.userId) throw new ForbiddenError();
-  if (!inAuthorHands(row.status)) {
-    throw new ValidationError(
-      "This abstract can no longer be changed. Ask the meeting's organizers.",
-    );
-  }
-  await assertBeforeDeadline(db, row.editionId);
-  return row;
-}
-
-// requireEditableAbstract, plus the submitter's own abstract sent back for revision, which stays editable after
-// the deadline (see revisionOpen).
-async function requireEditable(db: DB, actor: Actor, abstractId: string) {
-  const row = await db.query.abstract.findFirst({ where: eq(schema.abstract.id, abstractId) });
-  if (row && row.status === "revise" && row.submitterId === actor.userId) {
-    const ed = await db.query.edition.findFirst({ where: eq(schema.edition.id, row.editionId) });
-    if (!ed) throw new NotFoundError("meeting not found");
-    if (!revisionOpen(ed)) {
-      throw new DeadlinePassedError("Revisions are closed for this meeting.");
-    }
-    return row;
-  }
-  return requireEditableAbstract(db, actor, abstractId);
 }
 
 export function createAbstracts(db: DB) {

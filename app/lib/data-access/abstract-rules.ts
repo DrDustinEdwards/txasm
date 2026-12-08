@@ -2,7 +2,15 @@ import { eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { isEmptyRichText, richTextWords } from "capsomer/behavior/rich-text-field";
 import { type AbstractStatus, DEFAULT_WORD_LIMIT, EDITION_STATUSES } from "../vocab";
-import { type DB, DeadlinePassedError, NotFoundError, ValidationError } from "./core";
+import {
+  type Actor,
+  type DB,
+  DeadlinePassedError,
+  ForbiddenError,
+  isChair,
+  NotFoundError,
+  ValidationError,
+} from "./core";
 
 // When an author may write an abstract and what it must hold to be submitted: the submission window, the revision
 // window, and the checks a submit and an edit of a submitted abstract share.
@@ -49,7 +57,7 @@ export function revisionOpen(ed: Pick<typeof schema.edition.$inferSelect, "statu
 
 // The statuses an author may still change before review: once review starts, the text the reviewers scored stays as
 // it was. An abstract sent back for revision ("revise") is the one other the author may change, until the program is set.
-export function inAuthorHands(status: string): boolean {
+function inAuthorHands(status: string): boolean {
   return status === "draft" || status === "submitted";
 }
 
@@ -115,4 +123,36 @@ export async function authorCountOf(db: DB, abstractId: string) {
     .from(schema.author)
     .where(eq(schema.author.abstractId, abstractId));
   return rows.length;
+}
+
+// The abstract, if the actor may edit it now: a chair any time, the submitter only before the deadline and only while it is a draft or submitted.
+async function requireEditableAbstract(db: DB, actor: Actor, abstractId: string) {
+  const row = await db.query.abstract.findFirst({
+    where: eq(schema.abstract.id, abstractId),
+  });
+  if (!row) throw new NotFoundError();
+  if (isChair(actor, row.editionId)) return row;
+  if (row.submitterId !== actor.userId) throw new ForbiddenError();
+  if (!inAuthorHands(row.status)) {
+    throw new ValidationError(
+      "This abstract can no longer be changed. Ask the meeting's organizers.",
+    );
+  }
+  await assertBeforeDeadline(db, row.editionId);
+  return row;
+}
+
+// requireEditableAbstract, plus the submitter's own abstract sent back for revision, which stays editable after
+// the deadline (see revisionOpen).
+export async function requireEditable(db: DB, actor: Actor, abstractId: string) {
+  const row = await db.query.abstract.findFirst({ where: eq(schema.abstract.id, abstractId) });
+  if (row && row.status === "revise" && row.submitterId === actor.userId) {
+    const ed = await db.query.edition.findFirst({ where: eq(schema.edition.id, row.editionId) });
+    if (!ed) throw new NotFoundError("meeting not found");
+    if (!revisionOpen(ed)) {
+      throw new DeadlinePassedError("Revisions are closed for this meeting.");
+    }
+    return row;
+  }
+  return requireEditableAbstract(db, actor, abstractId);
 }
