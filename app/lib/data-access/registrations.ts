@@ -20,6 +20,7 @@ import {
   runBatch,
   ValidationError,
 } from "./core";
+import { membershipWrites } from "./membership";
 
 type Edition = typeof schema.edition.$inferSelect;
 type Category = typeof schema.registrationCategory.$inferSelect;
@@ -217,6 +218,18 @@ export function createRegistrations(db: DB) {
     return row;
   };
 
+  // A change to a registration and what it does to the person's membership, as one batch.
+  const save = async (
+    row: typeof schema.registration.$inferSelect,
+    patch: Partial<typeof schema.registration.$inferInsert>,
+  ) => {
+    const next = { ...row, ...patch } as typeof row;
+    await runBatch(db, [
+      db.update(schema.registration).set(patch).where(eq(schema.registration.id, row.id)),
+      ...(await membershipWrites(db, next)),
+    ]);
+  };
+
   return {
     /** Registers one attendee. The price is worked out here, never taken from the form. */
     async register(actor: Actor, editionId: string, input: RegistrationInput, now = Date.now()) {
@@ -314,15 +327,18 @@ export function createRegistrations(db: DB) {
         paymentRef: null,
         paidAt: null,
       };
+      // Membership starts the day of registration; a taken-over row keeps its first date.
+      const registeredAt = existing?.createdAt ?? new Date(now);
       await runBatch(db, [
         // A cancelled registration for the same address is taken over, so the address stays unique per meeting.
         existing
           ? db.update(schema.registration).set(values).where(eq(schema.registration.id, id))
-          : db.insert(schema.registration).values({ id, ...values }),
+          : db.insert(schema.registration).values({ id, ...values, createdAt: registeredAt }),
         db.delete(schema.registrationItem).where(eq(schema.registrationItem.registrationId, id)),
         ...lines.map((line) =>
           db.insert(schema.registrationItem).values({ registrationId: id, ...line }),
         ),
+        ...(await membershipWrites(db, { id, ...values, createdAt: registeredAt })),
       ]);
       return { id, totalCents };
     },
@@ -383,10 +399,7 @@ export function createRegistrations(db: DB) {
       if (row.paymentStatus === "paid") {
         throw new ValidationError("This registration is paid. Ask an organizer to cancel it.");
       }
-      await db
-        .update(schema.registration)
-        .set({ status: "cancelled" })
-        .where(eq(schema.registration.id, registrationId));
+      await save(row, { status: "cancelled" });
     },
 
     async listForEdition(actor: Actor, editionId: string) {
@@ -405,19 +418,16 @@ export function createRegistrations(db: DB) {
       registrationId: string,
       input: { method: PaymentMethod; ref?: string | null },
     ) {
-      await mustManage(actor, registrationId);
+      const row = await mustManage(actor, registrationId);
       if (!PAYMENT_METHODS.includes(input.method)) {
         throw new ValidationError("Choose how it was paid.");
       }
-      await db
-        .update(schema.registration)
-        .set({
-          paymentStatus: "paid",
-          paymentMethod: input.method,
-          paymentRef: text(input.ref),
-          paidAt: new Date(),
-        })
-        .where(eq(schema.registration.id, registrationId));
+      await save(row, {
+        paymentStatus: "paid",
+        paymentMethod: input.method,
+        paymentRef: text(input.ref),
+        paidAt: new Date(),
+      });
     },
 
     async setPayment(
@@ -425,19 +435,12 @@ export function createRegistrations(db: DB) {
       registrationId: string,
       paymentStatus: "unpaid" | "refunded" | "waived",
     ) {
-      await mustManage(actor, registrationId);
-      await db
-        .update(schema.registration)
-        .set({ paymentStatus, ...(paymentStatus === "unpaid" ? { paidAt: null } : {}) })
-        .where(eq(schema.registration.id, registrationId));
+      const row = await mustManage(actor, registrationId);
+      await save(row, { paymentStatus, ...(paymentStatus === "unpaid" ? { paidAt: null } : {}) });
     },
 
     async setStatus(actor: Actor, registrationId: string, status: "active" | "cancelled") {
-      await mustManage(actor, registrationId);
-      await db
-        .update(schema.registration)
-        .set({ status })
-        .where(eq(schema.registration.id, registrationId));
+      await save(await mustManage(actor, registrationId), { status });
     },
 
     async checkIn(actor: Actor, registrationId: string, here: boolean) {

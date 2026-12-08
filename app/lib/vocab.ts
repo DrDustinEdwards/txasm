@@ -131,6 +131,31 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   refunded: "Refunded",
   waived: "No charge",
 };
+// Who served at a meeting (app/db/service-schema.ts, meeting_role), in the order the page lists them.
+export const MEETING_ROLES = [
+  "organizer",
+  "local_host",
+  "program_chair",
+  "reviewer",
+  "judge",
+  "moderator",
+  "speaker",
+] as const;
+export type MeetingRole = (typeof MEETING_ROLES)[number];
+export const MEETING_ROLE_LABELS: Record<MeetingRole, string> = {
+  organizer: "Organizer",
+  local_host: "Local host",
+  program_chair: "Program chair",
+  reviewer: "Reviewer",
+  judge: "Judge",
+  moderator: "Moderator",
+  speaker: "Speaker",
+};
+export type MembershipKind = "registration" | "dues";
+export const MEMBERSHIP_KIND_LABELS: Record<MembershipKind, string> = {
+  registration: "Registered for a meeting",
+  dues: "Paid dues",
+};
 export const PAYMENT_METHODS = ["card", "paypal", "check", "invoice", "other"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {

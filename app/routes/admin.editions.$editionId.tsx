@@ -102,6 +102,10 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
             Chairs and reviewers
           </Link>{" "}
           <span aria-hidden="true">|</span>{" "}
+          <Link to={`/admin/editions/${edition.id}/people`} className="strong">
+            Who served
+          </Link>{" "}
+          <span aria-hidden="true">|</span>{" "}
           <Link to={`/admin/editions/${edition.id}/review`} className="strong">
             Assign reviewers
           </Link>{" "}
