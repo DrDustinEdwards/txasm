@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { withDeadlineYear } from "../app/lib/nominations";
+import { withoutWaitingLine } from "../app/lib/home-copy";
 import { resolveSettings } from "../app/lib/data-access/settings";
 
 test("the nominations deadline names the next August 1", () => {
@@ -44,4 +45,12 @@ test("a footer Awards link saved as /awardees opens the awards index", () => {
   assert.deepEqual(links('[{"label":"Awardees","url":"/awardees"}]'), [
     { label: "Awardees", url: "/awardees" },
   ]);
+});
+
+test("the home text drops its 'on the way' line only when a next meeting exists", () => {
+  const html =
+    "<p>We bring people together.</p>\n<p>Details for the next meeting are on the way. Check back soon, or see the people who run the branch.</p>";
+  assert.equal(withoutWaitingLine(html, true), "<p>We bring people together.</p>\n");
+  assert.equal(withoutWaitingLine(html, false), html);
+  assert.equal(withoutWaitingLine("<p>Other text.</p>", true), "<p>Other text.</p>");
 });
