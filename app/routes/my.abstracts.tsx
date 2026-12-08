@@ -49,6 +49,10 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
       <Title as="h1" size={2}>
         My abstracts
       </Title>
+      <Text>
+        <Link to="/my/record">My record</Link> shows your service, awards and abstracts across all
+        meetings.
+      </Text>
 
       {abstracts.length === 0 ? (
         <p>No abstracts yet.</p>
