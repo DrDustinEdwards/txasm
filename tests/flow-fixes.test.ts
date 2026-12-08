@@ -16,7 +16,10 @@ import {
   registrationDateLine,
   submissionClosedLine,
 } from "../app/lib/window-notices";
-import { editionSlugOfRegistration } from "../app/lib/registration-info.server";
+import {
+  editionSlugOfRegistration,
+  questionsAsAccordion,
+} from "../app/lib/registration-info.server";
 import { openTestData } from "./d1";
 
 // The smaller flow fixes: registration controls, the people merge, the awards and fee forms, and the sentences that
@@ -210,6 +213,15 @@ test("a new meeting starts its Registration Information as a draft copy of the l
   assert.equal(row?.published_at, null);
   assert.equal(editionSlugOfRegistration("registration-2026-spring"), "spring-2026");
   assert.equal(editionSlugOfRegistration("registration-2026-winter"), null);
+  // Each question becomes an accordion row that keeps its id; the h2 above stays a heading.
+  const rows = questionsAsAccordion(
+    '<h2 id="faq">FAQ</h2>\n<h3 id="q1">One?<a class="heading-anchor" href="#q1">#</a></h3>\n<p>Yes.</p>\n',
+  );
+  assert.match(rows, /^<h2 id="faq">FAQ<\/h2>/);
+  assert.match(
+    rows,
+    /<details class="cap-disclosure" data-variant="accordion" id="q1"><summary>One\?<\/summary><div class="cap-disclosure-body"><p>Yes\.<\/p><\/div><\/details>/,
+  );
 });
 
 test("the payment instructions are saved with the meeting and cleared when emptied", async () => {

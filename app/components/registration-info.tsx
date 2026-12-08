@@ -1,3 +1,4 @@
+import "capsomer/disclosure.css";
 import "../styles/registration-info.css";
 import { Stack } from "capsomer/react/stack";
 import { Title } from "capsomer/react/text";
