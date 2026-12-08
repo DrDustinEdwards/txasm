@@ -115,16 +115,20 @@
   padding: 0;
   list-style: none;
 }
+/* Fixed layout: the term column keeps one width in every office's tab, whatever the names beside it. */
 .ho-past-table {
   width: 100%;
+  table-layout: fixed;
 }
 .ho-past-table th,
 .ho-past-table td {
   padding-block: var(--space-2);
   vertical-align: baseline;
 }
+.ho-term-col {
+  width: 7rem;
+}
 .ho-term {
-  width: 6.5rem;
   font-weight: 400;
   text-align: start;
   color: var(--muted);
