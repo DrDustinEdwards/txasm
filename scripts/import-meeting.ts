@@ -11,6 +11,7 @@
 
 import { fromDateTimeLocal } from "capsomer/behavior/field";
 import { MEETING_ZONE } from "../app/lib/format";
+import { EDITION_STATUSES, type EditionStatus } from "../app/lib/vocab";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { argv, exit } from "node:process";
@@ -188,6 +189,11 @@ async function main() {
         console.error(
           `A meeting with slug "${data.meeting.slug}" already exists. Re-run with --clear to replace it.`,
         );
+        exit(1);
+      }
+      // Check what the new edition needs before the old one goes: a refused create must not leave nothing.
+      if (!EDITION_STATUSES.includes(data.meeting.status as EditionStatus)) {
+        console.error(`Unknown meeting status "${data.meeting.status}"; nothing was cleared.`);
         exit(1);
       }
       const cleared = await importer.clearMeetingBySlug(actor, data.meeting.slug);
