@@ -50,6 +50,7 @@ export {
   AlreadyExistsError,
   isAdmin,
   isChair,
+  isChairAnywhere,
   isReviewerAnywhere,
   isJudgeAnywhere,
 } from "./data-access/core";

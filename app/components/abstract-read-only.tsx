@@ -16,9 +16,13 @@ import {
   PRESENTATION_PREFERENCE_LABELS,
   type AbstractLevel,
   type AbstractStatus,
+  type EditionStatus,
   type PresentationPreference,
 } from "~/lib/vocab";
 import { MemberHead } from "~/components/member-parts";
+import { formatDate } from "capsomer/behavior/time";
+import { DATE_TIME } from "~/lib/format";
+import { abstractLockedLine } from "~/lib/window-notices";
 import "~/styles/member.css";
 
 export function DecisionPanel({
@@ -147,7 +151,7 @@ export function AbstractReadOnlyPage({
     level: string;
     presentationPreference: PresentationPreference;
   };
-  edition: { name: string; submissionDeadline: Date | null };
+  edition: { name: string; status: EditionStatus; submissionDeadline: Date | null };
   categoryName: string | null;
   decision: Parameters<typeof DecisionPanel>[0]["decision"];
   authors: Array<{
@@ -181,9 +185,12 @@ export function AbstractReadOnlyPage({
       />
       <DecisionPanel decision={decision} />
       <Banner tone="neutral">
-        {decision
-          ? "This abstract is decided, so it can no longer be edited."
-          : "The submission deadline has passed, so this abstract can no longer be edited."}{" "}
+        {abstractLockedLine({
+          abstractStatus: abstract.status,
+          decisionOutcome: decision?.outcome ?? null,
+          edition: { ...edition, submissionOpensAt: null },
+          when: (date) => formatDate(date, DATE_TIME) ?? "",
+        })}{" "}
         To ask for a change, <Link to="/contact">contact the branch</Link>.
       </Banner>
       <div className="member-reading">

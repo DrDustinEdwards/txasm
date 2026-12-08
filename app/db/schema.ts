@@ -160,6 +160,8 @@ export const edition = sqliteTable(
     venueName: text("venue_name"),
     venueAddress: text("venue_address"),
     city: text("city"),
+    // How to pay when an organizer records the payment (a check, who to write it to, who to ask); shown on the register page.
+    paymentInstructions: text("payment_instructions"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

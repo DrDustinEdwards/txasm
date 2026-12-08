@@ -70,9 +70,11 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const regions = await da.institutions.regionsOf(data.affiliations.map((a) => a.institution));
   const categories = await da.abstractCategories.listForSubmission(data.abstract.editionId);
   const deadline = data.edition.submissionDeadline;
+  // A withdrawn abstract is read-only for everyone.
   const editable =
-    isChair(actor, data.abstract.editionId) ||
-    (submissionWindow(data.edition) === "open" && authorMayEdit(data.abstract.status));
+    data.abstract.status !== "withdrawn" &&
+    (isChair(actor, data.abstract.editionId) ||
+      (submissionWindow(data.edition) === "open" && authorMayEdit(data.abstract.status)));
 
   const canSeeDecision =
     isChair(actor, data.abstract.editionId) || data.abstract.submitterId === actor.userId;
@@ -95,6 +97,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     },
     edition: {
       name: data.edition.name,
+      status: data.edition.status,
       submissionDeadline: deadline,
       wordLimit: data.wordLimit,
     },

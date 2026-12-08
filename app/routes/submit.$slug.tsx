@@ -19,6 +19,7 @@ import { DATE_TIME } from "~/lib/format";
 import { formError } from "~/lib/form.server";
 import { formatDate } from "capsomer/behavior/time";
 import { ABSTRACT_STATUS_LABELS } from "~/lib/vocab";
+import { submissionClosedLine } from "~/lib/window-notices";
 
 export const handle = { hydrate: true };
 
@@ -31,7 +32,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
 
-  const edition = await orNotFound(da.editions.get(params.slug));
+  const edition = await orNotFound(da.editions.getForMember(actor, params.slug));
 
   const window = submissionWindow(edition);
   const notYet = window === "notYet";
@@ -45,6 +46,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     edition: {
       slug: edition.slug,
       name: edition.name,
+      status: edition.status,
       submissionOpensAt: edition.submissionOpensAt,
       submissionDeadline: edition.submissionDeadline,
     },
@@ -61,7 +63,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
 
-  const edition = await orNotFound(da.editions.get(params.slug));
+  const edition = await orNotFound(da.editions.getForMember(actor, params.slug));
 
   if (await overLimit(env, `draft:${actor.userId}`, RATES.draft)) return { error: TOO_MANY };
   try {
@@ -90,6 +92,7 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
+  const when = (date: Date) => formatDate(date, DATE_TIME) ?? "";
 
   return (
     <div className="member-page">
@@ -107,23 +110,9 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
 
       <FormStatus status={status} />
 
-      {notYet ? (
-        <Banner tone="info">
-          {edition.submissionOpensAt
-            ? `Submission opens ${formatDate(edition.submissionOpensAt, DATE_TIME)}.`
-            : "Submission is not open yet."}
-        </Banner>
-      ) : null}
+      {notYet ? <Banner tone="info">{submissionClosedLine(edition, "notYet", when)}</Banner> : null}
 
-      {closed ? (
-        <Banner tone="warn">
-          The submission deadline
-          {edition.submissionDeadline
-            ? ` was ${formatDate(edition.submissionDeadline, DATE_TIME)}`
-            : " has passed"}
-          . New abstracts are not being taken.
-        </Banner>
-      ) : null}
+      {closed ? <Banner tone="warn">{submissionClosedLine(edition, "closed", when)}</Banner> : null}
 
       {mine.length > 0 ? (
         <section aria-labelledby="mine-h" className="member-section">
@@ -141,13 +130,18 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
                     html={abstract.title}
                     fallback="Untitled draft"
                   />
+                  {abstract.status === "draft" && !open ? (
+                    <Text as="span" size="small" tone="muted">
+                      Never submitted.
+                    </Text>
+                  ) : null}
                 </div>
                 <div className="member-row-side">
                   <Pill tone={STATUS_TONE[abstract.status]}>
                     {ABSTRACT_STATUS_LABELS[abstract.status]}
                   </Pill>
                   <Link to={`/abstracts/${abstract.id}/edit`}>
-                    {abstract.status === "draft" ? "Continue" : "View or edit"}
+                    {abstract.status === "draft" ? (open ? "Continue" : "View") : "View or edit"}
                   </Link>
                 </div>
               </li>

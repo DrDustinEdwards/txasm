@@ -166,6 +166,9 @@ export function AddItemForms({
           ) : (
             <>
               <select
+                // Keyed on the list: after an add the options change, and a select that kept its old position would
+                // quietly point at the next abstract.
+                key={unplaced.map((option) => option.abstractId).join(",")}
                 id={`add-abstract-${session.id}`}
                 name="abstractId"
                 defaultValue=""
@@ -179,10 +182,10 @@ export function AddItemForms({
                     {option.code ? `${option.code} ` : ""}
                     {richTextPlain(option.title)}
                     {option.presentingAuthorName ? ` (${option.presentingAuthorName})` : ""}
+                    {option.format ? `, ${option.format}` : ""}
                   </option>
                 ))}
               </select>
-              <KindSelect id={`add-abstract-kind-${session.id}`} defaultValue="talk" />
               <button type="submit" disabled={busy} className="cap-btn" data-size="sm">
                 Add abstract
               </button>
@@ -205,6 +208,7 @@ export function AddItemForms({
           ) : (
             <>
               <select
+                key={speakers.map((speaker) => speaker.id).join(",")}
                 id={`add-speaker-${session.id}`}
                 name="speakerId"
                 defaultValue=""

@@ -49,6 +49,7 @@ export default [
   ]),
   layout("routes/admin.layout.tsx", [
     route("admin", "routes/admin.tsx"),
+    route("chair", "routes/chair.tsx"),
     route("admin/settings", "routes/admin.settings.tsx"),
     route("admin/awards", "routes/admin.awards.tsx"),
     route("admin/awards/:slug", "routes/admin.awards.$slug.tsx"),

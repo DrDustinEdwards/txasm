@@ -11,6 +11,8 @@ import {
   DEFAULT_WORD_LIMIT,
   EDITION_STATUSES,
 } from "../vocab";
+import { assertPeopleSubmittable } from "./abstract-people";
+import { ownAbstractIds } from "./own-abstract";
 import {
   cleanAffiliations,
   cleanAuthors,
@@ -113,6 +115,13 @@ async function requireEditableAbstract(db: DB, actor: Actor, abstractId: string)
     where: eq(schema.abstract.id, abstractId),
   });
   if (!row) throw new NotFoundError();
+  // A withdrawn abstract is read-only for everyone: it has left the meeting.
+  if (
+    row.status === "withdrawn" &&
+    (isChair(actor, row.editionId) || row.submitterId === actor.userId)
+  ) {
+    throw new ValidationError("This abstract was withdrawn, so it can no longer be changed.");
+  }
   if (isChair(actor, row.editionId)) return row;
   if (row.submitterId !== actor.userId) throw new ForbiddenError();
   if (!authorMayEdit(row.status)) {
@@ -410,6 +419,7 @@ export function createAbstracts(db: DB) {
       if (!row.categoryId) {
         throw new ValidationError("Choose a topic before submitting.");
       }
+      await assertPeopleSubmittable(db, abstractId, row.title);
 
       await db
         .update(schema.abstract)
@@ -446,6 +456,7 @@ export function createAbstracts(db: DB) {
         .select({ abstractId: schema.review.abstractId })
         .from(schema.review)
         .where(and(inList(schema.review.abstractId, ids), eq(schema.review.status, "submitted")));
+      const own = await ownAbstractIds(db, actor, ids);
 
       const assignmentCount = new Map<string, number>();
       for (const a of assignments) {
@@ -462,6 +473,8 @@ export function createAbstracts(db: DB) {
         status: r.status,
         submittedAt: r.submittedAt,
         authorNames: namesByAbstract.get(r.id) ?? [],
+        // A chair's own abstract: another chair or an admin assigns its reviewers.
+        own: own.has(r.id),
         assignmentCount: assignmentCount.get(r.id) ?? 0,
         reviewCount: reviewCount.get(r.id) ?? 0,
       }));

@@ -1,7 +1,8 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import {
   type Actor,
+  AlreadyExistsError,
   type DB,
   runBatch,
   ForbiddenError,
@@ -26,6 +27,30 @@ import { PLATFORM_SETTINGS_ID, resolveSettings } from "./settings";
 
 // Program sessions. Chair/admin, except getPublicProgram which is public by
 // design and returns data only for a meeting at a public stage.
+// What a session's times must be to make a program: it ends after it starts, and it falls on a day of the meeting (a
+// day either side is let through, since the dates are stored as moments and a late evening can cross midnight).
+const DAY_MS = 86_400_000;
+const dayOf = (date: Date) => Math.floor(date.getTime() / DAY_MS);
+
+function checkSessionTimes(
+  edition: { meetingStartsAt: Date | null; meetingEndsAt: Date | null },
+  times: { sessionDate: Date | null; startsAt: Date | null; endsAt: Date | null },
+) {
+  if (times.startsAt && times.endsAt && times.endsAt.getTime() <= times.startsAt.getTime()) {
+    throw new ValidationError("The session has to end after it starts.");
+  }
+  const first = edition.meetingStartsAt;
+  const last = edition.meetingEndsAt ?? edition.meetingStartsAt;
+  if (!first || !last) return;
+  for (const moment of [times.sessionDate, times.startsAt]) {
+    if (moment && (dayOf(moment) < dayOf(first) - 1 || dayOf(moment) > dayOf(last) + 1)) {
+      throw new ValidationError(
+        "That day is outside the meeting. Check the date, or change the meeting's dates first.",
+      );
+    }
+  }
+}
+
 export function createProgramSessions(db: DB) {
   return {
     async listForEdition(actor: Actor, editionId: string): Promise<ProgramSessionResolved[]> {
@@ -37,6 +62,30 @@ export function createProgramSessions(db: DB) {
       if (!isChair(actor, input.editionId)) throw new ForbiddenError();
       const title = input.title.trim();
       if (!title) throw new ValidationError("Session title is required.");
+      const edition = await db.query.edition.findFirst({
+        where: eq(schema.edition.id, input.editionId),
+      });
+      if (!edition) throw new NotFoundError("meeting not found");
+      checkSessionTimes(edition, {
+        sessionDate: input.sessionDate ?? null,
+        startsAt: input.startsAt ?? null,
+        endsAt: input.endsAt ?? null,
+      });
+      // The same session twice (a double click, or a form sent again) is one session.
+      const same = await db.query.programSession.findFirst({
+        columns: { id: true },
+        where: and(
+          eq(schema.programSession.editionId, input.editionId),
+          sql`lower(${schema.programSession.title}) = ${title.toLowerCase()}`,
+          input.startsAt
+            ? eq(schema.programSession.startsAt, input.startsAt)
+            : isNull(schema.programSession.startsAt),
+          input.sessionDate
+            ? eq(schema.programSession.sessionDate, input.sessionDate)
+            : isNull(schema.programSession.sessionDate),
+        ),
+      });
+      if (same) throw new AlreadyExistsError("That session is already in the program.");
       const last = await db
         .select({ sortOrder: schema.programSession.sortOrder })
         .from(schema.programSession)
@@ -81,6 +130,16 @@ export function createProgramSessions(db: DB) {
       }
       if (patch.moderator !== undefined) {
         set.moderator = patch.moderator?.trim() || null;
+      }
+      const edition = await db.query.edition.findFirst({
+        where: eq(schema.edition.id, session.editionId),
+      });
+      if (edition) {
+        checkSessionTimes(edition, {
+          sessionDate: set.sessionDate !== undefined ? set.sessionDate : session.sessionDate,
+          startsAt: set.startsAt !== undefined ? set.startsAt : session.startsAt,
+          endsAt: set.endsAt !== undefined ? set.endsAt : session.endsAt,
+        });
       }
       if (Object.keys(set).length > 0) {
         await db

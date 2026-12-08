@@ -4,6 +4,7 @@ import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
 import { sanitizeBody } from "../richtext";
 import { CONFLICT_REASONS, type ConflictReason, REVIEW_RECOMMENDATIONS } from "../vocab";
+import { refuseOwnAbstract } from "./own-abstract";
 import {
   type Actor,
   ConflictOfInterestError,
@@ -52,6 +53,14 @@ export function createReviews(db: DB) {
       if (!abs || (input.editionId !== undefined && abs.editionId !== input.editionId))
         throw new NotFoundError();
       if (!isChair(actor, abs.editionId)) throw new ForbiddenError();
+      if (abs.status === "draft" || abs.status === "withdrawn") {
+        throw new ValidationError(
+          abs.status === "withdrawn"
+            ? "The author withdrew this abstract."
+            : "This abstract has not been submitted.",
+        );
+      }
+      await refuseOwnAbstract(db, actor, abs.id, "assign reviewers to");
 
       const reviewerRow = await db.query.user.findFirst({
         where: eq(schema.user.id, input.reviewerId),
@@ -324,7 +333,13 @@ export function createReviews(db: DB) {
         .innerJoin(schema.abstract, eq(schema.reviewAssignment.abstractId, schema.abstract.id))
         .innerJoin(schema.edition, eq(schema.reviewAssignment.editionId, schema.edition.id))
         .leftJoin(schema.review, eq(schema.review.assignmentId, schema.reviewAssignment.id))
-        .where(eq(schema.reviewAssignment.reviewerId, actor.userId))
+        .where(
+          and(
+            eq(schema.reviewAssignment.reviewerId, actor.userId),
+            // An abstract the author withdrew is not the reviewer's to read any more.
+            ne(schema.abstract.status, "withdrawn"),
+          ),
+        )
         .orderBy(desc(schema.reviewAssignment.assignedAt));
       // An assignment outlives a revoked grant, so only the meetings the person still reviews are listed.
       return rows

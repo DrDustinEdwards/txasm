@@ -101,6 +101,11 @@ export function isChair(actor: Actor, editionId: string): boolean {
   );
 }
 
+// A chair of some meeting (an admin chairs every meeting, so is counted too).
+export function isChairAnywhere(actor: Actor): boolean {
+  return isAdmin(actor) || actor.grants.some((g) => g.role === "chair");
+}
+
 export function isReviewer(actor: Actor, editionId: string): boolean {
   return actor.grants.some((g) => g.role === "reviewer" && g.editionId === editionId);
 }

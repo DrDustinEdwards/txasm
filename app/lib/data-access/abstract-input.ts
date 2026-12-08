@@ -1,4 +1,5 @@
 import { type AbstractLevel, isStudentLevel } from "../vocab";
+import { EMAIL_PATTERN } from "./abstract-people";
 import { ValidationError } from "./core";
 
 export interface CompetitionInput {
@@ -74,10 +75,15 @@ export function cleanAuthors(input: unknown) {
       if (!Array.isArray(ordinals) || !ordinals.every((n) => Number.isInteger(n))) {
         throw new ValidationError(`Could not read ${what}'s affiliations.`);
       }
+      const email = textField(a.email, what);
+      // A draft may leave the address empty, but one that is typed must be an address.
+      if (email && !EMAIL_PATTERN.test(email)) {
+        throw new ValidationError(`Enter a valid email address for ${what}, or leave it blank.`);
+      }
       return {
         firstName: textField(a.firstName, what),
         lastName: textField(a.lastName, what),
-        email: textField(a.email, what) || null,
+        email: email || null,
         isPresenting: !!a.isPresenting,
         isCorresponding: !!a.isCorresponding,
         affiliationOrdinals: ordinals as number[],

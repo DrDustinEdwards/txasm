@@ -20,9 +20,11 @@ import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
 import { orNotFound, getDataAccess, registrationWindow } from "~/lib/data-access";
 import { DATE_TIME } from "~/lib/format";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
+import { lineItems } from "~/lib/registration-lines";
 import { parseRegistration } from "~/lib/registration-form.server";
 import { formatDate } from "capsomer/behavior/time";
 import { PAYMENT_STATUS_LABELS } from "~/lib/vocab";
+import { registrationClosedLine, registrationDateLine } from "~/lib/window-notices";
 import {
   PAYMENT_OUTCOMES,
   type PaymentOutcome,
@@ -54,16 +56,25 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const { user, actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
-  const edition = await orNotFound(da.editions.get(params.slug));
+  const edition = await orNotFound(da.editions.getForMember(actor, params.slug));
   const outcome = new URL(request.url).searchParams.get("payment");
-  const [fees, mine] = await Promise.all([
+  const [openFees, mine] = await Promise.all([
     da.registrationCategories.listOpen(edition.id),
     da.registrations.listMine(actor, edition.id),
   ]);
+  // A fee with no places left stays listed, marked full, so nobody picks it and meets the error.
+  const fees = await Promise.all(
+    openFees.map(async (fee) => ({
+      ...fee,
+      full: fee.capacity !== null && (await da.registrations.taken(fee)) >= fee.capacity,
+    })),
+  );
   const [firstName = "", ...rest] = (user.name ?? "").split(" ");
   return {
     edition: {
       name: edition.name,
+      status: edition.status,
+      paymentInstructions: edition.paymentInstructions,
       meetingStartsAt: edition.meetingStartsAt,
       venueName: edition.venueName,
       city: edition.city,
@@ -83,7 +94,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 export async function action({ request, context, params }: Route.ActionArgs) {
   const { actor } = await requireActor(request);
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const edition = await orNotFound(da.editions.get(params.slug));
+  const edition = await orNotFound(da.editions.getForMember(actor, params.slug));
   const form = await readForm(request, FORM_LIMIT);
   const { env } = context.get(cloudflareContext);
   const paying = form.get("intent") === "pay";
@@ -108,7 +119,12 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       return { ok: "Registration canceled." };
     }
     const input = parseRegistration(form);
-    await da.registrations.register(actor, edition.id, input);
+    try {
+      await da.registrations.register(actor, edition.id, input);
+    } catch (error) {
+      // A refused form comes back with what was typed, so nothing has to be entered again.
+      return { ...formError(error), values: input };
+    }
     return { ok: `${input.firstName} ${input.lastName} is registered.` };
   } catch (error) {
     return formError(error);
@@ -117,7 +133,10 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
 export default function Register({ loaderData }: Route.ComponentProps) {
   const { edition, window, fees, mine, me, payWith, paymentNotice } = loaderData;
-  const status = useActionStatus(useActionData<typeof action>());
+  const actionData = useActionData<typeof action>();
+  const status = useActionStatus(actionData);
+  // What was typed in a refused form, so it is not lost.
+  const typed = actionData && "values" in actionData ? actionData.values : null;
   const submitting = useNavigation().state === "submitting";
   const types = fees.filter((fee) => fee.kind === "attendance");
   const addons = fees.filter((fee) => fee.kind === "addon");
@@ -127,6 +146,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
   const dueCents = due.reduce((sum, row) => sum + row.totalCents, 0);
 
   const day = { style: "medium" } as const;
+  const when = (date: Date) => formatDate(date, DATE_TIME) ?? "";
   const place = [edition.venueName, edition.city].filter(Boolean).join(", ");
 
   return (
@@ -142,9 +162,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
           {[
             edition.meetingStartsAt ? formatDate(edition.meetingStartsAt, day) : null,
             place || null,
-            edition.registrationClosesAt
-              ? `Registration closes ${formatDate(edition.registrationClosesAt, DATE_TIME)}`
-              : null,
+            registrationDateLine(edition, when),
           ]
             .filter(Boolean)
             .join(" \u00b7 ")}
@@ -159,13 +177,11 @@ export default function Register({ loaderData }: Route.ComponentProps) {
       ) : null}
 
       {window === "notYet" ? (
-        <Banner tone="info">
-          {edition.registrationOpensAt
-            ? `Registration opens ${formatDate(edition.registrationOpensAt, DATE_TIME)}.`
-            : "Registration is not open yet."}
-        </Banner>
+        <Banner tone="info">{registrationClosedLine(edition, "notYet", when)}</Banner>
       ) : null}
-      {window === "closed" ? <Banner tone="warn">Registration has closed.</Banner> : null}
+      {window === "closed" ? (
+        <Banner tone="warn">{registrationClosedLine(edition, "closed", when)}</Banner>
+      ) : null}
 
       {mine.length > 0 ? (
         <Panel title="Your registrations">
@@ -177,12 +193,19 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                     <strong>
                       {row.firstName} {row.lastName}
                     </strong>
-                    <Text as="span" size="small" tone="muted">
-                      {[
-                        row.categoryLabel,
-                        ...row.items.map((i) => `${i.quantity} \u00d7 ${i.label}`),
-                      ].join(", ")}
-                    </Text>
+                    <ul
+                      className="plain-lines"
+                      aria-label={`What ${row.firstName} ${row.lastName} is paying for`}
+                    >
+                      {lineItems(row).map((line) => (
+                        <li key={line.label}>
+                          <Text as="span" size="small" tone="muted">
+                            {line.label}{" "}
+                            <span className="tabular">{formatMoney(line.cents, row.currency)}</span>
+                          </Text>
+                        </li>
+                      ))}
+                    </ul>
                   </Stack>
                   <span className="cap-cluster">
                     <span className="tabular">{formatMoney(row.totalCents, row.currency)}</span>
@@ -233,10 +256,19 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                 </Text>
               </Stack>
             ) : null}
-            {!payWith && due.length > 0 ? (
-              <Text size="small" tone="muted">
-                Pay by check or at the meeting. An organizer marks it paid here once it arrives.
-              </Text>
+            {due.length > 0 ? (
+              <Stack gap={2}>
+                {edition.paymentInstructions ? (
+                  <p className="pay-instructions">{edition.paymentInstructions}</p>
+                ) : null}
+                {!payWith ? (
+                  <Text size="small" tone="muted">
+                    {edition.paymentInstructions
+                      ? "An organizer marks it paid here once your payment arrives."
+                      : "Pay by check or at the meeting. An organizer marks it paid here once it arrives."}
+                  </Text>
+                ) : null}
+              </Stack>
             ) : null}
           </Stack>
         </Panel>
@@ -250,14 +282,17 @@ export default function Register({ loaderData }: Route.ComponentProps) {
               legend="Registration type"
               required
               className="fee-list"
+              defaultValue={typed?.categoryId || undefined}
               options={types.map((fee) => {
                 const early = fee.priceCents !== fee.amountCents && fee.earlyUntil;
                 return {
                   value: fee.id,
                   name: fee.label,
-                  price: formatMoney(fee.priceCents, fee.currency),
+                  price: fee.full ? "Full" : formatMoney(fee.priceCents, fee.currency),
+                  disabled: fee.full,
                   note:
                     [
+                      fee.full ? "No places are left for this type." : null,
                       early && fee.earlyUntil
                         ? `Early price until ${formatDate(fee.earlyUntil, day)}, then ${formatMoney(fee.amountCents, fee.currency)}.`
                         : null,
@@ -292,7 +327,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                         inputMode="numeric"
                         min={0}
                         max={20}
-                        defaultValue={0}
+                        defaultValue={typed?.addons?.[fee.id] ?? 0}
                         className="cap-input quantity"
                       />
                     </li>
@@ -311,7 +346,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                     type="text"
                     required
                     autoComplete="given-name"
-                    defaultValue={selfDone ? "" : me.firstName}
+                    defaultValue={typed ? typed.firstName : selfDone ? "" : me.firstName}
                   />
                   <TextField
                     id="lastName"
@@ -320,7 +355,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                     type="text"
                     required
                     autoComplete="family-name"
-                    defaultValue={selfDone ? "" : me.lastName}
+                    defaultValue={typed ? typed.lastName : selfDone ? "" : me.lastName}
                   />
                 </div>
                 <TextField
@@ -330,7 +365,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                   type="email"
                   required
                   help="The receipt and meeting news go here."
-                  defaultValue={selfDone ? "" : me.email}
+                  defaultValue={typed ? typed.email : selfDone ? "" : me.email}
                 />
                 <div className="cap-grid" data-cols="2">
                   <TextField
@@ -339,12 +374,14 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                     label="Institution"
                     type="text"
                     autoComplete="organization"
+                    defaultValue={typed?.institution ?? ""}
                   />
                   <TextField
                     id="badgeName"
                     name="badgeName"
                     label="Name on badge, if different"
                     type="text"
+                    defaultValue={typed?.badgeName ?? ""}
                   />
                 </div>
               </Stack>
@@ -358,14 +395,22 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                   label="Dietary needs"
                   help="Vegetarian or an allergy, for example."
                   type="text"
+                  defaultValue={typed?.dietary ?? ""}
                 />
-                <TextField id="accessNeeds" name="accessNeeds" label="Access needs" type="text" />
+                <TextField
+                  id="accessNeeds"
+                  name="accessNeeds"
+                  label="Access needs"
+                  type="text"
+                  defaultValue={typed?.accessNeeds ?? ""}
+                />
                 <TextField
                   id="emergencyContact"
                   name="emergencyContact"
                   label="Emergency contact"
                   help="A name and a phone number."
                   type="text"
+                  defaultValue={typed?.emergencyContact ?? ""}
                 />
               </Stack>
             </FieldSet>
@@ -374,9 +419,14 @@ export default function Register({ loaderData }: Route.ComponentProps) {
               <Check
                 name="conductAgreed"
                 required
+                defaultChecked={typed?.conductAgreed ?? false}
                 label="I will treat everyone at the meeting with respect, and I understand organizers may ask anyone who does not to leave."
               />
-              <Check name="photoOk" label="The branch may use photos of me taken at the meeting." />
+              <Check
+                name="photoOk"
+                defaultChecked={typed?.photoOk ?? false}
+                label="The branch may use photos of me taken at the meeting."
+              />
             </Stack>
 
             <Stack gap={2}>

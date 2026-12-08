@@ -37,6 +37,7 @@ export interface EditionPatch {
   venueName?: string | null;
   venueAddress?: string | null;
   city?: string | null;
+  paymentInstructions?: string | null;
 }
 
 export function createEditions(db: DB) {
@@ -44,6 +45,19 @@ export function createEditions(db: DB) {
     async list(actor: Actor) {
       if (!isAdmin(actor)) throw new ForbiddenError();
       return db.select().from(schema.edition).orderBy(desc(schema.edition.meetingStartsAt));
+    },
+
+    // The meetings the actor chairs: every meeting for an admin, the granted ones for a chair. The chair landing page.
+    async listForChair(actor: Actor) {
+      const ids = actor.grants.flatMap((g) =>
+        g.role === "chair" && g.editionId ? [g.editionId] : [],
+      );
+      if (!isAdmin(actor) && ids.length === 0) throw new ForbiddenError();
+      return db
+        .select()
+        .from(schema.edition)
+        .where(isAdmin(actor) ? undefined : inArray(schema.edition.id, ids))
+        .orderBy(desc(schema.edition.meetingStartsAt));
     },
 
     // Admin only. Season must be one of the two values and (season, year) must be
@@ -78,6 +92,38 @@ export function createEditions(db: DB) {
         })
         .returning();
       return created;
+    },
+
+    // Admin only: fixes a meeting's name, season or year after it was made. The web address follows season and year,
+    // so changing either moves the meeting's pages; the same season and year as another meeting is refused.
+    async rename(actor: Actor, editionId: string, input: EditionInput) {
+      if (!isAdmin(actor)) throw new ForbiddenError();
+      const row = await db.query.edition.findFirst({ where: eq(schema.edition.id, editionId) });
+      if (!row) throw new NotFoundError();
+      if (input.season !== "spring" && input.season !== "fall") {
+        throw new ValidationError("Season must be spring or fall.");
+      }
+      if (!Number.isInteger(input.year) || input.year < 1941 || input.year > 2200) {
+        throw new ValidationError("Year must be a four-digit year.");
+      }
+      const name = input.name.trim();
+      if (!name) throw new ValidationError("Name is required.");
+      const clash = await db.query.edition.findFirst({
+        where: and(eq(schema.edition.season, input.season), eq(schema.edition.year, input.year)),
+      });
+      if (clash && clash.id !== editionId) {
+        throw new AlreadyExistsError(`A meeting for ${input.season} ${input.year} already exists.`);
+      }
+      await db
+        .update(schema.edition)
+        .set({
+          name,
+          season: input.season,
+          year: input.year,
+          slug: `${input.season}-${input.year}`,
+        })
+        .where(eq(schema.edition.id, editionId));
+      return this.getById(actor, editionId);
     },
 
     // Chair-readable: chair-gated pages (program, speakers, book) load their
@@ -170,6 +216,13 @@ export function createEditions(db: DB) {
       if (patch.city !== undefined) {
         set.city = patch.city?.trim() || null;
       }
+      if (patch.paymentInstructions !== undefined) {
+        const instructions = patch.paymentInstructions?.trim() ?? "";
+        if (instructions.length > 1500) {
+          throw new ValidationError("Keep the payment instructions under 1,500 characters.");
+        }
+        set.paymentInstructions = instructions || null;
+      }
 
       if (Object.keys(set).length > 0) {
         await db.update(schema.edition).set(set).where(eq(schema.edition.id, editionId));
@@ -233,6 +286,14 @@ export function createEditions(db: DB) {
         submission: submissionWindow(ed),
         submissionDeadline: ed.submissionDeadline,
       }));
+    },
+
+    // A meeting for a signed-in member's page (submit, register): a Draft meeting is not open to the public, so only
+    // its chairs and admins reach it.
+    async getForMember(actor: Actor, slug: string) {
+      const row = await this.get(slug);
+      if (row.status === "draft" && !isChair(actor, row.id)) throw new NotFoundError();
+      return row;
     },
 
     // Public read by slug, used by the author submission routes to resolve a
