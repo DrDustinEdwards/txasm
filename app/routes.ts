@@ -50,6 +50,7 @@ export default [
     route("admin/awards", "routes/admin.awards.tsx"),
     route("admin/awards/:slug", "routes/admin.awards.$slug.tsx"),
     route("admin/documents", "routes/admin.documents.tsx"),
+    route("admin/messages", "routes/admin.messages.tsx"),
     route("admin/officers", "routes/admin.officers.tsx"),
     route("admin/people", "routes/admin.people.tsx"),
     route("admin/people/:id", "routes/admin.people.$id.tsx"),
