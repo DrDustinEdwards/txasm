@@ -73,7 +73,6 @@ const DECISION_TONE: Record<DecisionOutcome, "ok" | "warn" | "crit"> = {
 
 export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
   const { abstracts, open, notice } = loaderData;
-  const drafts = abstracts.filter((a) => a.status === "draft").length;
 
   // Newest meeting first; the data layer already orders by last edit.
   const meetings = new Map<string, { name: string; items: typeof abstracts }>();
@@ -90,12 +89,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
           My abstracts
         </Title>
         <p>
-          {abstracts.length === 0
-            ? "Abstracts you submit to a Texas Branch meeting are listed here."
-            : `${abstracts.length} ${abstracts.length === 1 ? "abstract" : "abstracts"}${
-                drafts > 0 ? `, ${drafts} not submitted yet` : ""
-              }.`}{" "}
-          <Link to="/my/record">My record</Link> shows your service and awards across all meetings.
+          <Link to="/my/record">My record</Link>
         </p>
       </div>
 
@@ -112,9 +106,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
             </ButtonLink>
           }
         >
-          {meeting.deadline
-            ? `The deadline is ${formatDate(meeting.deadline, DATE_TIME)}.`
-            : "Send yours any time before the deadline."}
+          {meeting.deadline ? `Deadline ${formatDate(meeting.deadline, DATE_TIME)}.` : null}
         </Banner>
       ))}
 
@@ -153,11 +145,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
                                   ).toLowerCase()}`
                                 : ""
                             }.`
-                          : abstract.status === "draft"
-                            ? "Not sent to the reviewers yet."
-                            : abstract.status === "withdrawn"
-                              ? "You withdrew this abstract."
-                              : "No decision yet."}{" "}
+                          : ""}{" "}
                         Last edited {formatDate(abstract.updatedAt, DATE_TIME)}.
                       </Text>
                     </div>

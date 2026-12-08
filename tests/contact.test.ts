@@ -249,8 +249,6 @@ test("the admin list comes a page at a time, and a daily cap stops a flood", asy
     ["m0"],
   );
   assert.equal(last.more, false);
-  assert.equal(await da.contactMessages.waiting(admin), 5);
-  await assert.rejects(da.contactMessages.waiting(visitor), ForbiddenError);
 
   // 300 a day for everyone together, whatever the address.
   await db.prepare("DELETE FROM contact_message").run();

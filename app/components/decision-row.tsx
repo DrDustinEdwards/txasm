@@ -1,16 +1,15 @@
+import { AbstractPickHead } from "~/components/abstract-pick-head";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { Field } from "capsomer/react/field";
 import { useState } from "react";
 import { Form, useNavigation } from "react-router";
-import { Disclosure } from "capsomer/react/disclosure";
 import { Link } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
 import { formatDate } from "capsomer/behavior/time";
 import { RichTextField } from "capsomer/react/rich-text-field";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
-import { RichText } from "capsomer/react/trusted-html";
 import type { createDecisions } from "~/lib/data-access/decisions";
 import { DATE_TIME } from "~/lib/format";
 import { reviewSummary } from "~/lib/vocab";
@@ -34,7 +33,7 @@ const OUTCOME_OPTIONS = (["accept", "revise", "reject"] as const).map((value) =>
   label: DECISION_OUTCOME_ACTIONS[value],
 }));
 
-function reviewLine(abstract: AbstractRow): string {
+function reviewFigure(abstract: AbstractRow): string {
   return reviewSummary(abstract.reviewCount, abstract.recommendationSummary);
 }
 
@@ -52,6 +51,7 @@ export function DecisionRow({
   const navigation = useNavigation();
   const busy = navigation.state === "submitting";
   const decision = abstract.decision;
+  const [open, setOpen] = useState(false);
   const [outcome, setOutcome] = useState<DecisionOutcome>(
     (decision?.outcome as DecisionOutcome) ?? "accept",
   );
@@ -66,46 +66,24 @@ export function DecisionRow({
 
   return (
     <li className="row-pad">
-      <div className="pick-row">
-        {decision || locked ? (
-          <span aria-hidden="true" className="pick-spacer" />
-        ) : (
-          <label className="cap-check">
-            <input
-              type="checkbox"
-              name="abstractId"
-              value={abstract.id}
-              form="bulk-decide"
-              checked={picked}
-              onChange={onPick}
-            />
-            <span className="cap-sr-only">Tick {htmlToText(abstract.title)}</span>
-          </label>
-        )}
-        <Stack gap={1}>
-          <strong>
-            <RichText
-              as="span"
-              html={abstract.title}
-              fallback={<span className="cap-muted">Untitled</span>}
-            />
-          </strong>
+      <div className="pick-row pick-row-compact">
+        <AbstractPickHead
+          abstract={abstract}
+          form="bulk-decide"
+          showBox={!(decision || locked)}
+          picked={picked}
+          onPick={onPick}
+        />
+        <div className="pick-side">
           <Text as="span" size="small" tone="muted">
-            {abstract.authorNames.length > 0
-              ? abstract.authorNames.join(", ")
-              : "No authors listed"}
-          </Text>
-          <Text as="span" size="small" tone="muted">
-            {reviewLine(abstract)}
             {abstract.reviewCount > 0 ? (
-              <>
-                {" \u00b7 "}
-                <Link to={`/admin/editions/${editionId}/review/${abstract.id}`}>Read reviews</Link>
-              </>
-            ) : null}
+              <Link to={`/admin/editions/${editionId}/review/${abstract.id}`}>
+                {reviewFigure(abstract)}
+              </Link>
+            ) : (
+              reviewFigure(abstract)
+            )}
           </Text>
-        </Stack>
-        <div className="pick-more cap-cluster">
           {decision ? (
             <>
               <Pill tone={OUTCOME_TONES[decision.outcome as DecisionOutcome] ?? "muted"}>
@@ -115,126 +93,135 @@ export function DecisionRow({
               <Pill tone={decision.released ? "ok" : "warn"}>
                 {decision.released ? "Released" : "Not released"}
               </Pill>
-              {decision.released ? (
-                <Text as="span" size="small" tone="muted">
-                  {decision.notifyState === "emailed"
-                    ? "Author emailed"
-                    : decision.notifyState === "in_app"
-                      ? "Author notified in the app"
-                      : "Author not told yet"}
-                </Text>
-              ) : null}
             </>
           ) : (
             <Pill tone="muted">{withdrawn ? "Withdrawn" : "No decision"}</Pill>
           )}
           {abstract.own ? <Pill tone="warn">Your own abstract</Pill> : null}
           {locked ? null : (
-            <Disclosure
-              summary={decision ? "Change decision" : "Decide"}
-              size="sm"
-              marker="triangle"
+            <button
+              type="button"
+              className="cap-btn"
+              data-size="sm"
+              aria-expanded={open}
+              aria-controls={`decide-${abstract.id}`}
+              onClick={() => setOpen(!open)}
             >
-              <Stack gap={4}>
-                <Form method="post">
-                  <Stack gap={4}>
-                    <input type="hidden" name="intent" value="decide" />
-                    <input type="hidden" name="abstractId" value={abstract.id} />
-                    <div className="cap-grid" data-cols="2">
-                      <Stack as="fieldset" gap={2}>
-                        <legend className="cap-field-label">Outcome</legend>
-                        <div className="cap-cluster">
-                          {OUTCOME_OPTIONS.map((option) => (
-                            <label key={option.value} className="cap-check">
-                              <input
-                                type="radio"
-                                name="outcome"
-                                value={option.value}
-                                required
-                                checked={outcome === option.value}
-                                onChange={() => setOutcome(option.value)}
-                              />
-                              {option.label}
-                            </label>
-                          ))}
-                        </div>
-                      </Stack>
-                      {outcome === "accept" ? (
-                        <Field label="Presentation type" id={`presentation-${abstract.id}`}>
-                          <select
-                            name="presentationType"
-                            required
-                            defaultValue={decision?.presentationType ?? "oral"}
-                            className="cap-select"
-                          >
-                            {PRESENTATION_TYPES.map((t) => (
-                              <option key={t} value={t}>
-                                {PRESENTATION_TYPE_LABELS[t]}
-                              </option>
-                            ))}
-                          </select>
-                        </Field>
-                      ) : null}
-                    </div>
-                    <RichTextField
-                      name="decisionMessage"
-                      label="Message to the author"
-                      tags={BODY_TAGS}
-                      lines="multi"
-                      initialHTML={decision?.decisionMessage ?? ""}
-                    />
-                    <div className="cap-cluster">
-                      <button
-                        type="submit"
-                        disabled={busy}
-                        className="cap-btn"
-                        data-variant="primary"
-                        data-size="sm"
-                      >
-                        {decision ? "Update decision" : "Save decision"}
-                      </button>
-                    </div>
-                  </Stack>
-                </Form>
-                {decision ? (
-                  <div className="cap-cluster">
-                    <Text as="span" size="small" tone="muted">
-                      Recorded {formatDate(decision.decidedAt, DATE_TIME)}.
-                    </Text>
-                    {decision.released ? (
-                      <Form method="post">
-                        <input type="hidden" name="intent" value="notify" />
-                        <input type="hidden" name="abstractId" value={abstract.id} />
-                        <button type="submit" disabled={busy} className="cap-btn" data-size="sm">
-                          Notify author again
-                        </button>
-                      </Form>
-                    ) : null}
-                    <Form method="post">
-                      <input type="hidden" name="intent" value="clear" />
-                      <input type="hidden" name="abstractId" value={abstract.id} />
-                      <button
-                        type="submit"
-                        disabled={busy}
-                        onClick={(e) =>
-                          confirmSubmit(e, {
-                            title: "Clear this decision?",
-                            action: "Clear decision",
-                          })
-                        }
-                        className="cap-btn"
-                        data-variant="link"
-                        data-size="sm"
-                      >
-                        Clear decision
-                      </button>
-                    </Form>
-                  </div>
-                ) : null}
-              </Stack>
-            </Disclosure>
+              {decision ? "Change" : "Decide"}
+              <span className="cap-sr-only"> decision for {htmlToText(abstract.title)}</span>
+            </button>
           )}
         </div>
+        {locked || !open ? null : (
+          <div className="pick-more" id={`decide-${abstract.id}`}>
+            <Stack gap={4}>
+              <Form method="post">
+                <Stack gap={4}>
+                  <input type="hidden" name="intent" value="decide" />
+                  <input type="hidden" name="abstractId" value={abstract.id} />
+                  <div className="cap-grid" data-cols="2">
+                    <Stack as="fieldset" gap={2}>
+                      <legend className="cap-field-label">Outcome</legend>
+                      <div className="cap-cluster">
+                        {OUTCOME_OPTIONS.map((option) => (
+                          <label key={option.value} className="cap-check">
+                            <input
+                              type="radio"
+                              name="outcome"
+                              value={option.value}
+                              required
+                              checked={outcome === option.value}
+                              onChange={() => setOutcome(option.value)}
+                            />
+                            {option.label}
+                          </label>
+                        ))}
+                      </div>
+                    </Stack>
+                    {outcome === "accept" ? (
+                      <Field label="Presentation type" id={`presentation-${abstract.id}`}>
+                        <select
+                          name="presentationType"
+                          required
+                          defaultValue={decision?.presentationType ?? "oral"}
+                          className="cap-select"
+                        >
+                          {PRESENTATION_TYPES.map((t) => (
+                            <option key={t} value={t}>
+                              {PRESENTATION_TYPE_LABELS[t]}
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
+                    ) : null}
+                  </div>
+                  <RichTextField
+                    name="decisionMessage"
+                    label="Message to the author"
+                    tags={BODY_TAGS}
+                    lines="multi"
+                    initialHTML={decision?.decisionMessage ?? ""}
+                  />
+                  <div className="cap-cluster">
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="cap-btn"
+                      data-variant="primary"
+                      data-size="sm"
+                    >
+                      {decision ? "Update decision" : "Save decision"}
+                    </button>
+                  </div>
+                </Stack>
+              </Form>
+              {decision ? (
+                <div className="cap-cluster">
+                  <Text as="span" size="small" tone="muted">
+                    Recorded {formatDate(decision.decidedAt, DATE_TIME)}.
+                    {decision.released
+                      ? ` ${
+                          decision.notifyState === "emailed"
+                            ? "Author emailed."
+                            : decision.notifyState === "in_app"
+                              ? "Author notified in the app."
+                              : "Author not told yet."
+                        }`
+                      : ""}
+                  </Text>
+                  {decision.released ? (
+                    <Form method="post">
+                      <input type="hidden" name="intent" value="notify" />
+                      <input type="hidden" name="abstractId" value={abstract.id} />
+                      <button type="submit" disabled={busy} className="cap-btn" data-size="sm">
+                        Notify author again
+                      </button>
+                    </Form>
+                  ) : null}
+                  <Form method="post">
+                    <input type="hidden" name="intent" value="clear" />
+                    <input type="hidden" name="abstractId" value={abstract.id} />
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      onClick={(e) =>
+                        confirmSubmit(e, {
+                          title: "Clear this decision?",
+                          action: "Clear decision",
+                        })
+                      }
+                      className="cap-btn"
+                      data-variant="link"
+                      data-size="sm"
+                    >
+                      Clear decision
+                    </button>
+                  </Form>
+                </div>
+              ) : null}
+            </Stack>
+          </div>
+        )}
       </div>
     </li>
   );

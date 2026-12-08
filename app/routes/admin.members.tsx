@@ -1,7 +1,7 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Disclosure } from "capsomer/react/disclosure";
-import { ButtonLink, Link } from "capsomer/react/link";
+import { ButtonLink, Link, routerRenderLink } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import { Text } from "capsomer/react/text";
@@ -12,6 +12,9 @@ import type { Route } from "./+types/admin.members";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
+import { AdminPage } from "~/components/admin-page";
+import { TabLink, TabsNav } from "capsomer/react/tabs";
+import "capsomer/tabs.css";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { formError } from "~/lib/form.server";
@@ -47,27 +50,22 @@ export default function AdminMembers({ loaderData }: Route.ComponentProps) {
   const query = lapsed ? "?show=lapsed" : "";
 
   return (
-    <Stack gap={7}>
-      <Stack as="header" gap={3}>
-        <h1 className="page-title">Members</h1>
-        <Text size="small" tone="muted">
-          A member is someone whose registration for a meeting is paid or has no charge, or who paid
-          dues. A registration gives membership until one year after the meeting ends.
-        </Text>
-        <div className="cap-spread">
-          <nav aria-label="Show" className="cap-cluster filter-links">
-            <Link to="/admin/members" aria-current={lapsed ? undefined : "page"}>
-              Current
-            </Link>
-            <Link to="/admin/members?show=lapsed" aria-current={lapsed ? "page" : undefined}>
-              Lapsed
-            </Link>
-          </nav>
-          <ButtonLink to={`/admin/members/export${query}`} size="sm" reloadDocument>
-            Download spreadsheet
-          </ButtonLink>
-        </div>
-      </Stack>
+    <AdminPage
+      title="Members"
+      actions={
+        <ButtonLink to={`/admin/members/export${query}`} size="sm" reloadDocument>
+          Download spreadsheet
+        </ButtonLink>
+      }
+    >
+      <TabsNav aria-label="Show" variant="line" renderLink={routerRenderLink}>
+        <TabLink href="/admin/members" current={!lapsed}>
+          Current
+        </TabLink>
+        <TabLink href="/admin/members?show=lapsed" current={lapsed}>
+          Lapsed
+        </TabLink>
+      </TabsNav>
 
       <FormStatus status={status} />
 
@@ -110,12 +108,6 @@ export default function AdminMembers({ loaderData }: Route.ComponentProps) {
 
       <Disclosure summary="Rebuild memberships from registrations" variant="card" marker="triangle">
         <Stack as={Form} method="post" gap={4}>
-          <Text size="small">
-            Writes each membership again from the registrations: paid and no-charge ones give
-            membership, canceled and refunded ones do not. Use it once to cover registrations made
-            before memberships existed, or after changing a meeting&apos;s end date. Running it
-            again is safe.
-          </Text>
           <div>
             <button type="submit" disabled={submitting} className="cap-btn">
               {submitting ? "Rebuilding..." : "Rebuild memberships"}
@@ -123,6 +115,6 @@ export default function AdminMembers({ loaderData }: Route.ComponentProps) {
           </div>
         </Stack>
       </Disclosure>
-    </Stack>
+    </AdminPage>
   );
 }

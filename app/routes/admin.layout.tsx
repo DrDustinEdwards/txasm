@@ -19,7 +19,7 @@ import {
   iconTicket,
 } from "capsomer/react/icons";
 import { routerRenderLink } from "capsomer/react/link";
-import { Outlet, useLocation, useMatches, useParams, useRouteLoaderData } from "react-router";
+import { Outlet, useLocation, useParams, useRouteLoaderData } from "react-router";
 import { AdminShell, type AdminEntry } from "capsomer/react/admin-shell";
 // compact cards, and the settings page's schema form and repeater.
 import "capsomer/admin-shell.css";
@@ -48,21 +48,6 @@ export const headers = () => PRIVATE_PAGE_HEADERS;
 export async function loader({ request }: Route.LoaderArgs) {
   const { user, isAdmin, isReviewer, isJudge, isChair } = await getUserContext(request);
   return { email: user?.email ?? null, isAdmin, isReviewer, isJudge, isChair };
-}
-
-interface MatchData {
-  edition?: { name?: string };
-}
-
-// The active meeting name comes from whichever matched admin route already loads
-// an edition, so the page reflects context without a new query.
-function useActiveMeetingName(): string | null {
-  const matches = useMatches();
-  for (const match of matches) {
-    const data = match.loaderData as MatchData | undefined;
-    if (data?.edition?.name) return data.edition.name;
-  }
-  return null;
 }
 
 type Entry = AdminEntry & { end?: boolean };
@@ -156,24 +141,20 @@ function adminNav(
           ...(isAdmin
             ? [
                 e("This meeting", "Overview", meeting, "overview", true),
-                e("This meeting", "Registration fees", `${meeting}/categories`, "ticket"),
-              ]
-            : []),
-          e("This meeting", "Registrations", `${meeting}/registrations`, "people"),
-          ...(isAdmin
-            ? [
+                e("This meeting", "Registrations", `${meeting}/registrations`, "people"),
+                e("This meeting", "Fees", `${meeting}/categories`, "ticket"),
                 e("This meeting", "Abstract categories", `${meeting}/abstract-categories`, "tag"),
-                e("This meeting", "Chairs, reviewers and judges", `${meeting}/roles`, "roles"),
+                e("This meeting", "Roles", `${meeting}/roles`, "roles"),
               ]
-            : []),
-          e("This meeting", "Who served", `${meeting}/people`, "people"),
-          e("This meeting", "Assign reviewers", `${meeting}/review`, "assign"),
+            : [e("This meeting", "Registrations", `${meeting}/registrations`, "people")]),
+          e("This meeting", "Reviewers", `${meeting}/review`, "assign"),
           e("This meeting", "Decisions", `${meeting}/decisions`, "decide"),
-          e("This meeting", "Student award judging", `${meeting}/judging`, "award"),
+          e("This meeting", "Judging", `${meeting}/judging`, "award"),
           e("This meeting", "Program", `${meeting}/program`, "program"),
-          e("This meeting", "Abstract book", `${meeting}/book`, "book"),
-          e("This meeting", "Invited speakers", `${meeting}/speakers`, "people"),
+          e("This meeting", "Book", `${meeting}/book`, "book"),
+          e("This meeting", "Speakers", `${meeting}/speakers`, "people"),
           e("This meeting", "Sponsors", `${meeting}/sponsors`, "award"),
+          e("This meeting", "Who served", `${meeting}/people`, "people"),
         ]
       : []),
     ...(isReviewer ? [e("Reviewing", "My review queue", "/review", "queue")] : []),
@@ -196,7 +177,6 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
           : "Admin";
   const { editionId } = useParams();
   const { pathname } = useLocation();
-  const meetingName = useActiveMeetingName();
   const rootData = useRouteLoaderData<typeof rootLoader>("root");
   const wordmark = rootData?.settings?.shortName || "TXASM";
   const nav = adminNav(loaderData, editionId).map(({ end, ...entry }) => ({
@@ -222,7 +202,6 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
         mark: <BrandMark className="txasm-mark" />,
         wordmark: <span aria-hidden="true">{area}</span>,
       }}
-      status={meetingName ? <span className="txasm-meeting">{meetingName}</span> : undefined}
       themePrefKey={THEME_PREF_KEY}
       themeCookie={THEME_COOKIE}
       themeInitial={rootData?.theme ?? undefined}

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
 import { signInAgainIfStale } from "@dustinedwards/site-runtime/sign-in-client";
 import { Stack } from "capsomer/react/stack";
-import { Text } from "capsomer/react/text";
 import { Link } from "capsomer/react/link";
 import { Panel } from "capsomer/react/panel";
 import { TextField } from "capsomer/react/field";
@@ -55,9 +54,6 @@ export function EmailPanel({ email, fresh }: { email: string; fresh: boolean }) 
   return (
     <Panel title="Email address">
       <Stack gap={4}>
-        <Text size="small" tone="muted">
-          Sign-in links go to this address. Changing it signs out your other devices.
-        </Text>
         {!fresh ? (
           <p>
             <Link to={`${SIGN_IN_PATH}?next=/account`}>Sign in again to change your email</Link>
@@ -78,6 +74,7 @@ export function EmailPanel({ email, fresh }: { email: string; fresh: boolean }) 
               type="email"
               autoComplete="email"
               required
+              help="Changing it signs out your other devices."
               error={error ?? undefined}
             />
             <FormStatus status={result} />

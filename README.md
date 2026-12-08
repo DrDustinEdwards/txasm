@@ -9,3 +9,7 @@ npm ci
 npm run dev        # Vite in workerd, bindings local
 npm run typecheck && npm run lint && npm run format:check && npm test
 ```
+
+## License
+
+The code is MIT (`LICENSE`). The branch's content is not: the meeting records and abstracts in `scripts/seed-data/` and `seed-configs/` belong to the Texas Branch of the American Society for Microbiology and to their authors, and the TXASM and ASM names and logos in `public/` and `app/lib/brand-svg.ts` to their owners. The vendored libraries in `public/` keep their own licenses.

@@ -5,7 +5,7 @@ import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { capitalize } from "@drdustinedwards/site-helpers/text";
 import { Panel } from "capsomer/react/panel";
 import { Text } from "capsomer/react/text";
-import { EditionPageHead } from "~/components/edition-page-head";
+import { AdminPage } from "~/components/admin-page";
 import type { Route } from "./+types/admin.editions.$editionId.roles";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -16,7 +16,7 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Chairs, reviewers and judges"));
+  return privateMeta(pageTitle(matches, "Roles"));
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -73,21 +73,14 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
   const judges = grants.filter((g) => g.role === "judge");
 
   return (
-    <Stack gap={6}>
-      <EditionPageHead
-        title="Chairs, reviewers and judges"
-        edition={edition}
-        links={[
-          { to: `/admin/editions/${edition.id}/review`, label: "Assign reviewers" },
-          { to: `/admin/editions/${edition.id}/judging`, label: "Student award judging" },
-        ]}
-      />
-      <Text tone="muted">
-        Chairs run this meeting, reviewers score abstracts and judges score student talks. Roles
-        apply to this meeting only.
-      </Text>
-
+    <AdminPage title="Roles" edition={edition}>
       <FormStatus status={status} />
+
+      <div className="cap-grid" data-cols="3">
+        <RoleList title="Chairs" empty="No chairs yet." grants={chairs} />
+        <RoleList title="Reviewers" empty="No reviewers yet." grants={reviewers} />
+        <RoleList title="Judges" empty="No judges yet." grants={judges} />
+      </div>
 
       <Panel title="Add a person" id="add-role">
         <Stack as={Form} method="post" noValidate>
@@ -101,7 +94,6 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
               required
               autoComplete="off"
               placeholder="person@university.edu"
-              help="They must have signed in once."
             />
             <Stack gap={2}>
               <label htmlFor="role" className="cap-field-label">
@@ -121,13 +113,7 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
           </div>
         </Stack>
       </Panel>
-
-      <div className="cap-grid" data-cols="3">
-        <RoleList title="Chairs" empty="No chairs yet." grants={chairs} />
-        <RoleList title="Reviewers" empty="No reviewers yet." grants={reviewers} />
-        <RoleList title="Judges" empty="No judges yet." grants={judges} />
-      </div>
-    </Stack>
+    </AdminPage>
   );
 }
 

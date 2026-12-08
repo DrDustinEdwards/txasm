@@ -1,9 +1,8 @@
 import "../styles/awards.css";
-import { Title, Text } from "capsomer/react/text";
+import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
-import { ButtonLink } from "capsomer/react/link";
+import { Link } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
-import { CtaBand } from "capsomer/react/cta-band";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import type { Route } from "./+types/awards";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -24,8 +23,7 @@ export function meta({ matches }: Route.MetaArgs) {
     path: "/awards",
     pageType: "CollectionPage",
     name: "Awards",
-    description:
-      "The named awards of the Texas Branch of the American Society for Microbiology: what each recognizes, who has received it, and how to nominate someone.",
+    description: "The awards of the Texas Branch of the American Society for Microbiology.",
   });
 }
 
@@ -36,9 +34,7 @@ export async function loader({ context }: Route.LoaderArgs) {
     awards: list.map((a) => ({
       slug: a.slug,
       name: a.name,
-      description: a.description,
       summary: a.description ? htmlToText(a.description) : "",
-      recipientCount: a.recipientCount,
       firstYear: a.firstYear,
       lastYear: a.lastYear,
     })),
@@ -48,47 +44,23 @@ export async function loader({ context }: Route.LoaderArgs) {
 export default function Awards({ loaderData }: Route.ComponentProps) {
   const { awards } = loaderData;
   return (
-    <Stack gap={6}>
-      <Stack as="header" gap={3}>
-        <Title as="h1" size={2}>
-          Awards
-        </Title>
-        <Text className="aw-lead">
-          The Texas Branch recognizes student research, teaching, mentoring and service. Open an
-          award to see what it honors and everyone who has received it.
-        </Text>
-        <div>
-          <ButtonLink to="/award-nominations" variant="primary">
-            How to nominate someone
-          </ButtonLink>{" "}
-          <ButtonLink to="/awardees">Find a recipient</ButtonLink>
-        </div>
-      </Stack>
-
-      <section aria-labelledby="all-awards">
-        <Stack gap={3}>
-          <Title as="h2" size={4} id="all-awards">
-            All {awards.length} awards
-          </Title>
-          {awards.length === 0 ? (
-            <Empty kind="nothing-yet" title="No awards yet." />
-          ) : (
-            <AwardIndex awards={awards} />
-          )}
-        </Stack>
-      </section>
-
-      <CtaBand
-        title="Know someone who deserves one?"
-        actions={
-          <ButtonLink to="/award-nominations" variant="primary">
-            Read the nomination rules
-          </ButtonLink>
-        }
-      >
-        The nomination page covers the graduate student award and the faculty education and
-        mentoring awards: who may apply, what to send, and the deadline.
-      </CtaBand>
+    <Stack gap={5}>
+      <Title as="h1" size={2}>
+        Awards
+      </Title>
+      <ul className="aw-links">
+        <li>
+          <Link to="/award-nominations">Nominations</Link>
+        </li>
+        <li>
+          <Link to="/awardees">Awardees</Link>
+        </li>
+      </ul>
+      {awards.length === 0 ? (
+        <Empty kind="nothing-yet" title="No awards yet." />
+      ) : (
+        <AwardIndex awards={awards} />
+      )}
     </Stack>
   );
 }

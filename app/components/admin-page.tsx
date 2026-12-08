@@ -1,0 +1,65 @@
+import type { ReactNode } from "react";
+import { Stack } from "capsomer/react/stack";
+import { Breadcrumb } from "capsomer/react/breadcrumb";
+import { routerRenderLink } from "capsomer/react/link";
+import "capsomer/breadcrumb.css";
+
+type Crumb = { label: string; href?: string };
+
+/**
+ * The frame of every admin page, so the heading sits in one place: the breadcrumb on a page inside a section (none on
+ * a top-level page), the title with the page's main action beside it.
+ */
+export function AdminPage({
+  title,
+  crumbs,
+  edition,
+  parent,
+  current,
+  actions,
+  narrow = false,
+  children,
+}: {
+  title: ReactNode;
+  crumbs?: Crumb[];
+  edition?: { id: string; name: string };
+  parent?: Crumb;
+  current?: string;
+  actions?: ReactNode;
+  narrow?: boolean;
+  children: ReactNode;
+}) {
+  const here = current ?? (typeof title === "string" ? title : undefined);
+  const parents: Crumb[] =
+    crumbs ??
+    (edition
+      ? [
+          { label: "Meetings", href: "/admin" },
+          ...(here === edition.name
+            ? []
+            : [{ label: edition.name, href: `/admin/editions/${edition.id}` }]),
+          ...(parent ? [parent] : []),
+        ]
+      : []);
+  const trail = parents.length > 0 && here ? [...parents, { label: here }] : [];
+  return (
+    <Stack gap={6}>
+      <Stack as="header" gap={3}>
+        {trail.length > 0 ? (
+          <Breadcrumb renderLink={routerRenderLink} items={trail} maxItems={3} />
+        ) : null}
+        <div className="cap-spread">
+          <h1 className="page-title">{title}</h1>
+          {actions ? <div className="cap-cluster">{actions}</div> : null}
+        </div>
+      </Stack>
+      {narrow ? (
+        <Stack gap={6} className="form-page">
+          {children}
+        </Stack>
+      ) : (
+        children
+      )}
+    </Stack>
+  );
+}

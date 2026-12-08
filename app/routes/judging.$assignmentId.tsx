@@ -1,8 +1,7 @@
 import { Banner } from "capsomer/react/banner";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Link } from "capsomer/react/link";
 import { Stack } from "capsomer/react/stack";
-import { Text, Title } from "capsomer/react/text";
+import { Text } from "capsomer/react/text";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import type { Route } from "./+types/judging.$assignmentId";
 import { pageTitle } from "~/lib/site-meta";
@@ -24,6 +23,8 @@ import {
   JUDGING_SECTIONS,
 } from "~/lib/vocab";
 import { JudgingEntryLines } from "~/components/judging-entry";
+import { MemberHead } from "~/components/member-parts";
+import "~/styles/member.css";
 import "capsomer/segmented.css";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -84,16 +85,18 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
 
   return (
     // Keyed by sheet, so "save and next" starts the next presentation with a fresh form.
-    <div className="cap-column cap-stack" data-gap="6" key={sheet.assignmentId}>
-      <Stack gap={2}>
-        <Text size="small" tone="muted">
-          <Link to="/judging">All my presentations</Link> · {sheet.position} of {sheet.total}
-        </Text>
-        <Title as="h1" size={3}>
-          Score this presentation
-        </Title>
+    <div className="member-page" key={sheet.assignmentId}>
+      <MemberHead
+        crumbs={[{ label: "Judging", href: "/judging" }, { label: "This presentation" }]}
+        title="Score this presentation"
+        facts={
+          <span>
+            {sheet.position} of {sheet.total}
+          </span>
+        }
+      >
         <JudgingEntryLines entry={sheet.entry} />
-      </Stack>
+      </MemberHead>
 
       <FormStatus status={status} />
       {sheet.closed ? (
@@ -159,7 +162,7 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
               className="cap-input"
             />
             <Text id="comment-help" size="small" tone="muted">
-              If you like. Only the chairs read this.
+              Optional. Only the chairs read this.
             </Text>
           </Stack>
 
@@ -182,8 +185,7 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
           <summary>I should not judge this presentation</summary>
           <Stack as={Form} method="post" gap={3}>
             <Text size="small" tone="muted">
-              Say so if you know the presenter well, worked on this project, or cannot be fair for
-              any reason. The presentation leaves your list and the chairs are told.
+              The presentation leaves your list and the chairs are told.
             </Text>
             <Stack gap={2}>
               <label htmlFor="note" className="cap-field-label">

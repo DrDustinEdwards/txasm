@@ -36,7 +36,7 @@ export function NamePanel({
           maxLength={80}
           required
           defaultValue={name}
-          help="Used to fill in the registration and abstract forms for you. It does not change names already printed on an abstract or a registration."
+          help="Does not change names already on an abstract or a registration."
           error={error}
         />
         <FormStatus status={status} />

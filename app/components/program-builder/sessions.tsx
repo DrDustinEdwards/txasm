@@ -57,17 +57,10 @@ export function SessionFields({
           <TextField
             id={`start-${idBase}`}
             name="startsTime"
-            label="Starts"
+            label="Starts (Central Time)"
             type="time"
-            help="Central Time, on the date above."
           />
-          <TextField
-            id={`end-${idBase}`}
-            name="endsTime"
-            label="Ends"
-            type="time"
-            help="Central Time, on the date above."
-          />
+          <TextField id={`end-${idBase}`} name="endsTime" label="Ends (Central Time)" type="time" />
         </>
       ) : (
         <>

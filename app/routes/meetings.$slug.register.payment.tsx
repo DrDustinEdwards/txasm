@@ -52,7 +52,7 @@ export default function FinishPayment({ loaderData, params }: Route.ComponentPro
       text={
         canceled
           ? "You left the payment page before approving. Nothing was charged."
-          : "Your payment is approved. Press the button to finish it and record your registration as paid."
+          : "Your payment is approved. Finish it to record your registration as paid."
       }
       action={
         <Form method="post" className="cap-cluster">

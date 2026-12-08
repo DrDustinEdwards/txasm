@@ -1,7 +1,6 @@
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { ButtonLink } from "capsomer/react/link";
-import { CtaBand } from "capsomer/react/cta-band";
 import { DataTable } from "capsomer/react/table";
 import type { Route } from "./+types/sponsorship";
 import { pageHead } from "~/lib/site-meta";
@@ -16,15 +15,15 @@ export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
     path: "/sponsorship",
     name: "Sponsorship",
-    description:
-      "Sponsor the Texas Branch ASM meetings and support student microbiologists across Texas.",
+    description: "Sponsorship levels and benefits for Texas Branch ASM meetings.",
   });
 }
 
 const NO = "Not included";
+const SPONSOR_FORM = "https://formsmarts.com/form/2gh9";
 
-// One row per benefit, one column per level. Every level also gets recognition on the conference website, a thank-you
-// during the conference, and the chance to hand out materials at registration (listed above the table).
+// The levels, prices and benefits as the old site printed them (live-snapshot-2026-12-07/pages-text/sponsorship.txt).
+// One row per benefit, one column per level; the three benefits every level has are listed above the table.
 const LEVELS = ["Platinum", "Gold", "Silver", "Bronze"] as const;
 type Level = (typeof LEVELS)[number];
 
@@ -48,7 +47,7 @@ const AUDIENCES: Record<Level, string> = {
 
 const BENEFIT_ROWS: BenefitRow[] = [
   {
-    benefit: "In the conference program book",
+    benefit: "Advertisement in the conference program book*",
     values: {
       Platinum: "Full-page advertisement",
       Gold: "Half-page advertisement",
@@ -57,82 +56,71 @@ const BENEFIT_ROWS: BenefitRow[] = [
     },
   },
   {
-    benefit: "Premium display table in the reception area outside the main lecture hall",
+    benefit:
+      "Premium display table in the reception area directly outside the main lecture hall for the duration of the meeting (highest attendee traffic; limited availability on a first-come, first-served basis)",
+    values: { Platinum: "Included", Gold: NO, Silver: NO, Bronze: NO },
+  },
+  {
+    benefit: "Vendor table during the Friday lunch and poster session",
     values: {
-      Platinum: "Yes, for the whole meeting (limited, first come, first served)",
-      Gold: NO,
-      Silver: NO,
-      Bronze: NO,
+      Platinum: "Additional vendor table",
+      Gold: "Vendor display table",
+      Silver: "Vendor display table",
+      Bronze: "Vendor display table",
     },
   },
   {
-    benefit: "Vendor table at the Friday lunch and poster session",
+    benefit: "Complimentary conference registration",
     values: {
-      Platinum: "Yes, an additional table",
-      Gold: "Yes",
-      Silver: "Yes",
-      Bronze: "Yes",
+      Platinum: "Full conference, two representatives",
+      Gold: "Main conference day, two representatives",
+      Silver: "Main conference day, one representative",
+      Bronze: "Main conference day, one representative",
     },
   },
   {
-    benefit: "Free registration",
+    benefit: "Complimentary parking",
     values: {
-      Platinum: "Full conference, 2 representatives",
-      Gold: "Main conference day, 2 representatives",
-      Silver: "Main conference day, 1 representative",
-      Bronze: "Main conference day, 1 representative",
-    },
-  },
-  {
-    benefit: "Free parking",
-    values: {
-      Platinum: "2 representatives",
-      Gold: "2 representatives",
-      Silver: "1 representative",
-      Bronze: "1 representative",
+      Platinum: "Two representatives",
+      Gold: "Two representatives",
+      Silver: "One representative",
+      Bronze: "One representative",
     },
   },
 ];
 
 const EVERY_LEVEL = [
   "Recognition on the conference website",
-  "Thanks from the podium during the conference",
-  "A chance to provide promotional materials, literature, or branded giveaways at attendee registration",
+  "Verbal acknowledgment during the conference",
+  "Opportunity to provide promotional materials, literature, or branded giveaways at attendee registration",
 ];
 
 export default function Sponsorship() {
   return (
-    <Stack gap={7}>
-      <Stack as="header" gap={4}>
-        <Title as="h1" size={2}>
-          Sponsorship
+    <Stack gap={6}>
+      <Title as="h1" size={2}>
+        Sponsorship
+      </Title>
+      <div>
+        <ButtonLink href={SPONSOR_FORM} variant="primary">
+          Sponsor Registration
+        </ButtonLink>
+      </div>
+
+      <Stack as="section" aria-labelledby="every-heading" gap={3}>
+        <Title id="every-heading" size={4}>
+          Every level includes
         </Title>
-        <p className="cap-muted cap-measure">
-          Sponsors help the branch keep meeting registration affordable, fund the student awards,
-          and support travel for early-career researchers. Support is welcome from companies,
-          laboratories, academic departments, and individuals.
-        </p>
-        <p>
-          <ButtonLink href="/contact" variant="primary">
-            Contact us to sponsor
-          </ButtonLink>
-        </p>
+        <Text as="ul" className="bullets">
+          {EVERY_LEVEL.map((b) => (
+            <li key={b}>{b}</li>
+          ))}
+        </Text>
       </Stack>
 
-      <Stack as="section" aria-labelledby="tiers-heading" gap={4}>
-        <Title id="tiers-heading" size={4}>
-          Sponsorship levels
-        </Title>
-        <Stack gap={2}>
-          <Text weight="strong">Every level includes</Text>
-          <Text as="ul" className="bullets">
-            {EVERY_LEVEL.map((b) => (
-              <li key={b}>{b}</li>
-            ))}
-          </Text>
-        </Stack>
+      <div className="ho-levels">
         <DataTable
-          caption="What each sponsorship level includes"
+          caption="Sponsorship levels"
           captionHidden
           reflow
           rows={BENEFIT_ROWS}
@@ -154,26 +142,12 @@ export default function Sponsorship() {
             })),
           ]}
         />
-      </Stack>
+      </div>
 
-      <p className="cap-muted cap-measure">
-        The conference program book stays online on this site after the meeting, so sponsors and
-        advertisers keep their visibility.
-      </p>
-
-      <CtaBand
-        title="Become a sponsor"
-        actions={
-          <>
-            <ButtonLink href="/contact" variant="primary">
-              Contact us to sponsor
-            </ButtonLink>
-          </>
-        }
-      >
-        Pick a level above and contact us to sponsor. Your support keeps meetings affordable and
-        funds student awards.
-      </CtaBand>
+      <Text tone="muted" className="cap-measure">
+        *The conference program book will remain available online through the TX ASM Branch website
+        following the meeting, providing continued visibility for sponsors and advertisers.
+      </Text>
     </Stack>
   );
 }

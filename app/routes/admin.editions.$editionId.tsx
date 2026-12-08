@@ -1,17 +1,15 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { DATE_RANGE, MEETING_ZONE } from "~/lib/format";
+import { MEETING_ZONE } from "~/lib/format";
 import { Stack } from "capsomer/react/stack";
 import { Form, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { ButtonLink } from "capsomer/react/link";
 import { Text } from "capsomer/react/text";
-import { StepList } from "~/components/step-list";
-import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
-import { dateRange } from "capsomer/behavior/time";
+import { dateRange } from "~/lib/meeting-display";
 import { EditionStatusPill } from "~/components/edition-status-pill";
-import "capsomer/stat-tile.css";
 import "~/styles/admin-pages.css";
 import type { Route } from "./+types/admin.editions.$editionId";
+import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -33,21 +31,8 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const { actor, da, edition } = await requireAdminEdition(request, params.editionId);
-  const [registrations, abstracts, reviewers] = await Promise.all([
-    da.registrations.listForEdition(actor, params.editionId),
-    da.abstracts.listForEdition(actor, params.editionId),
-    da.roles.listReviewersForEdition(actor, params.editionId),
-  ]);
-  return {
-    edition,
-    counts: {
-      registered: registrations.filter((r) => r.status === "active").length,
-      abstracts: abstracts.length,
-      needReviewer: abstracts.filter((a) => a.assignmentCount === 0).length,
-      reviewers: reviewers.length,
-    },
-  };
+  const { edition } = await requireAdminEdition(request, params.editionId);
+  return { edition };
 }
 
 // An empty field uses the platform default word limit (null); anything else must be a whole number.
@@ -108,107 +93,27 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function EditEdition({ loaderData }: Route.ComponentProps) {
-  const { edition, counts } = loaderData;
+  const { edition } = loaderData;
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
-  const base = `/admin/editions/${edition.id}`;
-  const when = dateRange(edition.meetingStartsAt, edition.meetingEndsAt, DATE_RANGE);
+  const when = dateRange(edition.meetingStartsAt, edition.meetingEndsAt);
   const where = [edition.venueName, edition.city].filter(Boolean).join(", ");
 
   return (
-    <div className="form-page cap-stack" data-gap="6">
-      <Stack gap={3}>
-        <div className="cap-cluster">
-          <h1 className="page-title">{edition.name}</h1>
-          <EditionStatusPill status={edition.status} />
-        </div>
-        <Text tone="muted">
-          {[`${SEASON_LABELS[edition.season as Season]} ${edition.year}`, when, where]
-            .filter(Boolean)
-            .join(" \u00b7 ")}
-        </Text>
-      </Stack>
-
-      <div className="tiles-compact">
-        <StatTiles label="This meeting so far" layout="grid">
-          <StaticStatTile label="Registered" figure={counts.registered} />
-          <StaticStatTile label="Abstracts" figure={counts.abstracts} />
-          <StaticStatTile
-            label="No reviewer yet"
-            figure={counts.needReviewer}
-            tone={counts.needReviewer > 0 ? "warn" : "ok"}
-          />
-          <StaticStatTile label="Reviewers" figure={counts.reviewers} />
-        </StatTiles>
-      </div>
-
-      <div className="cap-grid" data-cols="3">
-        <StepList
-          title="Set up"
-          steps={[
-            { to: `${base}/categories`, label: "Registration fees", detail: "Prices and add-ons." },
-            {
-              to: `${base}/abstract-categories`,
-              label: "Abstract categories",
-              detail: "The topics authors choose from.",
-            },
-            {
-              to: `${base}/roles`,
-              label: "Chairs, reviewers and judges",
-              detail: "Who can sign in to help.",
-            },
-            { to: `${base}/speakers`, label: "Invited speakers", detail: "Keynotes and lectures." },
-            { to: `${base}/sponsors`, label: "Sponsors", detail: "Who supports the meeting." },
-          ]}
-        />
-        <StepList
-          title="Choose the talks"
-          steps={[
-            {
-              to: `${base}/review`,
-              label: "Assign reviewers",
-              detail: `${counts.abstracts} abstracts, ${counts.needReviewer} without a reviewer.`,
-            },
-            {
-              to: `${base}/decisions`,
-              label: "Decisions",
-              detail: "Accept, decline, then release.",
-            },
-            {
-              to: `${base}/judging`,
-              label: "Student award judging",
-              detail: "Judges, rubric and results.",
-            },
-          ]}
-        />
-        <StepList
-          title="Run the meeting"
-          steps={[
-            {
-              to: `${base}/registrations`,
-              label: "Registrations",
-              detail: `${counts.registered} registered. Payments and check-in.`,
-            },
-            {
-              to: `${base}/program`,
-              label: "Program",
-              detail: "Sessions, talks and the program PDF.",
-            },
-            {
-              to: `${base}/book`,
-              label: "Abstract book",
-              detail: "The book of accepted abstracts.",
-            },
-            {
-              to: `${base}/people`,
-              label: "Who served",
-              detail: "The record of who served, for the public page.",
-            },
-          ]}
-        />
-      </div>
+    <AdminPage
+      title={edition.name}
+      crumbs={[{ label: "Meetings", href: "/admin" }]}
+      edition={edition}
+      actions={<EditionStatusPill status={edition.status} />}
+      narrow
+    >
+      <Text tone="muted">
+        {[`${SEASON_LABELS[edition.season as Season]} ${edition.year}`, when, where]
+          .filter(Boolean)
+          .join(" \u00b7 ")}
+      </Text>
 
       <FormStatus status={status} />
 
@@ -248,9 +153,12 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
               type="number"
               required
               defaultValue={edition.year}
-              help={`The meeting's pages live at /meetings/${edition.slug}. Changing the season or year moves them, so links to the old address stop working.`}
             />
           </div>
+          <Text size="small" tone="muted">
+            Changing season or year changes the address /meetings/{edition.slug}; old links stop
+            working.
+          </Text>
           <div>
             <button type="submit" disabled={submitting} className="cap-btn">
               Save name
@@ -262,9 +170,6 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
       <Stack as={Form} method="post" noValidate>
         <Panel title="Stage and place" level={2}>
           <Stack>
-            <Text size="small" tone="muted">
-              Dates and times here are Central Time (CST or CDT), the same as on the public pages.
-            </Text>
             <div className="cap-grid" data-cols="2">
               <Stack gap={2}>
                 <label htmlFor="status" className="cap-field-label">
@@ -292,6 +197,9 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
                 placeholder="University Conference Center"
               />
             </div>
+            <Text size="small" tone="muted">
+              Dates and times are Central Time (CST or CDT).
+            </Text>
             <div className="cap-grid" data-cols="2">
               <DateTimeField
                 timeZone={MEETING_ZONE}
@@ -329,9 +237,6 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
 
         <Panel title="Registration and abstract dates" level={2}>
           <Stack>
-            <Text size="small" tone="muted">
-              Dates and times here are Central Time (CST or CDT), the same as on the public pages.
-            </Text>
             <div className="cap-grid" data-cols="2">
               <DateTimeField
                 timeZone={MEETING_ZONE}
@@ -381,24 +286,19 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
           </Stack>
         </Panel>
 
-        <Panel title="Paying" level={2}>
+        <Panel title="Payment instructions" level={2}>
           <div className="cap-field">
-            <label htmlFor="paymentInstructions" className="cap-field-label">
-              How to pay
+            <label htmlFor="paymentInstructions" className="cap-sr-only">
+              Payment instructions
             </label>
             <textarea
               id="paymentInstructions"
               name="paymentInstructions"
               rows={4}
               maxLength={1500}
-              aria-describedby="paymentInstructions-help"
               defaultValue={edition.paymentInstructions ?? ""}
               className="cap-input"
             />
-            <p id="paymentInstructions-help" className="cap-field-help">
-              Shown on the register page. Say who to make a check out to, where to send it, and who
-              to ask. Leave it empty if you have nothing to add.
-            </p>
           </div>
         </Panel>
 
@@ -411,6 +311,6 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
           </ButtonLink>
         </div>
       </Stack>
-    </div>
+    </AdminPage>
   );
 }

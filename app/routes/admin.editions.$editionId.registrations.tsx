@@ -4,11 +4,11 @@ import { Text } from "capsomer/react/text";
 import { Form, useActionData } from "react-router";
 import { Disclosure } from "capsomer/react/disclosure";
 import { Empty } from "capsomer/react/empty";
-import { Link } from "capsomer/react/link";
-import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
+import { ButtonLink } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
 import { AdminAction } from "~/components/admin-action";
-import { EditionPageHead } from "~/components/edition-page-head";
+import { PageFind } from "~/components/page-find";
+import { AdminPage } from "~/components/admin-page";
 import type { Route } from "./+types/admin.editions.$editionId.registrations";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -25,7 +25,6 @@ import {
   type PaymentMethod,
 } from "~/lib/vocab";
 import "capsomer/disclosure.css";
-import "capsomer/stat-tile.css";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Registrations"));
@@ -129,15 +128,19 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
   });
 
   return (
-    <Stack gap={6}>
-      <EditionPageHead
-        title="Registrations"
-        edition={edition}
-        links={[
-          { to: `/admin/editions/${edition.id}/categories`, label: "Fees", adminOnly: true },
-          { to: `${base}/export`, label: "Download spreadsheet" },
-        ]}
-      />
+    <AdminPage
+      title="Registrations"
+      edition={edition}
+      actions={
+        <ButtonLink
+          to={`/admin/editions/${edition.id}/registrations/export`}
+          size="sm"
+          reloadDocument
+        >
+          Download spreadsheet
+        </ButtonLink>
+      }
+    >
       <FormStatus status={status} />
 
       {rows.length === 0 ? (
@@ -156,58 +159,23 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
         />
       ) : (
         <>
-          <div className="tiles-compact">
-            <StatTiles label="Registration so far" layout="grid">
-              <StaticStatTile label="Registered" figure={active.length} />
-              <StaticStatTile
-                label="Received"
-                figure={formatMoney(sum(paid), "usd")}
-                detail={`of ${formatMoney(sum(active), "usd")}`}
-              />
-              <StaticStatTile
-                label="Not paid"
-                figure={owing.length}
-                tone={owing.length > 0 ? "warn" : "ok"}
-                detail={owing.length > 0 ? formatMoney(sum(owing), "usd") : undefined}
-              />
-              <StaticStatTile
-                label="Checked in"
-                figure={arrived.length}
-                detail={`of ${active.length}`}
-              />
-            </StatTiles>
-          </div>
+          <Text size="small" tone="muted">
+            {active.length} registered. Received {formatMoney(sum(paid), "usd")} of{" "}
+            {formatMoney(sum(active), "usd")}
+            {owing.length > 0
+              ? `; ${owing.length} not paid (${formatMoney(sum(owing), "usd")})`
+              : ""}
+            . Checked in {arrived.length} of {active.length}.
+          </Text>
 
-          <Stack gap={3}>
-            <Form method="get" className="cap-cluster" role="search">
-              <label htmlFor="q" className="cap-sr-only">
-                Find a name, email or institution
-              </label>
-              <input
-                id="q"
-                name="q"
-                type="search"
-                defaultValue={q}
-                placeholder="Find a name, email or institution"
-                className="cap-input find"
-              />
-              {show === "all" ? null : <input type="hidden" name="show" value={show} />}
-              <button type="submit" className="cap-btn" data-size="sm">
-                Find
-              </button>
-            </Form>
-            <nav aria-label="Show" className="cap-cluster filter-links">
-              {SHOWS.map((key) => (
-                <Link
-                  key={key}
-                  to={`${base}?${new URLSearchParams({ ...(q ? { q } : {}), ...(key === "all" ? {} : { show: key }) })}`}
-                  aria-current={key === show ? "page" : undefined}
-                >
-                  {SHOW_LABELS[key]}
-                </Link>
-              ))}
-            </nav>
-          </Stack>
+          <PageFind
+            base={base}
+            q={q}
+            show={show}
+            labelFor="Find a name, email or institution"
+            placeholder="Find a name, email or institution"
+            shows={SHOWS.map((key) => ({ key, label: SHOW_LABELS[key] }))}
+          />
 
           {shown.length === 0 ? (
             <Empty kind="no-match" title="No registration matches." />
@@ -366,6 +334,6 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
           )}
         </>
       )}
-    </Stack>
+    </AdminPage>
   );
 }

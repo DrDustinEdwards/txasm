@@ -5,7 +5,7 @@ import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { Disclosure } from "capsomer/react/disclosure";
 import { Form, useActionData, useNavigation } from "react-router";
-import { EditionPageHead } from "~/components/edition-page-head";
+import { AdminPage } from "~/components/admin-page";
 import type { Route } from "./+types/admin.editions.$editionId.judging.rubric";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -116,23 +116,22 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
   const submitting = useNavigation().state === "submitting";
 
   return (
-    <div className="form-page cap-stack" data-gap="6">
-      <EditionPageHead
-        title="Judging rubric"
-        edition={edition}
-        links={[{ to: `/admin/editions/${edition.id}/judging`, label: "Judging" }]}
-      >
-        <Text size="small" tone="muted">
-          Judges score every item from 1 (poor) to 5 (excellent). A presentation&apos;s total is the
-          sum of its items.
-        </Text>
-      </EditionPageHead>
+    <AdminPage
+      title="Judging rubric"
+      edition={edition}
+      parent={{ label: "Judging", href: `/admin/editions/${edition.id}/judging` }}
+      narrow
+    >
+      <Text size="small" tone="muted">
+        Each item is scored 1 (poor) to 5 (excellent).
+      </Text>
+
       <FormStatus status={status} />
 
       {criteria.length === 0 ? (
         <Empty
           kind="nothing-yet"
-          title="The rubric is empty. Start from the standard one, or add your own items below."
+          title="The rubric is empty."
           action={
             <Form method="post">
               <button
@@ -225,6 +224,6 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
           </button>
         </Stack>
       </Panel>
-    </div>
+    </AdminPage>
   );
 }

@@ -1,7 +1,8 @@
 import "../styles/awards.css";
-import { Text, Title } from "capsomer/react/text";
+import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
-import { ButtonLink } from "capsomer/react/link";
+import { routerRenderLink } from "capsomer/react/link";
+import { Breadcrumb } from "capsomer/react/breadcrumb";
 import type { Route } from "./+types/award-nominations";
 import { getDataAccess } from "~/lib/data-access";
 import { pageHead } from "~/lib/site-meta";
@@ -47,27 +48,21 @@ export default function AwardNominations({ loaderData }: Route.ComponentProps) {
   return (
     <div className="cap-column cap-stack" data-width="reading" data-gap="5">
       <Stack as="header" gap={3}>
+        <Breadcrumb
+          renderLink={routerRenderLink}
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Awards", href: "/awards" },
+            { label: loaderData.title },
+          ]}
+        />
         <Title as="h1" size={2}>
           {loaderData.title}
         </Title>
-        <Text className="aw-lead">
-          Nominate a colleague or student, or apply yourself where the rules allow it. Find your
-          award below, gather what it asks for, and send everything to the Branch President before
-          the deadline it names.
-        </Text>
-        <div>
-          <ButtonLink to="/branch-officers" variant="primary">
-            Find the Branch President
-          </ButtonLink>{" "}
-          <ButtonLink to="/awards">See all awards</ButtonLink>
-        </div>
       </Stack>
 
       {contents.length > 1 ? (
         <nav aria-label="Awards on this page">
-          <Title as="h2" size={5}>
-            Jump to an award
-          </Title>
           <ul className="aw-contents">
             {contents.map((c) => (
               <li key={c.id}>

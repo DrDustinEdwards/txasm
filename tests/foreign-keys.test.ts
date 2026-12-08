@@ -8,8 +8,8 @@ import { openTestData } from "./d1";
 
 // The foreign keys the live database has, against the ones schema.ts declares. They were once added to the schema without
 // a migration that rebuilt the table, so the live ones differ in what happens on delete. ALLOWED lists each one still missing; the test
-// fails when a new difference appears, and when a listed one is fixed (so the list shrinks). The rebuild that closes them
-// is scripts/rebuild-foreign-keys.sql (docs/cutover.md); until it runs, the access layer does what the key would.
+// fails when a new difference appears, and when a listed one is fixed (so the list shrinks). They are accepted, not work to do: a rebuild
+// that closes them is unsafe on D1 (docs/cutover.md), and the access layer does what the key would.
 let mf: Miniflare;
 let db: Awaited<ReturnType<Miniflare["getD1Database"]>>;
 before(async () => {

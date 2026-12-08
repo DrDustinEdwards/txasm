@@ -4,7 +4,7 @@ import { ButtonLink, Link } from "capsomer/react/link";
 import { Text } from "capsomer/react/text";
 
 /** Whether the person is a platform admin, from the admin shell's own loader (a chair may open fewer pages). */
-export function useIsAdmin(): boolean {
+function useIsAdmin(): boolean {
   return useRouteLoaderData<{ isAdmin: boolean }>("routes/admin.layout")?.isAdmin ?? false;
 }
 

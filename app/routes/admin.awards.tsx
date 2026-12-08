@@ -1,20 +1,20 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Text, Title } from "capsomer/react/text";
+import { Text } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
-import { ButtonLink, Link } from "capsomer/react/link";
+import { ButtonLink } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.awards";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
+import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
-import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Awards"));
@@ -76,30 +76,18 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
   const status = useActionStatus(actionData);
 
   return (
-    <Stack gap={7}>
-      <Stack as="header" gap={3}>
-        <Title as="h1" size={2}>
-          Awards
-        </Title>
-      </Stack>
-
+    <AdminPage title="Awards">
       <FormStatus status={status} />
 
       {awards.length === 0 ? (
-        <Empty
-          kind="nothing-yet"
-          title="No awards yet."
-          action={<ButtonLink to="#add-award-heading">Add an award</ButtonLink>}
-        />
+        <Empty kind="nothing-yet" title="No awards yet." />
       ) : (
         <ul className="divided" aria-label="Awards">
           {awards.map((award) => (
             <li key={award.id} className="row-pad">
               <div className="cap-spread">
                 <div className="cap-shrink">
-                  <Text as={Link} to={`/admin/awards/${award.slug}`} weight="strong">
-                    {award.name}
-                  </Text>
+                  <Text weight="strong">{award.name}</Text>
                   <Text size="small" tone="muted">
                     {award.slug} &middot; {award.recipientCount}{" "}
                     {award.recipientCount === 1 ? "recipient" : "recipients"}
@@ -109,24 +97,6 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
                   <ButtonLink to={`/admin/awards/${award.slug}`} size="sm">
                     Manage<span className="cap-sr-only"> {award.name}</span>
                   </ButtonLink>
-                  <Form method="post">
-                    <input type="hidden" name="intent" value="remove" />
-                    <input type="hidden" name="awardId" value={award.id} />
-                    <button
-                      type="submit"
-                      onClick={(e) =>
-                        confirmSubmit(e, {
-                          title: `Remove ${award.name} and all its recipients?`,
-                          action: "Remove award",
-                        })
-                      }
-                      className="cap-btn"
-                      data-variant="link"
-                      data-size="sm"
-                    >
-                      Remove<span className="cap-sr-only"> {award.name}</span>
-                    </button>
-                  </Form>
                 </div>
               </div>
             </li>
@@ -155,9 +125,6 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
                 placeholder="s-e-sulkin-award"
                 className="cap-input"
               />
-              <Text size="tiny" tone="muted">
-                Leave blank to derive from the name.
-              </Text>
             </Stack>
           </div>
           <Stack gap={2}>
@@ -183,6 +150,6 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
           </button>
         </Stack>
       </Panel>
-    </Stack>
+    </AdminPage>
   );
 }

@@ -1,11 +1,11 @@
 import { Stack } from "capsomer/react/stack";
-import { DATE_RANGE } from "~/lib/format";
 import { Text, Title } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { ButtonLink, Link } from "capsomer/react/link";
-import { dateRange } from "capsomer/behavior/time";
+import { dateRange } from "~/lib/meeting-display";
 import { redirect } from "react-router";
 import type { Route } from "./+types/admin";
+import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -37,7 +37,7 @@ function MeetingList({ label, rows }: { label: string; rows: EditionRow[] }) {
       </Title>
       <ul className="divided">
         {rows.map((edition) => {
-          const when = dateRange(edition.meetingStartsAt, edition.meetingEndsAt, DATE_RANGE);
+          const when = dateRange(edition.meetingStartsAt, edition.meetingEndsAt);
           const where = [when, edition.city].filter(Boolean).join(" · ");
           return (
             <li key={edition.id} className="row-pad">
@@ -68,14 +68,14 @@ export default function AdminIndex({ loaderData }: Route.ComponentProps) {
   const current = editions.filter((e) => !past.includes(e));
 
   return (
-    <Stack gap={6}>
-      <div className="cap-spread">
-        <h1 className="page-title">Meetings</h1>
+    <AdminPage
+      title="Meetings"
+      actions={
         <ButtonLink to="/admin/editions/new" variant="primary">
           New meeting
         </ButtonLink>
-      </div>
-
+      }
+    >
       {editions.length === 0 ? (
         <Empty
           kind="nothing-yet"
@@ -88,6 +88,6 @@ export default function AdminIndex({ loaderData }: Route.ComponentProps) {
           {past.length > 0 ? <MeetingList label="Finished" rows={past} /> : null}
         </>
       )}
-    </Stack>
+    </AdminPage>
   );
 }

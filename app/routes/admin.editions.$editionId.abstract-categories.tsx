@@ -3,11 +3,9 @@ import { Stack } from "capsomer/react/stack";
 import { TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
-import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
-import { ButtonLink } from "capsomer/react/link";
 import "~/styles/admin-pages.css";
-import { EditionPageHead } from "~/components/edition-page-head";
+import { AdminPage } from "~/components/admin-page";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.abstract-categories";
 import { pageTitle } from "~/lib/site-meta";
@@ -74,20 +72,11 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
   const status = useActionStatus(actionData);
 
   return (
-    <Stack gap={6}>
-      <EditionPageHead title="Abstract categories" edition={edition} />
-      <Text tone="muted">
-        The topics an author picks from when submitting. Lower sort numbers come first in the list.
-      </Text>
-
+    <AdminPage title="Abstract categories" edition={edition}>
       <FormStatus status={status} />
 
       {categories.length === 0 ? (
-        <Empty
-          kind="nothing-yet"
-          title="No categories yet. Authors cannot choose a topic until you add some."
-          action={<ButtonLink to="#add-category">Add a category</ButtonLink>}
-        />
+        <Empty kind="nothing-yet" title="No categories yet." />
       ) : (
         <ul className="divided" aria-label="Categories">
           {categories.map((category) => (
@@ -140,7 +129,7 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
               required
               placeholder="Environmental Microbiology"
             />
-            <SortOrderField id="sortOrder" label="Sort number" />
+            <SortOrderField id="sortOrder" label="Sort order" />
           </div>
           <div className="cap-cluster">
             <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
@@ -149,6 +138,6 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
           </div>
         </Stack>
       </Panel>
-    </Stack>
+    </AdminPage>
   );
 }

@@ -1,8 +1,8 @@
 import "../styles/awards.css";
 import { Title } from "capsomer/react/text";
-import { decadeOf, yearRange } from "~/lib/award-format";
+import { decadeOf } from "~/lib/award-format";
 import { Stack } from "capsomer/react/stack";
-import { ButtonLink, routerRenderLink } from "capsomer/react/link";
+import { routerRenderLink } from "capsomer/react/link";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { Empty } from "capsomer/react/empty";
@@ -74,10 +74,6 @@ export default function AwardPage({ loaderData }: Route.ComponentProps) {
     if (last && last.decade === decade) last.years.push(group);
     else decades.push({ decade, years: [group] });
   }
-  const total = years.reduce(
-    (n, g) => n + g.categories.reduce((m, c) => m + c.recipients.length, 0),
-    0,
-  );
   // One grid for the whole page: the placement column stays (empty) in a year with none, so names align.
   const plain = years.every((g) =>
     g.categories.every((c) => c.recipients.every((r) => !r.placement)),
@@ -99,33 +95,9 @@ export default function AwardPage({ loaderData }: Route.ComponentProps) {
           {award.name}
         </Title>
         <RichText as="p" className="aw-lead" html={award.description} />
-        {total > 0 ? (
-          <dl className="aw-facts">
-            <div>
-              <dt>Recipients</dt>
-              <dd>{total}</dd>
-            </div>
-            <div>
-              <dt>Years on record</dt>
-              <dd>{yearRange(years[years.length - 1].year, years[0].year)}</dd>
-            </div>
-          </dl>
-        ) : null}
-        <div>
-          <ButtonLink to="/award-nominations">Nomination rules</ButtonLink>
-        </div>
       </Stack>
 
-      {award.namesakeBio ? (
-        <section aria-labelledby="namesake">
-          <Stack gap={2}>
-            <Title as="h2" size={4} id="namesake">
-              About the namesake
-            </Title>
-            <RichText as="p" className="aw-lead" html={award.namesakeBio} />
-          </Stack>
-        </section>
-      ) : null}
+      {award.namesakeBio ? <RichText as="p" className="aw-lead" html={award.namesakeBio} /> : null}
 
       {years.length === 0 ? (
         <section aria-label="Recipients">

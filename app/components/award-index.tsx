@@ -5,12 +5,11 @@ interface AwardIndexItem {
   slug: string;
   name: string;
   summary?: string;
-  recipientCount: number;
   firstYear: string | null;
   lastYear: string | null;
 }
 
-/** The ruled list of awards: name, what it recognizes (when given), and how many recipients over which years. */
+/** The ruled list of awards: name, the old site's sentence on it (when given) and the years on record. */
 export function AwardIndex({ awards }: { awards: AwardIndexItem[] }) {
   return (
     <ul className="aw-index">
@@ -19,16 +18,8 @@ export function AwardIndex({ awards }: { awards: AwardIndexItem[] }) {
           <Link className="aw-index-name" to={`/awards/${a.slug}`}>
             {a.name}
           </Link>
-          <p>
-            {a.summary && a.summary.length > 160
-              ? `${a.summary.slice(0, 157).trimEnd()}...`
-              : a.summary}
-          </p>
-          <span className="aw-index-facts">
-            {a.recipientCount > 0
-              ? `${a.recipientCount} ${a.recipientCount === 1 ? "recipient" : "recipients"}, ${yearRange(a.firstYear, a.lastYear)}`
-              : "No recipients yet"}
-          </span>
+          <p>{a.summary}</p>
+          <span className="aw-index-facts">{yearRange(a.firstYear, a.lastYear)}</span>
         </li>
       ))}
     </ul>

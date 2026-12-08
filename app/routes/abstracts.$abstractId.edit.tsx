@@ -174,7 +174,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         `/my/abstracts?${before === "draft" ? "sent" : "saved"}=${params.abstractId}`,
       );
     }
-    return { ok: "Saved. You can leave and come back to it." };
+    return { ok: "Saved." };
   } catch (error) {
     // Every field in error at once, for the summary; any other refusal is one message.
     if (error instanceof FieldErrors) return { fieldErrors: error.fields };
@@ -292,13 +292,11 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
         </p>
         {isRevise ? (
           <p className="member-deadline">
-            The organizers asked for changes. Change the abstract and resubmit it; you can do this
-            until the program is set, whatever the submission deadline was.
+            The organizers asked for changes. You can resubmit until the program is set.
           </p>
         ) : edition.submissionDeadline ? (
           <p className="member-deadline">
-            Deadline: {formatDate(edition.submissionDeadline, DATE_TIME)}. You can change this
-            abstract until then.
+            Deadline: {formatDate(edition.submissionDeadline, DATE_TIME)}
           </p>
         ) : null}
       </div>
@@ -352,7 +350,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
         <input type="hidden" name="authors" value={JSON.stringify(authors)} />
         <input type="hidden" name="affiliations" value={JSON.stringify(affiliations)} />
 
-        <div className="member-actions member-sticky">
+        <div className="member-actions">
           {isDraft ? (
             <>
               <button
@@ -391,29 +389,24 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
           <Link to="/my/abstracts">Back to my abstracts</Link>
         </div>
 
-        <div className="cap-danger" role="group" aria-labelledby="withdraw-h">
-          <p className="cap-danger-title" id="withdraw-h">
-            Withdraw this abstract
-          </p>
-          <div className="cap-danger-actions">
-            <button
-              type="submit"
-              name="intent"
-              value="withdraw"
-              formNoValidate
-              disabled={submitting}
-              onClick={(e) =>
-                confirmSubmit(e, { title: "Withdraw this abstract?", action: "Withdraw abstract" })
-              }
-              className="cap-btn"
-              data-variant="danger"
-            >
-              Withdraw abstract
-            </button>
-            <span className="cap-danger-note">
-              It leaves the meeting and the reviewers. You cannot undo this.
-            </span>
-          </div>
+        <div className="member-actions">
+          <button
+            type="submit"
+            name="intent"
+            value="withdraw"
+            formNoValidate
+            disabled={submitting}
+            onClick={(e) =>
+              confirmSubmit(e, { title: "Withdraw this abstract?", action: "Withdraw abstract" })
+            }
+            className="cap-btn"
+            data-variant="danger"
+          >
+            Withdraw abstract
+          </button>
+          <span className="member-help">
+            It leaves the meeting and the reviewers. You cannot undo this.
+          </span>
         </div>
       </Stack>
     </div>

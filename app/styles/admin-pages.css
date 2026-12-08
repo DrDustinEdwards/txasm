@@ -78,3 +78,29 @@
 .sort-book .cap-select {
   max-inline-size: 100%;
 }
+
+/* A list row that is one compact block: the title and authors on the left, the figures, status and action in one
+   line on the right. On a phone the right-hand group wraps under the title. */
+.pick-row-compact {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+.pick-row-compact > .pick-more {
+  grid-column: 2 / -1;
+}
+.pick-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-3);
+}
+@media (max-width: 40rem) {
+  .pick-row-compact {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .pick-row-compact > .pick-side {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}

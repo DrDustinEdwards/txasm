@@ -1,4 +1,3 @@
-@import "capsomer/cta-band.css";
 @import "capsomer/breadcrumb.css";
 @import "capsomer/filter-bar.css";
 
@@ -42,33 +41,26 @@
   }
 }
 
-/* One award's facts and jump links. */
-.aw-facts {
+/* Links under the awards heading. */
+.aw-links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-6);
+  gap: var(--space-1) var(--space-5);
   margin: 0;
   padding: 0;
+  list-style: none;
 }
-.aw-facts div {
-  display: grid;
+.aw-links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
 }
-.aw-facts dt {
-  color: var(--muted);
-  font-size: var(--fs-detail);
-}
-.aw-facts dd {
-  margin: 0;
-  font-weight: 600;
-}
+
+/* An award's jump links by decade. */
 .aw-jump {
   display: grid;
   gap: var(--space-1);
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: var(--line-w) solid var(--line);
-  border-radius: var(--radius-l);
-  background: var(--sunken);
 }
 .aw-jump > div {
   display: flex;
@@ -159,13 +151,7 @@
   gap: var(--space-1);
 }
 
-/* Nominations: a short guide to the page before the stored text. */
-.aw-steps {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding-inline-start: var(--space-5);
-}
+/* Nominations: the contents list before the stored text. */
 .aw-contents {
   margin: 0;
   padding: 0;
@@ -229,9 +215,6 @@
 
 /* The recipient search: one row on a wide screen (four fields share the width, the button sits at the end),
    stacked on a phone. A grid, because the filter bar's own flex rows size the fields to nothing in a panel. */
-.aw-search .cap-panel-body {
-  grid-template-columns: minmax(0, 1fr);
-}
 .aw-search .cap-filter-bar {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

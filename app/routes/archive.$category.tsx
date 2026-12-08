@@ -1,4 +1,4 @@
-import { Text, Title } from "capsomer/react/text";
+import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Empty } from "capsomer/react/empty";
 import type { Route } from "./+types/archive.$category";
@@ -45,27 +45,14 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   };
 }
 
-const ABOUT: Record<string, string> = {
-  "Abstract books":
-    "The abstract book of each past meeting, a PDF to read in the browser or download.",
-  Programs: "The program of each past meeting, a PDF to read in the browser or download.",
-};
-
 export default function ArchiveCategory({ loaderData }: Route.ComponentProps) {
   const { title, basePath, documents } = loaderData;
-  const about = ABOUT[title];
 
   return (
     <Stack gap={6}>
-      <Stack as="header" gap={3}>
-        <Title as="h1" size={2}>
-          {title}
-        </Title>
-        <Text size="lead" tone="ink" className="cap-measure">
-          {about ? `${about} ` : ""}
-          {documents.length} {documents.length === 1 ? "document" : "documents"} in the archive.
-        </Text>
-      </Stack>
+      <Title as="h1" size={2}>
+        {title}
+      </Title>
 
       <section aria-label={title}>
         {documents.length === 0 ? (

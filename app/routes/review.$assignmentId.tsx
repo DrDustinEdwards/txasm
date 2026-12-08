@@ -89,17 +89,14 @@ const RECOMMENDATION_OPTIONS = [
   {
     value: "accept",
     label: DECISION_OUTCOME_ACTIONS.accept,
-    help: "Ready to present as it stands.",
   },
   {
     value: "revise",
     label: DECISION_OUTCOME_ACTIONS.revise,
-    help: "Could be accepted after changes. Say what in your comment.",
   },
   {
     value: "reject",
     label: DECISION_OUTCOME_ACTIONS.reject,
-    help: "Not suitable for this meeting.",
   },
 ] as const;
 const RECOMMENDATION_LABELS: Record<string, string> = Object.fromEntries(
@@ -205,13 +202,9 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
                           name="recommendation"
                           value={option.value}
                           required
-                          aria-describedby={`rec-${option.value}`}
                           defaultChecked={review?.recommendation === option.value}
                         />
-                        <strong>{option.label}</strong>
-                      </span>
-                      <span id={`rec-${option.value}`} className="member-help">
-                        {option.help}
+                        {option.label}
                       </span>
                     </label>
                   ))}
@@ -223,7 +216,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
                   tags={BODY_TAGS}
                   lines="multi"
                   initialHTML={review?.overallComment ?? ""}
-                  help="Shared with the chairs and the other reviewers of this abstract. Optional."
+                  help="Shared with the chairs and the other reviewers. Optional."
                 />
 
                 <RichTextField
@@ -232,7 +225,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
                   tags={BODY_TAGS}
                   lines="multi"
                   initialHTML={review?.confidentialComment ?? ""}
-                  help="Seen only by chairs and admins, never by the authors. Optional."
+                  help="Seen only by chairs and admins, not the authors. Optional."
                 />
 
                 <div className="member-actions">
@@ -246,9 +239,6 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
                   </button>
                   <Link to="/review">Back to review</Link>
                 </div>
-                <Text size="small" tone="muted">
-                  You can change your review until the review deadline.
-                </Text>
               </Stack>
             </Panel>
           ) : (
@@ -302,9 +292,6 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
 
           <Disclosure summary="Have a conflict of interest?" variant="card">
             <Stack gap={4}>
-              <Text size="small" tone="muted">
-                Declaring a conflict removes this assignment from your list.
-              </Text>
               <Stack
                 as={Form}
                 method="post"

@@ -6,7 +6,7 @@ import { ButtonLink } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import { Text, Title } from "capsomer/react/text";
-import { EditionPageHead } from "~/components/edition-page-head";
+import { AdminPage } from "~/components/admin-page";
 import { FeeFields } from "~/components/fee-fields";
 import type { Route } from "./+types/admin.editions.$editionId.categories";
 import { pageTitle } from "~/lib/site-meta";
@@ -23,7 +23,7 @@ import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { parseFee } from "~/lib/registration-form.server";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Registration fees"));
+  return privateMeta(pageTitle(matches, "Fees"));
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
@@ -69,20 +69,11 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
   const submitting = useNavigation().state === "submitting";
 
   return (
-    <Stack gap={7}>
-      <EditionPageHead
-        title="Registration fees"
-        edition={edition}
-        links={[{ to: `/admin/editions/${edition.id}/registrations`, label: "Registrations" }]}
-      />
-
+    <AdminPage title="Fees" edition={edition}>
       <FormStatus status={status} />
 
       {fees.length === 0 ? (
-        <Empty
-          kind="nothing-yet"
-          title="No fees yet. Add each registration type and add-on below, or copy another meeting's."
-        />
+        <Empty kind="nothing-yet" title="No fees yet." />
       ) : (
         REGISTRATION_KINDS.map((kind) => {
           const list = fees.filter((fee) => fee.kind === kind);
@@ -165,6 +156,6 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
           </Stack>
         </Panel>
       ) : null}
-    </Stack>
+    </AdminPage>
   );
 }

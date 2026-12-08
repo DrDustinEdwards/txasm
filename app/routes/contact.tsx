@@ -14,6 +14,7 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { signInMethods } from "@dustinedwards/site-runtime/sign-in";
 import { mountTurnstile } from "@dustinedwards/site-runtime/turnstile";
 import { CONTACT_FORM_BYTES, submitContactForm } from "~/lib/contact-form.server";
+import homeStyles from "~/styles/home-officers.css?url";
 import { CONTACT_MESSAGE_MAX, CONTACT_NAME_MAX, HONEYPOT } from "~/lib/contact-limits";
 
 // Turnstile's widget is drawn by an effect, so the page hydrates (like the sign-in page) only when its keys are set;
@@ -26,6 +27,8 @@ export const handle = {
 // someone's typed text) is private: the action sets PRIVATE_PAGE_HEADERS on it and they win here.
 export const headers = ({ actionHeaders }: Route.HeadersArgs) =>
   actionHeaders.has("Cache-Control") ? actionHeaders : publicPageHeaders();
+
+export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: homeStyles }];
 
 export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
@@ -78,46 +81,30 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
 
   return (
     <Stack gap={7}>
-      <Stack as="header" gap={4}>
-        <Title as="h1" size={2}>
-          Contact
-        </Title>
-      </Stack>
+      <Title as="h1" size={2}>
+        Contact
+      </Title>
 
-      <Stack as="section" aria-labelledby="reach-heading">
-        <Title id="reach-heading" size={4}>
-          Reach the branch
-        </Title>
-        <Stack as="dl">
-          {contactEmail ? (
-            <Stack gap={2}>
-              <dt className="cap-label">Email</dt>
-              <dd>
-                <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
-              </dd>
-            </Stack>
-          ) : null}
-          <Stack gap={2}>
-            <dt className="cap-label">Officers</dt>
-            <dd>
-              <Link to="/branch-officers">Email the branch officers</Link>
-            </dd>
-          </Stack>
-          {facebookUrl ? (
-            <Stack gap={2}>
-              <dt className="cap-label">Facebook group</dt>
-              <dd>
-                <a href={facebookUrl}>Join the member group</a>
-              </dd>
-            </Stack>
-          ) : null}
-        </Stack>
-      </Stack>
+      <ul className="ho-links">
+        {contactEmail ? (
+          <li>
+            <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
+          </li>
+        ) : null}
+        <li>
+          <Link to="/branch-officers">Branch officers</Link>
+        </li>
+        {facebookUrl ? (
+          <li>
+            <a href={facebookUrl}>Facebook group</a>
+          </li>
+        ) : null}
+      </ul>
 
       <Stack as="section" aria-labelledby="write-heading">
-        <Title id="write-heading" size={4}>
-          Send a message
-        </Title>
+        <h2 id="write-heading" className="cap-sr-only">
+          Message
+        </h2>
         {/* One result region that stays in the page across the post (the form leaves, the region does not), so the
             thanks is announced as text arriving in a live region and focus lands on it. */}
         <FormErrors errors={errors} post={actionData} />

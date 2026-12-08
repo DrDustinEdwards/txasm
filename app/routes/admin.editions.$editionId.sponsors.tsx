@@ -5,11 +5,10 @@ import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
-import { ButtonLink } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
 import "capsomer/disclosure.css";
 import { EditDisclosure } from "~/components/hidden-subject";
-import { EditionPageHead } from "~/components/edition-page-head";
+import { AdminPage } from "~/components/admin-page";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.sponsors";
 import { pageTitle } from "~/lib/site-meta";
@@ -124,20 +123,11 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
   const status = useActionStatus(actionData);
 
   return (
-    <Stack gap={6}>
-      <EditionPageHead title="Sponsors" edition={edition} />
-      <Text tone="muted">
-        Who supports this meeting, shown on the public sponsors page by tier.
-      </Text>
-
+    <AdminPage title="Sponsors" edition={edition}>
       <FormStatus status={status} />
 
       {sponsors.length === 0 ? (
-        <Empty
-          kind="nothing-yet"
-          title="No sponsors yet."
-          action={<ButtonLink to="#add-sponsor">Add a sponsor</ButtonLink>}
-        />
+        <Empty kind="nothing-yet" title="No sponsors yet." />
       ) : (
         <ul className="divided" aria-label="Sponsors">
           {sponsors.map((sponsor) => (
@@ -167,7 +157,7 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
                         })
                       }
                       className="cap-btn"
-                      data-variant="danger"
+                      data-variant="link"
                       data-size="sm"
                     >
                       Remove<span className="cap-sr-only"> {sponsor.name}</span>
@@ -209,6 +199,6 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
           </div>
         </Stack>
       </Panel>
-    </Stack>
+    </AdminPage>
   );
 }

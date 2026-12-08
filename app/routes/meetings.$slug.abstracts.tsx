@@ -128,9 +128,6 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
           {`${edition.name}: abstracts`}
         </Title>
         <Text tone="muted">{when || `${SEASON_LABELS[edition.season]} ${edition.year}`}</Text>
-        <Text>
-          {`${total} accepted ${total === 1 ? "abstract" : "abstracts"}, grouped by topic. Pick a topic to jump to it, or filter by level and format.`}
-        </Text>
         {LIST_NOTES[edition.slug] ? <Text tone="muted">{LIST_NOTES[edition.slug]}</Text> : null}
         {programLink ? (
           <div className="cap-cluster">
@@ -141,7 +138,7 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
 
       <details className="abstracts-filters" open={Boolean(filtered)}>
         <summary>
-          Filter by level, format or topic
+          Filters
           {filtered ? " (on)" : ""}
         </summary>
         <Panel>
@@ -171,10 +168,7 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
       </details>
 
       {groups.length > 1 ? (
-        <nav className="abstracts-jump" aria-labelledby="jump-heading">
-          <Title as="h2" id="jump-heading" size={5}>
-            Jump to a topic
-          </Title>
+        <nav className="abstracts-jump" aria-label="Topics">
           <ul>
             {groups.map((group, i) => (
               <li key={group.topic ?? NO_TOPIC}>
@@ -189,11 +183,11 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
       ) : null}
 
       {total === 0 ? (
-        <Empty kind="nothing-yet" title="No abstracts are on record for this meeting." />
+        <Empty kind="nothing-yet" title="No abstracts." />
       ) : groups.length === 0 ? (
         <Empty
           kind="no-match"
-          title="No abstracts match these filters. Try a different level, format or topic."
+          title="No abstracts match."
           action={<Link to={`/meetings/${edition.slug}/abstracts`}>Clear the filters</Link>}
         />
       ) : (
@@ -206,13 +200,10 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
                 aria-labelledby={`topic-${i}`}
                 className="abstracts-group"
               >
-                <div className="abstracts-group-head">
-                  <Title as="h2" id={`topic-${i}`} size={4}>
-                    {label}
-                    <span className="abstracts-count">{group.abstracts.length}</span>
-                  </Title>
-                  {groups.length > 1 ? <a href="#jump-heading">Back to topics</a> : null}
-                </div>
+                <Title as="h2" id={`topic-${i}`} size={4} className="abstracts-group-head">
+                  {label}
+                  <span className="abstracts-count">{group.abstracts.length}</span>
+                </Title>
                 <ul className="abstract-rows" aria-labelledby={`topic-${i}`}>
                   {group.abstracts.map((abstract) => (
                     <li key={abstract.id} className="abstract-row">

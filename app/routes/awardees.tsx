@@ -1,9 +1,9 @@
 import "../styles/awards.css";
-import { Text, Title } from "capsomer/react/text";
+import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form } from "react-router";
-import { Panel } from "capsomer/react/panel";
-import { Link } from "capsomer/react/link";
+import { Link, routerRenderLink } from "capsomer/react/link";
+import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { Empty } from "capsomer/react/empty";
 import { Field } from "capsomer/react/field";
 import { FilterBar } from "capsomer/react/filter-bar";
@@ -38,7 +38,6 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const awards = list.map((a) => ({
     slug: a.slug,
     name: a.name,
-    recipientCount: a.recipientCount,
     firstYear: a.firstYear,
     lastYear: a.lastYear,
   }));
@@ -63,57 +62,54 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
   return (
     <Stack gap={6}>
       <Stack as="header" gap={3}>
+        <Breadcrumb
+          renderLink={routerRenderLink}
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Awards", href: "/awards" },
+            { label: "Award recipients" },
+          ]}
+        />
         <Title as="h1" size={2}>
           Award recipients
         </Title>
-        <Text className="aw-lead">
-          Search everyone who has received a Texas Branch award. To see what an award honors, or to
-          nominate someone, go to <Link to="/awards">all awards</Link>.
-        </Text>
       </Stack>
 
       <div className="aw-search">
-        <Panel>
-          <FilterBar
-            label="Search recipients"
-            Form={Form}
-            applyLabel="Search"
-            applyVariant="primary"
-          >
-            <Field label="Name, institution or mentor">
-              <input id="q" name="q" type="search" defaultValue={q} className="cap-input" />
-            </Field>
-            <Field label="Award">
-              <select id="award" name="award" defaultValue={award} className="cap-select">
-                <option value="">All awards</option>
-                {awards.map((a) => (
-                  <option key={a.slug} value={a.slug}>
-                    {a.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Year">
-              <input
-                id="year"
-                name="year"
-                type="text"
-                defaultValue={year}
-                placeholder="2025 or 2025-26"
-                className="cap-input"
-              />
-            </Field>
-            <Field label="Institution">
-              <input
-                id="institution"
-                name="institution"
-                type="text"
-                defaultValue={institution}
-                className="cap-input"
-              />
-            </Field>
-          </FilterBar>
-        </Panel>
+        <FilterBar label="Search recipients" Form={Form} applyLabel="Search" applyVariant="primary">
+          <Field label="Name, institution or mentor">
+            <input id="q" name="q" type="search" defaultValue={q} className="cap-input" />
+          </Field>
+          <Field label="Award">
+            <select id="award" name="award" defaultValue={award} className="cap-select">
+              <option value="">All awards</option>
+              {awards.map((a) => (
+                <option key={a.slug} value={a.slug}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Year">
+            <input
+              id="year"
+              name="year"
+              type="text"
+              defaultValue={year}
+              placeholder="2025 or 2025-26"
+              className="cap-input"
+            />
+          </Field>
+          <Field label="Institution">
+            <input
+              id="institution"
+              name="institution"
+              type="text"
+              defaultValue={institution}
+              className="cap-input"
+            />
+          </Field>
+        </FilterBar>
       </div>
 
       {results ? (
@@ -125,10 +121,7 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
                 : `${results.length} ${results.length === 1 ? "result" : "results"}`}
             </Title>
             {results.length === 0 ? (
-              <Empty
-                kind="nothing-yet"
-                title="No recipients match. Try fewer words or one filter."
-              />
+              <Empty kind="nothing-yet" title="No recipients match." />
             ) : (
               <ul className="aw-index">
                 {results.map((r) => (
@@ -152,7 +145,7 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
         <section aria-labelledby="browse-title">
           <Stack gap={3}>
             <Title as="h2" size={4} id="browse-title">
-              Or browse an award's recipients
+              Awards
             </Title>
             <AwardIndex awards={awards} />
           </Stack>

@@ -1,17 +1,15 @@
-import { Text, Title } from "capsomer/react/text";
+import { Text } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { ButtonLink } from "capsomer/react/link";
 import { Banner } from "capsomer/react/banner";
 import { Empty } from "capsomer/react/empty";
-import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
 import { Pill } from "capsomer/react/status";
-import "capsomer/stat-tile.css";
 import type { Route } from "./+types/admin.editions.$editionId.review.$abstractId";
+import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
-import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { refuse, requireChair } from "~/lib/auth.server";
-import { getDataAccess, ValidationError } from "~/lib/data-access";
+import { refuse, requireChairEdition } from "~/lib/auth.server";
+import { ValidationError } from "~/lib/data-access";
 import { DATE_TIME } from "~/lib/format";
 import { DECISION_OUTCOME_ACTIONS, type DecisionOutcome } from "~/lib/vocab";
 import { formatDate } from "capsomer/behavior/time";
@@ -21,10 +19,8 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Reviews"));
 }
 
-export async function loader({ request, context, params }: Route.LoaderArgs) {
-  const { actor } = await requireChair(request, params.editionId);
-  const { env } = context.get(cloudflareContext);
-  const da = getDataAccess(env);
+export async function loader({ request, params }: Route.LoaderArgs) {
+  const { actor, da, edition } = await requireChairEdition(request, params.editionId);
 
   let abstract;
   try {
@@ -43,7 +39,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     withheld = true;
   }
   return {
-    editionId: params.editionId,
+    edition,
     abstract: { id: abstract.id, title: abstract.title },
     reviews,
     withheld,
@@ -59,33 +55,14 @@ function recommendationLabel(value: string | null) {
 const REC_TONES = { accept: "ok", revise: "warn", reject: "muted" } as const;
 
 export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
-  const { editionId, abstract, reviews, withheld } = loaderData;
-  const counts = { accept: 0, revise: 0, reject: 0 };
-  for (const r of reviews) {
-    if (r.recommendation && r.recommendation in counts) {
-      counts[r.recommendation as keyof typeof counts] += 1;
-    }
-  }
-
+  const { edition, abstract, reviews, withheld } = loaderData;
   return (
-    <Stack gap={6}>
-      <Stack gap={3}>
-        <Text as="span" size="small" tone="muted">
-          Reviews for
-        </Text>
-        <Title as="h1" size={3}>
-          <RichText as="span" html={abstract.title} fallback="an untitled abstract" />
-        </Title>
-        <div className="cap-cluster">
-          <ButtonLink to={`/admin/editions/${editionId}/review`} size="sm">
-            Assign reviewers
-          </ButtonLink>
-          <ButtonLink to={`/admin/editions/${editionId}/decisions`} size="sm">
-            Decisions
-          </ButtonLink>
-        </div>
-      </Stack>
-
+    <AdminPage
+      title={<RichText as="span" html={abstract.title} fallback="an untitled abstract" />}
+      edition={edition}
+      current="Reviews"
+      parent={{ label: "Reviewers", href: `/admin/editions/${edition.id}/review` }}
+    >
       {withheld ? (
         <Banner tone="info">
           This is your own abstract. Another chair or an admin reads its reviews and decides it.
@@ -95,20 +72,13 @@ export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
           kind="nothing-yet"
           title="No reviews submitted yet."
           action={
-            <ButtonLink to={`/admin/editions/${editionId}/review`}>
+            <ButtonLink to={`/admin/editions/${edition.id}/review`}>
               Check who is assigned
             </ButtonLink>
           }
         />
       ) : (
         <>
-          <div className="tiles-compact">
-            <StatTiles label="Recommendations" layout="grid">
-              <StaticStatTile label="Accept" figure={counts.accept} />
-              <StaticStatTile label="Ask for changes" figure={counts.revise} />
-              <StaticStatTile label="Decline" figure={counts.reject} />
-            </StatTiles>
-          </div>
           <ul className="divided" aria-label="Reviews">
             {reviews.map((review) => (
               <li key={review.id} className="row-pad">
@@ -157,6 +127,6 @@ export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
           </ul>
         </>
       )}
-    </Stack>
+    </AdminPage>
   );
 }
