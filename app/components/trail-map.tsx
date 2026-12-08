@@ -1,6 +1,6 @@
 import geo from "~/lib/trail-geo.json";
 import type { Season } from "~/lib/vocab";
-import { dotRadius, MAP_SIZE, mapPoint, meetingLabel } from "~/lib/trail";
+import { cityButtonName, dotRadius, MAP_SIZE, mapPoint, meetingLabel } from "~/lib/trail";
 
 export type MapCity = {
   id: string;
@@ -33,84 +33,103 @@ const LABELS: Record<string, readonly [number, number, "start" | "middle" | "end
 // Cities that keep their label on a phone, where the map is small: the ones with the most meetings.
 const MAJOR = new Set(["Austin", "San Antonio", "Galveston", "Dallas"]);
 
-const plural = (n: number) => `${n} ${n === 1 ? "meeting" : "meetings"}`;
-
 /**
  * Texas with a dot per host city, drawn on the server so it reads without scripts. Dot area grows with the number
- * of meetings hosted. A city's card lists its meetings, each linking to its program or abstract book (hrefs, by
- * "<season>-<year>"). The trail-map island (app/islands/trail-map.ts) opens a card on hover, focus or tap and adds a
- * Play button that redraws the map year by year, from what each city carries: its years and the radius for each count.
+ * of meetings hosted. The drawing is a picture (aria-hidden): the Cities table beside it is its text alternative.
+ * Over each dot sits a real button (24 px or more, invisible, so the dot itself stays small) that opens the city's
+ * card: its meetings, each linking to its program or abstract book (hrefs, by "<season>-<year>"). Each button is
+ * followed in the DOM by its own card, so Tab goes from the button into the card's links. The buttons are hidden
+ * until the trail-map island (app/islands/trail-map.ts) starts, so without scripts nothing is a dead control. The
+ * island also adds a Play button that redraws the map year by year.
  */
 export function TrailMap({ cities, hrefs }: { cities: MapCity[]; hrefs: Record<string, string> }) {
   const { width, height } = MAP_SIZE;
   return (
-    <figure className="trail-map" data-island="trail-map">
+    <figure className="trail-map" data-island="trail-map" aria-describedby="trail-map-alt">
+      <p id="trail-map-alt" className="cap-sr-only">
+        This map is a picture of the table of host cities after it, which lists every city with its
+        number of meetings and years. Each dot is a button that opens the same meetings.
+      </p>
+      <a className="cap-sr-only-focusable" href="#cities-heading">
+        Skip the map to the table of host cities
+      </a>
       <div className="trail-map-controls" />
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-labelledby="trail-map-title trail-map-desc"
-      >
-        <title id="trail-map-title">Map of Texas with every host city of the Texas Branch</title>
-        <desc id="trail-map-desc">
-          {cities.map((c) => `${c.label}, ${plural(c.meetings.length)}`).join("; ")}
-        </desc>
-        <path className="trail-map-texas" d={geo.texas} />
-        {cities.map((c) => {
-          const p = mapPoint(c.latitude, c.longitude, geo.projection.affine);
-          const label = LABELS[c.name];
-          const years = c.meetings.map((m) => m.year).sort((a, b) => a - b);
-          return (
-            <g
-              key={c.id}
-              data-city={c.id}
-              data-x={p.x.toFixed(1)}
-              data-y={p.y.toFixed(1)}
-              data-years={years.join(",")}
-              data-radii={years.map((_, i) => dotRadius(i + 1).toFixed(1)).join(",")}
-            >
-              <circle
-                className="trail-map-dot"
-                cx={p.x}
-                cy={p.y}
-                r={dotRadius(years.length)}
-                tabIndex={0}
-                role="button"
-                aria-label={`${c.label}: ${plural(years.length)}`}
-              />
-              {label ? (
-                <text
-                  className="trail-map-label"
-                  data-major={MAJOR.has(c.name) ? "" : undefined}
-                  x={p.x + label[0]}
-                  y={p.y + label[1]}
-                  textAnchor={label[2]}
+      <div className="trail-map-stage">
+        <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true" focusable="false">
+          <path className="trail-map-texas" d={geo.texas} />
+          {cities.map((c) => {
+            const p = mapPoint(c.latitude, c.longitude, geo.projection.affine);
+            const label = LABELS[c.name];
+            const years = c.meetings.map((m) => m.year).sort((a, b) => a - b);
+            return (
+              <g
+                key={c.id}
+                data-city={c.id}
+                data-years={years.join(",")}
+                data-radii={years.map((_, i) => dotRadius(i + 1).toFixed(1)).join(",")}
+              >
+                <circle className="trail-map-dot" cx={p.x} cy={p.y} r={dotRadius(years.length)} />
+                {label ? (
+                  <text
+                    className="trail-map-label"
+                    data-major={MAJOR.has(c.name) ? "" : undefined}
+                    x={p.x + label[0]}
+                    y={p.y + label[1]}
+                    textAnchor={label[2]}
+                  >
+                    {p.offMap ? `${c.label} →` : c.label}
+                  </text>
+                ) : null}
+              </g>
+            );
+          })}
+        </svg>
+        <div className="trail-map-hits" hidden>
+          {cities.map((c) => {
+            const p = mapPoint(c.latitude, c.longitude, geo.projection.affine);
+            const x = `${((p.x / width) * 100).toFixed(2)}%`;
+            const y = `${((p.y / height) * 100).toFixed(2)}%`;
+            const years = c.meetings.map((m) => m.year);
+            return (
+              <div key={c.id} className="trail-map-spot" data-spot={c.id}>
+                <button
+                  type="button"
+                  className="trail-map-hit"
+                  style={{ left: x, top: y }}
+                  aria-expanded="false"
+                  aria-controls={`trail-card-${c.id}`}
+                  aria-label={cityButtonName(c.label, years)}
+                />
+                <div
+                  className="trail-map-card"
+                  id={`trail-card-${c.id}`}
+                  role="group"
+                  aria-label={`${c.label}, meetings`}
+                  data-x={x}
+                  data-y={y}
+                  data-flip={p.x > width / 2 ? "" : undefined}
+                  hidden
                 >
-                  {p.offMap ? `${c.label} →` : c.label}
-                </text>
-              ) : null}
-            </g>
-          );
-        })}
-      </svg>
-      {cities.map((c) => (
-        <div key={c.id} className="trail-map-card" data-card={c.id} hidden>
-          <strong>{c.label}</strong>
-          <ul>
-            {[...c.meetings]
-              .sort((a, b) => b.year - a.year || a.season.localeCompare(b.season))
-              .map((m) => {
-                const href = hrefs[`${m.season}-${m.year}`];
-                const text = meetingLabel(m);
-                return (
-                  <li key={`${m.season}-${m.year}`} data-year={m.year}>
-                    {href ? <a href={href}>{text}</a> : text}
-                  </li>
-                );
-              })}
-          </ul>
+                  <strong>{c.label}</strong>
+                  <ul>
+                    {[...c.meetings]
+                      .sort((a, b) => b.year - a.year || a.season.localeCompare(b.season))
+                      .map((m) => {
+                        const href = hrefs[`${m.season}-${m.year}`];
+                        const text = meetingLabel(m);
+                        return (
+                          <li key={`${m.season}-${m.year}`} data-year={m.year}>
+                            {href ? <a href={href}>{text}</a> : text}
+                          </li>
+                        );
+                      })}
+                  </ul>
+                </div>
+              </div>
+            );
+          })}
         </div>
-      ))}
+      </div>
       <figcaption className="cap-muted">
         Larger dots are cities that hosted more meetings. Select a dot to see its meetings. New
         Orleans is beyond the map and is marked at the edge.

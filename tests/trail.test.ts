@@ -4,6 +4,7 @@ import type { Miniflare } from "miniflare";
 import type { Actor } from "../app/lib/data-access";
 import { openTestData } from "./d1";
 import {
+  clusterHits,
   dotRadius,
   mapPoint,
   meetingHrefs,
@@ -99,4 +100,19 @@ test("the trail summary counts meetings held, host cities and the first year, an
     ]),
     { meetings: 3, cities: 2, firstYear: 1941 },
   );
+});
+
+test("dots whose 24 px buttons would overlap share the button of the city with the most meetings", () => {
+  const groups = clusterHits(
+    [
+      { id: "arlington", x: 100, y: 100, weight: 3 },
+      { id: "dallas", x: 110, y: 108, weight: 9 },
+      { id: "waco", x: 140, y: 100, weight: 4 },
+      { id: "irving", x: 118, y: 160, weight: 1 },
+    ],
+    24,
+  );
+  assert.deepEqual([...groups.keys()], ["dallas", "waco", "irving"]);
+  assert.deepEqual(groups.get("dallas"), ["arlington"]);
+  assert.deepEqual(groups.get("waco"), []);
 });

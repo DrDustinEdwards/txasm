@@ -1,9 +1,10 @@
-import { Banner } from "capsomer/react/banner";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Form, Link, data, useActionData, useNavigation, useRouteLoaderData } from "react-router";
+import { FormErrors } from "~/components/form-errors";
+import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import type { Route } from "./+types/contact";
 import type { loader as rootLoader } from "~/root";
 import { pageHead } from "~/lib/site-meta";
@@ -50,10 +51,18 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function Contact({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
-  const status = useActionStatus(actionData);
+  const posted = useActionStatus(actionData);
   const submitting = useNavigation().state === "submitting";
   const sent = actionData && "sent" in actionData;
+  const shown = useMemo(
+    () => (sent ? { ok: true, message: "Thank you. Your message was received." } : posted),
+    [sent, posted],
+  );
   const values = actionData && "values" in actionData ? actionData.values : null;
+  // Every refused field is marked invalid next to the message that names it, and listed in the summary (a refused send for
+  // another reason is not a field).
+  const errors = fieldErrorsOf(actionData);
+  const error = (id: string) => errorFor(errors, id);
   const siteKey = loaderData.turnstileSiteKey;
   const turnstileRef = useRef<HTMLDivElement>(null);
   // A token is good for one check, so after a refused send the widget is drawn again for a fresh one.
@@ -109,13 +118,12 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
         <Title id="write-heading" size={4}>
           Send a message
         </Title>
-        {sent ? (
-          <Banner tone="info">
-            <span role="status">Thank you. Your message was received.</span>
-          </Banner>
-        ) : (
+        {/* One result region that stays in the page across the post (the form leaves, the region does not), so the
+            thanks is announced as text arriving in a live region and focus lands on it. */}
+        <FormErrors errors={errors} post={actionData} />
+        <FormStatus status={shown} />
+        {sent ? null : (
           <Stack as={Form} method="post" noValidate>
-            <FormStatus status={status} />
             <div className="cap-grid" data-cols="2">
               <div className="cap-field">
                 <label htmlFor="contact-name" className="cap-field-label">
@@ -128,9 +136,18 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
                   autoComplete="name"
                   maxLength={CONTACT_NAME_MAX}
                   required
+                  aria-invalid={error("contact-name") ? true : undefined}
+                  aria-describedby={error("contact-name") ? "contact-name-error" : undefined}
                   defaultValue={values?.name}
                   className="cap-input"
                 />
+                <p
+                  className="cap-field-error"
+                  id="contact-name-error"
+                  hidden={!error("contact-name")}
+                >
+                  {error("contact-name")}
+                </p>
               </div>
               <div className="cap-field">
                 <label htmlFor="contact-email" className="cap-field-label">
@@ -142,9 +159,18 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
                   type="email"
                   autoComplete="email"
                   required
+                  aria-invalid={error("contact-email") ? true : undefined}
+                  aria-describedby={error("contact-email") ? "contact-email-error" : undefined}
                   defaultValue={values?.email}
                   className="cap-input"
                 />
+                <p
+                  className="cap-field-error"
+                  id="contact-email-error"
+                  hidden={!error("contact-email")}
+                >
+                  {error("contact-email")}
+                </p>
               </div>
             </div>
             <div className="cap-field">
@@ -157,9 +183,18 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
                 rows={6}
                 maxLength={CONTACT_MESSAGE_MAX}
                 required
+                aria-invalid={error("contact-message") ? true : undefined}
+                aria-describedby={error("contact-message") ? "contact-message-error" : undefined}
                 defaultValue={values?.message}
                 className="cap-input"
               />
+              <p
+                className="cap-field-error"
+                id="contact-message-error"
+                hidden={!error("contact-message")}
+              >
+                {error("contact-message")}
+              </p>
             </div>
             <div
               aria-hidden="true"
