@@ -33,6 +33,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (intent === "match") return { report: await da.people.linkOfficersAndAwardees(actor) };
     if (intent === "matchAuthors") return { report: await da.people.linkAuthors(actor) };
     if (intent === "matchAwards") return { awards: await da.people.linkAwardsToAbstracts(actor) };
+    if (intent === "collectEmails") return { emails: await da.people.collectEmails(actor) };
   } catch (error) {
     return formError(error);
   }
@@ -47,6 +48,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
   const status = useActionStatus(actionData);
   const report = actionData && "report" in actionData ? actionData.report : null;
   const awards = actionData && "awards" in actionData ? actionData.awards : null;
+  const emails = actionData && "emails" in actionData ? actionData.emails : null;
 
   return (
     <div className="form-page cap-stack" data-gap="7">
@@ -115,8 +117,18 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
             >
               Link awards to abstracts
             </button>
+            <button
+              type="submit"
+              name="intent"
+              value="collectEmails"
+              disabled={submitting}
+              className="cap-btn"
+            >
+              Collect emails for sign-in
+            </button>
           </div>
         </Stack>
+        {emails ? <p>{emails.onFile} addresses on file for sign-in.</p> : null}
         {awards ? (
           <p>
             {awards.linked} awards linked to their abstract, {awards.ambiguous} matched more than

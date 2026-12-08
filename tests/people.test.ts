@@ -127,3 +127,27 @@ test("an ORCID must be well formed", async () => {
   const updated = await da.people.update(admin, p.id, { orcid: "0000-0002-1825-0097" });
   assert.equal(updated.orcid, "0000-0002-1825-0097");
 });
+
+test("a signed-in address finds its person's record; an unknown address finds none", async () => {
+  await da.branchOfficers.create(admin, {
+    section: "past",
+    role: "Archivist",
+    name: "Ivo Qsignin",
+    affiliation: "Baylor University",
+    email: "Ivo.Qsignin@example.edu",
+    termStart: 2011,
+    termEnd: 2013,
+  });
+  await da.people.linkOfficersAndAwardees(admin);
+  await da.people.collectEmails(admin);
+  const record = await da.people.recordForEmail("ivo.qsignin@EXAMPLE.edu");
+  assert.equal(record?.person.displayName, "Ivo Qsignin");
+  assert.equal(record?.officers.length, 1);
+  assert.equal(await da.people.recordForEmail("nobody@example.edu"), null);
+
+  // After a merge the old address reaches the winner's record.
+  const [winner] = await da.people.list(admin, "Quillfeather");
+  const [loser] = await da.people.list(admin, "Qsignin");
+  await da.people.merge(admin, winner.id, loser.id);
+  assert.equal((await da.people.recordForEmail("ivo.qsignin@example.edu"))?.person.id, winner.id);
+});
