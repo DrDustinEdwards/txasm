@@ -243,6 +243,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                               {row.paymentRef ? ` ${row.paymentRef}` : ""}
                             </Pill>
                           )}
+                          {row.paidTwice ? <Pill tone="crit">Paid twice: refund due</Pill> : null}
                           {row.checkedInAt && !canceled ? <Pill tone="ok">Checked in</Pill> : null}
                         </span>
                       </div>
