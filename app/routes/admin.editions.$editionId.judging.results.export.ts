@@ -1,6 +1,6 @@
 import type { Route } from "./+types/admin.editions.$editionId.judging.results.export";
 import { requireChairEdition } from "~/lib/auth.server";
-import { csvResponse } from "~/lib/csv.server";
+import { csvFile } from "~/lib/csv.server";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import { competitionGroupLabel } from "~/lib/vocab";
 
@@ -8,7 +8,7 @@ import { competitionGroupLabel } from "~/lib/vocab";
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
   const { groups } = await da.judgeScores.results(actor, edition.id);
-  return csvResponse("judging-results.csv", [
+  return csvFile("judging-results.csv", [
     [
       "Group",
       "Place",

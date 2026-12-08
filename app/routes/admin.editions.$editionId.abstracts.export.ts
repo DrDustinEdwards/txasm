@@ -1,7 +1,7 @@
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import type { Route } from "./+types/admin.editions.$editionId.abstracts.export";
 import { requireChairEdition } from "~/lib/auth.server";
-import { csvResponse } from "~/lib/csv.server";
+import { csvFile } from "~/lib/csv.server";
 import { ABSTRACT_LEVEL_LABELS, ABSTRACT_STATUS_LABELS } from "~/lib/vocab";
 
 const label = <T extends string>(labels: Record<T, string>, value: string | null) =>
@@ -11,7 +11,7 @@ const label = <T extends string>(labels: Record<T, string>, value: string | null
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
   const rows = await da.chairTools.listForExport(actor, edition.id);
-  return csvResponse("abstracts.csv", [
+  return csvFile("abstracts.csv", [
     [
       "Code",
       "Title",

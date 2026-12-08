@@ -2,7 +2,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import { type Actor, ForbiddenError } from "../app/lib/data-access";
-import { csvResponse } from "../app/lib/csv.server";
+import { csvFile } from "../app/lib/csv.server";
 import { openTestData } from "./d1";
 
 // Chair tools: the abstracts spreadsheet rows, one reviewer on many abstracts, many accepts at once.
@@ -63,8 +63,8 @@ test("the export rows carry authors, affiliations, submitter and decision, and o
 });
 
 test("a spreadsheet cell is quoted and a formula is disarmed", async () => {
-  const text = await csvResponse("x.csv", [['say "hi"', "=SUM(A1)"]]).text();
-  assert.equal(text, `"say ""hi""","'=SUM(A1)"`);
+  const text = await csvFile("x.csv", [["Note"], ['say "hi"'], ["=SUM(A1)"]]).text();
+  assert.equal(text, `Note\r\n"say ""hi"""\r\n'=SUM(A1)\r\n`);
 });
 
 test("bulk assign goes through the conflict rules and reports what it skipped", async () => {

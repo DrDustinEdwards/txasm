@@ -1,7 +1,7 @@
 import type { Route } from "./+types/admin.members.export";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
-import { csvResponse } from "~/lib/csv.server";
+import { csvFile } from "~/lib/csv.server";
 import { getDataAccess } from "~/lib/data-access";
 import { MEMBERSHIP_KIND_LABELS } from "~/lib/vocab";
 
@@ -13,7 +13,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
   const lapsed = new URL(request.url).searchParams.get("show") === "lapsed";
   const members = await da.memberships.list(actor, { lapsed });
-  return csvResponse(lapsed ? "lapsed-members.csv" : "members.csv", [
+  return csvFile(lapsed ? "lapsed-members.csv" : "members.csv", [
     ["Name", "Institution", "Email", "Became a member", "Meeting", "From", "Until"],
     ...members.map((m) => [
       m.name,

@@ -1,6 +1,6 @@
 import type { Route } from "./+types/admin.editions.$editionId.registrations.export";
 import { requireChairEdition } from "~/lib/auth.server";
-import { csvResponse } from "~/lib/csv.server";
+import { csvFile } from "~/lib/csv.server";
 
 /** The meeting's registrations as a CSV file, one row per attendee. */
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -46,5 +46,5 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       row.checkedInAt ? "yes" : "no",
     ]),
   ];
-  return csvResponse("registrations.csv", lines);
+  return csvFile("registrations.csv", lines);
 }
