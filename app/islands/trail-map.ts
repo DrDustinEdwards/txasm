@@ -112,7 +112,7 @@ export default function trailMap(figure: Element) {
       const lead = byId.get(id)!;
       const members = others.map((o) => byId.get(o)!);
       const all = [lead, ...members];
-      for (const m of members) lead.card.append(...copies(m.own));
+      for (const m of members) for (const node of copies(m.own)) lead.card.appendChild(node);
       const names = all.map((m) => m.name);
       const joined = `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
       lead.card.setAttribute("aria-label", `${joined}, meetings`);
