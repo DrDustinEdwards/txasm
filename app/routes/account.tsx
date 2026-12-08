@@ -42,7 +42,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getAuth } from "~/lib/auth.server";
-import { deleteAccount, saveName } from "~/lib/account-actions.server";
+import { deleteThroughAuth, saveName } from "~/lib/account-actions.server";
 import { getDataAccess } from "~/lib/data-access";
 import { authClient } from "~/lib/auth-client.client";
 import { DATE_TIME } from "~/lib/format";
@@ -103,7 +103,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const { env } = context.get(cloudflareContext);
   const auth = await getAuth(env);
   const form = await readForm(request, 4 * 1024);
-  if (form.get("intent") === "delete") return deleteAccount(auth, request);
+  if (form.get("intent") === "delete") return deleteThroughAuth(auth, request);
   if (form.get("intent") === "name") return saveName(auth, request, String(form.get("name") ?? ""));
   if (form.get("intent") === "not-now") {
     const current = await auth.api.getSession(sessionLookup(request));

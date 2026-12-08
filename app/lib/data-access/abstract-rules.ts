@@ -137,7 +137,7 @@ export async function assertSubmittable(
 }
 
 // A submitted abstract is read by reviewers: an edit of one is held to the submit checks.
-export const isLive = (status: AbstractStatus) =>
+export const readByReviewers = (status: AbstractStatus) =>
   status === "submitted" || status === "under_review";
 
 export async function authorCountOf(db: DB, abstractId: string) {

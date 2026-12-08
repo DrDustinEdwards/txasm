@@ -20,7 +20,7 @@ import {
   inFormOrder,
   submitErrors,
   authorCountOf,
-  isLive,
+  readByReviewers,
   requireEditable,
   revisionOpen,
   wordLimitFor,
@@ -255,7 +255,7 @@ export function createAbstracts(db: DB) {
       // A submitted abstract keeps passing the submit checks when its author edits it: it cannot be saved over the word limit or without a
       // level, topic, title or body.
       // A chair fixing a field is not held to the rest of the abstract (an imported or half-filled one stays editable).
-      if (isLive(row.status) && !(await chairsAbstract(db, actor, row))) {
+      if (readByReviewers(row.status) && !(await chairsAbstract(db, actor, row))) {
         const ed = await db.query.edition.findFirst({
           where: eq(schema.edition.id, row.editionId),
         });
@@ -290,7 +290,7 @@ export function createAbstracts(db: DB) {
         ordinal: i + 1,
       }));
       const cleaned = cleanAuthors(input.authors);
-      if (isLive(row.status) && !(await chairsAbstract(db, actor, row)) && cleaned.length < 1) {
+      if (readByReviewers(row.status) && !(await chairsAbstract(db, actor, row)) && cleaned.length < 1) {
         throw new ValidationError("A submitted abstract needs at least one author.");
       }
       // An author who has an account is linked to it, so the conflict-of-interest
@@ -363,7 +363,7 @@ export function createAbstracts(db: DB) {
       const errors = await submitErrors(db, ed, row, await authorCountOf(db, abstractId));
 
       // Submitting an abstract that is already submitted or under review changes nothing: its status and date stay.
-      if (isLive(row.status)) {
+      if (readByReviewers(row.status)) {
         if (errors.length > 0) throw new FieldErrors(inFormOrder(errors));
         return this.get(actor, abstractId);
       }

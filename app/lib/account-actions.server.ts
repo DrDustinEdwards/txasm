@@ -21,7 +21,7 @@ export async function saveName(
 // Auth refuses a sign-in older than FRESH_SECONDS (SESSION_EXPIRED), and app/lib/auth.server.ts an
 // account that holds a Meeting role (ACCOUNT_HAS_ROLE). Meeting records stay. Deleted, the browser's cookies are
 // cleared and the person lands on the sign-in page.
-export async function deleteAccount(auth: Awaited<ReturnType<typeof getAuth>>, request: Request) {
+export async function deleteThroughAuth(auth: Awaited<ReturnType<typeof getAuth>>, request: Request) {
   const headers = new Headers({ "Content-Type": "application/json" });
   for (const name of ["cookie", "origin", "cf-connecting-ip", "user-agent"]) {
     const value = request.headers.get(name);
