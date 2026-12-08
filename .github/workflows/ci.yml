@@ -98,7 +98,7 @@ jobs:
       health-url: ${{ vars.SITE_URL || 'https://txasm.dustin-edwards.workers.dev' }}/health
       keep-assets: build/client
       # The home page, then what search engines and agents read: a sitemap that lists many pages, robots.txt, llms.txt and
-      # the meetings list. 000 (no answer) exits 3, a wrong answer 1.
+      # the meetings list, then an old trailing-slash address. 000 (no answer) exits 3, a wrong answer 1.
       verify-command: |-
         site="${{ vars.SITE_URL || 'https://txasm.dustin-edwards.workers.dev' }}"
         for path in / /robots.txt /llms.txt /meetings; do
@@ -106,6 +106,10 @@ jobs:
           echo "$path answered $code"
           if [ "$code" = 000 ]; then exit 3; elif [ "$code" != 200 ]; then exit 1; fi
         done
+        # An old WordPress address with a trailing slash must be one 301 (it once failed with a 500 only on the live edge).
+        code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$site/fall-2026-abstracts/" || true)
+        echo "/fall-2026-abstracts/ answered $code"
+        if [ "$code" = 000 ]; then exit 3; elif [ "$code" != 301 ]; then exit 1; fi
         pages=$(curl -s --max-time 30 "$site/sitemap.xml" | grep -o '<loc>' | wc -l)
         echo "sitemap lists $pages pages"
         if [ "$pages" -le 100 ]; then exit 1; fi
