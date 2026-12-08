@@ -15,7 +15,7 @@ import {
 } from "./core";
 import { PROGRAM_PUBLIC_STATUSES } from "./program-model";
 import { registrationWindow } from "./registrations";
-import { submissionWindow } from "./abstracts";
+import { submissionWindow } from "./abstract-rules";
 import { publicEditionSummary, type PublicMeeting } from "./public-abstracts";
 
 export interface EditionInput {

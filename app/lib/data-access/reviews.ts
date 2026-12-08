@@ -152,7 +152,6 @@ export function createReviews(db: DB) {
       if (edition?.reviewDeadline && Date.now() > edition.reviewDeadline.getTime()) {
         throw new DeadlinePassedError("The review deadline has passed.");
       }
-
       // A review of a draft or withdrawn abstract is not a review of anything.
       const reviewed = await db.query.abstract.findFirst({
         columns: { status: true },

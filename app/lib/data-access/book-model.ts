@@ -434,7 +434,7 @@ export async function loadBookView(db: DB, editionId: string): Promise<BookView 
 
 // The accepted abstracts that have no entry in the book, and the entries whose abstract is gone or no longer
 // accepted. Pure, so the check is testable without a database.
-export function bookDrift(
+function bookDrift(
   acceptedIds: readonly string[],
   entryAbstractIds: readonly string[],
   existingIds: ReadonlySet<string>,
