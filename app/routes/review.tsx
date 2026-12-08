@@ -1,4 +1,5 @@
 import { Text, Title } from "capsomer/react/text";
+import { DATE_TIME } from "~/lib/format";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import { Link } from "capsomer/react/link";
@@ -91,7 +92,7 @@ export default function ReviewDashboard({ loaderData }: Route.ComponentProps) {
                   <Text size="small" tone="muted">
                     {assignment.editionName}.{" "}
                     {assignment.dueAt
-                      ? `Due ${formatDate(assignment.dueAt, { style: "medium" })}.`
+                      ? `Due ${formatDate(assignment.dueAt, DATE_TIME)}.`
                       : "No due date."}
                   </Text>
                 </div>

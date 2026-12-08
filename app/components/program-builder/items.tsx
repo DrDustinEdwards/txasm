@@ -1,5 +1,6 @@
 import { Text } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
+import { MEETING_ZONE } from "~/lib/format";
 import { Form, useNavigation, useSubmit } from "react-router";
 import { Disclosure } from "capsomer/react/disclosure";
 import { Panel } from "capsomer/react/panel";
@@ -9,10 +10,10 @@ import type { ProgramAbstractOption, ProgramSessionResolved } from "~/lib/data-a
 import { DateTimeField, TextField } from "capsomer/react/field";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import { Pill } from "capsomer/react/status";
+import { formatDate } from "capsomer/behavior/time";
 
-// Times are shown in UTC, as the program book and the schedule heading do.
-const clock = (at: Date) =>
-  new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+// Times are Central, as the program page, the program book and the DateTimeFields here are.
+const clock = (at: Date) => formatDate(new Date(at), { style: "time", zone: MEETING_ZONE }) ?? "";
 import { programKindLabel, speakerRoleLabel } from "~/lib/vocab";
 import { ProgramItemTitle } from "~/components/program-item-title";
 import { KindSelect, type SpeakerOption } from "./shared";
@@ -103,6 +104,7 @@ function ItemEdit({ item, busy }: { item: Item; busy: boolean }) {
         <input type="hidden" name="itemId" value={item.id} />
         <KindSelect id={`itemkind-${item.id}`} defaultValue={item.kind} />
         <DateTimeField
+          timeZone={MEETING_ZONE}
           id={`itemtime-${item.id}`}
           name="startsAt"
           label="Time"

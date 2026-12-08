@@ -26,10 +26,20 @@ export function createPeopleAccount(db: DB) {
         .where(
           and(isNotNull(schema.branchOfficer.personId), isNotNull(schema.branchOfficer.email)),
         );
+      // An address typed on an author line is the submitter's word for it. Only one that belongs to the account
+      // linked to that author (the account's own sign-in address) is on file, so a typed address cannot give a
+      // stranger someone else's record.
       const authors = await db
         .select({ personId: schema.author.personId, email: schema.author.email })
         .from(schema.author)
-        .where(and(isNotNull(schema.author.personId), isNotNull(schema.author.email)));
+        .innerJoin(schema.user, eq(schema.user.id, schema.author.userId))
+        .where(
+          and(
+            isNotNull(schema.author.personId),
+            isNotNull(schema.author.email),
+            sql`lower(${schema.author.email}) = lower(${schema.user.email})`,
+          ),
+        );
       const served = await db
         .select({ personId: schema.meetingRole.personId, email: schema.meetingRole.email })
         .from(schema.meetingRole)

@@ -238,7 +238,10 @@ export const authorAffiliation = sqliteTable(
       .notNull()
       .references(() => affiliation.id, { onDelete: "cascade" }),
   },
-  (t) => [primaryKey({ columns: [t.authorId, t.affiliationId] })],
+  (t) => [
+    primaryKey({ columns: [t.authorId, t.affiliationId] }),
+    index("ix_author_affiliation_affiliation").on(t.affiliationId),
+  ],
 );
 
 // Review is open, so authors are visible. The rubric is rows (rubric_criterion per edition, review_score per
@@ -417,13 +420,10 @@ export const document = sqliteTable(
   ],
 );
 
-// Abstract book layer. The chair-driven book builder for NEW meetings: one
-// abstract_book per edition holds the arrangement; book_section groups accepted
-// abstracts into the derived sections; book_entry is one abstract's placement,
-// carrying its computed presentation code (per-prefix running number) and its
-// position. Codes live here, never on abstract.code, which stays the archive's
-// printed record. publishedHtml is the frozen render stored on publish. Archive
-// abstracts never get a book row. See app/lib/book-numbering.ts for the reflow.
+// Abstract book layer, the chair-driven builder for new meetings: one abstract_book per edition holds the arrangement,
+// book_section groups accepted abstracts, book_entry places one abstract and carries its computed code (per-prefix
+// running number; never on abstract.code, the archive's printed record). publishedHtml is the frozen render. Archive
+// abstracts get no book row. See app/lib/book-numbering.ts for the reflow.
 
 export const abstractBook = sqliteTable("abstract_book", {
   id: pk(),
@@ -478,6 +478,7 @@ export const bookEntry = sqliteTable(
   (t) => [
     unique("uq_book_entry").on(t.bookId, t.abstractId),
     index("ix_book_entry_section").on(t.sectionId),
+    index("ix_book_entry_abstract").on(t.abstractId),
   ],
 );
 
@@ -522,11 +523,9 @@ export const sponsor = sqliteTable(
   (t) => [index("ix_sponsor_edition").on(t.editionId)],
 );
 
-// Program. The meeting schedule: ordered sessions, each holding ordered items.
-// An item is exactly one of: an accepted abstract (abstractId set), an invited
-// speaker (speakerId set), or a plain custom entry like a break (customTitle
-// set). That one-of rule is enforced in the data-access layer, not by a DB
-// constraint. kind drives the label and public rendering (keynote, break, meal).
+// Program. The meeting schedule: ordered sessions, each holding ordered items. An item is exactly one of an accepted
+// abstract (abstractId), an invited speaker (speakerId) or a custom entry like a break (customTitle); the data-access
+// layer enforces that, not a DB constraint. kind drives the label and public rendering (keynote, break, meal).
 
 export const programSession = sqliteTable(
   "program_session",

@@ -57,7 +57,22 @@ capture id as its reference on the admin list.
   an uncaptured order, so the registration stays unpaid and "Pay now" starts a fresh attempt.
 - The return and the webhook both complete a payment through one transaction that does nothing the second time.
 - Starting a new attempt closes the payer's older open ones, and an attempt is not captured if what it covers
-  changed since (a registration canceled, added, or recorded as paid by hand). So nobody pays twice.
+  changed since (a registration canceled, added, or recorded as paid by hand). A closed attempt can still be
+  captured if the payer had already approved it (the webhook, or a tab left open), so this alone does not rule out
+  two captures; the next two points catch that.
+- Paid twice. `settle` marks the registrations first and reads how many rows that changed. When it changed none,
+  and a registration the payment covers is already paid by something else (another capture, or an organizer's own
+  record), the payment is marked `duplicate` instead of `completed`, the site logs `payment_duplicate` as an error,
+  and the admin registrations list shows "Paid twice: refund due" on the row. The registration stays paid by the
+  first capture. The organizer refunds the duplicate in PayPal; a full refund of it marks the payment `refunded`
+  (the registrations are left alone) and the pill goes away. This holds in either order the two captures arrive.
+  A payment that covers several registrations is a duplicate only when none of them was still unpaid.
+- No second checkout over an unanswered capture. When a capture gets no answer, or PayPal says it is pending, the
+  attempt is marked `pending`: the money may have moved. For the next hour, "Pay now" for the same registrations
+  says "Your earlier payment for this meeting is still being confirmed" and asks PayPal for nothing; the webhook (or
+  the payer's return) settles the attempt. After an hour the payer may try again, the old attempt is closed, and a
+  capture of it that lands later is caught as a duplicate. `payment.status` is plain text, so `pending` and
+  `duplicate` needed no migration.
 - A registration canceled while its payment was in flight is not marked paid. The payment still completes, the
   site logs `payment_orphan`, and the admin registrations list shows the row as "Paid, registration canceled: refund
   due" so an organizer refunds it in PayPal.

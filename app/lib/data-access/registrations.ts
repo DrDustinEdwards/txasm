@@ -341,8 +341,18 @@ export function createRegistrations(db: DB) {
           ),
         );
       const orphaned = new Set(orphans.map((o) => o.id));
+      // Charged twice: a second capture landed on a registration another payment had already paid (payment_duplicate).
+      const twice = await db
+        .select({ id: schema.paymentRegistration.registrationId })
+        .from(schema.paymentRegistration)
+        .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
+        .where(
+          and(eq(schema.payment.editionId, editionId), eq(schema.payment.status, "duplicate")),
+        );
+      const paidTwice = new Set(twice.map((o) => o.id));
       return (await withItems(rows)).map((row) => ({
         ...row,
+        paidTwice: paidTwice.has(row.id),
         // Paid and then canceled, or canceled before a payment finished: either way money is owed back.
         refundDue:
           row.status === "canceled" && (row.paymentStatus === "paid" || orphaned.has(row.id)),

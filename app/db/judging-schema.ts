@@ -47,7 +47,7 @@ export const abstract = sqliteTable(
       .notNull()
       .default("either"),
     status: text("status", {
-      enum: ["draft", "submitted", "under_review", "accepted", "rejected", "withdrawn"],
+      enum: ["draft", "submitted", "under_review", "revise", "accepted", "rejected", "withdrawn"],
     })
       .notNull()
       .default("draft"),
