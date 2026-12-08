@@ -4,7 +4,7 @@ import {
   rootLoaderData,
   shareCard,
 } from "@drdustinedwards/site-helpers/head";
-import { graph, thing, website } from "@drdustinedwards/site-helpers/schema";
+import { graph, jsonLd, thing, website } from "@drdustinedwards/site-helpers/schema";
 import type { PageSearch, PlatformSettings } from "./data-access";
 import { CATEGORY_PATHS } from "./document-nav";
 
@@ -84,6 +84,7 @@ export function pageHead(
   {
     name,
     search,
+    noindex,
     ...page
   }: {
     path: string;
@@ -94,6 +95,8 @@ export function pageHead(
     breadcrumbs?: Array<{ name: string; path: string }>;
     /** A Carrel page's search fields: searchTitle is the <title> (the share card keeps the name), image the card. */
     search?: PageSearch | null;
+    /** The page asks not to be indexed (a stub with nothing of its own yet). */
+    noindex?: boolean;
   },
 ) {
   const head = defineHead({
@@ -117,7 +120,7 @@ export function pageHead(
     title: search?.searchTitle ?? name,
     ...(search?.searchTitle ? { socialTitle: name } : {}),
     canonical: search?.canonical,
-    noindex: search?.noindex,
+    noindex: search?.noindex || noindex,
     image,
   });
 }
@@ -171,6 +174,38 @@ export function meetingLd(
         : undefined,
     organizer: { "@type": "Organization", name: SITE_NAME, url: `${SITE_ORIGIN}/` },
   });
+}
+
+/**
+ * The head of a meeting's program page. With no program yet the page only points to the archive, so it asks not to be
+ * indexed and carries no Event (an Event on a program page says the page holds the program).
+ */
+export function programHead(
+  matches: Matches,
+  path: string,
+  edition:
+    | {
+        name: string;
+        meetingStartsAt: Date | string | null;
+        meetingEndsAt: Date | string | null;
+        venueName: string | null;
+        city: string | null;
+      }
+    | undefined,
+  hasProgram: boolean,
+) {
+  return [
+    ...pageHead(matches, {
+      path,
+      pageType: "CollectionPage",
+      noindex: !hasProgram,
+      name: edition ? `${edition.name} program` : "Program",
+      description: edition
+        ? `The program of the ${edition.name} of the Texas Branch ASM${edition.city ? `, ${edition.city}` : ""}.`
+        : "A Texas Branch ASM meeting program.",
+    }),
+    ...(edition && hasProgram ? [jsonLd(meetingLd(edition, path))] : []),
+  ];
 }
 
 /**

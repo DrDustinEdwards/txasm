@@ -3,8 +3,7 @@ import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Link, routerRenderLink } from "capsomer/react/link";
 import type { Route } from "./+types/meetings.$slug.program";
-import { jsonLd } from "@drdustinedwards/site-helpers/schema";
-import { meetingLd, pageHead } from "~/lib/site-meta";
+import { programHead } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import {
   orNotFound,
@@ -32,19 +31,12 @@ export const links: Route.LinksFunction = () => [
 export const headers = () => publicPageHeaders();
 
 export function meta({ matches, location, loaderData }: Route.MetaArgs) {
-  const edition = loaderData?.edition;
-  const name = edition ? `${edition.name} program` : "Program";
-  return [
-    ...pageHead(matches, {
-      path: location.pathname,
-      pageType: "CollectionPage",
-      name,
-      description: edition
-        ? `The program of the ${edition.name} of the Texas Branch ASM${edition.city ? `, ${edition.city}` : ""}.`
-        : "A Texas Branch ASM meeting program.",
-    }),
-    ...(edition ? [jsonLd(meetingLd(edition, location.pathname))] : []),
-  ];
+  return programHead(
+    matches,
+    location.pathname,
+    loaderData?.edition,
+    (loaderData?.program.days.length ?? 0) > 0,
+  );
 }
 
 export async function loader({ context, params }: Route.LoaderArgs) {

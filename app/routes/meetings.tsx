@@ -17,6 +17,7 @@ import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
 import { formatDate } from "capsomer/behavior/time";
+import { SearchCount, SearchPager, searchPaging } from "~/components/search-paging";
 
 export const headers = () => publicPageHeaders();
 
@@ -43,16 +44,31 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   const format = url.searchParams.get("format")?.trim() ?? "";
   const meeting = url.searchParams.get("meeting")?.trim() ?? "";
 
+  const pageParam = Number(url.searchParams.get("page"));
+
   const hasQuery = Boolean(q || level || format || meeting);
-  const results = hasQuery
-    ? await da.publicAbstracts.search(q, {
-        level: (level || undefined) as AbstractLevel | undefined,
-        format: (format || undefined) as AbstractFormat | undefined,
-        meeting: meeting || undefined,
-      })
+  const found = hasQuery
+    ? await da.publicAbstracts.search(
+        q,
+        {
+          level: (level || undefined) as AbstractLevel | undefined,
+          format: (format || undefined) as AbstractFormat | undefined,
+          meeting: meeting || undefined,
+        },
+        pageParam,
+      )
     : null;
 
-  return { meetings, upcoming, q, level, format, meeting, results };
+  return {
+    meetings,
+    upcoming,
+    q,
+    level,
+    format,
+    meeting,
+    results: found?.results ?? null,
+    paging: found ? searchPaging(url, found) : null,
+  };
 }
 
 function venueLine(venueName: string | null, city: string | null): string {
@@ -63,7 +79,7 @@ function venueLine(venueName: string | null, city: string | null): string {
 }
 
 export default function Meetings({ loaderData }: Route.ComponentProps) {
-  const { meetings, upcoming, q, level, format, meeting, results } = loaderData;
+  const { meetings, upcoming, q, level, format, meeting, results, paging } = loaderData;
 
   return (
     <Stack gap={7}>
@@ -149,9 +165,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
 
       {results ? (
         <Stack as="section" aria-label="Search results">
-          <Title size={5}>
-            {results.length} {results.length === 1 ? "result" : "results"}
-          </Title>
+          <Title size={5}>{paging ? <SearchCount paging={paging} /> : null}</Title>
           {results.length === 0 ? (
             <p className="cap-muted">No abstracts match.</p>
           ) : (
@@ -175,6 +189,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
               </RowList>
             </Panel>
           )}
+          {paging ? <SearchPager paging={paging} /> : null}
         </Stack>
       ) : null}
 

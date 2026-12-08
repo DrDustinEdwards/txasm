@@ -1,5 +1,5 @@
-import { and, type AnyColumn, eq, inArray, or, type SQL } from "drizzle-orm";
-import { inList, likeContains } from "@dustinedwards/site-runtime/d1";
+import { and, eq, type SQL, sql } from "drizzle-orm";
+import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import {
   ABSTRACT_FORMATS,
@@ -11,7 +11,7 @@ import {
   type Season,
 } from "../vocab";
 import { assembleBookAbstracts, inBookOrder } from "./book-model";
-import { clampSearchTerm, type DB } from "./core";
+import type { DB } from "./core";
 import { PROGRAM_PUBLIC_STATUSES } from "./program-model";
 
 // Public abstract archive. Read-only views over accepted abstracts of editions
@@ -88,13 +88,51 @@ export interface PublicAbstractSearchResult {
   editionSlug: string;
   editionName: string;
   id: string; // the abstract's own id, as in PublicAbstractSummary
-  number: number; // 1..n fallback used when there is no stored code
+  number: number | null; // 1..n book number, read only for an abstract with no stored code (its label then)
   code: string | null; // the book code, null if none stored
   title: string; // sanitized HTML
   presentingAuthorName: string | null;
   level: AbstractLevel | null;
   format: AbstractFormat | null;
   topic: string | null;
+}
+
+export interface PublicAbstractSearchPage {
+  results: PublicAbstractSearchResult[];
+  total: number; // all matches, not just this page
+  page: number; // 1-based
+  pageSize: number;
+}
+
+interface SearchRow {
+  id: string;
+  edition_id: string;
+  edition_slug: string;
+  edition_name: string;
+  code: string | null;
+  title: string;
+  level: AbstractLevel | null;
+  format: AbstractFormat | null;
+  topic: string | null;
+  presenting_author: string | null;
+}
+
+export const SEARCH_PAGE_SIZE = 50;
+const MAX_SEARCH_PAGE = 400;
+const MAX_SEARCH_WORDS = 8;
+const MAX_WORD_LENGTH = 40;
+
+// The FTS5 MATCH expression for what a visitor typed: each word (letters, digits and marks of any script) quoted, as a
+// prefix, all required. Quoting means no FTS5 operator or column filter in the text is ever read as one. "" is no text
+// at all (no MATCH); null is text without a single word, which matches nothing.
+export function searchMatch(query: string): string | null {
+  if (!query.trim()) return "";
+  const words = query.match(/[\p{L}\p{N}\p{M}]+/gu);
+  if (!words) return null;
+  return words
+    .slice(0, MAX_SEARCH_WORDS)
+    .map((word) => `"${word.slice(0, MAX_WORD_LENGTH)}"*`)
+    .join(" ");
 }
 
 // The accepted abstracts of an edition in the abstract book numbering (category
@@ -255,120 +293,86 @@ export function createPublicAbstracts(db: DB) {
       return numbered.map((n) => n.id);
     },
 
-    // Free-text search over author name, title, and topic across public-stage
-    // editions, with optional level, format, and meeting filters. Every value is
-    // bound as a query parameter. Matching ids are then numbered per edition so
-    // each result links to its abstract page.
+    // Free-text search over title, abstract text, authors, institutions and topic of the accepted abstracts of
+    // public-stage editions, with optional level, format and meeting filters, one page at a time. The text is matched
+    // in abstract_fts, an FTS5 index over a plain-text copy of each abstract (migration 0055), so every word of the
+    // query must appear somewhere in the abstract in any order, a full name finds its author, accents and case are
+    // folded, and the stored markup is not searched. Every value is bound as a query parameter. Best match first, then
+    // newest meeting; with no text, newest meeting first.
     async search(
       query: string,
       filters: PublicAbstractSearchFilters = {},
-    ): Promise<PublicAbstractSearchResult[]> {
-      const term = clampSearchTerm(query);
-      const conditions = [
-        eq(schema.abstract.status, "accepted"),
-        inArray(schema.edition.status, [...PROGRAM_PUBLIC_STATUSES]),
+      page = 1,
+    ): Promise<PublicAbstractSearchPage> {
+      const match = searchMatch(query);
+      const pageNumber = Number.isInteger(page) && page >= 1 ? Math.min(page, MAX_SEARCH_PAGE) : 1;
+      const empty = { results: [], total: 0, page: pageNumber, pageSize: SEARCH_PAGE_SIZE };
+      // Text that holds no word (only symbols) matches nothing.
+      if (match === null) return empty;
+
+      const where: SQL[] = [
+        sql`a.status = 'accepted'`,
+        sql`e.status IN (${sql.join(
+          PROGRAM_PUBLIC_STATUSES.map((status) => sql`${status}`),
+          sql`, `,
+        )})`,
       ];
-      if (term) {
-        // The term matches as typed: its %, _ and backslash are escaped, so a
-        // search for "50%" or "E_coli" is not a wildcard.
-        const contains = (column: AnyColumn): SQL => likeContains(column, term);
-        conditions.push(
-          or(
-            contains(schema.abstract.title),
-            contains(schema.abstractCategory.name),
-            contains(schema.author.firstName),
-            contains(schema.author.lastName),
-          )!,
-        );
-      }
+      if (match) where.push(sql`abstract_fts MATCH ${match}`);
       if (filters.level && ABSTRACT_LEVELS.includes(filters.level)) {
-        conditions.push(eq(schema.abstract.level, filters.level));
+        where.push(sql`a.level = ${filters.level}`);
       }
       if (filters.format && ABSTRACT_FORMATS.includes(filters.format)) {
-        conditions.push(eq(schema.abstract.format, filters.format));
+        where.push(sql`a.format = ${filters.format}`);
       }
-      if (filters.meeting) {
-        conditions.push(eq(schema.edition.slug, filters.meeting));
-      }
+      if (filters.meeting) where.push(sql`e.slug = ${filters.meeting}`);
 
-      // Distinct matching abstract ids with their edition. The author join can
-      // multiply rows, so selectDistinct dedupes by the projected columns.
-      const rows = await db
-        .selectDistinct({
-          abstractId: schema.abstract.id,
-          editionId: schema.abstract.editionId,
-        })
-        .from(schema.abstract)
-        .innerJoin(schema.edition, eq(schema.abstract.editionId, schema.edition.id))
-        .leftJoin(schema.author, eq(schema.author.abstractId, schema.abstract.id))
-        .leftJoin(
-          schema.abstractCategory,
-          eq(schema.abstract.categoryId, schema.abstractCategory.id),
-        )
-        .where(and(...conditions))
-        .limit(500);
-      if (rows.length === 0) return [];
+      const from = sql`FROM abstract a
+        JOIN edition e ON e.id = a.edition_id
+        LEFT JOIN abstract_category c ON c.id = a.category_id
+        ${match ? sql`JOIN abstract_search s ON s.abstract_id = a.id JOIN abstract_fts ON abstract_fts.rowid = s.id` : sql``}
+        WHERE ${sql.join(where, sql` AND `)}`;
+      const order = match
+        ? sql`ORDER BY bm25(abstract_fts, 8.0, 1.0, 2.0, 8.0, 1.0), e.meeting_starts_at DESC, a.id`
+        : sql`ORDER BY e.meeting_starts_at DESC, coalesce(c.sort_order, 1000000), c.name, a.title, a.id`;
+      const [total, rows] = await Promise.all([
+        db.all<{ n: number }>(sql`SELECT count(*) AS n ${from}`),
+        db.all<SearchRow>(sql`SELECT a.id AS id, a.edition_id AS edition_id, e.slug AS edition_slug,
+            e.name AS edition_name, a.code AS code, a.title AS title, a.level AS level, a.format AS format,
+            c.name AS topic,
+            (SELECT trim(au.first_name || ' ' || au.last_name) FROM author au WHERE au.abstract_id = a.id
+              ORDER BY au.is_presenting DESC, au.ordinal LIMIT 1) AS presenting_author
+          ${from} ${order} LIMIT ${SEARCH_PAGE_SIZE} OFFSET ${(pageNumber - 1) * SEARCH_PAGE_SIZE}`),
+      ]);
+      const count = total[0]?.n ?? 0;
+      if (rows.length === 0) return { ...empty, total: count };
 
-      // Group matched ids by edition, then number each involved edition once so a
-      // result can link to its abstract page.
-      const matchedByEdition = new Map<string, Set<string>>();
-      for (const row of rows) {
-        const set = matchedByEdition.get(row.editionId) ?? new Set<string>();
-        set.add(row.abstractId);
-        matchedByEdition.set(row.editionId, set);
-      }
-      const editionIds = [...matchedByEdition.keys()];
-      const editionRows = await db
-        .select({
-          id: schema.edition.id,
-          slug: schema.edition.slug,
-          name: schema.edition.name,
-          year: schema.edition.year,
-          meetingStartsAt: schema.edition.meetingStartsAt,
-        })
-        .from(schema.edition)
-        .where(inList(schema.edition.id, editionIds));
-      const editionById = new Map(editionRows.map((e) => [e.id, e]));
-      const startsBySlug = new Map(editionRows.map((e) => [e.slug, e.meetingStartsAt]));
-
-      const results: PublicAbstractSearchResult[] = [];
-      for (const editionId of editionIds) {
-        const meta = editionById.get(editionId);
-        if (!meta) continue;
-        const matched = matchedByEdition.get(editionId)!;
-        const { numbered, categoryNameById } = await numberAcceptedAbstracts(db, editionId);
-        const items = await loadAbstractDetails(
-          db,
-          numbered.filter((n) => matched.has(n.id)),
-          categoryNameById,
-          false,
-        );
-        for (const detail of items) {
-          const { id } = detail;
-          results.push({
-            editionSlug: meta.slug,
-            editionName: meta.name,
-            id,
-            number: detail.number,
-            code: detail.code,
-            title: detail.title,
-            presentingAuthorName:
-              detail.authors.find((a) => a.isPresenting)?.name ?? detail.authors[0]?.name ?? null,
-            level: detail.level,
-            format: detail.format,
-            topic: detail.topic,
-          });
-        }
-      }
-      // Order by meetingStartsAt descending (newest first), then by number within edition.
-      return results.sort((a, b) => {
-        if (a.editionSlug !== b.editionSlug) {
-          const aStart = startsBySlug.get(a.editionSlug)?.getTime() ?? 0;
-          const bStart = startsBySlug.get(b.editionSlug)?.getTime() ?? 0;
-          return bStart - aStart;
-        }
-        return a.number - b.number;
-      });
+      // The book number is only the label of an abstract with no stored code, so only the editions of those are
+      // numbered.
+      const numberOf = new Map<string, number>();
+      const uncoded = new Set(rows.filter((r) => !r.code).map((r) => r.edition_id));
+      await Promise.all(
+        [...uncoded].map(async (editionId) => {
+          const { numbered } = await numberAcceptedAbstracts(db, editionId);
+          for (const n of numbered) numberOf.set(n.id, n.number);
+        }),
+      );
+      return {
+        results: rows.map((r) => ({
+          editionSlug: r.edition_slug,
+          editionName: r.edition_name,
+          id: r.id,
+          number: r.code ? null : (numberOf.get(r.id) ?? null),
+          code: r.code,
+          title: r.title,
+          presentingAuthorName: r.presenting_author || null,
+          level: r.level,
+          format: r.format,
+          topic: r.topic,
+        })),
+        total: count,
+        page: pageNumber,
+        pageSize: SEARCH_PAGE_SIZE,
+      };
     },
   };
 }

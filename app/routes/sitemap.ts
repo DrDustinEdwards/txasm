@@ -6,6 +6,7 @@ import { sitemapDocument } from "@drdustinedwards/site-helpers/sitemap";
 import { pageRecordStore, TRACKED_PATHS } from "~/lib/page-dates.server";
 import { getDataAccess } from "~/lib/data-access";
 import { CATEGORY_PATHS } from "~/lib/document-nav";
+import { meetingPages } from "~/lib/meeting-pages";
 import { SITE_ORIGIN } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import type { Route } from "./+types/sitemap";
@@ -16,21 +17,23 @@ const newest = (dates: Array<Date | null | undefined>) =>
 export async function loader({ context }: Route.LoaderArgs) {
   const env = context.get(cloudflareContext).env;
   const da = getDataAccess(env);
-  const [noindex, meetings, awards, changed, tracked, ...documents] = await Promise.all([
-    da.pages.noindexPaths(),
-    da.editions.listPublic(),
-    da.awards.listAll(),
-    da.sitemap.lastModified(),
-    pageRecordStore(env).load(),
-    ...(["newsletter", "abstract_book", "program"] as const).map(async (category) => {
-      const basePath = CATEGORY_PATHS[category]?.basePath;
-      const docs = (await da.documents.listByCategory(category)).map((d) => ({
-        path: `${basePath}/${d.slug}`,
-        lastmod: d.updatedAt,
-      }));
-      return { basePath, docs };
-    }),
-  ]);
+  const [noindex, meetings, withProgram, awards, changed, tracked, ...documents] =
+    await Promise.all([
+      da.pages.noindexPaths(),
+      da.editions.listPublic(),
+      da.programSessions.listSlugsWithProgram(),
+      da.awards.listAll(),
+      da.sitemap.lastModified(),
+      pageRecordStore(env).load(),
+      ...(["newsletter", "abstract_book", "program"] as const).map(async (category) => {
+        const basePath = CATEGORY_PATHS[category]?.basePath;
+        const docs = (await da.documents.listByCategory(category)).map((d) => ({
+          path: `${basePath}/${d.slug}`,
+          lastmod: d.updatedAt,
+        }));
+        return { basePath, docs };
+      }),
+    ]);
   const abstractPages = await Promise.all(
     meetings.map(
       async ({ slug }) =>
@@ -56,10 +59,7 @@ export async function loader({ context }: Route.LoaderArgs) {
     })),
     ...meetings.flatMap((m) => {
       const lastmod = changed.edition.get(m.slug);
-      return [
-        { path: `/meetings/${m.slug}/program`, lastmod },
-        ...(m.abstractCount > 0 ? [{ path: `/meetings/${m.slug}/abstracts`, lastmod }] : []),
-      ];
+      return meetingPages(m, withProgram).map(({ path }) => ({ path, lastmod }));
     }),
     ...abstractPages.flat(),
     ...awards.map((a) => ({ path: `/awards/${a.slug}`, lastmod: changed.award.get(a.id) })),

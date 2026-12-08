@@ -19,6 +19,7 @@ import { allCronJobs, cronJobs } from "../app/lib/cron.server";
 import { setPageRenderer } from "@drdustinedwards/site-helpers/lastmod";
 import { backupStatus } from "../app/lib/backup.server";
 import { FONT_PRELOADS } from "../app/lib/preloads";
+import { withProgramCopies } from "../app/lib/program-copies";
 import { getDataAccess } from "../app/lib/data-access";
 import {
   INDEXNOW_KEY,
@@ -111,17 +112,23 @@ const site = defineSite<Env>({
   // Prelum's markdownCopies: each public page has a Markdown copy at its path plus .md, answers Accept: text/markdown, and
   // /llms-full.txt is built from the sitemap. The private paths, the files and a meeting's abstract records (an agent
   // fetches those one at a time, from the abstracts list) are left out.
+  // A program page with no program has no copy (program-copies.ts).
   wrap: (handler) =>
-    markdownCopies(handler, {
-      origin: SITE_ORIGIN,
-      siteMarkdown: false,
-      skip: (path) =>
-        isPrivatePath(path) ||
-        ["/media", "/documents", "/preview", "/health"].some(
-          (prefix) => path === prefix || path.startsWith(`${prefix}/`),
-        ),
-      llmsFullSkip: (path) => /^\/meetings\/[^/]+\/abstracts\/[^/]+$/.test(path),
-    }),
+    withProgramCopies(
+      markdownCopies(handler, {
+        origin: SITE_ORIGIN,
+        siteMarkdown: false,
+        skip: (path) =>
+          isPrivatePath(path) ||
+          ["/media", "/documents", "/preview", "/health"].some(
+            (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+          ),
+        llmsFullSkip: (path) => /^\/meetings\/[^/]+\/abstracts\/[^/]+$/.test(path),
+      }),
+      handler,
+      async (env, slug) =>
+        (await getDataAccess(env).programSessions.listSlugsWithProgram()).includes(slug),
+    ),
   // An admin idle for an hour is signed out of Access (site-runtime ./access).
   adminIdle: [{ secret: (env) => env.ADMIN_IDLE_SECRET }],
   cron: cronJobs,

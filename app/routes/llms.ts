@@ -2,6 +2,7 @@
 // for answer engines. Signed-in and admin pages are left out, as robots.txt leaves them out.
 import { llmsResponse } from "@drdustinedwards/site-helpers/llms";
 import { getDataAccess } from "~/lib/data-access";
+import { meetingPages } from "~/lib/meeting-pages";
 import { FEED_PATH, SITE_ORIGIN } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import type { Route } from "./+types/llms";
@@ -48,9 +49,10 @@ const HUBS = [
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [settings, meetings, noindex] = await Promise.all([
+  const [settings, meetings, withProgram, noindex] = await Promise.all([
     da.settings.get(),
     da.editions.listPublic(),
+    da.programSessions.listSlugsWithProgram(),
     da.pages.noindexPaths(),
   ]);
   return llmsResponse({
@@ -70,20 +72,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       },
       {
         heading: "Meetings",
-        links: meetings.flatMap((meeting) => [
-          {
-            title: `${meeting.name}: program`,
-            url: `${SITE_ORIGIN}/meetings/${meeting.slug}/program`,
-          },
-          ...(meeting.abstractCount > 0
-            ? [
-                {
-                  title: `${meeting.name}: abstracts`,
-                  url: `${SITE_ORIGIN}/meetings/${meeting.slug}/abstracts`,
-                },
-              ]
-            : []),
-        ]),
+        links: meetings.flatMap((meeting) =>
+          meetingPages(meeting, withProgram).map(({ kind, path }) => ({
+            title: `${meeting.name}: ${kind}`,
+            url: `${SITE_ORIGIN}${path}`,
+          })),
+        ),
       },
     ],
   });
