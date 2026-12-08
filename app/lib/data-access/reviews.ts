@@ -23,6 +23,8 @@ export interface ReviewSubmission {
   scores: Array<{ criterionId: string; score: number }>;
   overallComment?: string;
   confidentialComment?: string;
+  /** When the review the page was showing was last sent (ms), 0 for none yet; a different saved review is refused. */
+  basedOn?: number;
 }
 
 // review.assignment_id cascades, so deleting an assignment deletes its review. A submitted review is a record the
@@ -179,6 +181,15 @@ export function createReviews(db: DB) {
       const existing = await db.query.review.findFirst({
         where: eq(schema.review.assignmentId, assignment.id),
       });
+      // Two windows open on one review: the second to send does not quietly replace what the first sent.
+      if (
+        input.basedOn !== undefined &&
+        (existing?.submittedAt?.getTime() ?? 0) !== input.basedOn
+      ) {
+        throw new ValidationError(
+          "This review was changed in another window. Reload the page to see the latest, then send again.",
+        );
+      }
       const reviewId = existing?.id ?? crypto.randomUUID();
       const reviewFields = {
         recommendation: input.recommendation,
@@ -312,6 +323,7 @@ export function createReviews(db: DB) {
               overallComment: existing.overallComment ?? "",
               confidentialComment: existing.confidentialComment ?? "",
               status: existing.status,
+              submittedAt: existing.submittedAt?.getTime() ?? 0,
             }
           : null,
       };

@@ -23,6 +23,7 @@ import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { lineItems } from "~/lib/registration-lines";
 import { parseRegistration } from "~/lib/registration-form.server";
 import { formatDate } from "capsomer/behavior/time";
+import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import { PAYMENT_STATUS_LABELS } from "~/lib/vocab";
 import { registrationClosedLine, registrationDateLine } from "~/lib/window-notices";
 import {
@@ -31,6 +32,8 @@ import {
   paymentProvider,
   startCheckout,
 } from "~/lib/payments/checkout.server";
+
+export const handle = { hydrate: true };
 
 const PAYMENT_NOTICES: Record<PaymentOutcome, { tone: "info" | "warn"; text: string }> = {
   paid: { tone: "info", text: "Payment received. Thank you." },
@@ -222,6 +225,12 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                           data-variant="link"
                           data-size="sm"
                           aria-label={`Cancel the registration of ${row.firstName} ${row.lastName}`}
+                          onClick={(e) =>
+                            confirmSubmit(e, {
+                              title: `Cancel the registration of ${row.firstName} ${row.lastName}?`,
+                              action: "Cancel registration",
+                            })
+                          }
                         >
                           Cancel
                         </button>

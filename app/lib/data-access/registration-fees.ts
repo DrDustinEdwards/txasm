@@ -42,7 +42,12 @@ function cleanFee(input: FeeInput) {
   if ((earlyAmountCents === null) !== (earlyUntil === null)) {
     throw new ValidationError("An early price needs both the price and the date it ends.");
   }
-  if (earlyAmountCents !== null) assertCents(earlyAmountCents, "The early price");
+  if (earlyAmountCents !== null) {
+    assertCents(earlyAmountCents, "The early price");
+    if (earlyAmountCents >= input.amountCents) {
+      throw new ValidationError("The early price has to be lower than the regular price.");
+    }
+  }
   const capacity = input.capacity ?? null;
   if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1)) {
     throw new ValidationError("A limit must be a whole number of one or more.");

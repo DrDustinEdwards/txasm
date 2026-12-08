@@ -203,7 +203,14 @@ const initialOnly = (key: string) => {
   return parts.length === 2 && parts[0].length === 1;
 };
 
-async function matchEntries(db: DB, all: Entry[], pairs: boolean): Promise<LinkReport> {
+// `dryRun` reads the same matches and writes nothing, so the names that still need a person's eye can be listed at any
+// time, not only in the answer to the run that found them; `keep` is how many suggestions the report carries.
+async function matchEntries(
+  db: DB,
+  all: Entry[],
+  pairs: boolean,
+  { dryRun = false, keep = 200 } = {},
+): Promise<LinkReport> {
   const entries = all.filter((e) => !initialOnly(e.key));
   const skipped = all.length - entries.length;
   const groups = new Map<string, Entry[]>();
@@ -327,14 +334,16 @@ async function matchEntries(db: DB, all: Entry[], pairs: boolean): Promise<LinkR
     }
   }
 
-  for (let i = 0; i < statements.length; i += 60) await runBatch(db, statements.slice(i, i + 60));
+  if (!dryRun) {
+    for (let i = 0; i < statements.length; i += 60) await runBatch(db, statements.slice(i, i + 60));
+  }
   const suggestions = suggestionsFor(groups, blocked, pairs);
   return {
     created,
     linked,
     skipped,
     toReview: suggestions.length,
-    suggestions: suggestions.slice(0, 200),
+    suggestions: suggestions.slice(0, keep),
   };
 }
 
@@ -347,6 +356,19 @@ export function createPeopleMatching(db: DB) {
     async linkOfficersAndAwardees(actor: Actor): Promise<LinkReport> {
       if (!isAdmin(actor)) throw new ForbiddenError();
       return matchEntries(db, await officerEntries(db), true);
+    },
+
+    /**
+     * The names the matching left for a person to decide, read again without changing anything: the officer, award and
+     * mentor names, then the author names. The page behind the "to review" counts.
+     */
+    async listToReview(actor: Actor) {
+      if (!isAdmin(actor)) throw new ForbiddenError();
+      const options = { dryRun: true, keep: Number.MAX_SAFE_INTEGER };
+      return {
+        officers: await matchEntries(db, await officerEntries(db), true, options),
+        authors: await matchEntries(db, await authorEntries(db), false, options),
+      };
     },
 
     /** The same for abstract authors, whose institution is the first affiliation printed for them. */

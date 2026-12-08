@@ -1,6 +1,7 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Panel } from "capsomer/react/panel";
+import { Banner } from "capsomer/react/banner";
 import { ButtonLink, Link } from "capsomer/react/link";
 import { Text } from "capsomer/react/text";
 import { Disclosure } from "capsomer/react/disclosure";
@@ -37,7 +38,13 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const candidates = q
     ? (await da.people.list(actor, q, 20)).filter((p) => p.id !== params.id)
     : [];
-  return { ...detail, find: q, candidates };
+  const merged = new URL(request.url).searchParams.get("merged");
+  return {
+    ...detail,
+    find: q,
+    candidates,
+    justMerged: detail.mergedFrom.find((m) => m.id === merged) ?? null,
+  };
 }
 
 export async function action({ request, params, context }: Route.ActionArgs) {
@@ -61,10 +68,10 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       case "merge":
         // This person is folded into the one chosen: it stays as a merged record and can be split again.
         await da.people.merge(actor, text("winnerId"), params.id);
-        return redirect(`/admin/people/${text("winnerId")}`);
+        return redirect(`/admin/people/${text("winnerId")}?merged=${params.id}`);
       case "split":
         await da.people.split(actor, params.id);
-        return { ok: "Split. Rows with this person's own spellings point at them again." };
+        return { ok: "Merge undone. Rows with this person's own spellings point at them again." };
     }
   } catch (error) {
     return formError(error);
@@ -74,7 +81,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
 export default function AdminPerson({ loaderData }: Route.ComponentProps) {
   const { person, names, emails, officers, awards, mentored, find, candidates } = loaderData;
-  const { roles, membership } = loaderData;
+  const { roles, membership, mergedInto, mergedFrom, justMerged } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const submitting = useNavigation().state === "submitting";
 
@@ -87,50 +94,86 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
           </ButtonLink>
         </div>
         <h1 className="page-title">{person.displayName}</h1>
-        {person.mergedIntoId ? (
-          <Text tone="muted">
-            Merged into <Link to={`/admin/people/${person.mergedIntoId}`}>another person</Link>.
-          </Text>
-        ) : null}
       </Stack>
 
       <FormStatus status={status} />
 
-      <Panel title="Details" headingId="details-heading">
-        <Stack as={Form} method="post" noValidate>
-          <input type="hidden" name="intent" value="update" />
-          <div className="cap-grid" data-cols="2">
-            <TextField
-              id="p-name"
-              name="displayName"
-              label="Name"
-              defaultValue={person.displayName}
-            />
-            <TextField
-              id="p-institution"
-              name="institution"
-              label="Institution"
-              defaultValue={person.institution ?? ""}
-            />
-            <TextField
-              id="p-orcid"
-              name="orcid"
-              label="ORCID"
-              defaultValue={person.orcid ?? ""}
-              help="Like 0000-0002-1825-0097."
-            />
-          </div>
-          <label className="cap-check">
-            <input type="checkbox" id="p-hidden" name="hidden" defaultChecked={person.hidden} />
-            Hidden: no public page for this person
-          </label>
-          <div className="cap-cluster">
-            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-              Save
-            </button>
-          </div>
-        </Stack>
-      </Panel>
+      {justMerged ? (
+        <Banner
+          tone="ok"
+          actions={
+            <Form method="post" action={`/admin/people/${justMerged.id}`}>
+              <input type="hidden" name="intent" value="split" />
+              <button type="submit" disabled={submitting} className="cap-btn" data-size="sm">
+                Undo the merge
+              </button>
+            </Form>
+          }
+        >
+          Merged {justMerged.displayName} into {person.displayName}. Their spellings now count as
+          this person's.
+        </Banner>
+      ) : null}
+
+      {mergedInto ? (
+        <Banner
+          tone="warn"
+          actions={
+            <Form method="post">
+              <input type="hidden" name="intent" value="split" />
+              <button type="submit" disabled={submitting} className="cap-btn" data-size="sm">
+                Undo the merge
+              </button>
+            </Form>
+          }
+        >
+          Merged into <Link to={`/admin/people/${mergedInto.id}`}>{mergedInto.displayName}</Link>.
+          This record is kept so the merge can be undone; change the person there.
+        </Banner>
+      ) : null}
+
+      {mergedInto ? null : (
+        <Panel title="Details" headingId="details-heading">
+          <Stack as={Form} method="post" noValidate>
+            <input type="hidden" name="intent" value="update" />
+            <div className="cap-grid" data-cols="2">
+              <TextField
+                id="p-name"
+                name="displayName"
+                label="Name"
+                defaultValue={person.displayName}
+              />
+              <TextField
+                id="p-institution"
+                name="institution"
+                label="Institution"
+                defaultValue={person.institution ?? ""}
+              />
+              <TextField
+                id="p-orcid"
+                name="orcid"
+                label="ORCID"
+                defaultValue={person.orcid ?? ""}
+                help="Like 0000-0002-1825-0097."
+              />
+            </div>
+            <label className="cap-check">
+              <input type="checkbox" id="p-hidden" name="hidden" defaultChecked={person.hidden} />
+              Hidden: no public page for this person
+            </label>
+            <div className="cap-cluster">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="cap-btn"
+                data-variant="primary"
+              >
+                Save
+              </button>
+            </div>
+          </Stack>
+        </Panel>
+      )}
 
       <Panel title="Spellings" headingId="names-heading">
         <ul className="divided" aria-label="Spellings">
@@ -140,15 +183,31 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
             </li>
           ))}
         </ul>
-        <Stack as={Form} method="post" noValidate>
-          <input type="hidden" name="intent" value="addName" />
-          <TextField id="p-addname" name="name" label="Add another spelling" />
-          <div className="cap-cluster">
-            <button type="submit" disabled={submitting} className="cap-btn" data-size="sm">
-              Add spelling
-            </button>
-          </div>
-        </Stack>
+        {mergedFrom.map((m) => (
+          <Stack key={m.id} gap={1}>
+            <Text size="small" tone="muted">
+              From the merged record <Link to={`/admin/people/${m.id}`}>{m.displayName}</Link>:
+            </Text>
+            <ul className="divided" aria-label={`Spellings from ${m.displayName}`}>
+              {(m.names.length > 0 ? m.names.map((n) => n.name) : [m.displayName]).map((name) => (
+                <li key={name} className="row-pad">
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </Stack>
+        ))}
+        {mergedInto ? null : (
+          <Stack as={Form} method="post" noValidate>
+            <input type="hidden" name="intent" value="addName" />
+            <TextField id="p-addname" name="name" label="Add another spelling" />
+            <div className="cap-cluster">
+              <button type="submit" disabled={submitting} className="cap-btn" data-size="sm">
+                Add spelling
+              </button>
+            </div>
+          </Stack>
+        )}
         {emails.length > 0 ? (
           <Text size="small" tone="muted">
             Emails on file: {emails.map((e) => e.email).join(", ")}
@@ -193,20 +252,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
         ) : null}
       </Panel>
 
-      {person.mergedIntoId ? (
-        <Panel title="Split" headingId="split-heading">
-          <Stack as={Form} method="post">
-            <input type="hidden" name="intent" value="split" />
-            <p className="small">
-              Makes this a separate person again and takes back the printed rows that carry only
-              this person's own spellings.
-            </p>
-            <button type="submit" disabled={submitting} className="cap-btn">
-              Split from the other person
-            </button>
-          </Stack>
-        </Panel>
-      ) : (
+      {mergedInto ? null : (
         <Panel title="Merge into another person" headingId="merge-heading">
           <Disclosure
             summary="Merge two records of the same person"

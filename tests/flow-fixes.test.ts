@@ -1,0 +1,292 @@
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import type { Miniflare } from "miniflare";
+import { type Actor, AlreadyExistsError, ValidationError } from "../app/lib/data-access";
+import { lineItems } from "../app/lib/registration-lines";
+import { parseFee } from "../app/lib/registration-form.server";
+import {
+  abstractLockedLine,
+  registrationClosedLine,
+  registrationDateLine,
+  submissionClosedLine,
+} from "../app/lib/window-notices";
+import { openTestData } from "./d1";
+
+// The smaller flow fixes: registration controls, the people merge, the awards and fee forms, and the sentences that
+// say why a window is closed.
+let mf: Miniflare;
+let da: Awaited<ReturnType<typeof openTestData>>["da"];
+const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
+const chair: Actor = { userId: "u-chair", grants: [{ role: "chair", editionId: "ed" }] } as Actor;
+const guest: Actor = { userId: "u-guest", grants: [] } as Actor;
+const when = (d: Date) => d.toISOString().slice(0, 10);
+let student = "";
+let regId = "";
+
+const attendee = (email: string, extra = {}) => ({
+  categoryId: student,
+  firstName: "Zed",
+  lastName: "Quillfeather",
+  email,
+  dietary: "vegan",
+  emergencyContact: "Pat 555-0100",
+  photoOk: false,
+  conductAgreed: true,
+  ...extra,
+});
+
+before(async () => {
+  ({ mf, da } = await openTestData());
+  const db = await mf.getD1Database("DB");
+  await db.batch([
+    db.prepare(
+      "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-admin', 'admin@example.com', 1, 1), ('u-chair', 'chair@example.com', 1, 1), ('u-guest', 'guest@example.com', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed', 'fall-2027', 'Fall meeting', 'fall', 2027, 'registration_open', 1, 1)",
+    ),
+  ]);
+  student = (
+    await da.registrationCategories.create(admin, "ed", {
+      kind: "attendance",
+      label: "Student",
+      amountCents: 4000,
+      capacity: 1,
+    })
+  ).id;
+});
+
+after(() => mf.dispose());
+
+test("a registration restored over a fee's limit is refused", async () => {
+  const first = await da.registrations.register(guest, "ed", attendee("one@example.com"));
+  regId = first.id;
+  await da.registrations.setStatus(admin, first.id, "canceled");
+  // The place is taken by someone else while it was canceled.
+  await da.registrations.register(guest, "ed", attendee("two@example.com"));
+  await assert.rejects(
+    da.registrations.setStatus(admin, first.id, "active"),
+    (error) => error instanceof ValidationError && /Student is full/.test(error.message),
+  );
+});
+
+test("marking a payment not paid clears the method and reference", async () => {
+  const row = (await da.registrations.listForEdition(admin, "ed")).find(
+    (r) => r.email === "two@example.com",
+  );
+  assert.ok(row);
+  await da.registrations.markPaid(admin, row.id, { method: "check", ref: "CHK-1001" });
+  await da.registrations.setPayment(admin, row.id, "unpaid");
+  const after = (await da.registrations.listForEdition(admin, "ed")).find((r) => r.id === row.id);
+  assert.equal(after?.paymentStatus, "unpaid");
+  assert.equal(after?.paymentMethod, null);
+  assert.equal(after?.paymentRef, null);
+});
+
+test("a chair's registration list has no dietary, access or emergency details; an admin's does", async () => {
+  const forChair = (await da.registrations.listForEdition(chair, "ed")).find(
+    (r) => r.email === "two@example.com",
+  );
+  const forAdmin = (await da.registrations.listForEdition(admin, "ed")).find(
+    (r) => r.email === "two@example.com",
+  );
+  assert.equal(forChair?.dietary, null);
+  assert.equal(forChair?.emergencyContact, null);
+  assert.equal(forAdmin?.dietary, "vegan");
+  assert.equal(forAdmin?.emergencyContact, "Pat 555-0100");
+  assert.ok(regId);
+});
+
+test("a registration's lines add up to its total", () => {
+  const lines = lineItems({
+    categoryLabel: "Student",
+    totalCents: 10000,
+    items: [{ label: "Banquet", quantity: 2, amountCents: 3000 }],
+  });
+  assert.deepEqual(lines, [
+    { label: "Student", cents: 4000 },
+    { label: "2 × Banquet", cents: 6000 },
+  ]);
+});
+
+test("the early price must be lower than the regular price, and cents are not rounded", async () => {
+  await assert.rejects(
+    da.registrationCategories.create(admin, "ed", {
+      kind: "attendance",
+      label: "Odd",
+      amountCents: 10000,
+      earlyAmountCents: 12000,
+      earlyUntil: new Date(Date.now() + 86_400_000),
+    }),
+    (error) => error instanceof ValidationError && /lower than the regular/.test(error.message),
+  );
+  const form = new FormData();
+  form.set("kind", "attendance");
+  form.set("label", "Odd");
+  form.set("fee", "12.345");
+  assert.throws(() => parseFee(form), /dollars and cents/);
+  form.set("fee", "12.30");
+  assert.equal(parseFee(form).amountCents, 1230);
+});
+
+test("two abstract topics that differ only by case are one topic", async () => {
+  await da.abstractCategories.create(admin, {
+    editionId: "ed",
+    name: "Antimicrobial Microbiology",
+  });
+  await assert.rejects(
+    da.abstractCategories.create(admin, { editionId: "ed", name: "antimicrobial microbiology" }),
+    AlreadyExistsError,
+  );
+});
+
+test("an award year is a year or a school year, and the same recipient is not listed twice", async () => {
+  const award = await da.awards.create(admin, { name: "Sample", slug: "sample", sortOrder: 0 });
+  const recipient = { awardId: award.id, personName: "Test Winner", year: "2023" };
+  for (const year of ["abc", "1850", "23", "2023/24"]) {
+    await assert.rejects(
+      da.awardRecipients.create(admin, { ...recipient, year }),
+      ValidationError,
+      year,
+    );
+  }
+  await da.awardRecipients.create(admin, { ...recipient, year: "2023-24" });
+  await da.awardRecipients.create(admin, recipient);
+  await assert.rejects(
+    da.awardRecipients.create(admin, { ...recipient, personName: "test winner" }),
+    AlreadyExistsError,
+  );
+});
+
+test("a meeting can be renamed, which moves its address, and not onto another meeting's season", async () => {
+  await da.editions.create(admin, { name: "Spring 2028", season: "spring", year: 2028 });
+  const renamed = await da.editions.rename(admin, "ed", {
+    name: "Fall 2027 Meeting",
+    season: "fall",
+    year: 2027,
+  });
+  assert.equal(renamed.name, "Fall 2027 Meeting");
+  await assert.rejects(
+    da.editions.rename(admin, "ed", { name: "Fall 2027 Meeting", season: "spring", year: 2028 }),
+    AlreadyExistsError,
+  );
+  await assert.rejects(da.editions.rename(chair, "ed", { name: "x", season: "fall", year: 2027 }));
+});
+
+test("the payment instructions are saved with the meeting and cleared when emptied", async () => {
+  const saved = await da.editions.update(admin, "ed", {
+    paymentInstructions: "  Make checks out to TB-ASM.  ",
+  });
+  assert.equal(saved.paymentInstructions, "Make checks out to TB-ASM.");
+  const cleared = await da.editions.update(admin, "ed", { paymentInstructions: "   " });
+  assert.equal(cleared.paymentInstructions, null);
+});
+
+test("merging two people can be undone, shows the merged spellings, and the review list changes nothing", async () => {
+  const db = await mf.getD1Database("DB");
+  const make = async (id: string, name: string, institution: string) => {
+    await db
+      .prepare(
+        "INSERT INTO person (id, display_name, given_name, family_name, institution, created_at, updated_at) VALUES (?, ?, 'X', 'Y', ?, 1, 1)",
+      )
+      .bind(id, name, institution)
+      .run();
+    await da.people.addName(admin, id, name);
+  };
+  await make("p-win", "Ali Azghani", "UT Dallas");
+  await make("p-lose", "Ali O Azghani", "UT Dallas");
+  const total = await da.people.count(admin);
+  assert.ok(total >= 2);
+  assert.equal((await da.people.list(admin, "", 1, 1)).length, 1);
+
+  await da.people.merge(admin, "p-win", "p-lose");
+  assert.equal(await da.people.count(admin), total - 1);
+  const winner = await da.people.get(admin, "p-win");
+  assert.deepEqual(
+    winner.mergedFrom.map((m) => m.displayName),
+    ["Ali O Azghani"],
+  );
+  assert.equal(winner.mergedFrom[0]?.names[0]?.name, "Ali O Azghani");
+  const loser = await da.people.get(admin, "p-lose");
+  assert.equal(loser.mergedInto?.displayName, "Ali Azghani");
+  await assert.rejects(
+    da.people.update(admin, "p-lose", { displayName: "Changed" }),
+    /merged into another person/,
+  );
+
+  const before = await da.people.count(admin);
+  const review = await da.people.listToReview(admin);
+  assert.ok(review.officers.suggestions);
+  assert.equal(await da.people.count(admin), before);
+
+  await da.people.split(admin, "p-lose");
+  assert.equal(await da.people.count(admin), total);
+  assert.equal((await da.people.get(admin, "p-lose")).mergedInto, null);
+  assert.equal((await da.people.get(admin, "p-win")).mergedFrom.length, 0);
+});
+
+test("the sentences say why a window is closed, from the stage and the dates together", () => {
+  const dates = {
+    submissionOpensAt: new Date("2026-12-01"),
+    submissionDeadline: new Date("2027-06-01"),
+  };
+  const now = new Date("2026-12-08").getTime();
+  // Registration is the stage, submission opened on paper already: do not promise a date that has passed.
+  assert.equal(
+    submissionClosedLine({ ...dates, status: "registration_open" }, "notYet", when, now),
+    "Submission is not open yet.",
+  );
+  assert.match(
+    submissionClosedLine(
+      { ...dates, submissionOpensAt: new Date("2027-01-01"), status: "registration_open" },
+      "notYet",
+      when,
+      now,
+    ),
+    /planned to open 2027-01-01/,
+  );
+  assert.match(
+    submissionClosedLine({ ...dates, status: "review" }, "closed", when, now),
+    /closed for this meeting/,
+  );
+  assert.match(
+    submissionClosedLine({ ...dates, status: "submission_open" }, "closed", when, now),
+    /deadline was 2027-06-01/,
+  );
+
+  const locked = (
+    abstractStatus: Parameters<typeof abstractLockedLine>[0]["abstractStatus"],
+    decisionOutcome: string | null,
+    status: "review" | "submission_open",
+    at = now,
+  ) =>
+    abstractLockedLine({
+      abstractStatus,
+      decisionOutcome,
+      edition: { ...dates, status },
+      when,
+      now: at,
+    });
+  // Deadline in the future, stage moved on: the text must not say the deadline passed.
+  assert.doesNotMatch(locked("under_review", null, "review"), /deadline/);
+  assert.match(locked("submitted", null, "review"), /closed for this meeting/);
+  assert.match(locked("withdrawn", null, "submission_open"), /withdrawn/);
+  assert.match(locked("accepted", "accept", "review"), /is decided/);
+  assert.match(locked("submitted", "revise", "review"), /revisions are closed/);
+  assert.match(
+    locked("submitted", null, "submission_open", new Date("2027-07-01").getTime()),
+    /deadline was 2027-06-01/,
+  );
+
+  const reg = {
+    status: "registration_open" as const,
+    registrationOpensAt: null,
+    registrationClosesAt: new Date("2026-10-01"),
+  };
+  assert.equal(registrationDateLine(reg, when, now), "Registration closed 2026-10-01");
+  assert.equal(
+    registrationDateLine({ ...reg, registrationClosesAt: new Date("2027-01-01") }, when, now),
+    "Registration closes 2027-01-01",
+  );
+  assert.equal(registrationClosedLine(reg, "closed", when, now), "Registration closed 2026-10-01.");
+});

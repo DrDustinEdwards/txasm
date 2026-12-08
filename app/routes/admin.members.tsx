@@ -50,8 +50,8 @@ export default function AdminMembers({ loaderData }: Route.ComponentProps) {
       <Stack as="header" gap={3}>
         <h1 className="page-title">Members</h1>
         <Text size="small" tone="muted">
-          A member is someone who registered for a meeting or paid dues. Registering gives
-          membership until one year after the meeting ends.
+          A member is someone whose registration for a meeting is paid or has no charge, or who paid
+          dues. A registration gives membership until one year after the meeting ends.
         </Text>
         <div className="cap-spread">
           <nav aria-label="Show" className="cap-cluster filter-links">

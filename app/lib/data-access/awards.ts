@@ -1,6 +1,18 @@
 import { slugify } from "@drdustinedwards/site-helpers/slug";
 import { likeContains } from "@dustinedwards/site-runtime/d1";
-import { type AnyColumn, type SQL, and, count, desc, eq, max, min, or } from "drizzle-orm";
+import {
+  type AnyColumn,
+  type SQL,
+  and,
+  count,
+  desc,
+  eq,
+  isNull,
+  max,
+  min,
+  or,
+  sql,
+} from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
 import { sanitizeBody } from "../richtext";
@@ -132,11 +144,21 @@ function requireRecipientWriter(actor: Actor, editionId: string | null): void {
   throw new ForbiddenError();
 }
 
+// A year is one year ("2023") or a school year ("2023-24", "2023-2024"), as the award pages print them.
+function cleanYear(raw: string): string {
+  const year = raw.trim();
+  if (!year) throw new ValidationError("Year is required.");
+  const match = /^(\d{4})(?:-(\d{2}|\d{4}))?$/.exec(year);
+  if (!match || Number(match[1]) < 1900 || Number(match[1]) > 2100) {
+    throw new ValidationError("Enter the year like 2024, or a school year like 2023-24.");
+  }
+  return year;
+}
+
 function validateRecipient(input: AwardRecipientInput) {
   const personName = input.personName.trim();
   if (!personName) throw new ValidationError("Recipient name is required.");
-  const year = input.year.trim();
-  if (!year) throw new ValidationError("Year is required.");
+  const year = cleanYear(input.year);
   return {
     editionId: input.editionId ?? null,
     year,
@@ -344,6 +366,22 @@ export function createAwardRecipients(db: DB) {
       });
       if (!parent) throw new NotFoundError("award not found");
       const values = validateRecipient(input);
+      // The same person for the same award, year, category and place twice is one row entered twice.
+      const twin = await db.query.awardRecipient.findFirst({
+        columns: { id: true },
+        where: and(
+          eq(schema.awardRecipient.awardId, input.awardId),
+          eq(schema.awardRecipient.year, values.year),
+          sql`lower(${schema.awardRecipient.personName}) = ${values.personName.toLowerCase()}`,
+          values.category
+            ? eq(schema.awardRecipient.category, values.category)
+            : isNull(schema.awardRecipient.category),
+          values.placement
+            ? eq(schema.awardRecipient.placement, values.placement)
+            : isNull(schema.awardRecipient.placement),
+        ),
+      });
+      if (twin) throw new AlreadyExistsError("That recipient is already listed for that year.");
       const [created] = await db
         .insert(schema.awardRecipient)
         .values({ awardId: input.awardId, ...values })
@@ -366,9 +404,7 @@ export function createAwardRecipients(db: DB) {
       const set: Partial<typeof schema.awardRecipient.$inferInsert> = {};
       if (patch.editionId !== undefined) set.editionId = patch.editionId ?? null;
       if (patch.year !== undefined) {
-        const year = patch.year.trim();
-        if (!year) throw new ValidationError("Year is required.");
-        set.year = year;
+        set.year = cleanYear(patch.year);
       }
       if (patch.category !== undefined) {
         set.category = patch.category?.trim() || null;

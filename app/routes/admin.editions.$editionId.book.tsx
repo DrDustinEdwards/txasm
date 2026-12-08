@@ -107,8 +107,8 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         outcome === "ready"
           ? " The PDF is ready."
           : outcome === "kept-previous"
-            ? " Kept the previous PDF; the new render is pending Browser Rendering."
-            : " The PDF is pending Browser Rendering.";
+            ? " The new PDF could not be made, so the earlier one is still the one people can download. Publish again to try once more."
+            : " The PDF could not be made yet. The book is not in the public archive until its PDF exists, so publish again in a few minutes.";
       return { ok: `Book published. Codes are frozen.${note}`, book };
     }
     if (intent === "reopen") {
@@ -362,7 +362,7 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
         </>
       )}
 
-      {/* The published book's PDF, produced on publish via Browser Rendering and
+      {/* The published book's PDF, produced on publish (Browser Rendering) and
           delivered through the document/R2 path. Publishing the book is what makes
           it, so the panel has no Generate button. Publish it to the public archive. */}
       <GeneratedFile
@@ -371,9 +371,9 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
         downloadHref={`/admin/editions/${edition.id}/book/download`}
         generate={false}
         messages={{
-          generating: "The PDF is rendering. Refresh in a minute.",
+          generating: "The PDF is being made. Refresh in a minute.",
           failed:
-            "The PDF is pending Browser Rendering (Workers plan). The book is published and its HTML preview is available above.",
+            "The PDF could not be made. Publish the book again to try once more, and tell the site owner if it keeps failing. The book is not in the public archive until its PDF exists; the preview above shows what it holds.",
           ...(pdf?.generatedAt && typeof pdf.abstractCount === "number"
             ? {
                 ready: (

@@ -57,6 +57,7 @@ export default [
     route("admin/messages", "routes/admin.messages.tsx"),
     route("admin/officers", "routes/admin.officers.tsx"),
     route("admin/people", "routes/admin.people.tsx"),
+    route("admin/people/review", "routes/admin.people.review.tsx"),
     route("admin/people/:id", "routes/admin.people.$id.tsx"),
     route("admin/members", "routes/admin.members.tsx"),
     route("admin/trail", "routes/admin.trail.tsx"),

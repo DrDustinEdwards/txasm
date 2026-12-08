@@ -7,6 +7,7 @@ import {
   type DB,
   DeadlinePassedError,
   ForbiddenError,
+  isAdmin,
   isChair,
   NotFoundError,
   runBatch,
@@ -341,8 +342,14 @@ export function createRegistrations(db: DB) {
           ),
         );
       const orphaned = new Set(orphans.map((o) => o.id));
+      // Dietary, access and emergency-contact details are for the people who run the meeting: an admin. A chair
+      // plans the program and the badges, and does not need them.
+      const withheld = isAdmin(actor)
+        ? {}
+        : { dietary: null, accessNeeds: null, emergencyContact: null };
       return (await withItems(rows)).map((row) => ({
         ...row,
+        ...withheld,
         // Paid and then canceled, or canceled before a payment finished: either way money is owed back.
         refundDue:
           row.status === "canceled" && (row.paymentStatus === "paid" || orphaned.has(row.id)),
@@ -373,11 +380,43 @@ export function createRegistrations(db: DB) {
       paymentStatus: "unpaid" | "refunded" | "waived",
     ) {
       const row = await mustManage(actor, registrationId);
-      await save(row, { paymentStatus, ...(paymentStatus === "unpaid" ? { paidAt: null } : {}) });
+      await save(row, {
+        paymentStatus,
+        // Marked not paid again: how and when it was paid goes with it, so no old check number is left on the row.
+        ...(paymentStatus === "unpaid"
+          ? { paidAt: null, paymentMethod: null, paymentRef: null }
+          : {}),
+      });
     },
 
     async setStatus(actor: Actor, registrationId: string, status: "active" | "canceled") {
-      await save(await mustManage(actor, registrationId), { status });
+      const row = await mustManage(actor, registrationId);
+      // Bringing a canceled registration back takes a place again, so a fee that has since filled refuses it.
+      if (status === "active" && row.status === "canceled") {
+        const lines = [
+          { id: row.categoryId, quantity: 1 },
+          ...(await db
+            .select()
+            .from(schema.registrationItem)
+            .where(eq(schema.registrationItem.registrationId, row.id))),
+        ].map((line) => ({
+          id: "categoryId" in line ? line.categoryId : line.id,
+          quantity: line.quantity,
+        }));
+        const fees = await db
+          .select()
+          .from(schema.registrationCategory)
+          .where(eq(schema.registrationCategory.editionId, row.editionId));
+        for (const line of lines) {
+          const fee = fees.find((f) => f.id === line.id);
+          if (fee?.capacity != null && (await this.taken(fee)) + line.quantity > fee.capacity) {
+            throw new ValidationError(
+              `${fee.label} is full, so this registration cannot come back. Raise the limit first, or cancel someone else.`,
+            );
+          }
+        }
+      }
+      await save(row, { status });
     },
 
     async checkIn(actor: Actor, registrationId: string, here: boolean) {

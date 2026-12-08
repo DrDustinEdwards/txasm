@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { EDITION_STATUSES, type EditionStatus, type Season } from "../vocab";
@@ -339,7 +339,8 @@ export function createAbstractCategories(db: DB) {
       const existing = await db.query.abstractCategory.findFirst({
         where: and(
           eq(schema.abstractCategory.editionId, input.editionId),
-          eq(schema.abstractCategory.name, name),
+          // Names that differ only by case are the same topic.
+          sql`lower(${schema.abstractCategory.name}) = ${name.toLowerCase()}`,
         ),
       });
       if (existing) {
@@ -372,7 +373,8 @@ export function createAbstractCategories(db: DB) {
           const dupe = await db.query.abstractCategory.findFirst({
             where: and(
               eq(schema.abstractCategory.editionId, row.editionId),
-              eq(schema.abstractCategory.name, name),
+              sql`lower(${schema.abstractCategory.name}) = ${name.toLowerCase()}`,
+              ne(schema.abstractCategory.id, id),
             ),
           });
           if (dupe) {
