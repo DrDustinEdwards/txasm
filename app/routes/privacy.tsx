@@ -52,8 +52,14 @@ export default function Privacy() {
           <p className="cap-measure">
             Your meeting registrations: name, email, institution, what you registered for and
             whether it is paid, and, if you gave them, dietary needs, access needs and an emergency
-            contact. The meeting's organizers see them. They stay as the meeting's attendance
-            record, and deleting your account does not remove them.
+            contact. The meeting's organizers see them. The meeting keeps your name, what you
+            registered for and whether it is paid as its attendance record, and deleting your
+            account does not remove that. Deleting your account does clear the dietary needs, access
+            needs and emergency contact on your registrations.
+          </p>
+          <p className="cap-measure">
+            Dietary needs, access needs and an emergency contact are also cleared 90 days after the
+            meeting ends, whether or not you delete your account.
           </p>
         </Stack>
         <p className="cap-measure">
@@ -62,11 +68,63 @@ export default function Privacy() {
         </p>
       </Stack>
       <Stack gap={4}>
+        <Title size={4}>Paying online</Title>
+        <Stack gap={3}>
+          <p className="cap-measure">
+            When online payment is switched on, you pay through PayPal. This site sends PayPal the
+            amount, the currency, the meeting's name and how many registrations the payment covers,
+            and a reference number for the payment. You sign in and pay on PayPal's own pages, so
+            this site never sees your PayPal password or card number.
+          </p>
+          <p className="cap-measure">
+            PayPal tells this site whether the payment went through. The site keeps the payment
+            amount, status and dates, and the identifiers PayPal gives the payment and its payer.
+            They stay with the meeting's payment records. PayPal's own privacy policy covers what it
+            keeps.
+          </p>
+        </Stack>
+      </Stack>
+      <Stack gap={4}>
+        <Title size={4}>Membership and people records</Title>
+        <Stack gap={3}>
+          <p className="cap-measure">
+            A paid or no-charge registration makes you a member of the branch for a year past the
+            end of that meeting. The site keeps a record of you as a person: your name, institution
+            and the email addresses you have used, so your registrations, abstracts and service are
+            joined up. Organizers can see these records and download the member list as a
+            spreadsheet.
+          </p>
+          <p className="cap-measure">
+            Officers, award winners and people who served at a meeting are named on public pages.
+            Deleting your account removes your email address from your person record unless you are
+            named on one of those pages.
+          </p>
+        </Stack>
+      </Stack>
+      <Stack gap={4}>
+        <Title size={4}>Reviewers and judges</Title>
+        <p className="cap-measure">
+          Reviewers and judges are recorded by name with their assignments, scores and comments, and
+          any conflicts they declare. A meeting's chairs and the site's administrators see these.
+          They stay with the meeting's records.
+        </p>
+      </Stack>
+      <Stack gap={4}>
         <Title size={4}>Contact form</Title>
         <p className="cap-measure">
-          The contact form stores your name, email address and message, and they are emailed to the
-          branch. Cloudflare Turnstile checks the form to stop automated messages, and a message
-          sent too often from one connection is refused.
+          The contact form stores your name, email address and message for the branch's
+          administrators. Messages are deleted after 12 months. Cloudflare Turnstile checks the form
+          to stop automated messages, and a message sent too often from one connection is refused.
+        </p>
+      </Stack>
+      <Stack gap={4}>
+        <Title size={4}>How long things are kept</Title>
+        <p className="cap-measure">
+          Sign-in sessions last 30 days and the sign-in history a year. Dietary needs, access needs
+          and emergency contacts are cleared 90 days after the meeting ends, and contact messages
+          are deleted after 12 months. Abstracts, attendance and payment records, and the service
+          and award records on public pages stay as the branch's archive. The branch also keeps a
+          nightly backup of the site's data, and a deletion does not change backups already made.
         </p>
       </Stack>
       <Stack gap={4}>

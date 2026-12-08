@@ -93,7 +93,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
                   </Text>
                   <Text as="footer" size="small" className="cap-cluster">
                     {m.registration === "open" ? (
-                      <Link to={`/meetings/${m.slug}/register`}>
+                      <Link to={`/meetings/${m.slug}/register`} data-no-prefetch>
                         Register
                         {m.registrationClosesAt
                           ? ` by ${formatDate(m.registrationClosesAt, { style: "medium" })}`

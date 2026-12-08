@@ -49,10 +49,19 @@ capture id as its reference on the admin list.
   in `payment_registration`. The amount is summed there from the payer's unpaid registrations and is never read
   from the browser. PayPal's reported amount must equal it before anything is marked paid.
 - The registration page posts "Pay now", which redirects to PayPal. PayPal returns the payer to
-  `/meetings/<slug>/register/payment`, which captures and goes back to the registration page with the result.
+  `/meetings/<slug>/register/payment` with a GET (its return and cancel links are always GETs). That page only
+  shows a "Finish payment" button (or "Close this payment" when `canceled=1` is on the link); nothing is captured or
+  failed until the payer presses it, which POSTs to the same address. So a link, a prefetch or a crawler cannot
+  capture or cancel anything. The POST captures and goes back to the registration page with the result. A payer who
+  approves at PayPal and never presses the button has approved but not captured: PayPal sends no completed event for
+  an uncaptured order, so the registration stays unpaid and "Pay now" starts a fresh attempt.
 - The return and the webhook both complete a payment through one transaction that does nothing the second time.
 - Starting a new attempt closes the payer's older open ones, and an attempt is not captured if what it covers
   changed since (a registration canceled, added, or recorded as paid by hand). So nobody pays twice.
+- A registration canceled while its payment was in flight is not marked paid. The payment still completes, the
+  site logs `payment_orphan`, and the admin registrations list shows the row as "Paid, registration canceled: refund
+  due" so an organizer refunds it in PayPal.
+- Starting a payment is limited per account, and the webhook per address (app/lib/rate-limits.server.ts).
 - A refund made in PayPal for the whole payment marks the payment and its registrations refunded. A part refund
   changes nothing on the site; the organizer sets the registration on the admin list.
 - `sendPaymentReceipt` in `checkout.server.ts` is where a receipt will be mailed once the site sends mail.

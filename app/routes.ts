@@ -35,7 +35,7 @@ export default [
       route("my/record", "routes/my.record.tsx"),
       route("submit/:slug", "routes/submit.$slug.tsx"),
       route("meetings/:slug/register", "routes/meetings.$slug.register.tsx"),
-      route("meetings/:slug/register/payment", "routes/meetings.$slug.register.payment.ts"),
+      route("meetings/:slug/register/payment", "routes/meetings.$slug.register.payment.tsx"),
       route("abstracts/:abstractId/edit", "routes/abstracts.$abstractId.edit.tsx"),
       route("review", "routes/review.tsx"),
       route("review/:assignmentId", "routes/review.$assignmentId.tsx"),

@@ -13,6 +13,7 @@ import { refuse, requireActor } from "~/lib/auth.server";
 import {
   type AffiliationInput,
   type AuthorInput,
+  authorMayEdit,
   DeadlinePassedError,
   getDataAccess,
   isChair,
@@ -73,7 +74,8 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const categories = await da.abstractCategories.listForSubmission(data.abstract.editionId);
   const deadline = data.edition.submissionDeadline;
   const editable =
-    isChair(actor, data.abstract.editionId) || submissionWindow(data.edition) === "open";
+    isChair(actor, data.abstract.editionId) ||
+    (submissionWindow(data.edition) === "open" && authorMayEdit(data.abstract.status));
 
   const canSeeDecision =
     isChair(actor, data.abstract.editionId) || data.abstract.submitterId === actor.userId;

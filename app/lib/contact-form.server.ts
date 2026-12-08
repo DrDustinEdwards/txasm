@@ -1,6 +1,7 @@
 import { ipKey, limit } from "@dustinedwards/site-runtime/rate-limit";
 import { signInMethods } from "@dustinedwards/site-runtime/sign-in";
 import { verifyTurnstile } from "@dustinedwards/site-runtime/turnstile";
+import { overLimit, RATES } from "./rate-limits.server";
 import { HONEYPOT } from "./contact-limits";
 import { getDataAccess } from "./data-access";
 import { checkContactMessage } from "./data-access/contact";
@@ -64,6 +65,14 @@ export async function submitContactForm(
     if (!check.ok) {
       return { status: 400, body: { error: "The check did not pass. Try again.", values } };
     }
+  }
+
+  // A cap for everyone together (counted once Turnstile has passed), so a botnet cannot fill the messages list however many addresses it has.
+  if (await overLimit(env, "contact-day:all", RATES.contactDay)) {
+    return {
+      status: 429,
+      body: { error: "The contact form is busy today. Try again tomorrow.", values },
+    };
   }
 
   const da = getDataAccess(env);

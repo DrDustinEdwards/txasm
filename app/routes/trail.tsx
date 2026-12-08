@@ -1,3 +1,4 @@
+import { isHttpUrl } from "@dustinedwards/site-runtime/url";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Link } from "capsomer/react/link";
@@ -41,6 +42,17 @@ export async function loader({ context }: Route.LoaderArgs) {
     da.documents.listByCategory("abstract_book"),
   ]);
   return { ...page, hrefs: meetingHrefs(editions, programs, books) };
+}
+
+// The site a note links to, or null for a stored value that is not a usable web address, so one bad row cannot take
+// the page down.
+function noteHost(href: string | null): string | null {
+  if (!href || !isHttpUrl(href)) return null;
+  try {
+    return new URL(href).host || null;
+  } catch {
+    return null;
+  }
 }
 
 function placeLine(m: { noMeeting: boolean; virtual: boolean; place: string | null }): string {
@@ -122,10 +134,10 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
             <li key={f.key}>
               <Text size="small" tone="muted">
                 {mark(f.n)} {f.note}
-                {f.href ? (
+                {noteHost(f.href) ? (
                   <>
                     {" "}
-                    (<a href={f.href}>{new URL(f.href).host}</a>)
+                    (<a href={f.href!}>{noteHost(f.href)}</a>)
                   </>
                 ) : null}
               </Text>

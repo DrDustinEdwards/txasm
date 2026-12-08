@@ -1,3 +1,4 @@
+import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
@@ -57,6 +58,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
   const edition = await orNotFound(da.editions.get(params.slug));
 
+  if (await overLimit(env, `draft:${actor.userId}`, RATES.draft)) return { error: TOO_MANY };
   try {
     const created = await da.abstracts.create(actor, {
       editionId: edition.id,

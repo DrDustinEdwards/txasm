@@ -14,6 +14,9 @@ function normalizeInstitutionName(name: string): string {
 // it and append to it (read-and-append only, no admin gating). The affiliation
 // autocomplete searches it; ensure is the self-grow path when an author types a
 // new institution. Dedup is by normalized_name.
+export const INSTITUTION_NAME_MAX = 200;
+export const INSTITUTION_PLACE_MAX = 100;
+
 export function createInstitutions(db: DB) {
   return {
     async search(actor: Actor, query: string) {
@@ -61,6 +64,18 @@ export function createInstitutions(db: DB) {
     ) {
       const name = input.name.trim();
       if (!name) throw new ValidationError("Institution name is required.");
+      if (name.length > INSTITUTION_NAME_MAX) {
+        throw new ValidationError(
+          `An institution name is at most ${INSTITUTION_NAME_MAX} characters.`,
+        );
+      }
+      for (const value of [input.city, input.region, input.country]) {
+        if ((value?.trim().length ?? 0) > INSTITUTION_PLACE_MAX) {
+          throw new ValidationError(
+            `A city, region or country is at most ${INSTITUTION_PLACE_MAX} characters.`,
+          );
+        }
+      }
       const normalized = normalizeInstitutionName(name);
 
       const existing = await db.query.institution.findFirst({

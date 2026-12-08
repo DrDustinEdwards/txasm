@@ -439,3 +439,79 @@ test("a full refund marks the payment and its registrations refunded; a part ref
   assert.ok((await registrations(mentor)).every((row) => row.paymentStatus === "refunded"));
   assert.equal((await webhook(refund("91.00"))).status, 204);
 });
+
+test("a payment for a registration canceled meanwhile completes, is not marked paid, and shows refund due", async () => {
+  const { id } = await register(mentor);
+  const { orderId } = await start(mentor);
+  await da.registrations.setStatus(admin, id, "canceled");
+
+  const done = await events.completed("paypal", orderId, {
+    captureId: "CAP-ORPHAN",
+    amountCents: 4550,
+    currency: "usd",
+  });
+  assert.equal(done.outcome, "orphan");
+  assert.equal((await payment(done.paymentId))?.status, "completed");
+  const row = (await da.registrations.listForEdition(admin, EDITION.id)).find((r) => r.id === id);
+  assert.equal(row?.status, "canceled");
+  assert.equal(row?.paymentStatus, "unpaid");
+  assert.equal(row?.refundDue, true);
+
+  // A second delivery changes nothing.
+  assert.equal(
+    (
+      await events.completed("paypal", orderId, {
+        captureId: "CAP-2",
+        amountCents: 4550,
+        currency: "usd",
+      })
+    ).outcome,
+    "already",
+  );
+});
+
+test("a registration an organizer canceled after payment shows refund due; an ordinary cancel does not", async () => {
+  const paid = await register(mentor);
+  await da.registrations.markPaid(admin, paid.id, { method: "check", ref: "chk-9" });
+  await da.registrations.setStatus(admin, paid.id, "canceled");
+  const plain = await register(mentor);
+  await da.registrations.setStatus(admin, plain.id, "canceled");
+  const rows = await da.registrations.listForEdition(admin, EDITION.id);
+  assert.equal(rows.find((r) => r.id === paid.id)?.refundDue, true);
+  assert.equal(rows.find((r) => r.id === plain.id)?.refundDue, false);
+});
+
+test("the rate helper stops an account after its limit and lets an unreachable counter through", async () => {
+  const { overLimit } = await import("../app/lib/rate-limits.server");
+  const used = new Map<string, number>();
+  const RATE_LIMITER = {
+    idFromName: (name: string) => name,
+    get: (id: string) => ({
+      hit: async (rules: Array<{ limit: number }>) => {
+        used.set(id, (used.get(id) ?? 0) + 1);
+        return {
+          ok: (used.get(id) ?? 0) <= rules[0].limit,
+          used: 0,
+          limit: rules[0].limit,
+          retryAfterSeconds: 60,
+          window: 60,
+        };
+      },
+    }),
+  } as unknown as Env["RATE_LIMITER"];
+  const env = { RATE_LIMITER };
+  const rules = [{ limit: 2, windowSeconds: 60 }];
+  assert.deepEqual(
+    [
+      await overLimit(env, "pay:u-1", rules),
+      await overLimit(env, "pay:u-1", rules),
+      await overLimit(env, "pay:u-1", rules),
+      await overLimit(env, "pay:u-2", rules),
+    ],
+    [false, false, true, false],
+  );
+  assert.equal(
+    await overLimit({ RATE_LIMITER: undefined } as unknown as Env, "pay:u-1", rules),
+    false,
+  );
+});
