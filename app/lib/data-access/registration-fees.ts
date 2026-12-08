@@ -26,9 +26,17 @@ export interface FeeInput {
   active?: boolean;
 }
 
+// The most one fee line may cost ($10,000) and the most places it may hold: well above any real meeting, low enough
+// that a slipped zero or a pasted number is refused instead of stored and summed into a checkout.
+const MAX_FEE_CENTS = 1_000_000;
+const MAX_FEE_CAPACITY = 100_000;
+
 function assertCents(value: number, what: string) {
   if (!Number.isInteger(value) || value < 0) {
     throw new ValidationError(`${what} must be zero or more.`);
+  }
+  if (value > MAX_FEE_CENTS) {
+    throw new ValidationError(`${what} must be $10,000 or less.`);
   }
 }
 
@@ -46,6 +54,9 @@ function cleanFee(input: FeeInput) {
   const capacity = input.capacity ?? null;
   if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1)) {
     throw new ValidationError("A limit must be a whole number of one or more.");
+  }
+  if (capacity !== null && capacity > MAX_FEE_CAPACITY) {
+    throw new ValidationError("A limit must be 100,000 or fewer. Leave it empty for no limit.");
   }
   return {
     kind: input.kind,

@@ -493,7 +493,11 @@ test("an author edits an abstract only while it is a draft or submitted; a chair
   }
   // The page and the data layer agree: an author may change a draft or submitted abstract while submission is open, and
   // one sent back for revision until the program is set; accepted, rejected and withdrawn stay read-only.
-  const open = { status: "submission_open", submissionOpensAt: null, submissionDeadline: null } as const;
+  const open = {
+    status: "submission_open",
+    submissionOpensAt: null,
+    submissionDeadline: null,
+  } as const;
   const afterDeadline = { ...open, submissionDeadline: new Date(Date.now() - 1000) };
   const scheduled = { ...open, status: "scheduled" } as const;
   assert.equal(authorMayEdit(open, "draft"), true);
