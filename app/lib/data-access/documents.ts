@@ -1,5 +1,5 @@
 import { slugify } from "@drdustinedwards/site-helpers/slug";
-import { and, desc, eq, inArray, ne } from "drizzle-orm";
+import { type SQL, and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { type GeneratedRecord, mayStart } from "capsomer/behavior/generated-file";
 import * as schema from "../../db/schema";
 import {
@@ -113,9 +113,15 @@ export function createDocuments(db: DB) {
         .orderBy(schema.document.sortOrder, desc(schema.document.year), schema.document.title);
     },
 
+    // The newest published documents of these categories, each with the date it belongs to: the end of its meeting when
+    // the meeting is on file (linked by id, else the one of the same season and year), else the day the file was added.
+    // Adding fifty archive PDFs in one import must not date them all that day.
     async listRecent(categories: readonly DocumentCategory[], limit: number) {
-      return db
-        .select()
+      const meetingEnd = (match: SQL) =>
+        sql`(select coalesce(e.meeting_ends_at, e.meeting_starts_at) from edition e where ${match} limit 1)`;
+      const publishedAt = sql<number>`coalesce(${meetingEnd(sql`e.id = ${schema.document.editionId}`)}, ${meetingEnd(sql`e.year = ${schema.document.year} and e.season = ${schema.document.season}`)}, ${schema.document.createdAt})`;
+      const rows = await db
+        .select({ document: schema.document, publishedAt })
         .from(schema.document)
         .where(
           and(
@@ -123,8 +129,9 @@ export function createDocuments(db: DB) {
             eq(schema.document.status, "published"),
           ),
         )
-        .orderBy(desc(schema.document.createdAt), desc(schema.document.year), schema.document.slug)
+        .orderBy(desc(publishedAt), desc(schema.document.year), schema.document.slug)
         .limit(limit);
+      return rows.map((row) => ({ ...row.document, publishedAt: new Date(row.publishedAt) }));
     },
 
     async getBySlug(slug: string) {

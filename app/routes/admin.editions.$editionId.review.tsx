@@ -7,8 +7,10 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Pagination, pageEnvelope, parsePage } from "capsomer/react/pagination";
 import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
 import { Pill } from "capsomer/react/status";
-import { ButtonLink, Link, routerRenderLink } from "capsomer/react/link";
+import { routerRenderLink } from "capsomer/react/link";
 import { Form, useActionData, useNavigation } from "react-router";
+import { ReviewerForms, reviewerLabel } from "~/components/reviewer-forms";
+import { AdminAction } from "~/components/admin-action";
 import { EditionPageHead } from "~/components/edition-page-head";
 import { findHref, PageFind, useTicked } from "~/components/page-find";
 import type { Route } from "./+types/admin.editions.$editionId.review";
@@ -150,89 +152,6 @@ const SHOW_LABELS: Record<(typeof SHOWS)[number], string> = {
   waiting: "Reviews still due",
 };
 
-type Row = Route.ComponentProps["loaderData"]["rows"][number];
-type Reviewer = Route.ComponentProps["loaderData"]["reviewers"][number];
-type Assignment = Route.ComponentProps["loaderData"]["assignments"][number];
-
-const reviewerLabel = (r: Reviewer) => (r.name ? `${r.name} (${r.email})` : r.email);
-
-function ReviewerForms({
-  editionId,
-  abstract,
-  assigned,
-  reviewers,
-  busy,
-}: {
-  editionId: string;
-  abstract: Row;
-  assigned: Assignment[];
-  reviewers: Reviewer[];
-  busy: boolean;
-}) {
-  const assignedIds = new Set(assigned.map((a) => a.reviewerId));
-  const available = reviewers.filter((r) => !assignedIds.has(r.userId));
-  return (
-    <Stack gap={3}>
-      {assigned.length > 0 ? (
-        <ul className="divided" aria-label="Reviewers on this abstract">
-          {assigned.map((a) => (
-            <li key={a.assignmentId} className="row-pad">
-              <div className="cap-spread">
-                <span className="cap-cluster">
-                  <span>{a.reviewerName || a.reviewerEmail}</span>
-                  <Pill tone={a.reviewSubmitted ? "ok" : "muted"}>
-                    {a.reviewSubmitted ? "Review in" : "Review due"}
-                  </Pill>
-                </span>
-                <Form method="post">
-                  <input type="hidden" name="intent" value="unassign" />
-                  <input type="hidden" name="abstractId" value={abstract.id} />
-                  <input type="hidden" name="assignmentId" value={a.assignmentId} />
-                  <button type="submit" className="cap-btn" data-variant="link" data-size="sm">
-                    Remove
-                    <span className="cap-sr-only"> {a.reviewerName || a.reviewerEmail}</span>
-                  </button>
-                </Form>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {available.length > 0 ? (
-        <Form method="post" className="cap-cluster">
-          <input type="hidden" name="intent" value="assign" />
-          <input type="hidden" name="abstractId" value={abstract.id} />
-          <select
-            name="reviewerId"
-            defaultValue=""
-            aria-label="Add a reviewer"
-            className="cap-select method"
-          >
-            <option value="" disabled>
-              Choose a reviewer
-            </option>
-            {available.map((r) => (
-              <option key={r.userId} value={r.userId}>
-                {reviewerLabel(r)}
-              </option>
-            ))}
-          </select>
-          <button type="submit" disabled={busy} className="cap-btn" data-size="sm">
-            Add reviewer
-          </button>
-        </Form>
-      ) : (
-        <Text size="small" tone="muted">
-          Every reviewer on this meeting is already on this abstract.
-        </Text>
-      )}
-      <Link to={`/admin/editions/${editionId}/review/${abstract.id}`}>
-        Read the reviews ({abstract.reviewCount})
-      </Link>
-    </Stack>
-  );
-}
-
 export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
   const { edition, rows, reviewers, assignments, q, show, counts, page, pageCount, total } =
     loaderData;
@@ -250,7 +169,7 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
   const assignable = rows.filter((a) => !a.own && a.status !== "withdrawn");
   const pickedHere = assignable.filter((a) => picked.has(a.id)).length;
 
-  const byAbstract = new Map<string, Assignment[]>();
+  const byAbstract = new Map<string, Route.ComponentProps["loaderData"]["assignments"]>();
   for (const a of assignments) {
     const list = byAbstract.get(a.abstractId) ?? [];
     list.push(a);
@@ -264,7 +183,11 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
         title="Assign reviewers"
         edition={edition}
         links={[
-          { to: `/admin/editions/${edition.id}/roles`, label: "Chairs and reviewers" },
+          {
+            to: `/admin/editions/${edition.id}/roles`,
+            label: "Chairs and reviewers",
+            adminOnly: true,
+          },
           { to: `/admin/editions/${edition.id}/decisions`, label: "Decisions" },
           { to: `/admin/editions/${edition.id}/abstracts/export`, label: "Download spreadsheet" },
         ]}
@@ -274,7 +197,12 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
       {reviewers.length === 0 ? (
         <Banner tone="info">
           No reviewers on this meeting yet.{" "}
-          <Link to={`/admin/editions/${edition.id}/roles`}>Add reviewers first</Link>
+          <AdminAction
+            to={`/admin/editions/${edition.id}/roles`}
+            ownerNote="Ask the site owner to add them."
+          >
+            Add reviewers first
+          </AdminAction>
         </Banner>
       ) : null}
 
@@ -283,7 +211,13 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
           kind="nothing-yet"
           title="No abstracts have been submitted yet."
           action={
-            <ButtonLink to={`/admin/editions/${edition.id}`}>Check the submission dates</ButtonLink>
+            <AdminAction
+              to={`/admin/editions/${edition.id}`}
+              button
+              ownerNote="Ask the site owner to check the submission dates."
+            >
+              Check the submission dates
+            </AdminAction>
           }
         />
       ) : (

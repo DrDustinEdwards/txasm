@@ -50,11 +50,16 @@ function parseFooterLinks(raw: string | null): FooterLink[] {
     if (entry && typeof entry === "object") {
       const label = String((entry as Record<string, unknown>).label ?? "").trim();
       const url = String((entry as Record<string, unknown>).url ?? "").trim();
-      if (label && isSafeLink(url)) links.push({ label, url });
+      if (label && isSafeLink(url)) links.push({ label, url: currentUrl(label, url) });
     }
   }
   return links;
 }
+
+// The footer's "Awards" link was stored as /awardees (the recipient search) before the awards index existed at /awards.
+// Settings saved then still hold it, so the old value is read as the new one and no database change is needed.
+const currentUrl = (label: string, url: string) =>
+  label.toLowerCase() === "awards" && url === "/awardees" ? "/awards" : url;
 
 // A footer link is an http(s) address or a path on this site, never a javascript: or data: URL.
 const isSafeLink = (url: string) => /^(https?:\/\/|\/(?![\\/]))/i.test(url);

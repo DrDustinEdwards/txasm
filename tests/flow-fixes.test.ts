@@ -171,6 +171,16 @@ test("an award year is a year or a school year, and the same recipient is not li
     da.awardRecipients.create(admin, { ...recipient, personName: "test winner" }),
     AlreadyExistsError,
   );
+  // Editing a row into a copy of another is refused too, and a row may be saved unchanged.
+  const other = await da.awardRecipients.create(admin, {
+    ...recipient,
+    personName: "Someone Else",
+  });
+  await assert.rejects(
+    da.awardRecipients.update(admin, other.id, { personName: "Test Winner" }),
+    AlreadyExistsError,
+  );
+  await da.awardRecipients.update(admin, other.id, { institution: "UT" });
 });
 
 test("a meeting can be renamed, which moves its address, and not onto another meeting's season", async () => {

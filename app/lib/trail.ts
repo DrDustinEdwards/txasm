@@ -129,3 +129,77 @@ export function summarizeTrail(
     firstYear: Math.min(...held.map((m) => m.year)),
   };
 }
+
+export interface TrailRow {
+  id: string;
+  year: number;
+  season: "spring" | "fall";
+  cityId: string | null;
+  virtual: boolean;
+  noMeeting: boolean;
+  note: string | null;
+  noteHref: string | null;
+  cityName: string | null;
+  cityRegion: string | null;
+}
+
+/** An edition's "Houston, TX" as the trail's city: Texas is the default region (stored as none), others name theirs. */
+function matchCity<C extends { id: string; name: string; region: string | null }>(
+  text: string,
+  cities: readonly C[],
+): C | null {
+  const [name = "", state = ""] = text.split(",").map((part) => part.trim());
+  const region = !state || state.toUpperCase() === "TX" ? null : state.toLowerCase();
+  return (
+    cities.find(
+      (c) =>
+        c.name.toLowerCase() === name.toLowerCase() && (c.region?.toLowerCase() ?? null) === region,
+    ) ?? null
+  );
+}
+
+/**
+ * The meetings the editions say were held that the trail has no row for, so a meeting needs no hand-made trail row. An
+ * edition counts when it is not a draft, its end (else start) has passed and it names a city. The trail's own row for the
+ * same year and season wins, so nothing is counted twice. A city is matched to a trail city by name and state ("Houston,
+ * TX" is the city "Houston" with no region); with no match the meeting still counts, shown by its city text but not on
+ * the map or in the cities table. A city that says "virtual" is a virtual meeting with no host city.
+ */
+export function heldEditionMeetings(
+  editions: ReadonlyArray<{
+    id: string;
+    year: number;
+    season: "spring" | "fall";
+    status: string;
+    city: string | null;
+    meetingStartsAt: Date | null;
+    meetingEndsAt: Date | null;
+  }>,
+  trail: ReadonlyArray<{ year: number; season: string }>,
+  cities: ReadonlyArray<{ id: string; name: string; region: string | null }>,
+  now: Date,
+): TrailRow[] {
+  const has = new Set(trail.map((m) => `${m.year}-${m.season}`));
+  const rows: TrailRow[] = [];
+  for (const e of editions) {
+    const end = e.meetingEndsAt ?? e.meetingStartsAt;
+    const city = e.city?.trim();
+    if (e.status === "draft" || !city || !end || end.getTime() >= now.getTime()) continue;
+    if (has.has(`${e.year}-${e.season}`)) continue;
+    const virtual = /virtual/i.test(city);
+    const match = virtual ? null : matchCity(city, cities);
+    rows.push({
+      id: `edition:${e.id}`,
+      year: e.year,
+      season: e.season,
+      cityId: match?.id ?? null,
+      virtual,
+      noMeeting: false,
+      note: null,
+      noteHref: null,
+      cityName: match?.name ?? (virtual ? null : city),
+      cityRegion: match?.region ?? null,
+    });
+  }
+  return rows;
+}

@@ -17,6 +17,7 @@ import {
   type BookView,
   loadBookView,
   recomputeBookCodes,
+  syncAbstractCodes,
 } from "./book-model";
 import {
   type Actor,
@@ -447,6 +448,7 @@ export function createBooks(db: DB) {
           updatedAt: now,
         })
         .where(eq(schema.abstractBook.id, book.id));
+      await syncAbstractCodes(db, book.id, true);
       return { status: "published", publishedAt: now };
     },
 
@@ -458,6 +460,7 @@ export function createBooks(db: DB) {
         .update(schema.abstractBook)
         .set({ status: "draft", updatedAt: new Date() })
         .where(eq(schema.abstractBook.id, book.id));
+      await syncAbstractCodes(db, book.id, false);
       const view = await loadBookView(db, editionId);
       if (!view) throw new NotFoundError("book not found");
       return view;

@@ -3,12 +3,13 @@ import { Banner } from "capsomer/react/banner";
 import { Panel } from "capsomer/react/panel";
 import { Stack } from "capsomer/react/stack";
 import { Empty } from "capsomer/react/empty";
-import { ButtonLink, Link } from "capsomer/react/link";
+import { Link } from "capsomer/react/link";
 import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
 import { Pill } from "capsomer/react/status";
 import { Text } from "capsomer/react/text";
 import { RichText } from "capsomer/react/trusted-html";
 import { Form, useActionData, useNavigation } from "react-router";
+import { AdminAction } from "~/components/admin-action";
 import { EditionPageHead } from "~/components/edition-page-head";
 import type { Route } from "./+types/admin.editions.$editionId.judging";
 import { pageTitle } from "~/lib/site-meta";
@@ -96,7 +97,7 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
         links={[
           { to: `${base}/judging/rubric`, label: "Rubric" },
           { to: `${base}/judging/results`, label: "Results" },
-          { to: `${base}/roles`, label: "Add judges" },
+          { to: `${base}/roles`, label: "Add judges", adminOnly: true },
         ]}
       />
       <FormStatus status={status} />
@@ -181,7 +182,15 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
           <Empty
             kind="nothing-yet"
             title="No judges yet."
-            action={<ButtonLink to={`${base}/roles`}>Add judges</ButtonLink>}
+            action={
+              <AdminAction
+                to={`${base}/roles`}
+                button
+                ownerNote="Ask the site owner to add judges."
+              >
+                Add judges
+              </AdminAction>
+            }
           />
         ) : (
           <ul className="divided" aria-label="Judges">
