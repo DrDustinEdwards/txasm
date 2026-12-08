@@ -34,9 +34,7 @@ async function run(file: string) {
 }
 
 before(async () => {
-  let da;
-  ({ mf, da } = await openTestData());
-  void da;
+  ({ mf } = await openTestData());
   db = await mf.getD1Database("DB");
   await db.batch([
     db

@@ -364,9 +364,10 @@ export function createAbstracts(db: DB) {
       const level = set.level === undefined ? row.level : set.level;
       Object.assign(set, competitionFields(patch, level, row.inCompetition));
 
-      // A submitted abstract keeps passing the submit checks: it cannot be saved over the word limit or without a
+      // A submitted abstract keeps passing the submit checks when its author edits it: it cannot be saved over the word limit or without a
       // level, topic, title or body.
-      if (isLive(row.status)) {
+      // A chair fixing a field is not held to the rest of the abstract (an imported or half-filled one stays editable).
+      if (isLive(row.status) && !isChair(actor, row.editionId)) {
         const ed = await db.query.edition.findFirst({
           where: eq(schema.edition.id, row.editionId),
         });
@@ -404,7 +405,7 @@ export function createAbstracts(db: DB) {
         ordinal: i + 1,
       }));
       const cleaned = cleanAuthors(input.authors);
-      if (isLive(row.status) && cleaned.length < 1) {
+      if (isLive(row.status) && !isChair(actor, row.editionId) && cleaned.length < 1) {
         throw new ValidationError("A submitted abstract needs at least one author.");
       }
       // An author who has an account is linked to it, so the conflict-of-interest
@@ -468,7 +469,8 @@ export function createAbstracts(db: DB) {
       if (row.status === "revise") {
         ed = await db.query.edition.findFirst({ where: eq(schema.edition.id, row.editionId) });
         if (!ed) throw new NotFoundError("meeting not found");
-        if (!revisionOpen(ed)) throw new DeadlinePassedError("Revisions are closed for this meeting.");
+        if (!revisionOpen(ed))
+          throw new DeadlinePassedError("Revisions are closed for this meeting.");
       } else {
         ed = await assertBeforeDeadline(db, row.editionId);
       }
@@ -486,7 +488,9 @@ export function createAbstracts(db: DB) {
         });
         await db.batch([
           db.delete(schema.decision).where(eq(schema.decision.abstractId, abstractId)),
-          db.delete(schema.decisionRelease).where(eq(schema.decisionRelease.abstractId, abstractId)),
+          db
+            .delete(schema.decisionRelease)
+            .where(eq(schema.decisionRelease.abstractId, abstractId)),
           db
             .update(schema.abstract)
             .set({ status: assigned ? "under_review" : "submitted", submittedAt: new Date() })
