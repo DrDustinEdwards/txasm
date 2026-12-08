@@ -1,0 +1,50 @@
+// The program covers drawn from the branch's own printed programs (public/covers, page one of each PDF in the
+// archive). A meeting or a program shows its cover when the printed program survives.
+const COVERS = new Set([
+  "fall-1967",
+  "fall-1979",
+  "fall-1981",
+  "fall-1982",
+  "fall-1983",
+  "fall-1984",
+  "fall-1985",
+  "fall-1991",
+  "fall-2003",
+  "fall-2006",
+  "fall-2010",
+  "fall-2011",
+  "fall-2014",
+  "fall-2015",
+  "fall-2016",
+  "fall-2017",
+  "fall-2018",
+  "fall-2019",
+  "fall-2020",
+  "fall-2021",
+  "fall-2022",
+  "fall-2023",
+  "fall-2024",
+  "fall-2025",
+  "fall-2026",
+  "spring-1982",
+  "spring-1983",
+  "spring-2010",
+  "spring-2011",
+  "spring-2012",
+  "spring-2015",
+  "spring-2016",
+  "spring-2017",
+  "spring-2018",
+  "spring-2019",
+  "spring-2021",
+  "spring-2022",
+  "spring-2023",
+  "spring-2024",
+  "spring-2025",
+  "spring-2026",
+]);
+
+/** The cover image of a meeting ("fall-1983"), or null when no printed program survives. */
+export function coverSrc(slug: string): string | null {
+  return COVERS.has(slug) ? `/covers/${slug}.webp` : null;
+}

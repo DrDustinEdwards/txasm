@@ -1,7 +1,6 @@
-import { Text, Title } from "capsomer/react/text";
+import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { ButtonLink, Link } from "capsomer/react/link";
-import { formatDate } from "capsomer/behavior/time";
 import { useRouteLoaderData } from "react-router";
 import { jsonLd } from "@drdustinedwards/site-helpers/schema";
 import { pageHead, siteLd } from "~/lib/site-meta";
@@ -11,8 +10,9 @@ import { getDataAccess } from "~/lib/data-access";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { pagePreviewContext } from "~/lib/preview-context";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
-import { DATE_TIME } from "~/lib/format";
-import { dateRange, venueLine } from "~/lib/meeting-display";
+import { MeetingBand, UpcomingBand } from "~/components/meeting-band";
+import { coverSrc } from "~/lib/covers";
+import { SEASON_LABELS } from "~/lib/vocab";
 import homeStyles from "~/styles/home-officers.css?url";
 
 export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: homeStyles }];
@@ -44,6 +44,11 @@ export async function loader({ context }: Route.LoaderArgs) {
       : page,
     next: upcoming[0] ?? null,
     latest: latest ? { ...latest, hasProgram: latestHasProgram } : null,
+    // The newest meetings whose printed program survives, for the covers under the band.
+    covers: meetings
+      .filter((m) => coverSrc(m.slug))
+      .slice(0, 6)
+      .map((m) => ({ slug: m.slug, label: `${SEASON_LABELS[m.season]} ${m.year}`, city: m.city })),
     recent: recent.map((r) => ({
       id: r.id,
       name: r.personName,
@@ -73,93 +78,63 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
 export default function Home({ loaderData }: Route.ComponentProps) {
   const rootData = useRouteLoaderData<typeof rootLoader>("root");
   const settings = rootData?.settings;
-  const { next, latest, recent, officers } = loaderData;
-  const feature = next ?? latest;
-  const registerOpen = next?.registration === "open";
-  const submitOpen = next?.submission === "open";
+  const { next, latest, recent, officers, covers } = loaderData;
+  const lead = (
+    <h1 className="mb-lead">
+      {settings?.orgFullName ?? "Texas Branch of the American Society for Microbiology"}
+    </h1>
+  );
 
   return (
-    <Stack gap={7}>
-      <Title as="h1" size={2}>
-        {settings?.orgFullName ?? ""}
-      </Title>
-
-      {feature ? (
-        <Stack as="section" gap={3} aria-labelledby="meeting-heading">
-          <Title as="h2" size={3} id="meeting-heading">
-            <Link to="/meetings">{feature.name}</Link>
-          </Title>
-          <Text tone="ink">
-            {[
-              dateRange(feature.meetingStartsAt, feature.meetingEndsAt),
-              venueLine(feature.venueName, feature.city),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </Text>
-          <div className="ho-actions">
-            {next ? (
-              <>
-                {registerOpen ? (
-                  <ButtonLink
-                    to={`/meetings/${next.slug}/register`}
-                    variant="primary"
-                    data-no-prefetch
-                  >
-                    Register
-                  </ButtonLink>
-                ) : null}
-                {submitOpen ? (
-                  <ButtonLink
-                    to={`/submit/${next.slug}`}
-                    variant={registerOpen ? "secondary" : "primary"}
-                  >
-                    Submit an abstract
-                  </ButtonLink>
-                ) : null}
-                {!registerOpen && !submitOpen ? (
-                  <ButtonLink to="/meetings" variant="primary">
-                    Meeting details
-                  </ButtonLink>
-                ) : null}
-              </>
-            ) : latest ? (
-              <>
-                {latest.hasProgram ? (
-                  <ButtonLink to={`/meetings/${latest.slug}/program`} variant="primary">
-                    Program
-                  </ButtonLink>
-                ) : null}
-                {latest.abstractCount > 0 ? (
-                  <ButtonLink
-                    to={`/meetings/${latest.slug}/abstracts`}
-                    variant={latest.hasProgram ? "secondary" : "primary"}
-                  >
-                    Abstracts
-                  </ButtonLink>
-                ) : null}
-              </>
-            ) : null}
-          </div>
-          {registerOpen && next?.registrationClosesAt ? (
-            <Text tone="muted">
-              Registration closes {formatDate(next.registrationClosesAt, DATE_TIME)}
-            </Text>
-          ) : null}
-          {submitOpen && next?.submissionDeadline ? (
-            <Text tone="muted">Abstracts due {formatDate(next.submissionDeadline, DATE_TIME)}</Text>
-          ) : null}
-          {next && latest ? (
-            <Text tone="muted">
-              Latest meeting: <Link to={`/meetings/${latest.slug}/abstracts`}>{latest.name}</Link>
+    <Stack gap={8}>
+      {next ? (
+        <UpcomingBand meeting={next} lead={lead} />
+      ) : latest ? (
+        <MeetingBand
+          meeting={latest}
+          lead={lead}
+          actions={
+            <>
               {latest.hasProgram ? (
-                <>
-                  {" "}
-                  (<Link to={`/meetings/${latest.slug}/program`}>program</Link>)
-                </>
+                <ButtonLink to={`/meetings/${latest.slug}/program`} variant="primary" size="lg">
+                  Program
+                </ButtonLink>
               ) : null}
-            </Text>
-          ) : null}
+              {latest.abstractCount > 0 ? (
+                <ButtonLink
+                  to={`/meetings/${latest.slug}/abstracts`}
+                  variant={latest.hasProgram ? undefined : "primary"}
+                  size="lg"
+                >
+                  {`${latest.abstractCount} abstracts`}
+                </ButtonLink>
+              ) : null}
+            </>
+          }
+        />
+      ) : (
+        lead
+      )}
+
+      {covers.length > 0 ? (
+        <Stack as="section" gap={4} aria-labelledby="past-heading">
+          <div className="ho-head">
+            <Title as="h2" size={3} id="past-heading">
+              Past meetings
+            </Title>
+            <Link to="/meetings">All meetings since 1967</Link>
+          </div>
+          <ul className="ho-covers">
+            {covers.map((c) => (
+              <li key={c.slug}>
+                <a href={`/meetings/${c.slug}/abstracts`} className="ho-cover">
+                  <img src={coverSrc(c.slug)!} alt="" width={480} height={640} loading="lazy" />
+                  <strong>{c.label}</strong>
+                  {c.city ? <span>{c.city}</span> : null}
+                </a>
+              </li>
+            ))}
+          </ul>
         </Stack>
       ) : null}
 

@@ -2,12 +2,14 @@ import { Stack } from "capsomer/react/stack";
 import "capsomer/row-list.css";
 import "capsomer/disclosure.css";
 import "~/styles/meetings.css";
-import { Text, Title } from "capsomer/react/text";
+import { Title } from "capsomer/react/text";
 import { Form } from "react-router";
 import { routerRenderLink } from "capsomer/react/link";
 import { Row, RowList } from "capsomer/react/row-list";
 import { Panel } from "capsomer/react/panel";
-import { Link, ButtonLink } from "capsomer/react/link";
+import { Link } from "capsomer/react/link";
+import { UpcomingBand } from "~/components/meeting-band";
+import { coverSrc } from "~/lib/covers";
 import { Empty } from "capsomer/react/empty";
 import { Field } from "capsomer/react/field";
 import { LevelFormatFields } from "~/components/level-format-fields";
@@ -19,9 +21,7 @@ import { dateRange, groupByDecade, programLinks, venueLine } from "~/lib/meeting
 import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
-import { formatDate } from "capsomer/behavior/time";
 import { SearchCount, SearchPager, searchPaging } from "~/components/search-paging";
-import { DATE_TIME } from "~/lib/format";
 
 export const headers = () => publicPageHeaders();
 
@@ -73,10 +73,29 @@ export async function loader({ context, request }: Route.LoaderArgs) {
       )
     : null;
 
+  // Every meeting the branch has a record of: those on file with their abstracts, then the years known only from a
+  // scanned program. Newest first; in one year the fall meeting came after the spring one.
+  const onFile = new Set(meetings.map((m) => m.slug));
+  const archive = [
+    ...meetings.map((m) => ({
+      slug: m.slug,
+      year: m.year,
+      season: m.season,
+      city: m.city,
+      abstracts: m.abstractCount,
+      program: links[m.slug] ?? null,
+    })),
+    ...programs
+      .filter((d) => d.year !== null && d.season !== null)
+      .map((d) => ({ slug: d.slug.replace(/-program$/, ""), year: d.year!, season: d.season! }))
+      .filter((d) => !onFile.has(d.slug))
+      .map((d) => ({ ...d, city: null, abstracts: 0, program: links[d.slug] ?? null })),
+  ].sort((a, b) => b.year - a.year || (a.season === b.season ? 0 : a.season === "fall" ? -1 : 1));
+
   return {
     meetings,
     upcoming,
-    links,
+    archive,
     q,
     level,
     format,
@@ -87,10 +106,9 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 }
 
 export default function Meetings({ loaderData }: Route.ComponentProps) {
-  const { meetings, upcoming, links, q, level, format, meeting, results, paging } = loaderData;
-  const decades = groupByDecade(meetings);
+  const { meetings, upcoming, archive, q, level, format, meeting, results, paging } = loaderData;
+  const decades = groupByDecade(archive);
   const filtersOpen = Boolean(level || format || meeting);
-  const hasSearch = Boolean(q || level || format || meeting);
 
   const searchSection = (
     <Stack as="section" gap={4} aria-labelledby="search-heading">
@@ -171,59 +189,38 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
     </Stack>
   );
 
+  const title = (
+    <Title as="h1" size={2} className={upcoming.length > 0 ? "mb-lead" : undefined}>
+      Meetings
+    </Title>
+  );
+
   return (
-    <Stack gap={7}>
-      <Title as="h1" size={2}>
-        Meetings
-      </Title>
+    <Stack gap={8}>
+      {upcoming[0] ? <UpcomingBand meeting={upcoming[0]} lead={title} /> : title}
 
-      {hasSearch ? searchSection : null}
-
-      {upcoming.length > 0 ? (
-        <Stack as="section" gap={4} aria-labelledby="upcoming-heading">
-          <Title as="h2" id="upcoming-heading" size={4}>
-            Upcoming
-          </Title>
-          {upcoming.map((m) => (
-            <Panel key={m.slug}>
-              <div className="meetings-upcoming">
-                <div>
-                  <Title as="h3" size={5}>
-                    {m.name}
-                  </Title>
-                  <Text tone="muted">
-                    {[dateRange(m.meetingStartsAt, m.meetingEndsAt), venueLine(m.venueName, m.city)]
-                      .filter((p) => p.length > 0)
-                      .join(" · ")}
-                  </Text>
-                </div>
-                <div className="cap-cluster">
-                  {m.registration === "open" ? (
-                    <ButtonLink
-                      to={`/meetings/${m.slug}/register`}
-                      variant="primary"
-                      data-no-prefetch
-                    >
-                      {`Register${m.registrationClosesAt ? ` by ${formatDate(m.registrationClosesAt, DATE_TIME)}` : ""}`}
-                    </ButtonLink>
-                  ) : null}
-                  {m.submission === "open" ? (
-                    <ButtonLink to={`/submit/${m.slug}`}>
-                      {`Submit an abstract${m.submissionDeadline ? ` by ${formatDate(m.submissionDeadline, DATE_TIME)}` : ""}`}
-                    </ButtonLink>
-                  ) : null}
-                </div>
-              </div>
-            </Panel>
+      {upcoming.length > 1 ? (
+        <ul className="meetings-later">
+          {upcoming.slice(1).map((m) => (
+            <li key={m.slug}>
+              <strong>{m.name}</strong>
+              <span>
+                {[dateRange(m.meetingStartsAt, m.meetingEndsAt), venueLine(m.venueName, m.city)]
+                  .filter((p) => p.length > 0)
+                  .join(" · ")}
+              </span>
+            </li>
           ))}
-        </Stack>
+        </ul>
       ) : null}
 
-      <Stack as="section" gap={5} aria-labelledby="past-heading">
-        <Title as="h2" id="past-heading" size={4}>
+      {searchSection}
+
+      <Stack as="section" gap={6} aria-labelledby="past-heading">
+        <Title as="h2" id="past-heading" size={3}>
           Past meetings
         </Title>
-        {meetings.length === 0 ? (
+        {archive.length === 0 ? (
           <Empty
             kind="nothing-yet"
             title="No past meetings."
@@ -231,46 +228,66 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
           />
         ) : (
           decades.map((group) => (
-            <Stack
-              as="section"
+            <section
               key={group.decade}
-              gap={3}
+              className="meetings-decade"
               aria-labelledby={`decade-${group.decade}`}
             >
-              <Title as="h3" id={`decade-${group.decade}`} size={5}>
+              <h3 id={`decade-${group.decade}`} className="meetings-decade-name">
                 {`${group.decade}s`}
-              </Title>
-              <ul className="meeting-rows" aria-labelledby={`decade-${group.decade}`}>
-                {group.meetings.map((m) => (
-                  <li key={m.slug} className="meeting-row">
-                    <strong className="meeting-row-name">{`${SEASON_LABELS[m.season]} ${m.year}`}</strong>
-                    <span className="meeting-row-when">
-                      {dateRange(m.meetingStartsAt, m.meetingEndsAt)}
+              </h3>
+              <ul className="meetings-covers">
+                {group.meetings.map((m) => {
+                  const label = `${SEASON_LABELS[m.season]} ${m.year}`;
+                  const cover = coverSrc(m.slug);
+                  const main =
+                    m.abstracts > 0 ? `/meetings/${m.slug}/abstracts` : (m.program?.href ?? null);
+                  const face = cover ? (
+                    <img src={cover} alt="" width={480} height={640} loading="lazy" />
+                  ) : (
+                    <span className="meetings-cover-blank" aria-hidden="true">
+                      <span>{SEASON_LABELS[m.season]}</span>
+                      <span>{m.year}</span>
                     </span>
-                    <span className="meeting-row-where">{venueLine(m.venueName, m.city)}</span>
-                    <span className="meeting-row-links">
-                      {m.abstractCount > 0 ? (
-                        <Link to={`/meetings/${m.slug}/abstracts`}>
-                          {`${m.abstractCount} abstracts`}
-                          <span className="cap-sr-only">{`, ${m.name}`}</span>
-                        </Link>
-                      ) : null}
-                      {links[m.slug] ? (
-                        <Link to={links[m.slug]!.href}>
-                          {links[m.slug]!.label}
-                          <span className="cap-sr-only">{`, ${m.name}`}</span>
-                        </Link>
-                      ) : null}
-                    </span>
-                  </li>
-                ))}
+                  );
+                  return (
+                    <li key={m.slug} className="meetings-cover">
+                      {main ? (
+                        <a
+                          href={main}
+                          className="meetings-cover-face"
+                          tabIndex={-1}
+                          aria-hidden="true"
+                        >
+                          {face}
+                        </a>
+                      ) : (
+                        <span className="meetings-cover-face">{face}</span>
+                      )}
+                      <strong>{label}</strong>
+                      {m.city ? <span className="meetings-cover-city">{m.city}</span> : null}
+                      <span className="meetings-cover-links">
+                        {m.abstracts > 0 ? (
+                          <Link to={`/meetings/${m.slug}/abstracts`}>
+                            {`${m.abstracts} abstracts`}
+                            <span className="cap-sr-only">{`, ${label}`}</span>
+                          </Link>
+                        ) : null}
+                        {m.program ? (
+                          <Link to={m.program.href}>
+                            {m.program.label}
+                            <span className="cap-sr-only">{`, ${label}`}</span>
+                          </Link>
+                        ) : null}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
-            </Stack>
+            </section>
           ))
         )}
       </Stack>
-
-      {hasSearch ? null : searchSection}
     </Stack>
   );
 }

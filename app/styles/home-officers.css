@@ -4,10 +4,52 @@
 /* Styles for the home page, the officers page, the document lists, sponsorship and the not-found page. */
 
 /* Home */
-.ho-actions {
+.ho-head {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+/* The printed programs of the latest meetings, cover first, as the branch's own pictures. */
+.ho-covers {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ho-cover {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--text);
+  text-decoration: none;
+}
+.ho-cover img {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  margin-block-end: var(--space-2);
+  transition: transform 160ms ease-out;
+}
+.ho-cover span {
+  color: var(--muted);
+}
+.ho-cover:hover strong,
+.ho-cover:focus-visible strong {
+  text-decoration: underline;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ho-cover:hover img {
+    transform: translateY(-3px);
+  }
+}
+.ho-nowrap {
+  white-space: nowrap;
 }
 .ho-links {
   display: grid;
