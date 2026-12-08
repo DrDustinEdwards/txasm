@@ -95,6 +95,14 @@ export function createRoles(db: DB) {
         );
       }
 
+      if (input.editionId) {
+        const edition = await db.query.edition.findFirst({
+          columns: { id: true },
+          where: eq(schema.edition.id, input.editionId),
+        });
+        if (!edition) throw new NotFoundError("meeting not found");
+      }
+
       await db
         .insert(schema.roleGrant)
         .values({

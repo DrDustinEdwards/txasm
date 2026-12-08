@@ -41,6 +41,17 @@ before(async () => {
       "INSERT INTO platform_settings (id, org_name, created_at, updated_at) VALUES ('default', 'TXASM', 1, 1)",
     )
     .run();
+  // One abstract, so the abstract search's FTS5 table (migration 0057) holds a word for the drill's `search` check.
+  await db
+    .prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('e1', 'fall-2026', 'Fall 2026', 'fall', 2026, 'archived', 1, 1)",
+    )
+    .run();
+  await db
+    .prepare(
+      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES ('a1', 'e1', 'u1', 'Biofilm formation', 'accepted', 1, 1)",
+    )
+    .run();
   await db
     .prepare(
       "INSERT INTO verification (id, identifier, value, expires_at, created_at, updated_at) VALUES ('v1', 'ada@example.org', 'MAGIC-LINK-TOKEN-ABC', 9999999999999, 1, 1)",
@@ -82,7 +93,7 @@ test("the restore drill passes on a dump without the credential tables", async (
       delete: async () => {},
     }),
   });
-  // txasm has no FTS5 table, which the drill's `search` check passes since d1-dump 0.7.1.
+  // The abstract search's external-content FTS5 table is rebuilt from abstract_search, and a word of it is found.
   const failed = result.checks.filter((c) => !c.ok);
   assert.deepEqual(
     failed.map((c) => `${c.name}: ${c.detail}`),

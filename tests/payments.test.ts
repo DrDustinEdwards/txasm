@@ -619,6 +619,90 @@ test("a pending capture is completed later by the webhook", async () => {
   assert.equal((await payment(paymentId))?.status, "completed");
 });
 
+// Two attempts for the same registration (the first was closed when the second began) can both be captured: the
+// second money to land is a duplicate, whichever order PayPal reports them in.
+for (const [name, order] of [
+  ["the first attempt's capture lands first", [0, 1]],
+  ["the second attempt's capture lands first", [1, 0]],
+] as const) {
+  test(`two attempts both captured: ${name}; the later one is a duplicate with a refund due`, async () => {
+    const registered = await register(mentor);
+    const attempts = [await start(mentor), await start(mentor)];
+    const tag = order.join("");
+    const cap = (i: number) => `CAP-DUP-${tag}-${i}`;
+    const hooks = attempts.map((a, i) => captureCompleted(a.orderId, "45.50", cap(i)));
+    for (const index of order) assert.equal((await webhook(hooks[index])).status, 204);
+
+    const [winner, loser] = order;
+    assert.equal((await payment(attempts[winner].paymentId))?.status, "completed");
+    const dup = await payment(attempts[loser].paymentId);
+    assert.equal(dup?.status, "duplicate");
+    assert.equal(dup?.provider_capture_id, cap(loser));
+    // The registration stays paid by the first capture, once.
+    const [row] = await registrations(mentor);
+    assert.equal(row.paymentRef, cap(winner));
+    assert.equal(row.paymentStatus, "paid");
+    // The organizers' list says so, and a repeat of the webhook changes nothing.
+    const listed = await da.registrations.listForEdition(admin, EDITION.id);
+    assert.equal(listed.find((r) => r.id === registered.id)?.paidTwice, true);
+    assert.equal((await webhook(hooks[loser])).status, 204);
+    assert.equal((await payment(attempts[loser].paymentId))?.status, "duplicate");
+    // The payer's own return for the duplicate shows paid and takes nothing more.
+    const captures = paypal.to(/\/capture$/).length;
+    assert.equal(
+      await finishCheckout(da, provider(), mentor, attempts[loser].paymentId, false),
+      "paid",
+    );
+    assert.equal(paypal.to(/\/capture$/).length, captures);
+    // Refunding the duplicate in PayPal closes it and leaves the paid registration alone.
+    assert.equal(await events.refunded("paypal", cap(loser), 4550), "refunded");
+    assert.equal((await payment(attempts[loser].paymentId))?.status, "refunded");
+    assert.equal((await registrations(mentor))[0].paymentStatus, "paid");
+    const after = await da.registrations.listForEdition(admin, EDITION.id);
+    assert.equal(after.find((r) => r.id === registered.id)?.paidTwice, false);
+  });
+}
+
+test("a registration an organizer recorded by hand while a checkout was open makes the capture a duplicate", async () => {
+  const registered = await register(mentor);
+  const attempt = await start(mentor);
+  await da.registrations.markPaid(admin, registered.id, { method: "check", ref: "1043" });
+  assert.equal(
+    (await webhook(captureCompleted(attempt.orderId, "45.50", "CAP-LATE-1"))).status,
+    204,
+  );
+  assert.equal((await payment(attempt.paymentId))?.status, "duplicate");
+  assert.equal((await registrations(mentor))[0].paymentMethod, "check");
+});
+
+test("a second checkout is refused while an earlier capture's answer is unknown, and allowed an hour later", async () => {
+  await register(mentor);
+  const first = await start(mentor);
+  await finishCheckout(
+    da,
+    providerWith((path) => path.endsWith("/capture") && timeout()),
+    mentor,
+    first.paymentId,
+    false,
+  );
+  const orders = paypal.to(/^\/v2\/checkout\/orders$/).length;
+  await assert.rejects(
+    startCheckout(da, provider(), mentor, EDITION, ORIGIN),
+    (error: Error) =>
+      error instanceof ValidationError && /still being confirmed/.test(error.message),
+  );
+  assert.equal(paypal.to(/^\/v2\/checkout\/orders$/).length, orders);
+  // An hour on, the payer may try again, and the old attempt is closed.
+  await db
+    .prepare("UPDATE payment SET updated_at = updated_at - 7200000 WHERE id = ?")
+    .bind(first.paymentId)
+    .run();
+  const next = await start(mentor);
+  assert.equal((await payment(first.paymentId))?.status, "failed");
+  // The webhook finishing the first one would now be a duplicate of the second only if both paid; here only one does.
+  assert.equal(await finishCheckout(da, provider(), mentor, next.paymentId, false), "paid");
+});
+
 test("a webhook whose verification call cannot reach PayPal is a 500, so PayPal sends it again", async () => {
   const made = providerWith((path) => path.includes("verify-webhook-signature") && timeout());
   await assert.rejects(

@@ -1,5 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { isEmail } from "@dustinedwards/site-runtime/email";
+import { normalizeName } from "./people-names";
 import * as schema from "../../db/schema";
 import {
   type Actor,
@@ -190,9 +191,18 @@ export function createBranchOfficers(db: DB) {
 
     async update(actor: Actor, id: string, input: BranchOfficerInput) {
       if (!isAdmin(actor)) throw new ForbiddenError();
+      const values = validate(input);
+      const [row] = await db
+        .select({ name: schema.branchOfficer.name })
+        .from(schema.branchOfficer)
+        .where(eq(schema.branchOfficer.id, id));
+      if (!row) throw new NotFoundError();
+      // A different name in this row is a different human: it does not inherit the old person's record, emails and
+      // sign-in access. Matching links it again.
+      const renamed = normalizeName(row.name ?? "") !== normalizeName(values.name ?? "");
       const [updated] = await db
         .update(schema.branchOfficer)
-        .set(validate(input))
+        .set(renamed ? { ...values, personId: null } : values)
         .where(eq(schema.branchOfficer.id, id))
         .returning();
       if (!updated) throw new NotFoundError();

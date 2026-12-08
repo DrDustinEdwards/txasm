@@ -1,16 +1,23 @@
 import { and, desc, eq, ne } from "drizzle-orm";
 import { inList, chunked, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
-import { isEmptyRichText, richTextWords } from "capsomer/behavior/rich-text-field";
 import { sanitizeBody, sanitizeTitle } from "../richtext";
 import {
   ABSTRACT_FORMATS,
   ABSTRACT_LEVELS,
   type AbstractFormat,
   type AbstractLevel,
-  DEFAULT_WORD_LIMIT,
-  EDITION_STATUSES,
 } from "../vocab";
+import {
+  assertBeforeDeadline,
+  assertSubmissionOpen,
+  assertSubmittable,
+  authorCountOf,
+  isLive,
+  requireEditable,
+  revisionOpen,
+  wordLimitFor,
+} from "./abstract-rules";
 import {
   cleanAffiliations,
   cleanAuthors,
@@ -57,71 +64,6 @@ export interface AffiliationInput {
   department?: string;
   city?: string;
   country?: string;
-}
-
-// Whether authors may start and edit abstracts for a meeting: only at the "submission open" stage, inside the
-// opens-at and deadline times when they are set. Earlier stages are not open yet; later ones, and archived
-// meetings, are closed.
-export function submissionWindow(
-  ed: Pick<
-    typeof schema.edition.$inferSelect,
-    "status" | "submissionOpensAt" | "submissionDeadline"
-  >,
-  now = Date.now(),
-): "notYet" | "open" | "closed" {
-  const stage = EDITION_STATUSES.indexOf(ed.status) - EDITION_STATUSES.indexOf("submission_open");
-  if (stage < 0) return "notYet";
-  if (stage > 0) return "closed";
-  if (ed.submissionOpensAt && now < ed.submissionOpensAt.getTime()) return "notYet";
-  if (ed.submissionDeadline && now > ed.submissionDeadline.getTime()) return "closed";
-  return "open";
-}
-
-function assertSubmissionOpen(ed: Parameters<typeof submissionWindow>[0]) {
-  const window = submissionWindow(ed);
-  if (window === "notYet")
-    throw new ValidationError("Submission is not open yet for this meeting.");
-  if (window === "closed") throw new DeadlinePassedError("The submission deadline has passed.");
-}
-
-async function assertBeforeDeadline(db: DB, editionId: string) {
-  const ed = await db.query.edition.findFirst({
-    where: eq(schema.edition.id, editionId),
-  });
-  if (!ed) throw new NotFoundError("meeting not found");
-  assertSubmissionOpen(ed);
-  return ed;
-}
-
-async function wordLimitFor(db: DB, edition: { abstractWordLimit: number | null }) {
-  if (edition.abstractWordLimit) return edition.abstractWordLimit;
-  const settings = await db.query.platformSettings.findFirst({
-    columns: { defaultAbstractWordLimit: true },
-  });
-  return settings?.defaultAbstractWordLimit ?? DEFAULT_WORD_LIMIT;
-}
-
-/** The statuses an author may still change: once review starts, the text the reviewers scored stays as it was. */
-export function authorMayEdit(status: string) {
-  return status === "draft" || status === "submitted";
-}
-
-// The abstract, if the actor may edit it now: a chair any time, the submitter only before the deadline and only
-// while it is a draft or submitted.
-async function requireEditableAbstract(db: DB, actor: Actor, abstractId: string) {
-  const row = await db.query.abstract.findFirst({
-    where: eq(schema.abstract.id, abstractId),
-  });
-  if (!row) throw new NotFoundError();
-  if (isChair(actor, row.editionId)) return row;
-  if (row.submitterId !== actor.userId) throw new ForbiddenError();
-  if (!authorMayEdit(row.status)) {
-    throw new ValidationError(
-      "This abstract can no longer be changed. Ask the meeting's organizers.",
-    );
-  }
-  await assertBeforeDeadline(db, row.editionId);
-  return row;
 }
 
 export function createAbstracts(db: DB) {
@@ -258,7 +200,7 @@ export function createAbstracts(db: DB) {
 
     // Sanitizes the title (em) and sections (em, sup, sub) on every write.
     async update(actor: Actor, abstractId: string, patch: Partial<AbstractInput>) {
-      const row = await requireEditableAbstract(db, actor, abstractId);
+      const row = await requireEditable(db, actor, abstractId);
 
       const set: Partial<typeof schema.abstract.$inferInsert> = {};
       if (patch.title !== undefined) set.title = sanitizeTitle(patch.title);
@@ -306,6 +248,21 @@ export function createAbstracts(db: DB) {
       const level = set.level === undefined ? row.level : set.level;
       Object.assign(set, competitionFields(patch, level, row.inCompetition));
 
+      // A submitted abstract keeps passing the submit checks when its author edits it: it cannot be saved over the word limit or without a
+      // level, topic, title or body.
+      // A chair fixing a field is not held to the rest of the abstract (an imported or half-filled one stays editable).
+      if (isLive(row.status) && !isChair(actor, row.editionId)) {
+        const ed = await db.query.edition.findFirst({
+          where: eq(schema.edition.id, row.editionId),
+        });
+        await assertSubmittable(
+          db,
+          ed ?? { abstractWordLimit: null },
+          { ...row, ...set },
+          await authorCountOf(db, abstractId),
+        );
+      }
+
       if (Object.keys(set).length > 0) {
         await db.update(schema.abstract).set(set).where(eq(schema.abstract.id, abstractId));
       }
@@ -321,7 +278,7 @@ export function createAbstracts(db: DB) {
       abstractId: string,
       input: { affiliations: AffiliationInput[]; authors: AuthorInput[] },
     ) {
-      await requireEditableAbstract(db, actor, abstractId);
+      const row = await requireEditable(db, actor, abstractId);
       const affiliations = cleanAffiliations(input.affiliations).map((a, i) => ({
         ...a,
         id: crypto.randomUUID(),
@@ -329,6 +286,9 @@ export function createAbstracts(db: DB) {
         ordinal: i + 1,
       }));
       const cleaned = cleanAuthors(input.authors);
+      if (isLive(row.status) && !isChair(actor, row.editionId) && cleaned.length < 1) {
+        throw new ValidationError("A submitted abstract needs at least one author.");
+      }
       // An author who has an account is linked to it, so the conflict-of-interest
       // check and account erase find them by id, not only by email.
       const emails = [...new Set(cleaned.flatMap((a) => (a.email ? [a.email.toLowerCase()] : [])))];
@@ -380,35 +340,44 @@ export function createAbstracts(db: DB) {
       });
       if (!row) throw new NotFoundError();
       if (row.submitterId !== actor.userId) throw new ForbiddenError();
-      // A decided or withdrawn abstract stays as it is. A draft, or one sent back for revision, is submitted again.
+      // A decided or withdrawn abstract stays as it is. A draft is submitted, and one sent back for revision is
+      // submitted again.
       if (row.status === "accepted" || row.status === "rejected" || row.status === "withdrawn") {
         throw new ValidationError("This abstract can no longer be submitted.");
       }
 
-      const ed = await assertBeforeDeadline(db, row.editionId);
+      let ed;
+      if (row.status === "revise") {
+        ed = await db.query.edition.findFirst({ where: eq(schema.edition.id, row.editionId) });
+        if (!ed) throw new NotFoundError("meeting not found");
+        if (!revisionOpen(ed))
+          throw new DeadlinePassedError("Revisions are closed for this meeting.");
+      } else {
+        ed = await assertBeforeDeadline(db, row.editionId);
+      }
 
-      if (isEmptyRichText(row.title)) {
-        throw new ValidationError("Add a title before submitting.");
-      }
-      const authorRows = await db
-        .select({ id: schema.author.id })
-        .from(schema.author)
-        .where(eq(schema.author.abstractId, abstractId));
-      if (authorRows.length < 1) {
-        throw new ValidationError("Add at least one author before submitting.");
-      }
-      if (!row.bodyText || isEmptyRichText(row.bodyText)) {
-        throw new ValidationError("Add the abstract body before submitting.");
-      }
-      const wordLimit = await wordLimitFor(db, ed ?? { abstractWordLimit: null });
-      if (richTextWords(row.bodyText) > wordLimit) {
-        throw new ValidationError(`The abstract body is over the ${wordLimit} word limit.`);
-      }
-      if (!row.level) {
-        throw new ValidationError("Choose a level before submitting.");
-      }
-      if (!row.categoryId) {
-        throw new ValidationError("Choose a topic before submitting.");
+      await assertSubmittable(db, ed, row, await authorCountOf(db, abstractId));
+
+      // Submitting an abstract that is already submitted or under review changes nothing: its status and date stay.
+      if (isLive(row.status)) return this.get(actor, abstractId);
+
+      if (row.status === "revise") {
+        // The revision answers the decision: the old decision and its release go, and the chair decides again.
+        const assigned = await db.query.reviewAssignment.findFirst({
+          columns: { id: true },
+          where: eq(schema.reviewAssignment.abstractId, abstractId),
+        });
+        await db.batch([
+          db.delete(schema.decision).where(eq(schema.decision.abstractId, abstractId)),
+          db
+            .delete(schema.decisionRelease)
+            .where(eq(schema.decisionRelease.abstractId, abstractId)),
+          db
+            .update(schema.abstract)
+            .set({ status: assigned ? "under_review" : "submitted", submittedAt: new Date() })
+            .where(eq(schema.abstract.id, abstractId)),
+        ]);
+        return this.get(actor, abstractId);
       }
 
       await db
@@ -426,10 +395,14 @@ export function createAbstracts(db: DB) {
       if (!isChair(actor, row.editionId) && row.submitterId !== actor.userId) {
         throw new ForbiddenError();
       }
+      if (row.status === "withdrawn") {
+        throw new ValidationError("This abstract is already withdrawn.");
+      }
+      // The status is checked in the statement too, so two withdrawals cannot both write.
       await db
         .update(schema.abstract)
         .set({ status: "withdrawn", withdrawnAt: new Date() })
-        .where(eq(schema.abstract.id, abstractId));
+        .where(and(eq(schema.abstract.id, abstractId), ne(schema.abstract.status, "withdrawn")));
       return this.get(actor, abstractId);
     },
 

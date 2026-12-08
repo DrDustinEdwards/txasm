@@ -20,6 +20,12 @@ const RULES: ReadonlyArray<readonly [RegExp, (m: RegExpMatchArray) => string]> =
   [/^\/registration$/, () => "/meetings"],
   [/^\/programs$/, () => "/archive/programs"],
   [/^\/abstracts$/, () => "/archive/abstract-books"],
+  // WordPress's machine addresses.
+  [/^\/feed$/, () => "/rss.xml"],
+  [/^\/(wp-sitemap|sitemap_index)\.xml$/, () => "/sitemap.xml"],
+  // The parents the breadcrumbs name, which have no page of their own: a meeting is its program, the archive its hub.
+  [/^\/meetings\/([a-z0-9-]+)$/, (m) => `/meetings/${m[1]}/program`],
+  [/^\/archive$/, () => "/meetings"],
   [/^\/([a-z-]+-award)$/, (m) => `/awards/${m[1]}`],
   // A PDF linked straight from the old uploads folder, named Season-Year-Kind-Texas-Branch-ASM[-suffix].pdf.
   [
@@ -40,8 +46,52 @@ export function legacyRedirect(pathname: string): string | null {
   return null;
 }
 
-/** The 301 for an old address, or null when it has no new counterpart. */
+/** The 301 for an old address, or null when it has no new counterpart. A move is permanent, so a day's cache is fair. */
 export function legacyRedirectResponse(pathname: string): Response | null {
   const to = legacyRedirect(pathname);
-  return to ? new Response(null, { status: 301, headers: { Location: to } }) : null;
+  return to
+    ? new Response(null, {
+        status: 301,
+        headers: { Location: to, "Cache-Control": "public, max-age=86400" },
+      })
+    : null;
+}
+
+// The public hubs whose paths are all lowercase, so a capitalized address is the same page under a second URL.
+const LOWERCASE_HUBS = new Set([
+  "meetings",
+  "awardees",
+  "awards",
+  "newsletters",
+  "trail",
+  "sponsorship",
+  "contact",
+  "branch-officers",
+  "archive",
+]);
+
+/**
+ * The move to take before the platform's own trailing-slash redirect, so an old address takes one hop and not two
+ * ("/fall-2026-abstracts/" is not "/fall-2026-abstracts" and then the archive page), and a capitalized hub address
+ * ("/Meetings") goes to its lowercase one. Null leaves the request to the platform. Only a path of up to three segments
+ * is lowercased: a longer one may end in an identifier whose case matters.
+ */
+export function earlyRedirect(pathname: string): Response | null {
+  if (pathname.length > 1 && pathname.endsWith("/")) {
+    const moved = legacyRedirectResponse(pathname);
+    if (moved) return moved;
+  }
+  const segments = pathname.split("/").filter(Boolean);
+  if (
+    segments.length > 0 &&
+    segments.length <= 3 &&
+    pathname !== pathname.toLowerCase() &&
+    LOWERCASE_HUBS.has(segments[0]!.toLowerCase())
+  ) {
+    return new Response(null, {
+      status: 301,
+      headers: { Location: pathname.toLowerCase(), "Cache-Control": "public, max-age=86400" },
+    });
+  }
+  return null;
 }

@@ -7,6 +7,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "./data-access";
+import { MEETING_ZONE } from "./format";
 
 // An action's catch: an error the admin can act on becomes the page's message, any other error is rethrown.
 export function formError(error: unknown, extra?: { abstractId: string }) {
@@ -50,11 +51,11 @@ export function parseYear(value: FormDataEntryValue | null, label = "Year"): num
   return n;
 }
 
-// A datetime-local value, read as UTC (the Worker's zone, and the form's, see DateTimeField); null when the
-// field is blank.
+// A datetime-local value, typed as Central time (the DateTimeField is given the same zone), returned as the UTC
+// instant D1 stores, daylight saving included; null when the field is blank.
 export function parseDateTime(value: FormDataEntryValue | null): Date | null {
   if (String(value ?? "").trim() === "") return null;
-  const date = fromDateTimeLocal(value);
+  const date = fromDateTimeLocal(value, MEETING_ZONE);
   if (!date) throw new ValidationError("Enter a valid date and time.");
   return date;
 }

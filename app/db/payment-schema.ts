@@ -21,7 +21,11 @@ export const payment = sqliteTable(
     providerCaptureId: text("provider_capture_id"),
     amountCents: integer("amount_cents").notNull(),
     currency: text("currency").notNull().default("usd"),
-    status: text("status", { enum: ["created", "completed", "failed", "refunded"] })
+    // "pending": a capture was tried and its answer is not known, so the money may have moved. "duplicate": captured
+    // after the registrations it covered were already paid, so the payer was charged twice and a refund is due.
+    status: text("status", {
+      enum: ["created", "pending", "completed", "failed", "refunded", "duplicate"],
+    })
       .notNull()
       .default("created"),
     completedAt: tsMs("completed_at"),
