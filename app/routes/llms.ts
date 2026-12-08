@@ -39,7 +39,24 @@ const HUBS = [
     title: "Sponsorship",
     description: "Sponsoring the meetings and student microbiologists.",
   },
+  {
+    path: "/archive/abstract-books",
+    title: "Abstract books",
+    description: "Every meeting's abstract book as a PDF.",
+  },
+  {
+    path: "/archive/programs",
+    title: "Printed programs",
+    description: "Every meeting's printed program as a PDF.",
+  },
   { path: "/contact", title: "Contact", description: "How to reach the branch." },
+  { path: "/accessibility", title: "Accessibility", description: "The site's accessibility statement." },
+  { path: "/privacy", title: "Privacy", description: "What the site stores and which outside services it uses." },
+  {
+    path: "/llms-full.txt",
+    title: "Full text",
+    description: "The text of every page of this guide in one file, for a model to read at once.",
+  },
   {
     path: FEED_PATH,
     title: "RSS feed",

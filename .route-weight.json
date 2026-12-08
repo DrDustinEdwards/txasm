@@ -1,7 +1,7 @@
 {
   "linked_css": true,
   "enforce": true,
-  "budget_bytes": 170000,
+  "budget_bytes": 60000,
   "signed_in": [
     "routes/abstracts.",
     "routes/admin",
