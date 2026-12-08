@@ -70,3 +70,17 @@ export function mapPoint(
   const y = Math.min(MAP_SIZE.height - EDGE, Math.max(EDGE, py));
   return { x, y, offMap: x !== px || y !== py };
 }
+
+/** The Trail page's own count of what the branch has done: meetings held (a year with no meeting is not one), the
+ *  host cities that have had one, and the first year. Null when no meeting is recorded. */
+export function summarizeTrail(
+  meetings: ReadonlyArray<{ year: number; cityId: string | null; noMeeting: boolean }>,
+): { meetings: number; cities: number; firstYear: number } | null {
+  const held = meetings.filter((m) => !m.noMeeting);
+  if (held.length === 0) return null;
+  return {
+    meetings: held.length,
+    cities: new Set(held.map((m) => m.cityId).filter((c) => c !== null)).size,
+    firstYear: Math.min(...held.map((m) => m.year)),
+  };
+}

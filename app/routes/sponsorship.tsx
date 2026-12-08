@@ -1,6 +1,7 @@
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { ButtonLink, Link } from "capsomer/react/link";
+import { CtaBand } from "capsomer/react/cta-band";
 import { DataTable } from "capsomer/react/table";
 import type { Route } from "./+types/sponsorship";
 import { pageHead } from "~/lib/site-meta";
@@ -162,15 +163,20 @@ export default function Sponsorship() {
         advertisers keep their visibility.
       </p>
 
-      <Stack as="section" aria-labelledby="contact-heading" gap={3}>
-        <Title id="contact-heading" size={4}>
-          Become a sponsor
-        </Title>
-        <p className="cap-measure">
-          <a href={SPONSOR_REGISTRATION_URL}>Sponsor registration form</a> ·{" "}
-          <Link to="/contact">Contact</Link>
-        </p>
-      </Stack>
+      <CtaBand
+        title="Become a sponsor"
+        actions={
+          <>
+            <ButtonLink href={SPONSOR_REGISTRATION_URL} variant="primary">
+              Sponsor registration
+            </ButtonLink>
+            <Link to="/contact">Questions? Contact the branch</Link>
+          </>
+        }
+      >
+        Pick a level above and register with the form. Your support keeps meetings affordable and
+        funds student awards.
+      </CtaBand>
     </Stack>
   );
 }

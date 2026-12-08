@@ -9,6 +9,10 @@ import type { Route } from "./+types/accessibility";
 import { pageHead } from "~/lib/site-meta";
 import { RichText } from "capsomer/react/trusted-html";
 
+import homeStyles from "~/styles/home-officers.css?url";
+
+export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: homeStyles }];
+
 export const headers = () => publicPageHeaders();
 
 // The statement is the network's shared text (Prelum); only the name, the contact page and the date are this site's.
@@ -37,7 +41,7 @@ export default function Accessibility() {
           {STATEMENT.title}
         </Title>
       </Stack>
-      <RichText html={STATEMENT.html} className="cap-stack" measure />
+      <RichText html={STATEMENT.html} className="cap-stack ho-statement" measure />
     </Stack>
   );
 }

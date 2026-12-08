@@ -9,6 +9,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "./core";
+import { summarizeTrail } from "../trail";
 import { SEASONS, type Season } from "../vocab";
 
 export interface TrailCityInput {
@@ -97,6 +98,11 @@ export function createTrail(db: DB) {
   const cities = () => db.select().from(schema.trailCity).orderBy(asc(schema.trailCity.name));
 
   return {
+    /** Public, read-only: meetings held, host cities and first year, for the home page's facts. */
+    async summary() {
+      return summarizeTrail(await meetings());
+    },
+
     // Public: the Trail page and its map.
     async getPage() {
       const [cityRows, meetingRows] = await Promise.all([cities(), meetings()]);

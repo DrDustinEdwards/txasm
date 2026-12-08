@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dotRadius, mapPoint, meetingHrefs, meetingLabel, projectCity } from "../app/lib/trail";
+import {
+  dotRadius,
+  mapPoint,
+  meetingHrefs,
+  meetingLabel,
+  projectCity,
+  summarizeTrail,
+} from "../app/lib/trail";
 import geo from "../app/lib/trail-geo.json";
 
 const affine = geo.projection.affine;
@@ -39,4 +46,17 @@ test("a new city lands inside the map, and a place beyond it is pinned to the ed
 
 test("a meeting is named year first", () => {
   assert.equal(meetingLabel({ year: 2008, season: "fall" }), "2008 Fall");
+});
+
+test("the trail summary counts meetings held, host cities and the first year, and skips years with no meeting", () => {
+  assert.equal(summarizeTrail([]), null);
+  assert.deepEqual(
+    summarizeTrail([
+      { year: 1941, cityId: "a", noMeeting: false },
+      { year: 1942, cityId: "a", noMeeting: false },
+      { year: 1943, cityId: null, noMeeting: true },
+      { year: 2024, cityId: "b", noMeeting: false },
+    ]),
+    { meetings: 3, cities: 2, firstYear: 1941 },
+  );
 });

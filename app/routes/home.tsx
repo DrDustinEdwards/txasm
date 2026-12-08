@@ -1,6 +1,8 @@
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
-import { Panel } from "capsomer/react/panel";
+import { Hero } from "capsomer/react/hero";
+import { StatTile, StatTiles } from "capsomer/react/stat-tile";
+import { routerRenderLink } from "capsomer/react/link";
 import { ButtonLink, Link } from "capsomer/react/link";
 import { dateRange, formatDate } from "capsomer/behavior/time";
 import { useRouteLoaderData } from "react-router";
@@ -28,13 +30,17 @@ export const headers = () => publicPageHeaders();
 export async function loader({ context }: Route.LoaderArgs) {
   const preview = context.get(pagePreviewContext);
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [page, upcoming, meetings, awards, officers] = await Promise.all([
-    preview?.slug === "home" ? preview.page : da.pages.published("home"),
-    da.editions.listUpcoming(),
-    da.editions.listPublic(),
-    da.awards.listAll(),
-    da.branchOfficers.getPage(),
-  ]);
+  const [page, upcoming, meetings, awards, officers, trail, recipientCount, recent] =
+    await Promise.all([
+      preview?.slug === "home" ? preview.page : da.pages.published("home"),
+      da.editions.listUpcoming(),
+      da.editions.listPublic(),
+      da.awards.listAll(),
+      da.branchOfficers.getPage(),
+      da.trail.summary(),
+      da.awardRecipients.count(),
+      da.awardRecipients.recent(4),
+    ]);
   const latest = meetings[0] ?? null;
   let latestHasProgram = false;
   if (latest) {
@@ -45,7 +51,21 @@ export async function loader({ context }: Route.LoaderArgs) {
     page,
     next: upcoming[0] ?? null,
     latest: latest ? { ...latest, hasProgram: latestHasProgram } : null,
-    awards: awards.map((a) => ({ slug: a.slug, name: a.name })),
+    facts: {
+      meetings: trail?.meetings ?? 0,
+      cities: trail?.cities ?? 0,
+      firstYear: trail?.firstYear ?? null,
+      abstracts: meetings.reduce((sum, m) => sum + m.abstractCount, 0),
+      awards: awards.length,
+      recipients: recipientCount,
+    },
+    recent: recent.map((r) => ({
+      id: r.id,
+      name: r.personName,
+      award: r.awardName,
+      awardSlug: r.awardSlug,
+      year: r.year,
+    })),
     officers: officers.officers.map((o) => ({ role: o.role, name: o.name })),
   };
 }
@@ -72,19 +92,127 @@ function meetingWhen(starts: Date | null, ends: Date | null): string {
 export default function Home({ loaderData }: Route.ComponentProps) {
   const rootData = useRouteLoaderData<typeof rootLoader>("root");
   const settings = rootData?.settings;
-  const { page, next, latest, awards, officers } = loaderData;
+  const { page, next, latest, facts, recent, officers } = loaderData;
+  const feature = next ?? latest;
+  const registerOpen = next?.registration === "open";
+  const submitOpen = next?.submission === "open";
+
+  const featureCard = feature ? (
+    <section className="ho-feature" aria-labelledby="feature-heading">
+      <Text size="small" tone="muted" weight="strong" className="ho-eyebrow">
+        {next ? "Next meeting" : "Latest meeting"}
+      </Text>
+      <Title as="h2" size={3} id="feature-heading">
+        {feature.name}
+      </Title>
+      <Text tone="ink">
+        {joinParts([
+          meetingWhen(feature.meetingStartsAt, feature.meetingEndsAt),
+          joinParts([feature.venueName, feature.city]),
+        ])}
+      </Text>
+      <div className="ho-actions">
+        {next ? (
+          <>
+            {registerOpen ? (
+              <ButtonLink to={`/meetings/${next.slug}/register`} variant="primary">
+                {next.registrationClosesAt
+                  ? `Register by ${formatDate(next.registrationClosesAt, { style: "medium" })}`
+                  : "Register"}
+              </ButtonLink>
+            ) : null}
+            {submitOpen ? (
+              <ButtonLink
+                to={`/submit/${next.slug}`}
+                variant={registerOpen ? "secondary" : "primary"}
+              >
+                {next.submissionDeadline
+                  ? `Submit an abstract by ${formatDate(next.submissionDeadline, { style: "medium" })}`
+                  : "Submit an abstract"}
+              </ButtonLink>
+            ) : null}
+            {!registerOpen && !submitOpen ? (
+              <ButtonLink to="/meetings" variant="primary">
+                Meeting details
+              </ButtonLink>
+            ) : null}
+          </>
+        ) : latest ? (
+          <>
+            {latest.hasProgram ? (
+              <ButtonLink to={`/meetings/${latest.slug}/program`} variant="primary">
+                {SEASON_LABELS[latest.season]} {latest.year} program
+              </ButtonLink>
+            ) : null}
+            {latest.abstractCount > 0 ? (
+              <ButtonLink
+                to={`/meetings/${latest.slug}/abstracts`}
+                variant={latest.hasProgram ? "secondary" : "primary"}
+              >
+                {latest.abstractCount} abstracts
+              </ButtonLink>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+      {next && latest ? (
+        <p className="ho-latest">
+          Latest meeting: <Link to={`/meetings/${latest.slug}/abstracts`}>{latest.name}</Link>
+          {latest.hasProgram ? (
+            <>
+              {" "}
+              (<Link to={`/meetings/${latest.slug}/program`}>program</Link>)
+            </>
+          ) : null}
+        </p>
+      ) : null}
+    </section>
+  ) : null;
+
+  const tiles = [
+    facts.meetings > 0 && {
+      key: "meetings",
+      label: "Meetings held",
+      figure: facts.meetings,
+      detail: [
+        facts.cities > 0 ? `in ${facts.cities} cities` : "",
+        facts.firstYear ? `since ${facts.firstYear}` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+      href: "/trail",
+    },
+    facts.abstracts > 0 && {
+      key: "abstracts",
+      label: "Abstracts in the archive",
+      figure: facts.abstracts.toLocaleString("en-US"),
+      detail: "Search by author, title or topic",
+      href: "/meetings",
+    },
+    facts.awards > 0 && {
+      key: "awards",
+      label: "Awards",
+      figure: facts.awards,
+      detail: "For students and members",
+      href: "/awards",
+    },
+    facts.recipients > 0 && {
+      key: "recipients",
+      label: "Award recipients",
+      figure: facts.recipients.toLocaleString("en-US"),
+      detail: "Listed by year",
+      href: "/awardees",
+    },
+  ].filter((t) => t !== false);
 
   return (
-    <Stack gap={7}>
-      <Stack as="header" gap={4}>
-        <Title as="h1" size={2}>
-          {settings?.orgFullName ?? ""}
-        </Title>
-        {settings?.tagline ? (
-          <Text size="lead" tone="ink" className="cap-measure">
-            {settings.tagline}
-          </Text>
-        ) : null}
+    <Stack gap={9}>
+      <Hero
+        title={settings?.orgFullName ?? ""}
+        lead={settings?.tagline || undefined}
+        aside={featureCard ?? undefined}
+        className="ho-hero"
+      >
         {page ? (
           <RichText
             className="page-prose"
@@ -92,105 +220,67 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             measure
           />
         ) : null}
-      </Stack>
+      </Hero>
 
-      <div className="ho-home-grid">
-        {next ? (
-          <Panel title="Next meeting" level={2} className="ho-next">
-            <Stack gap={4}>
-              <div>
-                <Title as="h3" size={3}>
-                  {next.name}
-                </Title>
-                <Text tone="muted">
-                  {joinParts([
-                    meetingWhen(next.meetingStartsAt, next.meetingEndsAt),
-                    joinParts([next.venueName, next.city]),
-                  ])}
-                </Text>
-              </div>
-              <div className="ho-actions">
-                {next.registration === "open" ? (
-                  <ButtonLink to={`/meetings/${next.slug}/register`} variant="primary">
-                    {next.registrationClosesAt
-                      ? `Register by ${formatDate(next.registrationClosesAt, { style: "medium" })}`
-                      : "Register"}
-                  </ButtonLink>
-                ) : null}
-                {next.submission === "open" ? (
-                  <ButtonLink
-                    to={`/submit/${next.slug}`}
-                    variant={next.registration === "open" ? "secondary" : "primary"}
-                  >
-                    {next.submissionDeadline
-                      ? `Submit an abstract by ${formatDate(next.submissionDeadline, { style: "medium" })}`
-                      : "Submit an abstract"}
-                  </ButtonLink>
-                ) : null}
-              </div>
-            </Stack>
-          </Panel>
-        ) : null}
-
-        {latest ? (
-          <Panel title={next ? "Latest meeting" : "Most recent meeting"} level={2}>
-            <Stack gap={3}>
-              <div>
-                <Title as="h3" size={4}>
-                  {latest.name}
-                </Title>
-                <Text size="small" tone="muted">
-                  {joinParts([
-                    meetingWhen(latest.meetingStartsAt, latest.meetingEndsAt),
-                    joinParts([latest.venueName, latest.city]),
-                  ])}
-                </Text>
-              </div>
-              <ul className="ho-links">
-                {latest.hasProgram ? (
-                  <li>
-                    <Link to={`/meetings/${latest.slug}/program`}>
-                      {SEASON_LABELS[latest.season]} {latest.year} program
-                    </Link>
-                  </li>
-                ) : null}
-                {latest.abstractCount > 0 ? (
-                  <li>
-                    <Link to={`/meetings/${latest.slug}/abstracts`}>
-                      {latest.abstractCount} abstracts
-                    </Link>
-                  </li>
-                ) : null}
-                <li>
-                  <Link to="/meetings">All meetings and abstract search</Link>
-                </li>
-              </ul>
-            </Stack>
-          </Panel>
-        ) : null}
-      </div>
-
-      {awards.length > 0 ? (
-        <Panel title="Awards" level={2}>
-          <ul className="ho-links ho-columns">
-            {awards.map((a) => (
-              <li key={a.slug}>
-                <Link to={`/awards/${a.slug}`}>{a.name}</Link>
-              </li>
+      {tiles.length > 0 ? (
+        <div className="ho-facts">
+          <StatTiles label="The branch in numbers" layout="grid">
+            {tiles.map((t) => (
+              <StatTile
+                key={t.key}
+                label={t.label}
+                figure={t.figure}
+                detail={t.detail}
+                href={t.href}
+                renderLink={routerRenderLink}
+              />
             ))}
-            <li>
-              <Link to="/awardees">Past awardees</Link>
-            </li>
-            <li>
-              <Link to="/award-nominations">Nominate someone</Link>
-            </li>
-          </ul>
-        </Panel>
+          </StatTiles>
+        </div>
       ) : null}
 
-      <div className="ho-home-grid">
+      {facts.awards > 0 ? (
+        <Stack as="section" gap={4} aria-labelledby="awards-heading">
+          <Title as="h2" size={3} id="awards-heading">
+            Awards
+          </Title>
+          <Text className="cap-measure">
+            The branch gives {facts.awards} awards, and {facts.recipients.toLocaleString("en-US")}{" "}
+            recipients are listed.
+          </Text>
+          {recent.length > 0 ? (
+            <ul className="ho-recent">
+              {recent.map((r) => (
+                <li key={r.id}>
+                  <strong>{r.name}</strong>
+                  <span>
+                    <Link to={`/awards/${r.awardSlug}`}>{r.award}</Link>{" "}
+                    <span className="ho-nowrap">({r.year})</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <div className="ho-actions">
+            <ButtonLink to="/awards" variant="secondary">
+              All awards
+            </ButtonLink>
+            <ButtonLink to="/awardees" variant="secondary">
+              Find a recipient
+            </ButtonLink>
+            <ButtonLink to="/award-nominations" variant="secondary">
+              Nominate someone
+            </ButtonLink>
+          </div>
+        </Stack>
+      ) : null}
+
+      <div className="ho-closing">
         {officers.length > 0 ? (
-          <Panel title="Branch officers" level={2}>
+          <Stack as="section" gap={3} aria-labelledby="officers-heading">
+            <Title as="h2" size={4} id="officers-heading">
+              Branch officers
+            </Title>
             <dl className="ho-people">
               {officers.map((o) => (
                 <div key={`${o.role}-${o.name}`}>
@@ -202,10 +292,13 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <p className="ho-more">
               <Link to="/branch-officers">Contact details and past officers</Link>
             </p>
-          </Panel>
+          </Stack>
         ) : null}
 
-        <Panel title="Reach the branch" level={2}>
+        <Stack as="section" gap={3} aria-labelledby="reach-heading">
+          <Title as="h2" size={4} id="reach-heading">
+            Reach the branch
+          </Title>
           <ul className="ho-links">
             <li>
               <Link to="/contact">Send a message</Link>
@@ -227,7 +320,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               <Link to="/sponsorship">Sponsor a meeting</Link>
             </li>
           </ul>
-        </Panel>
+        </Stack>
       </div>
     </Stack>
   );

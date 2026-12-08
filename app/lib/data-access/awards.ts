@@ -1,6 +1,6 @@
 import { slugify } from "@drdustinedwards/site-helpers/slug";
 import { likeContains } from "@dustinedwards/site-runtime/d1";
-import { type AnyColumn, type SQL, and, desc, eq, or } from "drizzle-orm";
+import { type AnyColumn, type SQL, and, count, desc, eq, or } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
 import { sanitizeBody } from "../richtext";
@@ -291,6 +291,26 @@ function recipientsForAward(db: DB, awardId: string): Promise<AwardRecipientView
 
 export function createAwardRecipients(db: DB) {
   return {
+    /** Public, read-only: how many recipients the awards list. */
+    async count(): Promise<number> {
+      const [row] = await db.select({ n: count() }).from(schema.awardRecipient);
+      return row?.n ?? 0;
+    },
+
+    /** Public, read-only: the most recent recipients, newest year first. */
+    async recent(limit: number): Promise<AwardSearchResult[]> {
+      return db
+        .select({
+          ...recipientColumns,
+          awardSlug: schema.award.slug,
+          awardName: schema.award.name,
+        })
+        .from(schema.awardRecipient)
+        .innerJoin(schema.award, eq(schema.award.id, schema.awardRecipient.awardId))
+        .orderBy(desc(schema.awardRecipient.year), schema.awardRecipient.sortOrder)
+        .limit(limit);
+    },
+
     async listForAward(awardId: string): Promise<AwardRecipientView[]> {
       return recipientsForAward(db, awardId);
     },
