@@ -76,9 +76,21 @@ const LOWERCASE_HUBS = new Set([
  * ("/Meetings") goes to its lowercase one. Null leaves the request to the platform. Only a path of up to three segments
  * is lowercased: a longer one may end in an identifier whose case matters.
  */
-export function earlyRedirect(pathname: string): Response | null {
+export function earlyRedirect(url: URL): Response | null {
+  const to = earlyTarget(url.pathname);
+  if (!to) return null;
+  // Absolute, with the query kept: the platform reads this Location as a full address and fails on a bare path.
+  const location = new URL(to, url);
+  if (!location.search) location.search = url.search;
+  return new Response(null, {
+    status: 301,
+    headers: { Location: location.href, "Cache-Control": "public, max-age=86400" },
+  });
+}
+
+function earlyTarget(pathname: string): string | null {
   if (pathname.length > 1 && pathname.endsWith("/")) {
-    const moved = legacyRedirectResponse(pathname);
+    const moved = legacyRedirect(pathname);
     if (moved) return moved;
   }
   const segments = pathname.split("/").filter(Boolean);
@@ -88,10 +100,7 @@ export function earlyRedirect(pathname: string): Response | null {
     pathname !== pathname.toLowerCase() &&
     LOWERCASE_HUBS.has(segments[0]!.toLowerCase())
   ) {
-    return new Response(null, {
-      status: 301,
-      headers: { Location: pathname.toLowerCase(), "Cache-Control": "public, max-age=86400" },
-    });
+    return pathname.toLowerCase();
   }
   return null;
 }
