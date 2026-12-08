@@ -1,9 +1,9 @@
 @import "capsomer/breadcrumb.css";
 @import "capsomer/filter-bar.css";
 
-/* Awards pages: a dense index, an award's history by decade and year, and the recipient search. */
+/* Awards pages: a dense index, an award's history by year, and the recipient search. Text runs the page's width,
+   like the lists under it. */
 .aw-lead {
-  max-inline-size: 60ch;
   margin: 0;
 }
 
@@ -41,49 +41,17 @@
   }
 }
 
-/* Links under the awards heading. */
-.aw-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-5);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.aw-links a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--target);
-}
-
-/* An award's jump links by decade. */
+/* An award's jump links: every year, newest first, in one wrapping row. */
 .aw-jump {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-}
-.aw-jump > div {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
-  align-items: baseline;
-}
-.aw-jump dt {
-  min-inline-size: 4.5rem;
-  font-weight: 600;
-}
-.aw-jump dd {
-  display: contents;
 }
 .aw-jump a {
   padding-block: var(--space-1);
 }
 
 /* Recipients by year: the year in a left column, the people in rows beside it. */
-.aw-decade {
-  display: grid;
-  gap: var(--space-2);
-}
 .aw-year {
   display: grid;
   gap: var(--space-2);
@@ -91,7 +59,7 @@
   border-block-start: var(--line-w) solid var(--line);
   scroll-margin-block-start: var(--space-7);
 }
-.aw-year > h3 {
+.aw-year > h2 {
   margin: 0;
 }
 @media (min-width: 48rem) {
@@ -146,9 +114,11 @@
   }
 }
 
-.aw-search-hit {
-  display: grid;
-  gap: var(--space-1);
+/* Search results: the award pages' rows, with the award and year in the place column's stead. */
+@media (min-width: 48rem) {
+  .aw-hits > li {
+    grid-template-columns: minmax(11rem, 1fr) minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  }
 }
 
 /* Nominations: the contents list before the stored text. */
@@ -176,41 +146,6 @@
   .aw-index > li > span:empty {
     display: none;
   }
-}
-
-/* The stored text of the nominations page: Prelum wraps it in one div, so the page-prose spacing rules
-   (app/app.css) reach only that wrapper; give its children the same rhythm. */
-.aw-nom-prose {
-  max-inline-size: 68ch;
-  line-height: 1.6;
-}
-.aw-nom-prose > div > * + * {
-  margin-block-start: var(--space-4);
-}
-.aw-nom-prose h2 {
-  margin-block: var(--space-7) var(--space-2);
-  font-size: var(--title-3);
-  font-weight: var(--weight-semibold);
-  color: var(--text);
-}
-.aw-nom-prose h3 {
-  margin-block: var(--space-5) var(--space-1);
-  font-size: var(--fs-h3);
-  font-weight: var(--weight-semibold);
-  color: var(--text);
-}
-.aw-nom-prose ol,
-.aw-nom-prose ul {
-  padding-inline-start: var(--space-6);
-}
-.aw-nom-prose ol {
-  list-style: decimal;
-}
-.aw-nom-prose ul {
-  list-style: disc;
-}
-.aw-nom-prose li + li {
-  margin-block-start: var(--space-2);
 }
 
 /* The recipient search: one row on a wide screen (four fields share the width, the button sits at the end),

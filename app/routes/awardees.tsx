@@ -2,15 +2,14 @@ import "../styles/awards.css";
 import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form } from "react-router";
-import { Link, routerRenderLink } from "capsomer/react/link";
-import { Breadcrumb } from "capsomer/react/breadcrumb";
+import { Link } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { Field } from "capsomer/react/field";
 import { FilterBar } from "capsomer/react/filter-bar";
 import type { Route } from "./+types/awardees";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
-import { AwardIndex } from "~/components/award-index";
+import { AwardsHead } from "~/components/awards-head";
 import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 
@@ -20,7 +19,7 @@ export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
     path: "/awardees",
     pageType: "CollectionPage",
-    name: "Award recipients",
+    name: "Award Recipients",
     description:
       "Find recipients of Texas Branch ASM awards. Search by person, institution, mentor, year, or award.",
   });
@@ -42,38 +41,36 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     lastYear: a.lastYear,
   }));
 
-  // Search runs only once a term or filter is present. Same parameterized
-  // data-access call the /api/awards-search JSON endpoint uses.
+  // With a term or filter, the search (the same parameterized call /api/awards-search makes). Without one, the latest
+  // year's recipients: every year label that starts with the newest year on record ("2026" and "2026-2027").
   const hasQuery = Boolean(q || award || year || institution);
+  const latest = Math.max(0, ...list.map((a) => Number.parseInt(a.lastYear ?? "", 10) || 0));
+  const latestLabels = [
+    ...new Set(
+      list.map((a) => a.lastYear).filter((y): y is string => !!y?.startsWith(String(latest))),
+    ),
+  ];
   const results = hasQuery
     ? await da.awardRecipients.search(q, {
         awardSlug: award || undefined,
         year: year || undefined,
         institution: institution || undefined,
       })
-    : null;
+    : (
+        await Promise.all(
+          latestLabels.map((label) => da.awardRecipients.search("", { year: label })),
+        )
+      ).flat();
 
-  return { awards, q, award, year, institution, results };
+  return { awards, q, award, year, institution, results, hasQuery, latest };
 }
 
 export default function Awardees({ loaderData }: Route.ComponentProps) {
-  const { awards, q, award, year, institution, results } = loaderData;
+  const { awards, q, award, year, institution, results, hasQuery, latest } = loaderData;
 
   return (
     <Stack gap={6}>
-      <Stack as="header" gap={3}>
-        <Breadcrumb
-          renderLink={routerRenderLink}
-          items={[
-            { label: "Home", href: "/" },
-            { label: "Awards", href: "/awards" },
-            { label: "Award recipients" },
-          ]}
-        />
-        <Title as="h1" size={2}>
-          Award recipients
-        </Title>
-      </Stack>
+      <AwardsHead title="Award Recipients" current="recipients" />
 
       <div className="aw-search">
         <FilterBar label="Search recipients" Form={Form} applyLabel="Search" applyVariant="primary">
@@ -112,45 +109,34 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
         </FilterBar>
       </div>
 
-      {results ? (
-        <section aria-labelledby="results-title">
-          <Stack gap={3}>
-            <Title as="h2" size={4} id="results-title">
-              {results.length === 200
-                ? "First 200 results"
-                : `${results.length} ${results.length === 1 ? "result" : "results"}`}
-            </Title>
-            {results.length === 0 ? (
-              <Empty kind="nothing-yet" title="No recipients match." />
-            ) : (
-              <ul className="aw-index">
-                {results.map((r) => (
-                  <li key={r.id} className="aw-search-hit">
-                    <span>
-                      <strong>{r.personName}</strong>
-                      {r.institution ? <span className="aw-where">, {r.institution}</span> : null}
-                    </span>
-                    <span className="aw-index-facts">
-                      <Link to={`/awards/${r.awardSlug}`}>{r.awardName}</Link>, {r.year}
-                      {r.placement ? `, ${r.placement}` : ""}
-                      {r.mentor ? `. Mentor: ${r.mentor}` : ""}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Stack>
-        </section>
-      ) : (
-        <section aria-labelledby="browse-title">
-          <Stack gap={3}>
-            <Title as="h2" size={4} id="browse-title">
-              Awards
-            </Title>
-            <AwardIndex awards={awards} />
-          </Stack>
-        </section>
-      )}
+      <section aria-labelledby="results-title">
+        <Stack gap={3}>
+          <Title as="h2" size={4} id="results-title">
+            {!hasQuery
+              ? `${latest} Recipients`
+              : results.length === 200
+                ? "First 200 Results"
+                : `${results.length} ${results.length === 1 ? "Result" : "Results"}`}
+          </Title>
+          {results.length === 0 ? (
+            <Empty kind="nothing-yet" title="No recipients match." />
+          ) : (
+            <ul className="aw-people aw-hits">
+              {results.map((r) => (
+                <li key={r.id}>
+                  <span className="aw-who">{r.personName}</span>
+                  <span className="aw-where">{r.institution}</span>
+                  <span>
+                    <Link to={`/awards/${r.awardSlug}`}>{r.awardName}</Link>, {r.year}
+                    {r.placement ? `, ${r.placement}` : ""}
+                  </span>
+                  <span className="aw-with">{r.mentor ? `Mentor: ${r.mentor}` : ""}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Stack>
+      </section>
     </Stack>
   );
 }
