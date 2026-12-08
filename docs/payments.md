@@ -9,7 +9,7 @@ and organizers record payments by hand on the admin list, as before. The code is
 
 ## What the treasurer does in PayPal
 
-Do all of this once in the sandbox, test it, then repeat it for live.
+Do all of this once in the sandbox (a developer can do the sandbox run alone: "Testing in the sandbox" below), then repeat it for live.
 
 1. Sign in at <https://developer.paypal.com/dashboard/> with the branch's PayPal business account. The switch at
    the top chooses Sandbox or Live.
@@ -36,9 +36,37 @@ Each is set with `npx wrangler secret put <NAME>`. `PAYPAL_ENV` is set the same 
 value means) or `live`. Sandbox values only work with `sandbox` and live values only with `live`; a webhook ID
 belongs to the app and the mode it was made in. Locally they go in `.dev.vars` (see `.dev.vars.example`).
 
-To test in the sandbox: create a sandbox personal account under "Testing Tools", register for a meeting on the site,
-press Pay, and sign in to PayPal with the sandbox account. The registration shows as paid, by PayPal, with PayPal's
-capture id as its reference on the admin list.
+## Testing in the sandbox without the treasurer's account
+
+The sandbox is PayPal's separate test environment, with its own accounts and money, and a developer makes both the
+seller and the buyer in it. Nothing here needs the branch's PayPal account or any live credential (PayPal Docs,
+"Sandbox accounts": <https://developer.paypal.com/tools/sandbox/accounts/>).
+
+1. Log in at <https://developer.paypal.com/dashboard/> with any PayPal login of your own. A first login creates a Default
+   Application and two sandbox accounts, a personal one (the buyer) and a business one (the seller, which holds the API
+   credentials); Testing Tools, Sandbox Accounts shows each one's email and password.
+2. Apps & Credentials, Sandbox: open the Default Application or create an app. Copy its **Client ID** and **Secret**.
+3. Run the site where PayPal can reach it. PayPal delivers webhooks only to HTTPS on port 443
+   (<https://developer.paypal.com/api/rest/webhooks/rest.md>), so a plain `localhost` address cannot receive one. Put the
+   three values and `PAYPAL_ENV=sandbox` in `.dev.vars` (the Webhook ID is step 5), run `npm run dev` and press `t`, Enter for
+   a Cloudflare quick tunnel (<https://developers.cloudflare.com/workers/development-testing/local-dev-tunnels/>); its
+   `*.trycloudflare.com` address is the origin the return and cancel links use. Do not set sandbox secrets on the live Worker:
+   the Pay button would appear to every registrant.
+4. On the app page, Webhooks, add `https://<the tunnel address>/api/payments/paypal/webhook` with the five events listed above.
+5. Copy the **Webhook ID** it shows into `PAYPAL_WEBHOOK_ID` and restart `npm run dev`. A new tunnel address needs a new
+   webhook (or an edit of its URL) and its ID.
+6. Sign in to the local site, register for a meeting that has a fee, press Pay, and sign in on PayPal's page with the
+   sandbox **personal** account. Press "Finish payment" on the return page. The registration shows as paid, by PayPal, and
+   the capture id is its reference. The capture's webhook then arrives and changes nothing a second time (see "How it works").
+7. To see a refund and the webhook for it, open the sandbox business account at <https://www.sandbox.paypal.com/> and
+   refund the payment: the payment and its registration show refunded.
+
+What this cannot do: the dashboard's Webhooks simulator sends mock events that belong to no app, and PayPal says they
+cannot be verified by posting back to verify-webhook-signature (their Webhook ID is the literal `WEBHOOK_ID`)
+(<https://developer.paypal.com/api/rest/webhooks/simulator.md>). This site verifies by posting back, so a simulated event is
+refused with a 400 by design; only an event from a real sandbox payment passes. The payer's login and approval happen on
+PayPal's own pages, so that step cannot run in CI. Everything else is covered offline in `tests/payments.test.ts` and
+`tests/payment-money.test.ts`, against a fake PayPal that answers with the documented Orders v2 and webhook shapes.
 
 ## How it works
 
