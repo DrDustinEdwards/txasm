@@ -298,6 +298,37 @@ test("the book says when abstracts were accepted after it was generated, and wil
   await da.books.publish(chair, "ed", "<p>x</p>");
 });
 
+test("publishing writes the book's codes onto the abstracts, and reopening takes them off", async () => {
+  const codeOf = async (id: string) =>
+    await raw
+      .prepare("SELECT code, code_source FROM abstract WHERE id = ?")
+      .bind(id)
+      .first<{ code: string | null; code_source: string | null }>();
+  const bookCode = async (id: string) =>
+    (
+      await raw
+        .prepare("SELECT code FROM book_entry WHERE abstract_id = ?")
+        .bind(id)
+        .first<{ code: string | null }>()
+    )?.code;
+  const k2 = await codeOf("k2");
+  assert.ok(k2?.code, "the published book's code is on the abstract");
+  assert.equal(k2?.code, await bookCode("k2"));
+  assert.equal(k2?.code_source, "generated");
+  assert.equal((await codeOf("k3"))?.code, await bookCode("k3"));
+  assert.equal((await codeOf("k1"))?.code, null, "a withdrawn abstract has no code");
+  // A code the archive printed is not overwritten.
+  await raw
+    .prepare("UPDATE abstract SET code = 'P9', code_source = 'printed' WHERE id = 'k3'")
+    .run();
+  await da.books.reopen(chair, "ed");
+  assert.equal((await codeOf("k2"))?.code, null);
+  assert.deepEqual(await codeOf("k3"), { code: "P9", code_source: "printed" });
+  await da.books.publish(chair, "ed", "<p>x</p>");
+  assert.deepEqual(await codeOf("k3"), { code: "P9", code_source: "printed" });
+  assert.equal((await codeOf("k2"))?.code, await bookCode("k2"));
+});
+
 test("the live foreign keys that schema.ts calls SET NULL are handled in code", async () => {
   await raw.batch([
     raw.prepare(

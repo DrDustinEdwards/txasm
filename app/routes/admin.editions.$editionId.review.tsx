@@ -7,8 +7,9 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Pagination, pageEnvelope, parsePage } from "capsomer/react/pagination";
 import { StaticStatTile, StatTiles } from "capsomer/react/stat-tile";
 import { Pill } from "capsomer/react/status";
-import { ButtonLink, Link, routerRenderLink } from "capsomer/react/link";
+import { Link, routerRenderLink } from "capsomer/react/link";
 import { Form, useActionData, useNavigation } from "react-router";
+import { AdminAction } from "~/components/admin-action";
 import { EditionPageHead } from "~/components/edition-page-head";
 import { findHref, PageFind, useTicked } from "~/components/page-find";
 import type { Route } from "./+types/admin.editions.$editionId.review";
@@ -264,7 +265,11 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
         title="Assign reviewers"
         edition={edition}
         links={[
-          { to: `/admin/editions/${edition.id}/roles`, label: "Chairs and reviewers" },
+          {
+            to: `/admin/editions/${edition.id}/roles`,
+            label: "Chairs and reviewers",
+            adminOnly: true,
+          },
           { to: `/admin/editions/${edition.id}/decisions`, label: "Decisions" },
           { to: `/admin/editions/${edition.id}/abstracts/export`, label: "Download spreadsheet" },
         ]}
@@ -274,7 +279,12 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
       {reviewers.length === 0 ? (
         <Banner tone="info">
           No reviewers on this meeting yet.{" "}
-          <Link to={`/admin/editions/${edition.id}/roles`}>Add reviewers first</Link>
+          <AdminAction
+            to={`/admin/editions/${edition.id}/roles`}
+            ownerNote="Ask the site owner to add them."
+          >
+            Add reviewers first
+          </AdminAction>
         </Banner>
       ) : null}
 
@@ -283,7 +293,13 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
           kind="nothing-yet"
           title="No abstracts have been submitted yet."
           action={
-            <ButtonLink to={`/admin/editions/${edition.id}`}>Check the submission dates</ButtonLink>
+            <AdminAction
+              to={`/admin/editions/${edition.id}`}
+              button
+              ownerNote="Ask the site owner to check the submission dates."
+            >
+              Check the submission dates
+            </AdminAction>
           }
         />
       ) : (

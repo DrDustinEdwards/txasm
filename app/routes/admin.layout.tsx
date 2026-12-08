@@ -183,6 +183,17 @@ function adminNav(
 
 export default function AdminLayout({ loaderData }: Route.ComponentProps) {
   const { email } = loaderData;
+  // What the shell calls itself: a chair, reviewer or judge is not an admin and should not be told they are in "Admin".
+  const { isAdmin, isChair, isReviewer, isJudge } = loaderData;
+  const area = isAdmin
+    ? "Admin"
+    : isChair
+      ? "Chair"
+      : isReviewer
+        ? "Review"
+        : isJudge
+          ? "Judging"
+          : "Admin";
   const { editionId } = useParams();
   const { pathname } = useLocation();
   const meetingName = useActiveMeetingName();
@@ -196,20 +207,20 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
   return (
     <AdminShell
       variant="user"
-      title={`${wordmark} admin`}
+      title={`${wordmark} ${area.toLowerCase()}`}
       page={nav.find((n) => n.current)?.label}
       // Each admin route sets its own title (meta, pageTitle); the shell would replace it with the menu entry's name
       // after hydration, or with "admin" alone on a page the menu does not list.
       documentTitle={false}
       nav={nav}
       tabs={phoneTabs(nav, editionId)}
-      navLabel="Admin"
+      navLabel={area}
       prefKey="txasm-admin"
       logo={{
         href: "/",
-        label: `${wordmark} admin`,
+        label: `${wordmark} ${area.toLowerCase()}`,
         mark: <BrandMark className="txasm-mark" />,
-        wordmark: <span aria-hidden="true">Admin</span>,
+        wordmark: <span aria-hidden="true">{area}</span>,
       }}
       status={meetingName ? <span className="txasm-meeting">{meetingName}</span> : undefined}
       themePrefKey={THEME_PREF_KEY}
