@@ -15,7 +15,7 @@ import type { Route } from "./+types/admin.editions.$editionId.speakers";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
-import { type SpeakerRole } from "~/lib/data-access";
+import type { SpeakerRole } from "~/lib/data-access";
 import { SPEAKER_ROLES, speakerRoleLabel } from "~/lib/vocab";
 import { RichTextField } from "capsomer/react/rich-text-field";
 import { BODY_TAGS } from "~/lib/richtext";
