@@ -1,21 +1,22 @@
-import { and, asc, count, eq, inArray } from "drizzle-orm";
+import { and, asc, count, eq, sql } from "drizzle-orm";
+import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
-import { EDITION_STATUSES, PAYMENT_METHODS, type PaymentMethod } from "../vocab";
+import { EDITION_STATUSES } from "../vocab";
 import {
   type Actor,
   AlreadyExistsError,
   type DB,
   DeadlinePassedError,
   FieldErrors,
-  ForbiddenError,
-  isAdmin,
   isChair,
   NotFoundError,
   runBatch,
   ValidationError,
 } from "./core";
 import type { FieldError } from "../field-errors";
-import { membershipWrites } from "./membership";
+import { membershipWrites, registrantOwnsEmail } from "./membership";
+import { moneyBehind } from "./payment-flags";
+import { createRegistrationAdmin, saveRegistration } from "./registration-admin";
 
 type Edition = typeof schema.edition.$inferSelect;
 type Category = typeof schema.registrationCategory.$inferSelect;
@@ -69,43 +70,54 @@ export function createRegistrations(db: DB) {
     return ed;
   };
 
-  const withItems = async (rows: (typeof schema.registration.$inferSelect)[]) => {
-    if (rows.length === 0) return [];
-    const items = await db
-      .select()
+  // How many active registrations hold a fee or add-on.
+  const taken = async (fee: Pick<Category, "id" | "kind">) => {
+    const active = eq(schema.registration.status, "active");
+    if (fee.kind === "attendance") {
+      const [row] = await db
+        .select({ n: count() })
+        .from(schema.registration)
+        .where(and(eq(schema.registration.categoryId, fee.id), active));
+      return row?.n ?? 0;
+    }
+    const rows = await db
+      .select({ quantity: schema.registrationItem.quantity })
       .from(schema.registrationItem)
       .innerJoin(
         schema.registration,
         eq(schema.registration.id, schema.registrationItem.registrationId),
       )
-      .where(eq(schema.registration.editionId, rows[0].editionId));
-    return rows.map((row) => ({
-      ...row,
-      items: items
-        .filter((item) => item.registration_item.registrationId === row.id)
-        .map((item) => item.registration_item),
-    }));
+      .where(and(eq(schema.registrationItem.categoryId, fee.id), active));
+    return rows.reduce((sum, row) => sum + row.quantity, 0);
   };
 
-  const mustManage = async (actor: Actor, registrationId: string) => {
-    const row = await db.query.registration.findFirst({
-      where: eq(schema.registration.id, registrationId),
-    });
-    if (!row) throw new NotFoundError();
-    if (!isChair(actor, row.editionId)) throw new ForbiddenError();
-    return row;
-  };
-
-  // A change to a registration and what it does to the person's membership, as one batch.
-  const save = async (
-    row: typeof schema.registration.$inferSelect,
-    patch: Partial<typeof schema.registration.$inferInsert>,
-  ) => {
-    const next = { ...row, ...patch } as typeof row;
-    await runBatch(db, [
-      db.update(schema.registration).set(patch).where(eq(schema.registration.id, row.id)),
-      ...(await membershipWrites(db, next)),
-    ]);
+  // Whether a registration just written is past a fee's limit, by a fixed order (the time of its write, then its id)
+  // that every writer computes alike: of two that went over the last place together, only the later one is over, so
+  // both are never withdrawn and the place left free.
+  const pastLimit = async (fee: Category, registrationId: string) => {
+    const active = eq(schema.registration.status, "active");
+    const rows =
+      fee.kind === "attendance"
+        ? await db
+            .select({ id: schema.registration.id, quantity: sql<number>`1` })
+            .from(schema.registration)
+            .where(and(eq(schema.registration.categoryId, fee.id), active))
+            .orderBy(asc(schema.registration.updatedAt), asc(schema.registration.id))
+        : await db
+            .select({ id: schema.registration.id, quantity: schema.registrationItem.quantity })
+            .from(schema.registrationItem)
+            .innerJoin(
+              schema.registration,
+              eq(schema.registration.id, schema.registrationItem.registrationId),
+            )
+            .where(and(eq(schema.registrationItem.categoryId, fee.id), active))
+            .orderBy(asc(schema.registration.updatedAt), asc(schema.registration.id));
+    let used = 0;
+    for (const row of rows) {
+      used += row.quantity;
+      if (row.id === registrationId) return used > (fee.capacity ?? 0);
+    }
+    return false;
   };
 
   return {
@@ -173,7 +185,12 @@ export function createRegistrations(db: DB) {
       if (existing) {
         // A canceled row is only taken over by the person who made it or a chair, and never once it was paid:
         // the payment record stays as it is.
-        if (existing.paymentStatus === "paid") {
+        // A payment that completed after the cancel counts too: its money is behind the row, so a retake would be
+        // asked to pay again.
+        if (
+          existing.paymentStatus === "paid" ||
+          (await moneyBehind(db, [existing.id])).has(existing.id)
+        ) {
           throw new AlreadyExistsError(
             "That registration was paid and then canceled. Ask an organizer to help.",
           );
@@ -190,15 +207,19 @@ export function createRegistrations(db: DB) {
         ...addons.map((a) => ({ fee: a.addon, quantity: a.quantity })),
       ].filter((line) => line.fee.capacity !== null);
       for (const { fee: limited, quantity } of limitedFees) {
-        if ((await this.taken(limited)) + quantity > (limited.capacity ?? 0)) {
+        if ((await taken(limited)) + quantity > (limited.capacity ?? 0)) {
           throw new ValidationError(`${limited.label} is full.`);
         }
       }
 
-      const [match] = await db
-        .select({ personId: schema.personEmail.personId })
-        .from(schema.personEmail)
-        .where(eq(schema.personEmail.email, email));
+      // The typed address picks a person record only when it is the registering account's own address, which that
+      // account proved by signing in. Someone registering another person types an address they have not proved.
+      const [match] = (await registrantOwnsEmail(db, actor.userId, email))
+        ? await db
+            .select({ personId: schema.personEmail.personId })
+            .from(schema.personEmail)
+            .where(eq(schema.personEmail.email, email))
+        : [];
 
       const lines = addons.map(({ addon, quantity }) => ({
         categoryId: addon.id,
@@ -234,6 +255,9 @@ export function createRegistrations(db: DB) {
         paymentMethod: null,
         paymentRef: null,
         paidAt: null,
+        // A taken-over row starts again: nothing of the earlier registration carries over.
+        checkedInAt: null,
+        adminNote: null,
       };
       // Membership starts the day of registration; a taken-over row keeps its first date.
       const registeredAt = existing?.createdAt ?? new Date(now);
@@ -251,36 +275,18 @@ export function createRegistrations(db: DB) {
       // Two people can pass the check above at the same moment. Counted again now that the row is in, and the one
       // that went over the limit is withdrawn, so a limited fee is never oversold.
       for (const { fee: limited } of limitedFees) {
-        if ((await this.taken(limited)) <= (limited.capacity ?? 0)) continue;
+        if (!(await pastLimit(limited, id))) continue;
         const row = await db.query.registration.findFirst({
           where: eq(schema.registration.id, id),
         });
-        if (row) await save(row, { status: "canceled" });
+        if (row) await saveRegistration(db, row, { status: "canceled" });
         throw new ValidationError(`${limited.label} is full.`);
       }
       return { id, totalCents };
     },
 
     /** How many active registrations hold a fee or add-on. */
-    async taken(fee: Pick<Category, "id" | "kind">) {
-      const active = eq(schema.registration.status, "active");
-      if (fee.kind === "attendance") {
-        const [row] = await db
-          .select({ n: count() })
-          .from(schema.registration)
-          .where(and(eq(schema.registration.categoryId, fee.id), active));
-        return row?.n ?? 0;
-      }
-      const rows = await db
-        .select({ quantity: schema.registrationItem.quantity })
-        .from(schema.registrationItem)
-        .innerJoin(
-          schema.registration,
-          eq(schema.registration.id, schema.registrationItem.registrationId),
-        )
-        .where(and(eq(schema.registrationItem.categoryId, fee.id), active));
-      return rows.reduce((sum, row) => sum + row.quantity, 0);
-    },
+    taken,
 
     /** Every registration the signed-in account made, for itself or for others, newest first. */
     async listMine(actor: Actor, editionId?: string) {
@@ -300,19 +306,19 @@ export function createRegistrations(db: DB) {
         ? await db
             .select({ id: schema.edition.id, name: schema.edition.name, slug: schema.edition.slug })
             .from(schema.edition)
-            .where(inArray(schema.edition.id, [...new Set(rows.map((r) => r.editionId))]))
+            .where(inList(schema.edition.id, [...new Set(rows.map((r) => r.editionId))]))
         : [];
-      const items: (typeof schema.registrationItem.$inferSelect)[] = [];
-      // D1 takes 100 bound values a statement.
-      for (let i = 0; i < rows.length; i += 80) {
-        const ids = rows.slice(i, i + 80).map((r) => r.id);
-        items.push(
-          ...(await db
+      const items = rows.length
+        ? await db
             .select()
             .from(schema.registrationItem)
-            .where(inArray(schema.registrationItem.registrationId, ids))),
-        );
-      }
+            .where(
+              inList(
+                schema.registrationItem.registrationId,
+                rows.map((r) => r.id),
+              ),
+            )
+        : [];
       return rows.map((row) => ({
         ...row,
         edition: editions.find((e) => e.id === row.editionId) ?? null,
@@ -321,7 +327,7 @@ export function createRegistrations(db: DB) {
     },
 
     /** The person who made a registration cancels it while registration is open. Paid ones go to an organizer. */
-    async cancelMine(actor: Actor, registrationId: string) {
+    async cancelMine(actor: Actor, registrationId: string, now = Date.now()) {
       const row = await db.query.registration.findFirst({
         where: eq(schema.registration.id, registrationId),
       });
@@ -329,127 +335,17 @@ export function createRegistrations(db: DB) {
       if (row.paymentStatus === "paid") {
         throw new ValidationError("This registration is paid. Ask an organizer to cancel it.");
       }
-      await save(row, { status: "canceled" });
-    },
-
-    async listForEdition(actor: Actor, editionId: string) {
-      if (!isChair(actor, editionId)) throw new ForbiddenError();
-      const rows = await db
-        .select()
-        .from(schema.registration)
-        .where(eq(schema.registration.editionId, editionId))
-        .orderBy(asc(schema.registration.lastName), asc(schema.registration.firstName));
-      // Canceled while a payment for it was in flight: the money was taken but the row never became paid.
-      const orphans = await db
-        .select({ id: schema.registration.id })
-        .from(schema.registration)
-        .innerJoin(
-          schema.paymentRegistration,
-          eq(schema.paymentRegistration.registrationId, schema.registration.id),
-        )
-        .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
-        .where(
-          and(
-            eq(schema.registration.editionId, editionId),
-            eq(schema.registration.status, "canceled"),
-            eq(schema.registration.paymentStatus, "unpaid"),
-            eq(schema.payment.status, "completed"),
-          ),
-        );
-      const orphaned = new Set(orphans.map((o) => o.id));
-      // Charged twice: a second capture landed on a registration another payment had already paid (payment_duplicate).
-      const twice = await db
-        .select({ id: schema.paymentRegistration.registrationId })
-        .from(schema.paymentRegistration)
-        .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
-        .where(
-          and(eq(schema.payment.editionId, editionId), eq(schema.payment.status, "duplicate")),
-        );
-      const paidTwice = new Set(twice.map((o) => o.id));
-      // Dietary, access and emergency-contact details are for the people who run the meeting: an admin. A chair
-      // plans the program and the badges, and does not need them.
-      const withheld = isAdmin(actor)
-        ? {}
-        : { dietary: null, accessNeeds: null, emergencyContact: null };
-      return (await withItems(rows)).map((row) => ({
-        ...row,
-        ...withheld,
-        paidTwice: paidTwice.has(row.id),
-        // Paid and then canceled, or canceled before a payment finished: either way money is owed back.
-        refundDue:
-          row.status === "canceled" && (row.paymentStatus === "paid" || orphaned.has(row.id)),
-      }));
-    },
-
-    /** An organizer records a payment taken outside the site (a check, an invoice) or one made at the desk. */
-    async markPaid(
-      actor: Actor,
-      registrationId: string,
-      input: { method: PaymentMethod; ref?: string | null },
-    ) {
-      const row = await mustManage(actor, registrationId);
-      if (!PAYMENT_METHODS.includes(input.method)) {
-        throw new ValidationError("Choose how it was paid.");
+      // Registration has to be open: before it opens or after it closes, an organizer cancels.
+      if (registrationWindow(await editionOf(row.editionId), now) !== "open") {
+        throw new ValidationError("Registration is not open, so ask an organizer to cancel this.");
       }
-      await save(row, {
-        paymentStatus: "paid",
-        paymentMethod: input.method,
-        paymentRef: text(input.ref),
-        paidAt: new Date(),
-      });
-    },
-
-    async setPayment(
-      actor: Actor,
-      registrationId: string,
-      paymentStatus: "unpaid" | "refunded" | "waived",
-    ) {
-      const row = await mustManage(actor, registrationId);
-      await save(row, {
-        paymentStatus,
-        // Marked not paid again: how and when it was paid goes with it, so no old check number is left on the row.
-        ...(paymentStatus === "unpaid"
-          ? { paidAt: null, paymentMethod: null, paymentRef: null }
-          : {}),
-      });
-    },
-
-    async setStatus(actor: Actor, registrationId: string, status: "active" | "canceled") {
-      const row = await mustManage(actor, registrationId);
-      // Bringing a canceled registration back takes a place again, so a fee that has since filled refuses it.
-      if (status === "active" && row.status === "canceled") {
-        const lines = [
-          { id: row.categoryId, quantity: 1 },
-          ...(await db
-            .select()
-            .from(schema.registrationItem)
-            .where(eq(schema.registrationItem.registrationId, row.id))),
-        ].map((line) => ({
-          id: "categoryId" in line ? line.categoryId : line.id,
-          quantity: line.quantity,
-        }));
-        const fees = await db
-          .select()
-          .from(schema.registrationCategory)
-          .where(eq(schema.registrationCategory.editionId, row.editionId));
-        for (const line of lines) {
-          const fee = fees.find((f) => f.id === line.id);
-          if (fee?.capacity != null && (await this.taken(fee)) + line.quantity > fee.capacity) {
-            throw new ValidationError(
-              `${fee.label} is full, so this registration cannot come back. Raise the limit first, or cancel someone else.`,
-            );
-          }
-        }
+      // A payment started for it and not yet answered may still take the money: that waits for an organizer too.
+      if ((await moneyBehind(db, [row.id])).has(row.id)) {
+        throw new ValidationError("A payment was taken for this registration. Ask an organizer.");
       }
-      await save(row, { status });
+      await saveRegistration(db, row, { status: "canceled" });
     },
 
-    async checkIn(actor: Actor, registrationId: string, here: boolean) {
-      await mustManage(actor, registrationId);
-      await db
-        .update(schema.registration)
-        .set({ checkedInAt: here ? new Date() : null })
-        .where(eq(schema.registration.id, registrationId));
-    },
+    ...createRegistrationAdmin(db, taken),
   };
 }

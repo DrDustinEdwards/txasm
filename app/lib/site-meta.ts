@@ -175,6 +175,15 @@ export function eventDate(value: Date | string | null): string | undefined {
   return clock === "00:00" ? centralDay(date) : iso;
 }
 
+/** A meeting date as its calendar day ("2026-10-15"): the day it is held in Central time, whatever hour is stored; midnight UTC (the archive's) is that day itself. */
+function meetingDay(value: Date | string | null): string | undefined {
+  if (!value) return undefined;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return undefined;
+  const iso = date.toISOString();
+  return iso.endsWith("T00:00:00.000Z") ? iso.slice(0, 10) : centralDay(date);
+}
+
 /** "Houston, TX" as a PostalAddress; a city with no state is the locality alone. */
 function eventAddress(city: string) {
   const [, locality, region] = /^(.*?),\s*([A-Za-z]{2})$/.exec(city.trim()) ?? [];
@@ -265,9 +274,8 @@ export function abstractHead(
     ? excerpt(text, 150)
     : `${authors.length ? `${authors.join(", ")}. ` : ""}Abstract from the ${edition.name} of the Texas Branch ASM.`;
   const url = `${SITE_ORIGIN}${path}`;
-  const started = edition.meetingStartsAt ? new Date(edition.meetingStartsAt) : null;
-  // Scholar wants the date a work would be cited with: the meeting's first day (UTC date, as it is stored), else its year.
-  const published = started ? started.toISOString().slice(0, 10) : String(edition.year);
+  // Scholar wants the date a work would be cited with: the meeting's first day (the Central calendar day), else its year.
+  const published = meetingDay(edition.meetingStartsAt) ?? String(edition.year);
   const institutionOf = new Map(abstract.affiliations.map((a) => [a.ordinal, a.institution]));
   return [
     ...pageHead(matches, {

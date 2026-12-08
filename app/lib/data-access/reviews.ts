@@ -122,6 +122,13 @@ export function createReviews(db: DB) {
             dueAt: input.dueAt,
           })
           .returning();
+        // A submitted abstract with a reviewer is under review, the same as when the author submits one that has a reviewer.
+        await db
+          .update(schema.abstract)
+          .set({ status: "under_review" })
+          .where(
+            and(eq(schema.abstract.id, input.abstractId), eq(schema.abstract.status, "submitted")),
+          );
         return created;
       } catch (error) {
         if (isUniqueViolation(error)) {
@@ -194,7 +201,7 @@ export function createReviews(db: DB) {
         if (!c || c.editionId !== assignment.editionId) {
           throw new ForbiddenError("score for unknown criterion");
         }
-        if (s.score < c.scaleMin || s.score > c.scaleMax) {
+        if (!Number.isInteger(s.score) || s.score < c.scaleMin || s.score > c.scaleMax) {
           throw new ForbiddenError("score out of range");
         }
       }
@@ -266,6 +273,7 @@ export function createReviews(db: DB) {
       });
       if (!assignment) throw new NotFoundError();
       if (!isChair(actor, assignment.editionId)) throw new ForbiddenError();
+      await refuseOwnAbstract(db, actor, assignment.abstractId, "unassign reviewers from");
       await refuseIfSubmitted(db, input.assignmentId, "Unassign");
       await db
         .delete(schema.reviewAssignment)

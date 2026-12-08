@@ -1,3 +1,4 @@
+import { logEvent } from "@dustinedwards/site-runtime/log";
 import { slugify } from "@drdustinedwards/site-helpers/slug";
 import { type SQL, and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { type GeneratedRecord, mayStart } from "capsomer/behavior/generated-file";
@@ -301,12 +302,33 @@ export function createDocuments(db: DB) {
       return db.query.document.findFirst({ where: eq(schema.document.id, id) });
     },
 
-    async remove(actor: Actor, id: string) {
+    // The stored file goes first (deleteFile is the caller's bucket call), then the row. A file that cannot be
+    // deleted keeps the row, so nothing is left in storage with no row to find it by, and pressing remove again
+    // retries; a row that fails to delete after the file went leaves a document without a file, which the same retry clears.
+    async remove(
+      actor: Actor,
+      id: string,
+      deleteFile?: (file: { r2Key: string; source: string }) => Promise<void>,
+    ) {
       const row = await db.query.document.findFirst({
         where: eq(schema.document.id, id),
       });
       if (!row) throw new NotFoundError();
       assertDocumentWrite(actor, row.editionId);
+      if (row.r2Key && deleteFile) {
+        try {
+          await deleteFile({ r2Key: row.r2Key, source: row.source });
+        } catch (error) {
+          logEvent(
+            "document_file_not_deleted",
+            { documentId: id, reason: error instanceof Error ? error.message : String(error) },
+            { level: "error" },
+          );
+          throw new ValidationError(
+            "The stored file could not be deleted, so the document was kept. Try again in a moment.",
+          );
+        }
+      }
       await db.delete(schema.document).where(eq(schema.document.id, id));
       return { id, r2Key: row.r2Key, source: row.source };
     },

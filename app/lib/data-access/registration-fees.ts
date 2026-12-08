@@ -122,6 +122,15 @@ export function createRegistrationCategories(db: DB) {
     /** Copies another meeting's fees into this one, so a new meeting starts from the last one's list. */
     async copyFrom(actor: Actor, editionId: string, fromEditionId: string) {
       if (!isAdmin(actor)) throw new ForbiddenError();
+      if (fromEditionId === editionId) {
+        throw new ValidationError("Choose another meeting to copy the fees from.");
+      }
+      // A second copy would double every fee, so one is made only into a meeting that has none yet.
+      if ((await byEdition(editionId)).length > 0) {
+        throw new ValidationError(
+          "This meeting already has fees. Copying would list each one twice; change them here instead.",
+        );
+      }
       const rows = await byEdition(fromEditionId);
       await runBatch(
         db,

@@ -72,7 +72,8 @@ export function programLinks(
   programs: DocRef,
   books: DocRef,
 ): Record<string, ProgramLink> {
-  const links: Record<string, ProgramLink> = {};
+  // No inherited keys: a meeting slug is looked up in this by name, and "constructor" is no link.
+  const links: Record<string, ProgramLink> = Object.create(null);
   for (const d of books) {
     links[d.slug.replace(/-abstract-book$/, "")] = {
       href: `/archive/abstract-books/${d.slug}`,

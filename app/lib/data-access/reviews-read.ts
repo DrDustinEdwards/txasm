@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, ne } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isChair, isReviewer, NotFoundError } from "./core";
+import { ownAbstractIds, refuseOwnAbstract } from "./own-abstract";
 
 // What a reviewer reads of their own assignments, and what a chair reads of a meeting's reviews. Nothing here writes.
 export function createReviewReads(db: DB) {
@@ -164,15 +165,19 @@ export function createReviewReads(db: DB) {
         .leftJoin(schema.review, eq(schema.review.assignmentId, schema.reviewAssignment.id))
         .where(eq(schema.reviewAssignment.editionId, editionId))
         .orderBy(asc(schema.user.email));
-      return rows.map((r) => ({
-        assignmentId: r.assignmentId,
-        abstractId: r.abstractId,
-        reviewerId: r.reviewerId,
-        reviewerName: r.reviewerName,
-        reviewerEmail: r.reviewerEmail,
-        status: r.status,
-        reviewSubmitted: r.reviewStatus === "submitted",
-      }));
+      // Who reviews a chair's own abstract is not shown to them.
+      const own = await ownAbstractIds(db, actor, [...new Set(rows.map((r) => r.abstractId))]);
+      return rows
+        .filter((r) => !own.has(r.abstractId))
+        .map((r) => ({
+          assignmentId: r.assignmentId,
+          abstractId: r.abstractId,
+          reviewerId: r.reviewerId,
+          reviewerName: r.reviewerName,
+          reviewerEmail: r.reviewerEmail,
+          status: r.status,
+          reviewSubmitted: r.reviewStatus === "submitted",
+        }));
     },
 
     // Chair/admin only: all submitted reviews for one abstract, both comments
@@ -184,6 +189,8 @@ export function createReviewReads(db: DB) {
       });
       if (!abs) throw new NotFoundError();
       if (!isChair(actor, abs.editionId)) throw new ForbiddenError();
+      // A chair's own abstract is read by another chair or an admin: its reviews, confidential comments included, are not theirs.
+      await refuseOwnAbstract(db, actor, abstractId, "read the reviews of");
 
       return db
         .select({

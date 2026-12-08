@@ -1,9 +1,11 @@
 import { logEvent } from "@dustinedwards/site-runtime/log";
+import { ipKey } from "@dustinedwards/site-runtime/rate-limit";
 import { attachmentResponse } from "@dustinedwards/site-runtime/r2-object";
 import { forbidden, getSessionUser, requireChair } from "./auth.server";
 import { ForbiddenError, NotFoundError, getActor, getDataAccess } from "./data-access";
 import { applyDocumentHeaders, documentCacheControl } from "./document-headers";
 import { readDocumentObject, withRange } from "./document-range";
+import { overLimit, RATES, TOO_MANY } from "./rate-limits.server";
 import { type DocumentCategory, extensionForMime, PDF_MIME_TYPE } from "./vocab";
 
 // Stream a document's stored file from R2 for the inline viewer or a download.
@@ -19,6 +21,11 @@ export async function serveDocument(
   slug: string,
   disposition: "inline" | "attachment",
 ): Promise<Response> {
+  // The first look at a document reaches the Worker and R2 (the edge cache leaves /documents out, below), so an address
+  // that asks for them in a flood is stopped before it reads a row or an object.
+  if (await overLimit(env, ipKey("document", request).key, RATES.document)) {
+    throw new Response(TOO_MANY, { status: 429, headers: { "Retry-After": "60" } });
+  }
   const user = await getSessionUser(request);
   const actor = user ? await getActor(env, user) : null;
 

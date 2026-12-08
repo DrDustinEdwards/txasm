@@ -19,18 +19,15 @@ import {
   getMeetingImporter,
   type Actor,
 } from "../app/lib/data-access";
-import { parseRecipientsFromHtml, type DatasetRecipient } from "./award-lines";
+import {
+  parseRecipientsFromHtml,
+  recipientKey,
+  storedRecipientKey,
+  type DatasetRecipient,
+} from "./award-lines";
 
 const DEFAULT_DATA_PATH = "scripts/seed-data/awards.json";
 const LIVE_BASE_URL = "https://txasm.org";
-
-// A recipient as the file and the database both name it: year, category, placement and printed name.
-const recipientKey = (
-  year: string,
-  category: string | null | undefined,
-  placement: string | null | undefined,
-  name: string,
-) => [year, category ?? "", placement ?? "", name.trim().toLowerCase()].join("|");
 
 interface DatasetAward {
   slug: string;
@@ -121,9 +118,7 @@ async function runSeed(dataPath: string): Promise<void> {
           known = new Set(
             existing.years.flatMap((y) =>
               y.categories.flatMap((c) =>
-                c.recipients.map((r) =>
-                  recipientKey(r.year, r.category, r.placement, r.personName),
-                ),
+                c.recipients.map((r) => storedRecipientKey(award.slug, r)),
               ),
             ),
           );

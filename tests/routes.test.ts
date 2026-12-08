@@ -379,6 +379,42 @@ test("a document upload that is not a PDF is refused, and nothing is stored", as
   assert.deepEqual([await documents(), await stored()], before);
 });
 
+test("removing a document whose file cannot be deleted keeps the row, and a retry removes both", async () => {
+  const { action } = await import("../app/routes/admin.documents");
+  const made = await upload(new File(["%PDF-1.7 x"], "keep.pdf", { type: "application/pdf" }), {
+    title: "Keep until the file goes",
+  });
+  assert.ok(made instanceof Response, "the upload redirects");
+  const row = (await db
+    .prepare("SELECT id, r2_key FROM document WHERE title = 'Keep until the file goes'")
+    .first<{ id: string; r2_key: string }>())!;
+  const bucket = workerEnv.UPLOADS as R2Bucket;
+  const remove = () => {
+    const body = new URLSearchParams({ intent: "remove", documentId: row.id });
+    return action({
+      request: request("/admin/documents", "admin", { method: "POST", body }),
+      params: {},
+      context: asRouteContext(),
+    } as never) as Promise<{ error?: string } | Response>;
+  };
+  workerEnv.UPLOADS = {
+    delete: () => Promise.reject(new Error("bucket down")),
+  } as unknown as R2Bucket;
+  try {
+    const failed = await remove();
+    assert.ok(!(failed instanceof Response) && failed.error, "the admin is told");
+    assert.match(failed.error, /could not be deleted/);
+    assert.ok(await db.prepare("SELECT id FROM document WHERE id = ?").bind(row.id).first());
+    assert.ok(await bucket.head(row.r2_key), "the file is still there with its row");
+  } finally {
+    workerEnv.UPLOADS = bucket;
+  }
+  const done = await remove();
+  assert.ok(done instanceof Response, JSON.stringify(done));
+  assert.equal(await db.prepare("SELECT id FROM document WHERE id = ?").bind(row.id).first(), null);
+  assert.equal(await bucket.head(row.r2_key), null);
+});
+
 test("a document upload needs an admin", async () => {
   const { action } = await import("../app/routes/admin.documents");
   const form = new FormData();
@@ -435,4 +471,222 @@ test("a contact message is kept and the visitor thanked when the branch's copy c
     .prepare("SELECT COUNT(*) AS n FROM contact_message WHERE email = 'zed@example.com'")
     .first<{ n: number }>();
   assert.equal(stored?.n, 1);
+});
+
+// The prefetch rules take path prefixes only, so a private pattern such as /meetings/*/register is kept out of them by the
+// links themselves: each link to a registration page says data-no-prefetch.
+test("every link to a meeting's registration page opts out of the hover prefetch", async () => {
+  const { readdirSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const files = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory()
+        ? files(join(dir, entry.name))
+        : entry.name.endsWith(".tsx")
+          ? [join(dir, entry.name)]
+          : [],
+    );
+  const links: string[] = [];
+  for (const file of files(new URL("../app", import.meta.url).pathname)) {
+    const lines = readFileSync(file, "utf8").split("\n");
+    lines.forEach((line, i) => {
+      if (!/\bto=\{`\/meetings\/\$\{[^}]+\}\/register`\}/.test(line)) return;
+      links.push(file);
+      const element = lines.slice(Math.max(0, i - 3), i + 4).join("\n");
+      assert.match(element, /data-no-prefetch/, `${file}:${i + 1}`);
+    });
+  }
+  assert.ok(links.length >= 3, "the scan found the registration links");
+});
+
+// A published document is a public file, so an address that asks for it in a flood is stopped (429) before a row or an
+// object is read; a browser keeps what it got for five minutes.
+test("a document view is rate limited per address and a published one is cached by the browser", async () => {
+  const { serveDocument } = await import("../app/lib/serve-document.server");
+  await (workerEnv.UPLOADS as R2Bucket).put("limit.pdf", "%PDF-1.7 x");
+  await db
+    .prepare(
+      "INSERT INTO document (id, category, status, source, title, r2_key, file_name, slug, created_at, updated_at) VALUES ('d-limit', 'other', 'published', 'uploaded', 'Limit', 'limit.pdf', 'limit.pdf', 'limit-doc', 1, 1)",
+    )
+    .run();
+  let hits = 0;
+  const limited = {
+    ...workerEnv,
+    RATE_LIMITER: {
+      idFromName: (name: string) => name,
+      get: () => ({
+        hit: async () => ({
+          ok: ++hits <= 2,
+          used: hits,
+          limit: 2,
+          retryAfterSeconds: 60,
+          window: 60,
+        }),
+      }),
+    },
+  } as unknown as Env;
+  const view = () =>
+    serveDocument(request("/documents/limit-doc/inline"), limited, "limit-doc", "inline").then(
+      (response) => response,
+      (thrown) => thrown as Response,
+    );
+  const first = await view();
+  assert.equal(first.status, 200);
+  assert.equal(first.headers.get("cache-control"), "public, max-age=300");
+  assert.equal((await view()).status, 200);
+  const third = await view();
+  assert.equal(third.status, 429);
+  assert.equal(third.headers.get("retry-after"), "60");
+});
+
+// ---- Cron, the feed, the payment return and the book's PDF ----------------------------------------------------------
+
+test("the cron lists the minute and daily jobs, and the daily retention job prunes", async () => {
+  const { cronJobs, allCronJobs } = await import("../app/lib/cron.server");
+  const env = workerEnv as unknown as Env;
+  const jobs = cronJobs(env);
+  assert.deepEqual(Object.keys(jobs).sort(), ["* * * * *", "0 3 * * *"]);
+  const names = allCronJobs(env).map((job) => job.name);
+  for (const name of ["rerender-stale", "page-dates", "retention"]) {
+    assert.ok(names.includes(name), `${name} is scheduled`);
+  }
+  assert.equal(new Set(names).size, names.length, "no job is listed twice");
+  await db
+    .prepare(
+      "INSERT INTO contact_message (id, name, email, message, created_at) VALUES ('cm-cron', 'A', 'a@example.com', 'm', 1)",
+    )
+    .run();
+  const retention = jobs["0 3 * * *"].find((job) => job.name === "retention")!;
+  await retention.run(new AbortController().signal, { startedAt: Date.now() });
+  assert.equal(
+    await db.prepare("SELECT id FROM contact_message WHERE id = 'cm-cron'").first(),
+    null,
+    "the retention job deleted the old message",
+  );
+});
+
+test("the feed lists the newest published documents and nothing unpublished", async () => {
+  await db.batch([
+    db.prepare(
+      "INSERT INTO document (id, category, status, source, title, r2_key, file_name, slug, year, created_at, updated_at) VALUES ('d-rss1', 'newsletter', 'published', 'uploaded', 'Spring newsletter', 'rss1.pdf', 'rss1.pdf', 'spring-news', 2027, 5, 5)",
+    ),
+    db.prepare(
+      "INSERT INTO document (id, category, status, source, title, r2_key, file_name, slug, year, created_at, updated_at) VALUES ('d-rss2', 'newsletter', 'draft', 'uploaded', 'Hidden draft', 'rss2.pdf', 'rss2.pdf', 'hidden-draft', 2027, 6, 6)",
+    ),
+  ]);
+  const { loader } = await import("../app/routes/rss");
+  const response = (await loader({
+    request: request("/rss.xml"),
+    params: {},
+    context: asRouteContext(),
+  } as never)) as Response;
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /application\/rss\+xml/);
+  const xml = await response.text();
+  assert.match(xml, /Spring newsletter/);
+  assert.match(xml, /\/newsletters\/spring-news/);
+  assert.doesNotMatch(xml, /Hidden draft/);
+});
+
+async function paymentRoute() {
+  const reader = (await db
+    .prepare("SELECT id FROM user WHERE email = 'reader@example.com'")
+    .first<{ id: string }>())!;
+  const admin = (await db
+    .prepare("SELECT id FROM user WHERE email = 'admin@example.com'")
+    .first<{ id: string }>())!;
+  const add = (id: string, payer: string) =>
+    db
+      .prepare(
+        "INSERT INTO payment (id, edition_id, payer_id, provider, provider_order_id, amount_cents, status, created_at, updated_at) VALUES (?, ?, ?, 'paypal', ?, 0, 'created', 1, 1)",
+      )
+      .bind(id, EDITION, payer, `ORD-${id}`)
+      .run();
+  const route = await import("../app/routes/meetings.$slug.register.payment");
+  const params = { slug: "csv-2027" };
+  const post = (who: string, paymentId: string, intent?: string) =>
+    route.action({
+      request: request(`/meetings/csv-2027/register/payment?payment=${paymentId}`, who, {
+        method: "POST",
+        body: new URLSearchParams(intent ? { intent } : {}),
+      }),
+      params,
+      context: asRouteContext(),
+    } as never) as Promise<Response>;
+  return { reader: reader.id, admin: admin.id, add, route, params, post };
+}
+
+test("the payment return page needs a sign-in, shows a canceled return, and 404s an unknown meeting", async () => {
+  const { route, params } = await paymentRoute();
+  const load = (path: string, who?: string, p: object = params) =>
+    route.loader({ request: request(path, who), params: p, context: asRouteContext() } as never);
+  const signedOut = await refusal(() => load("/meetings/csv-2027/register/payment"));
+  assert.ok(signedOut, "a signed-out visitor is sent to sign in");
+  assert.deepEqual(await load("/meetings/csv-2027/register/payment", "reader"), {
+    canceled: false,
+  });
+  assert.deepEqual(await load("/meetings/csv-2027/register/payment?canceled=1", "reader"), {
+    canceled: true,
+  });
+  const missing = await refusal(() =>
+    load("/meetings/nope/register/payment", "reader", { slug: "nope" }),
+  );
+  assert.equal(missing?.status, 404);
+});
+
+test("the payment return action is the payer's own: another account and an unknown attempt are a 404", async () => {
+  const { reader, admin, add, post } = await paymentRoute();
+  await add("pay-own", reader);
+  await add("pay-cancel", reader);
+  await add("pay-theirs", admin);
+
+  assert.equal((await refusal(() => post("reader", "pay-theirs")))?.status, 404);
+  assert.equal((await refusal(() => post("reader", "pay-unknown")))?.status, 404);
+  assert.equal((await refusal(() => post("reader", "")))?.status, 404);
+
+  // Canceling records the cancel and shows it on the registration page.
+  const canceled = await post("reader", "pay-cancel", "cancel");
+  assert.equal(canceled.status, 302);
+  assert.equal(canceled.headers.get("location"), "/meetings/csv-2027/register?payment=canceled");
+  assert.equal(
+    (
+      await db
+        .prepare("SELECT status FROM payment WHERE id = 'pay-cancel'")
+        .first<{ status: string }>()
+    )?.status,
+    "failed",
+  );
+  // With no payment provider switched on the attempt cannot be captured, so it is stale, not paid.
+  const stale = await post("reader", "pay-own");
+  assert.equal(stale.headers.get("location"), "/meetings/csv-2027/register?payment=stale");
+  // The other account's attempt was never touched.
+  assert.equal(
+    (
+      await db
+        .prepare("SELECT status FROM payment WHERE id = 'pay-theirs'")
+        .first<{ status: string }>()
+    )?.status,
+    "created",
+  );
+});
+
+test("publishing a book freezes its HTML and reports the PDF pending when Browser Rendering is not there", async () => {
+  const { getDataAccess } = await import("../app/lib/data-access");
+  const { publishArrangedBook } = await import("../app/lib/book-pdf.server");
+  const env = workerEnv as unknown as Env;
+  const da = getDataAccess(env);
+  const adminId = (await db
+    .prepare("SELECT id FROM user WHERE email = 'admin@example.com'")
+    .first<{ id: string }>())!.id;
+  const admin = { userId: adminId, grants: [{ role: "admin", editionId: null }] } as never;
+  await da.books.generate(admin, EDITION);
+  const outcome = await publishArrangedBook(env, da, admin, EDITION, ORIGIN);
+  assert.equal(outcome, "pending");
+  const book = await da.books.get(admin, EDITION);
+  assert.ok(book?.publishedAt, "the arranged HTML is frozen even though the PDF is not made");
+  const doc = await db
+    .prepare("SELECT gen_status FROM document WHERE edition_id = ? AND category = 'abstract_book'")
+    .bind(EDITION)
+    .first<{ gen_status: string }>();
+  assert.equal(doc?.gen_status, "failed");
 });

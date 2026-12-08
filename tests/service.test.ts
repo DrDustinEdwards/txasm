@@ -13,6 +13,8 @@ let db: Awaited<ReturnType<Miniflare["getD1Database"]>>;
 const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
 const chair: Actor = { userId: "u-chair", grants: [{ role: "chair", editionId: "ed-a" }] } as Actor;
 const other: Actor = { userId: "u-other", grants: [] } as Actor;
+// Signed in with the address that is on file for a person: registering with it is proved.
+const ana: Actor = { userId: "u-ana", grants: [] } as Actor;
 const ENDS = Date.UTC(2027, 3, 10);
 const NOW = Date.UTC(2027, 1, 1);
 let paidFee = "";
@@ -41,7 +43,7 @@ before(async () => {
   db = await mf.getD1Database("DB");
   await db.batch([
     db.prepare(
-      "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-admin', 'admin@example.com', 1, 1), ('u-chair', 'chair@example.com', 1, 1), ('u-other', 'other@example.com', 1, 1), ('u-rev', 'rev@example.com', 1, 1)",
+      "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-admin', 'admin@example.com', 1, 1), ('u-chair', 'chair@example.com', 1, 1), ('u-other', 'other@example.com', 1, 1), ('u-ana', 'ana@example.com', 1, 1), ('u-rev', 'rev@example.com', 1, 1)",
     ),
     db.prepare(
       `INSERT INTO edition (id, slug, name, season, year, status, meeting_ends_at, created_at, updated_at) VALUES ('ed-a', 'spring-2027', 'Sample meeting', 'spring', 2027, 'registration_open', ${ENDS}, 1, 1), ('ed-b', 'fall-2027', 'Later meeting', 'fall', 2027, 'registration_open', NULL, 1, 1)`,
@@ -288,7 +290,7 @@ test("paying writes one membership and a person; a refund or a cancellation remo
 test("a no-charge registration is a membership at once, for the person already on file", async () => {
   const people = await count("person");
   const { id } = await da.registrations.register(
-    other,
+    ana,
     "ed-b",
     attendee("ana@example.com", freeFeeB, "Qknown"),
     NOW,
@@ -303,10 +305,10 @@ test("a no-charge registration is a membership at once, for the person already o
   assert.equal(row.ends_at, Date.UTC(2028, 1, 1));
   assert.equal(membershipEnd(new Date(NOW), null).getTime(), Date.UTC(2028, 1, 1));
 
-  await da.registrations.cancelMine(other, id);
+  await da.registrations.cancelMine(ana, id, NOW);
   assert.equal(await count("membership", `registration_id = '${id}'`), 0);
   // Registering again takes the canceled row over and the membership comes back, once.
-  await da.registrations.register(other, "ed-b", attendee("ana@example.com", freeFeeB), NOW);
+  await da.registrations.register(ana, "ed-b", attendee("ana@example.com", freeFeeB), NOW);
   assert.equal(await count("membership", `registration_id = '${id}'`), 1);
 });
 
@@ -314,7 +316,7 @@ test("the members list is the admin's: one line per person, current or lapsed", 
   await assert.rejects(da.memberships.list(chair), ForbiddenError);
   await assert.rejects(da.memberships.rebuild(chair), ForbiddenError);
   // Ana gets a second membership through the other meeting.
-  await da.registrations.register(other, "ed-a", attendee("ana@example.com", freeFee), NOW);
+  await da.registrations.register(ana, "ed-a", attendee("ana@example.com", freeFee), NOW);
 
   const current = await da.memberships.list(admin, {}, NOW);
   assert.deepEqual(

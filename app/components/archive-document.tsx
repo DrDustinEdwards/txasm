@@ -3,6 +3,7 @@ import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { DocumentViewer, type PagerDoc } from "capsomer/react/document-archive";
 import { routerRenderLink } from "capsomer/react/link";
 import { PdfViewer } from "capsomer/react/pdf-viewer";
+import { PDFJS_PATH } from "~/lib/pdfjs-path";
 import type { ArchiveDoc } from "~/lib/document-nav";
 import { isScannedDocument } from "~/lib/pdf-text";
 
@@ -46,7 +47,7 @@ export function ArchiveDocument({
         lang="en"
         className="pdf-region"
       >
-        <PdfViewer src={`/documents/${doc.slug}/inline`} title={doc.title} />
+        <PdfViewer src={`/documents/${doc.slug}/inline`} title={doc.title} pdfjs={PDFJS_PATH} />
         <p className="pdf-facts cap-muted">
           This is a PDF file
           <span data-pdf-pages>.</span>{" "}

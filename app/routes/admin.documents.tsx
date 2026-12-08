@@ -84,11 +84,10 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (intent === "remove") {
       const id = String(form.get("documentId") ?? "");
       if (id) {
-        const removed = await da.documents.remove(actor, id);
-        if (removed.r2Key) {
-          const bucket = removed.source === "generated" ? env.BOOKS : env.UPLOADS;
-          await bucket.delete(removed.r2Key);
-        }
+        await da.documents.remove(actor, id, async (file) => {
+          const bucket = file.source === "generated" ? env.BOOKS : env.UPLOADS;
+          await bucket.delete(file.r2Key);
+        });
       }
       return redirect("/admin/documents");
     }

@@ -1,0 +1,176 @@
+// The database's own rules, written as triggers: a column that holds one of a short list of words, a price that is not
+// negative, a score inside its scale. SQLite cannot add a CHECK to a table that exists without rebuilding it (copying the
+// rows into a new table), and a rebuild is a contract migration that blocks automatic deploys, so each rule is a pair of
+// BEFORE INSERT and BEFORE UPDATE triggers that abort the statement instead. Nothing is rewritten and no row is read.
+//
+// Rules cover new writes only. A row already in the table that breaks a rule stays as it is and keeps working: an update
+// that does not change the constrained column is let through. `--violations` prints a query that lists existing rows
+// that break a rule, to run before the deploy (docs/cutover.md).
+//
+//   npx tsx scripts/db-constraints.ts               the migration SQL (drizzle/0061_check_triggers.sql is this, exactly)
+//   npx tsx scripts/db-constraints.ts --violations  queries listing each rule some row breaks
+//
+// The word lists come from the Drizzle schema (every text column with an enum, every boolean), so a new value added to
+// the schema needs a migration that drops and recreates that table's triggers; tests/constraints.test.ts fails until it
+// is. The money, count and score rules are the list at the end of this file.
+import { is } from "drizzle-orm";
+import { getTableConfig, SQLiteTable } from "drizzle-orm/sqlite-core";
+import * as schema from "../../db/schema";
+
+export interface Rule {
+  table: string;
+  /** A short name, used in the error text. */
+  name: string;
+  /** The columns the rule reads: an update that changes none of them cannot break it. */
+  columns: string[];
+  /** SQL over NEW.<column>; true or unknown (NULL) passes, false aborts. */
+  expr: string;
+}
+
+const quote = (value: string) => `'${value.replace(/'/g, "''")}'`;
+const ident = (name: string) => `\`${name}\``;
+
+function schemaRules(): Rule[] {
+  const rules: Rule[] = [];
+  const tables = new Set<SQLiteTable>();
+  for (const value of Object.values(schema)) if (is(value, SQLiteTable)) tables.add(value);
+  for (const table of tables) {
+    const config = getTableConfig(table);
+    for (const column of config.columns) {
+      let list: string | null = null;
+      if (column.enumValues && column.enumValues.length > 0) {
+        list = column.enumValues.map(quote).join(", ");
+      } else if (column.columnType === "SQLiteBoolean") {
+        list = "0, 1";
+      }
+      if (!list) continue;
+      const test = `NEW.${ident(column.name)} IN (${list})`;
+      rules.push({
+        table: config.name,
+        name: `${column.name} is one of ${list.replace(/'/g, "")}`,
+        columns: [column.name],
+        expr: column.notNull ? test : `NEW.${ident(column.name)} IS NULL OR ${test}`,
+      });
+    }
+  }
+  return rules;
+}
+
+// What the access layer already enforces, as the database's last word. Prices are cents, whole and not negative, and at
+// most $10,000 (MAX_FEE_CENTS in registration-fees.ts); a judge's score is 1 to 5 (JUDGING_SCORES); a reviewer's score is
+// inside its criterion's scale.
+const MAX_FEE_CENTS = 1_000_000;
+const MAX_FEE_CAPACITY = 100_000;
+const cents = (table: string, column: string, nullable = false): Rule => ({
+  table,
+  name: `${column} is a whole number of cents, zero or more`,
+  columns: [column],
+  expr: `${nullable ? `NEW.${ident(column)} IS NULL OR ` : ""}(typeof(NEW.${ident(column)}) = 'integer' AND NEW.${ident(column)} >= 0)`,
+});
+
+function moneyAndScoreRules(): Rule[] {
+  return [
+    cents("registration_category", "amount_cents"),
+    cents("registration_category", "early_amount_cents", true),
+    {
+      table: "registration_category",
+      name: "the price is $10,000 or less",
+      columns: ["amount_cents"],
+      expr: `NEW.amount_cents <= ${MAX_FEE_CENTS}`,
+    },
+    {
+      table: "registration_category",
+      name: "an early price is lower than the price and comes with its end date, and neither is set alone",
+      columns: ["amount_cents", "early_amount_cents", "early_until"],
+      expr: "(NEW.early_amount_cents IS NULL AND NEW.early_until IS NULL) OR (NEW.early_amount_cents IS NOT NULL AND NEW.early_until IS NOT NULL AND NEW.early_amount_cents < NEW.amount_cents)",
+    },
+    {
+      table: "registration_category",
+      name: `a limit is a whole number from 1 to ${MAX_FEE_CAPACITY}, or none`,
+      columns: ["capacity"],
+      expr: `NEW.capacity IS NULL OR (typeof(NEW.capacity) = 'integer' AND NEW.capacity BETWEEN 1 AND ${MAX_FEE_CAPACITY})`,
+    },
+    cents("registration", "total_cents"),
+    cents("registration_item", "amount_cents"),
+    {
+      table: "registration_item",
+      name: "quantity is a whole number of 1 or more",
+      columns: ["quantity"],
+      expr: "typeof(NEW.quantity) = 'integer' AND NEW.quantity >= 1",
+    },
+    cents("payment", "amount_cents"),
+    cents("payment", "captured_cents", true),
+    cents("payment_registration", "amount_cents"),
+    {
+      table: "rubric_criterion",
+      name: "the scale runs up from its minimum",
+      columns: ["scale_min", "scale_max"],
+      expr: "NEW.scale_min < NEW.scale_max",
+    },
+    {
+      table: "judge_score",
+      name: "a score is a whole number from 1 to 5",
+      columns: ["score"],
+      expr: "typeof(NEW.score) = 'integer' AND NEW.score BETWEEN 1 AND 5",
+    },
+    {
+      table: "review_score",
+      name: "a score is inside its criterion's scale",
+      columns: ["score", "criterion_id"],
+      expr: "typeof(NEW.score) = 'integer' AND NEW.score BETWEEN (SELECT scale_min FROM rubric_criterion WHERE id = NEW.criterion_id) AND (SELECT scale_max FROM rubric_criterion WHERE id = NEW.criterion_id)",
+    },
+  ];
+}
+
+export function constraintRules(): Rule[] {
+  return [...schemaRules(), ...moneyAndScoreRules()];
+}
+
+function byTable(rules: Rule[]): Map<string, Rule[]> {
+  const grouped = new Map<string, Rule[]>();
+  for (const rule of rules) grouped.set(rule.table, [...(grouped.get(rule.table) ?? []), rule]);
+  return new Map([...grouped].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+}
+
+const refusal = (rule: Rule) => quote(`${rule.table}: ${rule.name}`);
+
+/** The migration: for each table that has rules, one trigger on insert and one on update of the columns they read. */
+export function migrationSql(rules: Rule[] = constraintRules()): string {
+  const out: string[] = [];
+  for (const [table, own] of byTable(rules)) {
+    const insert = own
+      .map((rule) => `SELECT RAISE(ABORT, ${refusal(rule)}) WHERE NOT (${rule.expr});`)
+      .join("\n");
+    out.push(
+      `CREATE TRIGGER ${ident(`ck_${table}_ins`)} BEFORE INSERT ON ${ident(table)} BEGIN\n${insert}\nEND;`,
+    );
+    const columns = [...new Set(own.flatMap((rule) => rule.columns))];
+    const update = own
+      .map((rule) => {
+        const changed = rule.columns
+          .map((c) => `OLD.${ident(c)} IS NOT NEW.${ident(c)}`)
+          .join(" OR ");
+        return `SELECT RAISE(ABORT, ${refusal(rule)}) WHERE (${changed}) AND NOT (${rule.expr});`;
+      })
+      .join("\n");
+    out.push(
+      `CREATE TRIGGER ${ident(`ck_${table}_upd`)} BEFORE UPDATE OF ${columns.map(ident).join(", ")} ON ${ident(table)} BEGIN\n${update}\nEND;`,
+    );
+  }
+  return `${out.join("\n--> statement-breakpoint\n")}\n`;
+}
+
+/** Queries listing the rules some existing row breaks and how many rows. D1 allows 5 terms in one compound SELECT. */
+export function violationQueries(rules: Rule[] = constraintRules()): string[] {
+  const parts = rules.map(
+    (rule) =>
+      `SELECT ${quote(`${rule.table}: ${rule.name}`)} AS rule, COUNT(*) AS rows FROM ${ident(rule.table)} AS t WHERE NOT (${rule.expr.replace(/NEW\./g, "t.")})`,
+  );
+  const queries: string[] = [];
+  for (let i = 0; i < parts.length; i += 5) {
+    queries.push(
+      `SELECT * FROM (\n${parts.slice(i, i + 5).join("\nUNION ALL\n")}\n) WHERE rows > 0;`,
+    );
+  }
+  return queries;
+}

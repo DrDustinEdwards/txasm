@@ -1,6 +1,6 @@
 // The form body ceiling (read with site-runtime's readForm), and the field parsers the admin actions share. Each
 // parser throws ValidationError, in words for the admin, when a field does not parse.
-import { fromDateTimeLocal } from "capsomer/behavior/field";
+import { fromDateTimeLocal, toDateTimeLocal } from "capsomer/behavior/field";
 import {
   AlreadyExistsError,
   DeadlinePassedError,
@@ -54,6 +54,19 @@ export function parseYear(value: FormDataEntryValue | null, label = "Year"): num
   return n;
 }
 
+// A typed Central wall-clock time as the instant it names. The hour daylight saving skips in March (2:30 AM on the
+// second Sunday) reads back as another, so it is refused, in words, rather than quietly moved an hour.
+function centralMoment(typed: string): Date | null {
+  const moment = fromDateTimeLocal(typed, MEETING_ZONE);
+  if (!moment) throw new ValidationError("Enter a valid date and time.");
+  if (toDateTimeLocal(moment, MEETING_ZONE) !== typed.slice(0, 16)) {
+    throw new ValidationError(
+      "That time does not exist in Texas: the clocks skip from 2:00 AM to 3:00 AM that day. Choose another time.",
+    );
+  }
+  return moment;
+}
+
 // A datetime-local value, typed as Central time (the DateTimeField is given the same zone), returned as the UTC
 // instant D1 stores, daylight saving included; null when the field is blank.
 // A time typed on a day typed once ("2027-10-14" and "09:30", Central) as the moment it names. Both empty is no time;
@@ -66,14 +79,10 @@ export function parseTimeOnDay(
   if (clock === "") return null;
   const date = String(day ?? "").trim();
   if (date === "") throw new ValidationError("Choose the date these times are on.");
-  const moment = fromDateTimeLocal(`${date}T${clock}`, MEETING_ZONE);
-  if (!moment) throw new ValidationError("Enter a valid date and time.");
-  return moment;
+  return centralMoment(`${date}T${clock}`);
 }
 
 export function parseDateTime(value: FormDataEntryValue | null): Date | null {
   if (String(value ?? "").trim() === "") return null;
-  const date = fromDateTimeLocal(value, MEETING_ZONE);
-  if (!date) throw new ValidationError("Enter a valid date and time.");
-  return date;
+  return centralMoment(String(value).trim());
 }

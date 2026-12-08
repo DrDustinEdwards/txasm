@@ -10,10 +10,15 @@ export const RATES = {
   pay: [{ limit: 15, windowSeconds: 60 * 60 }],
   /** Abstract drafts created by one account. */
   draft: [{ limit: 20, windowSeconds: 60 * 60 }],
+  /** Document views and downloads from one address: a PDF viewer asks for a file in many ranges, so a page is a handful. */
+  document: [{ limit: 300, windowSeconds: 60 }],
   /** Deliveries to the payment webhook from one address. */
   webhook: [{ limit: 300, windowSeconds: 60 }],
-  /** Contact messages from everyone together. */
-  contactDay: [{ limit: 300, windowSeconds: 24 * 60 * 60 }],
+  /**
+   * Contact messages from everyone together. A branch site gets a few a day; the per-sender limits come first and
+   * count toward this only when they pass, so it is reached only by a flood from many addresses and networks.
+   */
+  contactDay: [{ limit: 500, windowSeconds: 24 * 60 * 60 }],
 } satisfies Record<string, Array<{ limit: number; windowSeconds: number }>>;
 
 /** Whether `key` has used up `rules` (and counts this use). */

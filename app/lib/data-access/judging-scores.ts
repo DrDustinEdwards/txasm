@@ -21,6 +21,7 @@ import {
   loadJudges,
 } from "./judging-facts";
 import { conflictOf, JUDGE_CONFLICT_WORDS, MIN_JUDGES, rankEntries } from "./judging-model";
+import { ownAbstractIds } from "./own-abstract";
 
 export interface ScoreInput {
   assignmentId: string;
@@ -196,7 +197,14 @@ export function createJudgeScores(db: DB) {
      */
     async results(actor: Actor, editionId: string) {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
-      const entries = await loadEntries(db, editionId);
+      // A chair's own entry is scored for another chair or an admin to read, so it is left out of what they see.
+      const all = await loadEntries(db, editionId);
+      const own = await ownAbstractIds(
+        db,
+        actor,
+        all.map((e) => e.id),
+      );
+      const entries = all.filter((e) => !own.has(e.id));
       const sheets = await db
         .select({
           id: schema.judgeAssignment.id,

@@ -7,8 +7,8 @@ const edition = {
   slug: "fall-2026",
   name: "2026 Fall Meeting",
   year: 2026,
-  meetingStartsAt: new Date("2026-10-15T00:00:00Z"),
-  meetingEndsAt: new Date("2026-10-17T00:00:00Z"),
+  meetingStartsAt: new Date("2026-10-15T05:00:00Z"),
+  meetingEndsAt: new Date("2026-10-17T05:00:00Z"),
   venueName: "Hotel Houston",
   city: "Houston, TX",
 };
@@ -90,4 +90,19 @@ test("a long abstract title is the page title whole, not cut with dots", () => {
   const title = tags.find((t) => "title" in t)?.title as string;
   assert.ok(title.startsWith(long), title);
   assert.ok(!title.includes("..."));
+});
+
+test("the dates a machine reads are the Central calendar day, whatever hour the meeting starts", () => {
+  // 9 pm Central on the 15th is the 16th in UTC: the citation and the Event both say the 15th.
+  const evening = { ...edition, meetingStartsAt: new Date("2026-10-16T02:00:00Z") };
+  const tags = abstractHead([], "/meetings/fall-2026/abstracts/abc", {
+    edition: evening,
+    abstract,
+  }) as Tag[];
+  assert.deepEqual(named(tags, "citation_publication_date"), ["2026/10/15"]);
+  const ld = tags
+    .map((t) => t["script:ld+json"] as Ld | undefined)
+    .find((node) => node?.["@type"] === "ScholarlyArticle")!;
+  assert.equal(ld.datePublished, "2026-10-15");
+  assert.equal(ld.isPartOf.startDate, "2026-10-15");
 });

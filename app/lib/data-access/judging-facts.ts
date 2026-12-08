@@ -110,7 +110,7 @@ export interface JudgeRow extends JudgeFacts {
 
 /**
  * The people holding an active judge grant for the meeting. A judge's institutions are the one the chair typed, the
- * one on their registration for this meeting and the one on their person record, each matched by their sign-in
+ * one on the registration they made for this meeting and the one on their person record, each matched by their sign-in
  * address.
  */
 export async function loadJudges(db: DB, editionId: string): Promise<JudgeRow[]> {
@@ -137,6 +137,8 @@ export async function loadJudges(db: DB, editionId: string): Promise<JudgeRow[]>
       and(
         eq(schema.registration.editionId, editionId),
         eq(schema.registration.email, sql`lower(${schema.user.email})`),
+        // Only the judge's own registration: an institution someone else typed beside the judge's address is not theirs.
+        eq(schema.registration.registeredById, schema.user.id),
       ),
     )
     .leftJoin(schema.personEmail, eq(schema.personEmail.email, sql`lower(${schema.user.email})`))

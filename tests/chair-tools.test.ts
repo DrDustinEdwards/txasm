@@ -23,7 +23,7 @@ before(async () => {
       "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-chair', 'chair@example.com', 1, 1), ('u-sub', 'sub@example.com', 1, 1), ('u-rev', 'rev@example.com', 1, 1)",
     ),
     db.prepare(
-      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed', 'spring-2027', 'Sample meeting', 'spring', 2027, 'open', 1, 1)",
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed', 'spring-2027', 'Sample meeting', 'spring', 2027, 'registration_open', 1, 1)",
     ),
     db.prepare(
       "INSERT INTO role_grant (id, user_id, role, edition_id, status, created_at) VALUES ('g1', 'u-rev', 'reviewer', 'ed', 'active', 1)",
@@ -114,4 +114,49 @@ test("bulk accept stages only undecided abstracts", async () => {
     }),
     ForbiddenError,
   );
+});
+
+test("a reviewer on an abstract moves it to under review, in bulk and one at a time", async () => {
+  const db = await mf.getD1Database("DB");
+  const status = async (id: string) =>
+    (
+      await db
+        .prepare("SELECT status FROM abstract WHERE id = ?")
+        .bind(id)
+        .first<{ status: string }>()
+    )?.status;
+  // The bulk assign above put a1 and a2 under review; a3 was skipped and stays submitted.
+  assert.equal(await status("a1"), "under_review");
+  assert.equal(await status("a2"), "under_review");
+  assert.equal(await status("a3"), "submitted");
+  await db
+    .prepare(
+      "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-rev2', 'rev2@example.com', 1, 1)",
+    )
+    .run();
+  await db
+    .prepare(
+      "INSERT INTO role_grant (id, user_id, role, edition_id, status, created_at) VALUES ('g2', 'u-rev2', 'reviewer', 'ed', 'active', 1)",
+    )
+    .run();
+  await da.reviews.assignReviewer(chair, { abstractId: "a3", reviewerId: "u-rev2" });
+  assert.equal(await status("a3"), "under_review");
+});
+
+test("withdrawing a scheduled abstract frees its program slot", async () => {
+  const db = await mf.getD1Database("DB");
+  await db.batch([
+    db.prepare(
+      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, submitted_at, created_at, updated_at) VALUES ('a9', 'ed', 'u-sub', 'Scheduled', 'accepted', 1, 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO program_session (id, edition_id, title, sort_order, created_at, updated_at) VALUES ('s1', 'ed', 'Talks', 0, 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO program_item (id, session_id, abstract_id, kind, sort_order, created_at, updated_at) VALUES ('pi1', 's1', 'a9', 'talk', 0, 1, 1)",
+    ),
+  ]);
+  await da.abstracts.withdraw({ userId: "u-sub", grants: [] } as Actor, "a9");
+  const left = await db.prepare("SELECT id FROM program_item WHERE abstract_id = 'a9'").all();
+  assert.equal(left.results.length, 0);
 });

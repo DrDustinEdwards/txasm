@@ -430,7 +430,7 @@ test("the daily prune clears details 90 days after a meeting and deletes old con
 
   const { getRetention } = await import("../app/lib/data-access");
   const done = await getRetention({ DB: d1 } as unknown as Env).prune(now);
-  assert.deepEqual(done, { registrations: 1, messages: 1 });
+  assert.deepEqual(done, { registrations: 1, messages: 1, editions: ["ed-old"] });
   const old = await d1
     .prepare(
       "SELECT dietary, access_needs, emergency_contact, first_name FROM registration WHERE id = 'pr-old'",
@@ -535,8 +535,27 @@ test("an author edits an abstract only while it is a draft or submitted; a chair
   assert.equal(authorMayEdit(scheduled, "revise"), false);
 });
 
+test("only an account with a submitted abstract adds to the institution list", async () => {
+  const stranger = { userId: "u-stranger", grants: [] } as Actor;
+  const input = { name: "Spam University", city: "Nowhere" };
+  await assert.rejects(dataAccess.institutions.ensure(stranger, input), ForbiddenError);
+  await d1
+    .prepare(
+      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES ('a-draft-only', 'ed-a', 'u-stranger', 'Draft', 'draft', 1, 1)",
+    )
+    .run();
+  await assert.rejects(dataAccess.institutions.ensure(stranger, input), ForbiddenError);
+  await d1.prepare("UPDATE abstract SET status = 'submitted' WHERE id = 'a-draft-only'").run();
+  assert.equal((await dataAccess.institutions.ensure(stranger, input)).name, "Spam University");
+  await d1.prepare("DELETE FROM abstract WHERE id = 'a-draft-only'").run();
+});
+
 test("an institution's name and place are capped", async () => {
-  const ok = await dataAccess.institutions.ensure(author, { name: "Cap University", city: "Waco" });
+  // A chair adds without an abstract of their own.
+  const ok = await dataAccess.institutions.ensure(chairOfA, {
+    name: "Cap University",
+    city: "Waco",
+  });
   assert.equal(ok.name, "Cap University");
   for (const input of [
     { name: "x".repeat(201) },
@@ -544,9 +563,9 @@ test("an institution's name and place are capped", async () => {
     { name: "Fine", region: "r".repeat(101) },
     { name: "Fine", country: "u".repeat(101) },
   ]) {
-    await assert.rejects(dataAccess.institutions.ensure(author, input), ValidationError);
+    await assert.rejects(dataAccess.institutions.ensure(chairOfA, input), ValidationError);
   }
-  await dataAccess.institutions.ensure(author, { name: "n".repeat(200), city: "c".repeat(100) });
+  await dataAccess.institutions.ensure(chairOfA, { name: "n".repeat(200), city: "c".repeat(100) });
 });
 
 test("platform admin is the ADMIN_EMAIL and CO_OWNER_EMAILS roster on every request, never an old admin grant", async () => {
@@ -712,4 +731,44 @@ test("public abstract numbers agree across the listing, the page, the search and
     [["n-4", 1]],
   );
   assert.equal(await dataAccess.publicAbstracts.getOne("summer-2026", "missing"), null);
+});
+
+test("the prune only touches a meeting that is complete or archived and 90 days past, whatever its date says", async () => {
+  const DAY = 86_400_000;
+  const now = new Date("2027-06-01T00:00:00Z");
+  const ended = now.getTime() - 120 * DAY;
+  const statuses = ["draft", "registration_open", "scheduled", "complete", "archived"];
+  await d1.batch(
+    statuses.map((status, i) =>
+      d1
+        .prepare(
+          `INSERT INTO edition (id, slug, name, season, year, status, meeting_ends_at, created_at, updated_at) VALUES ('pe-${status}', 'prune-${status}', 'Prune ${status}', 'fall', ${2040 + i}, '${status}', ${ended}, 1, 1)`,
+        )
+        .bind(),
+    ),
+  );
+  await d1.batch([
+    ...statuses.map((status) =>
+      d1.prepare(
+        `INSERT INTO registration_category (id, edition_id, kind, label, amount_cents, created_at) VALUES ('prc-${status}', 'pe-${status}', 'attendance', 'Student', 0, 1)`,
+      ),
+    ),
+    ...statuses.map((status) =>
+      d1.prepare(
+        `INSERT INTO registration (id, edition_id, registered_by_id, category_id, category_label, first_name, last_name, email, dietary, total_cents, created_at, updated_at) VALUES ('prr-${status}', 'pe-${status}', 'u-stranger', 'prc-${status}', 'Student', 'Zed', 'Q', 'prr-${status}@example.com', 'vegan', 0, 1, 1)`,
+      ),
+    ),
+  ]);
+  const { getRetention } = await import("../app/lib/data-access");
+  const done = await getRetention({ DB: d1 } as unknown as Env).prune(now);
+  assert.deepEqual([...done.editions].sort(), ["pe-archived", "pe-complete"]);
+  const left = await d1
+    .prepare(
+      "SELECT id FROM registration WHERE id LIKE 'prr-%' AND dietary IS NOT NULL ORDER BY id",
+    )
+    .all<{ id: string }>();
+  assert.deepEqual(
+    left.results.map((r) => r.id),
+    ["prr-draft", "prr-registration_open", "prr-scheduled"],
+  );
 });

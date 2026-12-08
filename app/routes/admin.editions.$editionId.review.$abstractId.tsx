@@ -10,8 +10,8 @@ import type { Route } from "./+types/admin.editions.$editionId.review.$abstractI
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireChair } from "~/lib/auth.server";
-import { orNotFound, getDataAccess } from "~/lib/data-access";
+import { refuse, requireChair } from "~/lib/auth.server";
+import { getDataAccess, ValidationError } from "~/lib/data-access";
 import { DATE_TIME } from "~/lib/format";
 import { DECISION_OUTCOME_ACTIONS, type DecisionOutcome } from "~/lib/vocab";
 import { formatDate } from "capsomer/behavior/time";
@@ -26,13 +26,27 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
 
-  const abstract = await orNotFound(da.abstracts.get(actor, params.abstractId));
+  let abstract;
+  try {
+    abstract = await da.abstracts.get(actor, params.abstractId);
+  } catch (error) {
+    refuse(error, request, "abstract");
+  }
 
-  const reviews = await da.reviews.listForAbstract(actor, params.abstractId);
+  // A chair's own abstract is read by another chair or an admin; they see no reviews of it.
+  let withheld = false;
+  let reviews: Awaited<ReturnType<typeof da.reviews.listForAbstract>> = [];
+  try {
+    reviews = await da.reviews.listForAbstract(actor, params.abstractId);
+  } catch (error) {
+    if (!(error instanceof ValidationError)) throw error;
+    withheld = true;
+  }
   return {
     editionId: params.editionId,
     abstract: { id: abstract.id, title: abstract.title },
     reviews,
+    withheld,
   };
 }
 
@@ -45,7 +59,7 @@ function recommendationLabel(value: string | null) {
 const REC_TONES = { accept: "ok", revise: "warn", reject: "muted" } as const;
 
 export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
-  const { editionId, abstract, reviews } = loaderData;
+  const { editionId, abstract, reviews, withheld } = loaderData;
   const counts = { accept: 0, revise: 0, reject: 0 };
   for (const r of reviews) {
     if (r.recommendation && r.recommendation in counts) {
@@ -72,7 +86,11 @@ export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
         </div>
       </Stack>
 
-      {reviews.length === 0 ? (
+      {withheld ? (
+        <Banner tone="info">
+          This is your own abstract. Another chair or an admin reads its reviews and decides it.
+        </Banner>
+      ) : reviews.length === 0 ? (
         <Empty
           kind="nothing-yet"
           title="No reviews submitted yet."

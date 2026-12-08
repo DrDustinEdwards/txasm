@@ -51,8 +51,8 @@ test("a program page with no sessions is not listed for the sitemap and llms.txt
 
 const edition = {
   name: "2026 Fall Meeting",
-  meetingStartsAt: new Date("2026-10-15T00:00:00Z"),
-  meetingEndsAt: new Date("2026-10-17T00:00:00Z"),
+  meetingStartsAt: new Date("2026-10-15T05:00:00Z"),
+  meetingEndsAt: new Date("2026-10-17T05:00:00Z"),
   venueName: "Hotel",
   city: "Houston, TX",
 };

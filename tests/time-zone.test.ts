@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { formatDate } from "capsomer/behavior/time";
 import { toDateTimeLocal } from "capsomer/behavior/field";
-import { parseDateTime } from "../app/lib/form.server";
+import { parseDateTime, parseTimeOnDay } from "../app/lib/form.server";
 import { centralDay, DATE_TIME, MEETING_ZONE } from "../app/lib/format";
 import { programDays, type ProgramSessionResolved } from "../app/lib/data-access/program-model";
 
@@ -63,4 +63,20 @@ test("the program groups an evening event on the day it happens in Texas", () =>
     days.map((d) => d.key),
     ["2026-11-04", "2026-11-05"],
   );
+});
+
+test("a time in the hour daylight saving skips is refused in plain words, not moved an hour", () => {
+  for (const typed of ["2027-03-14T02:30", "2027-03-14T02:00", "2026-03-08T02:59"]) {
+    assert.throws(
+      () => parseDateTime(typed),
+      (error: Error) => /does not exist in Texas/.test(error.message),
+      typed,
+    );
+  }
+  assert.throws(() => parseTimeOnDay("2027-03-14", "02:30"), /does not exist in Texas/);
+  // The minutes either side of the skipped hour, and the repeated hour in November, are real times.
+  assert.equal(iso("2027-03-14T01:59"), "2027-03-14T07:59:00.000Z");
+  assert.equal(iso("2027-03-14T03:00"), "2027-03-14T08:00:00.000Z");
+  assert.ok(parseDateTime("2026-11-01T01:30"));
+  assert.throws(() => parseDateTime("not a time"), /valid date and time/);
 });

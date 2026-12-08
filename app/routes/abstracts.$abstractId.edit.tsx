@@ -15,23 +15,13 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { refuse, requireActor } from "~/lib/auth.server";
 import {
-  type AffiliationInput,
-  type AuthorInput,
   authorMayEdit,
   DeadlinePassedError,
   FieldErrors,
   getDataAccess,
-  isChair,
   ValidationError,
 } from "~/lib/data-access";
-import {
-  ABSTRACT_LEVELS,
-  ABSTRACT_STATUS_LABELS,
-  type AbstractLevel,
-  PRESENTATION_PREFERENCES,
-  type PresentationPreference,
-  SUBMISSION_LEVELS,
-} from "~/lib/vocab";
+import { ABSTRACT_LEVELS, ABSTRACT_STATUS_LABELS, SUBMISSION_LEVELS } from "~/lib/vocab";
 import { DATE_TIME } from "~/lib/format";
 import { formatDate } from "capsomer/behavior/time";
 import { richTextWords } from "capsomer/behavior/rich-text-field";
@@ -47,6 +37,7 @@ import { AbstractReadOnlyPage, DecisionPanel } from "~/components/abstract-read-
 import { AbstractPanel, PresentationPanel } from "~/components/abstract-form-panels";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { FORM_LIMIT } from "~/lib/form.server";
+import { parseAbstractForm } from "~/lib/abstract-form.server";
 import { FormErrors } from "~/components/form-errors";
 import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
@@ -75,10 +66,9 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   // A withdrawn abstract is read-only for everyone.
   const editable =
     data.abstract.status !== "withdrawn" &&
-    (isChair(actor, data.abstract.editionId) || authorMayEdit(data.edition, data.abstract.status));
+    (data.asChair || authorMayEdit(data.edition, data.abstract.status));
 
-  const canSeeDecision =
-    isChair(actor, data.abstract.editionId) || data.abstract.submitterId === actor.userId;
+  const canSeeDecision = data.asChair || data.abstract.submitterId === actor.userId;
   const decision = canSeeDecision
     ? await da.decisions.getForAbstract(actor, params.abstractId)
     : null;
@@ -150,66 +140,36 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       return redirect("/my/abstracts");
     }
 
-    let authors: unknown;
-    let affiliations: unknown;
-    try {
-      authors = JSON.parse(String(form.get("authors") ?? "[]"));
-      affiliations = JSON.parse(String(form.get("affiliations") ?? "[]"));
-    } catch {
-      return { error: "Could not read the authors or affiliations. Try again." };
-    }
-    if (!Array.isArray(authors) || !Array.isArray(affiliations)) {
-      return { error: "Could not read the authors or affiliations. Try again." };
-    }
+    const parsed = parseAbstractForm(form);
+    if ("error" in parsed) return parsed;
+    const { patch, affiliations, authors } = parsed;
 
-    const prefRaw = String(form.get("presentationPreference") ?? "either");
-    const presentationPreference: PresentationPreference = (
-      PRESENTATION_PREFERENCES as readonly string[]
-    ).includes(prefRaw)
-      ? (prefRaw as PresentationPreference)
-      : "either";
-
-    const levelRaw = String(form.get("level") ?? "");
-    const level = (ABSTRACT_LEVELS as readonly string[]).includes(levelRaw)
-      ? (levelRaw as AbstractLevel)
-      : null;
-
-    await da.abstracts.update(actor, params.abstractId, {
-      title: String(form.get("title") ?? ""),
-      bodyText: String(form.get("bodyText") ?? ""),
-      level,
-      categoryId: String(form.get("categoryId") ?? ""),
-      presentationPreference,
-      mentorName: String(form.get("mentorName") ?? ""),
-      mentorEmail: String(form.get("mentorEmail") ?? ""),
-      inCompetition: form.get("inCompetition") === "on",
-    });
+    await da.abstracts.update(actor, params.abstractId, patch);
     await da.abstracts.setContributors(actor, params.abstractId, {
-      affiliations: affiliations as AffiliationInput[],
-      authors: authors as AuthorInput[],
+      affiliations,
+      authors,
     });
 
     if (intent === "submit") {
-      const affRows = affiliations as Array<{
-        institution?: string;
-        city?: string;
-        region?: string;
-        country?: string;
-      }>;
-      for (const aff of affRows) {
+      // "sent" for the first time, "saved" for an abstract that was already submitted: My abstracts says which.
+      const before = (await da.abstracts.getForEdit(actor, params.abstractId)).abstract.status;
+      await da.abstracts.submit(actor, params.abstractId);
+      // The shared institution list grows only from an abstract that was submitted, never from a draft or a refused submit.
+      for (const aff of affiliations) {
         const name = (aff.institution ?? "").trim();
-        if (name) {
+        if (!name) continue;
+        try {
           await da.institutions.ensure(actor, {
             name,
             city: aff.city,
             region: aff.region,
             country: aff.country,
           });
+        } catch (error) {
+          // A name the list refuses stays on the abstract as typed; it is not a reason to undo the submission.
+          if (!(error instanceof ValidationError)) throw error;
         }
       }
-      // "sent" for the first time, "saved" for an abstract that was already submitted: My abstracts says which.
-      const before = (await da.abstracts.getForEdit(actor, params.abstractId)).abstract.status;
-      await da.abstracts.submit(actor, params.abstractId);
       return redirect(
         `/my/abstracts?${before === "draft" ? "sent" : "saved"}=${params.abstractId}`,
       );

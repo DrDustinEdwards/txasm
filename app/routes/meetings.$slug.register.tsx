@@ -26,29 +26,11 @@ import { parseRegistration } from "~/lib/registration-form.server";
 import { formatDate } from "capsomer/behavior/time";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import { PAYMENT_STATUS_LABELS } from "~/lib/vocab";
+import { PAYMENT_NOTICES } from "~/lib/payments/notices";
 import { registrationClosedLine, registrationDateLine } from "~/lib/window-notices";
-import {
-  PAYMENT_OUTCOMES,
-  type PaymentOutcome,
-  paymentProvider,
-  startCheckout,
-} from "~/lib/payments/checkout.server";
+import { PAYMENT_OUTCOMES, paymentProvider, startCheckout } from "~/lib/payments/checkout.server";
 
 export const handle = { hydrate: true };
-
-const PAYMENT_NOTICES: Record<PaymentOutcome, { tone: "info" | "warn"; text: string }> = {
-  paid: { tone: "info", text: "Payment received. Thank you." },
-  pending: {
-    tone: "info",
-    text: "Your payment is being processed. This page will show it as paid once it clears.",
-  },
-  failed: { tone: "warn", text: "The payment did not go through. Nothing was charged." },
-  stale: {
-    tone: "warn",
-    text: "Your registrations changed after that payment was started, so nothing was charged. Pay again for the current total.",
-  },
-  canceled: { tone: "info", text: "Payment canceled. Nothing was charged." },
-};
 
 const PAYMENT_TONES = { unpaid: "warn", paid: "ok", refunded: "info", waived: "ok" } as const;
 

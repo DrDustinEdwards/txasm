@@ -1,4 +1,4 @@
-import { and, isNotNull, lt, or, sql } from "drizzle-orm";
+import { and, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { DB } from "./core";
 
@@ -8,6 +8,8 @@ const SENSITIVE_DAYS_AFTER_MEETING = 90;
 const CONTACT_MESSAGE_MONTHS = 12;
 
 const DAY = 86_400_000;
+/** The meeting stages whose details may be pruned: it has been held and closed. */
+const FINISHED = ["complete", "archived"] as const;
 
 // The daily prune, a machine caller like the payment webhook: no acting user, run by the cron
 // (app/lib/cron.server.ts). Safe to repeat.
@@ -18,8 +20,9 @@ export function createRetention(db: DB) {
       const messagesBefore = new Date(now);
       messagesBefore.setUTCMonth(messagesBefore.getUTCMonth() - CONTACT_MESSAGE_MONTHS);
 
-      // A meeting with no end date is dated by its start.
-      const over = sql`${schema.registration.editionId} in (select ${schema.edition.id} from ${schema.edition} where coalesce(${schema.edition.meetingEndsAt}, ${schema.edition.meetingStartsAt}) < ${sensitiveBefore})`;
+      // Only a meeting that is complete or archived, so a date typed wrongly on one still being run (a year off, say)
+      // never clears the details of people about to arrive. A meeting with no end date is dated by its start.
+      const over = sql`${schema.registration.editionId} in (select ${schema.edition.id} from ${schema.edition} where ${inArray(schema.edition.status, FINISHED)} and coalesce(${schema.edition.meetingEndsAt}, ${schema.edition.meetingStartsAt}) < ${sensitiveBefore})`;
       const registrations = await db
         .update(schema.registration)
         .set({ dietary: null, accessNeeds: null, emergencyContact: null })
@@ -33,12 +36,17 @@ export function createRetention(db: DB) {
             ),
           ),
         )
-        .returning({ id: schema.registration.id });
+        .returning({ id: schema.registration.id, editionId: schema.registration.editionId });
       const messages = await db
         .delete(schema.contactMessage)
         .where(lt(schema.contactMessage.createdAt, messagesBefore))
         .returning({ id: schema.contactMessage.id });
-      return { registrations: registrations.length, messages: messages.length };
+      return {
+        registrations: registrations.length,
+        messages: messages.length,
+        // Which meetings were cleared, so a prune that reaches one it should not shows in the log.
+        editions: [...new Set(registrations.map((r) => r.editionId))],
+      };
     },
   };
 }
