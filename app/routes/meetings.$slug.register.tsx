@@ -1,7 +1,7 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
-import { Form, useActionData, useNavigation } from "react-router";
+import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Banner } from "capsomer/react/banner";
 import { Panel } from "capsomer/react/panel";
 import { TextField } from "capsomer/react/field";
@@ -18,6 +18,26 @@ import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { parseRegistration } from "~/lib/registration-form.server";
 import { formatDate } from "capsomer/behavior/time";
 import { PAYMENT_STATUS_LABELS } from "~/lib/vocab";
+import {
+  PAYMENT_OUTCOMES,
+  type PaymentOutcome,
+  paymentProvider,
+  startCheckout,
+} from "~/lib/payments/checkout.server";
+
+const PAYMENT_NOTICES: Record<PaymentOutcome, { tone: "info" | "warn"; text: string }> = {
+  paid: { tone: "info", text: "Payment received. Thank you." },
+  pending: {
+    tone: "info",
+    text: "Your payment is being processed. This page will show it as paid once it clears.",
+  },
+  failed: { tone: "warn", text: "The payment did not go through. Nothing was charged." },
+  stale: {
+    tone: "warn",
+    text: "Your registrations changed after that payment was started, so nothing was charged. Pay again for the current total.",
+  },
+  canceled: { tone: "info", text: "Payment canceled. Nothing was charged." },
+};
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Register"));
@@ -25,8 +45,10 @@ export function meta({ matches }: Route.MetaArgs) {
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
   const { user, actor } = await requireActor(request);
-  const da = getDataAccess(context.get(cloudflareContext).env);
+  const { env } = context.get(cloudflareContext);
+  const da = getDataAccess(env);
   const edition = await orNotFound(da.editions.get(params.slug));
+  const outcome = new URL(request.url).searchParams.get("payment");
   const [fees, mine] = await Promise.all([
     da.registrationCategories.listOpen(edition.id),
     da.registrations.listMine(actor, edition.id),
@@ -42,6 +64,9 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     fees,
     mine: mine.filter((row) => row.status === "active"),
     me: { firstName, lastName: rest.join(" "), email: user.email },
+    // The provider's name while online payment is set up, else null and organizers record payments by hand.
+    payWith: paymentProvider(env)?.label ?? null,
+    paymentNotice: PAYMENT_OUTCOMES.find((known) => known === outcome) ?? null,
   };
 }
 
@@ -51,6 +76,13 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const edition = await orNotFound(da.editions.get(params.slug));
   const form = await readForm(request, FORM_LIMIT);
   try {
+    if (form.get("intent") === "pay") {
+      const { env } = context.get(cloudflareContext);
+      const provider = paymentProvider(env);
+      if (!provider) return { error: "Online payment is not available. An organizer records it." };
+      const started = await startCheckout(da, provider, actor, edition, env.BETTER_AUTH_URL);
+      return "url" in started ? redirect(started.url) : started;
+    }
     if (form.get("intent") === "cancel") {
       await da.registrations.cancelMine(actor, String(form.get("registrationId") ?? ""));
       return { ok: "Registration canceled." };
@@ -64,13 +96,15 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function Register({ loaderData }: Route.ComponentProps) {
-  const { edition, window, fees, mine, me } = loaderData;
+  const { edition, window, fees, mine, me, payWith, paymentNotice } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const submitting = useNavigation().state === "submitting";
   const types = fees.filter((fee) => fee.kind === "attendance");
   const addons = fees.filter((fee) => fee.kind === "addon");
   // The form starts filled in for the signed-in person only while they have not registered themselves.
   const selfDone = mine.some((row) => row.email === me.email.toLowerCase());
+  const due = mine.filter((row) => row.paymentStatus === "unpaid" && row.totalCents > 0);
+  const dueCents = due.reduce((sum, row) => sum + row.totalCents, 0);
 
   return (
     <div className="cap-column cap-stack" data-gap="6">
@@ -87,6 +121,11 @@ export default function Register({ loaderData }: Route.ComponentProps) {
       </Stack>
 
       <FormStatus status={status} />
+      {paymentNotice ? (
+        <Banner tone={PAYMENT_NOTICES[paymentNotice].tone}>
+          {PAYMENT_NOTICES[paymentNotice].text}
+        </Banner>
+      ) : null}
 
       {window === "notYet" ? (
         <Banner tone="info">
@@ -122,9 +161,31 @@ export default function Register({ loaderData }: Route.ComponentProps) {
               </li>
             ))}
           </ul>
-          <Text size="small" tone="muted">
-            Online payment is coming. Until then an organizer records your payment.
-          </Text>
+          {payWith && due.length > 0 ? (
+            <Stack as={Form} method="post" gap={2}>
+              <input type="hidden" name="intent" value="pay" />
+              <p>
+                To pay: <strong>{formatMoney(dueCents, due[0].currency)}</strong>
+              </p>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="cap-btn"
+                data-variant="primary"
+              >
+                Pay now with {payWith}
+              </button>
+              <Text size="small" tone="muted">
+                You pay on {payWith} and come back here. Paying by check or invoice instead? An
+                organizer records it.
+              </Text>
+            </Stack>
+          ) : null}
+          {payWith ? null : (
+            <Text size="small" tone="muted">
+              Online payment is coming. Until then an organizer records your payment.
+            </Text>
+          )}
         </Stack>
       ) : null}
 

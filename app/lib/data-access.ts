@@ -18,6 +18,7 @@ import { createProgramItems } from "./data-access/program-items";
 import { createPublicAbstracts } from "./data-access/public-abstracts";
 import { createAbstractCategories, createEditions } from "./data-access/editions";
 import { createRegistrationCategories, createRegistrations } from "./data-access/registrations";
+import { createPaymentEvents, createPayments } from "./data-access/payments";
 import { createInvitedSpeakers, createSponsors } from "./data-access/speakers-sponsors";
 import { createAwardRecipients, createAwards } from "./data-access/awards";
 import { createBranchOfficers } from "./data-access/officers";
@@ -48,6 +49,7 @@ export {
 export type { Actor } from "./data-access/core";
 export { submissionWindow } from "./data-access/abstracts";
 export { registrationWindow } from "./data-access/registrations";
+export type { SettleOutcome } from "./data-access/payments";
 export type { AuthorInput, AffiliationInput } from "./data-access/abstracts";
 export type { GrantableRole } from "./data-access/roles";
 export type {
@@ -101,6 +103,7 @@ function createDataAccess(db: DB) {
     editions: createEditions(db),
     registrationCategories: createRegistrationCategories(db),
     registrations: createRegistrations(db),
+    payments: createPayments(db),
     abstractCategories: createAbstractCategories(db),
     settings: createSettings(db),
     pages: createPages(db),
@@ -122,6 +125,12 @@ export function getActor(env: Env, user: { id: string; email: string }): Promise
   return loadActor(getDb(env), user.id, {
     admin: adminEmails(env).includes(user.email.trim().toLowerCase()),
   });
+}
+
+// The payment provider's webhook, a machine caller like the two below: no acting user, let in by the provider's
+// signature on each delivery. Only app/lib/payments calls it.
+export function getPaymentEvents(env: Env) {
+  return createPaymentEvents(getDb(env));
 }
 
 export function getMeetingImporter(env: Env) {

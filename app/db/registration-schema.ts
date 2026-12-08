@@ -100,3 +100,4 @@ export const registrationItem = sqliteTable(
   (t) => [index("ix_registration_item").on(t.registrationId)],
 );
 export * from "./service-schema";
+export * from "./payment-schema";
