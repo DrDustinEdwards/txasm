@@ -10,10 +10,11 @@
   --line: rgb(255 255 255 / 0.28);
   --line-strong: rgb(255 255 255 / 0.7);
   --raised: transparent;
-  --primary: #ffffff;
-  --primary-fg: #0a2259;
-  --primary-line: #ffffff;
-  --primary-hover: #dfe8fb;
+  /* The main action takes the logo's red (--brand-red in light mode; the band is navy in both themes). */
+  --primary: #a30e28;
+  --primary-fg: #ffffff;
+  --primary-line: #a30e28;
+  --primary-hover: #8a0b21;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);

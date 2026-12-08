@@ -69,7 +69,7 @@ export function MeetingBand({
           className="mb-credit"
           href="https://commons.wikimedia.org/wiki/File:Escherichia_coli_O157-H7_CDC_ID-10071.tif"
         >
-          E. coli, CDC / Janice Haney Carr, public domain
+          <i>E. coli</i>, CDC / Janice Haney Carr, public domain
         </a>
       </div>
     </section>

@@ -74,49 +74,12 @@
 .ho-parts span {
   color: var(--muted);
 }
-.ho-nowrap {
-  white-space: nowrap;
-}
 .ho-links {
   display: grid;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-.ho-recent {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ho-recent li {
-  display: grid;
-  gap: var(--space-1);
-}
-.ho-columns {
-  display: grid;
-  gap: var(--space-7);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  align-items: start;
-}
-.ho-people {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-}
-.ho-people > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-3);
-}
-.ho-people dt {
-  min-width: 7.5rem;
-  color: var(--muted);
-}
-.ho-people dd {
-  margin: 0;
 }
 
 /* Officers page */
@@ -272,9 +235,6 @@
 }
 .ho-lost .ho-jump {
   justify-content: center;
-}
-.ho-nowrap {
-  white-space: nowrap;
 }
 /* The accessibility statement is Prelum's plain markup (h2, p, ul); this gives its headings and lists their weight. */
 .ho-statement h2 {

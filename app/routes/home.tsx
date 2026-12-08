@@ -1,6 +1,6 @@
 import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
-import { ButtonLink, Link } from "capsomer/react/link";
+import { ButtonLink } from "capsomer/react/link";
 import { useRouteLoaderData } from "react-router";
 import { jsonLd } from "@drdustinedwards/site-helpers/schema";
 import { pageHead, siteLd } from "~/lib/site-meta";
@@ -18,17 +18,15 @@ export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: home
 export const headers = () => publicPageHeaders();
 
 // What a visitor came for: the next meeting (or the latest, when none is open) with its dates, place and actions, then
-// the officers, the recent award recipients and the ways to reach the branch. The stored "home" page supplies only the
+// what the branch is. Officers, awards and contact have their own pages in the header. The stored "home" page supplies only the
 // title and description for search.
 export async function loader({ context }: Route.LoaderArgs) {
   const preview = context.get(pagePreviewContext);
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [page, upcoming, meetings, officers, recent] = await Promise.all([
+  const [page, upcoming, meetings] = await Promise.all([
     preview?.slug === "home" ? preview.page : da.pages.published("home"),
     da.editions.listUpcoming(),
     da.editions.listPublic(),
-    da.branchOfficers.getPage(),
-    da.awardRecipients.recent(4),
   ]);
   const latest = meetings[0] ?? null;
   let latestHasProgram = false;
@@ -42,14 +40,6 @@ export async function loader({ context }: Route.LoaderArgs) {
       : page,
     next: upcoming[0] ?? null,
     latest: latest ? { ...latest, hasProgram: latestHasProgram } : null,
-    recent: recent.map((r) => ({
-      id: r.id,
-      name: r.personName,
-      award: r.awardName,
-      awardSlug: r.awardSlug,
-      year: r.year,
-    })),
-    officers: officers.officers.map((o) => ({ role: o.role, name: o.name })),
   };
 }
 
@@ -75,21 +65,33 @@ const MEETING_PARTS = [
     name: "Research",
     line: "recent findings presented by students and faculty",
     image: "/images/mrsa-sem.webp",
-    credit: "MRSA, CDC / Janice Haney Carr, public domain",
+    credit: (
+      <>
+        <i>S. aureus</i> (MRSA), CDC / Janice Haney Carr, public domain
+      </>
+    ),
     page: "https://commons.wikimedia.org/wiki/File:Methicillin-resistant_Staphylococcus_aureus_10047.jpg",
   },
   {
     name: "Young Leaders Panel",
     line: "outreach among ASM student chapters",
     image: "/images/pseudomonas-sem.webp",
-    credit: "P. aeruginosa, CDC / Janice Haney Carr, public domain",
+    credit: (
+      <>
+        <i>P. aeruginosa</i>, CDC / Janice Haney Carr, public domain
+      </>
+    ),
     page: "https://commons.wikimedia.org/wiki/File:Pseudomonas_aeruginosa_SEM.jpg",
   },
   {
     name: "Education Workshop",
     line: "discussions on engaging students in microbiology",
     image: "/images/tb-sem.webp",
-    credit: "M. tuberculosis, CDC / Ray Butler, Janice Carr, public domain",
+    credit: (
+      <>
+        <i>M. tuberculosis</i>, CDC / Ray Butler, Janice Carr, public domain
+      </>
+    ),
     page: "https://commons.wikimedia.org/wiki/File:Mycobacterium_tuberculosis.jpg",
   },
 ] as const;
@@ -97,7 +99,7 @@ const MEETING_PARTS = [
 export default function Home({ loaderData }: Route.ComponentProps) {
   const rootData = useRouteLoaderData<typeof rootLoader>("root");
   const settings = rootData?.settings;
-  const { next, latest, recent, officers } = loaderData;
+  const { next, latest } = loaderData;
   const lead = (
     <h1 className="mb-lead">
       {settings?.orgFullName ?? "Texas Branch of the American Society for Microbiology"}
@@ -168,77 +170,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           ))}
         </ul>
       </Stack>
-
-      <div className="ho-columns">
-        {officers.length > 0 ? (
-          <Stack as="section" gap={3} aria-labelledby="officers-heading">
-            <Title as="h2" size={4} id="officers-heading">
-              <Link to="/branch-officers">Branch officers</Link>
-            </Title>
-            <dl className="ho-people">
-              {officers.map((o) => (
-                <div key={`${o.role}-${o.name}`}>
-                  <dt>{o.role}</dt>
-                  <dd>{o.name}</dd>
-                </div>
-              ))}
-            </dl>
-          </Stack>
-        ) : null}
-
-        {recent.length > 0 ? (
-          <Stack as="section" gap={3} aria-labelledby="awards-heading">
-            <Title as="h2" size={4} id="awards-heading">
-              <Link to="/awards">Awards</Link>
-            </Title>
-            <ul className="ho-recent">
-              {recent.map((r) => (
-                <li key={r.id}>
-                  <strong>{r.name}</strong>
-                  <span>
-                    <Link to={`/awards/${r.awardSlug}`}>{r.award}</Link>{" "}
-                    <span className="ho-nowrap">({r.year})</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <ul className="ho-links">
-              <li>
-                <Link to="/awardees">Awardees</Link>
-              </li>
-              <li>
-                <Link to="/award-nominations">Nominations</Link>
-              </li>
-            </ul>
-          </Stack>
-        ) : null}
-
-        <Stack as="section" gap={3} aria-labelledby="reach-heading">
-          <Title as="h2" size={4} id="reach-heading">
-            Contact
-          </Title>
-          <ul className="ho-links">
-            <li>
-              {settings?.contactEmail ? (
-                <a href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a>
-              ) : (
-                <Link to="/contact">Contact</Link>
-              )}
-            </li>
-            {settings?.facebookUrl ? (
-              <li>
-                <a href={settings.facebookUrl}>Facebook group</a>
-              </li>
-            ) : null}
-            <li>
-              <Link to="/newsletters">Newsletters</Link>
-            </li>
-            <li>
-              <Link to="/sponsorship">Sponsorship</Link>
-            </li>
-          </ul>
-        </Stack>
-      </div>
     </Stack>
   );
 }
