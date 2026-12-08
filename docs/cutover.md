@@ -63,6 +63,27 @@ lives and how to check it. Production changes (DNS, secrets, dashboard) are made
     `/robots.txt` answer 200 on `txasm.org`; one old WordPress URL answers a redirect to its new page; a document
     `Range` request answers 206.
 
+## Version affinity and the gradual rollout (after step 11)
+
+`.github/workflows/ci.yml` deploys at once (`gradual-percent: 0`) because, at a 10% split, a page one version served can
+ask the other for a hashed stylesheet or script and get a 404. Version affinity (every request with the same key reaches
+the same version) is the fix, and it needs a Transform Rule on the zone, which does not run on `*.workers.dev`
+(Cloudflare Docs, "Version affinity" and "Gradual rollouts" under Static assets). After the zone is on Cloudflare and the
+Worker is on `txasm.org` (step 7):
+
+1. Rules, Transform Rules, Modify Request Header, Create rule on the `txasm.org` zone. Name: `Worker version key`. When
+   incoming requests match: Hostname equals `txasm.org` or equals `www.txasm.org` (every hostname that serves the site, and
+   `workers_dev` is off after step 11 so no other one does). Then: Set dynamic, header name `Cloudflare-Workers-Version-Key`,
+   value `ip.src` (Cloudflare's simplest anonymous-visitor key: people behind one NAT share a version, and a person who
+   changes network may move; affinity also ends while a deployment changes).
+2. Check with `curl -s -o /dev/null -D - https://txasm.org/ | head`: a request carrying its own
+   `-H 'Cloudflare-Workers-Version-Key: test'` reaches the same version twice (compare `/health`'s version across ten
+   requests during a rollout, or the `CF_VERSION_METADATA` id it reports).
+3. In `.github/workflows/ci.yml` set `gradual-percent: 10` and add `gradual-minutes: 10` under it (the comment above the
+   line says the same). Affinity lowers skew and does not remove it while a rollout is spreading, so `keep-assets` stays.
+4. Watch the first gradual deploy: the live gate reads the new version's errors, and a rise in 404s on `/assets/*` is the
+   sign to roll back (`wrangler versions deploy <previous>@100%`).
+
 ## What does not change
 
 The D1 database, the R2 buckets, the Durable Objects, the cron triggers, the backups (including the off-account copy, which
