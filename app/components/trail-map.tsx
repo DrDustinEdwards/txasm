@@ -11,24 +11,27 @@ export type MapCity = {
   meetings: ReadonlyArray<{ year: number; season: Season }>;
 };
 
-// Label offset from the dot: [dx, dy, anchor]. Cities not listed here get no label (the grid below names them all).
+// Label offset from the dot: [dx, dy, anchor]. Cities not listed here get no label (the city list beside the map
+// names them all). Offsets are set by eye so no two labels meet; the Dallas cluster carries one label for its six dots.
 const LABELS: Record<string, readonly [number, number, "start" | "middle" | "end"]> = {
-  Austin: [-16, -14, "end"],
-  "San Antonio": [-14, 30, "end"],
+  Austin: [-24, -14, "end"],
+  "San Antonio": [-14, 34, "end"],
   Galveston: [14, 34, "start"],
-  Houston: [16, -14, "start"],
-  Dallas: [18, -14, "start"],
-  "El Paso": [0, -24, "middle"],
-  Lubbock: [0, -24, "middle"],
+  Houston: [-26, 8, "end"],
+  Dallas: [24, 12, "start"],
+  "El Paso": [0, -26, "middle"],
+  Lubbock: [0, -26, "middle"],
   Monterrey: [18, 10, "start"],
-  "Corpus Christi": [16, 10, "start"],
-  Tyler: [16, -10, "start"],
-  Abilene: [-16, -12, "end"],
-  "College Station": [16, 8, "start"],
-  Junction: [-16, -12, "end"],
-  "New Orleans": [-4, -26, "end"],
-  Waco: [16, 8, "start"],
+  "Corpus Christi": [18, 10, "start"],
+  Tyler: [0, 40, "middle"],
+  Abilene: [-18, -12, "end"],
+  "College Station": [22, 28, "start"],
+  Junction: [-18, -12, "end"],
+  "New Orleans": [0, -40, "end"],
+  Waco: [18, 8, "start"],
 };
+// Cities that keep their label on a phone, where the map is small: the ones with the most meetings.
+const MAJOR = new Set(["Austin", "San Antonio", "Galveston", "Dallas"]);
 
 const plural = (n: number) => `${n} ${n === 1 ? "meeting" : "meetings"}`;
 
@@ -78,6 +81,7 @@ export function TrailMap({ cities, hrefs }: { cities: MapCity[]; hrefs: Record<s
               {label ? (
                 <text
                   className="trail-map-label"
+                  data-major={MAJOR.has(c.name) ? "" : undefined}
                   x={p.x + label[0]}
                   y={p.y + label[1]}
                   textAnchor={label[2]}
@@ -108,8 +112,8 @@ export function TrailMap({ cities, hrefs }: { cities: MapCity[]; hrefs: Record<s
         </div>
       ))}
       <figcaption className="cap-muted">
-        Dot size shows how many meetings a city has hosted. Hover or tap a dot to see its meetings.
-        A place beyond the map, such as New Orleans, is marked at the edge.
+        Larger dots are cities that hosted more meetings. Select a dot to see its meetings. New
+        Orleans is beyond the map and is marked at the edge.
       </figcaption>
     </figure>
   );
