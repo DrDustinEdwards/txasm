@@ -62,7 +62,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.72.1",
-    "@dustinedwards/devkit": "github:DrDustinEdwards/devkit#v0.74.3",
+    "@dustinedwards/devkit": "github:DrDustinEdwards/devkit#v0.75.0",
     "@react-router/dev": "8.5.3",
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
