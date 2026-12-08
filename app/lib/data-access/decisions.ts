@@ -237,6 +237,10 @@ export function createDecisions(db: DB) {
       if (!abs) throw new NotFoundError();
       if (!isChair(actor, abs.editionId)) throw new ForbiddenError();
 
+      const decided = await db.query.decision.findFirst({
+        columns: { presentationType: true },
+        where: eq(schema.decision.abstractId, abstractId),
+      });
       const clear = db.delete(schema.decision).where(eq(schema.decision.abstractId, abstractId));
       const unrelease = db
         .delete(schema.decisionRelease)
@@ -247,7 +251,11 @@ export function createDecisions(db: DB) {
           unrelease,
           db
             .update(schema.abstract)
-            .set({ status: await statusWithoutDecision(db, abs) })
+            .set({
+              status: await statusWithoutDecision(db, abs),
+              // The decided placement goes with the decision. An archived abstract with no decision keeps its format.
+              ...(decided?.presentationType ? { format: null } : {}),
+            })
             .where(eq(schema.abstract.id, abstractId)),
         ]);
       } else {
@@ -258,7 +266,7 @@ export function createDecisions(db: DB) {
     },
 
     // Chair/admin releases every staged decision of a meeting at once. Each decided abstract moves to its
-    // status (accept -> accepted, reject -> rejected, revise -> under_review or submitted) in the same
+    // status (accept -> accepted, with abstract.format set from the decision, reject -> rejected, revise -> under_review or submitted) in the same
     // batch as its release row, then each author is notified through the injected send. A failed send
     // leaves that decision released and not notified (the chair can notify it again).
     async releaseDecisions(actor: Actor, editionId: string, send: SendDecision) {
@@ -267,6 +275,7 @@ export function createDecisions(db: DB) {
         .select({
           abstractId: schema.decision.abstractId,
           outcome: schema.decision.outcome,
+          presentationType: schema.decision.presentationType,
           abstractStatus: schema.abstract.status,
         })
         .from(schema.decision)
@@ -316,7 +325,12 @@ export function createDecisions(db: DB) {
             db
               .insert(schema.decisionRelease)
               .values({ abstractId: r.abstractId, editionId, releasedById: actor.userId }),
-            db.update(schema.abstract).set({ status }).where(eq(schema.abstract.id, r.abstractId)),
+            // An accept also records the decided placement on the abstract: judging, the public format filter
+            // and the chair export read abstract.format.
+            db
+              .update(schema.abstract)
+              .set(r.outcome === "accept" ? { status, format: r.presentationType } : { status })
+              .where(eq(schema.abstract.id, r.abstractId)),
           ]);
           released += 1;
         } catch {

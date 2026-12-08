@@ -9,6 +9,8 @@
 // prepend an INSERT OR IGNORE for the system-import user (seed-data/README), and run it with `wrangler d1 execute
 // txasm --remote --file meeting.sql`.
 
+import { fromDateTimeLocal } from "capsomer/behavior/field";
+import { MEETING_ZONE } from "../app/lib/format";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { argv, exit } from "node:process";
@@ -116,12 +118,11 @@ function splitName(full: string): { firstName: string; lastName: string } {
   };
 }
 
-// A YYYY-MM-DD date to a UTC Date, or null. The Worker runtime is UTC, so this
-// matches how the app stores and shows meeting dates.
+// A YYYY-MM-DD date to the instant of that day's midnight in Central time (the meeting's zone, so the site shows
+// the same day), or null.
 function parseDate(value: string | null | undefined): Date | null {
   if (!value) return null;
-  const date = new Date(`${value}T00:00:00Z`);
-  return Number.isNaN(date.getTime()) ? null : date;
+  return fromDateTimeLocal(`${value}T00:00`, MEETING_ZONE);
 }
 
 // A stable label for a failed abstract in the summary.

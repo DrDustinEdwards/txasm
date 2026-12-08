@@ -17,7 +17,7 @@ import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { requireActor } from "~/lib/auth.server";
 import { orNotFound, getDataAccess, registrationWindow } from "~/lib/data-access";
-import { DATE_TIME } from "~/lib/format";
+import { DATE_MEDIUM, DATE_TIME } from "~/lib/format";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { parseRegistration } from "~/lib/registration-form.server";
 import { formatDate } from "capsomer/behavior/time";
@@ -115,7 +115,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
   const due = mine.filter((row) => row.paymentStatus === "unpaid" && row.totalCents > 0);
   const dueCents = due.reduce((sum, row) => sum + row.totalCents, 0);
 
-  const day = { style: "medium" } as const;
+  const day = DATE_MEDIUM;
   const place = [edition.venueName, edition.city].filter(Boolean).join(", ");
 
   return (

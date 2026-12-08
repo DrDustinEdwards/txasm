@@ -1,4 +1,5 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
+import { MEETING_ZONE } from "~/lib/format";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
@@ -155,12 +156,14 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
         <Panel title="Meeting dates and venue">
           <Stack>
             <DateTimeField
+              timeZone={MEETING_ZONE}
               id="meetingStartsAt"
               name="meetingStartsAt"
               label="Starts"
               defaultDate={edition.meetingStartsAt}
             />
             <DateTimeField
+              timeZone={MEETING_ZONE}
               id="meetingEndsAt"
               name="meetingEndsAt"
               label="Ends"
@@ -194,12 +197,14 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
         <Panel title="Registration window">
           <Stack>
             <DateTimeField
+              timeZone={MEETING_ZONE}
               id="registrationOpensAt"
               name="registrationOpensAt"
               label="Opens"
               defaultDate={edition.registrationOpensAt}
             />
             <DateTimeField
+              timeZone={MEETING_ZONE}
               id="registrationClosesAt"
               name="registrationClosesAt"
               label="Deadline"
@@ -211,12 +216,14 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
         <Panel title="Submission window">
           <Stack>
             <DateTimeField
+              timeZone={MEETING_ZONE}
               id="submissionOpensAt"
               name="submissionOpensAt"
               label="Opens"
               defaultDate={edition.submissionOpensAt}
             />
             <DateTimeField
+              timeZone={MEETING_ZONE}
               id="submissionDeadline"
               name="submissionDeadline"
               label="Deadline"
@@ -232,6 +239,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
               placeholder="Platform default"
             />
             <DateTimeField
+              timeZone={MEETING_ZONE}
               id="reviewDeadline"
               name="reviewDeadline"
               label="Review deadline"

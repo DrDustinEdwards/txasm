@@ -1,7 +1,6 @@
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form, useActionData, useNavigation, useSearchParams } from "react-router";
-import { fromDateTimeLocal } from "capsomer/behavior/field";
 import { Panel } from "capsomer/react/panel";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Link } from "capsomer/react/link";
@@ -26,7 +25,8 @@ import { Schedule, ScheduleDayNav } from "capsomer/react/schedule";
 import { GeneratedFile } from "capsomer/react/generated-file";
 import { Status } from "capsomer/react/status";
 import { readForm } from "@dustinedwards/site-runtime/body";
-import { formError, FORM_LIMIT } from "~/lib/form.server";
+import { formError, FORM_LIMIT, parseDateTime } from "~/lib/form.server";
+import { MEETING_ZONE } from "~/lib/format";
 import schedule from "capsomer/schedule.css?url";
 import generatedFile from "~/styles/generated-file.css?url";
 
@@ -139,8 +139,8 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         editionId,
         title: String(form.get("title") ?? ""),
         sessionDate: parseDay(form.get("sessionDate")),
-        startsAt: fromDateTimeLocal(form.get("startsAt")),
-        endsAt: fromDateTimeLocal(form.get("endsAt")),
+        startsAt: parseDateTime(form.get("startsAt")),
+        endsAt: parseDateTime(form.get("endsAt")),
         location: String(form.get("location") ?? ""),
         moderator: String(form.get("moderator") ?? ""),
       });
@@ -160,8 +160,8 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       await da.programSessions.update(actor, String(form.get("sessionId") ?? ""), {
         title: String(form.get("title") ?? ""),
         sessionDate: parseDay(form.get("sessionDate")),
-        startsAt: fromDateTimeLocal(form.get("startsAt")),
-        endsAt: fromDateTimeLocal(form.get("endsAt")),
+        startsAt: parseDateTime(form.get("startsAt")),
+        endsAt: parseDateTime(form.get("endsAt")),
         location: String(form.get("location") ?? ""),
         moderator: String(form.get("moderator") ?? ""),
       });
@@ -227,7 +227,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         customTitle: String(form.get("customTitle") ?? ""),
         kind: parseKind(form.get("kind")),
         note: String(form.get("note") ?? ""),
-        startsAt: fromDateTimeLocal(form.get("startsAt")),
+        startsAt: parseDateTime(form.get("startsAt")),
       });
       return { ok: "Item added to the session." };
     }
@@ -237,7 +237,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         kind: parseKind(form.get("kind")),
         customTitle: String(form.get("customTitle") ?? ""),
         note: String(form.get("note") ?? ""),
-        startsAt: fromDateTimeLocal(form.get("startsAt")),
+        startsAt: parseDateTime(form.get("startsAt")),
       });
       return { ok: "Item saved." };
     }
@@ -274,7 +274,7 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
   const dayParam = searchParams.get("day");
   const keys = dayKeys(
     schedule.days,
-    dayRange(schedule.meetingStartsAt, schedule.meetingEndsAt, "UTC"),
+    dayRange(schedule.meetingStartsAt, schedule.meetingEndsAt, MEETING_ZONE),
     dayParam,
   );
   const selectedDay = pickDay(keys, dayParam);
@@ -327,6 +327,7 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
         <Stack gap={7}>
           <Title size={5}>{dayLabel(selectedDay, { noDate: "No date" })}</Title>
           <Schedule
+            zone={MEETING_ZONE}
             days={[day ?? { key: selectedDay, slots: [] }]}
             level={3}
             dayHeadings={false}

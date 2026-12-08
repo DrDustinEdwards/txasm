@@ -1,4 +1,5 @@
 import { Stack } from "capsomer/react/stack";
+import { MEETING_ZONE } from "~/lib/format";
 import { Form, useNavigation, useSubmit } from "react-router";
 import { Disclosure } from "capsomer/react/disclosure";
 import { Panel } from "capsomer/react/panel";
@@ -95,6 +96,7 @@ function ItemEdit({ item, busy }: { item: Item; busy: boolean }) {
         <input type="hidden" name="itemId" value={item.id} />
         <KindSelect id={`itemkind-${item.id}`} defaultValue={item.kind} />
         <DateTimeField
+          timeZone={MEETING_ZONE}
           id={`itemtime-${item.id}`}
           name="startsAt"
           label="Time"

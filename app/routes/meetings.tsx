@@ -17,6 +17,7 @@ import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
 import { formatDate } from "capsomer/behavior/time";
+import { DATE_LONG, DATE_TIME } from "~/lib/format";
 
 export const headers = () => publicPageHeaders();
 
@@ -85,7 +86,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
                   <h2>{m.name}</h2>
                   <Text size="small" tone="muted">
                     {[
-                      m.meetingStartsAt ? formatDate(m.meetingStartsAt, { style: "long" }) : "",
+                      m.meetingStartsAt ? formatDate(m.meetingStartsAt, DATE_LONG) : "",
                       venueLine(m.venueName, m.city),
                     ]
                       .filter((p) => p && p.length > 0)
@@ -96,7 +97,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
                       <Link to={`/meetings/${m.slug}/register`}>
                         Register
                         {m.registrationClosesAt
-                          ? ` by ${formatDate(m.registrationClosesAt, { style: "medium" })}`
+                          ? ` by ${formatDate(m.registrationClosesAt, DATE_TIME)}`
                           : ""}
                       </Link>
                     ) : null}
@@ -104,7 +105,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
                       <Link to={`/submit/${m.slug}`}>
                         Submit an abstract
                         {m.submissionDeadline
-                          ? ` by ${formatDate(m.submissionDeadline, { style: "medium" })}`
+                          ? ` by ${formatDate(m.submissionDeadline, DATE_TIME)}`
                           : ""}
                       </Link>
                     ) : null}
