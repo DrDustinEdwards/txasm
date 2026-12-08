@@ -1,6 +1,7 @@
+import "capsomer/tabs.css";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
-import { Disclosure } from "capsomer/react/disclosure";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "capsomer/react/tabs";
 import type { Route } from "./+types/branch-officers";
 import { pageHead } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -30,94 +31,69 @@ export function meta({ matches }: Route.MetaArgs) {
   });
 }
 
-// A past term is shown as the record has it ("2023-2025"); its decade comes from the first year in it. A row with no
-// readable year goes to the last group, never to a guessed decade.
-function startYear(entry: PastOfficer): number | null {
+// A past term is shown as the record has it ("2023-2025"), newest first; a row with no readable year goes last.
+function startYear(entry: PastOfficer): number {
   const match = /^(\d{4})/.exec(entry.term ?? "");
-  return match ? Number(match[1]) : null;
+  return match ? Number(match[1]) : -1;
 }
 
-interface Era {
-  id: string;
-  label: string;
-  entries: PastOfficer[];
-}
-
-function groupByDecade(tab: PastOfficerTab): Era[] {
-  const byDecade = new Map<number, PastOfficer[]>();
-  const undated: PastOfficer[] = [];
-  for (const entry of tab.entries) {
-    const year = startYear(entry);
-    if (year === null) {
-      undated.push(entry);
-      continue;
-    }
-    const decade = Math.floor(year / 10) * 10;
-    byDecade.set(decade, [...(byDecade.get(decade) ?? []), entry]);
-  }
-  const eras: Era[] = [...byDecade.entries()]
-    .sort(([a], [b]) => b - a)
-    .map(([decade, entries]) => ({
-      id: `${tab.id}-${decade}s`,
-      label: `${decade}s`,
-      entries: entries.sort((a, b) => (startYear(b) ?? 0) - (startYear(a) ?? 0)),
-    }));
-  if (undated.length > 0) {
-    eras.push({ id: `${tab.id}-undated`, label: "Dates not recorded", entries: undated });
-  }
-  return eras;
-}
-
-function EraTable({ era, office }: { era: Era; office: string }) {
+function OfficeTable({ tab }: { tab: PastOfficerTab }) {
+  const entries = [...tab.entries].sort((a, b) => startYear(b) - startYear(a));
   return (
-    <section className="ho-era" aria-label={`${office}, ${era.label}`}>
-      <Title as="h3" size={5}>
-        {era.label}
-      </Title>
-      <table className="cap-table ho-era-table">
-        <caption className="cap-sr-only">
-          {office}, {era.label}
-        </caption>
-        <thead className="cap-sr-only">
-          <tr>
-            <th scope="col">Term</th>
-            <th scope="col">Name and institution</th>
+    <table className="cap-table ho-past-table">
+      <caption className="cap-sr-only">Past {tab.label}</caption>
+      <thead className="cap-sr-only">
+        <tr>
+          <th scope="col">Term</th>
+          <th scope="col">Name and institution</th>
+        </tr>
+      </thead>
+      <tbody>
+        {entries.map((entry, i) => (
+          <tr key={`${entry.term}-${entry.name}-${i}`}>
+            <th scope="row" className="ho-term">
+              {entry.term ?? "Not recorded"}
+            </th>
+            <td>
+              {entry.name ? (
+                <>
+                  <strong>{entry.name}</strong>
+                  {entry.institution ? (
+                    <span className="ho-inst-inline"> {entry.institution}</span>
+                  ) : null}
+                </>
+              ) : (
+                <Text as="span" tone="muted">
+                  Not recorded
+                </Text>
+              )}
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {era.entries.map((entry, i) => (
-            <tr key={`${entry.term}-${entry.name}-${i}`}>
-              <th scope="row" className="ho-term">
-                {entry.term ?? "Not recorded"}
-              </th>
-              <td>
-                {entry.name ? (
-                  <>
-                    <strong>{entry.name}</strong>
-                    {entry.institution ? (
-                      <span className="ho-inst-inline"> {entry.institution}</span>
-                    ) : null}
-                  </>
-                ) : (
-                  <Text as="span" tone="muted">
-                    Not recorded
-                  </Text>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
-function Eras({ tab }: { tab: PastOfficerTab }) {
+// One tab per office, as the old site had them (Capsomer's tabs: arrow, Home and End keys). The page does not hydrate,
+// so the tabs island (app/islands/tabs.ts) wires the server's markup.
+function PastOfficersTabs({ tabs }: { tabs: PastOfficerTab[] }) {
   return (
-    <div className="ho-eras">
-      {groupByDecade(tab).map((era) => (
-        <EraTable key={era.id} era={era} office={tab.label} />
-      ))}
+    <div data-island="tabs">
+      <Tabs defaultValue={tabs[0]?.id ?? ""} data-cap="tabs">
+        <TabsList aria-label="Past branch officers by office">
+          {tabs.map((tab) => (
+            <TabsTrigger key={tab.id} value={tab.id}>
+              {tab.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {tabs.map((tab) => (
+          <TabsContent key={tab.id} value={tab.id}>
+            <OfficeTable tab={tab} />
+          </TabsContent>
+        ))}
+      </Tabs>
     </div>
   );
 }
@@ -133,10 +109,10 @@ function Contact({ officer }: { officer: Officer }) {
 
 export default function BranchOfficers({ loaderData }: Route.ComponentProps) {
   const { officers, board, pastTabs } = loaderData;
-  // Presidents lead the history; the other offices fold away under it.
-  const presidents = pastTabs.find((t) => t.id === "president") ?? null;
-  const otherOffices = pastTabs.filter((t) => t !== presidents);
-  const presidentEras = presidents ? groupByDecade(presidents) : [];
+  // The president comes first, as on the old site.
+  const tabs = [...pastTabs].sort(
+    (a, b) => Number(b.id === "president") - Number(a.id === "president"),
+  );
 
   return (
     <Stack gap={7}>
@@ -147,8 +123,7 @@ export default function BranchOfficers({ loaderData }: Route.ComponentProps) {
         <nav aria-label="On this page" className="ho-jump">
           <a href="#current">Current officers</a>
           {board.length > 0 ? <a href="#board">Advisory board</a> : null}
-          {presidents ? <a href="#presidents">Past presidents</a> : null}
-          {otherOffices.length > 0 ? <a href="#other-offices">Other past offices</a> : null}
+          {tabs.length > 0 ? <a href="#past">Past branch officers</a> : null}
         </nav>
       </Stack>
 
@@ -191,38 +166,12 @@ export default function BranchOfficers({ loaderData }: Route.ComponentProps) {
         </Stack>
       ) : null}
 
-      {presidents ? (
-        <Stack as="section" gap={4} id="presidents" aria-labelledby="presidents-heading">
-          <Title as="h2" size={4} id="presidents-heading">
-            Past presidents
+      {tabs.length > 0 ? (
+        <Stack as="section" gap={3} id="past" aria-labelledby="past-heading">
+          <Title as="h2" size={4} id="past-heading">
+            Past branch officers
           </Title>
-          <nav aria-label="Presidents by decade" className="ho-jump">
-            {presidentEras.map((era) => (
-              <a key={era.id} href={`#${era.id}`}>
-                {era.label}
-              </a>
-            ))}
-          </nav>
-          <div className="ho-eras">
-            {presidentEras.map((era) => (
-              <div key={era.id} id={era.id} className="ho-era-anchor">
-                <EraTable era={era} office="President" />
-              </div>
-            ))}
-          </div>
-        </Stack>
-      ) : null}
-
-      {otherOffices.length > 0 ? (
-        <Stack as="section" gap={3} id="other-offices" aria-labelledby="other-offices-heading">
-          <Title as="h2" size={4} id="other-offices-heading">
-            Other past offices
-          </Title>
-          {otherOffices.map((tab) => (
-            <Disclosure key={tab.id} variant="card" summary={tab.label}>
-              <Eras tab={tab} />
-            </Disclosure>
-          ))}
+          <PastOfficersTabs tabs={tabs} />
         </Stack>
       ) : null}
     </Stack>

@@ -18,7 +18,7 @@ import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { requireActor } from "~/lib/auth.server";
 import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
-import { orNotFound, getDataAccess, registrationWindow } from "~/lib/data-access";
+import { orNotFound, getDataAccess, refundDeadline, registrationWindow } from "~/lib/data-access";
 import { DATE_MEDIUM, DATE_TIME } from "~/lib/format";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { lineItems } from "~/lib/registration-lines";
@@ -70,6 +70,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     },
     window: registrationWindow(edition),
     fees,
+    noRefundAfter: refundDeadline(openFees),
     mine: mine.filter((row) => row.status === "active"),
     me: { firstName, lastName: rest.join(" "), email: user.email },
     // The provider's name while online payment is set up, else null and organizers record payments by hand.
@@ -119,7 +120,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function Register({ loaderData }: Route.ComponentProps) {
-  const { edition, window, fees, mine, me, payWith, paymentNotice } = loaderData;
+  const { edition, window, fees, noRefundAfter, mine, me, payWith, paymentNotice } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const errors = fieldErrorsOf(actionData);
@@ -229,6 +230,16 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                 <strong>Left to pay</strong>
                 <strong className="tabular">{formatMoney(dueCents, due[0].currency)}</strong>
               </div>
+            ) : null}
+            {due.some((row) => row.noRefundAfter) ? (
+              <p>
+                Registration fees are not refunded after{" "}
+                {formatDate(
+                  new Date(Math.max(...due.map((row) => row.noRefundAfter?.getTime() ?? 0))),
+                  day,
+                )}
+                .
+              </p>
             ) : null}
             {payWith && due.length > 0 ? (
               <Form method="post">
@@ -428,6 +439,28 @@ export default function Register({ loaderData }: Route.ComponentProps) {
               >
                 {error("conductAgreed")}
               </p>
+              {noRefundAfter ? (
+                <>
+                  <Check
+                    id="refundPolicyAgreed"
+                    name="refundPolicyAgreed"
+                    required
+                    aria-invalid={error("refundPolicyAgreed") ? true : undefined}
+                    aria-describedby={
+                      error("refundPolicyAgreed") ? "refundPolicyAgreed-error" : undefined
+                    }
+                    defaultChecked={typed?.refundPolicyAgreed ?? false}
+                    label={`I understand registration fees are not refunded after ${formatDate(noRefundAfter, day)}. (Required)`}
+                  />
+                  <p
+                    className="cap-field-error"
+                    id="refundPolicyAgreed-error"
+                    hidden={!error("refundPolicyAgreed")}
+                  >
+                    {error("refundPolicyAgreed")}
+                  </p>
+                </>
+              ) : null}
               <Check
                 name="photoOk"
                 defaultChecked={typed?.photoOk ?? false}

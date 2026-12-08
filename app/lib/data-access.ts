@@ -57,7 +57,7 @@ export {
 } from "./data-access/core";
 export type { Actor } from "./data-access/core";
 export { authorMayEdit, submissionWindow } from "./data-access/abstract-rules";
-export { registrationWindow } from "./data-access/registrations";
+export { refundDeadline, registrationWindow } from "./data-access/registrations";
 export type { SettleOutcome } from "./data-access/payments";
 export type { AuthorInput, AffiliationInput } from "./data-access/abstracts";
 export { GRANTABLE_ROLES } from "./data-access/roles";

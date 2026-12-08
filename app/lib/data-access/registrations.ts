@@ -33,6 +33,8 @@ export interface RegistrationInput {
   emergencyContact?: string | null;
   photoOk: boolean;
   conductAgreed: boolean;
+  /** Agreed that fees are not refunded after the meeting's refund deadline (asked only when it has one). */
+  refundPolicyAgreed: boolean;
   /** Add-on id to how many. */
   addons?: Record<string, number>;
 }
@@ -58,6 +60,19 @@ export function priceNow(
 ): number {
   const early = fee.earlyAmountCents !== null && fee.earlyUntil && now <= fee.earlyUntil.getTime();
   return early ? (fee.earlyAmountCents as number) : fee.amountCents;
+}
+
+/**
+ * The last day a registration fee is refunded: the branch keeps fees after the early registration deadline (the
+ * treasurer's rule, 2026). With fees on different early dates, the latest one; null when no fee has an early price.
+ */
+export function refundDeadline(
+  fees: Pick<Category, "kind" | "earlyUntil" | "active">[],
+): Date | null {
+  const dates = fees
+    .filter((fee) => fee.kind === "attendance" && fee.active && fee.earlyUntil)
+    .map((fee) => (fee.earlyUntil as Date).getTime());
+  return dates.length > 0 ? new Date(Math.max(...dates)) : null;
 }
 
 const text = (value: string | null | undefined, max = 200) =>
@@ -163,6 +178,13 @@ export function createRegistrations(db: DB) {
           text: "Agree to the meeting code of conduct to register.",
         });
       }
+      const noRefundAfter = refundDeadline(fees);
+      if (noRefundAfter && !input.refundPolicyAgreed) {
+        errors.push({
+          id: "refundPolicyAgreed",
+          text: "Agree to the refund policy to register.",
+        });
+      }
       if (errors.length > 0 || !fee || !firstName || !lastName) throw new FieldErrors(errors);
 
       const addons = wanted.flatMap(([id, quantity]) => {
@@ -246,6 +268,8 @@ export function createRegistrations(db: DB) {
         emergencyContact: text(input.emergencyContact),
         photoOk: input.photoOk,
         conductAgreedAt: new Date(now),
+        noRefundAfter,
+        refundPolicyAgreedAt: noRefundAfter ? new Date(now) : null,
         status: "active" as const,
         totalCents,
         currency: fee.currency,
@@ -257,6 +281,7 @@ export function createRegistrations(db: DB) {
         paidAt: null,
         // A taken-over row starts again: nothing of the earlier registration carries over.
         checkedInAt: null,
+        canceledAt: null,
         adminNote: null,
       };
       // Membership starts the day of registration; a taken-over row keeps its first date.

@@ -58,6 +58,10 @@ export const registration = sqliteTable(
     emergencyContact: text("emergency_contact"),
     photoOk: integer("photo_ok", { mode: "boolean" }).notNull().default(true),
     conductAgreedAt: tsMs("conduct_agreed_at"),
+    // The branch keeps no registration fee after the early deadline. The date shown when the person agreed is copied
+    // here with the time they agreed, so a refund request or a payment dispute has the record.
+    noRefundAfter: tsMs("no_refund_after"),
+    refundPolicyAgreedAt: tsMs("refund_policy_agreed_at"),
     status: text("status", { enum: ["active", "canceled"] })
       .notNull()
       .default("active"),
@@ -72,6 +76,8 @@ export const registration = sqliteTable(
     paymentRef: text("payment_ref"), // the provider's id, a check number, an invoice number
     paidAt: tsMs("paid_at"),
     checkedInAt: tsMs("checked_in_at"),
+    // When it was last canceled; null while active. Decides whether a paid fee is owed back (noRefundAfter).
+    canceledAt: tsMs("canceled_at"),
     adminNote: text("admin_note"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

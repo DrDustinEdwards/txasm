@@ -115,26 +115,11 @@
   padding: 0;
   list-style: none;
 }
-.ho-eras {
-  display: grid;
-  gap: var(--space-5) var(--space-6);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
-  align-items: start;
-}
-.ho-era {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.ho-era-anchor {
-  scroll-margin-top: var(--space-7);
-  min-width: 0;
-}
-.ho-era-table {
+.ho-past-table {
   width: 100%;
 }
-.ho-era-table th,
-.ho-era-table td {
+.ho-past-table th,
+.ho-past-table td {
   padding-block: var(--space-2);
   vertical-align: baseline;
 }
@@ -172,8 +157,8 @@
   color: var(--muted);
 }
 
-.ho-era-table th:first-child,
-.ho-era-table td:first-child {
+.ho-past-table th:first-child,
+.ho-past-table td:first-child {
   padding-inline-start: 0;
 }
 
