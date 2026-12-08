@@ -2,9 +2,10 @@ import "capsomer/breadcrumb.css";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import "capsomer/filter-bar.css";
+import "~/styles/meetings.css";
 import { Form } from "react-router";
 import { Panel } from "capsomer/react/panel";
-import { Link, routerRenderLink } from "capsomer/react/link";
+import { ButtonLink, Link, routerRenderLink } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { Field } from "capsomer/react/field";
 import { LevelFormatFields } from "~/components/level-format-fields";
@@ -15,6 +16,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess, type PublicAbstractSummary } from "~/lib/data-access";
 import { ABSTRACT_FORMAT_LABELS, ABSTRACT_LEVEL_LABELS, SEASON_LABELS } from "~/lib/vocab";
 import { pageHead } from "~/lib/site-meta";
+import { dateRange, venueLine } from "~/lib/meeting-display";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
@@ -93,10 +95,9 @@ function groupByTopic(abstracts: PublicAbstractSummary[]): Group[] {
   return groups;
 }
 
-function metaLine(abstract: PublicAbstractSummary): string {
+function typeLabel(abstract: PublicAbstractSummary): string {
   // Fall back to the raw stored value when a level or format has no label, so an
-  // unrecognized value degrades to plain text instead of an undefined that throws
-  // on .length. Empty when the axis is unset.
+  // unrecognized value degrades to plain text. Empty when the axis is unset.
   return [
     abstract.level ? (ABSTRACT_LEVEL_LABELS[abstract.level] ?? abstract.level) : "",
     abstract.format ? (ABSTRACT_FORMAT_LABELS[abstract.format] ?? abstract.format) : "",
@@ -109,9 +110,15 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
   const { edition, topics, abstracts, total, untopicedLabel, filters } = loaderData;
   const groups = groupByTopic(abstracts);
   const filtered = filters.level || filters.format || filters.topic;
+  const when = [
+    dateRange(edition.meetingStartsAt, edition.meetingEndsAt),
+    venueLine(edition.venueName, edition.city),
+  ]
+    .filter((p) => p.length > 0)
+    .join(" · ");
 
   return (
-    <Stack gap={7}>
+    <Stack gap={6}>
       <Breadcrumb
         renderLink={routerRenderLink}
         items={[
@@ -123,12 +130,17 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
 
       <Stack as="header" gap={3}>
         <Title as="h1" size={2}>
-          {edition.name}
+          {`${edition.name}: abstracts`}
         </Title>
-        <Text size="small" tone="muted">
-          {`${SEASON_LABELS[edition.season]} ${edition.year}`} ·{" "}
-          <Link to={`/meetings/${edition.slug}/program`}>Program</Link>
+        <Text tone="muted">{when || `${SEASON_LABELS[edition.season]} ${edition.year}`}</Text>
+        <Text>
+          {`${total} accepted ${total === 1 ? "abstract" : "abstracts"}, grouped by topic. Pick a topic to jump to it, or filter by level and format.`}
         </Text>
+        <div className="cap-cluster">
+          <ButtonLink to={`/meetings/${edition.slug}/program`}>
+            See the program
+          </ButtonLink>
+        </div>
       </Stack>
 
       <Panel>
@@ -156,50 +168,62 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
         </FilterBar>
       </Panel>
 
+      {groups.length > 1 ? (
+        <nav className="abstracts-jump" aria-labelledby="jump-heading">
+          <Title as="h2" id="jump-heading" size={5}>
+            Jump to a topic
+          </Title>
+          <ul>
+            {groups.map((group, i) => (
+              <li key={group.topic ?? NO_TOPIC}>
+                <a href={`#topic-${i}`}>
+                  {group.topic ?? untopicedLabel}
+                  <span className="abstracts-count">{group.abstracts.length}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
+
       {groups.length === 0 ? (
         <Empty kind="no-match" title="No abstracts match these filters." />
       ) : (
-        <Stack gap={8}>
-          {groups.map((group) => {
+        <Stack gap={7}>
+          {groups.map((group, i) => {
             const label = group.topic ?? untopicedLabel;
             return (
-              <Stack as="section" key={group.topic ?? NO_TOPIC} aria-label={label}>
-                <Title size={4} className="rule-below">
-                  {label}
-                </Title>
-                <Stack as="ul">
-                  {group.abstracts.map((abstract) => {
-                    const line = metaLine(abstract);
-                    return (
-                      <li key={abstract.id}>
-                        <article className="cap-card">
-                          <header>
-                            <Text size="small" tone="muted" weight="strong">
-                              {abstract.code ?? abstract.number}
-                            </Text>
-                            <h3>
-                              <Link
-                                to={`/meetings/${edition.slug}/abstracts/${abstract.id}`}
-                                className="cap-card-link"
-                              >
-                                <RichText as="span" html={abstract.title} />
-                              </Link>
-                            </h3>
-                          </header>
-                          <Stack gap={2}>
-                            {abstract.authors.length > 0 ? (
-                              <Text size="small" tone="muted">
-                                {abstract.authors.map((a) => a.name).join(", ")}
-                              </Text>
-                            ) : null}
-                            {line ? <p className="cap-label">{line}</p> : null}
-                          </Stack>
-                        </article>
-                      </li>
-                    );
-                  })}
-                </Stack>
-              </Stack>
+              <section
+                key={group.topic ?? NO_TOPIC}
+                aria-labelledby={`topic-${i}`}
+                className="abstracts-group"
+              >
+                <div className="abstracts-group-head">
+                  <Title as="h2" id={`topic-${i}`} size={4}>
+                    {label}
+                    <span className="abstracts-count">{group.abstracts.length}</span>
+                  </Title>
+                  {groups.length > 1 ? <a href="#jump-heading">Back to topics</a> : null}
+                </div>
+                <ul className="abstract-rows" aria-labelledby={`topic-${i}`}>
+                  {group.abstracts.map((abstract) => (
+                    <li key={abstract.id} className="abstract-row">
+                      <span className="abstract-row-code">{abstract.code ?? abstract.number}</span>
+                      <span className="abstract-row-main">
+                        <Link to={`/meetings/${edition.slug}/abstracts/${abstract.id}`}>
+                          <RichText as="span" html={abstract.title} />
+                        </Link>
+                        {abstract.authors.length > 0 ? (
+                          <span className="abstracts-authors">
+                            {abstract.authors.map((a) => a.name).join(", ")}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="abstract-row-type">{typeLabel(abstract)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             );
           })}
         </Stack>

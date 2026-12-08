@@ -1,0 +1,194 @@
+/* The meetings list and a meeting's abstracts. */
+
+.meetings-upcoming {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.meetings-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+.meetings-search > :first-child {
+  flex: 1 1 18rem;
+}
+
+.abstracts-jump {
+  display: grid;
+  gap: var(--space-3);
+}
+.abstracts-jump ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.abstracts-jump a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--line, currentColor);
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+.abstracts-count {
+  margin-inline-start: var(--space-2);
+  font-size: 0.8em;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.abstracts-group {
+  scroll-margin-block-start: var(--space-5);
+}
+.abstracts-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-block-end: var(--space-3);
+}
+.abstracts-group-head h2 {
+  scroll-margin-block-start: var(--space-5);
+}
+
+.abstracts-authors {
+  display: block;
+  margin-block-start: var(--space-1);
+  font-size: 0.875em;
+  color: var(--muted);
+}
+
+/* One abstract */
+.abstract-authors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-size: 1.0625rem;
+}
+.abstract-authors .abstract-role {
+  color: var(--muted);
+  font-size: 0.875em;
+}
+.abstract-affiliations {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+.abstract-affiliations li {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.abstract-affiliations sup {
+  vertical-align: baseline;
+  font-size: 0.8em;
+  line-height: 1.6;
+}
+.abstract-body {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  max-inline-size: 68ch;
+  overflow-wrap: anywhere;
+}
+.abstract-body p {
+  margin-block: 0 var(--space-4);
+}
+.abstract-pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* Rows: lists drawn as aligned columns on a wide screen, stacked lines on a phone. */
+.meeting-rows,
+.abstract-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--line, currentColor);
+}
+.meeting-row,
+.abstract-row {
+  display: grid;
+  column-gap: var(--space-4);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--line, currentColor);
+}
+.meeting-row {
+  grid-template-columns: 8.5rem 15rem minmax(0, 1fr) auto;
+  align-items: baseline;
+}
+.meeting-row-when,
+.meeting-row-where {
+  color: var(--muted);
+}
+.meeting-row-links {
+  display: flex;
+  gap: var(--space-4);
+  justify-content: flex-end;
+}
+.abstract-row {
+  grid-template-columns: 4.5rem minmax(0, 1fr) 12rem;
+  align-items: baseline;
+}
+.abstract-row-code {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.abstract-row-type {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 47.99rem) {
+  .meeting-row {
+    grid-template-columns: 1fr;
+    row-gap: var(--space-1);
+  }
+  .meeting-row-name,
+  .meeting-row-when {
+    display: inline;
+  }
+  .meeting-row-links {
+    justify-content: flex-start;
+    margin-block-start: var(--space-1);
+  }
+  .abstract-row {
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "code type"
+      "main main";
+    row-gap: var(--space-1);
+  }
+  .abstract-row-code {
+    grid-area: code;
+  }
+  .abstract-row-type {
+    grid-area: type;
+    text-align: end;
+    font-size: 0.875rem;
+  }
+  .abstract-row-main {
+    grid-area: main;
+  }
+}

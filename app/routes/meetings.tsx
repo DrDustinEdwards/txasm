@@ -1,11 +1,13 @@
 import { Stack } from "capsomer/react/stack";
 import "capsomer/row-list.css";
+import "capsomer/disclosure.css";
+import "~/styles/meetings.css";
 import { Text, Title } from "capsomer/react/text";
 import { Form } from "react-router";
 import { routerRenderLink } from "capsomer/react/link";
 import { Row, RowList } from "capsomer/react/row-list";
 import { Panel } from "capsomer/react/panel";
-import { Link } from "capsomer/react/link";
+import { Link, ButtonLink } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { Field } from "capsomer/react/field";
 import { LevelFormatFields } from "~/components/level-format-fields";
@@ -13,6 +15,7 @@ import type { Route } from "./+types/meetings";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { SEASON_LABELS, type AbstractFormat, type AbstractLevel } from "~/lib/vocab";
+import { dateRange, groupByDecade, venueLine } from "~/lib/meeting-display";
 import { pageHead } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
@@ -55,156 +58,168 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   return { meetings, upcoming, q, level, format, meeting, results };
 }
 
-function venueLine(venueName: string | null, city: string | null): string {
-  return [venueName, city]
-    .map((p) => (p ? p.trim() : ""))
-    .filter((p) => p.length > 0)
-    .join(", ");
-}
-
 export default function Meetings({ loaderData }: Route.ComponentProps) {
   const { meetings, upcoming, q, level, format, meeting, results } = loaderData;
+  const decades = groupByDecade(meetings);
+  const earliest = meetings.reduce((min, m) => Math.min(min, m.year), Infinity);
+  const totalAbstracts = meetings.reduce((sum, m) => sum + m.abstractCount, 0);
+  const filtersOpen = Boolean(level || format || meeting);
 
   return (
     <Stack gap={7}>
-      <Stack as="header" gap={4}>
+      <Stack as="header" gap={3}>
         <Title as="h1" size={2}>
           Meetings
         </Title>
+        <Text>
+          {meetings.length > 0
+            ? `Two meetings a year since ${earliest}: ${meetings.length} on record, with their programs and ${totalAbstracts.toLocaleString("en-US")} accepted abstracts.`
+            : "The Texas Branch ASM meets in the spring and the fall."}
+        </Text>
       </Stack>
 
       {upcoming.length > 0 ? (
         <Stack as="section" gap={4} aria-labelledby="upcoming-heading">
-          <Title id="upcoming-heading" size={4}>
+          <Title as="h2" id="upcoming-heading" size={4}>
             Upcoming
           </Title>
-          <Stack as="ul">
-            {upcoming.map((m) => (
-              <li key={m.slug}>
-                <article className="cap-card">
-                  <h2>{m.name}</h2>
-                  <Text size="small" tone="muted">
-                    {[
-                      m.meetingStartsAt ? formatDate(m.meetingStartsAt, { style: "long" }) : "",
-                      venueLine(m.venueName, m.city),
-                    ]
-                      .filter((p) => p && p.length > 0)
-                      .join(" · ")}
-                  </Text>
-                  <Text as="footer" size="small" className="cap-cluster">
-                    {m.registration === "open" ? (
-                      <Link to={`/meetings/${m.slug}/register`}>
-                        Register
-                        {m.registrationClosesAt
-                          ? ` by ${formatDate(m.registrationClosesAt, { style: "medium" })}`
-                          : ""}
-                      </Link>
-                    ) : null}
-                    {m.submission === "open" ? (
-                      <Link to={`/submit/${m.slug}`}>
-                        Submit an abstract
-                        {m.submissionDeadline
-                          ? ` by ${formatDate(m.submissionDeadline, { style: "medium" })}`
-                          : ""}
-                      </Link>
-                    ) : null}
-                  </Text>
-                </article>
-              </li>
-            ))}
-          </Stack>
-        </Stack>
-      ) : null}
-
-      <Panel>
-        <Stack as={Form} method="get" role="search" aria-label="Search abstracts">
-          <Field label="Search abstracts">
-            <input
-              id="q"
-              name="q"
-              type="search"
-              defaultValue={q}
-              placeholder="Author, title, or topic"
-              className="cap-input"
-            />
-          </Field>
-          <div className="cap-grid">
-            <LevelFormatFields level={level} format={format} />
-            <Field label="Meeting">
-              <select id="meeting" name="meeting" defaultValue={meeting} className="cap-select">
-                <option value="">All meetings</option>
-                {meetings.map((m) => (
-                  <option key={m.slug} value={m.slug}>
+          {upcoming.map((m) => (
+            <Panel key={m.slug}>
+              <div className="meetings-upcoming">
+                <div>
+                  <Title as="h3" size={5}>
                     {m.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </div>
-          <button type="submit" className="cap-btn" data-variant="primary">
-            Search
-          </button>
-        </Stack>
-      </Panel>
-
-      {results ? (
-        <Stack as="section" aria-label="Search results">
-          <Title size={5}>
-            {results.length} {results.length === 1 ? "result" : "results"}
-          </Title>
-          {results.length === 0 ? (
-            <p className="cap-muted">No abstracts match.</p>
-          ) : (
-            <Panel flush>
-              <RowList label="Search results">
-                {results.map((result) => (
-                  <Row
-                    key={`${result.editionSlug}-${result.id}`}
-                    href={`/meetings/${result.editionSlug}/abstracts/${result.id}`}
-                    renderLink={routerRenderLink}
-                    title={<RichText as="span" html={result.title} />}
-                    detail={[
-                      result.presentingAuthorName ?? "",
-                      result.editionName,
-                      result.topic ?? "",
-                    ]
+                  </Title>
+                  <Text tone="muted">
+                    {[dateRange(m.meetingStartsAt, m.meetingEndsAt), venueLine(m.venueName, m.city)]
                       .filter((p) => p.length > 0)
                       .join(" · ")}
-                  />
-                ))}
-              </RowList>
+                  </Text>
+                </div>
+                <div className="cap-cluster">
+                  {m.registration === "open" ? (
+                    <ButtonLink to={`/meetings/${m.slug}/register`} variant="primary">
+                      {`Register${m.registrationClosesAt ? ` by ${formatDate(m.registrationClosesAt, { style: "medium" })}` : ""}`}
+                    </ButtonLink>
+                  ) : null}
+                  {m.submission === "open" ? (
+                    <ButtonLink to={`/submit/${m.slug}`}>
+                      {`Submit an abstract${m.submissionDeadline ? ` by ${formatDate(m.submissionDeadline, { style: "medium" })}` : ""}`}
+                    </ButtonLink>
+                  ) : null}
+                </div>
+              </div>
             </Panel>
-          )}
+          ))}
         </Stack>
       ) : null}
 
-      <Stack as="section" aria-label="Meetings">
+      <Stack as="section" gap={4} aria-labelledby="search-heading">
+        <Title as="h2" id="search-heading" size={4}>
+          Search abstracts
+        </Title>
+        <Stack as={Form} method="get" role="search" aria-label="Search abstracts" gap={4}>
+          <div className="meetings-search">
+            <Field label="Author, title, or topic">
+              <input id="q" name="q" type="search" defaultValue={q} className="cap-input" />
+            </Field>
+            <button type="submit" className="cap-btn" data-variant="primary">
+              Search
+            </button>
+          </div>
+          <details className="cap-disclosure" open={filtersOpen}>
+            <summary>Narrow by level, format or meeting</summary>
+            <div className="cap-disclosure-body">
+              <div className="cap-grid">
+                <LevelFormatFields level={level} format={format} />
+                <Field label="Meeting">
+                  <select id="meeting" name="meeting" defaultValue={meeting} className="cap-select">
+                    <option value="">All meetings</option>
+                    {meetings.map((m) => (
+                      <option key={m.slug} value={m.slug}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+            </div>
+          </details>
+        </Stack>
+
+        {results ? (
+          <Stack as="section" aria-labelledby="results-heading">
+            <Title as="h3" id="results-heading" size={5}>
+              {results.length} {results.length === 1 ? "result" : "results"}
+            </Title>
+            {results.length === 0 ? (
+              <Text tone="muted">No abstracts match. Try fewer words or clear a filter.</Text>
+            ) : (
+              <Panel flush>
+                <RowList label="Search results">
+                  {results.map((result) => (
+                    <Row
+                      key={`${result.editionSlug}-${result.id}`}
+                      href={`/meetings/${result.editionSlug}/abstracts/${result.id}`}
+                      renderLink={routerRenderLink}
+                      title={<RichText as="span" html={result.title} />}
+                      detail={[
+                        result.presentingAuthorName ?? "",
+                        result.editionName,
+                        result.topic ?? "",
+                      ]
+                        .filter((p) => p.length > 0)
+                        .join(" · ")}
+                    />
+                  ))}
+                </RowList>
+              </Panel>
+            )}
+          </Stack>
+        ) : null}
+      </Stack>
+
+      <Stack as="section" gap={5} aria-labelledby="past-heading">
+        <Title as="h2" id="past-heading" size={4}>
+          Past meetings
+        </Title>
         {meetings.length === 0 ? (
           <Empty kind="nothing-yet" title="No meetings yet." />
         ) : (
-          <Stack as="ul">
-            {meetings.map((m) => {
-              const venue = venueLine(m.venueName, m.city);
-              return (
-                <li key={m.slug}>
-                  <article className="cap-card">
-                    <h2>{m.name}</h2>
-                    <Text size="small" tone="muted">
-                      {[`${SEASON_LABELS[m.season]} ${m.year}`, venue]
-                        .filter((p) => p.length > 0)
-                        .join(" · ")}
-                    </Text>
-                    <Text as="footer" size="small" className="cap-cluster">
-                      <Link to={`/meetings/${m.slug}/abstracts`}>
-                        Abstracts ({m.abstractCount})
+          decades.map((group) => (
+            <Stack
+              as="section"
+              key={group.decade}
+              gap={3}
+              aria-labelledby={`decade-${group.decade}`}
+            >
+              <Title as="h3" id={`decade-${group.decade}`} size={5}>
+                {`${group.decade}s`}
+              </Title>
+              <ul className="meeting-rows" aria-labelledby={`decade-${group.decade}`}>
+                {group.meetings.map((m) => (
+                  <li key={m.slug} className="meeting-row">
+                    <strong className="meeting-row-name">{`${SEASON_LABELS[m.season]} ${m.year}`}</strong>
+                    <span className="meeting-row-when">
+                      {dateRange(m.meetingStartsAt, m.meetingEndsAt)}
+                    </span>
+                    <span className="meeting-row-where">{venueLine(m.venueName, m.city)}</span>
+                    <span className="meeting-row-links">
+                      {m.abstractCount > 0 ? (
+                        <Link to={`/meetings/${m.slug}/abstracts`}>
+                          {`${m.abstractCount} abstracts`}
+                          <span className="cap-sr-only">{`, ${m.name}`}</span>
+                        </Link>
+                      ) : null}
+                      <Link to={`/meetings/${m.slug}/program`}>
+                        Program<span className="cap-sr-only">{`, ${m.name}`}</span>
                       </Link>
-                      <Link to={`/meetings/${m.slug}/program`}>Program</Link>
-                    </Text>
-                  </article>
-                </li>
-              );
-            })}
-          </Stack>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Stack>
+          ))
         )}
       </Stack>
     </Stack>
