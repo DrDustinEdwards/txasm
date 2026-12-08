@@ -32,6 +32,7 @@ export default [
       route("account", "routes/account.tsx"),
       route(EMAIL_CONFIRM_PATH.slice(1), "routes/account.email.tsx"),
       route("my/abstracts", "routes/my.abstracts.tsx"),
+      route("my/record", "routes/my.record.tsx"),
       route("submit/:slug", "routes/submit.$slug.tsx"),
       route("abstracts/:abstractId/edit", "routes/abstracts.$abstractId.edit.tsx"),
       route("review", "routes/review.tsx"),

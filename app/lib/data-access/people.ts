@@ -14,6 +14,7 @@ import {
 } from "./core";
 import { normalizeName, splitPersonName } from "./people-names";
 import { createPeopleMatching } from "./people-match";
+import { createPeopleAccount } from "./people-account";
 
 // People: one record per human, apart from any login. A printed name on an officer row, an award recipient, a mentor
 // or an abstract author stays as printed and gains a pointer to its person; this module edits, merges and splits
@@ -36,6 +37,7 @@ export function createPeople(db: DB) {
 
   return {
     ...createPeopleMatching(db),
+    ...createPeopleAccount(db),
 
     async list(actor: Actor, query = "", limit = 100) {
       if (!isAdmin(actor)) throw new ForbiddenError();
