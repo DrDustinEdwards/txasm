@@ -295,7 +295,7 @@ export function createPublicAbstracts(db: DB) {
 
     // Free-text search over title, abstract text, authors, institutions and topic of the accepted abstracts of
     // public-stage editions, with optional level, format and meeting filters, one page at a time. The text is matched
-    // in abstract_fts, an FTS5 index over a plain-text copy of each abstract (migration 0055), so every word of the
+    // in abstract_fts, an FTS5 index over a plain-text copy of each abstract (migration 0057), so every word of the
     // query must appear somewhere in the abstract in any order, a full name finds its author, accents and case are
     // folded, and the stored markup is not searched. Every value is bound as a query parameter. Best match first, then
     // newest meeting; with no text, newest meeting first.

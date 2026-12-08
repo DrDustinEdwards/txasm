@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import type { Miniflare } from "miniflare";
 import { openTestData } from "./d1";
 
-// Public abstract search (migration 0055, the FTS5 index over a plain-text copy): a full name, any word order, no
+// Public abstract search (migration 0057, the FTS5 index over a plain-text copy): a full name, any word order, no
 // markup, accents folded, paging with a total, and the index kept current by its triggers and rebuilt by the backfill.
 let mf: Miniflare;
 let d1: D1Database;
@@ -181,7 +181,7 @@ test("the backfill migration indexes abstracts that have no search row yet", asy
   await run("DELETE FROM abstract_search");
   assert.deepEqual(await ids("emerging"), []);
   const sql = readFileSync(
-    new URL("../drizzle/0056_abstract_search_backfill.sql", import.meta.url),
+    new URL("../drizzle/0058_abstract_search_backfill.sql", import.meta.url),
     "utf8",
   );
   await d1.prepare(sql.replace(/^--.*$/gm, "")).run();
@@ -214,7 +214,7 @@ test("results come a page of 50 at a time with the total, and the backfill of 2,
   for (let i = 0; i < statements.length; i += 100) await d1.batch(statements.slice(i, i + 100));
   await run("DELETE FROM abstract_search");
   const sql = readFileSync(
-    new URL("../drizzle/0056_abstract_search_backfill.sql", import.meta.url),
+    new URL("../drizzle/0058_abstract_search_backfill.sql", import.meta.url),
     "utf8",
   );
   const started = Date.now();

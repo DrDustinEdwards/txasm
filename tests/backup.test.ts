@@ -41,7 +41,7 @@ before(async () => {
       "INSERT INTO platform_settings (id, org_name, created_at, updated_at) VALUES ('default', 'TXASM', 1, 1)",
     )
     .run();
-  // One abstract, so the abstract search's FTS5 table (migration 0055) holds a word for the drill's `search` check.
+  // One abstract, so the abstract search's FTS5 table (migration 0057) holds a word for the drill's `search` check.
   await db
     .prepare(
       "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('e1', 'fall-2026', 'Fall 2026', 'fall', 2026, 'archived', 1, 1)",
