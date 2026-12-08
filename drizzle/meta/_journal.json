@@ -330,6 +330,13 @@
       "when": 1796656317266,
       "tag": "0046_officer_term_years",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1796703541346,
+      "tag": "0047_people",
+      "breakpoints": true
     }
   ]
 }
