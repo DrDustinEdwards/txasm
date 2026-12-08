@@ -127,7 +127,11 @@ export function SessionCard({
             <H className="item-title">{session.title}</H>
             <p className="cap-meta">
               {session.location ? session.location : "No room set"} ·{" "}
-              {slotLabel(session.startsAt?.getTime() ?? null, session.endsAt?.getTime() ?? null)}
+              {slotLabel(
+                session.startsAt?.getTime() ?? null,
+                session.endsAt?.getTime() ?? null,
+                MEETING_ZONE,
+              )}
             </p>
             {session.moderator ? (
               <p className="cap-meta">Moderated by {session.moderator}</p>

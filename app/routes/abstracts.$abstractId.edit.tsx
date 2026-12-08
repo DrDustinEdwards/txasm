@@ -328,6 +328,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
   }
 
   const isDraft = abstract.status === "draft";
+  const isRevise = abstract.status === "revise";
 
   return (
     <div className="member-page">
@@ -340,7 +341,12 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
           <span>{edition.name}</span>
           {statusPill}
         </p>
-        {edition.submissionDeadline ? (
+        {isRevise ? (
+          <p className="member-deadline">
+            The organizers asked for changes. Change the abstract and resubmit it; you can do this
+            until the program is set, whatever the submission deadline was.
+          </p>
+        ) : edition.submissionDeadline ? (
           <p className="member-deadline">
             Deadline: {formatDate(edition.submissionDeadline, DATE_TIME)}. You can change this
             abstract until then.
@@ -425,7 +431,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
               className="cap-btn"
               data-variant="primary"
             >
-              Save changes
+              {isRevise ? "Resubmit abstract" : "Save changes"}
             </button>
           )}
           <Link to="/my/abstracts">Back to my abstracts</Link>
