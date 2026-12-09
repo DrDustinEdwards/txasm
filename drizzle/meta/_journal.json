@@ -505,6 +505,13 @@
       "when": 1796842249567,
       "tag": "0071_sponsorship_page",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "6",
+      "when": 1796844244811,
+      "tag": "0072_flows_settings",
+      "breakpoints": true
     }
   ]
 }

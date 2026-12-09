@@ -21,6 +21,8 @@ const wording = {
   presentationText: "{name} presented {title} at {meeting}.",
   awardHeading: "Award",
   awardText: "{name} won {award}, {placement}.",
+  attendanceHeading: "",
+  attendanceText: "",
   signer1Name: "",
   signer1Title: "",
   signer2Name: "",

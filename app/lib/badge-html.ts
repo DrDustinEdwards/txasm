@@ -4,6 +4,7 @@
 
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { printPage } from "./print-page";
+import { PAPER } from "./paper";
 
 export interface BadgeRow {
   name: string;
@@ -12,7 +13,7 @@ export interface BadgeRow {
 }
 
 const CSS = `
-  .sheet { break-after: page; display: grid; grid-template-columns: 4in 4in; grid-template-rows: repeat(4, 2.5in); justify-content: center; align-content: center; width: 8.5in; height: 11in; }
+  .sheet { break-after: page; display: grid; grid-template-columns: 4in 4in; grid-template-rows: repeat(4, 2.5in); justify-content: center; align-content: center; width: ${PAPER.width}; height: ${PAPER.height}; }
   .sheet:last-child { break-after: auto; }
   .badge { border: 0.5pt dashed #999; padding: 0.3in; display: flex; flex-direction: column; justify-content: center; text-align: center; overflow: hidden; }
   .badge-name { font-size: 26pt; font-weight: 600; line-height: 1.1; color: var(--brand-blue); overflow-wrap: anywhere; }
@@ -39,7 +40,6 @@ export function renderBadges(input: { meeting: string; badges: BadgeRow[] }): st
   }
   return printPage({
     title: `${input.meeting} name badges`,
-    page: "letter",
     css: CSS,
     body: sheets.join("\n"),
   });

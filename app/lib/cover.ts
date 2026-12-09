@@ -1,12 +1,14 @@
 // The shared book/program cover, one parameterized piece so the two can never drift (they differ by a title word). It
 // takes primitives, not the book or program shapes, and is pure strings with no server imports.
 //
-// A4 in points (viewBox 0 0 595 842), the Texas flag cropped so the left edge passes through the star center. SVG fills
-// and strokes use inline style because var() does not resolve in SVG presentation attributes.
+// The art is drawn in points on a 595 x 842 box, the Texas flag cropped so the left edge passes through the star center,
+// and fills the site's paper (paper.ts) edge to edge: the box is scaled to the paper's width and its top and bottom
+// trimmed evenly. SVG fills and strokes use inline style because var() does not resolve in SVG presentation attributes.
 
 import { TEXAS_STATE_PATH, txasmMarkPaths } from "./brand-svg";
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { escapeCssString } from "./format";
+import { PAPER } from "./paper";
 
 type CoverInput = {
   meetingName: string;
@@ -21,7 +23,7 @@ export function coverArt({ meetingName, dates, title }: CoverInput): string {
       )}</text>`
     : "";
 
-  return `<section class="cover"><svg class="cover-art" viewBox="0 0 595 842" xmlns="http://www.w3.org/2000/svg">
+  return `<section class="cover"><svg class="cover-art" viewBox="0 0 595 842" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
   <rect x="0" y="0" width="120" height="842" style="fill:var(--brand-blue)" />
   <rect x="120" y="0" width="475" height="421" style="fill:#fff" />
   <rect x="120" y="421" width="475" height="421" style="fill:var(--brand-red)" />
@@ -70,11 +72,11 @@ function coverStyles(): string {
     }
     @page cover { margin: 0; @top-center { content: none } @bottom-center { content: none } }
     .cover { page: cover; break-after: page; }
-    .cover svg.cover-art { display: block; width: 210mm; height: 297mm; }
+    .cover svg.cover-art { display: block; width: ${PAPER.width}; height: ${PAPER.height}; }
   `;
 }
 
-// What the abstract book and the program share in their print CSS: the cover, the reset, the A4 page with its running
+// What the abstract book and the program share in their print CSS: the cover, the reset, the page with its running
 // header (the meeting's name, none on the cover page) and page numbers. Each adds its own type and body rules.
 export function printBaseStyles(meetingName: string): string {
   const header = escapeCssString(meetingName);
@@ -88,7 +90,7 @@ export function printBaseStyles(meetingName: string): string {
     ${coverStyles()}
 
     @page {
-      size: A4;
+      size: ${PAPER.css};
       margin: 20mm 18mm 18mm 18mm;
       @top-center { content: "${header}"; font-family: Arial, sans-serif; font-size: 8.5pt; color: #666; }
       @bottom-center { content: counter(page); font-family: Arial, sans-serif; font-size: 8.5pt; color: #666; }

@@ -163,6 +163,12 @@ export const edition = sqliteTable(
     venueAddress: text("venue_address"),
     city: text("city"),
     paymentInstructions: text("payment_instructions"),
+    // Reviewers of this meeting see no author names, institutions or mentor (review.$assignmentId.tsx, review.tsx).
+    hideAuthorsFromReviewers: integer("hide_authors_from_reviewers", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    // A note about this meeting's public abstracts list (meetings.$slug.abstracts.tsx), such as what its printed book left out.
+    listNote: text("list_note"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

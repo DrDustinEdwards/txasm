@@ -1,4 +1,5 @@
 import "../styles/awards.css";
+import { yearText } from "~/lib/year-range";
 import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form } from "react-router";
@@ -134,7 +135,7 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
                   </span>
                   <span className="aw-where">{r.institution}</span>
                   <span>
-                    <Link to={`/awards/${r.awardSlug}`}>{r.awardName}</Link>, {r.year}
+                    <Link to={`/awards/${r.awardSlug}`}>{r.awardName}</Link>, {yearText(r.year)}
                     {r.placement ? `, ${r.placement}` : ""}
                   </span>
                   <span className="aw-with">

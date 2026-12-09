@@ -185,10 +185,10 @@
   & .heading-anchor:focus-visible {
     opacity: 1;
   }
-  /* No hover on a touch screen: the anchor stays in view, quietly, so it can be found and tapped. */
+  /* No hover on a touch screen: the anchor stays in view, as Capsomer's prose shows it, so it can be found and tapped. */
   @media (hover: none) {
     & .heading-anchor {
-      opacity: 0.7;
+      opacity: 1;
     }
   }
 }
@@ -493,4 +493,10 @@ form .cap-grid {
    bar has nothing in it and takes no room. */
 .cap-admin-bar:has(> .cap-admin-bar-text:empty) {
   display: none;
+}
+
+/* The header's sections, listed in the footer for a reader without JavaScript (public.layout.tsx): they sit in the
+   row with the other footer links. */
+.cap-site-footer-links noscript {
+  display: contents;
 }

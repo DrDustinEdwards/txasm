@@ -97,13 +97,6 @@ function typeLabel(abstract: PublicAbstractSummary): string {
     .join(" · ");
 }
 
-// What a reader should know about one meeting's list: the printed book had less than the others (the accessibility page
-// says the same).
-const LIST_NOTES: Record<string, string> = {
-  "fall-2017":
-    "The printed book for this meeting gives titles and presenters only, so these records have no abstract text.",
-};
-
 export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
   const { edition, reading, abstracts, total, untopicedLabel, filters } = loaderData;
   const groups = groupByTopic(abstracts);
@@ -132,7 +125,8 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
           {`${edition.name} Abstracts`}
         </Title>
         <Text tone="muted">{when || `${SEASON_LABELS[edition.season]} ${edition.year}`}</Text>
-        {LIST_NOTES[edition.slug] ? <Text tone="muted">{LIST_NOTES[edition.slug]}</Text> : null}
+        {/* What a reader should know about this meeting's list, as the meeting page sets it. */}
+        {edition.listNote ? <Text tone="muted">{edition.listNote}</Text> : null}
         {reading.length > 0 ? (
           <div className="cap-cluster">
             {reading.map((doc) => (

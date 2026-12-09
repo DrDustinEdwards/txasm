@@ -7,8 +7,7 @@
 // stores the HTML).
 
 import { capitalize } from "@drdustinedwards/site-helpers/text";
-import puppeteer from "@cloudflare/puppeteer";
-import { pagedPdf } from "@dustinedwards/site-runtime/print-pdf";
+import { paperPdf } from "./print-pdf.server";
 import { renderArrangedBook } from "./book";
 import { type Actor, type DataAccess, ValidationError } from "./data-access";
 import { PDF_MIME_TYPE } from "./document-vocab";
@@ -50,7 +49,7 @@ export async function publishArrangedBook(
   try {
     // `origin` is the site's: the book names Paged.js and its fonts by path, and the page the
     // browser opens has no address of its own, so pagedPdf's <base> resolves them against the site.
-    const bytes = await pagedPdf(puppeteer, env.BROWSER, html, {
+    const bytes = await paperPdf(env, html, {
       origin,
       what: "the abstract book",
     });
