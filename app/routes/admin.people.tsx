@@ -273,8 +273,9 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
             )}
             {imported ? (
               <p>
-                {imported.attached} attached, {imported.updated} updated, {imported.unchanged}{" "}
-                already on file, {imported.unmatched} unmatched, {imported.conflicts} conflicts.
+                {imported.attached} attached ({imported.created} as new people), {imported.updated}{" "}
+                updated, {imported.unchanged} already on file, {imported.unmatched} unmatched,{" "}
+                {imported.conflicts} conflicts.
               </p>
             ) : null}
             {problems.total > 0 ? (
