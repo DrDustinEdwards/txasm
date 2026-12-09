@@ -53,6 +53,7 @@ export default [
       route("judging/:assignmentId", "routes/judging.$assignmentId.tsx"),
     ]),
     route("meetings", "routes/meetings.tsx"),
+    route("abstracts", "routes/abstracts.tsx"),
     route("meetings/:slug", "routes/meetings.$slug.tsx"),
     route("meetings/:slug/program", "routes/meetings.$slug.program.tsx"),
     route("meetings/:slug/abstracts", "routes/meetings.$slug.abstracts.tsx"),

@@ -17,12 +17,7 @@ export const link = (label: string, href: string) => ({ id: `${href}-${label}`, 
 
 const PAST: HeaderGroup = {
   label: "Past Meetings",
-  links: [
-    link("All Meetings", "/meetings"),
-    link("Search Abstracts", "/meetings#search-heading"),
-    link("Abstract Books", "/meetings?has=abstract-book#past-heading"),
-    link("Programs", "/meetings?has=program#past-heading"),
-  ],
+  links: [link("All Meetings", "/meetings"), link("Search Abstracts", "/abstracts")],
 };
 
 const BRANCH: HeaderGroup = {
