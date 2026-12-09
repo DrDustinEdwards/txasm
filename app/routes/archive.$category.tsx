@@ -6,7 +6,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { DocumentIndex, documentListLinks } from "~/components/document-index";
 import { archiveCategory, categoryPath } from "~/lib/document-nav";
-import { pageHead } from "~/lib/site-meta";
+import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 
 export const links = documentListLinks;
@@ -19,7 +19,7 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
     path: location.pathname,
     pageType: "CollectionPage",
     name: title,
-    description: `${title} from past Texas Branch ASM meetings, each a PDF to read in the browser or download.`,
+    description: `${title} from past ${siteNameOf(matches)} meetings, each a PDF to read in the browser or download.`,
   });
 }
 

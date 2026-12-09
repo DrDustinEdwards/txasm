@@ -1,7 +1,9 @@
-import { SITE_NAME } from "~/lib/site-meta";
+import { useRouteLoaderData } from "react-router";
+import { errorPageTitle } from "~/lib/site-meta";
 import { throwNotFound } from "~/lib/not-found.server";
 import { Link } from "capsomer/react/link";
-import { ErrorPage, errorTitle } from "capsomer/react/error-page";
+import { ErrorPage } from "capsomer/react/error-page";
+import type { PlatformSettings } from "~/lib/data-access";
 import homeStyles from "~/styles/home-officers.css?url";
 import type { Route } from "./+types/not-found";
 
@@ -19,9 +21,10 @@ export { default } from "./home";
 // The page drawn for every address no route matches (a 404, or a 410 for a page removed on purpose): Capsomer's error
 // page, with the places a lost reader most likely wants, so the way on is not only "home".
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const settings = useRouteLoaderData<{ settings?: PlatformSettings }>("root")?.settings;
   return (
     <>
-      <title>{errorTitle(error, SITE_NAME)}</title>
+      <title>{errorPageTitle(error, settings)}</title>
       <ErrorPage
         error={error}
         home="/"

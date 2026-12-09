@@ -132,6 +132,8 @@ export function createCarrelAdapter(
     renderVersion?: string;
     stylesheets?: string[];
     renderPage?: RenderPage;
+    /** The site's display name for Carrel, from the platform settings. */
+    siteName?: string;
   } = {},
 ): SiteAdapter {
   const pages = getCarrelPages(env);
@@ -287,7 +289,7 @@ export function createCarrelAdapter(
     // Read when Carrel asks, so a request to any other route never depends on it.
     site: {
       id: "txasm",
-      name: "Texas Branch ASM",
+      name: options.siteName ?? "",
       get origin() {
         return origin();
       },

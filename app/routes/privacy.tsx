@@ -3,7 +3,8 @@ import { Stack } from "capsomer/react/stack";
 import { Link } from "capsomer/react/link";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import type { Route } from "./+types/privacy";
-import { pageHead } from "~/lib/site-meta";
+import { SITE_HOST, pageHead } from "~/lib/site-meta";
+import { useSiteLabels } from "~/lib/use-site-labels";
 
 export const headers = () => publicPageHeaders();
 
@@ -11,11 +12,12 @@ export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
     path: "/privacy",
     name: "Privacy",
-    description: "What txasm.org stores and which outside services it uses.",
+    description: `What ${SITE_HOST} stores and which outside services it uses.`,
   });
 }
 
 export default function Privacy() {
+  const labels = useSiteLabels();
   return (
     <Stack gap={7}>
       <Title as="h1" size={2}>
@@ -135,7 +137,7 @@ export default function Privacy() {
         </p>
       </Stack>
       <p className="cap-measure">
-        TXASM does not sell this information or show ads. Questions go through the{" "}
+        {labels.short} does not sell this information or show ads. Questions go through the{" "}
         <Link to="/contact">contact page</Link>.
       </p>
     </Stack>

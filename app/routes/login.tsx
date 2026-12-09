@@ -8,7 +8,7 @@ import { mountTurnstile } from "@dustinedwards/site-runtime/turnstile";
 import { Form, data, redirect, useActionData, useNavigation } from "react-router";
 import { Banner } from "capsomer/react/banner";
 import type { Route } from "./+types/login";
-import { pageTitle } from "~/lib/site-meta";
+import { SITE_HOST, pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { SIGN_IN_EXPIRES_IN_WORDS, signInMethods } from "@dustinedwards/site-runtime/sign-in";
@@ -24,8 +24,7 @@ import { FORM_LIMIT } from "~/lib/form.server";
 
 export const handle = { hydrate: true };
 
-const EMAIL_OFF_NOTICE =
-  "Sign-in by email is not available yet. Use a passkey if you have one; email sign-in starts when the site moves to txasm.org.";
+const EMAIL_OFF_NOTICE = `Sign-in by email is not available yet. Use a passkey if you have one; email sign-in starts when the site moves to ${SITE_HOST}.`;
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Sign in"));

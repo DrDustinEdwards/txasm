@@ -15,7 +15,7 @@ import type { Route } from "./+types/meetings.$slug.abstracts";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess, type PublicAbstractSummary } from "~/lib/data-access";
 import { ABSTRACT_FORMAT_LABELS, ABSTRACT_LEVEL_LABELS, SEASON_LABELS } from "~/lib/vocab";
-import { pageHead } from "~/lib/site-meta";
+import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { NO_TOPIC, dateRange, groupByTopic, programLinks, venueLine } from "~/lib/meeting-display";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
@@ -30,8 +30,8 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
     pageType: "CollectionPage",
     name: edition ? `${edition.name} abstracts` : "Abstracts",
     description: edition
-      ? `Accepted abstracts from the ${edition.name} of the Texas Branch ASM, by topic, level and format.`
-      : "Accepted abstracts from a Texas Branch ASM meeting.",
+      ? `Accepted abstracts from the ${edition.name} of the ${siteNameOf(matches)}, by topic, level and format.`
+      : `Accepted abstracts from a ${siteNameOf(matches)} meeting.`,
   });
 }
 

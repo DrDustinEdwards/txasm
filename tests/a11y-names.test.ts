@@ -32,7 +32,7 @@ test("a page with only whitespace has no text, and the known scans are named", (
 });
 
 test("the accessibility statement claims no screen-reader testing and names its limits", () => {
-  const { html, body } = statementHtml();
+  const { html, body } = statementHtml("txasm.org");
   for (const text of [html, body]) {
     assert.doesNotMatch(text, /tested with screen-reader/);
     assert.doesNotMatch(text, /live accessibility check/);

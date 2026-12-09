@@ -7,7 +7,7 @@ import { FormErrors } from "~/components/form-errors";
 import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import type { Route } from "./+types/contact";
 import type { loader as rootLoader } from "~/root";
-import { pageHead } from "~/lib/site-meta";
+import { pageHead, siteLabels } from "~/lib/site-meta";
 import { PRIVATE_PAGE_HEADERS, publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -34,7 +34,7 @@ export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
     path: "/contact",
     name: "Contact",
-    description: "How to reach the Texas Branch of the American Society for Microbiology.",
+    description: `How to reach the ${siteLabels(matches).full}.`,
   });
 }
 

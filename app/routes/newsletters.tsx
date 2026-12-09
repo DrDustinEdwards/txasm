@@ -5,7 +5,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { Empty } from "capsomer/react/empty";
 import { DocumentIndex, documentListLinks } from "~/components/document-index";
-import { pageHead } from "~/lib/site-meta";
+import { pageHead, siteLabels } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 
 export const links = documentListLinks;
@@ -17,7 +17,7 @@ export function meta({ matches }: Route.MetaArgs) {
     path: "/newsletters",
     pageType: "CollectionPage",
     name: "Newsletters",
-    description: "Newsletters from the Texas Branch of the American Society for Microbiology.",
+    description: `Newsletters from the ${siteLabels(matches).full}.`,
   });
 }
 

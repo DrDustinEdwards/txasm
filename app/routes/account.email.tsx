@@ -14,6 +14,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getAuth, getSessionUser } from "~/lib/auth.server";
+import { useSiteLabels } from "~/lib/use-site-labels";
 
 // Where both links of an email change open (app/lib/auth.server.ts, site-runtime emailConfirmURL): the one
 // to the current address, which approves the change and mails the new one, and the one to the new address,
@@ -46,7 +47,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   return data({ limited: true }, { status: 429 });
 }
 
-const PROBLEM_WORDS: Record<EmailLinkProblem, { title: string; text: string }> = {
+const problemWords = (site: string): Record<EmailLinkProblem, { title: string; text: string }> => ({
   expired: {
     title: "This link has expired",
     text: "An email change link works for 1 hour. Sign in and ask for the change again from your account page.",
@@ -57,7 +58,7 @@ const PROBLEM_WORDS: Record<EmailLinkProblem, { title: string; text: string }> =
   },
   "other-account": {
     title: "This link is for another account",
-    text: "This browser is signed in to a different TXASM account. Sign out, then open the link again.",
+    text: `This browser is signed in to a different ${site} account. Sign out, then open the link again.`,
   },
   invalid: {
     title: "This link no longer works",
@@ -71,10 +72,11 @@ const PROBLEM_WORDS: Record<EmailLinkProblem, { title: string; text: string }> =
     title: "That change did not finish",
     text: "Something went wrong on our side. Ask for the change again from your account page.",
   },
-};
+});
 
 export default function EmailChangeConfirm({ loaderData, actionData }: Route.ComponentProps) {
   const { done, problem, userId, email } = loaderData;
+  const labels = useSiteLabels();
 
   // The change is made: the password manager shows the new address on this account's passkeys.
   useEffect(() => {
@@ -100,7 +102,7 @@ export default function EmailChangeConfirm({ loaderData, actionData }: Route.Com
   }
 
   if (problem) {
-    const words = PROBLEM_WORDS[problem];
+    const words = problemWords(labels.short)[problem];
     return (
       <MessagePage
         title={words.title}
