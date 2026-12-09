@@ -8,6 +8,8 @@ import { SiteHeader, type HeaderGroup, type HeaderSection } from "capsomer/react
 import type { Route } from "./+types/public.layout";
 import type { loader as rootLoader } from "~/root";
 import { getUserContext } from "~/lib/auth.server";
+import { getDataAccess } from "~/lib/data-access";
+import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { BrandFooter } from "~/components/brand-footer";
 import { BrandWordmark } from "~/components/brand-wordmark";
 import type { PlatformSettings } from "~/lib/data-access";
@@ -15,36 +17,24 @@ import { routeHydrates } from "@dustinedwards/site-runtime/deferred-scripts";
 import { THEME_COOKIE, THEME_PREF_KEY, type Theme } from "~/lib/theme";
 import { errorPageTitle, siteLabelsOf } from "~/lib/site-meta";
 import { ErrorPage } from "capsomer/react/error-page";
+import { MeetingsPanel, link, meetingsGroups, type MenuMeeting } from "~/components/meetings-menu";
 
-export async function loader({ request }: Route.LoaderArgs) {
-  const { user, isAdmin, isReviewer, isJudge, isChair } = await getUserContext(request);
-  return { email: user?.email ?? null, isAdmin, isReviewer, isJudge, isChair };
+export async function loader({ request, context }: Route.LoaderArgs) {
+  const da = getDataAccess(context.get(cloudflareContext).env);
+  const [{ user, isAdmin, isReviewer, isJudge, isChair }, upcoming] = await Promise.all([
+    getUserContext(request),
+    da.editions.listUpcoming(),
+  ]);
+  return {
+    email: user?.email ?? null,
+    isAdmin,
+    isReviewer,
+    isJudge,
+    isChair,
+    // The Meetings menu leads with the next meeting.
+    next: upcoming[0] ?? null,
+  };
 }
-
-const link = (label: string, href: string) => ({ id: `${href}-${label}`, label, href });
-
-const MEETINGS_GROUPS: HeaderGroup[] = [
-  {
-    label: "Find a meeting",
-    links: [link("Meetings", "/meetings"), link("Search abstracts", "/meetings#search-heading")],
-  },
-  {
-    label: "Branch",
-    links: [
-      link("Newsletters", "/newsletters"),
-      link("Trail", "/trail"),
-      link("Sponsorship", "/sponsorship"),
-    ],
-  },
-  {
-    label: "Archive",
-    links: [
-      link("Past meetings", "/meetings#past-heading"),
-      link("Abstract books", "/archive/abstract-books"),
-      link("Past programs", "/archive/programs"),
-    ],
-  },
-];
 
 const AWARDS_GROUPS: HeaderGroup[] = [
   {
@@ -65,6 +55,7 @@ function PublicHeader({
   isReviewer,
   isJudge,
   isChair,
+  next = null,
   wordmark,
   theme,
 }: {
@@ -73,6 +64,7 @@ function PublicHeader({
   isReviewer?: boolean;
   isJudge?: boolean;
   isChair?: boolean;
+  next?: MenuMeeting | null;
   wordmark?: string;
   theme: Theme | null;
 }) {
@@ -82,8 +74,10 @@ function PublicHeader({
     {
       id: "meetings",
       label: "Meetings",
-      groups: MEETINGS_GROUPS,
-      current: isOn(pathname, MEETINGS_GROUPS),
+      groups: meetingsGroups(next),
+      panel: <MeetingsPanel next={next} />,
+      panelSize: "wide",
+      current: isOn(pathname, meetingsGroups(next)),
     },
     {
       id: "awards",
@@ -197,6 +191,7 @@ function Frame({
     isReviewer: boolean;
     isJudge: boolean;
     isChair: boolean;
+    next: MenuMeeting | null;
   };
   children: React.ReactNode;
 }) {
