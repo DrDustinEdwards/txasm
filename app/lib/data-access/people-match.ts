@@ -8,6 +8,7 @@ import {
   compatible,
   distance,
   institutionKey,
+  namedInstitution,
   normalizeName,
   splitPersonName,
 } from "./people-names";
@@ -76,7 +77,7 @@ function entry(
     id,
     name: trimmed,
     key,
-    institution: institutionKey(institution),
+    institution: institutionKey(namedInstitution(institution)),
     printedInstitution: (institution ?? "").trim(),
     ...(source === "mentor" && SEVERAL_PEOPLE.test(trimmed) ? { several: true } : {}),
   };
@@ -247,7 +248,20 @@ async function matchEntries(
     })
     .from(schema.person);
   const parent = new Map(people.map((p) => [p.id, p.mergedIntoId]));
-  const institutionOf = new Map(people.map((p) => [p.id, institutionKey(p.institution)]));
+  // Each printed line is read down to the institution it names. A campus after a comma counts only when the two
+  // parts together are an institution some other line names (namedInstitution).
+  const named = new Set([
+    ...all.map((e) => e.institution),
+    ...people.map((p) => institutionKey(namedInstitution(p.institution))),
+  ]);
+  const isNamed = (key: string) => named.has(key);
+  for (const e of all) {
+    e.printedInstitution = namedInstitution(e.printedInstitution, isNamed);
+    e.institution = institutionKey(e.printedInstitution);
+  }
+  const institutionOf = new Map(
+    people.map((p) => [p.id, institutionKey(namedInstitution(p.institution, isNamed))]),
+  );
   const top = (id: string) => topIn(parent, id);
   const existing = await db
     .select({ personId: schema.personName.personId, normalized: schema.personName.normalized })

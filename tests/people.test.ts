@@ -5,6 +5,7 @@ import type { Actor } from "../app/lib/data-access";
 import { ForbiddenError } from "../app/lib/data-access/core";
 import {
   institutionKey,
+  namedInstitution,
   normalizeName,
   sameName,
   splitAuthorName,
@@ -258,4 +259,47 @@ test("two merges of one person that run together take effect once", async () => 
   assert.deepEqual(results.map((r) => r.status).sort(), ["fulfilled", "rejected"]);
   const merged = await da.people.get(admin, loser);
   assert.ok([winner, rival].includes(merged.mergedInto?.id as string));
+});
+
+// A printed affiliation carries the department, city, state, country and postal code; the institution is one part.
+test("namedInstitution reads a printed affiliation down to its institution", () => {
+  const cases: [string, string][] = [
+    ["Baylor University", "Baylor University"],
+    ["Rice University, Houston, USA.", "Rice University"],
+    ["Department of Biology, Baylor University, Waco, TX 76798", "Baylor University"],
+    ["Biology Department, Abilene Christian University", "Abilene Christian University"],
+    [
+      "Alkek Center for Metagenomics, Department of Molecular Virology, Baylor College of Medicine, Houston, Texas",
+      "Baylor College of Medicine",
+    ],
+    [
+      "College of Medicine, Texas A&M Health Science Center, Bryan, TX",
+      "Texas A&M Health Science Center",
+    ],
+    ["Dept. of Biology, Texas A&M University, College Station, TX", "Texas A&M University"],
+    ["Texas A&M, College Station, United States", "Texas A&M"],
+    ["Texas A&M University-Corpus Christi", "Texas A&M University-Corpus Christi"],
+    // No institution is named, so the line stays whole.
+    ["Department of Biology, College Station, TX", "Department of Biology, College Station, TX"],
+  ];
+  for (const [printed, institution] of cases) assert.equal(namedInstitution(printed), institution);
+  assert.equal(namedInstitution(null), "");
+});
+
+// "University of Texas, Austin" is a campus only because "University of Texas at Austin" is printed elsewhere.
+test("namedInstitution keeps a campus after a comma only when it is a known institution", () => {
+  const known = new Set([institutionKey("University of Texas at Austin")]);
+  const isKnown = (key: string) => known.has(key);
+  assert.equal(
+    namedInstitution("University of Texas, Austin, TX", isKnown),
+    "University of Texas, Austin",
+  );
+  assert.equal(
+    institutionKey(namedInstitution("University of Texas, Austin, TX", isKnown)),
+    institutionKey("University of Texas at Austin"),
+  );
+  assert.equal(
+    namedInstitution("Texas Tech University, Lubbock, TX", isKnown),
+    "Texas Tech University",
+  );
 });

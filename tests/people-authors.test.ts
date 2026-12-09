@@ -192,3 +192,38 @@ test("an award for a school year, or one that names its meeting, finds the abstr
   assert.equal(await linked(schoolYear.id), springId);
   assert.equal(await linked(named.id), fallId);
 });
+
+// The same person is printed with the department and city one year and without them the next; a different campus
+// in the same part of the line is still a different institution.
+test("authors link when one line prints the department and city and another does not", async () => {
+  const fall21 = await meeting("fall", 2031);
+  const fall22 = await meeting("fall", 2032);
+  const long = await abstract(
+    fall21,
+    "Five",
+    [
+      ["Wren", "Oakhollow"],
+      ["Lark", "Fenwater"],
+    ],
+    "Department of Biology, Baylor University, Waco, TX 76798",
+  );
+  const short = await abstract(fall22, "Six", [["Wren", "Oakhollow"]], "Baylor University");
+  const campus = await abstract(
+    fall22,
+    "Seven",
+    [["Lark", "Fenwater"]],
+    "Department of Life Sciences, Texas A&M University-Corpus Christi, Corpus Christi, TX",
+  );
+
+  await da.people.linkAuthors(admin);
+  const [wrenLong, larkLong] = await personOf(long);
+  const [wrenShort] = await personOf(short);
+  assert.ok(wrenLong.person_id);
+  assert.equal(wrenLong.person_id, wrenShort.person_id);
+  assert.equal(larkLong.person_id, null);
+  assert.equal((await personOf(campus))[0].person_id, null);
+  const person = await env.DB.prepare("SELECT institution FROM person WHERE id = ?")
+    .bind(wrenLong.person_id)
+    .first<{ institution: string }>();
+  assert.equal(person?.institution, "Baylor University");
+});

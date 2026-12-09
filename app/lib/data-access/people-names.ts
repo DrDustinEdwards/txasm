@@ -115,6 +115,50 @@ export function splitAuthorName(full: string): { firstName: string; lastName: st
   return { firstName: givenName ?? "", lastName: family };
 }
 
+// Words that name an institution, and openings that name a part of one (a department, a school of a university).
+const INSTITUTION_WORD =
+  /\b(universit\w*|college|institut\w*|center|centre|school|hospital|laborator\w*|academy|clinic|agrilife|polytechnic|seminary|foundation|museum)\b/i;
+const UNIT_OPENING =
+  /^(the\s+)?(department|dept\.?|division|section|program|programs|graduate program|school|college|faculty|institute|center|centre|laboratory|lab|office|unit)\s+(of|for|in)\b/i;
+const UNIT_INSIDE = /\b(department|dept\.?|division|laboratory|lab|program)\b/i;
+
+// A city whose name has an institution word in it.
+const CITY = /^college station$/i;
+
+/**
+ * The institution a printed affiliation names, out of a line that also prints the department, the city, the state,
+ * the country and the postal code: "Department of Biology, Baylor University, Waco, TX 76798" is "Baylor
+ * University". A line that prints no department opens with its institution ("Rice University, Houston, USA"); one
+ * that does names it in the first part after the department. A line that names none is returned whole, so nothing
+ * printed is lost, and a campus written in the same part stays ("Texas A&M University-Corpus Christi").
+ *
+ * A campus printed after a comma ("University of Texas, Austin") is kept only when `known` says the two parts
+ * together are an institution printed elsewhere ("University of Texas at Austin"): a city is otherwise just where
+ * the institution is.
+ */
+export function namedInstitution(
+  printed: string | null | undefined,
+  known?: (key: string) => boolean,
+): string {
+  const text = (printed ?? "").trim().replace(/[\s.;]+$/, "");
+  const parts = text
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length < 2) return text;
+  const isUnit = (part: string) => UNIT_OPENING.test(part) || UNIT_INSIDE.test(part);
+  const lastUnit = parts.map(isUnit).lastIndexOf(true);
+  const at =
+    lastUnit < 0
+      ? 0
+      : parts.findIndex(
+          (part, i) => i > lastUnit && INSTITUTION_WORD.test(part) && !CITY.test(part),
+        );
+  if (at < 0) return text;
+  const withCampus = parts[at + 1] ? `${parts[at]}, ${parts[at + 1]}` : "";
+  return withCampus && known?.(institutionKey(withCampus)) ? withCampus : parts[at];
+}
+
 export function institutionKey(value: string | null | undefined): string {
   return folded(value ?? "")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
