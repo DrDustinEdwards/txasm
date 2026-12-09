@@ -1,4 +1,5 @@
 import { useActionData } from "react-router";
+import { emailEnabled } from "~/lib/email.server";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Banner } from "capsomer/react/banner";
 import { Empty } from "capsomer/react/empty";
@@ -40,8 +41,12 @@ export function meta({ matches }: Route.MetaArgs) {
 const PER_PAGE = 20;
 const SHOWS = ["all", "undecided", "staged", "released"] as const;
 
-export async function loader({ request, params }: Route.LoaderArgs) {
+// Said wherever a release would mail the authors while the site's mail is switched off.
+const EMAIL_OFF = "Email is switched off, so nobody is emailed.";
+
+export async function loader({ request, params, context }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
+  const emailOn = emailEnabled(context.get(cloudflareContext).env);
   const all = await da.decisions.listForEdition(actor, params.editionId);
   const { rows, ...list } = findList(all, new URL(request.url), {
     shows: SHOWS,
@@ -54,7 +59,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     text: (a) => `${htmlToText(a.title)} ${a.authorNames.join(" ")}`,
     perPage: PER_PAGE,
   });
-  return { edition, abstracts: rows, ...list };
+  return { edition, abstracts: rows, emailOn, ...list };
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
@@ -98,7 +103,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     if (intent === "release") {
       const r = await da.decisions.releaseDecisions(actor, params.editionId, sendDecision);
       return {
-        ok: `Released ${r.released}.${r.failed ? ` ${r.failed} not notified${r.firstError ? ` (${r.firstError})` : ""}.` : ""}${r.held ? ` ${r.held} of your own ${r.held === 1 ? "abstract was" : "abstracts were"} left for another chair or an admin.` : ""}`,
+        ok: `Released ${r.released}.${emailEnabled(env) ? "" : ` ${EMAIL_OFF}`}${r.failed ? ` ${r.failed} not notified${r.firstError ? ` (${r.firstError})` : ""}.` : ""}${r.held ? ` ${r.held} of your own ${r.held === 1 ? "abstract was" : "abstracts were"} left for another chair or an admin.` : ""}`,
       };
     }
 
@@ -142,7 +147,7 @@ const SHOW_LABELS: Record<(typeof SHOWS)[number], string> = {
 };
 
 export default function Decisions({ loaderData }: Route.ComponentProps) {
-  const { edition, abstracts, q, show, counts, page, pageCount, total } = loaderData;
+  const { edition, abstracts, emailOn, q, show, counts, page, pageCount, total } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const { picked, setPicked, toggle } = useTicked();
@@ -201,7 +206,11 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
                   fields={{}}
                   confirm={{
                     title: `Release ${stagedLabel}?`,
-                    body: ["Each author sees the decision on My Abstracts and is emailed it."],
+                    body: [
+                      emailOn
+                        ? "Each author sees the decision on My Abstracts and is emailed it."
+                        : `Each author sees the decision on My Abstracts. ${EMAIL_OFF}`,
+                    ],
                     action: "Release decisions",
                   }}
                   variant="primary"

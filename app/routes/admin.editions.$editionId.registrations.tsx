@@ -1,4 +1,5 @@
 import { boughtLine } from "~/lib/registration-lines";
+import { notifyRegistration } from "~/lib/notify.server";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
@@ -86,7 +87,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export async function action({ request, context, params }: Route.ActionArgs) {
   const { actor } = await requireChair(request, params.editionId);
-  const { registrations } = getDataAccess(context.get(cloudflareContext).env);
+  const { env } = context.get(cloudflareContext);
+  const { registrations } = getDataAccess(env);
   const form = await readForm(request, FORM_LIMIT);
   const id = String(form.get("registrationId") ?? "");
   const intent = String(form.get("intent") ?? "");
@@ -96,10 +98,12 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         method: String(form.get("method") ?? "") as PaymentMethod,
         ref: String(form.get("ref") ?? ""),
       });
+      await notifyRegistration(env, id, "paid");
     } else if (intent === "unpaid" || intent === "refunded" || intent === "waived") {
       await registrations.setPayment(actor, id, intent);
     } else if (intent === "cancel" || intent === "restore") {
       await registrations.setStatus(actor, id, intent === "cancel" ? "canceled" : "active");
+      if (intent === "cancel") await notifyRegistration(env, id, "canceled");
     } else if (intent === "checkin" || intent === "checkout") {
       await registrations.checkIn(actor, params.editionId, id, intent === "checkin");
     } else {

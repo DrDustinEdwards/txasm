@@ -279,3 +279,72 @@ test("presenters load for a meeting with more linked authors than one statement 
   const admin = { userId: "u-chair", grants: [{ role: "admin", editionId: null }] } as Actor;
   assert.equal((await da.presenters.listForEdition(admin, "ed-big")).length, 120);
 });
+
+// The site's own notices: one mail to the account that did the thing, logged under the meeting with no sender.
+test("a notice goes to the account's own address and is logged under its meeting", async () => {
+  const { notifyAbstract, notifyRegistration, notifyRole } =
+    await import("../app/lib/notify.server");
+  const sent: Array<{ to: string; subject: string; text: string }> = [];
+  const on = {
+    ...env,
+    DB: db,
+    EMAIL_ENABLED: "true",
+    EMAIL_FROM: "no-reply@example.org",
+    SEND_EMAIL: { send: async (m: (typeof sent)[number]) => void sent.push(m) },
+  } as unknown as Env;
+  await notifyAbstract(on, "a1", "submitted");
+  await notifyAbstract(on, "a6", "withdrawn");
+  await notifyRegistration(on, "r-bea", "registered");
+  await notifyRegistration(on, "r-cal", "canceled");
+  await notifyRole(on, { editionId: "ed-o", email: "R1@example.com", role: "reviewer" });
+  // An id that names nothing sends nothing and does not throw.
+  await notifyAbstract(on, "missing", "submitted");
+  assert.deepEqual(
+    sent.map((m) => [m.to, m.subject]),
+    [
+      ["submitter@example.com", "Your abstract for Sample meeting was submitted"],
+      ["submitter@example.com", "Your abstract for Sample meeting was withdrawn"],
+      // The account that registered Bea, not the address typed for her.
+      ["submitter@example.com", "Registered for Sample meeting"],
+      ["submitter@example.com", "Registration canceled for Sample meeting"],
+      ["r1@example.com", "You are a reviewer for Sample meeting"],
+    ],
+  );
+  assert.match(sent[0].text, /"By email" for Sample meeting was submitted/);
+  assert.match(sent[0].text, /https:\/\/example\.org\/my\/abstracts/);
+  assert.match(sent[2].text, /Bea Bell is registered for Sample meeting \(Student\)/);
+  assert.match(sent[4].text, /https:\/\/example\.org\/review/);
+  const logged = await db
+    .prepare(
+      "SELECT kind, outcome, sent_by_id FROM sent_email WHERE edition_id = 'ed-o' AND kind IN ('abstract', 'registration', 'role') ORDER BY kind",
+    )
+    .all<{ kind: string; outcome: string; sent_by_id: string | null }>();
+  assert.deepEqual(
+    logged.results.map((r: { kind: string; outcome: string; sent_by_id: string | null }) => [
+      r.kind,
+      r.outcome,
+      r.sent_by_id,
+    ]),
+    [
+      ["abstract", "sent", null],
+      ["abstract", "sent", null],
+      ["registration", "sent", null],
+      ["registration", "sent", null],
+      ["role", "sent", null],
+    ],
+  );
+});
+
+// While mail is off a notice is still in the log, marked as not sent, and a fault in a notice never reaches the caller.
+test("a notice while email is off is logged as not sent, and a fault is swallowed", async () => {
+  const { notifyRegistration } = await import("../app/lib/notify.server");
+  const off = { ...env, DB: db } as unknown as Env;
+  await notifyRegistration(off, "r-ann", "paid");
+  const row = await db
+    .prepare(
+      "SELECT outcome, subject FROM sent_email WHERE kind = 'registration' AND outcome = 'not_configured'",
+    )
+    .first<{ outcome: string; subject: string }>();
+  assert.equal(row?.subject, "Payment recorded for Sample meeting");
+  await assert.doesNotReject(notifyRegistration({ ...env } as unknown as Env, "r-ann", "paid"));
+});

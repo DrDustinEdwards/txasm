@@ -1,4 +1,5 @@
 import { Field, TextField } from "capsomer/react/field";
+import { notifyRole } from "~/lib/notify.server";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { NativeSelect } from "capsomer/react/select-native";
@@ -34,7 +35,8 @@ const isGrantable = (role: string): role is GrantableRole =>
 
 export async function action({ request, context, params }: Route.ActionArgs) {
   const { actor } = await requireAdmin(request);
-  const da = getDataAccess(context.get(cloudflareContext).env);
+  const { env } = context.get(cloudflareContext);
+  const da = getDataAccess(env);
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "");
 
@@ -56,6 +58,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         };
       }
       await da.roles.grant(actor, { editionId: params.editionId, email, role });
+      await notifyRole(env, { editionId: params.editionId, email, role });
       return { ok: `${GRANTABLE_ROLE_LABELS[role].one} added.`, added: true };
     }
   } catch (error) {

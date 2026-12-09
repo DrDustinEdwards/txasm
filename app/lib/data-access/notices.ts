@@ -1,0 +1,104 @@
+import { eq } from "drizzle-orm";
+import * as schema from "../../db/schema";
+import type { SentEmailOutcome } from "../../db/outreach-schema";
+import type { SentEmailKind } from "../vocab";
+import type { DB } from "./core";
+
+// What the site's own notices need to say and to whom: a machine reader like the payment webhook's, with no acting
+// user, called only by app/lib/notify.server.ts after the write it reports has happened. Each notice goes to the
+// account that did the thing (its verified sign-in address), never to an address someone typed into a form, so the
+// site cannot be made to mail a stranger.
+const meetingColumns = {
+  editionId: schema.edition.id,
+  meetingName: schema.edition.name,
+  meetingSlug: schema.edition.slug,
+};
+
+export function createNotices(db: DB) {
+  return {
+    /** An abstract, its meeting and the account that submitted it. */
+    async abstract(abstractId: string) {
+      const [row] = await db
+        .select({
+          ...meetingColumns,
+          title: schema.abstract.title,
+          email: schema.user.email,
+          name: schema.user.name,
+        })
+        .from(schema.abstract)
+        .innerJoin(schema.edition, eq(schema.edition.id, schema.abstract.editionId))
+        .innerJoin(schema.user, eq(schema.user.id, schema.abstract.submitterId))
+        .where(eq(schema.abstract.id, abstractId));
+      return row ?? null;
+    },
+
+    /** A registration, its meeting and the account that made it. */
+    async registration(registrationId: string) {
+      const [row] = await db
+        .select({
+          ...meetingColumns,
+          firstName: schema.registration.firstName,
+          lastName: schema.registration.lastName,
+          categoryLabel: schema.registration.categoryLabel,
+          totalCents: schema.registration.totalCents,
+          currency: schema.registration.currency,
+          paymentStatus: schema.registration.paymentStatus,
+          email: schema.user.email,
+          name: schema.user.name,
+        })
+        .from(schema.registration)
+        .innerJoin(schema.edition, eq(schema.edition.id, schema.registration.editionId))
+        .innerJoin(schema.user, eq(schema.user.id, schema.registration.registeredById))
+        .where(eq(schema.registration.id, registrationId));
+      return row ?? null;
+    },
+
+    /** A payment the provider took, its meeting and the account that paid. */
+    async payment(paymentId: string) {
+      const [row] = await db
+        .select({
+          ...meetingColumns,
+          amountCents: schema.payment.amountCents,
+          currency: schema.payment.currency,
+          email: schema.user.email,
+          name: schema.user.name,
+        })
+        .from(schema.payment)
+        .innerJoin(schema.edition, eq(schema.edition.id, schema.payment.editionId))
+        .innerJoin(schema.user, eq(schema.user.id, schema.payment.payerId))
+        .where(eq(schema.payment.id, paymentId));
+      return row ?? null;
+    },
+
+    /** A meeting by id, for a notice about a role in it. */
+    async meeting(editionId: string) {
+      const [row] = await db
+        .select(meetingColumns)
+        .from(schema.edition)
+        .where(eq(schema.edition.id, editionId));
+      return row ?? null;
+    },
+
+    /** One line in the meeting's sent-mail log for a notice the site sent by itself: no sender is named. */
+    async log(row: {
+      editionId: string;
+      kind: SentEmailKind;
+      toEmail: string;
+      toName?: string | null;
+      subject: string;
+      outcome: SentEmailOutcome;
+      detail?: string | null;
+    }) {
+      await db.insert(schema.sentEmail).values({
+        editionId: row.editionId,
+        kind: row.kind,
+        toEmail: row.toEmail.trim().toLowerCase(),
+        toName: row.toName ?? null,
+        subject: row.subject,
+        outcome: row.outcome,
+        detail: row.detail ?? null,
+        sentById: null,
+      });
+    },
+  };
+}

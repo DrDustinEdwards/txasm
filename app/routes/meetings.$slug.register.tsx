@@ -1,4 +1,5 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
+import { notifyRegistration } from "~/lib/notify.server";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation, useRouteLoaderData } from "react-router";
@@ -118,12 +119,15 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       return "url" in started ? redirect(started.url) : started;
     }
     if (form.get("intent") === "cancel") {
-      await da.registrations.cancelMine(actor, String(form.get("registrationId") ?? ""));
+      const registrationId = String(form.get("registrationId") ?? "");
+      await da.registrations.cancelMine(actor, registrationId);
+      await notifyRegistration(env, registrationId, "canceled");
       return { ok: "Registration canceled." };
     }
     const input = parseRegistration(form);
     try {
-      await da.registrations.register(actor, edition.id, input);
+      const made = await da.registrations.register(actor, edition.id, input);
+      await notifyRegistration(env, made.id, "registered");
     } catch (error) {
       // A refused form comes back with what was typed, so nothing has to be entered again.
       return { ...formError(error), values: input };

@@ -1,4 +1,5 @@
 import { Stack } from "capsomer/react/stack";
+import { notifyAbstract } from "~/lib/notify.server";
 import { Title } from "capsomer/react/text";
 import { useState } from "react";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
@@ -128,6 +129,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   try {
     if (intent === "withdraw") {
       await da.abstracts.withdraw(actor, params.abstractId);
+      await notifyAbstract(env, params.abstractId, "withdrawn");
       return redirect(`/my/abstracts?withdrawn=${params.abstractId}`);
     }
 
@@ -160,6 +162,10 @@ export async function action({ request, context, params }: Route.ActionArgs) {
           // A name the list refuses stays on the abstract as typed; it is not a reason to undo the submission.
           if (!(error instanceof ValidationError)) throw error;
         }
+      }
+      // The first send, and a revision sent back, are told to the author; saving a submitted abstract again is not.
+      if (before === "draft" || before === "revise") {
+        await notifyAbstract(env, params.abstractId, "submitted");
       }
       return redirect(
         `/my/abstracts?${before === "draft" ? "sent" : "saved"}=${params.abstractId}`,

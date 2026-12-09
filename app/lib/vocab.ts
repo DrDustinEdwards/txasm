@@ -452,6 +452,8 @@ export const SENT_EMAIL_KINDS = [
   "judge_reminder",
   "decision",
   "registration",
+  "abstract",
+  "role",
 ] as const;
 export type SentEmailKind = (typeof SENT_EMAIL_KINDS)[number];
 export const SENT_EMAIL_KIND_LABELS: Record<SentEmailKind, string> = {
@@ -460,6 +462,8 @@ export const SENT_EMAIL_KIND_LABELS: Record<SentEmailKind, string> = {
   judge_reminder: "Judge reminders",
   decision: "Decisions",
   registration: "Registration",
+  abstract: "Abstracts",
+  role: "Roles",
 };
 
 /** How the record knows a person was at a meeting (data-access/people-activity.ts meetingsAttended), in the order shown. */
