@@ -92,6 +92,8 @@ function PublicHeader({
       groups: meetingsGroups(next),
       panel: <MeetingsPanel next={next} />,
       panelSize: "wide",
+      // The phone's sheet heads the groups as the panel heads its columns: the next meeting, Past Meetings, Branch.
+      sheetLabels: "groups",
       current: isOn(pathname, meetingsGroups(next)),
     },
     {
