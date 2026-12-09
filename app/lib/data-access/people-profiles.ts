@@ -1,6 +1,6 @@
 import { slugify } from "@drdustinedwards/site-helpers/slug";
 import { inList } from "@dustinedwards/site-runtime/d1";
-import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import * as schema from "../../db/schema";
@@ -19,7 +19,7 @@ import { meetingRolesOf } from "./service";
 
 /** The people the record puts in each group: the person ids as printed on the rows, merged or not. */
 function groupColumns(db: DB, role: ProfileRole, group: string[] | null) {
-  const only = (column: SQLiteColumn) => (group ? inArray(column, group) : isNotNull(column));
+  const only = (column: SQLiteColumn) => (group ? inList(column, group) : isNotNull(column));
   switch (role) {
     case "officer":
       return db
@@ -184,7 +184,7 @@ export function createPersonProfiles(db: DB) {
         db
           .select()
           .from(schema.branchOfficer)
-          .where(inArray(schema.branchOfficer.personId, group))
+          .where(inList(schema.branchOfficer.personId, group))
           .orderBy(desc(schema.branchOfficer.termStart)),
         db
           .select({
@@ -197,7 +197,7 @@ export function createPersonProfiles(db: DB) {
           })
           .from(schema.awardRecipient)
           .innerJoin(schema.award, eq(schema.award.id, schema.awardRecipient.awardId))
-          .where(inArray(schema.awardRecipient.personId, group))
+          .where(inList(schema.awardRecipient.personId, group))
           .orderBy(desc(schema.awardRecipient.year)),
         db
           .select({
@@ -210,7 +210,7 @@ export function createPersonProfiles(db: DB) {
           })
           .from(schema.awardRecipient)
           .innerJoin(schema.award, eq(schema.award.id, schema.awardRecipient.awardId))
-          .where(inArray(schema.awardRecipient.mentorPersonId, group))
+          .where(inList(schema.awardRecipient.mentorPersonId, group))
           .orderBy(desc(schema.awardRecipient.year)),
         db
           .select({
@@ -226,7 +226,7 @@ export function createPersonProfiles(db: DB) {
           .innerJoin(schema.edition, eq(schema.edition.id, schema.abstract.editionId))
           .where(
             and(
-              inArray(schema.author.personId, group),
+              inList(schema.author.personId, group),
               eq(schema.abstract.status, "accepted"),
               isNull(schema.abstract.withdrawnAt),
               // The abstract page exists only once the meeting is public.

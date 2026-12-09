@@ -14,7 +14,15 @@ import { authClient } from "~/lib/auth-client.client";
  * An address already in use gets the same answer, so the form never says whether someone has an account. A refusal is
  * the field's own error (marked invalid, described by the message, focus on the field); the result is a FormStatus.
  */
-export function EmailPanel({ email, fresh }: { email: string; fresh: boolean }) {
+export function EmailPanel({
+  email,
+  fresh,
+  emailOn,
+}: {
+  email: string;
+  fresh: boolean;
+  emailOn: boolean;
+}) {
   const [result, setResult] = useState<ActionStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The form saves through script; pressed before the page hydrates, the browser would send it as a GET and put the
@@ -52,7 +60,9 @@ export function EmailPanel({ email, fresh }: { email: string; fresh: boolean }) 
   return (
     <Panel title="Email Address">
       <Stack gap={4}>
-        {!fresh ? (
+        {!emailOn ? (
+          <p>{`${email}. The address cannot be changed until the site sends email.`}</p>
+        ) : !fresh ? (
           <p>
             <Link to={`${SIGN_IN_PATH}?next=/account`}>Sign in again to change your email</Link>
           </p>

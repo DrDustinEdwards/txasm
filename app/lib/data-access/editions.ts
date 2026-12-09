@@ -217,6 +217,15 @@ export function createEditions(db: DB) {
         throw new ValidationError("Set when the meeting starts before scheduling it.");
       }
 
+      // The submission form requires a topic, so a meeting opened with none would let authors start what they cannot send.
+      if (status === "submission_open" && patch.status !== undefined && row.status !== status) {
+        const topic = await db.query.abstractCategory.findFirst({
+          columns: { id: true },
+          where: eq(schema.abstractCategory.editionId, editionId),
+        });
+        if (!topic) throw new ValidationError("Add a topic before opening abstract submission.");
+      }
+
       const set: Partial<typeof schema.edition.$inferInsert> = {};
       if (patch.status !== undefined) set.status = patch.status;
       if (patch.registrationOpensAt !== undefined) {
@@ -301,7 +310,8 @@ export function createEditions(db: DB) {
       return rows.map((ed) => ({
         ...publicEditionSummary(ed),
         status: ed.status,
-        abstractCount: countByEdition.get(ed.id) ?? 0,
+        // A scheduled meeting's abstracts are counted, and so linked, only once they are public.
+        abstractCount: abstractsArePublic(ed) ? (countByEdition.get(ed.id) ?? 0) : 0,
       }));
     },
 

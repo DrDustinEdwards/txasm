@@ -219,3 +219,47 @@ test("the daily prune deletes mail logged more than 12 months ago", async () => 
     0,
   );
 });
+
+test("the sent log takes a whole batch of forty, past one statement's limit", async () => {
+  const before = (await da.emailLog.list(chair, "ed-o", ["presenter_reminder"], 500)).length;
+  await da.emailLog.record(
+    chair,
+    Array.from({ length: 40 }, (_, i) => ({
+      editionId: "ed-o",
+      kind: "presenter_reminder" as const,
+      toEmail: `many${i}@example.com`,
+      subject: "s",
+      outcome: "sent" as const,
+    })),
+  );
+  const after = (await da.emailLog.list(chair, "ed-o", ["presenter_reminder"], 500)).length;
+  assert.equal(after - before, 40);
+});
+
+test("presenters load for a meeting with more linked authors than one statement can bind", async () => {
+  const people = Array.from({ length: 120 }, (_, i) => i);
+  const run = async (sql: (i: number) => string) => {
+    for (let i = 0; i < people.length; i += 20) {
+      await db.batch(people.slice(i, i + 20).map((n) => db.prepare(sql(n))));
+    }
+  };
+  await db
+    .prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-big', 'fall-2031', 'Big meeting', 'fall', 2031, 'review', 1, 1)",
+    )
+    .run();
+  await run(
+    (i) =>
+      `INSERT INTO person (id, display_name, created_at, updated_at) VALUES ('pb${i}', 'Person ${i}', 1, 1)`,
+  );
+  await run(
+    (i) =>
+      `INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES ('ab${i}', 'ed-big', 'u-s', 'T ${i}', 'accepted', 1, 1)`,
+  );
+  await run(
+    (i) =>
+      `INSERT INTO author (id, abstract_id, first_name, last_name, email, person_id, ordinal, is_presenting, created_at) VALUES ('aub${i}', 'ab${i}', 'P', 'N${i}', 'pb${i}@example.com', 'pb${i}', 1, 1, 1)`,
+  );
+  const admin = { userId: "u-chair", grants: [{ role: "admin", editionId: null }] } as Actor;
+  assert.equal((await da.presenters.listForEdition(admin, "ed-big")).length, 120);
+});

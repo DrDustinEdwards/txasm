@@ -44,6 +44,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getAuth } from "~/lib/auth.server";
+import { emailEnabled } from "~/lib/email.server";
 import { deleteThroughAuth, saveName } from "~/lib/account-actions.server";
 import { getDataAccess } from "~/lib/data-access";
 import { authClient } from "~/lib/auth-client.client";
@@ -88,6 +89,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     name: current.user.name ?? "",
     // Changing the email and deleting the account need a sign-in in the last FRESH_SECONDS (site-runtime ./sign-in).
     fresh: Date.now() - new Date(current.session.createdAt).getTime() < FRESH_SECONDS * 1000,
+    // A change of address is finished from two emails, so it cannot start while mail is off.
+    emailOn: emailEnabled(env),
     deletionBlockers: welcome
       ? []
       : await getDataAccess(env).account.deletionBlockers(current.user.id),
@@ -145,6 +148,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     email,
     name,
     fresh,
+    emailOn,
     deletionBlockers,
     addresses,
     rpId,
@@ -311,7 +315,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
         busy={renamingName}
       />
 
-      <EmailPanel email={email} fresh={fresh} />
+      <EmailPanel email={email} fresh={fresh} emailOn={emailOn} />
 
       <AddressesPanel
         addresses={addresses?.addresses ?? []}

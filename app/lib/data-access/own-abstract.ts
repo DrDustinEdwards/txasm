@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, isAdmin, isChair, ValidationError } from "./core";
@@ -28,12 +28,12 @@ export async function identityOf(db: DB, actor: Actor) {
     const addresses = await db
       .select({ email: schema.personEmail.email })
       .from(schema.personEmail)
-      .where(and(inArray(schema.personEmail.personId, ids), provesIdentity));
+      .where(and(inList(schema.personEmail.personId, ids), provesIdentity));
     for (const a of addresses) emails.add(a.email.trim().toLowerCase());
     const spellings = await db
       .select({ normalized: schema.personName.normalized })
       .from(schema.personName)
-      .where(inArray(schema.personName.personId, ids));
+      .where(inList(schema.personName.personId, ids));
     for (const s of spellings) names.add(s.normalized);
     return { emails, names, personIds: new Set(ids) };
   }

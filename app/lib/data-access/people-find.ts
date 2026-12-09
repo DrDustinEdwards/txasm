@@ -37,6 +37,32 @@ export const provesIdentity = or(
   eq(schema.personEmail.verified, true),
 );
 
+/**
+ * Whoever holds an address, proved or not. person_email.email is unique, so a row here means no second person can be
+ * filed under the address: a caller about to file one must use this, not personIdForEmail, which skips an imported
+ * contact nobody has verified.
+ */
+export async function holderOfEmail(
+  db: DB,
+  email: string,
+): Promise<{ personId: string; proved: boolean } | null> {
+  const address = email.trim().toLowerCase();
+  if (!address) return null;
+  const [row] = await db
+    .select({
+      personId: schema.personEmail.personId,
+      source: schema.personEmail.source,
+      verified: schema.personEmail.verified,
+    })
+    .from(schema.personEmail)
+    .where(eq(schema.personEmail.email, address));
+  if (!row) return null;
+  return {
+    personId: await topPersonId(db, row.personId),
+    proved: row.source !== "imported" || row.verified,
+  };
+}
+
 /** The person an address is on file for, or null. Nothing is guessed from a name. */
 export async function personIdForEmail(db: DB, email: string): Promise<string | null> {
   const address = email.trim().toLowerCase();

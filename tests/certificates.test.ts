@@ -146,7 +146,9 @@ test("the page fills the wording, escapes it, and leaves off a blank signer", as
     meeting: "Sample meeting",
     recipients,
   });
-  assert.ok(none.includes("Ann Alder") && none.includes("presented Ann &lt;b&gt;work&lt;/b&gt;"));
+  // A title is stored as markup; the certificate prints its words, not its tags.
+  assert.ok(none.includes("Ann Alder") && none.includes("presented Ann work"));
+  assert.ok(!none.includes("&lt;b&gt;"));
   assert.ok(!none.includes('class="signers"'));
   const signed = renderCertificates({
     settings: { ...settings, signer1Name: "Pat President", signer1Title: "President" },

@@ -13,6 +13,8 @@
   --muted: #c4d3f2;
   --focus: #ffffff;
   --raised: rgb(255 255 255 / 0.12);
+  /* The header paints a hovered or focused link with --sunken: on the navy it must stay dark enough for white text. */
+  --sunken: rgb(255 255 255 / 0.12);
   display: grid;
   align-content: start;
   gap: var(--space-1);
