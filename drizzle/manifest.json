@@ -72,7 +72,6 @@
     "0067_people_check_triggers.sql": "cc1174353277f6866073d5d807bd67097945432f12e874786fbf3895ea6acc6e",
     "0068_award_for_students.sql": "8445001fea05ca5abf5038033d4b2fc70f77411d08a2c10977241eaeece47237",
     "0069_oa_parity.sql": "bffa2b792849fa6490c8365ed7553dddeb2e195399b78cf5e00c2d1e7547a16a",
-    "0070_abstracts_public_at.sql": "5f0d9890cfe641069768a85dcdc69939ba0b2e31c51fd9148e803393dcad26a2",
-    "0071_student_awards_flagged.sql": "0763a86196b222aa897dad64f720bbdb62e2392be37467e6ef217ac1ab6aab5f"
+    "0070_abstracts_public_at.sql": "5f0d9890cfe641069768a85dcdc69939ba0b2e31c51fd9148e803393dcad26a2"
   }
 }

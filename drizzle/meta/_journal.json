@@ -498,13 +498,6 @@
       "when": 1796829292672,
       "tag": "0070_abstracts_public_at",
       "breakpoints": true
-    },
-    {
-      "idx": 71,
-      "version": "6",
-      "when": 1796835100947,
-      "tag": "0071_student_awards_flagged",
-      "breakpoints": true
     }
   ]
 }
