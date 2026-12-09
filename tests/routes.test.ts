@@ -823,3 +823,21 @@ test("an award page says a recipient was added, and removes its own award", asyn
   assert.equal(removed.headers.get("location"), "/admin/awards");
   assert.equal(await db.prepare("SELECT id FROM award WHERE id = 'aw-route'").first(), null);
 });
+
+test("the documents and awards pages answer an unknown intent with 400", async () => {
+  for (const [file, path] of [
+    ["../app/routes/admin.documents", "/admin/documents"],
+    ["../app/routes/admin.awards", "/admin/awards"],
+  ] as const) {
+    const { action } = await import(file);
+    const result = (await action({
+      request: request(path, "admin", {
+        method: "POST",
+        body: new URLSearchParams({ intent: "x" }),
+      }),
+      params: {},
+      context: asRouteContext(),
+    } as never)) as { init: { status: number } | null };
+    assert.equal(result.init?.status, 400, path);
+  }
+});
