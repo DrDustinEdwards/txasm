@@ -164,6 +164,13 @@ test("the sent log is a chair's to read and write, for their own meeting", async
 });
 
 test("a reviewer's open work is what is not sent, for a reviewer who still holds the role", async () => {
+  // Only an abstract still in review is owed a review: a decided one (accepted, here) is not reminded about.
+  await db.prepare("UPDATE abstract SET status = 'under_review' WHERE id IN ('a1', 'a3')").run();
+  assert.deepEqual(
+    (await da.reminders.openWork(chair, "ed-o", "reviewer")).map((w) => w.open.map((o) => o.title)),
+    [["By email"]],
+  );
+  await db.prepare("UPDATE abstract SET status = 'under_review' WHERE id = 'a2'").run();
   const work = await da.reminders.openWork(chair, "ed-o", "reviewer");
   // r1: a1 (no review yet) and a2 (a draft); a3 is sent, a6 withdrawn; r2's grant is revoked.
   assert.deepEqual(
@@ -206,17 +213,26 @@ test("reminding reviewers logs the send and shows when it last ran", async () =>
 
 test("the daily prune deletes mail logged more than 12 months ago", async () => {
   const now = new Date("2029-06-01T00:00:00Z");
-  await db
-    .prepare(
-      "INSERT INTO sent_email (id, edition_id, kind, to_email, subject, outcome, created_at) VALUES ('old', 'ed-o', 'decision', 'a@b.example', 's', 'sent', ?)",
-    )
-    .bind(now.getTime() - 400 * 86_400_000)
-    .run();
+  // Its own rows: the log is emptied first, and rows on both sides of the 12-month line are put in.
+  await db.prepare("DELETE FROM sent_email").run();
+  const cutoff = new Date(now);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - 12);
+  const row = db.prepare(
+    "INSERT INTO sent_email (id, edition_id, kind, to_email, subject, outcome, created_at) VALUES (?, 'ed-o', 'decision', 'a@b.example', 's', 'sent', ?)",
+  );
+  await db.batch([
+    row.bind("old", now.getTime() - 400 * 86_400_000),
+    row.bind("just-over", cutoff.getTime() - 1),
+    row.bind("on-the-line", cutoff.getTime()),
+    row.bind("eleven-months", now.getTime() - 330 * 86_400_000),
+    row.bind("new", now.getTime()),
+  ]);
   const done = await getRetention({ DB: db } as unknown as Env).prune(now);
-  assert.equal(done.mail, 1 + 3);
-  assert.equal(
-    (await db.prepare("SELECT COUNT(*) AS n FROM sent_email").first<{ n: number }>())?.n,
-    0,
+  assert.equal(done.mail, 2);
+  const left = await db.prepare("SELECT id FROM sent_email ORDER BY id").all<{ id: string }>();
+  assert.deepEqual(
+    left.results.map((r: { id: string }) => r.id),
+    ["eleven-months", "new", "on-the-line"],
   );
 });
 

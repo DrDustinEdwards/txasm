@@ -128,6 +128,23 @@ test("the winner of an award gets the award certificate and their presentation",
   assert.equal((await da.certificates.mine(chair)).length, 0);
 });
 
+test("a co-presenter who is not the named winner gets no award certificate", async () => {
+  const db = await mf.getD1Database("DB");
+  await db
+    .prepare(
+      "INSERT INTO award_recipient (id, award_id, edition_id, year, placement, person_name, abstract_id, sort_order, created_at, updated_at) VALUES ('ar2', 'aw', 'ed-c', '2027', '2nd', 'Zed Zane', 'a1', 2, 1, 1)",
+    )
+    .run();
+  try {
+    assert.deepEqual(
+      (await da.certificates.mine(ann)).map((c) => c.kind),
+      ["presentation"],
+    );
+  } finally {
+    await db.prepare("DELETE FROM award_recipient WHERE id = 'ar2'").run();
+  }
+});
+
 test("unreleasing takes the person's access back", async () => {
   await da.certificates.save(chair, "ed-c", { ...wording, released: false });
   assert.deepEqual(await da.certificates.mine(ann), []);

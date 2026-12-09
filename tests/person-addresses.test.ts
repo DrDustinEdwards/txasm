@@ -131,3 +131,27 @@ test("signing in with an imported contact address proves it", async () => {
   assert.equal(await personIdForEmail(getDb(env), "cy@example.org"), personId);
   assert.equal((await row("cy@example.org"))?.source, "account");
 });
+
+test("an address typed on one record and never confirmed is not that person's: only its owner's sign-in settles it", async () => {
+  // Ana types Cleo's address. Nothing was proved, so it finds no one and gives Ana no claim on Cleo's records.
+  await da.people.addAddress(ana, "cleo@example.org");
+  const claim = await row("cleo@example.org");
+  assert.deepEqual([claim?.source, claim?.verified], ["account", 0]);
+  assert.equal(await personIdForEmail(getDb(env), "cleo@example.org"), null);
+
+  // Cleo signs in with it: the claim goes, and she is not turned away from having her own record.
+  await d1
+    .prepare(
+      "INSERT INTO user (id, name, email, email_verified, created_at, updated_at) VALUES ('u-cleo', 'Cleo Vane', 'cleo@example.org', 1, 0, 0)",
+    )
+    .run();
+  await da.people.proveSignInAddress("u-cleo");
+  assert.equal(await row("cleo@example.org"), null);
+  await da.people.addAddress(
+    { id: "u-cleo", email: "cleo@example.org", name: "Cleo Vane" },
+    "cleo.home@example.org",
+  );
+  const hers = await row("cleo@example.org");
+  assert.notEqual(hers?.person_id, (await row("ana@example.org"))?.person_id);
+  assert.equal(await personIdForEmail(getDb(env), "cleo@example.org"), hers?.person_id);
+});

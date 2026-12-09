@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { isHttpUrl } from "@dustinedwards/site-runtime/url";
 import * as schema from "../../db/schema";
 import {
@@ -69,7 +69,7 @@ function validateMeeting(input: TrailMeetingInput) {
   };
 }
 
-// How a place reads on the page: "New Orleans, LA"; a Texas city is its name alone. */
+// How a place reads on the page: "New Orleans, LA"; a Texas city is its name alone.
 const cityLabel = (city: { name: string; region: string | null }) =>
   city.region ? `${city.name}, ${city.region}` : city.name;
 
@@ -168,12 +168,14 @@ export function createTrail(db: DB) {
 
     async updateCity(actor: Actor, id: string, input: TrailCityInput) {
       if (!isAdmin(actor)) throw new ForbiddenError();
+      const values = validateCity(input);
+      const [taken] = await db
+        .select({ id: schema.trailCity.id })
+        .from(schema.trailCity)
+        .where(and(eq(schema.trailCity.name, values.name), ne(schema.trailCity.id, id)));
+      if (taken) throw new AlreadyExistsError();
       return firstOrNotFound(
-        db
-          .update(schema.trailCity)
-          .set(validateCity(input))
-          .where(eq(schema.trailCity.id, id))
-          .returning(),
+        db.update(schema.trailCity).set(values).where(eq(schema.trailCity.id, id)).returning(),
       );
     },
 
@@ -210,10 +212,22 @@ export function createTrail(db: DB) {
 
     async updateMeeting(actor: Actor, id: string, input: TrailMeetingInput) {
       if (!isAdmin(actor)) throw new ForbiddenError();
+      const values = validateMeeting(input);
+      const [taken] = await db
+        .select({ id: schema.trailMeeting.id })
+        .from(schema.trailMeeting)
+        .where(
+          and(
+            eq(schema.trailMeeting.year, values.year),
+            eq(schema.trailMeeting.season, values.season),
+            ne(schema.trailMeeting.id, id),
+          ),
+        );
+      if (taken) throw new AlreadyExistsError();
       return firstOrNotFound(
         db
           .update(schema.trailMeeting)
-          .set(validateMeeting(input))
+          .set(values)
           .where(eq(schema.trailMeeting.id, id))
           .returning(),
       );

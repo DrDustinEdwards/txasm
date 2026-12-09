@@ -1,4 +1,5 @@
 import { asc, desc, eq, inArray } from "drizzle-orm";
+import { isEmail } from "@dustinedwards/site-runtime/email";
 import * as schema from "../../db/schema";
 import { MEETING_ROLES, type MeetingRole } from "../vocab";
 import {
@@ -11,7 +12,7 @@ import {
   ValidationError,
 } from "./core";
 import { personIdForEmail } from "./people-find";
-import { normalizeName } from "./people-names";
+import { sameName as sameNameKey } from "./people-names";
 import { createRoles, type GrantableRole } from "./roles";
 
 // Who served at a meeting. These rows are the record of service; what an account may do stays in role_grant and is
@@ -46,7 +47,7 @@ function clean(input: MeetingRoleInput) {
   const name = text(input.name);
   if (!name) throw new ValidationError("Enter the name as it should be printed.");
   const email = text(input.email)?.toLowerCase() ?? null;
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (email && !isEmail(email)) {
     throw new ValidationError("Enter a valid email address, or leave it empty.");
   }
   const sortOrder = input.sortOrder ?? 0;
@@ -156,7 +157,7 @@ export function createMeetingRoles(db: DB) {
         throw new ForbiddenError();
       }
       const byEmail = values.email ? await personIdForEmail(db, values.email) : null;
-      const sameName = normalizeName(values.name) === normalizeName(row.name);
+      const sameName = sameNameKey(values.name, row.name);
       const [updated] = await db
         .update(schema.meetingRole)
         .set({ ...values, personId: byEmail ?? (sameName ? row.personId : null) })
@@ -166,7 +167,22 @@ export function createMeetingRoles(db: DB) {
     },
 
     async remove(actor: Actor, id: string) {
-      await mustManage(actor, id);
+      const row = await mustManage(actor, id);
+      // The access the row gave goes with it: the row is the only place that shows it, so it is taken away first. Only an
+      // admin may take access away.
+      const role = ROLE_GRANTS[row.role];
+      if (row.grantedUserId && role) {
+        if (!isAdmin(actor)) {
+          throw new ValidationError(
+            "This person has access to the meeting. An admin has to switch it off before the row is removed.",
+          );
+        }
+        await roles.revoke(actor, {
+          editionId: row.editionId,
+          role,
+          userId: row.grantedUserId,
+        });
+      }
       await db.delete(schema.meetingRole).where(eq(schema.meetingRole.id, id));
     },
 

@@ -1,4 +1,5 @@
 import { and, count, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import { inList, isUniqueViolation } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { EDITION_STATUSES, type EditionStatus, type Season } from "../vocab";
@@ -15,6 +16,7 @@ import {
 import { PROGRAM_PUBLIC_STATUSES, abstractsArePublic } from "./program-model";
 import { registrationWindow } from "./registrations";
 import { submissionWindow } from "./abstract-rules";
+import { generatedDocMeta } from "./documents";
 import { publicEditionSummary, type PublicMeeting } from "./public-abstracts";
 
 export interface EditionInput {
@@ -43,25 +45,31 @@ export interface EditionPatch {
 
 // A new meeting's Registration Information text (lib/registration-info.server.ts) starts as a draft copy of the last edited
 // meeting's, so the standing questions carry over; organizers change its contacts and hotel in Carrel and publish it.
-async function startRegistrationPage(db: DB, ed: { year: number; season: Season }) {
+async function registrationPageStatement(
+  db: DB,
+  ed: { year: number; season: Season },
+): Promise<{ statement: BatchItem<"sqlite"> } | null> {
   const [latest] = await db
     .select()
     .from(schema.page)
     .where(sql`${schema.page.slug} GLOB 'registration-[0-9][0-9][0-9][0-9]-*'`)
     .orderBy(desc(schema.page.updatedAt))
     .limit(1);
-  if (!latest) return;
+  if (!latest) return null;
   const now = new Date();
-  await db
-    .insert(schema.page)
-    .values({
-      ...latest,
-      slug: `registration-${ed.year}-${ed.season}`,
-      publishedAt: null,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .onConflictDoNothing();
+  // Wrapped, so awaiting it hands the statement back to run in the caller's batch instead of running it here.
+  return {
+    statement: db
+      .insert(schema.page)
+      .values({
+        ...latest,
+        slug: `registration-${ed.year}-${ed.season}`,
+        publishedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoNothing(),
+  };
 }
 
 export function createEditions(db: DB) {
@@ -92,8 +100,8 @@ export function createEditions(db: DB) {
       if (input.season !== "spring" && input.season !== "fall") {
         throw new ValidationError("Season must be spring or fall.");
       }
-      if (!Number.isInteger(input.year)) {
-        throw new ValidationError("Year must be a whole number.");
+      if (!Number.isInteger(input.year) || input.year < 1941 || input.year > 2200) {
+        throw new ValidationError("Year must be a four-digit year.");
       }
       const name = input.name.trim();
       if (!name) throw new ValidationError("Name is required.");
@@ -106,7 +114,9 @@ export function createEditions(db: DB) {
       }
 
       try {
-        const [created] = await db
+        // The meeting and its Registration Information page are made together, so a failure leaves neither.
+        const page = await registrationPageStatement(db, input);
+        const insert = db
           .insert(schema.edition)
           .values({
             slug: `${input.season}-${input.year}`,
@@ -116,7 +126,9 @@ export function createEditions(db: DB) {
             status: input.status ?? "draft",
           })
           .returning();
-        await startRegistrationPage(db, created);
+        const [[created]] = page
+          ? await db.batch([insert, page.statement])
+          : await db.batch([insert]);
         return created;
       } catch (error) {
         // Two admins saving the same meeting at once: the unique index answers the one that checked too early.
@@ -149,15 +161,49 @@ export function createEditions(db: DB) {
       if (clash && clash.id !== editionId) {
         throw new AlreadyExistsError(`A meeting for ${input.season} ${input.year} already exists.`);
       }
-      await db
-        .update(schema.edition)
-        .set({
+      const slug = `${input.season}-${input.year}`;
+      // What was named after the meeting follows it: its generated documents (found by their slug prefix) and its
+      // Registration Information page, each only where the new address is free.
+      const generated = await db
+        .select({ id: schema.document.id, category: schema.document.category })
+        .from(schema.document)
+        .where(
+          and(eq(schema.document.editionId, editionId), eq(schema.document.source, "generated")),
+        );
+      const renamed = generated.map((doc) => {
+        const meta = generatedDocMeta(doc.category, {
+          slug,
           name,
-          season: input.season,
           year: input.year,
-          slug: `${input.season}-${input.year}`,
-        })
-        .where(eq(schema.edition.id, editionId));
+          season: input.season,
+        });
+        return db
+          .update(schema.document)
+          .set({ slug: meta.slug, title: meta.title, year: meta.year, season: meta.season })
+          .where(
+            and(
+              eq(schema.document.id, doc.id),
+              sql`not exists (select 1 from document as d where d.slug = ${meta.slug} and d.id <> ${doc.id})`,
+            ),
+          );
+      });
+      const newPage = `registration-${input.year}-${input.season}`;
+      await db.batch([
+        db
+          .update(schema.edition)
+          .set({ name, season: input.season, year: input.year, slug })
+          .where(eq(schema.edition.id, editionId)),
+        ...renamed,
+        db
+          .update(schema.page)
+          .set({ slug: newPage })
+          .where(
+            and(
+              eq(schema.page.slug, `registration-${row.year}-${row.season}`),
+              sql`not exists (select 1 from page as p where p.slug = ${newPage})`,
+            ),
+          ),
+      ]);
       return this.getById(actor, editionId);
     },
 
@@ -330,7 +376,8 @@ export function createEditions(db: DB) {
             "scheduled",
           ]),
         )
-        .orderBy(schema.edition.meetingStartsAt);
+        // A meeting with no date yet comes after the dated ones, never first.
+        .orderBy(sql`${schema.edition.meetingStartsAt} is null`, schema.edition.meetingStartsAt);
       return rows.map((ed) => ({
         ...publicEditionSummary(ed),
         status: ed.status,

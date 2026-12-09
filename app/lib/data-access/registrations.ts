@@ -1,4 +1,5 @@
 import { and, asc, count, eq, sql } from "drizzle-orm";
+import { isEmail } from "@dustinedwards/site-runtime/email";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import { provesIdentity } from "./people-find";
 import * as schema from "../../db/schema";
@@ -14,6 +15,7 @@ import {
   runBatch,
   ValidationError,
 } from "./core";
+import { deadlinePassed } from "../format";
 import type { FieldError } from "../field-errors";
 import { membershipWrites, registrantOwnsEmail } from "./membership";
 import { moneyBehind } from "./payment-flags";
@@ -50,7 +52,7 @@ export function registrationWindow(
   if (stage < EDITION_STATUSES.indexOf("registration_open")) return "notYet";
   if (stage >= EDITION_STATUSES.indexOf("complete")) return "closed";
   if (ed.registrationOpensAt && now < ed.registrationOpensAt.getTime()) return "notYet";
-  if (ed.registrationClosesAt && now > ed.registrationClosesAt.getTime()) return "closed";
+  if (ed.registrationClosesAt && deadlinePassed(ed.registrationClosesAt, now)) return "closed";
   return "open";
 }
 
@@ -59,7 +61,8 @@ export function priceNow(
   fee: Pick<Category, "amountCents" | "earlyAmountCents" | "earlyUntil">,
   now = Date.now(),
 ): number {
-  const early = fee.earlyAmountCents !== null && fee.earlyUntil && now <= fee.earlyUntil.getTime();
+  const early =
+    fee.earlyAmountCents !== null && fee.earlyUntil && !deadlinePassed(fee.earlyUntil, now);
   return early ? (fee.earlyAmountCents as number) : fee.amountCents;
 }
 
@@ -167,7 +170,7 @@ export function createRegistrations(db: DB) {
       if (!fee) errors.push({ id: "categoryId", text: "Choose a registration type." });
       if (!firstName) errors.push({ id: "firstName", text: "Enter a first name." });
       if (!lastName) errors.push({ id: "lastName", text: "Enter a last name." });
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (!isEmail(email)) {
         errors.push({ id: "email", text: "Enter a valid email address." });
       }
       if (badAddon) {

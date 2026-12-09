@@ -7,6 +7,7 @@ import {
   DeadlinePassedError,
   FieldErrors,
   ForbiddenError,
+  NotFoundError,
   ValidationError,
 } from "../app/lib/data-access";
 import { priceNow, registrationWindow } from "../app/lib/data-access/registrations";
@@ -88,7 +89,9 @@ test("registration is open from its stage until the meeting is complete, inside 
 test("the early price holds until its date", () => {
   const fee = { amountCents: 6000, earlyAmountCents: 4500, earlyUntil: new Date(NOW) };
   assert.equal(priceNow(fee, NOW - 1), 4500);
-  assert.equal(priceNow(fee, NOW + 1), 6000);
+  // The date is typed to the minute, so the early price holds through that whole minute.
+  assert.equal(priceNow(fee, NOW + 59_999), 4500);
+  assert.equal(priceNow(fee, NOW + 60_000), 6000);
   assert.equal(priceNow({ amountCents: 6000, earlyAmountCents: null, earlyUntil: null }), 6000);
 });
 
@@ -454,4 +457,75 @@ test("an address held as an unverified imported contact never breaks a paid regi
   await da.memberships.rebuild(admin);
   assert.equal(await membersOf("p-imp"), 0);
   assert.equal(await membersOf("p-own"), 1);
+});
+
+test("an address someone typed on their own record and never confirmed gives that person no membership", async () => {
+  const db = await mf.getD1Database("DB");
+  await db.batch([
+    db.prepare(
+      "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-claimed', 'claimed-own@example.com', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO person (id, display_name, created_at, updated_at) VALUES ('p-claimer', 'Cara Claimer', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO person_email (id, person_id, email, source, verified, created_at) VALUES ('pe-claim', 'p-claimer', 'claimed@example.com', 'account', 0, 1), ('pe-claim2', 'p-claimer', 'claimed-own@example.com', 'account', 0, 1)",
+    ),
+  ]);
+  const reg = da.registrations;
+  const members = async (personId: string) =>
+    (
+      await db
+        .prepare("SELECT COUNT(*) AS n FROM membership WHERE person_id = ?")
+        .bind(personId)
+        .first<{ n: number }>()
+    )?.n;
+
+  // Someone else registers the address: the claim is not proof, so Cara gains nothing.
+  const typed = await reg.register(
+    mentor,
+    "ed-open",
+    attendee("claimed@example.com", student),
+    NOW,
+  );
+  await reg.markPaid(admin, typed.id, { method: "check" });
+  assert.equal(await members("p-claimer"), 0);
+
+  // The account that owns the address registers itself: the claim is dropped and the owner has a record of their own.
+  const owner: Actor = { userId: "u-claimed", grants: [] } as Actor;
+  const own = await reg.register(
+    owner,
+    "ed-open",
+    attendee("claimed-own@example.com", student),
+    NOW,
+  );
+  await reg.markPaid(admin, own.id, { method: "check" });
+  assert.equal(await members("p-claimer"), 0);
+  const held = await db
+    .prepare("SELECT person_id FROM person_email WHERE email = 'claimed-own@example.com'")
+    .first<{ person_id: string }>();
+  assert.notEqual(held?.person_id, "p-claimer");
+  assert.equal(await members(held!.person_id), 1);
+});
+
+test("only an active registration of that meeting is checked in", async () => {
+  const reg = da.registrations;
+  const { id } = await reg.register(
+    mentor,
+    "ed-open",
+    attendee("arrives@example.com", student),
+    NOW,
+  );
+  // Another meeting's page does not reach this registration.
+  await assert.rejects(reg.checkIn(admin, "ed-done", id, true), NotFoundError);
+  await reg.checkIn(admin, "ed-open", id, true);
+  const at = async () =>
+    (await reg.listForEdition(admin, "ed-open")).find((r) => r.id === id)?.checkedInAt;
+  assert.ok(await at());
+  // A canceled registration is not checked in; an arrival already recorded can still be undone.
+  await reg.setStatus(admin, id, "canceled");
+  await reg.checkIn(admin, "ed-open", id, false);
+  assert.equal(await at(), null);
+  await assert.rejects(reg.checkIn(admin, "ed-open", id, true), ValidationError);
+  assert.equal(await at(), null);
 });

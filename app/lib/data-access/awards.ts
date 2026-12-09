@@ -1,5 +1,5 @@
 import { slugify } from "@drdustinedwards/site-helpers/slug";
-import { normalizeName } from "./people-names";
+import { sameName } from "./people-names";
 import { profileSlugs } from "./people-profiles";
 import { likeContains } from "@dustinedwards/site-runtime/d1";
 import {
@@ -44,7 +44,7 @@ import type {
 } from "./award-types";
 
 // Group flat recipient rows into years, then categories within each year,
-// preserving the stored sortOrder (rows arrive pre-sorted). A null category
+// keeping the order they arrive in (newest year first, then the stored sortOrder). A null category
 // keeps its own bucket so uncategorized awards render as a plain list.
 function groupRecipientsByYear(rows: AwardRecipientView[]): AwardYearGroup[] {
   const years: AwardYearGroup[] = [];
@@ -115,12 +115,13 @@ async function refuseTwin(
   values: { year: string; personName: string; category: string | null; placement: string | null },
   exceptId?: string,
 ): Promise<void> {
-  const twin = await db.query.awardRecipient.findFirst({
-    columns: { id: true },
+  // The names are compared here, not in SQL: SQLite's lower() leaves accented capitals alone ("Álvaro").
+  const name = values.personName.toLowerCase();
+  const candidates = await db.query.awardRecipient.findMany({
+    columns: { id: true, personName: true },
     where: and(
       eq(schema.awardRecipient.awardId, awardId),
       eq(schema.awardRecipient.year, values.year),
-      sql`lower(${schema.awardRecipient.personName}) = ${values.personName.toLowerCase()}`,
       values.category
         ? eq(schema.awardRecipient.category, values.category)
         : isNull(schema.awardRecipient.category),
@@ -130,7 +131,8 @@ async function refuseTwin(
       exceptId ? ne(schema.awardRecipient.id, exceptId) : undefined,
     ),
   });
-  if (twin) throw new AlreadyExistsError("That recipient is already listed for that year.");
+  if (candidates.some((c) => c.personName.toLowerCase() === name))
+    throw new AlreadyExistsError("That recipient is already listed for that year.");
 }
 
 export function createAwards(db: DB) {
@@ -198,6 +200,7 @@ export function createAwards(db: DB) {
           namesakeBio,
           description,
           sortOrder: input.sortOrder ?? 0,
+          forStudents: input.forStudents ?? true,
         })
         .returning();
       return created;
@@ -317,7 +320,13 @@ async function recipientsForAward(db: DB, awardId: string): Promise<AwardRecipie
       .select(recipientColumns)
       .from(schema.awardRecipient)
       .where(eq(schema.awardRecipient.awardId, awardId))
-      .orderBy(schema.awardRecipient.sortOrder, schema.awardRecipient.personName),
+      .orderBy(
+        // Years newest first by their first four digits ("2023-24" is 2023), whatever sort order each row holds.
+        desc(sql`cast(substr(${schema.awardRecipient.year}, 1, 4) as integer)`),
+        desc(schema.awardRecipient.year),
+        schema.awardRecipient.sortOrder,
+        schema.awardRecipient.personName,
+      ),
   );
 }
 
@@ -376,7 +385,7 @@ export function createAwardRecipients(db: DB) {
         if (!personName) throw new ValidationError("Recipient name is required.");
         set.personName = personName;
         // A different name is a different human: the old person link and the abstract it found go.
-        if (normalizeName(personName) !== normalizeName(row.personName)) {
+        if (!sameName(personName, row.personName)) {
           set.personId = null;
           set.abstractId = null;
         }
@@ -386,7 +395,7 @@ export function createAwardRecipients(db: DB) {
       }
       if (patch.mentor !== undefined) {
         set.mentor = patch.mentor?.trim() || null;
-        if (normalizeName(set.mentor ?? "") !== normalizeName(row.mentor ?? "")) {
+        if (!sameName(set.mentor ?? "", row.mentor ?? "")) {
           set.mentorPersonId = null;
         }
       }

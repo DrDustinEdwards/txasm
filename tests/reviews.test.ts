@@ -10,6 +10,7 @@ import {
   getDataAccess,
 } from "../app/lib/data-access";
 import { applyMigrations } from "./d1";
+import { withdrawingBefore } from "./racing-db";
 
 // A review and its scores are one write: a rubric with more criteria than D1 binds in one
 // insert still saves, and a failure part way leaves no review behind.
@@ -439,4 +440,43 @@ test("the edit form gets back the state an author typed, from the institution li
   assert.equal(regions.get("Texas A&M University"), "TX");
   assert.equal(regions.get("texas a&m  university "), "TX");
   assert.equal(regions.has("Unlisted College"), false);
+});
+test("an abstract withdrawn after the decision list was read is not released or mailed", async () => {
+  await d1
+    .prepare(
+      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES ('a-gone', 'ed-a', 'u-author', 'Withdrawn mid-release', 'submitted', 1, 1)",
+    )
+    .run();
+  await dataAccess.decisions.setDecision(chair, {
+    abstractId: "a-gone",
+    outcome: "accept",
+    presentationType: "oral",
+  });
+  const mailed: string[] = [];
+  const send = async (m: { title: string }) => {
+    mailed.push(m.title);
+    return { sent: true as const, messageId: null };
+  };
+  const racing = withdrawingBefore(d1, /./, "a-gone");
+  await racing.decisions.releaseDecisions(chair, "ed-a", send);
+  assert.equal(await count("decision_release WHERE abstract_id = 'a-gone'"), 0);
+  assert.ok(!mailed.includes("Withdrawn mid-release"));
+  const row = await d1
+    .prepare("SELECT status FROM abstract WHERE id = 'a-gone'")
+    .first<{ status: string }>();
+  assert.equal(row?.status, "withdrawn");
+});
+
+test("a withdrawn abstract cannot be opened for review by its assignment link", async () => {
+  await d1.batch([
+    d1.prepare(
+      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES ('a-wd', 'ed-a', 'u-author', 'Later withdrawn', 'submitted', 1, 1)",
+    ),
+    d1.prepare(
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('as-wd', 'ed-a', 'a-wd', 'u-reviewer', 1, 1)",
+    ),
+  ]);
+  assert.ok(await dataAccess.reviews.getAssignmentForReview(reviewer, "as-wd"));
+  await d1.prepare("UPDATE abstract SET status = 'withdrawn' WHERE id = 'a-wd'").run();
+  await assert.rejects(dataAccess.reviews.getAssignmentForReview(reviewer, "as-wd"), NotFoundError);
 });

@@ -1,3 +1,4 @@
+import { normalizeName } from "./people-names";
 import { eq, inArray, isNotNull } from "drizzle-orm";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import * as schema from "../../db/schema";
@@ -181,21 +182,22 @@ export function createCertificates(db: DB) {
   /** Whether a certificate is the signed-in person's: their account or address, or a person record they are. */
   const theirs = async (actor: Actor, edition: typeof schema.edition.$inferSelect) => {
     const who = await identityOf(db, actor);
-    const presenting = new Set(
-      (await ownedOf(edition, "presentation"))
-        .filter(
-          (r) =>
-            r.userId === actor.userId ||
-            (r.email && who.emails.has(r.email)) ||
-            (r.personId && who.personIds.has(r.personId)),
-        )
-        .map((r) => r.abstractId),
+    const mine = (await ownedOf(edition, "presentation")).filter(
+      (r) =>
+        r.userId === actor.userId ||
+        (r.email && who.emails.has(r.email)) ||
+        (r.personId && who.personIds.has(r.personId)),
     );
+    const presenting = new Set(mine.map((r) => r.abstractId));
+    // The names this person presents under, per abstract: an award not yet linked to a person is theirs by its name.
+    const presentedAs = new Set(mine.map((r) => `${r.abstractId}|${normalizeName(r.name)}`));
     return (r: Owned) =>
       r.kind === "presentation"
         ? r.abstractId !== null && presenting.has(r.abstractId) && ownsKey(r)
-        : (r.personId !== null && who.personIds.has(r.personId)) ||
-          (r.abstractId !== null && presenting.has(r.abstractId));
+        : // An award is the winner's: their person record, or, for a winner not yet linked to one, their own name on the
+          // winning abstract. A co-presenter of the same abstract is not the winner.
+          (r.personId !== null && who.personIds.has(r.personId)) ||
+          (r.personId === null && presentedAs.has(`${r.abstractId}|${normalizeName(r.name)}`));
     // A presentation certificate is the presenter's own: the one whose line names them, not a co-presenter's.
     function ownsKey(r: Owned) {
       return (
