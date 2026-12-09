@@ -1,3 +1,4 @@
+import { Field } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Text } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
@@ -108,16 +109,10 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="create" />
           <div className="cap-grid" data-cols="2">
-            <Stack gap={2}>
-              <label htmlFor="name" className="cap-field-label">
-                Name
-              </label>
+            <Field label="Name">
               <input id="name" name="name" type="text" required className="cap-input" />
-            </Stack>
-            <Stack gap={2}>
-              <label htmlFor="slug" className="cap-field-label">
-                Slug
-              </label>
+            </Field>
+            <Field label="Slug">
               <input
                 id="slug"
                 name="slug"
@@ -125,14 +120,11 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
                 placeholder="s-e-sulkin-award"
                 className="cap-input"
               />
-            </Stack>
+            </Field>
           </div>
-          <Stack gap={2}>
-            <label htmlFor="namesakeBio" className="cap-field-label">
-              Namesake bio
-            </label>
+          <Field label="Namesake bio">
             <textarea id="namesakeBio" name="namesakeBio" rows={2} className="cap-input" />
-          </Stack>
+          </Field>
           <Stack gap={2}>
             <label htmlFor="description" className="cap-field-label">
               Description

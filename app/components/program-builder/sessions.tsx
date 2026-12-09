@@ -11,7 +11,7 @@ import { Disclosure } from "capsomer/react/disclosure";
 import { AddItemForms, SessionItems } from "./items";
 import { type SpeakerOption } from "./shared";
 import { moveName } from "~/lib/a11y-names";
-import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
+import { ConfirmForm } from "~/components/confirm-form";
 
 export function SessionFields({
   session,
@@ -190,25 +190,15 @@ export function SessionCard({
                 Save session
               </button>
             </Stack>
-            <Form method="post">
-              <input type="hidden" name="intent" value="session-delete" />
-              <input type="hidden" name="sessionId" value={session.id} />
-              <button
-                type="submit"
-                disabled={busy}
-                onClick={(e) =>
-                  confirmSubmit(e, {
-                    title: "Delete this session and its items?",
-                    action: "Delete session",
-                  })
-                }
-                className="cap-btn"
-                data-variant="danger"
-                data-size="sm"
-              >
-                Delete session
-              </button>
-            </Form>
+            <ConfirmForm
+              intent="session-delete"
+              fields={{ sessionId: session.id }}
+              confirm={{ title: "Delete this session and its items?", action: "Delete session" }}
+              variant="danger"
+              disabled={busy}
+            >
+              Delete session
+            </ConfirmForm>
           </Stack>
         </Disclosure>
       </Stack>

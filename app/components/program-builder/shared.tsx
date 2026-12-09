@@ -1,6 +1,7 @@
-import { Stack } from "capsomer/react/stack";
+import { Field } from "capsomer/react/field";
 import type { DataAccess, ProgramItemKind } from "~/lib/data-access";
 import { PROGRAM_ITEM_KINDS, programKindLabel } from "~/lib/vocab";
+import { NativeSelect } from "capsomer/react/select-native";
 
 export type SpeakerOption = Pick<
   Awaited<ReturnType<DataAccess["invitedSpeakers"]["listForEdition"]>>[number],
@@ -17,17 +18,13 @@ export function KindSelect({
   label?: string;
 }) {
   return (
-    <Stack gap={2}>
-      <label htmlFor={id} className="cap-field-label">
-        {label}
-      </label>
-      <select id={id} name="kind" defaultValue={defaultValue} className="cap-select">
-        {PROGRAM_ITEM_KINDS.map((kind) => (
-          <option key={kind} value={kind}>
-            {programKindLabel(kind)}
-          </option>
-        ))}
-      </select>
-    </Stack>
+    <Field label={label}>
+      <NativeSelect
+        id={id}
+        name="kind"
+        defaultValue={defaultValue}
+        options={PROGRAM_ITEM_KINDS.map((kind) => ({ value: kind, label: programKindLabel(kind) }))}
+      />
+    </Field>
   );
 }

@@ -1,3 +1,4 @@
+import { boughtLine } from "~/lib/registration-lines";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
@@ -204,10 +205,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                             {[row.institution, row.email].filter(Boolean).join(" \u00b7 ")}
                           </Text>
                           <Text as="span" size="small">
-                            {[
-                              row.categoryLabel,
-                              ...row.items.map((item) => `${item.quantity} \u00d7 ${item.label}`),
-                            ].join(", ")}
+                            {boughtLine(row)}
                           </Text>
                           {row.refundPolicyAgreedAt && row.noRefundAfter ? (
                             <Text as="span" size="small" tone="muted">

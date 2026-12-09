@@ -1,3 +1,4 @@
+import { TextField } from "capsomer/react/field";
 import { lazy, Suspense } from "react";
 import { Text } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
@@ -142,15 +143,12 @@ export function AffiliationsFieldset({
               <Stack gap={4} role="group" aria-label={`Affiliation ${index + 1}`}>
                 <Suspense
                   fallback={
-                    <Stack as="label" gap={2}>
-                      <span className="cap-field-label">Institution</span>
-                      <input
-                        type="text"
-                        value={affiliation.institution}
-                        onChange={(e) => updateAffiliation(index, { institution: e.target.value })}
-                        className="cap-input"
-                      />
-                    </Stack>
+                    <TextField
+                      label="Institution"
+                      type="text"
+                      value={affiliation.institution}
+                      onChange={(e) => updateAffiliation(index, { institution: e.target.value })}
+                    />
                   }
                 >
                   <ComboboxFreeText
@@ -165,15 +163,12 @@ export function AffiliationsFieldset({
                     minSearchLength={2}
                   />
                 </Suspense>
-                <Stack as="label" gap={2}>
-                  <span className="cap-field-label">Department (optional)</span>
-                  <input
-                    type="text"
-                    value={affiliation.department}
-                    onChange={(e) => updateAffiliation(index, { department: e.target.value })}
-                    className="cap-input"
-                  />
-                </Stack>
+                <TextField
+                  label="Department (optional)"
+                  type="text"
+                  value={affiliation.department}
+                  onChange={(e) => updateAffiliation(index, { department: e.target.value })}
+                />
                 {/* A picked institution fills the place; it shows as one line until the author opens it. */}
                 <details className="member-place" open={!place}>
                   <summary>
@@ -181,33 +176,24 @@ export function AffiliationsFieldset({
                     <span className="member-place-edit">Edit</span>
                   </summary>
                   <div className="member-trio">
-                    <Stack as="label" gap={2}>
-                      <span className="cap-field-label">City</span>
-                      <input
-                        type="text"
-                        value={affiliation.city}
-                        onChange={(e) => updateAffiliation(index, { city: e.target.value })}
-                        className="cap-input"
-                      />
-                    </Stack>
-                    <Stack as="label" gap={2}>
-                      <span className="cap-field-label">State or province</span>
-                      <input
-                        type="text"
-                        value={affiliation.region}
-                        onChange={(e) => updateAffiliation(index, { region: e.target.value })}
-                        className="cap-input"
-                      />
-                    </Stack>
-                    <Stack as="label" gap={2}>
-                      <span className="cap-field-label">Country</span>
-                      <input
-                        type="text"
-                        value={affiliation.country}
-                        onChange={(e) => updateAffiliation(index, { country: e.target.value })}
-                        className="cap-input"
-                      />
-                    </Stack>
+                    <TextField
+                      label="City"
+                      type="text"
+                      value={affiliation.city}
+                      onChange={(e) => updateAffiliation(index, { city: e.target.value })}
+                    />
+                    <TextField
+                      label="State or province"
+                      type="text"
+                      value={affiliation.region}
+                      onChange={(e) => updateAffiliation(index, { region: e.target.value })}
+                    />
+                    <TextField
+                      label="Country"
+                      type="text"
+                      value={affiliation.country}
+                      onChange={(e) => updateAffiliation(index, { country: e.target.value })}
+                    />
                   </div>
                 </details>
               </Stack>
@@ -266,36 +252,27 @@ export function AuthorsFieldset({
           renderItem={({ value: author, index }) => (
             <Stack gap={4} role="group" aria-label={`Author ${index + 1}`}>
               <div className="member-trio">
-                <Stack as="label" gap={2}>
-                  <span className="cap-field-label">First name</span>
-                  <input
-                    type="text"
-                    value={author.firstName}
-                    autoComplete="off"
-                    onChange={(e) => updateAuthor(index, { firstName: e.target.value })}
-                    className="cap-input"
-                  />
-                </Stack>
-                <Stack as="label" gap={2}>
-                  <span className="cap-field-label">Last name</span>
-                  <input
-                    type="text"
-                    value={author.lastName}
-                    autoComplete="off"
-                    onChange={(e) => updateAuthor(index, { lastName: e.target.value })}
-                    className="cap-input"
-                  />
-                </Stack>
-                <Stack as="label" gap={2}>
-                  <span className="cap-field-label">Email</span>
-                  <input
-                    type="email"
-                    value={author.email}
-                    autoComplete="off"
-                    onChange={(e) => updateAuthor(index, { email: e.target.value })}
-                    className="cap-input"
-                  />
-                </Stack>
+                <TextField
+                  label="First name"
+                  type="text"
+                  value={author.firstName}
+                  autoComplete="off"
+                  onChange={(e) => updateAuthor(index, { firstName: e.target.value })}
+                />
+                <TextField
+                  label="Last name"
+                  type="text"
+                  value={author.lastName}
+                  autoComplete="off"
+                  onChange={(e) => updateAuthor(index, { lastName: e.target.value })}
+                />
+                <TextField
+                  label="Email"
+                  type="email"
+                  value={author.email}
+                  autoComplete="off"
+                  onChange={(e) => updateAuthor(index, { email: e.target.value })}
+                />
               </div>
               <div className="member-checks">
                 <label className="cap-check">

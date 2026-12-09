@@ -16,6 +16,8 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, optionalId, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
+import { ConfirmForm } from "~/components/confirm-form";
+import { NativeSelect } from "capsomer/react/select-native";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Manage Award"));
@@ -164,14 +166,14 @@ function RecipientFields({
         defaultValue={recipient?.placement ?? ""}
       />
       <Field label="Meeting" id={`edition-${base}`}>
-        <select name="editionId" defaultValue={recipient?.editionId ?? ""} className="cap-select">
-          <option value="">Not linked to a meeting</option>
-          {editions.map((edition) => (
-            <option key={edition.id} value={edition.id}>
-              {edition.name}
-            </option>
-          ))}
-        </select>
+        <NativeSelect
+          name="editionId"
+          defaultValue={recipient?.editionId ?? ""}
+          options={[
+            { value: "", label: "Not linked to a meeting" },
+            ...editions.map((edition) => ({ value: edition.id, label: edition.name })),
+          ]}
+        />
       </Field>
       <SortOrderField id={`sort-${base}`} defaultValue={recipient?.sortOrder} />
     </div>
@@ -208,10 +210,7 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
             />
             <TextField id="slug" label="Slug" name="slug" type="text" defaultValue={award.slug} />
           </div>
-          <Stack gap={2}>
-            <label htmlFor="namesakeBio" className="cap-field-label">
-              Namesake bio
-            </label>
+          <Field label="Namesake bio">
             <textarea
               id="namesakeBio"
               name="namesakeBio"
@@ -219,7 +218,7 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
               defaultValue={award.namesakeBio ?? ""}
               className="cap-input"
             />
-          </Stack>
+          </Field>
           <Stack gap={2}>
             <label htmlFor="description" className="cap-field-label">
               Description
@@ -275,24 +274,16 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
                           .join(" · ")}
                       </p>
                     </div>
-                    <Form method="post">
-                      <input type="hidden" name="intent" value="recipient-remove" />
-                      <input type="hidden" name="recipientId" value={recipient.id} />
-                      <button
-                        type="submit"
-                        onClick={(e) =>
-                          confirmSubmit(e, {
-                            title: `Remove ${recipient.personName}?`,
-                            action: "Remove recipient",
-                          })
-                        }
-                        className="cap-btn"
-                        data-variant="link"
-                        data-size="sm"
-                      >
-                        Remove<span className="cap-sr-only"> {recipient.personName}</span>
-                      </button>
-                    </Form>
+                    <ConfirmForm
+                      intent="recipient-remove"
+                      fields={{ recipientId: recipient.id }}
+                      confirm={{
+                        title: `Remove ${recipient.personName}?`,
+                        action: "Remove recipient",
+                      }}
+                    >
+                      Remove<span className="cap-sr-only"> {recipient.personName}</span>
+                    </ConfirmForm>
                   </div>
                   <EditDisclosure label="Edit recipient" subject={recipient.personName}>
                     <Stack as={Form} method="post" noValidate gap={4}>

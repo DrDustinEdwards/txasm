@@ -1,3 +1,4 @@
+import { redirect } from "react-router";
 // The form body ceiling (read with site-runtime's readForm), and the field parsers the admin actions share. Each
 // parser throws ValidationError, in words for the admin, when a field does not parse.
 import { fromDateTimeLocal, toDateTimeLocal } from "capsomer/behavior/field";
@@ -85,4 +86,21 @@ export function parseTimeOnDay(
 export function parseDateTime(value: FormDataEntryValue | null): Date | null {
   if (String(value ?? "").trim() === "") return null;
   return centralMoment(String(value).trim());
+}
+
+/** An admin list's action: runs the handler its intent names, then goes back to the page. A refusal comes back as the
+ * form's error (formError); an intent with no handler is "Unknown action.". */
+export async function runIntent(
+  intent: string,
+  back: string,
+  handlers: Record<string, () => Promise<unknown>>,
+) {
+  const handler = Object.hasOwn(handlers, intent) ? handlers[intent] : undefined;
+  if (!handler) return { error: "Unknown action." };
+  try {
+    await handler();
+  } catch (error) {
+    return formError(error);
+  }
+  return redirect(back);
 }

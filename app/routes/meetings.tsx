@@ -23,6 +23,7 @@ import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
 import { SearchCount, SearchPager, searchPaging } from "~/components/search-paging";
+import { NativeSelect } from "capsomer/react/select-native";
 
 export const headers = () => publicPageHeaders();
 
@@ -121,14 +122,15 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
             <div className="cap-grid">
               <LevelFormatFields level={level} format={format} />
               <Field label="Meeting">
-                <select id="meeting" name="meeting" defaultValue={meeting} className="cap-select">
-                  <option value="">All meetings</option>
-                  {meetings.map((m) => (
-                    <option key={m.slug} value={m.slug}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
+                <NativeSelect
+                  id="meeting"
+                  name="meeting"
+                  defaultValue={meeting}
+                  options={[
+                    { value: "", label: "All meetings" },
+                    ...meetings.map((m) => ({ value: m.slug, label: m.name })),
+                  ]}
+                />
               </Field>
             </div>
           </div>

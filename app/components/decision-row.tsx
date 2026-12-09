@@ -8,7 +8,6 @@ import { Link } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
 import { formatDate } from "capsomer/behavior/time";
 import { RichTextField } from "capsomer/react/rich-text-field";
-import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import type { createDecisions } from "~/lib/data-access/decisions";
 import { DATE_TIME } from "~/lib/format";
@@ -21,6 +20,8 @@ import {
   type DecisionOutcome,
   type PresentationType,
 } from "~/lib/vocab";
+import { ConfirmForm } from "~/components/confirm-form";
+import { NativeSelect } from "capsomer/react/select-native";
 
 type AbstractRow = Awaited<
   ReturnType<ReturnType<typeof createDecisions>["listForEdition"]>
@@ -143,18 +144,15 @@ export function DecisionRow({
                     </Stack>
                     {outcome === "accept" ? (
                       <Field label="Presentation type" id={`presentation-${abstract.id}`}>
-                        <select
+                        <NativeSelect
                           name="presentationType"
                           required
                           defaultValue={decision?.presentationType ?? "oral"}
-                          className="cap-select"
-                        >
-                          {PRESENTATION_TYPES.map((t) => (
-                            <option key={t} value={t}>
-                              {PRESENTATION_TYPE_LABELS[t]}
-                            </option>
-                          ))}
-                        </select>
+                          options={PRESENTATION_TYPES.map((t) => ({
+                            value: t,
+                            label: PRESENTATION_TYPE_LABELS[t],
+                          }))}
+                        />
                       </Field>
                     ) : null}
                   </div>
@@ -201,25 +199,14 @@ export function DecisionRow({
                       </button>
                     </Form>
                   ) : null}
-                  <Form method="post">
-                    <input type="hidden" name="intent" value="clear" />
-                    <input type="hidden" name="abstractId" value={abstract.id} />
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      onClick={(e) =>
-                        confirmSubmit(e, {
-                          title: "Clear this decision?",
-                          action: "Clear decision",
-                        })
-                      }
-                      className="cap-btn"
-                      data-variant="link"
-                      data-size="sm"
-                    >
-                      Clear decision
-                    </button>
-                  </Form>
+                  <ConfirmForm
+                    intent="clear"
+                    fields={{ abstractId: abstract.id }}
+                    confirm={{ title: "Clear this decision?", action: "Clear decision" }}
+                    disabled={busy}
+                  >
+                    Clear decision
+                  </ConfirmForm>
                 </div>
               ) : null}
             </Stack>

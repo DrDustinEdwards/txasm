@@ -1,3 +1,4 @@
+import { Field } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { MEETING_ZONE } from "~/lib/format";
 import { Stack } from "capsomer/react/stack";
@@ -25,6 +26,7 @@ import {
 import { DateTimeField, TextField } from "capsomer/react/field";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT, parseDateTime } from "~/lib/form.server";
+import { NativeSelect } from "capsomer/react/select-native";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Edit Meeting"));
@@ -136,10 +138,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
             defaultValue={edition.name}
           />
           <div className="cap-grid" data-cols="2">
-            <Stack gap={2}>
-              <label htmlFor="season" className="cap-field-label">
-                Season
-              </label>
+            <Field label="Season">
               <select
                 id="season"
                 name="season"
@@ -152,7 +151,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
                   </option>
                 ))}
               </select>
-            </Stack>
+            </Field>
             <TextField
               id="year"
               name="year"
@@ -178,23 +177,17 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
         <Panel title="Stage and Place" level={2}>
           <Stack>
             <div className="cap-grid" data-cols="2">
-              <Stack gap={2}>
-                <label htmlFor="status" className="cap-field-label">
-                  Stage
-                </label>
-                <select
+              <Field label="Stage">
+                <NativeSelect
                   id="status"
                   name="status"
                   defaultValue={edition.status}
-                  className="cap-select"
-                >
-                  {EDITION_STATUSES.map((status) => (
-                    <option key={status} value={status}>
-                      {EDITION_STATUS_LABELS[status]}
-                    </option>
-                  ))}
-                </select>
-              </Stack>
+                  options={EDITION_STATUSES.map((status) => ({
+                    value: status,
+                    label: EDITION_STATUS_LABELS[status],
+                  }))}
+                />
+              </Field>
               <TextField
                 id="venueName"
                 label="Venue"
