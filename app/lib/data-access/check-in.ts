@@ -156,6 +156,26 @@ export function createCheckIn(db: DB) {
       return view(row, (await itemsOf([row]))(row));
     },
 
+    /** The meeting's active registrations as name badges, in surname order, for the chair to print. */
+    async badges(actor: Actor, editionId: string) {
+      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      const rows = await db
+        .select()
+        .from(schema.registration)
+        .where(
+          and(
+            eq(schema.registration.editionId, editionId),
+            eq(schema.registration.status, "active"),
+          ),
+        )
+        .orderBy(asc(schema.registration.lastName), asc(schema.registration.firstName));
+      return rows.map((row) => ({
+        name: row.badgeName?.trim() || `${row.firstName} ${row.lastName}`.trim(),
+        institution: row.institution,
+        category: row.categoryLabel,
+      }));
+    },
+
     /** People whose name, address or institution holds the typed text, active registrations first. */
     async search(actor: Actor, editionId: string, query: string) {
       if (!isChair(actor, editionId)) throw new ForbiddenError();

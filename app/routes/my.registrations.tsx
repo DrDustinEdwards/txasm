@@ -1,4 +1,12 @@
-import { Title } from "capsomer/react/text";
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
+import { Stack } from "capsomer/react/stack";
+import { Text, Title } from "capsomer/react/text";
+import { useActionData } from "react-router";
+import { readForm } from "@dustinedwards/site-runtime/body";
+import { formError, FORM_LIMIT } from "~/lib/form.server";
+import { formatDeadline } from "~/lib/format";
+import { EditDisclosure } from "~/components/hidden-subject";
+import { RegistrationAnswersForm, type AnswersRow } from "~/components/registration-answers-form";
 import { Empty } from "capsomer/react/empty";
 import { Link } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
@@ -13,29 +21,34 @@ import { PAYMENT_STATUS_LABELS } from "~/lib/vocab";
 import { RegistrationTickets } from "~/components/check-in-ticket";
 import "~/styles/member.css";
 
-export const handle = { hydrate: false };
+export const handle = { hydrate: true };
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "My registrations"));
 }
 
+type Ticket = ReturnType<typeof checkInQr>;
+
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
-  const rows = await getDataAccess(env).checkIn.mine(actor);
+  const da = getDataAccess(env);
+  const rows = await da.checkIn.mine(actor);
+  const windows = new Map<string, { open: boolean; until: Date | null }>();
+  for (const editionId of new Set(rows.map((row) => row.editionId))) {
+    windows.set(editionId, await da.registrationOwn.answersWindow(editionId));
+  }
   const meetings = new Map<
     string,
-    {
-      name: string;
-      slug: string;
-      rows: Array<{ id: string; name: string; paid: string; ticket: ReturnType<typeof checkInQr> }>;
-    }
+    { name: string; slug: string; until: Date | null; rows: MyRegistration[] }
   >();
   for (const row of rows) {
     if (!row.edition) continue;
+    const win = windows.get(row.editionId);
     const group = meetings.get(row.editionId) ?? {
       name: row.edition.name,
       slug: row.edition.slug,
+      until: win?.open ? win.until : null,
       rows: [],
     };
     group.rows.push({
@@ -43,14 +56,51 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       name: `${row.firstName} ${row.lastName}`,
       paid: PAYMENT_STATUS_LABELS[row.paymentStatus],
       ticket: checkInQr(env.BETTER_AUTH_URL, row.editionId, row.checkInCode),
+      editable: Boolean(win?.open),
+      institution: row.institution,
+      badgeName: row.badgeName,
+      dietary: row.dietary,
+      accessNeeds: row.accessNeeds,
+      emergencyContact: row.emergencyContact,
+      photoOk: row.photoOk,
     });
     meetings.set(row.editionId, group);
   }
   return { meetings: [...meetings.entries()].map(([id, group]) => ({ id, ...group })) };
 }
 
+interface MyRegistration extends AnswersRow {
+  name: string;
+  paid: string;
+  ticket: Ticket;
+  editable: boolean;
+}
+
+export async function action({ request, context }: Route.ActionArgs) {
+  const { actor } = await requireActor(request);
+  const { env } = context.get(cloudflareContext);
+  const form = await readForm(request, FORM_LIMIT);
+  if (String(form.get("intent") ?? "") !== "answers") return { error: "Unknown action." };
+  const text = (name: string) => String(form.get(name) ?? "");
+  try {
+    await getDataAccess(env).registrationOwn.updateAnswers(actor, text("registrationId"), {
+      institution: text("institution"),
+      badgeName: text("badgeName"),
+      dietary: text("dietary"),
+      accessNeeds: text("accessNeeds"),
+      emergencyContact: text("emergencyContact"),
+      photoOk: form.get("photoOk") === "on",
+    });
+    return { ok: "Your answers are saved." };
+  } catch (error) {
+    return formError(error);
+  }
+}
+
 export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
   const { meetings } = loaderData;
+  const actionData = useActionData<typeof action>();
+  const status = useActionStatus(actionData);
   return (
     <div className="member-page">
       <div className="member-head">
@@ -58,6 +108,7 @@ export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
           My registrations
         </Title>
       </div>
+      <FormStatus status={status} />
       {meetings.length === 0 ? (
         <Empty kind="nothing-yet" title="You have not registered for a meeting yet." />
       ) : (
@@ -70,15 +121,35 @@ export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
               <Link to={`/meetings/${meeting.slug}/register`} data-no-prefetch>
                 Registration and payment
               </Link>
+              {meeting.until ? (
+                <Text size="small" tone="muted">
+                  Answers can be changed until {formatDeadline(meeting.until)}.
+                </Text>
+              ) : null}
             </header>
-            <RegistrationTickets
-              rows={meeting.rows.map((row) => ({
-                id: row.id,
-                name: row.name,
-                ticket: row.ticket,
-                note: <Pill>{row.paid}</Pill>,
-              }))}
-            />
+            <ul className="member-rows">
+              {meeting.rows.map((row) => (
+                <li key={row.id}>
+                  <Stack gap={3}>
+                    <span className="cap-cluster">
+                      <strong>{row.name}</strong>
+                      <Pill>{row.paid}</Pill>
+                      <a href={`/registrations/${row.id}/receipt`}>
+                        Receipt<span className="cap-sr-only"> for {row.name}</span>
+                      </a>
+                    </span>
+                    <RegistrationTickets
+                      rows={[{ id: row.id, name: row.name, ticket: row.ticket }]}
+                    />
+                    {row.editable ? (
+                      <EditDisclosure label="Change answers" subject={row.name}>
+                        <RegistrationAnswersForm row={row} />
+                      </EditDisclosure>
+                    ) : null}
+                  </Stack>
+                </li>
+              ))}
+            </ul>
           </section>
         ))
       )}

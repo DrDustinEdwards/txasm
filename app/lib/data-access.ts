@@ -42,6 +42,7 @@ import { createRetention } from "./data-access/retention";
 import { createCheckIn } from "./data-access/check-in";
 import { createEmailLog } from "./data-access/email-log";
 import { createCertificates } from "./data-access/certificates";
+import { createRegistrationOwn } from "./data-access/registration-own";
 import { createPresenters } from "./data-access/presenters";
 import { createReminders } from "./data-access/reminders";
 
@@ -131,6 +132,7 @@ function createDataAccess(db: DB) {
     emailLog: createEmailLog(db),
     checkIn: createCheckIn(db),
     certificates: createCertificates(db),
+    registrationOwn: createRegistrationOwn(db),
     presenters: createPresenters(db),
     reminders: createReminders(db),
   };
