@@ -482,3 +482,7 @@ export const MEETING_TIE_LABELS: Record<MeetingTie, string> = {
   listed_coauthor: "Co-author in Oxford Abstracts",
   submitted: "Submitted in Oxford Abstracts",
 };
+
+/** How long each email-change link works: an hour, Better Auth's default, said in the mail and on the account page. */
+export const EMAIL_CHANGE_EXPIRES_IN_SECONDS = 60 * 60;
+export const EMAIL_CHANGE_EXPIRES_IN_WORDS = "1 hour";

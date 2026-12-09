@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FormStatus, type ActionStatus } from "capsomer/react/form-status";
 import { isAPIError } from "better-auth/api";
 import {
+  data,
   Form,
   redirect,
   useActionData,
@@ -132,6 +133,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (current) await dismissPasskeyOffer(env.DB, current.user.id, { request });
     throw redirect("/");
   }
+  if (form.get("intent") !== "revoke") return data({ error: "Unknown action." }, { status: 400 });
   const id = String(form.get("session") ?? "");
   try {
     return { revoked: await revokeSessionById(auth, request, id) };
@@ -162,7 +164,6 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   const navigation = useNavigation();
   const deleting = navigation.formData?.get("intent") === "delete";
   const nameErrors = fieldErrorsOf(result);
-  const renamingName = navigation.formData?.get("intent") === "name";
   // Results of the client-side actions, in a FormStatus that stays in the page: focus moves to it (the pressed button may be gone).
   const [passkeyStatus, setPasskeyStatus] = useState<ActionStatus | null>(null);
   const [deviceStatus, setDeviceStatus] = useState<ActionStatus | null>(null);
@@ -200,12 +201,13 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   async function addPasskey() {
     setBusy(true);
     setPasskeyStatus(null);
-    const result = await authClient.passkey.addPasskey();
+    // A rejected call (offline, say) reads as the error branch, so the button never stays waiting.
+    const result = await authClient.passkey.addPasskey().catch(() => null);
     // A sign-in older than 10 minutes cannot add a passkey (site-runtime ./sign-in, FRESH_SECONDS):
     // sign in again, then come back here.
     if (signInAgainIfStale(result?.error, signInHref)) return;
     setBusy(false);
-    if (result?.error) {
+    if (!result || result.error) {
       setPasskeyStatus({ ok: false, message: "The passkey was not saved. Try again." });
       return;
     }
@@ -214,10 +216,10 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   }
 
   async function removePasskey(id: string, credentialId: string) {
-    const result = await authClient.passkey.deletePasskey({ id });
+    const result = await authClient.passkey.deletePasskey({ id }).catch(() => null);
     // Removing a passkey needs a sign-in in the last FRESH_SECONDS, as adding one does.
     if (signInAgainIfStale(result?.error, signInHref)) return;
-    if (result?.error) {
+    if (!result || result.error) {
       setPasskeyStatus({ ok: false, message: "The passkey was not removed. Try again." });
       return;
     }
@@ -231,8 +233,8 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   async function renamePasskey(id: string, form: HTMLFormElement) {
     const name = String(new FormData(form).get("name") ?? "").trim();
     if (!name) return;
-    const result = await authClient.passkey.updatePasskey({ id, name });
-    if (result?.error) {
+    const result = await authClient.passkey.updatePasskey({ id, name }).catch(() => null);
+    if (!result || result.error) {
       setPasskeyStatus({ ok: false, message: "The passkey was not renamed. Try again." });
       return;
     }
@@ -242,13 +244,14 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   }
 
   async function signOutOtherDevices() {
-    const result = await authClient.revokeOtherSessions();
+    const result = await authClient.revokeOtherSessions().catch(() => null);
+    const done = !!result && !result.error;
     setDeviceStatus(
-      result?.error
-        ? { ok: false, message: "The other devices were not signed out. Try again." }
-        : { ok: true, message: "Signed out of all other devices." },
+      done
+        ? { ok: true, message: "Signed out of all other devices." }
+        : { ok: false, message: "The other devices were not signed out. Try again." },
     );
-    if (!result?.error) void revalidator.revalidate();
+    if (done) void revalidator.revalidate();
   }
 
   const addButton = (
@@ -312,7 +315,6 @@ export default function Account({ loaderData }: Route.ComponentProps) {
         name={name}
         error={nameErrors[0]?.text}
         saved={result && "nameSaved" in result ? result.nameSaved : null}
-        busy={renamingName}
       />
 
       <EmailPanel email={email} fresh={fresh} emailOn={emailOn} />
@@ -320,7 +322,6 @@ export default function Account({ loaderData }: Route.ComponentProps) {
       <AddressesPanel
         addresses={addresses?.addresses ?? []}
         result={result && "addressResult" in result ? result.addressResult : null}
-        busy={navigation.formData?.get("intent")?.toString().startsWith("address-") ?? false}
       />
 
       <Panel title="Passkeys" count={passkeys.length || undefined}>
@@ -352,7 +353,9 @@ export default function Account({ loaderData }: Route.ComponentProps) {
             <>
               <DeviceRows
                 sessions={sessions}
-                signOut={(id) => void signOut.submit({ session: id }, { method: "post" })}
+                signOut={(id) =>
+                  void signOut.submit({ intent: "revoke", session: id }, { method: "post" })
+                }
                 when={when}
               />
               {sessions.length > 1 ? (

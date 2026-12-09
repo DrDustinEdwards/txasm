@@ -747,3 +747,16 @@ test("My Registrations answers an unknown intent with 400", async () => {
   } as never)) as { init: { status: number } | null };
   assert.equal(result.init?.status, 400);
 });
+
+test("the account page answers an unknown intent with 400 and signs no device out", async () => {
+  const { action } = await import("../app/routes/account");
+  const result = (await action({
+    request: request("/account", "reader", {
+      method: "POST",
+      body: new URLSearchParams({ intent: "rename-everything", session: "" }),
+    }),
+    params: {},
+    context: asRouteContext(),
+  } as never)) as { init: { status: number } | null };
+  assert.equal(result.init?.status, 400);
+});
