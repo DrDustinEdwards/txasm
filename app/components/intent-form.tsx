@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Form, useNavigation, type FetcherWithComponents } from "react-router";
 import { Stack } from "capsomer/react/stack";
 
@@ -28,6 +28,19 @@ export function useSending(
       ? undefined
       : navigation.formData;
   return isSending(formData, intent, fields);
+}
+
+/** A key for an add form that changes after each successful post, so the form starts empty again: give it the
+ * action's data and whether that data is a success. */
+export function useResetKey(actionData: unknown, succeeded: boolean): number {
+  const [seen, setSeen] = useState<{ data: unknown; count: number }>({
+    data: actionData,
+    count: 0,
+  });
+  if (actionData !== seen.data) {
+    setSeen({ data: actionData, count: succeeded ? seen.count + 1 : seen.count });
+  }
+  return seen.count;
 }
 
 /**

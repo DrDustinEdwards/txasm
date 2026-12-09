@@ -1,7 +1,7 @@
 import { formatDate } from "capsomer/behavior/time";
 import { Text } from "capsomer/react/text";
 import { RichText } from "capsomer/react/trusted-html";
-import { DATE_TIME } from "~/lib/format";
+import { DATE_TIME, joinMeta } from "~/lib/format";
 import { competitionGroupLabel, type StudentLevel } from "~/lib/vocab";
 
 export interface JudgingEntry {
@@ -30,9 +30,7 @@ export function JudgingEntryLines({ entry }: { entry: JudgingEntry }) {
         <RichText as="span" html={entry.title} fallback="Untitled" />
       </Text>
       <Text size="small" tone="muted">
-        {[entry.presenter, competitionGroupLabel(entry.level, entry.format), ...where]
-          .filter(Boolean)
-          .join(" · ")}
+        {joinMeta([entry.presenter, competitionGroupLabel(entry.level, entry.format), ...where])}
       </Text>
     </>
   );

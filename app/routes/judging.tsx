@@ -1,6 +1,6 @@
 import { Stack } from "capsomer/react/stack";
 import { Text, Title } from "capsomer/react/text";
-import { Link } from "capsomer/react/link";
+import { Panel } from "capsomer/react/panel";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import type { Route } from "./+types/judging";
@@ -37,22 +37,26 @@ export default function JudgingList({ loaderData }: Route.ComponentProps) {
         .filter((meeting) => meeting.entries.length > 0)
         .map((meeting) => (
           <Stack as="section" gap={3} key={meeting.editionId}>
-            <h2 className="subsection-title">{meeting.name}</h2>
+            <Title as="h2" size={4}>
+              {meeting.name}
+            </Title>
             <Text size="small" tone="muted">
               {meeting.entries.filter((entry) => entry.scored).length} of {meeting.entries.length}{" "}
               scored{meeting.closed ? ". Judging is closed." : ""}
             </Text>
             <Stack as="ul" gap={3}>
               {meeting.entries.map((entry) => (
-                <li key={entry.assignmentId} className="cap-panel" data-size="sm">
-                  <Link to={`/judging/${entry.assignmentId}`} className="cap-panel-body cap-stack">
-                    <JudgingEntryLines entry={entry} />
-                    <span>
-                      <Pill tone={entry.scored ? "ok" : "warn"}>
-                        {entry.scored ? "Scored" : "Not scored yet"}
-                      </Pill>
-                    </span>
-                  </Link>
+                <li key={entry.assignmentId}>
+                  <Panel href={`/judging/${entry.assignmentId}`} size="sm">
+                    <Stack gap={2}>
+                      <JudgingEntryLines entry={entry} />
+                      <span>
+                        <Pill tone={entry.scored ? "ok" : "warn"}>
+                          {entry.scored ? "Scored" : "Not scored yet"}
+                        </Pill>
+                      </span>
+                    </Stack>
+                  </Panel>
                 </li>
               ))}
             </Stack>
