@@ -25,11 +25,18 @@ interface Entry {
   key: string;
   institution: string; // institutionKey, for comparing
   printedInstitution: string; // as printed, for the person's institution
+  /** A mentor field that names several people ("A/B", "A and B"): never matched, only reported. */
+  several?: boolean;
 }
 
 interface NameSuggestion {
   /** Why these are offered together. */
-  reason: "different institutions" | "no institution" | "middle name or initial" | "near spelling";
+  reason:
+    | "different institutions"
+    | "no institution"
+    | "middle name or initial"
+    | "near spelling"
+    | "several names in one field";
   names: string[];
   institutions: string[];
 }
@@ -52,6 +59,9 @@ export interface AwardLinkReport {
   unmatched: number;
 }
 
+// What separates two people in one printed mentor field: "Garsin/Lorenz", "Mak and Romeo", "A & B", "A; B".
+const SEVERAL_PEOPLE = /[/&;]|\sand\s/i;
+
 function entry(
   source: Source,
   id: string,
@@ -68,6 +78,7 @@ function entry(
     key,
     institution: institutionKey(institution),
     printedInstitution: (institution ?? "").trim(),
+    ...(source === "mentor" && SEVERAL_PEOPLE.test(trimmed) ? { several: true } : {}),
   };
 }
 
@@ -219,8 +230,11 @@ async function matchEntries(
   pairs: boolean,
   { dryRun = false, keep = 200 } = {},
 ): Promise<LinkReport> {
-  const entries = all.filter((e) => !initialOnly(e.key));
-  const skipped = all.length - entries.length;
+  // A field naming several people is not one person: it is left unlinked and listed for review.
+  const several = all.filter((e) => e.several);
+  const single = all.filter((e) => !e.several);
+  const entries = single.filter((e) => !initialOnly(e.key));
+  const skipped = single.length - entries.length;
   const groups = new Map<string, Entry[]>();
   for (const e of entries) groups.set(e.key, [...(groups.get(e.key) ?? []), e]);
 
@@ -263,8 +277,14 @@ async function matchEntries(
       continue;
     }
     const personId = known ? [...known][0] : null;
+    // A person with no institution on record (one made from a registration, say) proves nothing either: a same-named
+    // row at some institution is not taken for them, only reported.
+    if (personId && !institutionOf.get(personId)) {
+      blocked.add(key);
+      continue;
+    }
     // The institutions printed for these rows must fit each other and, when a person already exists, that person.
-    const against = personId ? [institutionOf.get(personId) ?? ""].filter(Boolean) : [];
+    const against = personId ? [institutionOf.get(personId)!] : [];
     const all2 = [...institutions, ...against];
     if (!all2.every((a) => all2.every((b) => compatible(a, b)))) {
       blocked.add(key);
@@ -347,7 +367,14 @@ async function matchEntries(
   if (!dryRun) {
     for (let i = 0; i < statements.length; i += 60) await runBatch(db, statements.slice(i, i + 60));
   }
-  const suggestions = suggestionsFor(groups, blocked, pairs);
+  const suggestions = [
+    ...suggestionsFor(groups, blocked, pairs),
+    ...[...new Set(several.map((e) => e.name))].map((name) => ({
+      reason: "several names in one field" as const,
+      names: [name],
+      institutions: [],
+    })),
+  ];
   return {
     created,
     linked,
@@ -398,6 +425,7 @@ export function createPeopleMatching(db: DB) {
           id: schema.awardRecipient.id,
           name: schema.awardRecipient.personName,
           year: schema.awardRecipient.year,
+          editionId: schema.awardRecipient.editionId,
         })
         .from(schema.awardRecipient)
         .where(isNull(schema.awardRecipient.abstractId));
@@ -407,22 +435,38 @@ export function createPeopleMatching(db: DB) {
           firstName: schema.author.firstName,
           lastName: schema.author.lastName,
           year: schema.edition.year,
+          editionId: schema.abstract.editionId,
         })
         .from(schema.author)
         .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
         .innerJoin(schema.edition, eq(schema.edition.id, schema.abstract.editionId))
         .where(eq(schema.abstract.status, "accepted"));
+      // By the year of the meeting, and by the meeting itself for a recipient row that names its meeting.
       const byNameYear = new Map<string, Set<string>>();
+      const add = (key: string, abstractId: string) =>
+        byNameYear.set(key, (byNameYear.get(key) ?? new Set()).add(abstractId));
       for (const a of authors) {
-        const key = `${a.year}|${normalizeName(`${a.firstName} ${a.lastName}`)}`;
-        byNameYear.set(key, (byNameYear.get(key) ?? new Set()).add(a.abstractId));
+        const name = normalizeName(`${a.firstName} ${a.lastName}`);
+        add(`${a.year}|${name}`, a.abstractId);
+        add(`${a.editionId}|${name}`, a.abstractId);
       }
       const statements: BatchItem<"sqlite">[] = [];
       let ambiguous = 0;
       let unmatched = 0;
       for (const r of recipients) {
-        const year = /\d{4}/.exec(r.year)?.[0];
-        const found = year ? byNameYear.get(`${year}|${normalizeName(r.name)}`) : undefined;
+        const name = normalizeName(r.name);
+        // A school year ("2023-24") belongs to the meeting that ends it, so its second year is tried first.
+        const first = /\d{4}/.exec(r.year)?.[0];
+        const span = /^(\d{4})\s*-\s*(\d{2}|\d{4})$/.exec(r.year.trim());
+        const second = span
+          ? span[2].length === 2
+            ? `${span[1].slice(0, 2)}${span[2]}`
+            : span[2]
+          : undefined;
+        const found = r.editionId
+          ? byNameYear.get(`${r.editionId}|${name}`)
+          : ((second ? byNameYear.get(`${second}|${name}`) : undefined) ??
+            (first ? byNameYear.get(`${first}|${name}`) : undefined));
         if (!found) unmatched += 1;
         else if (found.size > 1) ambiguous += 1;
         else {

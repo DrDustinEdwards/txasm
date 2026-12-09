@@ -8,6 +8,8 @@ export interface AwardInput {
   namesakeBio?: string | null;
   description?: string | null;
   sortOrder?: number;
+  /** Left out, a new award counts as a student award until an admin says otherwise, so its winners get no page by default. */
+  forStudents?: boolean;
 }
 
 export interface AwardPatch {

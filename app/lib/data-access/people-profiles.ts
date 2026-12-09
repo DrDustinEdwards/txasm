@@ -112,7 +112,7 @@ export async function profileSlugs(db: DB): Promise<Map<string, string>> {
   const slugOf = new Map(people.map((p) => [p.id, p.slug as string]));
   const merged = await mergedMap(db);
   if (slugOf.size === 0) return slugOf;
-  for (const [id] of await mergedMap(db)) {
+  for (const [id] of merged) {
     const top = topIn(merged, id);
     if (slugOf.has(top)) slugOf.set(id, slugOf.get(top)!);
   }
@@ -181,8 +181,15 @@ export function createPersonProfiles(db: DB) {
       const group = await mergedGroup(db, found.id);
       const links = await profileSlugs(db);
       const [officers, awards, mentored, abstracts, roles] = await Promise.all([
+        // Only what the page shows: the office and its term, never the phone, email or location of the row.
         db
-          .select()
+          .select({
+            id: schema.branchOfficer.id,
+            role: schema.branchOfficer.role,
+            term: schema.branchOfficer.term,
+            termStart: schema.branchOfficer.termStart,
+            termEnd: schema.branchOfficer.termEnd,
+          })
           .from(schema.branchOfficer)
           .where(inList(schema.branchOfficer.personId, group))
           .orderBy(desc(schema.branchOfficer.termStart)),

@@ -398,3 +398,32 @@ test("merging two people moves their service and membership to the one kept", as
     1,
   );
 });
+
+test("removing a row that holds access takes the access with it, and only an admin may", async () => {
+  await db
+    .prepare(
+      "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-gone', 'gone@example.com', 1, 1)",
+    )
+    .run();
+  const row = await da.meetingRoles.create(chair, "ed-a", {
+    role: "reviewer",
+    name: "Q Leaving",
+    email: "gone@example.com",
+  });
+  await da.meetingRoles.setAccess(admin, row.id, true);
+  const holders = async () => (await da.roles.listForEdition(admin, "ed-a")).map((g) => g.userId);
+  assert.ok((await holders()).includes("u-gone"));
+
+  // A chair cannot drop the row and leave the account's access with nothing that shows it.
+  await assert.rejects(da.meetingRoles.remove(chair, row.id), ValidationError);
+  assert.ok((await holders()).includes("u-gone"));
+
+  await da.meetingRoles.remove(admin, row.id);
+  assert.ok(!(await holders()).includes("u-gone"));
+  const left = await db.prepare("SELECT id FROM meeting_role WHERE id = ?").bind(row.id).first();
+  assert.equal(left, null);
+
+  // A row that carries no access is the chair's to remove.
+  const plain = await da.meetingRoles.create(chair, "ed-a", { role: "moderator", name: "Q Plain" });
+  await da.meetingRoles.remove(chair, plain.id);
+});

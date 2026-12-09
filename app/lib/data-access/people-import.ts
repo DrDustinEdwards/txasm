@@ -1,4 +1,5 @@
 import { eq, inArray, sql } from "drizzle-orm";
+import { isEmail } from "@dustinedwards/site-runtime/email";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
@@ -102,7 +103,7 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
   const planned: Array<{ row: Staged; outcome: ImportOutcome }> = [];
   for (const row of rows) {
     const email = address(row.email);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!isEmail(email)) {
       planned.push({ row, outcome: { kind: "unmatched", reason: "Not an email address." } });
       continue;
     }
