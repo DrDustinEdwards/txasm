@@ -22,6 +22,7 @@ export interface BookAuthor {
   isPresenting: boolean;
   isCorresponding: boolean;
   affiliationOrdinals: number[]; // superscript numbers on the author line
+  personId?: string | null; // the person behind the printed name, for the public page's profile link
 }
 
 export interface BookAffiliation {
@@ -260,6 +261,7 @@ export async function assembleBookAbstracts(
       lastName: a.lastName,
       isPresenting: a.isPresenting,
       isCorresponding: a.isCorresponding,
+      personId: a.personId,
       affiliationOrdinals: (ordinalsByAuthor.get(a.id) ?? []).sort((x, y) => x - y),
     });
     authorsByAbstract.set(a.abstractId, list);

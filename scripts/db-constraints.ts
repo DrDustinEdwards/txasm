@@ -2,9 +2,20 @@
 // exactly) or, with --violations, the queries that list existing rows that break a rule (docs/cutover.md).
 //
 //   npx tsx scripts/db-constraints.ts
+//   npx tsx scripts/db-constraints.ts --later       drizzle/0067_people_check_triggers.sql
 //   npx tsx scripts/db-constraints.ts --violations
-import { migrationSql, violationQueries } from "../app/lib/data-access/constraints";
+import {
+  laterMigrationSql,
+  migrationSql,
+  violationQueries,
+} from "../app/lib/data-access/constraints";
+
+const flag = (name: string) => process.argv.includes(name);
 
 process.stdout.write(
-  process.argv.includes("--violations") ? `${violationQueries().join("\n\n")}\n` : migrationSql(),
+  flag("--violations")
+    ? `${violationQueries().join("\n\n")}\n`
+    : flag("--later")
+      ? laterMigrationSql()
+      : migrationSql(),
 );

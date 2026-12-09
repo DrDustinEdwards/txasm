@@ -4,6 +4,7 @@ import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
 import { membershipOf } from "./membership";
 import { personIdForEmail } from "./people-find";
+import { PROGRAM_PUBLIC_STATUSES } from "./program-model";
 import { meetingRolesOf } from "./service";
 
 // A signed-in person and their own record. An account reaches its person through person_email: the address it signed
@@ -102,6 +103,7 @@ export function createPeopleAccount(db: DB) {
             meeting: schema.edition.name,
             meetingSlug: schema.edition.slug,
             year: schema.edition.year,
+            status: schema.edition.status,
           })
           .from(schema.author)
           .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
@@ -117,7 +119,19 @@ export function createPeopleAccount(db: DB) {
         meetingRolesOf(db, personId),
         membershipOf(db, personId),
       ]);
-      return { person, officers, awards, mentored, abstracts, roles, membership };
+      return {
+        person,
+        officers,
+        awards,
+        mentored,
+        // An abstract's page exists once its meeting is public.
+        abstracts: abstracts.map(({ status, ...a }) => ({
+          ...a,
+          linked: PROGRAM_PUBLIC_STATUSES.includes(status),
+        })),
+        roles,
+        membership,
+      };
     },
   };
 }

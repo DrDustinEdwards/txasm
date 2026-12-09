@@ -4,6 +4,8 @@ import { Panel } from "capsomer/react/panel";
 import { Banner } from "capsomer/react/banner";
 import { Link } from "capsomer/react/link";
 import { Text } from "capsomer/react/text";
+import { Pill } from "capsomer/react/status";
+import { isActive } from "~/lib/data-access/people-activity";
 import "capsomer/disclosure.css";
 import "~/styles/admin-pages.css";
 import { TextField } from "capsomer/react/field";
@@ -19,6 +21,9 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import { termLabel } from "~/lib/data-access/officers";
+import { formatDate } from "capsomer/behavior/time";
+import { DATE_MEDIUM } from "~/lib/format";
+import { EMAIL_SOURCE_LABELS } from "~/lib/vocab";
 import { MembershipLine, ServedList } from "~/components/person-service";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -39,8 +44,11 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     ? (await da.people.list(actor, q, 20)).filter((p) => p.id !== params.id)
     : [];
   const merged = new URL(request.url).searchParams.get("merged");
+  const { activeMonths } = await da.settings.get();
   return {
     ...detail,
+    active: isActive(detail.lastActive, activeMonths),
+    activeMonths,
     find: q,
     candidates,
     justMerged: detail.mergedFrom.find((m) => m.id === merged) ?? null,
@@ -81,7 +89,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
 export default function AdminPerson({ loaderData }: Route.ComponentProps) {
   const { person, names, emails, officers, awards, mentored, find, candidates } = loaderData;
-  const { roles, membership, mergedInto, mergedFrom, justMerged } = loaderData;
+  const { roles, membership, mergedInto, mergedFrom, justMerged, lastActive } = loaderData;
+  const { active, activeMonths } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const submitting = useNavigation().state === "submitting";
 
@@ -198,16 +207,47 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
           </Stack>
         )}
         {emails.length > 0 ? (
-          <Text size="small" tone="muted">
-            Emails on file: {emails.map((e) => e.email).join(", ")}
-          </Text>
+          <ul className="divided" aria-label="Email addresses">
+            {emails.map((e) => (
+              <li key={e.id} className="row-pad">
+                {e.email}{" "}
+                <Text as="span" size="small" tone="muted">
+                  {EMAIL_SOURCE_LABELS[e.source]}
+                  {e.verified ? ", verified" : ""}
+                  {e.preferred ? ", preferred" : ""}
+                  {e.lastUsedAt
+                    ? `, used for the meeting of ${formatDate(e.lastUsedAt, DATE_MEDIUM)}`
+                    : ""}
+                </Text>
+              </li>
+            ))}
+          </ul>
         ) : null}
       </Panel>
 
-      <Panel title="Membership and meetings" headingId="service-heading">
+      <Panel title="Membership and Meetings" headingId="service-heading">
         <p>
           <MembershipLine membership={membership} />
         </p>
+        <p>
+          {lastActive
+            ? `Last active: the meeting of ${formatDate(lastActive, DATE_MEDIUM)}.`
+            : "Last active: no meeting or address date on record."}{" "}
+          <Pill tone={active ? "ok" : "muted"}>{active ? "Active" : "Not active"}</Pill>{" "}
+          <Text as="span" size="small" tone="muted">
+            Active means within {activeMonths} months (Settings).
+          </Text>
+        </p>
+        {person.slug ? (
+          <p>
+            Public page:{" "}
+            {person.hidden ? (
+              "hidden"
+            ) : (
+              <Link to={`/people/${person.slug}`}>/people/{person.slug}</Link>
+            )}
+          </p>
+        ) : null}
         {roles.length === 0 ? (
           <Text tone="muted">No service at a meeting is linked yet.</Text>
         ) : (
@@ -215,7 +255,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
         )}
       </Panel>
 
-      <Panel title="Where this person appears" headingId="rows-heading">
+      <Panel title="Where This Person Appears" headingId="rows-heading">
         <ul className="divided" aria-label="Where this person appears">
           {officers.map((o) => (
             <li key={o.id} className="row-pad">
@@ -242,7 +282,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
       </Panel>
 
       {mergedInto ? null : (
-        <Panel title="Merge into another person" headingId="merge-heading">
+        <Panel title="Merge into Another Person" headingId="merge-heading">
           <Stack gap={3}>
             <Stack as={Form} method="get" role="search">
               <TextField

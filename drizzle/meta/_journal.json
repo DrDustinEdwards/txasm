@@ -456,6 +456,41 @@
       "when": 1796770616966,
       "tag": "0064_registration_pages_by_meeting",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "6",
+      "when": 1796779039032,
+      "tag": "0065_person_email_sources",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "6",
+      "when": 1796779503515,
+      "tag": "0066_person_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "6",
+      "when": 1796781349987,
+      "tag": "0067_people_check_triggers",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "6",
+      "when": 1796782677403,
+      "tag": "0068_award_for_students",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "6",
+      "when": 1796782840065,
+      "tag": "0069_oa_parity",
+      "breakpoints": true
     }
   ]
 }

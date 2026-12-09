@@ -1,0 +1,221 @@
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import type { Miniflare } from "miniflare";
+import { type Actor, ForbiddenError, getRetention } from "../app/lib/data-access";
+import { registrationFor } from "../app/lib/data-access/presenters";
+import { remindOpenWork, remindPresenters } from "../app/lib/outreach.server";
+import { openTestData } from "./d1";
+
+// Mail to presenters, reviewers and judges: who has not registered, who has not finished, and the log of what was sent.
+let mf: Miniflare;
+let da: Awaited<ReturnType<typeof openTestData>>["da"];
+let db: Awaited<ReturnType<Miniflare["getD1Database"]>>;
+const env = { BETTER_AUTH_URL: "https://example.org" } as unknown as Env;
+const chair: Actor = { userId: "u-chair", grants: [{ role: "chair", editionId: "ed-o" }] } as Actor;
+const otherChair: Actor = {
+  userId: "u-other",
+  grants: [{ role: "chair", editionId: "ed-x" }],
+} as Actor;
+const edition = { id: "ed-o", name: "Sample meeting", slug: "spring-2027", reviewDeadline: null };
+
+before(async () => {
+  ({ mf, da } = await openTestData());
+  db = await mf.getD1Database("DB");
+  const user = (id: string, email: string, name: string) =>
+    db
+      .prepare("INSERT INTO user (id, email, name, created_at, updated_at) VALUES (?, ?, ?, 1, 1)")
+      .bind(id, email, name);
+  await db.batch([
+    user("u-chair", "chair@example.com", "Chair"),
+    user("u-other", "other@example.com", "Other"),
+    user("u-r1", "r1@example.com", "Rita Reviewer"),
+    user("u-r2", "r2@example.com", "Ron Reviewer"),
+    user("u-j1", "j1@example.com", "Jo Judge"),
+    user("u-s", "submitter@example.com", "Sam Submitter"),
+    db.prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-o', 'spring-2027', 'Sample meeting', 'spring', 2027, 'review', 1, 1), ('ed-x', 'fall-2027', 'Other meeting', 'fall', 2027, 'review', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO registration_category (id, edition_id, kind, label, amount_cents, created_at) VALUES ('rc', 'ed-o', 'attendance', 'Student', 0, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO person (id, display_name, created_at, updated_at) VALUES ('p-ann', 'Ann Author', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO person_email (id, person_id, email, created_at) VALUES ('pe1', 'p-ann', 'ann@work.example', 1), ('pe2', 'p-ann', 'ann@home.example', 1)",
+    ),
+    // Four accepted abstracts, one withdrawn, one not accepted.
+    db.prepare(
+      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, code, created_at, updated_at) VALUES ('a1', 'ed-o', 'u-s', 'By email', 'accepted', 'A1', 1, 1), ('a2', 'ed-o', 'u-s', 'By person', 'accepted', 'A2', 1, 1), ('a3', 'ed-o', 'u-s', 'Canceled one', 'accepted', 'A3', 1, 1), ('a4', 'ed-o', 'u-s', 'Nobody marked', 'accepted', 'A4', 1, 1), ('a5', 'ed-o', 'u-s', 'Rejected', 'rejected', NULL, 1, 1), ('a6', 'ed-o', 'u-s', 'Withdrawn', 'withdrawn', NULL, 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO author (id, abstract_id, first_name, last_name, email, person_id, ordinal, is_presenting, created_at) VALUES ('au1', 'a1', 'Bea', 'Bell', 'Bea@Example.com', NULL, 1, 1, 1), ('au2', 'a2', 'Ann', 'Author', 'ann@work.example', 'p-ann', 1, 1, 1), ('au3', 'a3', 'Cal', 'Cole', 'cal@example.com', NULL, 1, 1, 1), ('au5', 'a5', 'Rex', 'Reject', 'rex@example.com', NULL, 1, 1, 1)",
+    ),
+    // Bea registered under her address; Ann registered with her other address, on the same person; Cal canceled.
+    db.prepare(
+      "INSERT INTO registration (id, edition_id, registered_by_id, person_id, category_id, category_label, first_name, last_name, email, total_cents, status, created_at, updated_at) VALUES ('r-bea', 'ed-o', 'u-s', NULL, 'rc', 'Student', 'Bea', 'Bell', 'bea@example.com', 0, 'active', 1, 1), ('r-ann', 'ed-o', 'u-s', 'p-ann', 'rc', 'Student', 'Ann', 'A', 'ann@home.example', 0, 'active', 1, 1), ('r-cal', 'ed-o', 'u-s', NULL, 'rc', 'Student', 'Cal', 'Cole', 'cal@example.com', 0, 'canceled', 1, 1)",
+    ),
+    // Reviewers: r1 has two open and one sent; r2 holds an assignment whose grant was revoked.
+    db.prepare(
+      "INSERT INTO role_grant (id, user_id, role, edition_id, status, created_at) VALUES ('g1', 'u-r1', 'reviewer', 'ed-o', 'active', 1), ('g2', 'u-r2', 'reviewer', 'ed-o', 'revoked', 1), ('g3', 'u-j1', 'judge', 'ed-o', 'active', 1)",
+    ),
+    db.prepare(
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('ra1', 'ed-o', 'a1', 'u-r1', 1, 1), ('ra2', 'ed-o', 'a2', 'u-r1', 1, 1), ('ra3', 'ed-o', 'a3', 'u-r1', 1, 1), ('ra4', 'ed-o', 'a4', 'u-r2', 1, 1), ('ra5', 'ed-o', 'a6', 'u-r1', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO review (id, assignment_id, edition_id, abstract_id, reviewer_id, status, created_at, updated_at) VALUES ('rv3', 'ra3', 'ed-o', 'a3', 'u-r1', 'submitted', 1, 1), ('rv2', 'ra2', 'ed-o', 'a2', 'u-r1', 'draft', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO judge_assignment (id, edition_id, abstract_id, judge_id, created_at, updated_at) VALUES ('ja1', 'ed-o', 'a1', 'u-j1', 1, 1), ('ja2', 'ed-o', 'a2', 'u-j1', 1, 1)",
+    ),
+    db.prepare("UPDATE judge_assignment SET submitted_at = 5 WHERE id = 'ja2'"),
+  ]);
+});
+after(() => mf.dispose());
+
+const reg = (over: object) => ({
+  id: "r",
+  status: "active" as const,
+  paymentStatus: "unpaid" as const,
+  email: "x@example.com",
+  personId: null,
+  ...over,
+});
+
+test("a registration counts for a presenter by person, by address, or by another address on file", () => {
+  const none = new Set<string>();
+  assert.equal(
+    registrationFor({ personId: "p", email: null }, none, [reg({ personId: "p" })])?.id,
+    "r",
+  );
+  assert.equal(
+    registrationFor({ personId: null, email: "X@Example.com " }, none, [reg({})])?.id,
+    "r",
+  );
+  assert.equal(
+    registrationFor({ personId: "p", email: "a@b.example" }, new Set(["x@example.com"]), [reg({})])
+      ?.id,
+    "r",
+  );
+  assert.equal(registrationFor({ personId: null, email: "y@example.com" }, none, [reg({})]), null);
+});
+
+test("a canceled or refunded registration does not count", () => {
+  const same = { personId: null, email: "x@example.com" };
+  assert.equal(registrationFor(same, new Set(), [reg({ status: "canceled" })]), null);
+  assert.equal(registrationFor(same, new Set(), [reg({ paymentStatus: "refunded" })]), null);
+  assert.equal(registrationFor(same, new Set(), [reg({ paymentStatus: "waived" })])?.id, "r");
+});
+
+test("presenters are listed for accepted abstracts only, each with the registration that counts", async () => {
+  const rows = await da.presenters.listForEdition(chair, "ed-o");
+  assert.deepEqual(
+    rows.map((r) => [r.code, r.presenters.map((p) => [p.name, p.registrationId])]),
+    [
+      ["A1", [["Bea Bell", "r-bea"]]],
+      ["A2", [["Ann Author", "r-ann"]]],
+      ["A3", [["Cal Cole", null]]],
+      // Nobody is marked as presenting, so the submitter is taken to present it.
+      ["A4", [["Sam Submitter", null]]],
+    ],
+  );
+});
+
+test("only a chair of the meeting reads who has registered", async () => {
+  await assert.rejects(da.presenters.listForEdition(otherChair, "ed-o"), ForbiddenError);
+  await assert.rejects(
+    da.presenters.listForEdition({ userId: "u-r1", grants: [] } as Actor, "ed-o"),
+    ForbiddenError,
+  );
+});
+
+test("reminding presenters mails each unregistered one once and logs every send", async () => {
+  const first = await remindPresenters(env, da, chair, edition, {
+    subject: "Register",
+    message: "Please.",
+  });
+  assert.match(first.summary, /2 not sent/);
+  const log = await da.emailLog.list(chair, "ed-o", ["presenter_reminder"]);
+  assert.deepEqual(log.map((r) => [r.toEmail, r.outcome, r.subject]).sort(), [
+    ["cal@example.com", "not_configured", "Register"],
+    ["submitter@example.com", "not_configured", "Register"],
+  ]);
+  assert.equal(
+    (await da.emailLog.lastRun(chair, "ed-o", "presenter_reminder"))?.outcome,
+    "not_configured",
+  );
+});
+
+test("the sent log is a chair's to read and write, for their own meeting", async () => {
+  await assert.rejects(da.emailLog.list(otherChair, "ed-o"), ForbiddenError);
+  await assert.rejects(da.emailLog.lastRun(otherChair, "ed-o", "decision"), ForbiddenError);
+  await assert.rejects(
+    da.emailLog.record(otherChair, [
+      {
+        editionId: "ed-o",
+        kind: "decision",
+        toEmail: "a@b.example",
+        subject: "s",
+        outcome: "sent",
+      },
+    ]),
+    ForbiddenError,
+  );
+});
+
+test("a reviewer's open work is what is not sent, for a reviewer who still holds the role", async () => {
+  const work = await da.reminders.openWork(chair, "ed-o", "reviewer");
+  // r1: a1 (no review yet) and a2 (a draft); a3 is sent, a6 withdrawn; r2's grant is revoked.
+  assert.deepEqual(
+    work.map((w) => [w.email, w.open.map((o) => o.title)]),
+    [["r1@example.com", ["By email", "By person"]]],
+  );
+  await assert.rejects(da.reminders.openWork(otherChair, "ed-o", "reviewer"), ForbiddenError);
+});
+
+test("a judge's open work is the sheets not submitted", async () => {
+  const work = await da.reminders.openWork(chair, "ed-o", "judge");
+  assert.deepEqual(
+    work.map((w) => [w.email, w.open.map((o) => o.title)]),
+    [["j1@example.com", ["By email"]]],
+  );
+});
+
+test("an abstract a chair wrote is left out of their reminder list", async () => {
+  await db
+    .prepare(
+      "INSERT INTO author (id, abstract_id, user_id, first_name, last_name, email, ordinal, is_presenting, created_at) VALUES ('au-c', 'a1', 'u-chair', 'Chair', 'Person', 'chair@example.com', 2, 0, 1)",
+    )
+    .run();
+  const work = await da.reminders.openWork(chair, "ed-o", "reviewer");
+  assert.deepEqual(
+    work.map((w) => w.open.map((o) => o.title)),
+    [["By person"]],
+  );
+});
+
+test("reminding reviewers logs the send and shows when it last ran", async () => {
+  assert.equal(await da.emailLog.lastRun(chair, "ed-o", "reviewer_reminder"), null);
+  const sent = await remindOpenWork(env, da, chair, edition, "reviewer", "Thank you.");
+  assert.match(sent.summary, /1 not sent/);
+  const run = await da.emailLog.lastRun(chair, "ed-o", "reviewer_reminder");
+  assert.equal(run?.outcome, "not_configured");
+  const [row] = await da.emailLog.list(chair, "ed-o", ["reviewer_reminder"]);
+  assert.match(row?.subject ?? "", /1 review still open/);
+});
+
+test("the daily prune deletes mail logged more than 12 months ago", async () => {
+  const now = new Date("2029-06-01T00:00:00Z");
+  await db
+    .prepare(
+      "INSERT INTO sent_email (id, edition_id, kind, to_email, subject, outcome, created_at) VALUES ('old', 'ed-o', 'decision', 'a@b.example', 's', 'sent', ?)",
+    )
+    .bind(now.getTime() - 400 * 86_400_000)
+    .run();
+  const done = await getRetention({ DB: db } as unknown as Env).prune(now);
+  assert.equal(done.mail, 1 + 3);
+  assert.equal(
+    (await db.prepare("SELECT COUNT(*) AS n FROM sent_email").first<{ n: number }>())?.n,
+    0,
+  );
+});

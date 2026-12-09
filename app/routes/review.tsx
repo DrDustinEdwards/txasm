@@ -1,5 +1,6 @@
 import { Text, Title } from "capsomer/react/text";
-import { DATE_TIME } from "~/lib/format";
+import { Banner } from "capsomer/react/banner";
+import { formatDeadline } from "~/lib/format";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import { Link } from "capsomer/react/link";
@@ -14,12 +15,11 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireActor } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
-import { formatDate } from "capsomer/behavior/time";
 
 export const handle = { hydrate: true };
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Review"));
+  return privateMeta(pageTitle(matches, "My Reviews"));
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
@@ -28,22 +28,28 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const assignments = await getDataAccess(env).reviews.listAssignedAll(actor);
   const now = Date.now();
   return {
+    sent: new URL(request.url).searchParams.has("sent"),
     assignments: assignments
       .map((a) => ({
         ...a,
-        overdue: !a.reviewSubmitted && a.dueAt !== null && a.dueAt.getTime() < now,
+        // An assignment with no date of its own is due when the meeting's reviews are.
+        due: a.dueAt ?? a.reviewDeadline,
+        overdue:
+          !a.reviewSubmitted &&
+          (a.dueAt ?? a.reviewDeadline) !== null &&
+          (a.dueAt ?? a.reviewDeadline)!.getTime() < now,
       }))
       // What still needs a review comes first, soonest due first; the finished ones follow.
       .sort(
         (x, y) =>
           Number(x.reviewSubmitted) - Number(y.reviewSubmitted) ||
-          (x.dueAt?.getTime() ?? Infinity) - (y.dueAt?.getTime() ?? Infinity),
+          (x.due?.getTime() ?? Infinity) - (y.due?.getTime() ?? Infinity),
       ),
   };
 }
 
 export default function ReviewDashboard({ loaderData }: Route.ComponentProps) {
-  const { assignments } = loaderData;
+  const { assignments, sent } = loaderData;
   const todo = assignments.filter((a) => !a.reviewSubmitted);
   const done = assignments.length - todo.length;
 
@@ -51,9 +57,11 @@ export default function ReviewDashboard({ loaderData }: Route.ComponentProps) {
     <div className="member-page">
       <div className="member-head">
         <Title as="h1" size={2}>
-          Review abstracts
+          My Reviews
         </Title>
       </div>
+
+      {sent ? <Banner tone="ok">Your review was sent.</Banner> : null}
 
       {assignments.length === 0 ? (
         <Empty kind="nothing-yet" title="No abstracts are assigned to you." />
@@ -85,9 +93,7 @@ export default function ReviewDashboard({ loaderData }: Route.ComponentProps) {
                   />
                   <Text size="small" tone="muted">
                     {assignment.editionName}.{" "}
-                    {assignment.dueAt
-                      ? `Due ${formatDate(assignment.dueAt, DATE_TIME)}.`
-                      : "No due date."}
+                    {assignment.due ? `Due ${formatDeadline(assignment.due)}.` : "No due date."}
                   </Text>
                 </div>
                 <div className="member-row-side">

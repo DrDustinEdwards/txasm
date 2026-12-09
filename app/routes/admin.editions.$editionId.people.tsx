@@ -20,7 +20,7 @@ import { formError, FORM_LIMIT, parseSortOrder } from "~/lib/form.server";
 import { MEETING_ROLES, MEETING_ROLE_LABELS, type MeetingRole } from "~/lib/vocab";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Who served"));
+  return privateMeta(pageTitle(matches, "Who Served"));
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -139,7 +139,7 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
   const here = `/admin/editions/${edition.id}/people`;
 
   return (
-    <AdminPage title="Who served" edition={edition}>
+    <AdminPage title="Who Served" edition={edition}>
       <FormStatus status={status} />
 
       {rows.length === 0 ? (
@@ -188,7 +188,7 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
         </ul>
       )}
 
-      <Panel title={editing ? `Edit ${editing.name}` : "Add a person"}>
+      <Panel title={editing ? `Edit ${editing.name}` : "Add a Person"}>
         {/* The key empties the fields when the page moves between adding and editing. */}
         <Stack as={Form} method="post" noValidate key={editing?.id ?? "new"}>
           <input type="hidden" name="intent" value="save" />

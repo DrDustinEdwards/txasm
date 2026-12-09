@@ -178,6 +178,10 @@ export const MEETING_ROLES = [
   "speaker",
 ] as const;
 export type MeetingRole = (typeof MEETING_ROLES)[number];
+// The roles a public profile lists: reviewers and judges are anonymous to the authors they score, so theirs stay off it.
+export const PUBLIC_MEETING_ROLES: readonly MeetingRole[] = MEETING_ROLES.filter(
+  (role) => role !== "reviewer" && role !== "judge",
+);
 export const MEETING_ROLE_LABELS: Record<MeetingRole, string> = {
   organizer: "Organizer",
   local_host: "Local host",
@@ -187,6 +191,40 @@ export const MEETING_ROLE_LABELS: Record<MeetingRole, string> = {
   moderator: "Moderator",
   speaker: "Speaker",
 };
+// The groups that can have a public page at /people/<slug> (platform setting profile_roles). An officer is anyone on the
+// branch officers page, past or present; faculty are the presenting authors of faculty-level accepted abstracts
+// (data-access/people-profiles.ts).
+export const PROFILE_ROLES = [
+  "officer",
+  "award_recipient",
+  "award_mentor",
+  "organizer",
+  "speaker",
+  "faculty",
+] as const;
+export type ProfileRole = (typeof PROFILE_ROLES)[number];
+/** The groups with pages until an admin changes the setting. Invited speakers are left out: mostly outside guests who
+ * give one talk, already named in the meeting's program (Dustin, 2026-12-08: pages are for branch members). */
+export const DEFAULT_PROFILE_ROLES: readonly ProfileRole[] = PROFILE_ROLES.filter(
+  (role) => role !== "speaker",
+);
+export const PROFILE_ROLE_LABELS: Record<ProfileRole, string> = {
+  officer: "Branch officers",
+  award_recipient: "Award recipients",
+  award_mentor: "Award mentors",
+  organizer: "Meeting organizers",
+  speaker: "Invited speakers",
+  faculty: "Faculty",
+};
+/** How many months back a last-active date still counts as an active member (platform setting active_months). */
+export const DEFAULT_ACTIVE_MONTHS = 24;
+
+// Where an email address on a person's record came from (person_email.source).
+export const EMAIL_SOURCE_LABELS = {
+  record: "From a record",
+  account: "Proved by the person",
+  imported: "Imported contact",
+} as const;
 export type MembershipKind = "registration" | "dues";
 export const MEMBERSHIP_KIND_LABELS: Record<MembershipKind, string> = {
   registration: "Registered for a meeting",
@@ -362,7 +400,24 @@ export const OFFICER_SECTIONS = ["officer", "board", "past"] as const;
 export type OfficerSection = (typeof OFFICER_SECTIONS)[number];
 
 export const OFFICER_SECTION_LABELS: Record<OfficerSection, string> = {
-  officer: "Current officers",
-  board: "Advisory board",
-  past: "Past officers",
+  officer: "Current Officers",
+  board: "Advisory Board",
+  past: "Past Branch Officers",
+};
+
+// The mail the site logs when a chair sends it (data-access/email-log.ts) and the words a chair reads for each.
+export const SENT_EMAIL_KINDS = [
+  "presenter_reminder",
+  "reviewer_reminder",
+  "judge_reminder",
+  "decision",
+  "registration",
+] as const;
+export type SentEmailKind = (typeof SENT_EMAIL_KINDS)[number];
+export const SENT_EMAIL_KIND_LABELS: Record<SentEmailKind, string> = {
+  presenter_reminder: "Presenter reminders",
+  reviewer_reminder: "Reviewer reminders",
+  judge_reminder: "Judge reminders",
+  decision: "Decisions",
+  registration: "Registration",
 };

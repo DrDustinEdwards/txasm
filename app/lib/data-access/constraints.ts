@@ -7,11 +7,11 @@
 // that does not change the constrained column is let through. `--violations` prints a query that lists existing rows
 // that break a rule, to run before the deploy (docs/cutover.md).
 //
-//   npx tsx scripts/db-constraints.ts               the migration SQL (drizzle/0061_check_triggers.sql is this, exactly)
+//   npx tsx scripts/db-constraints.ts               the migration SQL (drizzle/0061_check_triggers.sql is this, exactly; --later is 0067)
 //   npx tsx scripts/db-constraints.ts --violations  queries listing each rule some row breaks
 //
 // The word lists come from the Drizzle schema (every text column with an enum, every boolean), so a new value added to
-// the schema needs a migration that drops and recreates that table's triggers; tests/constraints.test.ts fails until it
+// the schema needs a migration that adds triggers for it (laterMigrationSql); tests/constraints.test.ts fails until it
 // is. The money, count and score rules are the list at the end of this file.
 import { is } from "drizzle-orm";
 import { getTableConfig, SQLiteTable } from "drizzle-orm/sqlite-core";
@@ -126,6 +126,29 @@ export function constraintRules(): Rule[] {
   return [...schemaRules(), ...moneyAndScoreRules()];
 }
 
+// Rules the schema gained after 0061 was written: a table's triggers are fixed when its migration runs, so these come in a
+// later migration (0067) that adds a second pair of triggers, and 0061 stays exactly what it printed.
+const LATER_COLUMNS: Record<string, string[] | null> = {
+  award: ["for_students"],
+  contact_import: null,
+  person_email: ["source", "preferred"],
+};
+const isLater = (rule: Rule) => {
+  const later = LATER_COLUMNS[rule.table];
+  return later === null || (later !== undefined && later.some((c) => rule.columns.includes(c)));
+};
+
+/** The rules as 0061 wrote them. */
+export const rulesAt0061 = (): Rule[] => constraintRules().filter((rule) => !isLater(rule));
+
+/**
+ * 0067: triggers for those rules, beside the ones 0061 made. A trigger is fixed when its migration runs and dropping one
+ * is a contract migration, so a table whose rules grew gets a second pair, named with `_later`, and the old pair stays.
+ */
+export function laterMigrationSql(): string {
+  return migrationSql(constraintRules().filter(isLater), "_later");
+}
+
 function byTable(rules: Rule[]): Map<string, Rule[]> {
   const grouped = new Map<string, Rule[]>();
   for (const rule of rules) grouped.set(rule.table, [...(grouped.get(rule.table) ?? []), rule]);
@@ -135,14 +158,14 @@ function byTable(rules: Rule[]): Map<string, Rule[]> {
 const refusal = (rule: Rule) => quote(`${rule.table}: ${rule.name}`);
 
 /** The migration: for each table that has rules, one trigger on insert and one on update of the columns they read. */
-export function migrationSql(rules: Rule[] = constraintRules()): string {
+export function migrationSql(rules: Rule[] = rulesAt0061(), suffix = ""): string {
   const out: string[] = [];
   for (const [table, own] of byTable(rules)) {
     const insert = own
       .map((rule) => `SELECT RAISE(ABORT, ${refusal(rule)}) WHERE NOT (${rule.expr});`)
       .join("\n");
     out.push(
-      `CREATE TRIGGER ${ident(`ck_${table}_ins`)} BEFORE INSERT ON ${ident(table)} BEGIN\n${insert}\nEND;`,
+      `CREATE TRIGGER ${ident(`ck_${table}${suffix}_ins`)} BEFORE INSERT ON ${ident(table)} BEGIN\n${insert}\nEND;`,
     );
     const columns = [...new Set(own.flatMap((rule) => rule.columns))];
     const update = own
@@ -154,7 +177,7 @@ export function migrationSql(rules: Rule[] = constraintRules()): string {
       })
       .join("\n");
     out.push(
-      `CREATE TRIGGER ${ident(`ck_${table}_upd`)} BEFORE UPDATE OF ${columns.map(ident).join(", ")} ON ${ident(table)} BEGIN\n${update}\nEND;`,
+      `CREATE TRIGGER ${ident(`ck_${table}${suffix}_upd`)} BEFORE UPDATE OF ${columns.map(ident).join(", ")} ON ${ident(table)} BEGIN\n${update}\nEND;`,
     );
   }
   return `${out.join("\n--> statement-breakpoint\n")}\n`;

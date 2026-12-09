@@ -82,7 +82,7 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
         <RoleList title="Judges" empty="No judges yet." grants={judges} />
       </div>
 
-      <Panel title="Add a person" id="add-role">
+      <Panel title="Add a Person" id="add-role">
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="grant" />
           <div className="cap-grid" data-cols="2">

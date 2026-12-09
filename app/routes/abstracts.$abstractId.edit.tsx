@@ -22,8 +22,7 @@ import {
   ValidationError,
 } from "~/lib/data-access";
 import { ABSTRACT_LEVELS, ABSTRACT_STATUS_LABELS, SUBMISSION_LEVELS } from "~/lib/vocab";
-import { DATE_TIME } from "~/lib/format";
-import { formatDate } from "capsomer/behavior/time";
+import { formatDeadline } from "~/lib/format";
 import { richTextWords } from "capsomer/behavior/rich-text-field";
 import {
   AffiliationsFieldset,
@@ -45,7 +44,7 @@ import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 export const handle = { hydrate: true };
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Edit abstract"));
+  return privateMeta(pageTitle(matches, "Edit Abstract"));
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
@@ -261,7 +260,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
       {ABSTRACT_STATUS_LABELS[abstract.status]}
     </Pill>
   );
-  const crumbs = [{ label: "My abstracts", href: "/my/abstracts" }, { label: "Abstract" }];
+  const crumbs = [{ label: "My Abstracts", href: "/my/abstracts" }, { label: "Abstract" }];
 
   if (!editable) {
     return (
@@ -295,9 +294,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
             The organizers asked for changes. You can resubmit until the program is set.
           </p>
         ) : edition.submissionDeadline ? (
-          <p className="member-deadline">
-            Deadline: {formatDate(edition.submissionDeadline, DATE_TIME)}
-          </p>
+          <p className="member-deadline">Deadline: {formatDeadline(edition.submissionDeadline)}</p>
         ) : null}
       </div>
 

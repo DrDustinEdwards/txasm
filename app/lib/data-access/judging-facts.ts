@@ -2,6 +2,7 @@
 // callers in judging.ts and judging-scores.ts do.
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
+import { provesIdentity } from "./people-find";
 import * as schema from "../../db/schema";
 import { STUDENT_LEVELS, type AbstractFormat, type StudentLevel } from "../vocab";
 import { type DB, DeadlinePassedError } from "./core";
@@ -141,7 +142,10 @@ export async function loadJudges(db: DB, editionId: string): Promise<JudgeRow[]>
         eq(schema.registration.registeredById, schema.user.id),
       ),
     )
-    .leftJoin(schema.personEmail, eq(schema.personEmail.email, sql`lower(${schema.user.email})`))
+    .leftJoin(
+      schema.personEmail,
+      and(eq(schema.personEmail.email, sql`lower(${schema.user.email})`), provesIdentity),
+    )
     .leftJoin(
       schema.person,
       and(eq(schema.person.id, schema.personEmail.personId), isNull(schema.person.mergedIntoId)),

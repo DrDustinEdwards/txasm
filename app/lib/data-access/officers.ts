@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import { normalizeName } from "./people-names";
+import { profileSlugs } from "./people-profiles";
 import * as schema from "../../db/schema";
 import {
   type Actor,
@@ -19,11 +20,14 @@ export interface Officer {
   location: string;
   phone?: string;
   email?: string;
+  /** The person's profile page slug, when they have one. */
+  profile?: string;
 }
 
 interface BoardMember {
   name: string;
   institution: string;
+  profile?: string;
 }
 
 // A past term. name and term are optional because the record has gaps; the
@@ -32,6 +36,7 @@ export interface PastOfficer {
   term?: string;
   name?: string;
   institution?: string;
+  profile?: string;
 }
 
 export interface PastOfficerTab {
@@ -64,16 +69,17 @@ type Row = typeof schema.branchOfficer.$inferSelect;
 
 const optional = (v: string | null) => v ?? undefined;
 
-/** A term as the page shows it: "2024-2026" from its June-to-June years, else the old page's text. */
+/** A term as the page shows it: "2024–2026" (an en dash) from its June-to-June years, else the old page's text with its
+ * year ranges given the same dash. */
 export function termLabel(r: {
   term: string | null;
   termStart: number | null;
   termEnd: number | null;
 }) {
-  if (r.termStart === null) return optional(r.term);
+  if (r.termStart === null) return optional(r.term)?.replace(/(\d{4})\s*-\s*(\d{2,4})/g, "$1–$2");
   return !r.termEnd || r.termEnd === r.termStart
     ? String(r.termStart)
-    : `${r.termStart}-${r.termEnd}`;
+    : `${r.termStart}–${r.termEnd}`;
 }
 
 function tabId(label: string): string {
@@ -85,7 +91,8 @@ function tabId(label: string): string {
 
 // Rows in sort order, shaped for the page. Past tabs keep the order their
 // offices first appear in.
-function toPage(rows: Row[]): BranchOfficersPage {
+function toPage(rows: Row[], links: Map<string, string>): BranchOfficersPage {
+  const profile = (r: Row) => (r.personId ? links.get(r.personId) : undefined);
   const officers: Officer[] = [];
   const board: BoardMember[] = [];
   const tabs = new Map<string, PastOfficerTab>();
@@ -98,9 +105,10 @@ function toPage(rows: Row[]): BranchOfficersPage {
         location: r.location ?? "",
         phone: optional(r.phone),
         email: optional(r.email),
+        profile: profile(r),
       });
     } else if (r.section === "board") {
-      board.push({ name: r.name ?? "", institution: r.affiliation ?? "" });
+      board.push({ name: r.name ?? "", institution: r.affiliation ?? "", profile: profile(r) });
     } else {
       const label = r.role ?? "";
       let tab = tabs.get(label);
@@ -112,6 +120,7 @@ function toPage(rows: Row[]): BranchOfficersPage {
         term: termLabel(r),
         name: optional(r.name),
         institution: optional(r.affiliation),
+        profile: profile(r),
       });
     }
   }
@@ -175,7 +184,7 @@ export function createBranchOfficers(db: DB) {
   return {
     // Public.
     async getPage(): Promise<BranchOfficersPage> {
-      return toPage(await listRows());
+      return toPage(await listRows(), await profileSlugs(db));
     },
 
     async listAll(actor: Actor) {

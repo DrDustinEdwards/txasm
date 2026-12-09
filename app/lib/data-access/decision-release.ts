@@ -15,6 +15,7 @@ import {
 export type SendDecision = (payload: {
   to: string;
   meetingName: string;
+  meetingSlug: string;
   title: string;
   outcome: DecisionOutcome;
   presentationType: PresentationType | null;
@@ -207,6 +208,7 @@ export function createDecisionRelease(db: DB) {
       const result = await send({
         to: submitter.email,
         meetingName: ed?.name ?? "",
+        meetingSlug: ed?.slug ?? "",
         title: abs.title,
         outcome: decisionRow.outcome,
         presentationType: decisionRow.presentationType,

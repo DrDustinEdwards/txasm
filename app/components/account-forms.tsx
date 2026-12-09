@@ -24,7 +24,7 @@ export function NamePanel({
 }) {
   const status = useMemo(() => (saved ? { ok: true as const, message: saved } : null), [saved]);
   return (
-    <Panel title="Your name">
+    <Panel title="Your Name">
       <Stack as={Form} method="post" gap={4}>
         <input type="hidden" name="intent" value="name" />
         <TextField
@@ -64,7 +64,7 @@ export function DeletePanel({
 }) {
   const failed = useMemo(() => (error ? { ok: false as const, message: error } : null), [error]);
   return (
-    <Panel title="Delete your account">
+    <Panel title="Delete Your Account">
       <Stack gap={4}>
         {blocked ? (
           <p>

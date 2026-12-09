@@ -7,7 +7,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { AwardIndex } from "~/components/award-index";
 import { AwardsHead } from "~/components/awards-head";
-import { pageHead } from "~/lib/site-meta";
+import { pageHead, siteLabels } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 
 // The page a visitor wants first: which awards exist, what each recognizes, and how to be nominated. The recipient
@@ -22,7 +22,7 @@ export function meta({ matches }: Route.MetaArgs) {
     path: "/awards",
     pageType: "CollectionPage",
     name: "Awards",
-    description: "The awards of the Texas Branch of the American Society for Microbiology.",
+    description: `The awards of the ${siteLabels(matches).full}.`,
   });
 }
 

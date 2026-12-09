@@ -8,6 +8,7 @@ import {
   type PublishHook,
 } from "@dustinedwards/site-api";
 import { d1SiteApiStore } from "@dustinedwards/site-api/store";
+import { siteNames } from "../site-names.server";
 import { INDEXNOW_KEY, SITE_ORIGIN } from "~/lib/site-meta";
 import { publicOrigin } from "@dustinedwards/site-runtime/http";
 import { createCarrelAdapter, type RenderPage } from "./adapter.server";
@@ -22,7 +23,12 @@ function liveChanges(hook: PublishHook): PublishHook {
 
 function carrelApi(
   env: Env,
-  options: { renderVersion?: string; stylesheets?: string[]; renderPage?: RenderPage } = {},
+  options: {
+    renderVersion?: string;
+    stylesheets?: string[];
+    renderPage?: RenderPage;
+    siteName?: string;
+  } = {},
 ) {
   // The replay store (safe retries by change id), preview links, failed hooks' retries and the webmentions sent
   // (drizzle/0027_site_api_tables.sql).
@@ -49,7 +55,13 @@ function carrelApi(
 
 export async function carrelRequestApi(env: Env, stylesheets: string[], renderPage: RenderPage) {
   const { RENDER_VERSION } = await import("@drdustinedwards/site-helpers/render/nomath");
-  return carrelApi(env, { renderVersion: RENDER_VERSION, stylesheets, renderPage });
+  const { orgName, shortName, orgFullName } = await siteNames(env);
+  return carrelApi(env, {
+    renderVersion: RENDER_VERSION,
+    stylesheets,
+    renderPage,
+    siteName: orgName || shortName || orgFullName,
+  });
 }
 
 /**

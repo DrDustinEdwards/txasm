@@ -2,7 +2,8 @@ import { desc, eq } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
-import { personIdForEmail, topPersonId } from "./people-find";
+import { personIdForEmail, provesIdentity, topPersonId } from "./people-find";
+import { lastActive } from "./people-activity";
 import { normalizeName, splitPersonName } from "./people-names";
 
 // Membership. A member is someone who registers for a meeting or pays dues; each is a dated row. An active
@@ -161,7 +162,8 @@ export function createMemberships(db: DB) {
         .leftJoin(schema.registration, eq(schema.registration.id, schema.membership.registrationId))
         .leftJoin(schema.edition, eq(schema.edition.id, schema.membership.editionId))
         .leftJoin(schema.personEmail, eq(schema.personEmail.personId, schema.membership.personId))
-        .orderBy(desc(schema.membership.endsAt));
+        .orderBy(desc(schema.membership.endsAt), desc(schema.personEmail.preferred));
+      const active = await lastActive(db);
       const latest = new Map<string, (typeof rows)[number]>();
       for (const row of rows) if (!latest.has(row.personId)) latest.set(row.personId, row);
       return [...latest.values()]
@@ -169,6 +171,7 @@ export function createMemberships(db: DB) {
         .map(({ registrationEmail, familyName, ...row }) => ({
           ...row,
           email: registrationEmail ?? row.email,
+          lastActive: active.get(row.personId) ?? null,
           sortName: `${familyName ?? ""} ${row.name}`.trim().toLowerCase(),
         }))
         .sort((a, b) => a.sortName.localeCompare(b.sortName));
@@ -184,7 +187,8 @@ export function createMemberships(db: DB) {
         db.select().from(schema.registration),
         db
           .select({ email: schema.personEmail.email, personId: schema.personEmail.personId })
-          .from(schema.personEmail),
+          .from(schema.personEmail)
+          .where(provesIdentity),
         db
           .select({ id: schema.person.id, mergedIntoId: schema.person.mergedIntoId })
           .from(schema.person),

@@ -15,6 +15,10 @@ import {
 import { normalizeName, splitPersonName } from "./people-names";
 import { createPeopleMatching } from "./people-match";
 import { createPeopleAccount } from "./people-account";
+import { assignSlugs, createPersonProfiles } from "./people-profiles";
+import { createPersonAddresses } from "./people-addresses";
+import { createPeopleImport } from "./people-import";
+import { lastActive } from "./people-activity";
 import { membershipOf } from "./membership";
 import { meetingRolesOf } from "./service";
 
@@ -68,9 +72,23 @@ export function createPeople(db: DB) {
     }
   }
 
+  // What makes a person eligible for a public page changes with matching, merging and showing a hidden page, so each of
+  // those gives the new pages their addresses (the daily job catches the rest).
+  const matching = createPeopleMatching(db);
+  const withSlugs =
+    <A extends unknown[], R>(run: (...args: A) => Promise<R>) =>
+    (...args: A): Promise<R> =>
+      run(...args).then((result) => assignSlugs(db).then(() => result));
+
   return {
-    ...createPeopleMatching(db),
+    ...matching,
+    linkOfficersAndAwardees: withSlugs(matching.linkOfficersAndAwardees),
+    linkAuthors: withSlugs(matching.linkAuthors),
+    linkAwardsToAbstracts: withSlugs(matching.linkAwardsToAbstracts),
+    ...createPersonProfiles(db),
     ...createPeopleAccount(db),
+    ...createPeopleImport(db),
+    ...createPersonAddresses(db),
 
     // Live people (not merged away) whose name, institution or any spelling holds the search words.
     async list(actor: Actor, query = "", limit = 100, offset = 0) {
@@ -134,6 +152,7 @@ export function createPeople(db: DB) {
         person,
         names,
         emails,
+        lastActive: (await lastActive(db, id)).get(id) ?? null,
         officers,
         awards,
         mentored,
@@ -181,6 +200,7 @@ export function createPeople(db: DB) {
         .where(eq(schema.person.id, id))
         .returning();
       if (!updated) throw new NotFoundError();
+      await assignSlugs(db);
       return updated;
     },
 
@@ -240,6 +260,7 @@ export function createPeople(db: DB) {
           .where(eq(schema.registration.personId, loserId)),
         db.update(schema.person).set({ mergedIntoId: target }).where(eq(schema.person.id, loserId)),
       ]);
+      await assignSlugs(db);
     },
 
     /**
@@ -334,6 +355,7 @@ export function createPeople(db: DB) {
         );
       }
       await runBatch(db, statements);
+      await assignSlugs(db);
     },
   };
 }

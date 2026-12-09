@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { formatDate } from "capsomer/behavior/time";
 import { ButtonLink } from "capsomer/react/link";
-import { DATE_TIME } from "~/lib/format";
+import { formatDeadline } from "~/lib/format";
 import { dateRange, venueLine } from "~/lib/meeting-display";
 import "~/styles/meeting-band.css";
 
@@ -49,7 +48,7 @@ export function MeetingBand({
             {due.map((d) => (
               <div key={d.label}>
                 <dt>{d.label}</dt>
-                <dd>{formatDate(d.at, DATE_TIME)}</dd>
+                <dd>{formatDeadline(d.at)}</dd>
               </div>
             ))}
           </dl>

@@ -370,7 +370,7 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
             slotFooter={(slot) => <ConcurrentSessionForm slot={slot} busy={busy} />}
           />
 
-          <Panel title="Add a session to this day" level={3}>
+          <Panel title="Add a Session to This Day" level={3}>
             <Stack as={Form} method="post" noValidate gap={4}>
               <input type="hidden" name="intent" value="session-create" />
               {/* Keyed by day so the date prefill remounts when the tab changes;
@@ -389,7 +389,7 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
       )}
 
       <GeneratedFile
-        title="Program document"
+        title="Program Document"
         record={document?.record}
         downloadHref={`/admin/editions/${edition.id}/program-document/download`}
         generateLabel="Generate program PDF"

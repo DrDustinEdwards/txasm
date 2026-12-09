@@ -4,7 +4,7 @@ import { ACCESSIBILITY_PATH } from "@drdustinedwards/site-helpers/accessibility"
 import { statementHtml } from "~/lib/accessibility-statement";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import type { Route } from "./+types/accessibility";
-import { pageHead } from "~/lib/site-meta";
+import { SITE_HOST, pageHead } from "~/lib/site-meta";
 import { RichText } from "capsomer/react/trusted-html";
 
 import homeStyles from "~/styles/home-officers.css?url";
@@ -13,7 +13,8 @@ export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: home
 
 export const headers = () => publicPageHeaders();
 
-const STATEMENT = statementHtml();
+// The statement names the domain, from the one origin the canonical addresses use.
+const STATEMENT = statementHtml(SITE_HOST);
 
 export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {

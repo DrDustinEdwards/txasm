@@ -9,13 +9,16 @@ import { Text } from "capsomer/react/text";
 import { RichText } from "capsomer/react/trusted-html";
 import { Form, useActionData, useNavigation } from "react-router";
 import { AdminAction } from "~/components/admin-action";
+import { ReminderPanel } from "~/components/reminder-panel";
+import { remindOpenWork } from "~/lib/outreach.server";
+import { env } from "cloudflare:workers";
 import { AdminPage } from "~/components/admin-page";
 import type { Route } from "./+types/admin.editions.$editionId.judging";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { requireChairEdition } from "~/lib/auth.server";
 import { chairJudgingForm } from "~/lib/judging-form.server";
-import { ConflictOfInterestError } from "~/lib/data-access";
+import { ConflictOfInterestError, getDataAccess } from "~/lib/data-access";
 import { MIN_JUDGES } from "~/lib/data-access/judging-model";
 import { formError } from "~/lib/form.server";
 import { competitionGroupLabel, DEFAULT_JUDGES_PER_ENTRY } from "~/lib/vocab";
@@ -26,11 +29,24 @@ export function meta({ matches }: Route.MetaArgs) {
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
-  const [board, criteria] = await Promise.all([
+  const [board, criteria, owing, lastRun] = await Promise.all([
     da.judging.board(actor, edition.id),
     da.judging.criteria(actor, edition.id),
+    da.reminders.openWork(actor, edition.id, "judge"),
+    da.emailLog.lastRun(actor, edition.id, "judge_reminder"),
   ]);
-  return { edition, board, hasRubric: criteria.length > 0 };
+  return {
+    edition,
+    board,
+    hasRubric: criteria.length > 0,
+    owing: owing.map((p) => ({
+      userId: p.userId,
+      name: p.name,
+      email: p.email,
+      open: p.open.length,
+    })),
+    lastRun,
+  };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -38,6 +54,12 @@ export async function action({ request, params }: Route.ActionArgs) {
   const editionId = params.editionId;
   try {
     switch (field("intent")) {
+      case "remind": {
+        const da = getDataAccess(env);
+        const edition = await da.editions.getById(actor, editionId);
+        const sent = await remindOpenWork(env, da, actor, edition, "judge", field("note"));
+        return { ok: sent.summary };
+      }
       case "assign":
         if (!field("judgeId")) return { error: "Choose a judge." };
         await judging.assign(actor, {
@@ -77,7 +99,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 }
 
 export default function EditionJudging({ loaderData }: Route.ComponentProps) {
-  const { edition, board, hasRubric } = loaderData;
+  const { edition, board, hasRubric, owing, lastRun } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const submitting = useNavigation().state === "submitting";
   const base = `/admin/editions/${edition.id}`;
@@ -103,6 +125,7 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
       }
     >
       <FormStatus status={status} />
+      {assigned > 0 ? <ReminderPanel noun="judges" people={owing} lastRun={lastRun} /> : null}
       {hasRubric ? null : (
         <Banner tone="info">
           Judges cannot score until the rubric is set.{" "}
@@ -132,7 +155,7 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
         </button>
       </Form>
 
-      <Panel title="Assign automatically">
+      <Panel title="Assign Automatically">
         <Stack as={Form} method="post" gap={3}>
           <div className="cap-cluster">
             <label htmlFor="perEntry" className="cap-field-label">

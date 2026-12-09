@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 import type { Miniflare } from "miniflare";
 import {
   constraintRules,
+  laterMigrationSql,
   migrationSql,
+  rulesAt0061,
   violationQueries,
 } from "../app/lib/data-access/constraints";
 import { openTestData } from "./d1";
@@ -33,8 +35,10 @@ after(() => mf.dispose());
 
 const refused = (sql: string, message: RegExp) => assert.rejects(db.prepare(sql).run(), message);
 
-test("the migration file is exactly what the generator prints", () => {
+test("the migration files are exactly what the generator prints", () => {
   assert.equal(readFileSync("drizzle/0061_check_triggers.sql", "utf8"), migrationSql());
+  assert.equal(readFileSync("drizzle/0067_people_check_triggers.sql", "utf8"), laterMigrationSql());
+  assert.ok(constraintRules().length > rulesAt0061().length, "0067 holds the rules 0061 lacks");
   assert.ok(constraintRules().length > 40, "the schema's word lists are all covered");
 });
 

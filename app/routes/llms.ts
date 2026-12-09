@@ -3,7 +3,7 @@
 import { llmsResponse } from "@drdustinedwards/site-helpers/llms";
 import { getDataAccess } from "~/lib/data-access";
 import { meetingPages } from "~/lib/meeting-pages";
-import { FEED_PATH, SITE_ORIGIN } from "~/lib/site-meta";
+import { FEED_PATH, SITE_ORIGIN, siteLabelsOf } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import type { Route } from "./+types/llms";
 
@@ -85,13 +85,13 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     da.programSessions.listSlugsWithProgram(),
     da.pages.noindexPaths(),
   ]);
+  const labels = siteLabelsOf(settings);
   return llmsResponse({
     origin: SITE_ORIGIN,
     request,
-    title: settings.orgName || "Texas Branch of the American Society for Microbiology",
-    summary:
-      "The Texas Branch of the American Society for Microbiology: annual meetings, abstracts, awards and newsletters for microbiologists across Texas.",
-    intro: ["Citation is welcome. Please cite the Texas Branch ASM and link the page's URL."],
+    title: labels.name,
+    summary: `The ${labels.full}: annual meetings, abstracts, awards and newsletters for microbiologists across Texas.`,
+    intro: [`Citation is welcome. Please cite the ${labels.name} and link the page's URL.`],
     sections: [
       {
         heading: "Site",

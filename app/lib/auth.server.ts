@@ -23,6 +23,7 @@ import {
   type Actor,
 } from "./data-access";
 import { emailChangeEmail, magicLinkEmail, securityNoticeEmail, sendEmail } from "./email.server";
+import { siteNames } from "./site-names.server";
 import { EMAIL_CONFIRM_PATH } from "./site-meta";
 import { adminAccessOk } from "./access.server";
 import { FORM_LIMIT } from "./form.server";
@@ -36,14 +37,17 @@ import { memberNext } from "./sign-in-next";
 // and Drizzle client, which is why this file sits inside the data/auth boundary.
 async function buildAuth(env: Env) {
   const db = getDb(env);
+  const names = await siteNames(env);
   const signIn = await signInOptions(env, {
-    siteName: "TXASM",
+    // Read when the instance is built (once per isolate): the passkey's and sign-in's name for the site.
+    siteName: names.shortName || names.orgName,
     // The link and its code in one mail. Dormant until cutover (email.server.ts).
     sendMagicLink: async ({ email, url, token, code }) => {
+      const names = await siteNames(env);
       await sendEmail(
         env,
-        { to: email, ...magicLinkEmail(email, url, code) },
-        { secrets: [url, token, code] },
+        { to: email, ...magicLinkEmail(email, url, code, names) },
+        { secrets: [url, token, code], names },
       );
     },
     // Five sign-in mails an hour and ten typed codes a day per address.
@@ -57,10 +61,20 @@ async function buildAuth(env: Env) {
     // A mail to the account's address for each change to how it signs in: a passkey added or removed,
     // other devices signed out (site-runtime ./sign-in, sendSecurityNotice). Dormant with the rest of the mail.
     sendSecurityNotice: async (_kind, { user, detail }) => {
-      await sendEmail(env, {
-        to: user.email,
-        ...securityNoticeEmail(user.email, detail, new URL("/account", env.BETTER_AUTH_URL).href),
-      });
+      const names = await siteNames(env);
+      await sendEmail(
+        env,
+        {
+          to: user.email,
+          ...securityNoticeEmail(
+            user.email,
+            detail,
+            new URL("/account", env.BETTER_AUTH_URL).href,
+            names,
+          ),
+        },
+        { names },
+      );
     },
   });
 
@@ -70,6 +84,30 @@ async function buildAuth(env: Env) {
 
   return betterAuth({
     ...signIn,
+    // Signing in proves the address: a contact address imported for the person becomes theirs (people-addresses.ts).
+    plugins: [
+      ...signIn.plugins,
+      {
+        id: "prove-person-address",
+        init: () => ({
+          options: {
+            databaseHooks: {
+              session: {
+                create: {
+                  after: async (session: { userId: string }) => {
+                    try {
+                      await getDataAccess(env).people.proveSignInAddress(session.userId);
+                    } catch (error) {
+                      logEvent("person_address_prove_failed", { error }, { level: "error" });
+                    }
+                  },
+                },
+              },
+            },
+          },
+        }),
+      },
+    ],
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
     // Only the email change mails a verification link; nothing mails one on request.
@@ -81,6 +119,7 @@ async function buildAuth(env: Env) {
         enabled: true,
         sendChangeEmailConfirmation: async ({ user, newEmail, url, token }) => {
           const link = emailConfirmUrl(url);
+          const names = await siteNames(env);
           await sendEmail(
             env,
             {
@@ -91,9 +130,10 @@ async function buildAuth(env: Env) {
                 "current",
                 newEmail,
                 EMAIL_CHANGE_EXPIRES_IN_WORDS,
+                names,
               ),
             },
-            { secrets: [link, token] },
+            { secrets: [link, token], names },
           );
         },
       },
@@ -121,13 +161,21 @@ async function buildAuth(env: Env) {
       // The second step of an email change: the link to the new address (user.email is it here).
       sendVerificationEmail: async ({ user, url, token }) => {
         const link = emailConfirmUrl(url);
+        const names = await siteNames(env);
         await sendEmail(
           env,
           {
             to: user.email,
-            ...emailChangeEmail(user.email, link, "new", undefined, EMAIL_CHANGE_EXPIRES_IN_WORDS),
+            ...emailChangeEmail(
+              user.email,
+              link,
+              "new",
+              undefined,
+              EMAIL_CHANGE_EXPIRES_IN_WORDS,
+              names,
+            ),
           },
-          { secrets: [link, token] },
+          { secrets: [link, token], names },
         );
       },
     },

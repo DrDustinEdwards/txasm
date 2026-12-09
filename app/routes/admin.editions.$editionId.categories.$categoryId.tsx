@@ -15,7 +15,7 @@ import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { parseFee } from "~/lib/registration-form.server";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Edit fee"));
+  return privateMeta(pageTitle(matches, "Edit Fee"));
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {

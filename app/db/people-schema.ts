@@ -4,9 +4,11 @@ import {
   text,
   integer,
   unique,
+  uniqueIndex,
   index,
 } from "drizzle-orm/sqlite-core";
-import { pk, createdAt, updatedAt, edition, abstract, user } from "./schema";
+import { sql } from "drizzle-orm";
+import { pk, createdAt, updatedAt, tsMs, edition, abstract, user } from "./schema";
 
 // Awards and their recipients. namesakeBio and description are sanitized to em/sup/sub. A recipient's
 // editionId is nullable and set null on edition delete, since historical years predate the system. year is
@@ -19,6 +21,8 @@ export const award = sqliteTable("award", {
   namesakeBio: text("namesake_bio"), // sanitized HTML (em/sup/sub)
   description: text("description"), // sanitized HTML (em/sup/sub)
   sortOrder: integer("sort_order").notNull().default(0),
+  // A student award (the presentation awards): its winners are students, who get no public profile page.
+  forStudents: integer("for_students", { mode: "boolean" }).notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -48,6 +52,9 @@ export const person = sqliteTable(
     familyName: text("family_name"),
     institution: text("institution"), // the most recent printed institution, for the admin to read
     orcid: text("orcid"),
+    // The address of the person's public page, /people/<slug>. Made from the name when a page is first allowed, then never
+    // changed, so a link to it keeps working (data-access/people-profiles.ts).
+    slug: text("slug"),
     hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
     mergedIntoId: text("merged_into_id").references((): AnySQLiteColumn => person.id, {
       onDelete: "set null",
@@ -55,7 +62,10 @@ export const person = sqliteTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("ix_person_merged_into").on(t.mergedIntoId)],
+  (t) => [
+    index("ix_person_merged_into").on(t.mergedIntoId),
+    uniqueIndex("uq_person_slug").on(t.slug),
+  ],
 );
 
 export const personName = sqliteTable(
@@ -75,6 +85,12 @@ export const personName = sqliteTable(
   ],
 );
 
+// Where an address came from. "record" is an address typed on an officer, author or role row; "account" is one the person
+// proved, by signing in with it or by the confirm link; "imported" is one from an outside list (contact_import below),
+// which never signs anyone in until it is verified.
+export const PERSON_EMAIL_SOURCES = ["record", "account", "imported"] as const;
+export type PersonEmailSource = (typeof PERSON_EMAIL_SOURCES)[number];
+
 export const personEmail = sqliteTable(
   "person_email",
   {
@@ -84,9 +100,60 @@ export const personEmail = sqliteTable(
       .references(() => person.id, { onDelete: "cascade" }),
     email: text("email").notNull().unique(), // lowercased; one address belongs to one person
     verified: integer("verified", { mode: "boolean" }).notNull().default(false),
+    source: text("source", { enum: PERSON_EMAIL_SOURCES }).notNull().default("record"),
+    // The start of the last meeting the address was used for (an outside list's rows name the meeting); null when unknown.
+    lastUsedAt: tsMs("last_used_at"),
+    // The address the person wants mail at; at most one per person (the data layer keeps it so).
+    preferred: integer("preferred", { mode: "boolean" }).notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [index("ix_person_email_person").on(t.personId)],
+);
+
+// A one-time link that proves an address belongs to the person who added it on /account. Only the hash of the token is
+// kept, so a copy of the table cannot confirm an address; a token works once and for 24 hours.
+export const personEmailToken = sqliteTable(
+  "person_email_token",
+  {
+    id: pk(),
+    personEmailId: text("person_email_id")
+      .notNull()
+      .references(() => personEmail.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: tsMs("expires_at").notNull(),
+    usedAt: tsMs("used_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ix_person_email_token_email").on(t.personEmailId)],
+);
+
+// Contact addresses from an outside list (an Oxford Abstracts export, say), staged by an operator with SQL and attached to
+// people by the admin's "Attach Imported Addresses" (data-access/people-import.ts). The ids and the time have SQL defaults,
+// so a plain INSERT of the other columns is enough. A staged row is never shown and nothing signs in with it.
+export const contactImport = sqliteTable(
+  "contact_import",
+  {
+    id: text("id")
+      .primaryKey()
+      .default(sql`(lower(hex(randomblob(16))))`),
+    batch: text("batch").notNull(), // names one load, so a re-load can be told from the last
+    eventLabel: text("event_label").notNull(), // the meeting as the outside list names it
+    editionId: text("edition_id").references(() => edition.id, { onDelete: "set null" }),
+    submissionRef: text("submission_ref"), // the outside list's id for the submission
+    role: text("role", { enum: ["submitter", "presenting", "coauthor"] }).notNull(),
+    givenName: text("given_name").notNull(),
+    familyName: text("family_name").notNull(),
+    email: text("email").notNull(),
+    institution: text("institution"),
+    abstractTitle: text("abstract_title").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(CAST(strftime('%s','now') AS INTEGER) * 1000)`),
+  },
+  (t) => [
+    index("ix_contact_import_batch").on(t.batch),
+    index("ix_contact_import_edition").on(t.editionId),
+  ],
 );
 
 // The branch officers page, one row per person: officers, advisory board, past officers (role = office, the tabs).

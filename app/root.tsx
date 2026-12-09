@@ -4,7 +4,8 @@ import { Outlet, useMatches, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/root";
 import { iconLinks } from "@drdustinedwards/site-helpers/icons";
 import { LinkPrefetch } from "capsomer/react/link";
-import { ErrorPage, errorTitle } from "capsomer/react/error-page";
+import { ErrorPage } from "capsomer/react/error-page";
+import type { PlatformSettings } from "~/lib/data-access";
 import { Document } from "capsomer/react/document";
 import { SITE_SCRIPT } from "virtual:islands";
 import { routeHydrates } from "@dustinedwards/site-runtime/deferred-scripts";
@@ -12,7 +13,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { readThemeCookie } from "capsomer/theme-server";
 import { THEME_COOKIE } from "~/lib/theme";
-import { SITE_NAME } from "~/lib/site-meta";
+import { errorPageTitle } from "~/lib/site-meta";
 // Inter from txasm's own origin (Fontsource, the file Google Fonts serves, bundled under /assets/): no stylesheet
 // from fonts.googleapis.com blocking the first paint, and no second origin to connect to. The variable file carries
 // Inter's optical sizes, as the Google request asked for.
@@ -67,9 +68,10 @@ export default function App() {
 // Capsomer's error page (404, 410, 500 in plain words, noindex, the stack only in development). The public header and
 // footer read loader data the error path does not have, so they are left out, as before.
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const settings = useRouteLoaderData<{ settings?: PlatformSettings }>("root")?.settings;
   return (
     <>
-      <title>{errorTitle(error, SITE_NAME)}</title>
+      <title>{errorPageTitle(error, settings)}</title>
       <ErrorPage error={error} home="/" dev={import.meta.env.DEV} />
     </>
   );

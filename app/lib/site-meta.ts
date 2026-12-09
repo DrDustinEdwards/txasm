@@ -1,5 +1,6 @@
 import { defineHead, rootLoaderData, shareCard } from "@drdustinedwards/site-helpers/head";
 import { graph, jsonLd, thing, website } from "@drdustinedwards/site-helpers/schema";
+import { errorTitle } from "capsomer/react/error-page";
 import { citationTags } from "@drdustinedwards/site-helpers/scholar";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import type { PageSearch, PlatformSettings } from "./data-access";
@@ -35,12 +36,47 @@ export const FEED_PATH = "/rss.xml";
 /** Where an email change's two links open (app/lib/auth.server.ts): under /account, so it is private. */
 export const EMAIL_CONFIRM_PATH = "/account/email";
 
-/** The site's short name: og:site_name, and the error page's title when the settings are out of reach. */
-export const SITE_NAME = "Texas Branch ASM";
-const SITE_CARD = shareCard(
-  "/og-card.png",
-  "Texas Branch of the American Society for Microbiology",
-);
+/**
+ * The site's names from the platform settings (admin Settings), each falling back to the next one set so a site that
+ * filled in only one still names itself: `name` is the display name (og:site_name, breadcrumbs, a sentence's "the X"),
+ * `short` the wordmark, `full` the full organization name. All empty before the settings are saved.
+ */
+export interface SiteLabels {
+  short: string;
+  name: string;
+  full: string;
+}
+
+export function siteLabelsOf(settings: Partial<PlatformSettings> | undefined): SiteLabels {
+  const { shortName = "", orgName = "", orgFullName = "" } = settings ?? {};
+  return {
+    short: shortName || orgName || orgFullName,
+    name: orgName || shortName || orgFullName,
+    full: orgFullName || orgName || shortName,
+  };
+}
+
+/** The site's names for a page's head, read from the root loader's settings. */
+export function siteLabels(matches: Matches): SiteLabels {
+  return siteLabelsOf(rootLoaderData<RootData>(matches)?.settings);
+}
+
+/** The site's display name for a page's head. */
+export const siteNameOf = (matches: Matches): string => siteLabels(matches).name;
+
+/** The title of an error page: "Page not found | Site name", the name from the root loader's settings when it ran. */
+export function errorPageTitle(error: unknown, settings?: Partial<PlatformSettings>): string {
+  const name = siteLabelsOf(settings).name;
+  return name ? errorTitle(error, name) : errorTitle(error, "").replace(/ \| $/, "");
+}
+
+const siteCard = (labels: SiteLabels) => shareCard("/og-card.png", labels.full);
+
+/** The production host ("txasm.org"): the one name of the domain, from the one origin the canonicals use. */
+export const SITE_HOST = new URL(SITE_ORIGIN).host;
+
+/** Where the link mailed to an added address opens (app/lib/account-addresses.server.ts): under /account, so it is private. */
+export const ADDRESS_CONFIRM_PATH = "/account/address";
 
 /** Signed-in, admin and API paths, kept out of /robots.txt and /ai.txt alike. */
 export const ROBOTS_DISALLOW = [
@@ -53,6 +89,8 @@ export const ROBOTS_DISALLOW = [
   "/submit/",
   "/abstracts/",
   "/judging",
+  "/certificates/",
+  "/registrations/",
   // A wildcard (one path segment, as in robots.txt and the prefetch rules): a meeting's registration and its payment
   // return. isPrivatePath reads it too.
   "/meetings/*/register",
@@ -109,9 +147,13 @@ export function pageHead(
     noindex?: boolean;
   },
 ) {
+  const labels = siteLabels(matches);
+  const SITE_CARD = siteCard(labels);
   const head = defineHead({
     origin: SITE_ORIGIN,
-    siteName: SITE_NAME,
+    siteName: labels.name,
+    // The site's RSS feed (app/routes/rss.ts), linked from every public page so a reader finds it from any.
+    feeds: [{ type: "rss", href: FEED_PATH, title: labels.name }],
     image: SITE_CARD,
     suffix: titleSuffix(matches),
     sections: SECTIONS,
@@ -136,14 +178,15 @@ export function pageHead(
 }
 
 /** The site, which every page's WebPage names by its @id, and the branch as an Organization (home page). */
-export function siteLd() {
-  return graph([website({ origin: SITE_ORIGIN, name: SITE_NAME }), organizationLd()]);
+export function siteLd(matches: Matches) {
+  const labels = siteLabels(matches);
+  return graph([website({ origin: SITE_ORIGIN, name: labels.name }), organizationLd(labels)]);
 }
 
-function organizationLd() {
+function organizationLd(labels: SiteLabels) {
   return thing("Organization", {
-    name: "Texas Branch of the American Society for Microbiology",
-    alternateName: SITE_NAME,
+    name: labels.full,
+    alternateName: labels.name,
     url: `${SITE_ORIGIN}/`,
     logo: `${SITE_ORIGIN}/txasm-logo.svg`,
     parentOrganization: {
@@ -198,6 +241,7 @@ function eventAddress(city: string) {
 
 /** A meeting as a schema.org Event, on its program page. Fields the edition lacks are left out. */
 function meetingLd(
+  labels: SiteLabels,
   edition: {
     name: string;
     meetingStartsAt: Date | string | null;
@@ -210,7 +254,7 @@ function meetingLd(
   return thing("Event", {
     "@id": `${SITE_ORIGIN}${path}#event`,
     name: edition.name,
-    description: `The ${edition.name} of the Texas Branch of the American Society for Microbiology.`,
+    description: `The ${edition.name} of the ${labels.full}.`,
     url: `${SITE_ORIGIN}${path}`,
     startDate: eventDate(edition.meetingStartsAt),
     endDate: eventDate(edition.meetingEndsAt),
@@ -223,7 +267,7 @@ function meetingLd(
             address: edition.city ? eventAddress(edition.city) : undefined,
           })
         : undefined,
-    organizer: { "@type": "Organization", name: SITE_NAME, url: `${SITE_ORIGIN}/` },
+    organizer: { "@type": "Organization", name: labels.name, url: `${SITE_ORIGIN}/` },
   });
 }
 
@@ -267,12 +311,13 @@ export function abstractHead(
   path: string,
   { edition, abstract }: AbstractHeadInput,
 ) {
+  const labels = siteLabels(matches);
   const title = htmlToText(abstract.title);
   const text = abstract.bodyText ? htmlToText(abstract.bodyText).replace(/\s+/g, " ").trim() : "";
   const authors = abstract.authors.map((a) => a.name);
   const description = text
     ? excerpt(text, 150)
-    : `${authors.length ? `${authors.join(", ")}. ` : ""}Abstract from the ${edition.name} of the Texas Branch ASM.`;
+    : `${authors.length ? `${authors.join(", ")}. ` : ""}Abstract from the ${edition.name} of the ${labels.name}.`;
   const url = `${SITE_ORIGIN}${path}`;
   // Scholar wants the date a work would be cited with: the meeting's first day (the Central calendar day), else its year.
   const published = meetingDay(edition.meetingStartsAt) ?? String(edition.year);
@@ -286,9 +331,9 @@ export function abstractHead(
       fullTitle: true,
       description,
       breadcrumbs: [
-        { name: SITE_NAME, path: "/" },
+        { name: labels.name, path: "/" },
         { name: "Meetings", path: "/meetings" },
-        { name: `${edition.name} abstracts`, path: `/meetings/${edition.slug}/abstracts` },
+        { name: `${edition.name} Abstracts`, path: `/meetings/${edition.slug}/abstracts` },
         { name: title, path },
       ],
     }),
@@ -324,9 +369,9 @@ export function abstractHead(
           name: edition.name,
           startDate: published,
           location: edition.venueName ? { "@type": "Place", name: edition.venueName } : undefined,
-          organizer: { "@type": "Organization", name: SITE_NAME, url: `${SITE_ORIGIN}/` },
+          organizer: { "@type": "Organization", name: labels.name, url: `${SITE_ORIGIN}/` },
         }),
-        publisher: { "@type": "Organization", name: SITE_NAME, url: `${SITE_ORIGIN}/` },
+        publisher: { "@type": "Organization", name: labels.name, url: `${SITE_ORIGIN}/` },
       }),
     ),
   ];
@@ -355,12 +400,12 @@ export function programHead(
       path,
       pageType: "CollectionPage",
       noindex: !hasProgram,
-      name: edition ? `${edition.name} program` : "Program",
+      name: edition ? `${edition.name} Program` : "Program",
       description: edition
-        ? `The program of the ${edition.name} of the Texas Branch ASM${edition.city ? `, ${edition.city}` : ""}.`
-        : "A Texas Branch ASM meeting program.",
+        ? `The program of the ${edition.name} of the ${siteNameOf(matches)}${edition.city ? `, ${edition.city}` : ""}.`
+        : `A ${siteNameOf(matches)} meeting program.`,
     }),
-    ...(edition && hasProgram ? [jsonLd(meetingLd(edition, path))] : []),
+    ...(edition && hasProgram ? [jsonLd(meetingLd(siteLabels(matches), edition, path))] : []),
   ];
 }
 
