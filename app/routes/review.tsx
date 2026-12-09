@@ -1,5 +1,5 @@
 import { Text, Title } from "capsomer/react/text";
-import { DATE_TIME } from "~/lib/format";
+import { formatDeadline } from "~/lib/format";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import { Link } from "capsomer/react/link";
@@ -14,7 +14,6 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireActor } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
-import { formatDate } from "capsomer/behavior/time";
 
 export const handle = { hydrate: true };
 
@@ -31,13 +30,18 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     assignments: assignments
       .map((a) => ({
         ...a,
-        overdue: !a.reviewSubmitted && a.dueAt !== null && a.dueAt.getTime() < now,
+        // An assignment with no date of its own is due when the meeting's reviews are.
+        due: a.dueAt ?? a.reviewDeadline,
+        overdue:
+          !a.reviewSubmitted &&
+          (a.dueAt ?? a.reviewDeadline) !== null &&
+          (a.dueAt ?? a.reviewDeadline)!.getTime() < now,
       }))
       // What still needs a review comes first, soonest due first; the finished ones follow.
       .sort(
         (x, y) =>
           Number(x.reviewSubmitted) - Number(y.reviewSubmitted) ||
-          (x.dueAt?.getTime() ?? Infinity) - (y.dueAt?.getTime() ?? Infinity),
+          (x.due?.getTime() ?? Infinity) - (y.due?.getTime() ?? Infinity),
       ),
   };
 }
@@ -85,9 +89,7 @@ export default function ReviewDashboard({ loaderData }: Route.ComponentProps) {
                   />
                   <Text size="small" tone="muted">
                     {assignment.editionName}.{" "}
-                    {assignment.dueAt
-                      ? `Due ${formatDate(assignment.dueAt, DATE_TIME)}.`
-                      : "No due date."}
+                    {assignment.due ? `Due ${formatDeadline(assignment.due)}.` : "No due date."}
                   </Text>
                 </div>
                 <div className="member-row-side">

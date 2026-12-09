@@ -69,7 +69,8 @@
     "0064_registration_pages_by_meeting.sql": "9230bbfa3e9fdb2ab2bff0069801ec0976e885fec7da0e5c13e1cfe8ed0ead9d",
     "0065_person_email_sources.sql": "e5c369bac7bbcc5d7637211bb2ed864f52f6568d0b1fc192bb0825d22753167c",
     "0066_person_profiles.sql": "57cdec334463a48f203374fb4cd07cf4028d1a7458cf711e28e3d650f0d72699",
-    "0067_people_check_triggers.sql": "8aa652669c9898602a7df03fc2eaf3d2a97aa8d1adf3ee07fb9726c649b75983",
-    "0068_award_for_students.sql": "8445001fea05ca5abf5038033d4b2fc70f77411d08a2c10977241eaeece47237"
+    "0067_people_check_triggers.sql": "cc1174353277f6866073d5d807bd67097945432f12e874786fbf3895ea6acc6e",
+    "0068_award_for_students.sql": "8445001fea05ca5abf5038033d4b2fc70f77411d08a2c10977241eaeece47237",
+    "0069_oa_parity.sql": "bffa2b792849fa6490c8365ed7553dddeb2e195399b78cf5e00c2d1e7547a16a"
   }
 }

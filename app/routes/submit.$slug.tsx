@@ -16,9 +16,8 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireActor } from "~/lib/auth.server";
 import { orNotFound, getDataAccess, submissionWindow } from "~/lib/data-access";
-import { DATE_TIME } from "~/lib/format";
+import { formatDeadline } from "~/lib/format";
 import { formError } from "~/lib/form.server";
-import { formatDate } from "capsomer/behavior/time";
 import { ABSTRACT_STATUS_LABELS, ABSTRACT_STATUS_TONE } from "~/lib/vocab";
 import { submissionClosedLine } from "~/lib/window-notices";
 
@@ -84,7 +83,7 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
-  const when = (date: Date) => formatDate(date, DATE_TIME) ?? "";
+  const when = (date: Date) => formatDeadline(date) ?? "";
 
   return (
     <div className="member-page">
@@ -95,7 +94,7 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
         <p>
           <strong>{edition.name}</strong>
           {open && edition.submissionDeadline
-            ? `. Deadline ${formatDate(edition.submissionDeadline, DATE_TIME)}`
+            ? `. Deadline ${formatDeadline(edition.submissionDeadline)}`
             : null}
         </p>
       </div>

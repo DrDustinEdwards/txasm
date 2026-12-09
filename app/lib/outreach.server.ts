@@ -1,0 +1,211 @@
+// Sending a batch of mail a chair asked for, through the site's one mail path (email.server.ts), and writing each result
+// to the meeting's sent-mail log (data-access/email-log.ts). Server-only; the data layer never imports the mailer, so the
+// two meet here.
+
+import type { Actor, DataAccess } from "./data-access";
+import type { SentEmailKind } from "./vocab";
+import {
+  type EmailContent,
+  decisionEmail,
+  presenterReminderEmail,
+  reviewReminderEmail,
+  sendEmail,
+} from "./email.server";
+import { formatDeadline } from "./format";
+import type { ReminderRole } from "./data-access/reminders";
+
+interface Outgoing extends EmailContent {
+  to: string;
+  name?: string | null;
+}
+
+interface OutreachResult {
+  sent: number;
+  /** Sends made while email is off: the log has them, nobody received them. */
+  notSent: number;
+  failed: number;
+  firstError?: string;
+}
+
+/** The most one click mails, so a batch stays inside the Worker's subrequest budget; a chair sends the rest again. */
+const MAIL_BATCH = 40;
+
+/** A person who was actually mailed this recently (a send made while email is off does not count) is not mailed again. */
+const RECENT_MS = 12 * 60 * 60 * 1000;
+
+async function sendLogged(
+  env: Env,
+  da: DataAccess,
+  actor: Actor,
+  editionId: string,
+  kind: SentEmailKind,
+  messages: Outgoing[],
+): Promise<OutreachResult> {
+  const result: OutreachResult = { sent: 0, notSent: 0, failed: 0 };
+  const rows = [];
+  const names = messages.length > 0 ? await da.settings.get() : undefined;
+  for (const message of messages) {
+    const outcome = await sendEmail(
+      env,
+      { to: message.to, subject: message.subject, text: message.text, html: message.html },
+      { names },
+    );
+    if (outcome.sent) result.sent += 1;
+    else if (outcome.code === "not_configured") result.notSent += 1;
+    else {
+      result.failed += 1;
+      result.firstError ??= outcome.code;
+    }
+    rows.push({
+      editionId,
+      kind,
+      toEmail: message.to,
+      toName: message.name ?? null,
+      subject: message.subject,
+      outcome: outcome.sent
+        ? ("sent" as const)
+        : outcome.code === "not_configured"
+          ? ("not_configured" as const)
+          : ("failed" as const),
+      detail: outcome.sent ? null : outcome.code,
+    });
+  }
+  await da.emailLog.record(actor, rows);
+  return result;
+}
+
+/** What a batch came to, in the words of the status line. */
+function outreachSummary(result: OutreachResult, skipped = 0): string {
+  const parts: string[] = [];
+  if (result.sent > 0) parts.push(`Emailed ${result.sent}.`);
+  if (result.notSent > 0) {
+    parts.push(
+      `${result.notSent} not sent: email is switched off, so each is in the sent log only.`,
+    );
+  }
+  if (result.failed > 0) {
+    parts.push(`${result.failed} could not be sent (${result.firstError ?? "unknown"}).`);
+  }
+  if (skipped > 0) parts.push(`${skipped} skipped, already emailed in the last 12 hours.`);
+  return parts.join(" ") || "Nobody to email.";
+}
+
+/**
+ * Emails each reviewer or judge who has not finished the list of what is left, and logs each send. A person emailed in
+ * the last 12 hours is skipped, so a second click does not send twice; one click mails at most MAIL_BATCH people.
+ */
+export async function remindOpenWork(
+  env: Env,
+  da: DataAccess,
+  actor: Actor,
+  edition: { id: string; name: string; reviewDeadline: Date | null },
+  role: ReminderRole,
+  note: string,
+): Promise<{ summary: string }> {
+  const kind = role === "judge" ? "judge_reminder" : "reviewer_reminder";
+  const [work, recent] = await Promise.all([
+    da.reminders.openWork(actor, edition.id, role),
+    da.emailLog.lastSent(actor, edition.id, kind, new Date(Date.now() - RECENT_MS)),
+  ]);
+  const fresh = work.filter((person) => recent.get(person.email.toLowerCase())?.outcome !== "sent");
+  const batch = fresh.slice(0, MAIL_BATCH);
+  const url = `${env.BETTER_AUTH_URL}${role === "judge" ? "/judging" : "/review"}`;
+  const result = await sendLogged(
+    env,
+    da,
+    actor,
+    edition.id,
+    kind,
+    batch.map((person) => ({
+      to: person.email,
+      name: person.name,
+      ...reviewReminderEmail({
+        meetingName: edition.name,
+        who: role,
+        titles: person.open.map((item) => item.title),
+        due:
+          role === "reviewer" && edition.reviewDeadline
+            ? formatDeadline(edition.reviewDeadline)
+            : null,
+        note,
+        url,
+      }),
+    })),
+  );
+  const later = fresh.length - batch.length;
+  return {
+    summary:
+      outreachSummary(result, work.length - fresh.length) +
+      (later > 0 ? ` ${later} more are left: send again.` : ""),
+  };
+}
+
+/** Emails the presenters of accepted abstracts who have not registered, once each, in the chair's words. */
+export async function remindPresenters(
+  env: Env,
+  da: DataAccess,
+  actor: Actor,
+  edition: { id: string; name: string; slug: string },
+  input: { subject: string; message: string },
+): Promise<{ summary: string }> {
+  const [rows, recent] = await Promise.all([
+    da.presenters.listForEdition(actor, edition.id),
+    da.emailLog.lastSent(actor, edition.id, "presenter_reminder", new Date(Date.now() - RECENT_MS)),
+  ]);
+  const unregistered = new Map<string, string>();
+  for (const abs of rows) {
+    for (const person of abs.presenters) {
+      if (!person.registrationId && person.email) unregistered.set(person.email, person.name);
+    }
+  }
+  const fresh = [...unregistered].filter(([email]) => recent.get(email)?.outcome !== "sent");
+  const batch = fresh.slice(0, MAIL_BATCH);
+  const registerUrl = `${env.BETTER_AUTH_URL}/meetings/${edition.slug}/register`;
+  const result = await sendLogged(
+    env,
+    da,
+    actor,
+    edition.id,
+    "presenter_reminder",
+    batch.map(([email, name]) => ({
+      to: email,
+      name,
+      ...presenterReminderEmail({
+        meetingName: edition.name,
+        subject: input.subject,
+        message: input.message,
+        registerUrl,
+      }),
+    })),
+  );
+  const later = fresh.length - batch.length;
+  return {
+    summary:
+      outreachSummary(result, unregistered.size - fresh.length) +
+      (later > 0 ? ` ${later} more are left: send again.` : ""),
+  };
+}
+
+/** The decision mailer data-access takes, with each send written to the meeting's sent log as well. */
+export function loggedDecisionSender(env: Env, da: DataAccess, actor: Actor, editionId: string) {
+  return async (payload: Omit<Parameters<typeof decisionEmail>[0], "names"> & { to: string }) => {
+    const names = await da.settings.get();
+    const mail = decisionEmail({ ...payload, names });
+    const outcome = await sendEmail(env, { to: payload.to, ...mail }, { names });
+    await da.emailLog.record(actor, [
+      {
+        editionId,
+        kind: "decision",
+        toEmail: payload.to,
+        subject: mail.subject,
+        outcome: outcome.sent
+          ? "sent"
+          : outcome.code === "not_configured"
+            ? "not_configured"
+            : "failed",
+        detail: outcome.sent ? null : outcome.code,
+      },
+    ]);
+    return outcome;
+  };
+}

@@ -11,7 +11,7 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireActor } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
-import { DATE_TIME } from "~/lib/format";
+import { DATE_TIME, formatDeadline } from "~/lib/format";
 import {
   ABSTRACT_STATUS_LABELS,
   ABSTRACT_STATUS_TONE,
@@ -34,12 +34,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
   // Three reads for any number of abstracts; the data layer limits the first two to the actor's own.
-  const [abstracts, decisions, upcoming] = await Promise.all([
+  const [abstracts, decisions, upcoming, certificates] = await Promise.all([
     da.abstracts.listMineAll(actor),
     da.decisions.listForMine(actor),
     da.editions.listUpcoming(),
+    da.certificates.mine(actor),
   ]);
   return {
+    certificates,
     abstracts: abstracts.map((abstract) => ({
       ...abstract,
       decision: decisions.get(abstract.id) ?? null,
@@ -72,7 +74,7 @@ const DECISION_TONE: Record<DecisionOutcome, "ok" | "warn" | "crit"> = {
 };
 
 export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
-  const { abstracts, open, notice } = loaderData;
+  const { abstracts, open, notice, certificates } = loaderData;
 
   // Newest meeting first; the data layer already orders by last edit.
   const meetings = new Map<string, { name: string; items: typeof abstracts }>();
@@ -106,7 +108,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
             </ButtonLink>
           }
         >
-          {meeting.deadline ? `Deadline ${formatDate(meeting.deadline, DATE_TIME)}.` : null}
+          {meeting.deadline ? `Deadline ${formatDeadline(meeting.deadline)}.` : null}
         </Banner>
       ))}
 
@@ -179,6 +181,34 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
           </section>
         ))
       )}
+      {certificates.length > 0 ? (
+        <section aria-labelledby="my-certificates" className="member-section">
+          <header>
+            <Title as="h2" size={4} id="my-certificates">
+              Certificates
+            </Title>
+          </header>
+          <ul className="member-rows">
+            {certificates.map((cert) => (
+              <li key={`${cert.kind}-${cert.key}`}>
+                <div className="member-row-main">
+                  <strong>
+                    {cert.kind === "award" ? "Award certificate" : "Certificate of presentation"}
+                  </strong>
+                  <Text size="small" tone="muted">
+                    {cert.editionName}. {cert.detail}
+                  </Text>
+                </div>
+                <div className="member-row-side">
+                  <a href={`/certificates/${cert.editionId}/${cert.kind}?key=${cert.key}`}>
+                    Download<span className="cap-sr-only"> the certificate, {cert.detail}</span>
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

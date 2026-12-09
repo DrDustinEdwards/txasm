@@ -89,6 +89,8 @@ export const ROBOTS_DISALLOW = [
   "/submit/",
   "/abstracts/",
   "/judging",
+  "/certificates/",
+  "/registrations/",
   // A wildcard (one path segment, as in robots.txt and the prefetch rules): a meeting's registration and its payment
   // return. isPrivatePath reads it too.
   "/meetings/*/register",

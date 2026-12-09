@@ -100,6 +100,7 @@ function PublicHeader({
   ];
   const rows = [
     { label: "My abstracts", href: "/my/abstracts" },
+    { label: "My registrations", href: "/my/registrations" },
     ...(isReviewer ? [{ label: "Review", href: "/review" }] : []),
     ...(isJudge ? [{ label: "Judging", href: "/judging" }] : []),
     // An admin chairs every meeting, so the Admin entry covers them; a chair gets their own.

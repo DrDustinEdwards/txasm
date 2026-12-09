@@ -124,9 +124,10 @@ export default function Privacy() {
         <p className="cap-measure">
           Sign-in sessions last 30 days and the sign-in history a year. Dietary needs, access needs
           and emergency contacts are cleared 90 days after the meeting ends, and contact messages
-          are deleted after 12 months. Abstracts, attendance and payment records, and the service
-          and award records on public pages stay as the branch's archive. The branch also keeps a
-          nightly backup of the site's data, and a deletion does not change backups already made.
+          and the log of mail the site sent to presenters, reviewers and judges are deleted after 12
+          months. Abstracts, attendance and payment records, and the service and award records on
+          public pages stay as the branch's archive. The branch also keeps a nightly backup of the
+          site's data, and a deletion does not change backups already made.
         </p>
       </Stack>
       <Stack gap={4}>

@@ -1,3 +1,11 @@
+CREATE TRIGGER `ck_award_later_ins` BEFORE INSERT ON `award` BEGIN
+SELECT RAISE(ABORT, 'award: for_students is one of 0, 1') WHERE NOT (NEW.`for_students` IN (0, 1));
+END;
+--> statement-breakpoint
+CREATE TRIGGER `ck_award_later_upd` BEFORE UPDATE OF `for_students` ON `award` BEGIN
+SELECT RAISE(ABORT, 'award: for_students is one of 0, 1') WHERE (OLD.`for_students` IS NOT NEW.`for_students`) AND NOT (NEW.`for_students` IN (0, 1));
+END;
+--> statement-breakpoint
 CREATE TRIGGER `ck_contact_import_later_ins` BEFORE INSERT ON `contact_import` BEGIN
 SELECT RAISE(ABORT, 'contact_import: role is one of submitter, presenting, coauthor') WHERE NOT (NEW.`role` IN ('submitter', 'presenting', 'coauthor'));
 END;

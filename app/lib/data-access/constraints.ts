@@ -129,6 +129,7 @@ export function constraintRules(): Rule[] {
 // Rules the schema gained after 0061 was written: a table's triggers are fixed when its migration runs, so these come in a
 // later migration (0067) that adds a second pair of triggers, and 0061 stays exactly what it printed.
 const LATER_COLUMNS: Record<string, string[] | null> = {
+  award: ["for_students"],
   contact_import: null,
   person_email: ["source", "preferred"],
 };

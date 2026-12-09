@@ -31,8 +31,9 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const { edition } = await requireAdminEdition(request, params.editionId);
-  return { edition };
+  const { edition, da } = await requireAdminEdition(request, params.editionId);
+  const { setting } = await da.registrationOwn.answersWindow(edition.id);
+  return { edition, answersUntil: setting };
 }
 
 // An empty field uses the platform default word limit (null); anything else must be a whole number.
@@ -84,7 +85,13 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       paymentInstructions: String(form.get("paymentInstructions") ?? ""),
     };
     const { env } = context.get(cloudflareContext);
-    await getDataAccess(env).editions.update(actor, params.editionId, patch);
+    const da = getDataAccess(env);
+    await da.editions.update(actor, params.editionId, patch);
+    await da.registrationOwn.setEditsUntil(
+      actor,
+      params.editionId,
+      parseDateTime(form.get("registrantEditsUntil")),
+    );
   } catch (error) {
     return formError(error);
   }
@@ -93,7 +100,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function EditEdition({ loaderData }: Route.ComponentProps) {
-  const { edition } = loaderData;
+  const { edition, answersUntil } = loaderData;
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
@@ -251,6 +258,13 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
                 name="registrationClosesAt"
                 label="Registration closes"
                 defaultDate={edition.registrationClosesAt}
+              />
+              <DateTimeField
+                timeZone={MEETING_ZONE}
+                id="registrantEditsUntil"
+                name="registrantEditsUntil"
+                label="Registrants can change answers until"
+                defaultDate={answersUntil}
               />
               <DateTimeField
                 timeZone={MEETING_ZONE}
