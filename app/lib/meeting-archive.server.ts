@@ -25,12 +25,14 @@ const byNewest = (a: PastMeeting, b: PastMeeting) =>
  * book. Each carries its program and abstract book when there is one.
  */
 export async function pastMeetings(da: ReturnType<typeof getDataAccess>): Promise<PastMeeting[]> {
-  const [meetings, withProgram, programs, books] = await Promise.all([
+  const [all, withProgram, programs, books] = await Promise.all([
     da.editions.listPublic(),
     da.programSessions.listSlugsWithProgram(),
     da.documents.listByCategory("program"),
     da.documents.listByCategory("abstract_book"),
   ]);
+  // A scheduled meeting has its program out but has not met yet: it is the next meeting, not a past one.
+  const meetings = all.filter((m) => m.status !== "scheduled");
   const docs = meetingDocs(
     meetings.map((m) => m.slug),
     new Set(withProgram),
@@ -45,7 +47,7 @@ export async function pastMeetings(da: ReturnType<typeof getDataAccess>): Promis
     program: docs[slug]?.program ?? null,
     book: docs[slug]?.book ?? null,
   });
-  const onFile = new Set(meetings.map((m) => m.slug));
+  const onFile = new Set(all.map((m) => m.slug));
   const fromDocs = new Map<string, PastMeeting>();
   for (const d of [...programs, ...books]) {
     if (d.year === null || d.season === null) continue;

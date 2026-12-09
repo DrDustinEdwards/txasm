@@ -60,7 +60,7 @@ before(async () => {
     ["ed-b", "fall-2026", "fall"],
   ]) {
     await run(
-      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES (?, ?, 'Sample meeting', ?, 2026, 'scheduled', 1, 1)",
+      "INSERT INTO edition (id, slug, name, season, year, status, abstracts_public_at, created_at, updated_at) VALUES (?, ?, 'Sample meeting', ?, 2026, 'scheduled', 1, 1, 1)",
       id,
       slug,
       season,
@@ -682,7 +682,7 @@ test("public abstract numbers agree across the listing, the page, the search and
       "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-numbering', 'u-numbering@example.com', 1, 1)",
     ),
     d1.prepare(
-      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-n', 'summer-2026', 'Numbering meeting', 'spring', 2031, 'scheduled', 1, 1)",
+      "INSERT INTO edition (id, slug, name, season, year, status, abstracts_public_at, created_at, updated_at) VALUES ('ed-n', 'summer-2026', 'Numbering meeting', 'spring', 2031, 'scheduled', 1, 1, 1)",
     ),
     d1.prepare(
       "INSERT INTO abstract_category (id, edition_id, name, sort_order, created_at) VALUES ('cat-z', 'ed-n', 'Zeta topic', 0, 1), ('cat-m', 'ed-n', 'Mu topic', 1, 1)",

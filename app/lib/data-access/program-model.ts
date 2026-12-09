@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, lte, or, sql, type SQL } from "drizzle-orm";
 import { isoDay } from "@drdustinedwards/site-helpers/xml";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
@@ -143,6 +143,35 @@ export const PROGRAM_PUBLIC_STATUSES: readonly EditionStatus[] = [
   "complete",
   "archived",
 ];
+
+// A meeting that has happened shows its abstracts. A scheduled one shows them from its own date, which can come after
+// the program (txasm.org posted the Spring 2026 program on March 6 and the abstracts on March 31).
+const HELD_STATUSES: readonly EditionStatus[] = ["complete", "archived"];
+
+export function abstractsArePublic(
+  ed: { status: EditionStatus; abstractsPublicAt: Date | null },
+  now: Date = new Date(),
+): boolean {
+  if (HELD_STATUSES.includes(ed.status)) return true;
+  return (
+    ed.status === "scheduled" &&
+    ed.abstractsPublicAt !== null &&
+    ed.abstractsPublicAt.getTime() <= now.getTime()
+  );
+}
+
+// The same rule as a query condition on the edition table.
+export function abstractsPublicWhere(now: Date = new Date()): SQL {
+  return or(
+    inArray(schema.edition.status, [...HELD_STATUSES]),
+    and(eq(schema.edition.status, "scheduled"), lte(schema.edition.abstractsPublicAt, now)),
+  ) as SQL;
+}
+
+// The same rule for a raw query that names the edition table "e".
+export function abstractsPublicSql(now: Date = new Date()): SQL {
+  return sql`(e.status IN ('complete', 'archived') OR (e.status = 'scheduled' AND e.abstracts_public_at <= ${now.getTime()}))`;
+}
 
 // Presentation codes from the edition's published abstract book, keyed by
 // abstract id. Empty until the book is published: the program never computes

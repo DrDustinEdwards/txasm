@@ -13,7 +13,7 @@ import {
 import { assembleBookAbstracts, inBookOrder } from "./book-model";
 import type { DB } from "./core";
 import { profileSlugs } from "./people-profiles";
-import { PROGRAM_PUBLIC_STATUSES } from "./program-model";
+import { abstractsArePublic, abstractsPublicSql } from "./program-model";
 
 // Public abstract archive. Read-only views over accepted abstracts of editions
 // at a public stage (same rule as the public program). title and bodyText are
@@ -254,7 +254,7 @@ export function createPublicAbstracts(db: DB) {
       const ed = await db.query.edition.findFirst({
         where: eq(schema.edition.slug, slug),
       });
-      if (!ed || !PROGRAM_PUBLIC_STATUSES.includes(ed.status)) return null;
+      if (!ed || !abstractsArePublic(ed)) return null;
       const { numbered, categoryNameById } = await numberAcceptedAbstracts(db, ed.id);
       const items = await loadAbstractDetails(db, numbered, categoryNameById, false);
       const topics: string[] = [];
@@ -281,7 +281,7 @@ export function createPublicAbstracts(db: DB) {
       const ed = await db.query.edition.findFirst({
         where: eq(schema.edition.slug, editionSlug),
       });
-      if (!ed || !PROGRAM_PUBLIC_STATUSES.includes(ed.status)) return null;
+      if (!ed || !abstractsArePublic(ed)) return null;
       const { numbered, categoryNameById } = await numberAcceptedAbstracts(db, ed.id);
       const found = numbered.filter((n) => n.id === abstractId);
       const [detail] = await loadAbstractDetails(db, found, categoryNameById, true);
@@ -295,7 +295,7 @@ export function createPublicAbstracts(db: DB) {
       const ed = await db.query.edition.findFirst({
         where: eq(schema.edition.slug, slug),
       });
-      if (!ed || !PROGRAM_PUBLIC_STATUSES.includes(ed.status)) return null;
+      if (!ed || !abstractsArePublic(ed)) return null;
       const { numbered } = await numberAcceptedAbstracts(db, ed.id);
       return numbered.map((n) => n.id);
     },
@@ -317,13 +317,7 @@ export function createPublicAbstracts(db: DB) {
       // Text that holds no word (only symbols) matches nothing.
       if (match === null) return empty;
 
-      const where: SQL[] = [
-        sql`a.status = 'accepted'`,
-        sql`e.status IN (${sql.join(
-          PROGRAM_PUBLIC_STATUSES.map((status) => sql`${status}`),
-          sql`, `,
-        )})`,
-      ];
+      const where: SQL[] = [sql`a.status = 'accepted'`, abstractsPublicSql()];
       if (match) where.push(sql`abstract_fts MATCH ${match}`);
       if (filters.level && ABSTRACT_LEVELS.includes(filters.level)) {
         where.push(sql`a.level = ${filters.level}`);

@@ -153,6 +153,8 @@ export const edition = sqliteTable(
     submissionOpensAt: tsMs("submission_opens_at"),
     submissionDeadline: tsMs("submission_deadline"),
     reviewDeadline: tsMs("review_deadline"),
+    // A scheduled meeting's abstracts go public then, maybe after its program; null keeps them back until it is held.
+    abstractsPublicAt: tsMs("abstracts_public_at"),
     abstractWordLimit: integer("abstract_word_limit"), // hard body limit; null uses the default
     meetingStartsAt: tsMs("meeting_starts_at"),
     meetingEndsAt: tsMs("meeting_ends_at"),
@@ -611,14 +613,12 @@ export const institution = sqliteTable(
   (t) => [unique("uq_institution_normalized").on(t.normalizedName)],
 );
 
-// Site pages Carrel edits through the site API (app/lib/carrel). Each row backs
-// a route that already exists (home, award-nominations), so the set is fixed by
-// the site: Carrel edits and publishes, never creates or takes one down. source
-// is Carrel's working copy (front matter and markdown); title, description and
-// html are what the route shows, set only on publish, html rendered by Prelum at
-// renderVersion. page_revision is the machine path's audit log (the PayPal webhook's
-// pattern): every Carrel write appends one, in the same batch, naming the change,
-// with the page's source as it stands.
+// Site pages Carrel edits through the site API (app/lib/carrel). Each row backs a route that already exists (home,
+// award-nominations), so the set is fixed by the site: Carrel edits and publishes, never creates or takes one down.
+// source is Carrel's working copy (front matter and markdown); title, description and html are what the route shows,
+// set only on publish, html rendered by Prelum at renderVersion. page_revision is the machine path's audit log (the
+// PayPal webhook's pattern): every Carrel write appends one, in the same batch, naming the change, with the page's
+// source as it stands.
 /** A page's published search fields beside its description; image is a library path, sized from the library. */
 export type PageSearch = {
   searchTitle?: string;
