@@ -1,5 +1,6 @@
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
-import { and, eq, inArray, isNull, max, sql } from "drizzle-orm";
+import { and, eq, isNull, max, sql } from "drizzle-orm";
+import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import type { DB } from "./core";
 import { topIn } from "./people-find";
@@ -28,7 +29,7 @@ export async function mergedGroup(db: DB, id: string): Promise<string[]> {
  */
 export async function lastActive(db: DB, only?: string): Promise<Map<string, number>> {
   const group = only ? await mergedGroup(db, only) : null;
-  const scoped = (column: SQLiteColumn) => (group ? inArray(column, group) : undefined);
+  const scoped = (column: SQLiteColumn) => (group ? inList(column, group) : undefined);
   const [addresses, registered, presented, merged] = await Promise.all([
     db
       .select({ personId: schema.personEmail.personId, at: max(schema.personEmail.lastUsedAt) })
@@ -112,7 +113,7 @@ export async function meetingsAttended(db: DB, id: string): Promise<MeetingAtten
       .from(schema.registration)
       .innerJoin(schema.edition, eq(schema.edition.id, schema.registration.editionId))
       .where(
-        and(eq(schema.registration.status, "active"), inArray(schema.registration.personId, group)),
+        and(eq(schema.registration.status, "active"), inList(schema.registration.personId, group)),
       ),
     db
       .select({ ...editionCols, presenting: schema.author.isPresenting })
@@ -123,14 +124,14 @@ export async function meetingsAttended(db: DB, id: string): Promise<MeetingAtten
         and(
           eq(schema.abstract.status, "accepted"),
           isNull(schema.abstract.withdrawnAt),
-          inArray(schema.author.personId, group),
+          inList(schema.author.personId, group),
         ),
       ),
     db
       .select(editionCols)
       .from(schema.meetingRole)
       .innerJoin(schema.edition, eq(schema.edition.id, schema.meetingRole.editionId))
-      .where(inArray(schema.meetingRole.personId, group)),
+      .where(inList(schema.meetingRole.personId, group)),
     db
       .select({ ...editionCols, role: schema.contactImport.role })
       .from(schema.contactImport)
@@ -139,7 +140,7 @@ export async function meetingsAttended(db: DB, id: string): Promise<MeetingAtten
         schema.personEmail,
         eq(schema.personEmail.email, sql`lower(trim(${schema.contactImport.email}))`),
       )
-      .where(inArray(schema.personEmail.personId, group)),
+      .where(inList(schema.personEmail.personId, group)),
   ]);
   type Row = (typeof registered)[number];
   const byEdition = new Map<string, MeetingAttended & { order: number }>();

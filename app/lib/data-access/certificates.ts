@@ -1,4 +1,5 @@
 import { eq, inArray, isNotNull } from "drizzle-orm";
+import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import * as schema from "../../db/schema";
 import { dateRange } from "../meeting-display";
 import {
@@ -134,8 +135,8 @@ export function createCertificates(db: DB) {
           key: p.key,
           kind,
           name: p.name,
-          detail: abs.title,
-          values: { name: p.name, title: abs.title, meeting, dates },
+          detail: richTextPlain(abs.title),
+          values: { name: p.name, title: richTextPlain(abs.title), meeting, dates },
           userId: p.userId,
           email: p.email,
           personId: p.personId,

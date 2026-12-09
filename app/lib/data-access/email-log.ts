@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import { type Actor, type DB, ForbiddenError, isChair } from "./core";
+import { chunked, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
+import { type Actor, type DB, ForbiddenError, isChair, runBatch } from "./core";
 
 import type { SentEmailKind } from "../vocab";
 import type { SentEmailOutcome } from "../../db/outreach-schema";
@@ -24,17 +25,20 @@ export function createEmailLog(db: DB) {
         if (!isChair(actor, editionId)) throw new ForbiddenError();
       }
       if (rows.length === 0) return;
-      await db.insert(schema.sentEmail).values(
-        rows.map((row) => ({
-          editionId: row.editionId,
-          kind: row.kind,
-          toEmail: row.toEmail.trim().toLowerCase(),
-          toName: row.toName ?? null,
-          subject: row.subject,
-          outcome: row.outcome,
-          detail: row.detail ?? null,
-          sentById: actor.userId,
-        })),
+      const values = rows.map((row) => ({
+        editionId: row.editionId,
+        kind: row.kind,
+        toEmail: row.toEmail.trim().toLowerCase(),
+        toName: row.toName ?? null,
+        subject: row.subject,
+        outcome: row.outcome,
+        detail: row.detail ?? null,
+        sentById: actor.userId,
+      }));
+      // Ten bound values a row: one statement holds ten rows, and a reminder goes to more people than that.
+      await runBatch(
+        db,
+        chunked(values, rowsPerInsert(10)).map((part) => db.insert(schema.sentEmail).values(part)),
       );
     },
 

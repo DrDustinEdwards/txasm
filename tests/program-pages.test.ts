@@ -164,8 +164,23 @@ test("a scheduled meeting's abstracts stay back until their own date, while its 
     });
     const out = async () =>
       (await da.editions.listUpcoming()).find((m) => m.slug === next.slug)?.abstractsOut;
+    const db = await (mf as Miniflare).getD1Database("DB");
+    await db.batch([
+      db.prepare(
+        "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-s', 's@example.com', 1, 1)",
+      ),
+      db
+        .prepare(
+          "INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES ('ab-held', ?, 'u-s', 'Held', 'accepted', 1, 1)",
+        )
+        .bind(next.id),
+    ]);
+    // What the meeting pages, the sitemap and llms.txt link from: no count, so no link, until the date.
+    const counted = async () =>
+      (await da.editions.listPublic()).find((m) => m.slug === next.slug)?.abstractCount;
     assert.equal(await da.publicAbstracts.listForEdition(next.slug), null);
     assert.equal(await out(), false);
+    assert.equal(await counted(), 0);
 
     await da.editions.update(admin, next.id, {
       abstractsPublicAt: new Date(Date.now() + 86_400_000),
@@ -176,6 +191,25 @@ test("a scheduled meeting's abstracts stay back until their own date, while its 
     await da.editions.update(admin, next.id, { abstractsPublicAt: new Date(Date.now() - 60_000) });
     assert.notEqual(await da.publicAbstracts.listForEdition(next.slug), null);
     assert.equal(await out(), true);
+    assert.equal(await counted(), 1);
+  } finally {
+    await (mf as Miniflare).dispose();
+  }
+});
+
+test("a meeting opens for abstracts only once it has a topic", async () => {
+  const { mf, da } = await openTestData();
+  try {
+    const ed = await da.editions.create(admin, {
+      name: "2035 Spring Meeting",
+      season: "spring",
+      year: 2035,
+      status: "registration_open",
+    });
+    await assert.rejects(da.editions.update(admin, ed.id, { status: "submission_open" }), /topic/);
+    await da.abstractCategories.create(admin, { editionId: ed.id, name: "Virology" });
+    await da.editions.update(admin, ed.id, { status: "submission_open" });
+    assert.equal((await da.editions.get(ed.slug)).status, "submission_open");
   } finally {
     await (mf as Miniflare).dispose();
   }
