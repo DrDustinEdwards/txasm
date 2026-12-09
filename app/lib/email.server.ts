@@ -9,7 +9,7 @@
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { type Mail, type SendOutcome, sendEmail as send } from "@dustinedwards/site-runtime/email";
 import { SIGN_IN_EXPIRES_IN_WORDS, type NoticeDetail } from "@dustinedwards/site-runtime/sign-in";
-import { emailChange, magicLink, renderEmail, securityNotice } from "capsomer/email";
+import { emailChange, magicLink, renderEmail, securityNotice, verification } from "capsomer/email";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
 
 // The email config, read off env without the generated type: SEND_EMAIL is not in it while the binding is commented out.
@@ -19,6 +19,12 @@ type EmailEnv = {
   EMAIL_FROM_NAME?: string;
   SEND_EMAIL?: SendEmail;
 };
+
+/** The site's names, from the platform settings (app/lib/site-names.server.ts); every mail that names the site takes them. */
+export interface SiteNames {
+  shortName: string;
+  orgName: string;
+}
 
 export interface EmailContent {
   subject: string;
@@ -35,15 +41,21 @@ export function emailEnabled(env: Env): boolean {
   );
 }
 
-/** One mail from the site's address, once EMAIL_ENABLED is on; each of `secrets` is cut out of a logged error. */
+/**
+ * One mail from the site's address, once EMAIL_ENABLED is on; each of `secrets` is cut out of a logged error. The sender's
+ * name is EMAIL_FROM_NAME, else the site's short name from the settings (`names`).
+ */
 export function sendEmail(
   env: Env,
   message: Omit<Mail, "from">,
-  options: { secrets?: readonly string[] } = {},
+  options: { secrets?: readonly string[]; names?: SiteNames } = {},
 ): Promise<SendOutcome> {
   const e = env as unknown as EmailEnv;
   const on = emailEnabled(env);
-  const from = { email: e.EMAIL_FROM ?? "", name: e.EMAIL_FROM_NAME?.trim() || "TXASM" };
+  const from = {
+    email: e.EMAIL_FROM ?? "",
+    name: e.EMAIL_FROM_NAME?.trim() || options.names?.shortName || options.names?.orgName || "",
+  };
   return send(on ? e.SEND_EMAIL : undefined, { ...message, from }, options);
 }
 
@@ -59,28 +71,39 @@ function htmlParagraphs(lines: string[]): string {
 }
 
 // The site's name and colors on Capsomer's mail templates.
-const BRAND = { name: "TXASM", family: "navy" } as const;
+const brandOf = (names: SiteNames) =>
+  ({ name: names.shortName || names.orgName, family: "navy" }) as const;
 
 // The sign-in mail (site-runtime ./sign-in) on Capsomer's magic-link template:
 // Better Auth's link untouched and the six-digit code as text, for the tab that
 // asked when the link opens in another browser (the mail app's, a phone). Both
 // sign in, so sendEmail is given them to cut out of a logged send error.
 // Capsomer refuses a link that is not https, so it throws on a local http URL.
-export function magicLinkEmail(to: string, url: string, code: string): EmailContent {
+export function magicLinkEmail(
+  to: string,
+  url: string,
+  code: string,
+  names: SiteNames,
+): EmailContent {
   return renderEmail(magicLink, {
-    brand: BRAND,
+    brand: brandOf(names),
     to,
     url,
     code,
     expiresIn: SIGN_IN_EXPIRES_IN_WORDS,
-    copy: { subject: "Your TXASM sign-in link" },
+    copy: { subject: `Your ${brandOf(names).name} sign-in link` },
   });
 }
 
 // A security notice (site-runtime ./sign-in, sendSecurityNotice) on Capsomer's template: what changed, when,
 // from which device, and a button to the account page. It holds no link that signs in.
-export function securityNoticeEmail(to: string, detail: NoticeDetail, url: string): EmailContent {
-  return renderEmail(securityNotice, { brand: BRAND, to, ...detail, url });
+export function securityNoticeEmail(
+  to: string,
+  detail: NoticeDetail,
+  url: string,
+  names: SiteNames,
+): EmailContent {
+  return renderEmail(securityNotice, { brand: brandOf(names), to, ...detail, url });
 }
 
 // The two mails of an email change (app/lib/auth.server.ts): first to the current address, to
@@ -92,8 +115,31 @@ export function emailChangeEmail(
   step: "current" | "new",
   newEmail: string | undefined,
   expiresIn: string,
+  names: SiteNames,
 ): EmailContent {
-  return renderEmail(emailChange, { brand: BRAND, to, url, step, newEmail, expiresIn });
+  return renderEmail(emailChange, { brand: brandOf(names), to, url, step, newEmail, expiresIn });
+}
+
+// The mail to an address someone added to their record on /account: one link that confirms it, signed in as that person.
+export function addressConfirmEmail(
+  to: string,
+  url: string,
+  expiresIn: string,
+  names: SiteNames,
+): EmailContent {
+  const brand = brandOf(names);
+  return renderEmail(verification, {
+    brand,
+    to,
+    url,
+    expiresIn,
+    copy: {
+      subject: `Confirm this address for your ${brand.name} record`,
+      intro: `Someone signed in to ${brand.name} added ${to} to their record. If it was you, confirm it here, signed in to the same account.`,
+      ignore:
+        "If this was not you, ignore this message. The address is not confirmed and nothing changes.",
+    },
+  });
 }
 
 // The branch's copy of a contact form message. The subject names no one: it is what a log line may show.
@@ -119,6 +165,7 @@ function presentationLabel(value: "oral" | "poster"): string {
 }
 
 export function decisionEmail(input: {
+  names: SiteNames;
   meetingName: string;
   title: string;
   outcome: "accept" | "reject" | "revise";
@@ -146,8 +193,10 @@ export function decisionEmail(input: {
     lines.push("Message from the organizers:");
     lines.push(message);
   }
-  lines.push("Sign in to TXASM to see the full decision.");
-  lines.push("Texas Branch ASM");
+  lines.push(
+    `Sign in to ${input.names.shortName || input.names.orgName} to see the full decision.`,
+  );
+  lines.push(input.names.orgName || input.names.shortName);
 
   return {
     subject: `Decision on your abstract for ${meeting}`,

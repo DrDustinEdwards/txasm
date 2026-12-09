@@ -1,6 +1,6 @@
 import { type RouteConfig, index, layout, route } from "@react-router/dev/routes";
 import { CONFIRM_PATH, SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
-import { EMAIL_CONFIRM_PATH, FEED_PATH } from "./lib/site-meta";
+import { ADDRESS_CONFIRM_PATH, EMAIL_CONFIRM_PATH, FEED_PATH } from "./lib/site-meta";
 
 export default [
   route("sitemap.xml", "routes/sitemap.ts"),
@@ -33,6 +33,7 @@ export default [
       route("signout", "routes/signout.tsx"),
       route("account", "routes/account.tsx"),
       route(EMAIL_CONFIRM_PATH.slice(1), "routes/account.email.tsx"),
+      route(ADDRESS_CONFIRM_PATH.slice(1), "routes/account.address.tsx"),
       route("my/abstracts", "routes/my.abstracts.tsx"),
       route("my/record", "routes/my.record.tsx"),
       route("submit/:slug", "routes/submit.$slug.tsx"),

@@ -15,6 +15,7 @@ import {
 import { normalizeName, splitPersonName } from "./people-names";
 import { createPeopleMatching } from "./people-match";
 import { createPeopleAccount } from "./people-account";
+import { createPersonAddresses } from "./people-addresses";
 import { createPeopleImport } from "./people-import";
 import { lastActive } from "./people-activity";
 import { membershipOf } from "./membership";
@@ -74,6 +75,7 @@ export function createPeople(db: DB) {
     ...createPeopleMatching(db),
     ...createPeopleAccount(db),
     ...createPeopleImport(db),
+    ...createPersonAddresses(db),
 
     // Live people (not merged away) whose name, institution or any spelling holds the search words.
     async list(actor: Actor, query = "", limit = 100, offset = 0) {

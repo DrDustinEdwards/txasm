@@ -42,6 +42,9 @@ const SITE_CARD = shareCard(
   "Texas Branch of the American Society for Microbiology",
 );
 
+/** Where the link mailed to an added address opens (app/lib/account-addresses.server.ts): under /account, so it is private. */
+export const ADDRESS_CONFIRM_PATH = "/account/address";
+
 /** Signed-in, admin and API paths, kept out of /robots.txt and /ai.txt alike. */
 export const ROBOTS_DISALLOW = [
   "/admin",
