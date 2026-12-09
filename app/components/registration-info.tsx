@@ -134,9 +134,11 @@ export function RegistrationInfo({ meeting, page }: Info) {
               <ButtonLink to={`/meetings/${meeting.slug}/program`} size="lg">
                 Program
               </ButtonLink>
-              <ButtonLink to={`/meetings/${meeting.slug}/abstracts`} size="lg">
-                Abstracts
-              </ButtonLink>
+              {meeting.abstractsOut ? (
+                <ButtonLink to={`/meetings/${meeting.slug}/abstracts`} size="lg">
+                  Abstracts
+                </ButtonLink>
+              ) : null}
             </div>
           ) : (
             <p className="ri-note">

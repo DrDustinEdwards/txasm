@@ -8,7 +8,7 @@ import { PUBLIC_MEETING_ROLES, type ProfileRole } from "../vocab";
 import { type Actor, type DB, ForbiddenError, isAdmin, NotFoundError, runBatch } from "./core";
 import { mergedGroup } from "./people-activity";
 import { personIdForEmail, topIn } from "./people-find";
-import { PROGRAM_PUBLIC_STATUSES } from "./program-model";
+import { abstractsPublicWhere } from "./program-model";
 import { createSettings } from "./settings";
 import { meetingRolesOf } from "./service";
 
@@ -60,7 +60,7 @@ function groupColumns(db: DB, role: ProfileRole, group: string[] | null) {
             isNull(schema.abstract.withdrawnAt),
             // Only once the meeting is public, the same rule as the page's abstract list, so a faculty page is never a
             // name with nothing under it.
-            inArray(schema.edition.status, [...PROGRAM_PUBLIC_STATUSES]),
+            abstractsPublicWhere(),
             only(schema.author.personId),
           ),
         );
@@ -230,7 +230,7 @@ export function createPersonProfiles(db: DB) {
               eq(schema.abstract.status, "accepted"),
               isNull(schema.abstract.withdrawnAt),
               // The abstract page exists only once the meeting is public.
-              inArray(schema.edition.status, [...PROGRAM_PUBLIC_STATUSES]),
+              abstractsPublicWhere(),
             ),
           )
           .orderBy(desc(schema.edition.year), asc(schema.abstract.title)),

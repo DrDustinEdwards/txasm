@@ -6,6 +6,7 @@ import { formatMoney } from "@dustinedwards/site-runtime/money";
 import type { PublishedPage } from "./data-access/pages";
 import { getDataAccess, refundDeadline, registrationWindow, submissionWindow } from "./data-access";
 import { publicEditionSummary } from "./data-access/public-abstracts";
+import { abstractsArePublic } from "./data-access/program-model";
 
 type Edition = Awaited<ReturnType<ReturnType<typeof getDataAccess>["editions"]["get"]>>;
 
@@ -42,6 +43,7 @@ export async function registrationInfo(
       submission: submissionWindow(edition),
       submissionDeadline: edition.submissionDeadline,
       programOut: edition.status === "scheduled",
+      abstractsOut: abstractsArePublic(edition),
       wordLimit: edition.abstractWordLimit ?? settings.defaultAbstractWordLimit,
       earlyUntil: refundDeadline(fees),
       fees: fees.map((fee) => ({

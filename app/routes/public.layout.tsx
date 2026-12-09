@@ -28,6 +28,7 @@ function menuMeeting(m: {
   meetingEndsAt: Date | null;
   submission: string;
   status: string;
+  abstractsOut: boolean;
 }): MenuMeeting {
   const line = [dateRange(m.meetingStartsAt, m.meetingEndsAt), m.city]
     .filter(Boolean)
@@ -38,6 +39,7 @@ function menuMeeting(m: {
     line,
     submitOpen: m.submission === "open",
     programOut: m.status === "scheduled",
+    abstractsOut: m.abstractsOut,
   };
 }
 

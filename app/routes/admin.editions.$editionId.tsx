@@ -78,6 +78,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       submissionOpensAt: parseDateTime(form.get("submissionOpensAt")),
       submissionDeadline: parseDateTime(form.get("submissionDeadline")),
       reviewDeadline: parseDateTime(form.get("reviewDeadline")),
+      abstractsPublicAt: parseDateTime(form.get("abstractsPublicAt")),
       abstractWordLimit: parseWordLimit(form.get("abstractWordLimit")),
       meetingStartsAt: parseDateTime(form.get("meetingStartsAt")),
       meetingEndsAt: parseDateTime(form.get("meetingEndsAt")),
@@ -279,6 +280,13 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
                 name="reviewDeadline"
                 label="Reviews due"
                 defaultDate={edition.reviewDeadline}
+              />
+              <DateTimeField
+                timeZone={MEETING_ZONE}
+                id="abstractsPublicAt"
+                name="abstractsPublicAt"
+                label="Abstracts public"
+                defaultDate={edition.abstractsPublicAt}
               />
               <TextField
                 id="abstractWordLimit"

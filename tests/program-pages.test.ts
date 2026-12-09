@@ -152,3 +152,31 @@ test("a scheduled meeting is still the next meeting, not a past one", async () =
     await (mf as Miniflare).dispose();
   }
 });
+
+test("a scheduled meeting's abstracts stay back until their own date, while its program is out", async () => {
+  const { mf, da } = await openTestData();
+  try {
+    const next = await da.editions.create(admin, {
+      name: "2034 Spring Meeting",
+      season: "spring",
+      year: 2034,
+      status: "scheduled",
+    });
+    const out = async () =>
+      (await da.editions.listUpcoming()).find((m) => m.slug === next.slug)?.abstractsOut;
+    assert.equal(await da.publicAbstracts.listForEdition(next.slug), null);
+    assert.equal(await out(), false);
+
+    await da.editions.update(admin, next.id, {
+      abstractsPublicAt: new Date(Date.now() + 86_400_000),
+    });
+    assert.equal(await da.publicAbstracts.listForEdition(next.slug), null);
+    assert.equal(await out(), false);
+
+    await da.editions.update(admin, next.id, { abstractsPublicAt: new Date(Date.now() - 60_000) });
+    assert.notEqual(await da.publicAbstracts.listForEdition(next.slug), null);
+    assert.equal(await out(), true);
+  } finally {
+    await (mf as Miniflare).dispose();
+  }
+});
