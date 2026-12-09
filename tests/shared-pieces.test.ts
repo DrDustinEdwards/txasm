@@ -4,6 +4,7 @@ import { runAdminIntent } from "../app/lib/form.server";
 import { ValidationError } from "../app/lib/data-access/core";
 import { boughtLine } from "../app/lib/registration-lines";
 import { topIn } from "../app/lib/data-access/people-find";
+import { leadingAction } from "../app/lib/page-action";
 import { isSending } from "../app/components/intent-form";
 import { joinMeta } from "../app/lib/format";
 import { findList } from "../app/components/page-find";
@@ -153,4 +154,18 @@ test("topIn follows a merge chain and stops on a loop", () => {
     ),
     "a",
   );
+});
+
+// The Sponsorship page's button is the link its Carrel text opens with; any other opening shows no button.
+test("leadingAction lifts a first paragraph that is one link, and nothing else", () => {
+  const lifted = leadingAction(
+    '<p><a href="https://example.org/form" data-link="next">Sponsor Registration</a></p>\n<h2>Levels</h2>',
+  );
+  assert.deepEqual(lifted.action, {
+    href: "https://example.org/form",
+    label: "Sponsor Registration",
+  });
+  assert.equal(lifted.rest.trim(), "<h2>Levels</h2>");
+  const prose = '<p>See <a href="/contact">Contact</a> first.</p>';
+  assert.deepEqual(leadingAction(prose), { action: null, rest: prose });
 });
