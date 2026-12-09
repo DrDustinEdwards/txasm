@@ -16,7 +16,7 @@ import "capsomer/disclosure.css";
 import { JUDGING_SECTION_LABELS, JUDGING_SECTIONS } from "~/lib/vocab";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Judging rubric"));
+  return privateMeta(pageTitle(matches, "Judging Rubric"));
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -117,7 +117,7 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
 
   return (
     <AdminPage
-      title="Judging rubric"
+      title="Judging Rubric"
       edition={edition}
       parent={{ label: "Judging", href: `/admin/editions/${edition.id}/judging` }}
       narrow
@@ -209,7 +209,7 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
         })
       )}
 
-      <Panel title="Add an item">
+      <Panel title="Add an Item">
         <Stack as={Form} method="post" gap={3}>
           <CriterionFields id="new" />
           <button

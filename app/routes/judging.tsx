@@ -13,7 +13,7 @@ import { JudgingEntryLines } from "~/components/judging-entry";
 import "~/styles/member.css";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Judging"));
+  return privateMeta(pageTitle(matches, "My Judging"));
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
@@ -28,7 +28,7 @@ export default function JudgingList({ loaderData }: Route.ComponentProps) {
   return (
     <div className="member-page">
       <Title as="h1" size={2}>
-        Judging
+        My Judging
       </Title>
       {meetings.every((meeting) => meeting.entries.length === 0) ? (
         <Empty kind="nothing-yet" title="No presentations are assigned to you yet." />

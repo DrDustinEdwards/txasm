@@ -15,6 +15,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireActor } from "~/lib/auth.server";
+import { MyPagesNav } from "~/components/member-parts";
 import { getDataAccess } from "~/lib/data-access";
 import { checkInQr } from "~/lib/check-in-qr.server";
 import { PAYMENT_STATUS_LABELS } from "~/lib/vocab";
@@ -24,7 +25,7 @@ import "~/styles/member.css";
 export const handle = { hydrate: true };
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "My registrations"));
+  return privateMeta(pageTitle(matches, "My Registrations"));
 }
 
 type Ticket = ReturnType<typeof checkInQr>;
@@ -105,8 +106,9 @@ export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
     <div className="member-page">
       <div className="member-head">
         <Title as="h1" size={2}>
-          My registrations
+          My Registrations
         </Title>
+        <MyPagesNav current="/my/registrations" />
       </div>
       <FormStatus status={status} />
       {meetings.length === 0 ? (

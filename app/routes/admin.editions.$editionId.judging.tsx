@@ -155,7 +155,7 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
         </button>
       </Form>
 
-      <Panel title="Assign automatically">
+      <Panel title="Assign Automatically">
         <Stack as={Form} method="post" gap={3}>
           <div className="cap-cluster">
             <label htmlFor="perEntry" className="cap-field-label">

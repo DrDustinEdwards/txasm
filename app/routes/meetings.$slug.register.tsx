@@ -177,7 +177,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
       ) : null}
 
       {mine.length > 0 ? (
-        <Panel title="Your registrations">
+        <Panel title="Your Registrations">
           <Stack gap={4}>
             <ul className="divided">
               {mine.map((row) => (

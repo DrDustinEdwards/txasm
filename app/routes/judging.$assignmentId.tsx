@@ -28,7 +28,7 @@ import "~/styles/member.css";
 import "capsomer/segmented.css";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Score a presentation"));
+  return privateMeta(pageTitle(matches, "Score a Presentation"));
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {

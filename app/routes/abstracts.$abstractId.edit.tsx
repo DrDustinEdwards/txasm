@@ -44,7 +44,7 @@ import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 export const handle = { hydrate: true };
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Edit abstract"));
+  return privateMeta(pageTitle(matches, "Edit Abstract"));
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
@@ -260,7 +260,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
       {ABSTRACT_STATUS_LABELS[abstract.status]}
     </Pill>
   );
-  const crumbs = [{ label: "My abstracts", href: "/my/abstracts" }, { label: "Abstract" }];
+  const crumbs = [{ label: "My Abstracts", href: "/my/abstracts" }, { label: "Abstract" }];
 
   if (!editable) {
     return (

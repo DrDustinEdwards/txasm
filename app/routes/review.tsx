@@ -18,7 +18,7 @@ import { getDataAccess } from "~/lib/data-access";
 export const handle = { hydrate: true };
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Review"));
+  return privateMeta(pageTitle(matches, "My Reviews"));
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
@@ -55,7 +55,7 @@ export default function ReviewDashboard({ loaderData }: Route.ComponentProps) {
     <div className="member-page">
       <div className="member-head">
         <Title as="h1" size={2}>
-          Review abstracts
+          My Reviews
         </Title>
       </div>
 

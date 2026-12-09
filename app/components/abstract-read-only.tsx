@@ -57,7 +57,7 @@ export function DecisionPanel({
       {decision.decisionMessage ? (
         <Stack gap={2}>
           <Title as="h3" size={6}>
-            Message from the organizers
+            Message from the Organizers
           </Title>
           <RichText className="cap-text" data-size="small" html={decision.decisionMessage} />
         </Stack>
@@ -156,7 +156,7 @@ export function AbstractReadOnlyPage({
   return (
     <div className="member-page">
       <MemberHead
-        crumbs={[{ label: "My abstracts", href: "/my/abstracts" }, { label: "Abstract" }]}
+        crumbs={[{ label: "My Abstracts", href: "/my/abstracts" }, { label: "Abstract" }]}
         title={<RichText as="span" html={abstract.title} fallback="Untitled abstract" />}
         facts={
           <>

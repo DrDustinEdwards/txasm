@@ -99,12 +99,12 @@ function PublicHeader({
     },
   ];
   const rows = [
-    { label: "My abstracts", href: "/my/abstracts" },
-    { label: "My registrations", href: "/my/registrations" },
-    ...(isReviewer ? [{ label: "Review", href: "/review" }] : []),
-    ...(isJudge ? [{ label: "Judging", href: "/judging" }] : []),
+    { label: "My Abstracts", href: "/my/abstracts" },
+    { label: "My Registrations", href: "/my/registrations" },
+    ...(isReviewer ? [{ label: "My Reviews", href: "/review" }] : []),
+    ...(isJudge ? [{ label: "My Judging", href: "/judging" }] : []),
     // An admin chairs every meeting, so the Admin entry covers them; a chair gets their own.
-    ...(isChair && !isAdmin ? [{ label: "Chair tools", href: "/chair" }] : []),
+    ...(isChair && !isAdmin ? [{ label: "Chair Tools", href: "/chair" }] : []),
     ...(isAdmin ? [{ label: "Admin", href: "/admin" }] : []),
     { label: "Account", href: "/account" },
   ].map((r) => ({ ...r, current: pathname.startsWith(r.href) }));

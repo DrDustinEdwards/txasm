@@ -149,7 +149,7 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
           <SchemaFields specs={IDENTITY} values={settings} />
         </Panel>
 
-        <Panel title="Footer links">
+        <Panel title="Footer Links">
           <RepeaterField
             legend={<span className="cap-sr-only">Footer links</span>}
             rows={footerLinks}

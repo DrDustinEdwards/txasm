@@ -2,6 +2,7 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { Panel } from "capsomer/react/panel";
+import { RichText } from "capsomer/react/trusted-html";
 import { Banner } from "capsomer/react/banner";
 import { Empty } from "capsomer/react/empty";
 import { Check, TextField } from "capsomer/react/field";
@@ -199,7 +200,7 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
                     <Stack gap={1}>
                       <strong>{row.name}</strong>
                       <Text as="span" size="small" tone="muted">
-                        {row.detail}
+                        <RichText as="span" html={row.detail} />
                       </Text>
                     </Stack>
                     {ready[kind] ? (

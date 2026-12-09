@@ -23,7 +23,7 @@ import { DATE_TIME } from "~/lib/format";
 import "~/styles/admin-pages.css";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Check-in"));
+  return privateMeta(pageTitle(matches, "Check-In"));
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -152,7 +152,7 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
   const base = `/admin/editions/${edition.id}`;
   return (
     <AdminPage
-      title="Check-in"
+      title="Check-In"
       edition={edition}
       parent={{ label: "Registrations", href: `${base}/registrations` }}
     >
@@ -181,7 +181,7 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
       </div>
 
       {opened ? (
-        <Panel title="Scanned code" level={2}>
+        <Panel title="Scanned Code" level={2}>
           <ul className="divided">
             <PersonRow person={opened} />
           </ul>
@@ -190,7 +190,7 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
         <Banner tone="warn">No registration for this meeting has that code.</Banner>
       ) : null}
 
-      <Panel title="Scan a ticket" level={2}>
+      <Panel title="Scan a Ticket" level={2}>
         <Stack gap={4}>
           <CodeScanner
             onCode={(text) =>
@@ -218,7 +218,7 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
         </Stack>
       </Panel>
 
-      <Panel title="Find a person" level={2}>
+      <Panel title="Find a Person" level={2}>
         <Stack gap={4}>
           <Form method="get" className="cap-cluster" role="search">
             <label htmlFor="q" className="cap-sr-only">

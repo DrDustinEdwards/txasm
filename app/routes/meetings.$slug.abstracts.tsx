@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import "capsomer/breadcrumb.css";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
@@ -20,6 +21,7 @@ import { NO_TOPIC, dateRange, groupByTopic, programLinks, venueLine } from "~/li
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
+import { PersonLink } from "~/components/person-link";
 
 export const headers = () => publicPageHeaders();
 
@@ -214,7 +216,12 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
                         </Link>
                         {abstract.authors.length > 0 ? (
                           <span className="abstracts-authors">
-                            {abstract.authors.map((a) => a.name).join(", ")}
+                            {abstract.authors.map((a, i) => (
+                              <Fragment key={`${a.name}-${i}`}>
+                                {i > 0 ? ", " : null}
+                                <PersonLink name={a.name} profile={a.profile} />
+                              </Fragment>
+                            ))}
                           </span>
                         ) : null}
                       </span>

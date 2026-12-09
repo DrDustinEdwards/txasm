@@ -18,7 +18,7 @@ import { formError, optionalId, parseSortOrder, FORM_LIMIT } from "~/lib/form.se
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Manage award"));
+  return privateMeta(pageTitle(matches, "Manage Award"));
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
@@ -194,7 +194,7 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
     >
       <FormStatus status={status} />
 
-      <Panel title="Award definition" headingId="definition-heading">
+      <Panel title="Award Definition" headingId="definition-heading">
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="award-update" />
           <div className="cap-grid" data-cols="2">
@@ -310,7 +310,7 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
           </ul>
         )}
 
-        <Panel title="Add a recipient" level={3} headingId="add-recipient-heading">
+        <Panel title="Add a Recipient" level={3} headingId="add-recipient-heading">
           <Stack as={Form} method="post" noValidate>
             <input type="hidden" name="intent" value="recipient-create" />
             <RecipientFields editions={editions} />
@@ -321,7 +321,7 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
         </Panel>
       </Stack>
 
-      <Panel title="Remove this award" headingId="remove-heading">
+      <Panel title="Remove This Award" headingId="remove-heading">
         <Stack as={Form} method="post" action="/admin/awards">
           <input type="hidden" name="intent" value="remove" />
           <input type="hidden" name="awardId" value={award.id} />

@@ -204,8 +204,8 @@ async function loadAbstractDetails(
       .from(schema.abstract)
       .where(and(inList(schema.abstract.id, ids), eq(schema.abstract.status, "accepted"))),
     assembleBookAbstracts(db, ids),
-    // Only the detail page links author names; the listing and search do not look the pages up.
-    withBody ? profileSlugs(db) : Promise.resolve(new Map<string, string>()),
+    // An author with a public page is linked to it wherever the name is shown: the listing, search and the detail page.
+    profileSlugs(db),
   ]);
   const rowById = new Map(rows.map((r) => [r.id, r]));
   const details: PublicAbstractDetail[] = [];

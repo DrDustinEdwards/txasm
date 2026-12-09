@@ -152,7 +152,7 @@ function SpeakerList({ speakers }: { speakers: SpeakerPublic[] }) {
   return (
     <section className="pt-section" aria-labelledby="speakers-h">
       <Title as="h2" id="speakers-h" size={3}>
-        Invited speakers
+        Invited Speakers
       </Title>
       <ul className="pt-speakers">
         {speakers.map((speaker) => {

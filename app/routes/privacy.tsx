@@ -33,7 +33,7 @@ export default function Privacy() {
         </p>
       </Stack>
       <Stack gap={4}>
-        <Title size={4}>Signed-in accounts</Title>
+        <Title size={4}>Signed-In Accounts</Title>
         <Stack gap={3}>
           <p className="cap-measure">
             Your email address, and any passkey you add (its public half only).
@@ -70,7 +70,7 @@ export default function Privacy() {
         </p>
       </Stack>
       <Stack gap={4}>
-        <Title size={4}>Paying online</Title>
+        <Title size={4}>Paying Online</Title>
         <Stack gap={3}>
           <p className="cap-measure">
             When online payment is switched on, you pay through PayPal. This site sends PayPal the
@@ -87,7 +87,7 @@ export default function Privacy() {
         </Stack>
       </Stack>
       <Stack gap={4}>
-        <Title size={4}>Membership and people records</Title>
+        <Title size={4}>Membership and People Records</Title>
         <Stack gap={3}>
           <p className="cap-measure">
             A paid or no-charge registration makes you a member of the branch for a year past the
@@ -104,7 +104,7 @@ export default function Privacy() {
         </Stack>
       </Stack>
       <Stack gap={4}>
-        <Title size={4}>Reviewers and judges</Title>
+        <Title size={4}>Reviewers and Judges</Title>
         <p className="cap-measure">
           Reviewers and judges are recorded by name with their assignments, scores and comments, and
           any conflicts they declare. A meeting's chairs and the site's administrators see these.
@@ -112,7 +112,7 @@ export default function Privacy() {
         </p>
       </Stack>
       <Stack gap={4}>
-        <Title size={4}>Contact form</Title>
+        <Title size={4}>Contact Form</Title>
         <p className="cap-measure">
           The contact form stores your name, email address and message for the branch's
           administrators. Messages are deleted after 12 months. Cloudflare Turnstile checks the form
@@ -120,7 +120,7 @@ export default function Privacy() {
         </p>
       </Stack>
       <Stack gap={4}>
-        <Title size={4}>How long things are kept</Title>
+        <Title size={4}>How Long Things Are Kept</Title>
         <p className="cap-measure">
           Sign-in sessions last 30 days and the sign-in history a year. Dietary needs, access needs
           and emergency contacts are cleared 90 days after the meeting ends, and contact messages
