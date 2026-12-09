@@ -127,6 +127,11 @@ test("deleting an account clears health-adjacent and third-party details, and th
   assert.deepEqual(await personal("r-gone"), cleared);
   assert.deepEqual(await personal("r-own"), cleared);
   assert.equal((await personal("r-keep"))?.dietary, "vegan");
+  // The privacy page says a registration keeps the email it was made with after the account goes.
+  const kept = await d1
+    .prepare("SELECT email FROM registration WHERE id = 'r-own'")
+    .first<{ email: string }>();
+  assert.equal(kept?.email, "gone@example.com");
 
   const mentors = await d1
     .prepare(
@@ -182,14 +187,16 @@ test("the daily prune clears details 90 days after a meeting and deletes old con
   assert.deepEqual(done, { registrations: 1, messages: 1, mail: 0, editions: ["ed-old"] });
   const old = await d1
     .prepare(
-      "SELECT dietary, access_needs, emergency_contact, first_name FROM registration WHERE id = 'pr-old'",
+      "SELECT dietary, access_needs, emergency_contact, first_name, email FROM registration WHERE id = 'pr-old'",
     )
     .first();
+  // The name and email stay with the attendance record: no prune removes them (the privacy page says so).
   assert.deepEqual(old, {
     dietary: null,
     access_needs: null,
     emergency_contact: null,
     first_name: "Zed",
+    email: "pr-old@example.com",
   });
   const recent = await d1
     .prepare("SELECT dietary FROM registration WHERE id = 'pr-recent'")
