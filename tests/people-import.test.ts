@@ -82,7 +82,21 @@ test("imported addresses attach by abstract and author, report the rest, and nev
 
   await assert.rejects(da.people.attachImportedAddresses(nobody), ForbiddenError);
   const first = await da.people.attachImportedAddresses(admin);
-  assert.deepEqual(first, { attached: 1, updated: 0, unchanged: 0, unmatched: 2, conflicts: 0 });
+  // Zed is on no abstract and no person has his name, so he is a new person; Pat names no meeting.
+  assert.deepEqual(first, {
+    created: 1,
+    attached: 2,
+    updated: 0,
+    unchanged: 0,
+    unmatched: 1,
+    conflicts: 0,
+  });
+  const zed = await emailRow("zed@example.org");
+  assert.equal(
+    (await d1.prepare("SELECT display_name FROM person WHERE id = ?").bind(zed?.person_id).first())
+      ?.display_name,
+    "Zed Nobody",
+  );
 
   const row = await emailRow("ada@example.org");
   assert.equal(row?.source, "imported");
@@ -96,12 +110,19 @@ test("imported addresses attach by abstract and author, report the rest, and nev
 
   // Idempotent.
   assert.deepEqual(await da.people.attachImportedAddresses(admin), {
+    created: 0,
     attached: 0,
     updated: 0,
-    unchanged: 1,
-    unmatched: 2,
+    unchanged: 2,
+    unmatched: 1,
     conflicts: 0,
   });
+
+  // A name a person already has, with nothing else tying the address to them, waits for the review page.
+  await stage(spring27.edition.id, "coauthor", "Bo", "Rivera", "bo@example.org", "Another Title");
+  const named = await da.people.attachImportedAddresses(admin);
+  assert.equal(named.created, 0);
+  assert.equal(await emailRow("bo@example.org"), null);
 
   // The same address for a later meeting raises last_used_at to the newer start; an older one never lowers it.
   await stage(
@@ -132,6 +153,7 @@ test("imported addresses attach by abstract and author, report the rest, and nev
     problems.map((p) => p.kind),
     ["unmatched", "unmatched"],
   );
+  assert.ok(problems.some((p) => p.reason.includes("review page")));
 });
 
 test("an address already on another person is a conflict and is not moved; a known address attaches without a title match", async () => {
