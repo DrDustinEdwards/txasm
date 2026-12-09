@@ -13,22 +13,23 @@ import {
 export const GRANTABLE_ROLES = ["chair", "reviewer", "judge"] as const;
 export type GrantableRole = (typeof GRANTABLE_ROLES)[number];
 
-function assertGrantable(role: string) {
+function assertGrantable(role: string): asserts role is GrantableRole {
   if (!(GRANTABLE_ROLES as readonly string[]).includes(role)) {
     throw new ValidationError("Role must be chair, reviewer or judge.");
   }
 }
 
+// The role is checked here, the one place that decides what may be granted: a form posts any text.
 export interface RoleGrantInput {
   editionId: string;
   email: string;
-  role: GrantableRole;
+  role: string;
 }
 
 export interface RoleRevokeInput {
   editionId: string;
   userId: string;
-  role: GrantableRole;
+  role: string;
 }
 
 // Roles: admins grant and revoke chair, reviewer and judge per meeting. admin itself
@@ -80,9 +81,13 @@ export function createRoles(db: DB) {
         .orderBy(asc(schema.user.email));
     },
 
-    async grant(actor: Actor, input: RoleGrantInput) {
+    async grant(
+      actor: Actor,
+      input: RoleGrantInput,
+    ): Promise<{ userId: string; role: GrantableRole }> {
       if (!isAdmin(actor)) throw new ForbiddenError();
-      assertGrantable(input.role);
+      const { role } = input;
+      assertGrantable(role);
       const email = input.email.trim().toLowerCase();
       if (!email) throw new ValidationError("Enter an email address.");
 
@@ -107,7 +112,7 @@ export function createRoles(db: DB) {
         .insert(schema.roleGrant)
         .values({
           userId: person.id,
-          role: input.role,
+          role,
           editionId: input.editionId,
           grantedById: actor.userId,
         })
@@ -116,26 +121,31 @@ export function createRoles(db: DB) {
           set: { status: "active", grantedById: actor.userId },
         });
 
-      return { userId: person.id, role: input.role };
+      return { userId: person.id, role };
     },
 
     // Delete the grant rather than mark it revoked, so a later grant of the same
     // role reinstates cleanly (a legacy revoked row is made active again). admin grants are never
     // touched here: role is constrained to the grantable roles and the delete is
     // scoped to a single edition.
-    async revoke(actor: Actor, input: RoleRevokeInput) {
+    async revoke(
+      actor: Actor,
+      input: RoleRevokeInput,
+    ): Promise<{ userId: string; role: GrantableRole }> {
       if (!isAdmin(actor)) throw new ForbiddenError();
-      assertGrantable(input.role);
+      const { role } = input;
+      assertGrantable(role);
+      if (!input.userId) throw new ValidationError("Choose whose role to remove.");
       await db
         .delete(schema.roleGrant)
         .where(
           and(
             eq(schema.roleGrant.userId, input.userId),
-            eq(schema.roleGrant.role, input.role),
+            eq(schema.roleGrant.role, role),
             eq(schema.roleGrant.editionId, input.editionId),
           ),
         );
-      return { userId: input.userId, role: input.role };
+      return { userId: input.userId, role };
     },
   };
 }
