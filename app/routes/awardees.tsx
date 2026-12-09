@@ -13,6 +13,7 @@ import { AwardsHead } from "~/components/awards-head";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { PersonLink } from "~/components/person-link";
+import { NativeSelect } from "capsomer/react/select-native";
 
 export const headers = () => publicPageHeaders();
 
@@ -78,14 +79,15 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
             <input id="q" name="q" type="search" defaultValue={q} className="cap-input" />
           </Field>
           <Field label="Award">
-            <select id="award" name="award" defaultValue={award} className="cap-select">
-              <option value="">All awards</option>
-              {awards.map((a) => (
-                <option key={a.slug} value={a.slug}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
+            <NativeSelect
+              id="award"
+              name="award"
+              defaultValue={award}
+              options={[
+                { value: "", label: "All awards" },
+                ...awards.map((a) => ({ value: a.slug, label: a.name })),
+              ]}
+            />
           </Field>
           <Field label="Year">
             <input

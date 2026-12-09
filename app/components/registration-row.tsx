@@ -1,11 +1,10 @@
-import { Form } from "react-router";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { Pill } from "capsomer/react/status";
-import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { lineItems } from "~/lib/registration-lines";
 import { PAYMENT_STATUS_LABELS, type PaymentStatus } from "~/lib/vocab";
+import { ConfirmForm } from "~/components/confirm-form";
 
 const PAYMENT_TONES = { unpaid: "warn", paid: "ok", refunded: "info", waived: "ok" } as const;
 
@@ -48,25 +47,17 @@ export function RegistrationRow({ row }: { row: RegistrationRowData }) {
           {PAYMENT_STATUS_LABELS[row.paymentStatus]}
         </Pill>
         {row.paymentStatus === "paid" ? null : (
-          <Form method="post">
-            <input type="hidden" name="intent" value="cancel" />
-            <input type="hidden" name="registrationId" value={row.id} />
-            <button
-              type="submit"
-              className="cap-btn"
-              data-variant="link"
-              data-size="sm"
-              aria-label={`Cancel the registration of ${row.firstName} ${row.lastName}`}
-              onClick={(e) =>
-                confirmSubmit(e, {
-                  title: `Cancel the registration of ${row.firstName} ${row.lastName}?`,
-                  action: "Cancel registration",
-                })
-              }
-            >
-              Cancel
-            </button>
-          </Form>
+          <ConfirmForm
+            intent="cancel"
+            fields={{ registrationId: row.id }}
+            confirm={{
+              title: `Cancel the registration of ${row.firstName} ${row.lastName}?`,
+              action: "Cancel registration",
+            }}
+            label={`Cancel the registration of ${row.firstName} ${row.lastName}`}
+          >
+            Cancel
+          </ConfirmForm>
         )}
       </span>
     </li>

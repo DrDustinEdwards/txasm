@@ -1,3 +1,4 @@
+import { Field } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { TextField } from "capsomer/react/field";
@@ -95,16 +96,13 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
               autoComplete="off"
               placeholder="person@university.edu"
             />
-            <Stack gap={2}>
-              <label htmlFor="role" className="cap-field-label">
-                Role
-              </label>
+            <Field label="Role">
               <select id="role" name="role" defaultValue="reviewer" className="cap-select">
                 <option value="reviewer">Reviewer</option>
                 <option value="chair">Chair</option>
                 <option value="judge">Judge (student awards)</option>
               </select>
-            </Stack>
+            </Field>
           </div>
           <div className="cap-cluster">
             <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">

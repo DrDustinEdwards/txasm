@@ -2,7 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
-import { personIdForEmail, provesIdentity, topPersonId } from "./people-find";
+import { personIdForEmail, provesIdentity, topIn, topPersonId } from "./people-find";
 import { lastActive } from "./people-activity";
 import { normalizeName, splitPersonName } from "./people-names";
 
@@ -197,13 +197,7 @@ export function createMemberships(db: DB) {
           .from(schema.edition),
       ]);
       const parent = new Map(people.map((p) => [p.id, p.mergedIntoId]));
-      const top = (id: string) => {
-        let current = id;
-        for (let hops = 0; hops < 20 && parent.get(current); hops += 1) {
-          current = parent.get(current)!;
-        }
-        return current;
-      };
+      const top = (id: string) => topIn(parent, id);
       const byEmail = new Map(emails.map((e) => [e.email, e.personId]));
       const endsAt = new Map(meetings.map((m) => [m.id, m.meetingEndsAt]));
       const statements: BatchItem<"sqlite">[] = [];

@@ -14,6 +14,7 @@ import "capsomer/toolbar.css";
 import "capsomer/rich-text-field.css";
 import "~/styles/member.css";
 import { errorFor, type FieldError } from "~/lib/field-errors";
+import { NativeSelect } from "capsomer/react/select-native";
 
 // The abstract form's first two panels: the text, then the presentation. The form's state lives in the route.
 export function AbstractPanel({
@@ -74,14 +75,14 @@ export function AbstractPanel({
           </p>
         </div>
         <Field label="Topic" id="categoryId" error={errorFor(errors, "categoryId")} required>
-          <select name="categoryId" defaultValue={categoryId} className="cap-select">
-            <option value="">Choose a topic</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
+          <NativeSelect
+            name="categoryId"
+            defaultValue={categoryId}
+            options={[
+              { value: "", label: "Choose a topic" },
+              ...categories.map((category) => ({ value: category.id, label: category.name })),
+            ]}
+          />
         </Field>
       </div>
     </Panel>
@@ -128,13 +129,14 @@ export function PresentationPanel({
             </select>
           </Field>
           <Field label="Oral or poster" id="presentationPreference">
-            <select name="presentationPreference" defaultValue={preference} className="cap-select">
-              {PRESENTATION_PREFERENCES.map((pref) => (
-                <option key={pref} value={pref}>
-                  {PRESENTATION_PREFERENCE_LABELS[pref]}
-                </option>
-              ))}
-            </select>
+            <NativeSelect
+              name="presentationPreference"
+              defaultValue={preference}
+              options={PRESENTATION_PREFERENCES.map((pref) => ({
+                value: pref,
+                label: PRESENTATION_PREFERENCE_LABELS[pref],
+              }))}
+            />
           </Field>
         </div>
 

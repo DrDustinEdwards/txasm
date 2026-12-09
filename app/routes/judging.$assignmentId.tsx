@@ -1,3 +1,4 @@
+import { Field } from "capsomer/react/field";
 import { Banner } from "capsomer/react/banner";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
@@ -187,12 +188,9 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
             <Text size="small" tone="muted">
               The presentation leaves your list and the chairs are told.
             </Text>
-            <Stack gap={2}>
-              <label htmlFor="note" className="cap-field-label">
-                Reason, if you want to give one
-              </label>
+            <Field label="Reason, if you want to give one">
               <textarea id="note" name="note" rows={2} className="cap-input" />
-            </Stack>
+            </Field>
             <button
               type="submit"
               name="intent"

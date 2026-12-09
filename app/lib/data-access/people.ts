@@ -3,16 +3,17 @@ import { and, asc, count, eq, inArray, isNull, or } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import {
+  firstOrNotFound,
   type Actor,
   clampSearchTerm,
   type DB,
   ForbiddenError,
   isAdmin,
-  NotFoundError,
   runBatch,
   ValidationError,
 } from "./core";
 import { normalizeName, splitPersonName } from "./people-names";
+import { MERGE_HOPS } from "./people-find";
 import { createPeopleMatching, type LinkReport } from "./people-match";
 import { createPeopleAccount } from "./people-account";
 import { assignSlugs, createPersonProfiles } from "./people-profiles";
@@ -49,12 +50,13 @@ function liveMatching(db: DB, query: string) {
 export function createPeople(db: DB) {
   async function resolve(id: string): Promise<string> {
     let current = id;
-    for (let hops = 0; hops < 20; hops += 1) {
-      const [row] = await db
-        .select({ mergedIntoId: schema.person.mergedIntoId })
-        .from(schema.person)
-        .where(eq(schema.person.id, current));
-      if (!row) throw new NotFoundError();
+    for (let hops = 0; hops < MERGE_HOPS; hops += 1) {
+      const row = await firstOrNotFound(
+        db
+          .select({ mergedIntoId: schema.person.mergedIntoId })
+          .from(schema.person)
+          .where(eq(schema.person.id, current)),
+      );
       if (!row.mergedIntoId) return current;
       current = row.mergedIntoId;
     }
@@ -136,8 +138,9 @@ export function createPeople(db: DB) {
 
     async get(actor: Actor, id: string) {
       if (!isAdmin(actor)) throw new ForbiddenError();
-      const [person] = await db.select().from(schema.person).where(eq(schema.person.id, id));
-      if (!person) throw new NotFoundError();
+      const person = await firstOrNotFound(
+        db.select().from(schema.person).where(eq(schema.person.id, id)),
+      );
       const [names, emails, officers, awards, mentored, roles, membership, mergedFrom, winner] =
         await Promise.all([
           db.select().from(schema.personName).where(eq(schema.personName.personId, id)),
@@ -217,12 +220,9 @@ export function createPeople(db: DB) {
         set.orcid = orcid;
       }
       if (patch.hidden !== undefined) set.hidden = patch.hidden;
-      const [updated] = await db
-        .update(schema.person)
-        .set(set)
-        .where(eq(schema.person.id, id))
-        .returning();
-      if (!updated) throw new NotFoundError();
+      const updated = await firstOrNotFound(
+        db.update(schema.person).set(set).where(eq(schema.person.id, id)).returning(),
+      );
       await assignSlugs(db);
       return updated;
     },
@@ -248,8 +248,9 @@ export function createPeople(db: DB) {
       if (!isAdmin(actor)) throw new ForbiddenError();
       if (winnerId === loserId) throw new ValidationError("Choose two different people.");
       const target = await resolve(winnerId);
-      const [loser] = await db.select().from(schema.person).where(eq(schema.person.id, loserId));
-      if (!loser) throw new NotFoundError();
+      const loser = await firstOrNotFound(
+        db.select().from(schema.person).where(eq(schema.person.id, loserId)),
+      );
       if (loser.mergedIntoId) throw new ValidationError("That person is already merged.");
       if (target === loserId) throw new ValidationError("That would merge a person into itself.");
       await runBatch(db, [
@@ -292,8 +293,9 @@ export function createPeople(db: DB) {
      */
     async split(actor: Actor, loserId: string) {
       if (!isAdmin(actor)) throw new ForbiddenError();
-      const [loser] = await db.select().from(schema.person).where(eq(schema.person.id, loserId));
-      if (!loser) throw new NotFoundError();
+      const loser = await firstOrNotFound(
+        db.select().from(schema.person).where(eq(schema.person.id, loserId)),
+      );
       const winnerId = loser.mergedIntoId;
       if (!winnerId) throw new ValidationError("That person is not merged into anyone.");
       const [own, theirs] = await Promise.all([

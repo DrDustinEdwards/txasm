@@ -1,3 +1,4 @@
+import { Field } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
@@ -130,10 +131,7 @@ export default function EditionPresenters({ loaderData }: Route.ComponentProps) 
               <Stack as={Form} method="post" gap={3} noValidate>
                 <input type="hidden" name="intent" value="remind" />
                 <TextField id="subject" name="subject" label="Subject" type="text" required />
-                <div className="cap-field">
-                  <label htmlFor="message" className="cap-field-label">
-                    Message
-                  </label>
+                <Field label="Message">
                   <textarea
                     id="message"
                     name="message"
@@ -142,7 +140,7 @@ export default function EditionPresenters({ loaderData }: Route.ComponentProps) 
                     required
                     className="cap-input"
                   />
-                </div>
+                </Field>
                 <Text size="small" tone="muted">
                   The link to register for {edition.name} is added under your message.
                 </Text>

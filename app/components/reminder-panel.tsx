@@ -1,3 +1,4 @@
+import { Field } from "capsomer/react/field";
 import { Form, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { Stack } from "capsomer/react/stack";
@@ -51,10 +52,7 @@ export function ReminderPanel({
             <Form method="post">
               <Stack gap={3}>
                 <input type="hidden" name="intent" value="remind" />
-                <div className="cap-field">
-                  <label htmlFor="remind-note" className="cap-field-label">
-                    Note added above the list (optional)
-                  </label>
+                <Field label="Note added above the list (optional)">
                   <textarea
                     id="remind-note"
                     name="note"
@@ -62,7 +60,7 @@ export function ReminderPanel({
                     maxLength={1000}
                     className="cap-input"
                   />
-                </div>
+                </Field>
                 <div>
                   <button
                     type="submit"

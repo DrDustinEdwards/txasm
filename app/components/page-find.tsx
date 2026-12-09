@@ -79,3 +79,27 @@ export function useTicked() {
     });
   return { picked, setPicked, toggle };
 }
+
+/** The link-style button beside a ticked list: ticks every row on this page, or clears them once all are ticked. */
+export function TickAll({
+  ids,
+  picked,
+  setPicked,
+}: {
+  ids: readonly string[];
+  picked: ReadonlySet<string>;
+  setPicked: (next: ReadonlySet<string>) => void;
+}) {
+  const all = ids.length > 0 && ids.every((id) => picked.has(id));
+  return (
+    <button
+      type="button"
+      className="cap-btn"
+      data-variant="link"
+      data-size="sm"
+      onClick={() => setPicked(all ? new Set() : new Set(ids))}
+    >
+      {all ? "Clear ticks" : "Tick all on this page"}
+    </button>
+  );
+}
