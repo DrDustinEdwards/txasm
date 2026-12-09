@@ -22,7 +22,7 @@ import {
   SessionCard,
   SessionFields,
 } from "~/components/program-builder/sessions";
-import { PDF_MIME_TYPE } from "~/lib/vocab";
+import { PDF_MIME_TYPE } from "~/lib/document-vocab";
 import { dayKeys, dayLabel, dayRange, NO_DATE, pickDay } from "capsomer/behavior/schedule";
 import { Schedule, ScheduleDayNav } from "capsomer/react/schedule";
 import { GeneratedFile } from "capsomer/react/generated-file";

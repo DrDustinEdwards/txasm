@@ -20,5 +20,3 @@ export const PAGES = {
   accessibility: { name: "Accessibility Statement", path: "/accessibility" },
   privacy: { name: "Privacy", path: "/privacy" },
 } as const satisfies Record<string, { name: string; path: string }>;
-
-export type PageId = keyof typeof PAGES;

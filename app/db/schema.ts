@@ -7,15 +7,13 @@ import {
   index,
   primaryKey,
 } from "drizzle-orm/sqlite-core";
+import { DEFAULT_COUNTRY } from "../lib/vocab";
 
 export function pk() {
   return text("id")
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID());
 }
-/** The country an institution is filed under when none is given. */
-export const DEFAULT_COUNTRY = "USA";
-
 export function createdAt() {
   return integer("created_at", { mode: "timestamp_ms" })
     .notNull()
@@ -76,9 +74,9 @@ export const session = sqliteTable(
     expiresAt: tsMs("expires_at").notNull(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
-    // Where the session was last used, as Cloudflare places the request (city, region,
-    // country), and its browser's device id (never sent to a browser); site-runtime
-    // ./sign-in writes both with updatedAt (sessionDetails in app/lib/auth.server.ts).
+    // Where the session was last used, as Cloudflare places the request (city, region, country), and its browser's
+    // device id (never sent to a browser); site-runtime ./sign-in writes both with updatedAt (sessionDetails in
+    // app/lib/auth.server.ts).
     location: text("location"),
     deviceId: text("device_id"),
     createdAt: createdAt(),
@@ -192,8 +190,7 @@ export const roleGrant = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [
-    // A platform-wide grant (no meeting) would not be held to this: SQLite treats NULL meetings as distinct. Only
-    // meeting grants are written today (data-access/roles.ts requires one).
+    // SQLite treats NULL meetings as distinct, so this holds only meeting grants (all data-access/roles.ts writes).
     unique("uq_role_grant").on(t.userId, t.role, t.editionId),
     index("ix_role_grant_edition").on(t.editionId),
   ],
@@ -378,10 +375,9 @@ export const reviewScore = sqliteTable(
   (t) => [unique("uq_review_score").on(t.reviewId, t.criterionId)],
 );
 
-// Documents: every branch PDF, generated or uploaded, optionally tied to a meeting. A generated one tracks its
-// run in genStatus, one row per category per edition (kept by data-access/documents.ts, not by an index); an uploaded
-// one has no genStatus. status gates public
-// visibility. category and status mirror app/lib/vocab.ts. Files live in R2 under r2Key.
+// Documents: every branch PDF, generated or uploaded, optionally tied to a meeting. A generated one tracks its run in
+// genStatus, one row per category per edition (kept by data-access/documents.ts, not by an index); an uploaded one has
+// none. status gates public visibility; category and status mirror lib/document-vocab.ts. Files are in R2 at r2Key.
 
 export const document = sqliteTable(
   "document",
@@ -397,8 +393,7 @@ export const document = sqliteTable(
     title: text("title").notNull(),
     year: integer("year"),
     season: text("season", { enum: ["spring", "fall"] }),
-    // Abstract books and programs tie to a meeting; newsletters do not. Kept when
-    // the meeting is deleted so the archived PDF survives.
+    // Abstract books and programs tie to a meeting, newsletters do not; kept when it is deleted so the PDF survives.
     editionId: text("edition_id").references(() => edition.id, {
       onDelete: "set null",
     }),
@@ -595,8 +590,8 @@ export const programItem = sqliteTable(
   },
   (t) => [
     index("ix_program_item_session").on(t.sessionId),
-    // One placement per abstract (NULLs, i.e. custom and speaker items, are
-    // distinct in SQLite). Closes the check-then-insert race in addAbstractItem.
+    // One placement per abstract (NULLs, i.e. custom and speaker items, are distinct in SQLite). Closes the
+    // check-then-insert race in addAbstractItem.
     unique("uq_program_item_abstract").on(t.abstractId),
   ],
 );
@@ -667,13 +662,12 @@ export const pageRevision = sqliteTable(
   (t) => [index("ix_page_revision_page").on(t.pageSlug, t.createdAt)],
 );
 
-// The media library: the pictures Carrel uploads for the pages above, served at /media/<key>
-// (app/routes/media.$.ts) from the UPLOADS bucket under media/. key is the R2 key and the
-// site-api media id. rev is the version every editable write checks and bumps in one statement,
-// so a stale write is refused rather than lost (datetime resolution would let two writes in one
-// second share a version). sha256 is the current bytes', for duplicates. tags is a JSON array.
-// placeholder (a tiny blurred WebP data: URI) and color (#rrggbb) are site-api's, for Carrel's library.
-// Abstract book and program covers are not here: they are inline SVG drawn by app/lib/cover.ts.
+// The media library: the pictures Carrel uploads for the pages above, served at /media/<key> (app/routes/media.$.ts)
+// from the UPLOADS bucket under media/. key is the R2 key and the site-api media id. rev is the version every editable
+// write checks and bumps in one statement, so a stale write is refused rather than lost (datetime resolution would let
+// two writes in one second share a version). sha256 is the current bytes', for duplicates. tags is a JSON array.
+// placeholder (a tiny blurred WebP data: URI) and color (#rrggbb) are site-api's, for Carrel's library. Abstract book
+// and program covers are not here: they are inline SVG drawn by app/lib/cover.ts.
 // jscpd:ignore-start txasm's media table predates site-api's (ms timestamps, updated_at, its own index name), so
 // importing that one means rebuilding a live table.
 export const media = sqliteTable(
@@ -706,9 +700,9 @@ export const media = sqliteTable(
 );
 // jscpd:ignore-end
 
-// Every set of bytes a library file has had, newest last. The newest row is the object in
-// UPLOADS; each earlier one names its kept copy (backup_key, under media-history/), so a
-// replace, a turn or a shrink at upload can be taken back. Deleted with the file.
+// Every set of bytes a library file has had, newest last. The newest row is the object in UPLOADS; each earlier one
+// names its kept copy (backup_key, under media-history/), so a replace, a turn or a shrink at upload can be taken back.
+// Deleted with the file.
 export const mediaRevision = sqliteTable(
   "media_revision",
   {

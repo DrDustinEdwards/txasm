@@ -476,60 +476,6 @@ form .cap-grid {
   color: var(--text);
 }
 
-/* Utility names the pages use, each defined here once on Capsomer's tokens (the Text and Title components cover the
-   same looks where a page can take them). */
-/* Small and tiny type, and the strong weight, on elements that are not Text. */
-.small {
-  font-size: var(--text-small, var(--fs-detail));
-}
-.tiny {
-  font-size: var(--text-tiny, var(--fs-label));
-}
-.strong {
-  font-weight: var(--text-strong, var(--weight-semibold));
-}
-/* Positive and negative text: a limit that is passed, a review that is in. */
-.crit-text {
-  color: var(--crit);
-}
-.ok-text {
-  color: var(--ok);
-}
-/* A section's heading under the page title: the display face one step down from the page title. */
-.subsection-title {
-  margin: 0;
-  font-family: var(--display);
-  font-weight: var(--title-weight);
-  font-size: var(--title-4);
-  line-height: var(--leading-tight);
-  color: var(--text);
-}
-/* A form on its own page: a readable line length, not the width of the admin grid. */
-.form-page {
-  max-inline-size: 42rem;
-}
-/* A field that takes a whole row of a two-column form grid. */
-.span-2 {
-  grid-column: 1 / -1;
-}
-/* A flex or grid child that takes the room left, and one that may shrink below its content (Capsomer's cap-grow and
-   cap-shrink, for the markup that wrote the short names). */
-.grow {
-  flex: 1 1 0%;
-  min-inline-size: 0;
-}
-.shrink {
-  min-inline-size: 0;
-}
-/* The link under a document, set off from the text above it. */
-.doc-pager {
-  display: block;
-  margin-block-start: var(--space-6);
-}
-.mt-2 {
-  margin-block-start: var(--space-2);
-}
-
 /* On a phone the admin's tab bar sits below the page, not over its foot: the shell is one screen tall, its main region
    scrolls, and the bar keeps its own row, so it never covers a control (WCAG 2.5.8 target size, 2.4.11). */
 @media (width < 48rem) {

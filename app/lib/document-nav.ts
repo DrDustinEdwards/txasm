@@ -1,5 +1,6 @@
 import { seriesPlace } from "capsomer/behavior/series-nav";
-import { SEASON_LABELS, type DocumentCategory, type Season } from "./vocab";
+import { SEASON_LABELS, type Season } from "./vocab";
+import { type DocumentCategory } from "./document-vocab";
 import type { getDataAccess } from "./data-access";
 
 // Public URL structure for the document archive, kept in one place so the index

@@ -202,7 +202,7 @@ export function useTicked() {
 }
 
 /** The link-style button beside a ticked list: ticks every row on this page, or clears them once all are ticked. */
-export function TickAll({
+function TickAll({
   ids,
   picked,
   setPicked,
