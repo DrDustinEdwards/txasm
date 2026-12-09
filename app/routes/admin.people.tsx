@@ -255,7 +255,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
               Imported Addresses
             </Title>
             {staged === 0 ? (
-              <Text tone="muted">No addresses are staged in contact_import.</Text>
+              <Text tone="muted">No imported addresses are waiting.</Text>
             ) : (
               <Stack as={Form} method="post" gap={4}>
                 <input type="hidden" name="intent" value="attachImported" />

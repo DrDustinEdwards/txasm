@@ -1,4 +1,17 @@
+import { Title } from "capsomer/react/text";
 import type { ContentsEntry } from "~/lib/meeting-display";
+
+/** How many abstracts a heading or a link stands for: the number set small beside the name, read as ", 29 abstracts"
+ * (without the hidden words a reader hears "General Microbiology29"). */
+export function AbstractCount({ count }: { count: number }) {
+  return (
+    <span className="abstracts-count">
+      <span className="cap-sr-only">, </span>
+      {count}
+      <span className="cap-sr-only">{count === 1 ? " abstract" : " abstracts"}</span>
+    </span>
+  );
+}
 
 /** A meeting's abstracts by oral session and by topic, each with its count, linking to its place on the abstracts
  * page (`base` is that page's address from elsewhere, "" on the page itself). */
@@ -18,13 +31,17 @@ export function AbstractContents({
     <nav className="abstracts-jump" aria-label="Abstracts by session and topic">
       {parts.map((part) => (
         <div key={part.id}>
-          {parts.length > 1 ? <h2 className="abstracts-jump-head">{part.title}</h2> : null}
+          {parts.length > 1 ? (
+            <Title as="h2" size={5}>
+              {part.title}
+            </Title>
+          ) : null}
           <ul>
             {part.entries.map((e) => (
               <li key={e.anchor}>
                 <a href={`${base}#${e.anchor}`}>
                   {e.label}
-                  <span className="abstracts-count">{e.count}</span>
+                  <AbstractCount count={e.count} />
                 </a>
               </li>
             ))}

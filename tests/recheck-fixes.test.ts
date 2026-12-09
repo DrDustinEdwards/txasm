@@ -90,8 +90,13 @@ test("versioned static files are cached for a year and the viewer's folder exist
     )?.[1];
   assert.equal(rule("/pdfjs-*"), "public, max-age=31536000, immutable");
   assert.equal(rule("/pagedjs/*"), "public, max-age=31536000, immutable");
-  assert.equal(rule("/fonts/*"), "public, max-age=604800");
-  assert.equal(rule("/icon*"), "public, max-age=86400");
+  // Names that stay the same when the file changes are asked for again after five minutes.
+  assert.equal(rule("/fonts/*"), "public, max-age=300, must-revalidate");
+  assert.equal(rule("/icon*"), "public, max-age=300, must-revalidate");
+  // The committed file is what the build writes (scripts/write-headers.ts), never an older copy.
+  const { execFileSync } = await import("node:child_process");
+  execFileSync("npx", ["tsx", "scripts/write-headers.ts"]);
+  assert.equal(readFileSync("public/_headers", "utf8"), headers, "run npm run headers and commit");
   // The folder is named for the version, so a file under it never changes: the worker and the script are there.
   assert.ok(existsSync(`public${PDFJS_PATH}pdf.min.mjs`));
   assert.ok(existsSync(`public${PDFJS_PATH}pdf.worker.min.mjs`));
@@ -105,4 +110,31 @@ test("llms-full.txt is cached for an hour and nothing else is touched", async ()
     wrapped(new Request(`https://x.test${path}`), {} as Env, {} as ExecutionContext);
   assert.equal((await get("/llms-full.txt")).headers.get("cache-control"), "public, max-age=3600");
   assert.equal((await get("/llms.txt")).headers.get("cache-control"), "no-store");
+});
+
+// The privacy page states the periods the nightly prune uses, from the same constants, and the zone label on the
+// admin forms is read from the meeting zone, so neither can drift from what the code does.
+test("the privacy page's periods and the zone label come from the constants", async () => {
+  const { readFileSync } = await import("node:fs");
+  const privacy = readFileSync("app/routes/privacy.tsx", "utf8");
+  assert.match(privacy, /\{SENSITIVE_DAYS_AFTER_MEETING\} days/);
+  assert.match(privacy, /\{CONTACT_MESSAGE_MONTHS\} months/);
+  assert.doesNotMatch(privacy, /\b(90 days|12\s+months)\b/);
+  const { MEETING_ZONE_NAME } = await import("../app/lib/format");
+  assert.equal(MEETING_ZONE_NAME, "Central Time");
+  const { sendEmail } = await import("../app/lib/email.server");
+  // Mail is off here, so nothing is sent; the sender's name is the settings' short name, not the deploy variable.
+  const sent: Array<{ from: { name: string } }> = [];
+  const env = {
+    EMAIL_ENABLED: "true",
+    EMAIL_FROM: "no-reply@example.org",
+    EMAIL_FROM_NAME: "Variable",
+    SEND_EMAIL: { send: async (m: { from: { name: string } }) => void sent.push(m) },
+  } as unknown as Env;
+  await sendEmail(
+    env,
+    { to: "a@example.org", subject: "s", text: "t" },
+    { names: { shortName: "Setting", orgName: "Org" } as never },
+  );
+  assert.equal(sent[0]?.from.name, "Setting");
 });

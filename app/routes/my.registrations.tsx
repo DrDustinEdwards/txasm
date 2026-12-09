@@ -1,7 +1,7 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Text, Title } from "capsomer/react/text";
-import { useActionData } from "react-router";
+import { data, useActionData } from "react-router";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { formatDeadline } from "~/lib/format";
@@ -19,6 +19,7 @@ import { MyPagesNav } from "~/components/member-parts";
 import { getDataAccess } from "~/lib/data-access";
 import { checkInQr } from "~/lib/check-in-qr.server";
 import { PAYMENT_STATUS_LABELS } from "~/lib/vocab";
+import { receiptKind } from "~/lib/receipt-html";
 import { RegistrationTickets } from "~/components/check-in-ticket";
 import "~/styles/member.css";
 
@@ -35,10 +36,15 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
   const rows = await da.checkIn.mine(actor);
-  const windows = new Map<string, { open: boolean; until: Date | null }>();
-  for (const editionId of new Set(rows.map((row) => row.editionId))) {
-    windows.set(editionId, await da.registrationOwn.answersWindow(editionId));
-  }
+  const editionIds = [...new Set(rows.map((row) => row.editionId))];
+  const windows = new Map(
+    await Promise.all(
+      editionIds.map(
+        async (editionId) =>
+          [editionId, await da.registrationOwn.answersWindow(editionId)] as const,
+      ),
+    ),
+  );
   const meetings = new Map<
     string,
     { name: string; slug: string; until: Date | null; rows: MyRegistration[] }
@@ -56,6 +62,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       id: row.id,
       name: `${row.firstName} ${row.lastName}`,
       paid: PAYMENT_STATUS_LABELS[row.paymentStatus],
+      document: receiptKind(row) === "invoice" ? "Invoice" : "Receipt",
       ticket: checkInQr(env.BETTER_AUTH_URL, row.editionId, row.checkInCode),
       editable: Boolean(win?.open),
       institution: row.institution,
@@ -73,6 +80,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 interface MyRegistration extends AnswersRow {
   name: string;
   paid: string;
+  document: "Invoice" | "Receipt";
   ticket: Ticket;
   editable: boolean;
 }
@@ -81,7 +89,9 @@ export async function action({ request, context }: Route.ActionArgs) {
   const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
   const form = await readForm(request, FORM_LIMIT);
-  if (String(form.get("intent") ?? "") !== "answers") return { error: "Unknown action." };
+  if (String(form.get("intent") ?? "") !== "answers") {
+    return data({ error: "Unknown action." }, { status: 400 });
+  }
   const text = (name: string) => String(form.get(name) ?? "");
   try {
     await getDataAccess(env).registrationOwn.updateAnswers(actor, text("registrationId"), {
@@ -137,7 +147,8 @@ export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
                       <strong>{row.name}</strong>
                       <Pill>{row.paid}</Pill>
                       <a href={`/registrations/${row.id}/receipt`}>
-                        Receipt<span className="cap-sr-only"> for {row.name}</span>
+                        {row.document}
+                        <span className="cap-sr-only"> for {row.name}</span>
                       </a>
                     </span>
                     <RegistrationTickets

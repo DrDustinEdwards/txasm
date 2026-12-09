@@ -4,6 +4,8 @@ import { ButtonLink } from "capsomer/react/link";
 import { DataTable } from "capsomer/react/table";
 import type { Route } from "./+types/sponsorship";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
+import { useSiteLabels } from "~/lib/use-site-labels";
+import { PAGES } from "~/lib/page-names";
 import homeStyles from "~/styles/home-officers.css?url";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 
@@ -13,8 +15,8 @@ export const headers = () => publicPageHeaders();
 
 export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
-    path: "/sponsorship",
-    name: "Sponsorship",
+    path: PAGES.sponsorship.path,
+    name: PAGES.sponsorship.name,
     description: `Sponsorship levels and benefits for ${siteNameOf(matches)} meetings.`,
   });
 }
@@ -96,10 +98,11 @@ const EVERY_LEVEL = [
 ];
 
 export default function Sponsorship() {
+  const labels = useSiteLabels();
   return (
     <Stack gap={6}>
       <Title as="h1" size={2}>
-        Sponsorship
+        {PAGES.sponsorship.name}
       </Title>
       <div>
         <ButtonLink href={SPONSOR_FORM} variant="primary">
@@ -130,7 +133,8 @@ export default function Sponsorship() {
             { key: "benefit", header: "Benefit", cell: (r) => <strong>{r.benefit}</strong> },
             ...LEVELS.map((level) => ({
               key: level,
-              label: `${level}, ${AMOUNTS[level]}`,
+              // On a phone each cell carries its column's label: the level, its price and who it is for.
+              label: `${level}, ${AMOUNTS[level]}, ${AUDIENCES[level]}`,
               header: (
                 <>
                   {level}
@@ -145,7 +149,7 @@ export default function Sponsorship() {
       </div>
 
       <Text tone="muted" className="cap-measure">
-        *The conference program book will remain available online through the TX ASM Branch website
+        *The conference program book will remain available online through the {labels.name} website
         following the meeting, providing continued visibility for sponsors and advertisers.
       </Text>
     </Stack>

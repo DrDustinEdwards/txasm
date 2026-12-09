@@ -118,8 +118,9 @@ const site = defineSite<Env>({
   // Early Hints: the text's font beside the root stylesheet.
   preloads: FONT_PRELOADS,
   // Prelum's markdownCopies: each public page has a Markdown copy at its path plus .md, answers Accept: text/markdown, and
-  // /llms-full.txt is built from the sitemap. The private paths, the files and a meeting's abstract records (an agent
-  // fetches those one at a time, from the abstracts list) are left out.
+  // /llms-full.txt is built from the sitemap. The private paths, the files, a meeting's abstract records and each
+  // person's page (an agent fetches those one at a time, from the pages that link them) are left out,
+  // which keeps the rest under Prelum's 200-page limit so the file is whole.
   // A program page with no program has no copy (program-copies.ts).
   wrap: (handler) =>
     cacheLlmsFull(
@@ -132,7 +133,8 @@ const site = defineSite<Env>({
             ["/media", "/documents", "/preview", "/health"].some(
               (prefix) => path === prefix || path.startsWith(`${prefix}/`),
             ),
-          llmsFullSkip: (path) => /^\/meetings\/[^/]+\/abstracts\/[^/]+$/.test(path),
+          llmsFullSkip: (path) =>
+            /^\/meetings\/[^/]+\/abstracts\/[^/]+$/.test(path) || /^\/people\/[^/]+$/.test(path),
         }),
         handler,
         async (env, slug) =>

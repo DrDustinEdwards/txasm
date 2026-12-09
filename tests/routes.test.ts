@@ -1,161 +1,23 @@
-import { after, before, test } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
-import { existsSync, readFileSync } from "node:fs";
-import { Miniflare } from "miniflare";
+import { readFileSync } from "node:fs";
 import { RouterContextProvider } from "react-router";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { applyMigrations } from "./d1";
+import {
+  EDITION,
+  ORIGIN,
+  asRouteContext,
+  db,
+  refusal,
+  request,
+  setUpRouteHarness,
+  workerEnv,
+} from "./route-harness";
 
-// The route handlers themselves, called with a Request as the Worker would: the CSV exports' guards and their
-// formula escaping, the payment webhook, a refused document upload, the security headers and the private-path
-// list. Signed-in requests carry a real Better Auth session cookie over a real D1 (as session.test.ts does), and
-// the admin ones come from localhost, where ACCESS_DEV_BYPASS stands in for Cloudflare Access.
-//
-// auth.server.ts reads env from cloudflare:workers, which Node cannot load, so the test serves that module itself.
-const workerEnv: Record<string, unknown> = {};
-(globalThis as { __txasmTestEnv?: unknown }).__txasmTestEnv = workerEnv;
-// The routes import app files as ~/lib/..., an alias Vite resolves and Node does not, so the test resolves it too.
-const fromApp = (specifier: string) => {
-  const base = new URL(`../app/${specifier.slice(2)}`, import.meta.url);
-  const found = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]
-    .map((ending) => new URL(`${base.href}${ending}`))
-    .find((url) => existsSync(url) && !url.pathname.endsWith("/"));
-  return found ?? base;
-};
-registerHooks({
-  resolve: (specifier, context, next) =>
-    specifier === "cloudflare:workers"
-      ? { url: "txasm-test:cloudflare-workers", shortCircuit: true }
-      : specifier.startsWith("~/")
-        ? next(fromApp(specifier).href, context)
-        : next(specifier, context),
-  load: (url, context, next) =>
-    // A route's stylesheet imports are the bundler's; a test has no use for them.
-    url.endsWith(".css")
-      ? { format: "module", source: "export default {};", shortCircuit: true }
-      : url === "txasm-test:cloudflare-workers"
-        ? {
-            format: "module",
-            source:
-              "export const env = globalThis.__txasmTestEnv; export const waitUntil = (promise) => promise;",
-            shortCircuit: true,
-          }
-        : next(url, context),
-});
-
-const ORIGIN = "http://localhost:5173";
-const EDITION = "ed-csv";
-let mf: Miniflare;
-let db: Awaited<ReturnType<Miniflare["getD1Database"]>>;
-const cookies: Record<string, string> = {};
-
-const asRouteContext = () => {
-  const context = new RouterContextProvider();
-  context.set(cloudflareContext, { env: workerEnv as unknown as Env, ctx: {} as ExecutionContext });
-  return context;
-};
-const request = (path: string, who?: string, init: RequestInit = {}) =>
-  new Request(`${ORIGIN}${path}`, {
-    ...init,
-    headers: { ...(who ? { cookie: cookies[who] } : {}), ...(init.headers as object) },
-  });
-
-// What a loader or action threw as a Response (a redirect, a 403), or undefined when it threw something else.
-async function refusal(run: () => unknown): Promise<Response | undefined> {
-  try {
-    await run();
-  } catch (error) {
-    return error instanceof Response ? error : undefined;
-  }
-  return undefined;
-}
-
-before(async () => {
-  mf = new Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('ok') } }",
-    d1Databases: ["DB"],
-    r2Buckets: ["UPLOADS", "BOOKS"],
-  });
-  db = await mf.getD1Database("DB");
-  await applyMigrations(db);
-  Object.assign(workerEnv, {
-    DB: db,
-    UPLOADS: await mf.getR2Bucket("UPLOADS"),
-    BOOKS: await mf.getR2Bucket("BOOKS"),
-    BETTER_AUTH_URL: ORIGIN,
-    BETTER_AUTH_SECRET: "test-secret-for-the-route-tests-0123456789",
-    ADMIN_EMAIL: "admin@example.com",
-    ACCESS_DEV_BYPASS: "1",
-  });
-  const auth = await import("../app/lib/auth.server");
-  const ctx = await (await auth.getAuth(workerEnv as unknown as Env)).$context;
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(ctx.secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  for (const who of ["admin", "reader"]) {
-    const user = await ctx.internalAdapter.createUser(
-      { email: `${who}@example.com`, name: who, emailVerified: true },
-      { method: "magic-link" },
-    );
-    const session = await ctx.internalAdapter.createSession(user.id);
-    const signature = btoa(
-      String.fromCharCode(
-        ...new Uint8Array(
-          await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(session.token)),
-        ),
-      ),
-    );
-    cookies[who] =
-      `${ctx.authCookies.sessionToken.name}=${encodeURIComponent(`${session.token}.${signature}`)}`;
-  }
-
-  // One meeting with a paid registration and an abstract whose text opens like a spreadsheet formula.
-  const { getDataAccess } = await import("../app/lib/data-access");
-  const da = getDataAccess(workerEnv as unknown as Env);
-  const admin = { userId: "admin", grants: [{ role: "admin", editionId: null }] } as never;
-  await db
-    .prepare(
-      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES (?, 'csv-2027', 'CSV meeting', 'spring', 2027, 'registration_open', 1, 1)",
-    )
-    .bind(EDITION)
-    .run();
-  const fee = await da.registrationCategories.create(admin, EDITION, {
-    kind: "attendance",
-    label: "Student",
-    amountCents: 0,
-  });
-  const reader = (await db
-    .prepare("SELECT id FROM user WHERE email = 'reader@example.com'")
-    .first<{ id: string }>())!;
-  await da.registrations.register({ userId: reader.id, grants: [] } as never, EDITION, {
-    categoryId: fee.id,
-    firstName: '=HYPERLINK("http://evil.example")',
-    lastName: "Quillfeather",
-    email: "formula@example.com",
-    institution: "+1+1 University",
-    photoOk: true,
-    conductAgreed: true,
-    refundPolicyAgreed: true,
-  });
-  await db.prepare("UPDATE registration SET payment_status = 'paid'").run();
-  await da.memberships.rebuild(admin);
-  await db
-    .prepare(
-      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES ('a-f', ?, ?, '=cmd|calc', 'accepted', 1, 1)",
-    )
-    .bind(EDITION, reader.id)
-    .run();
-});
-
-after(async () => {
-  await mf?.dispose();
-});
+// The route handlers themselves: the CSV exports' guards and their formula escaping, the payment webhook, a refused
+// document upload, the security headers and the private-path list, the document views, the cron, the feed, the
+// payment return and the book's PDF. What the forms answer is route-forms.test.ts.
+setUpRouteHarness();
 
 // ---- The CSV exports -------------------------------------------------------------------------------------------
 
@@ -215,6 +77,17 @@ for (const entry of EXPORTS) {
     assert.ok((await response.text()).endsWith("\r\n"));
   });
 }
+
+test("the registrations file names its currency and writes statuses as the page does", async () => {
+  const [head, row] = (await (await exported(EXPORTS[1]!, "admin")).text()).split("\r\n");
+  const columns = head!.split(",");
+  const cells = row!.split(",");
+  const cell = (name: string) => cells[columns.indexOf(name)];
+  assert.equal(cell("Total"), "0.00");
+  assert.equal(cell("Currency"), "USD");
+  assert.equal(cell("Status"), "Active");
+  assert.equal(cell("Payment"), "Paid");
+});
 
 test("a cell that opens like a formula is written with a leading apostrophe in every export that holds one", async () => {
   const registrations = await (await exported(EXPORTS[1]!, "admin")).text();
@@ -541,6 +414,52 @@ test("a document view is rate limited per address and a published one is cached 
   assert.equal(third.headers.get("retry-after"), "60");
 });
 
+// A PDF viewer reads the pages it shows and a browser asks again with the ETag it holds, so a document answers a byte
+// range with 206 and a held ETag with 304 (site-runtime's r2ObjectResponse), keeping the document's own headers.
+test("a document answers a byte range and an ETag the browser already holds", async () => {
+  const { serveDocument } = await import("../app/lib/serve-document.server");
+  await (workerEnv.UPLOADS as R2Bucket).put("range.pdf", "%PDF-1.7 0123456789");
+  await db
+    .prepare(
+      "INSERT INTO document (id, category, status, source, title, r2_key, file_name, slug, created_at, updated_at) VALUES ('d-range', 'other', 'published', 'uploaded', 'Range', 'range.pdf', 'range.pdf', 'range-doc', 1, 1)",
+    )
+    .run();
+  const open = {
+    ...workerEnv,
+    RATE_LIMITER: {
+      idFromName: (name: string) => name,
+      get: () => ({
+        hit: async () => ({ ok: true, used: 1, limit: 99, retryAfterSeconds: 60, window: 60 }),
+      }),
+    },
+  } as unknown as Env;
+  const view = (headers: Record<string, string> = {}) =>
+    serveDocument(
+      new Request("https://txasm.test/documents/range-doc/inline", { headers }),
+      open,
+      "range-doc",
+      "inline",
+    );
+  const whole = await view();
+  assert.equal(whole.status, 200);
+  const etag = whole.headers.get("etag");
+  assert.ok(etag, "the file carries its ETag");
+  await whole.arrayBuffer();
+
+  const part = await view({ range: "bytes=0-3" });
+  assert.equal(part.status, 206);
+  assert.equal(await part.text(), "%PDF");
+  assert.equal(part.headers.get("content-range"), "bytes 0-3/19");
+  assert.equal(part.headers.get("cache-control"), "public, max-age=300");
+
+  const held = await view({ "if-none-match": etag });
+  assert.equal(held.status, 304);
+
+  // A row whose file the bucket no longer holds is a 404.
+  await (workerEnv.UPLOADS as R2Bucket).delete("range.pdf");
+  assert.equal((await view()).status, 404);
+});
+
 // ---- Cron, the feed, the payment return and the book's PDF ----------------------------------------------------------
 
 test("the cron lists the minute and daily jobs, and the daily retention job prunes", async () => {
@@ -670,6 +589,22 @@ test("the payment return action is the payer's own: another account and an unkno
     )?.status,
     "created",
   );
+});
+
+test("the payment return action refuses a body over the form limit before taking any money", async () => {
+  const { route, params } = await paymentRoute();
+  const { FORM_LIMIT } = await import("../app/lib/form.server");
+  const refused = await refusal(() =>
+    route.action({
+      request: request("/meetings/csv-2027/register/payment?payment=pay-own", "reader", {
+        method: "POST",
+        body: new URLSearchParams({ intent: "x".repeat(FORM_LIMIT + 1) }),
+      }),
+      params,
+      context: asRouteContext(),
+    } as never),
+  );
+  assert.equal(refused?.status, 413);
 });
 
 test("publishing a book freezes its HTML and reports the PDF pending when Browser Rendering is not there", async () => {

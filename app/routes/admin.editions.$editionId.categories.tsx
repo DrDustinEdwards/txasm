@@ -1,7 +1,7 @@
 import { Field } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
-import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { data, useActionData } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { ButtonLink } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
@@ -15,7 +15,8 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
-import { REGISTRATION_KINDS } from "~/lib/vocab";
+import { newestMeetingFirst, REGISTRATION_KINDS } from "~/lib/vocab";
+import { IntentForm, useResetKey } from "~/components/intent-form";
 import { formatDeadline } from "~/lib/format";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -40,6 +41,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     fees,
     others: editions
       .filter((e) => e.id !== params.editionId)
+      .sort(newestMeetingFirst)
       .map((e) => ({ id: e.id, name: e.name })),
   };
 }
@@ -49,25 +51,30 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const form = await readForm(request, FORM_LIMIT);
   const da = getDataAccess(context.get(cloudflareContext).env);
   try {
-    if (form.get("intent") === "copy") {
-      await da.registrationCategories.copyFrom(
-        actor,
-        params.editionId,
-        String(form.get("fromEditionId") ?? ""),
-      );
-    } else {
-      await da.registrationCategories.create(actor, params.editionId, parseFee(form));
+    switch (form.get("intent")) {
+      case "copy":
+        await da.registrationCategories.copyFrom(
+          actor,
+          params.editionId,
+          String(form.get("fromEditionId") ?? ""),
+        );
+        return { ok: "Fees copied." };
+      case "create":
+        await da.registrationCategories.create(actor, params.editionId, parseFee(form));
+        return { ok: "Fee added.", added: true };
+      default:
+        return data({ error: "Unknown action." }, { status: 400 });
     }
   } catch (error) {
     return formError(error);
   }
-  return redirect(`/admin/editions/${params.editionId}/categories`);
 }
 
 export default function EditionFees({ loaderData }: Route.ComponentProps) {
   const { edition, fees, others } = loaderData;
-  const status = useActionStatus(useActionData<typeof action>());
-  const submitting = useNavigation().state === "submitting";
+  const actionData = useActionData<typeof action>();
+  const status = useActionStatus(actionData);
+  const addKey = useResetKey(actionData, !!actionData && "added" in actionData);
 
   return (
     <AdminPage title="Fees" edition={edition}>
@@ -127,29 +134,22 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
       )}
 
       <Panel title="Add a Fee">
-        <Stack as={Form} method="post" noValidate>
+        <IntentForm key={addKey} intent="create" submit="Add fee" busy="Adding...">
           <FeeFields />
-          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-            {submitting ? "Adding..." : "Add fee"}
-          </button>
-        </Stack>
+        </IntentForm>
       </Panel>
 
       {fees.length === 0 && others.length > 0 ? (
         <Panel title="Copy Another Meeting's Fees">
-          <Stack as={Form} method="post">
-            <input type="hidden" name="intent" value="copy" />
-            <Field label="Meeting">
+          <IntentForm intent="copy" submit="Copy fees" size="sm">
+            <Field label="Meeting" id="fromEditionId">
               <NativeSelect
                 id="fromEditionId"
                 name="fromEditionId"
                 options={others.map((e) => ({ value: e.id, label: e.name }))}
               />
             </Field>
-            <button type="submit" disabled={submitting} className="cap-btn">
-              Copy fees
-            </button>
-          </Stack>
+          </IntentForm>
         </Panel>
       ) : null}
     </AdminPage>

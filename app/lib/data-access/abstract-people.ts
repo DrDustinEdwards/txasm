@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { isEmail } from "@dustinedwards/site-runtime/email";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import * as schema from "../../db/schema";
 import type { FieldError } from "../field-errors";
@@ -10,7 +11,6 @@ import type { DB } from "./core";
 
 const MAX_TITLE_CHARACTERS = 300;
 const MAX_AUTHORS = 30;
-export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Everything wrong with the people and the title of an abstract about to be submitted, each with the id of its part of the form. */
 export async function peopleErrors(
@@ -47,7 +47,7 @@ export async function peopleErrors(
   const contact = authors.filter((a) => a.isCorresponding);
   if (contact.length === 0) {
     errors.push({ id: authorsId, text: "Mark a corresponding author before submitting." });
-  } else if (!contact.some((a) => a.email && EMAIL_PATTERN.test(a.email))) {
+  } else if (!contact.some((a) => a.email && isEmail(a.email))) {
     errors.push({ id: authorsId, text: "The corresponding author needs an email address." });
   }
   if (affiliations.length === 0) {

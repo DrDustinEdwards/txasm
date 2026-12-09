@@ -8,7 +8,8 @@ import { Panel } from "capsomer/react/panel";
 import { SortableList } from "capsomer/react/sortable-list";
 import "capsomer/sortable-list.css";
 import type { ProgramAbstractOption, ProgramSessionResolved } from "~/lib/data-access";
-import { DateTimeField, TextField } from "capsomer/react/field";
+import { DateTimeField, Field, TextField } from "capsomer/react/field";
+import { NativeSelect } from "capsomer/react/select-native";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import { Pill } from "capsomer/react/status";
 import { formatDate } from "capsomer/behavior/time";
@@ -163,36 +164,29 @@ export function AddItemForms({
         <Stack as={Form} method="post" gap={3}>
           <input type="hidden" name="intent" value="item-add-abstract" />
           <input type="hidden" name="sessionId" value={session.id} />
-          <label htmlFor={`add-abstract-${session.id}`} className="cap-field-label">
-            Add an accepted abstract
-          </label>
           {unplaced.length === 0 ? (
             <Text as="p" size="small" tone="muted">
               No unplaced accepted abstracts.
             </Text>
           ) : (
             <>
-              <select
-                // Keyed on the list: after an add the options change, and a select that kept its old position would
-                // quietly point at the next abstract.
-                key={unplaced.map((option) => option.abstractId).join(",")}
-                id={`add-abstract-${session.id}`}
-                name="abstractId"
-                defaultValue=""
-                className="cap-select"
-              >
-                <option value="" disabled>
-                  Choose an abstract
-                </option>
-                {unplaced.map((option) => (
-                  <option key={option.abstractId} value={option.abstractId}>
-                    {option.code ? `${option.code} ` : ""}
-                    {richTextPlain(option.title)}
-                    {option.presentingAuthorName ? ` (${option.presentingAuthorName})` : ""}
-                    {option.format ? `, ${option.format}` : ""}
-                  </option>
-                ))}
-              </select>
+              <Field label="Add an accepted abstract" id={`add-abstract-${session.id}`}>
+                <NativeSelect
+                  // Keyed on the list: after an add the options change, and a select that kept its old position
+                  // would quietly point at the next abstract.
+                  key={unplaced.map((option) => option.abstractId).join(",")}
+                  id={`add-abstract-${session.id}`}
+                  name="abstractId"
+                  defaultValue=""
+                  options={[
+                    { value: "", label: "Choose an abstract", disabled: true },
+                    ...unplaced.map((option) => ({
+                      value: option.abstractId,
+                      label: `${option.code ? `${option.code} ` : ""}${richTextPlain(option.title)}${option.presentingAuthorName ? ` (${option.presentingAuthorName})` : ""}${option.format ? `, ${option.format}` : ""}`,
+                    })),
+                  ]}
+                />
+              </Field>
               <button type="submit" disabled={busy} className="cap-btn" data-size="sm">
                 Add abstract
               </button>
@@ -205,32 +199,27 @@ export function AddItemForms({
         <Stack as={Form} method="post" gap={3}>
           <input type="hidden" name="intent" value="item-add-speaker" />
           <input type="hidden" name="sessionId" value={session.id} />
-          <label htmlFor={`add-speaker-${session.id}`} className="cap-field-label">
-            Add an invited speaker
-          </label>
           {speakers.length === 0 ? (
             <Text as="p" size="small" tone="muted">
               No invited speakers yet.
             </Text>
           ) : (
             <>
-              <select
-                key={speakers.map((speaker) => speaker.id).join(",")}
-                id={`add-speaker-${session.id}`}
-                name="speakerId"
-                defaultValue=""
-                className="cap-select"
-              >
-                <option value="" disabled>
-                  Choose a speaker
-                </option>
-                {speakers.map((speaker) => (
-                  <option key={speaker.id} value={speaker.id}>
-                    {speaker.name}
-                    {speaker.role ? ` (${speakerRoleLabel(speaker.role)})` : ""}
-                  </option>
-                ))}
-              </select>
+              <Field label="Add an invited speaker" id={`add-speaker-${session.id}`}>
+                <NativeSelect
+                  key={speakers.map((speaker) => speaker.id).join(",")}
+                  id={`add-speaker-${session.id}`}
+                  name="speakerId"
+                  defaultValue=""
+                  options={[
+                    { value: "", label: "Choose a speaker", disabled: true },
+                    ...speakers.map((speaker) => ({
+                      value: speaker.id,
+                      label: `${speaker.name}${speaker.role ? ` (${speakerRoleLabel(speaker.role)})` : ""}`,
+                    })),
+                  ]}
+                />
+              </Field>
               <KindSelect id={`add-speaker-kind-${session.id}`} defaultValue="keynote" />
               <button type="submit" disabled={busy} className="cap-btn" data-size="sm">
                 Add speaker

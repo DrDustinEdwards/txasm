@@ -43,7 +43,8 @@ export function emailEnabled(env: Env): boolean {
 
 /**
  * One mail from the site's address, once EMAIL_ENABLED is on; each of `secrets` is cut out of a logged error. The sender's
- * name is EMAIL_FROM_NAME, else the site's short name from the settings (`names`).
+ * name is the site's short name from the settings (`names`), so a change in Settings changes it; EMAIL_FROM_NAME is
+ * only for a mail sent before the settings can be read.
  */
 export function sendEmail(
   env: Env,
@@ -54,7 +55,7 @@ export function sendEmail(
   const on = emailEnabled(env);
   const from = {
     email: e.EMAIL_FROM ?? "",
-    name: e.EMAIL_FROM_NAME?.trim() || options.names?.shortName || options.names?.orgName || "",
+    name: options.names?.shortName || options.names?.orgName || e.EMAIL_FROM_NAME?.trim() || "",
   };
   return send(on ? e.SEND_EMAIL : undefined, { ...message, from }, options);
 }

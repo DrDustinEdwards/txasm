@@ -9,7 +9,7 @@
   display: grid;
   gap: var(--space-4);
 }
-@media (min-width: 60rem) {
+@media (width >= 60rem) {
   .ho-about {
     grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
     gap: var(--space-7);
@@ -19,7 +19,7 @@
   display: grid;
   gap: var(--space-3);
   max-inline-size: 65ch;
-  font-size: 1.125rem;
+  font-size: var(--title-5);
   line-height: 1.6;
 }
 .ho-about-text p {
@@ -56,8 +56,8 @@
   inset-block-end: 0;
   padding: var(--space-4) var(--space-2) var(--space-1);
   border-radius: 0 0 var(--radius-s) var(--radius-s);
-  background: linear-gradient(transparent, rgb(6 24 63 / 0.85));
-  font-size: 0.6875rem;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--band) 85%, transparent));
+  font-size: var(--fs-detail);
   line-height: 1.3;
   text-align: end;
 }
@@ -69,7 +69,7 @@
   text-decoration: underline;
 }
 .ho-parts strong {
-  font-size: 1.125rem;
+  font-size: var(--title-5);
 }
 .ho-parts span {
   color: var(--muted);
@@ -83,16 +83,6 @@
 }
 
 /* Officers page */
-.ho-jump {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-}
-.ho-jump a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
-}
 .ho-inst {
   display: block;
   color: var(--muted);
@@ -129,7 +119,7 @@
   width: 7rem;
 }
 .ho-term {
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   text-align: start;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -146,13 +136,13 @@
   gap: var(--space-1) var(--space-5);
   grid-template-columns: minmax(0, 1fr) minmax(0, 16rem);
   padding-block: var(--space-3);
-  border-top: 1px solid var(--line);
+  border-top: var(--line-w) solid var(--line);
 }
 .ho-officers > li:first-child {
   border-top: 0;
   padding-top: 0;
 }
-@media (max-width: 48rem) {
+@media (width < 48rem) {
   .ho-officers > li {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -178,25 +168,26 @@
 .ho-doc-grid a {
   display: inline-flex;
   align-items: center;
-  min-height: 2.25rem;
+  min-block-size: var(--target);
 }
 
 /* Sponsorship: each level's name at body size, its price and audience beneath. */
 .ho-levels th {
   font-size: inherit;
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   letter-spacing: 0;
   text-transform: none;
   color: var(--text);
 }
 .ho-levels [data-label]::before {
   color: var(--muted);
-  font-size: var(--fs-small, 0.875rem);
-  font-weight: 400;
+  font-size: var(--fs-detail);
+  font-weight: var(--weight-regular);
   letter-spacing: 0;
   text-transform: none;
 }
-.ho-levels [data-label="Benefit"]::before {
+/* The first column is the benefit itself, its own label on a phone. */
+.ho-levels tbody :is(th, td):first-child::before {
   display: none;
 }
 .ho-level-amount {
@@ -206,10 +197,7 @@
   display: block;
   max-inline-size: 14rem;
   color: var(--muted);
-  font-size: var(--fs-small, 0.875rem);
-}
-.ho-lost .ho-jump {
-  justify-content: center;
+  font-size: var(--fs-detail);
 }
 /* The accessibility statement is Prelum's plain markup (h2, p, ul); this gives its headings and lists their weight. */
 .ho-statement h2 {

@@ -2,7 +2,8 @@ import { useRouteLoaderData } from "react-router";
 import { errorPageTitle } from "~/lib/site-meta";
 import { throwNotFound } from "~/lib/not-found.server";
 import { Link } from "capsomer/react/link";
-import { ErrorPage } from "capsomer/react/error-page";
+import { PublicErrorPage } from "~/components/public-error-page";
+import { PAGES } from "~/lib/page-names";
 import type { PlatformSettings } from "~/lib/data-access";
 import homeStyles from "~/styles/home-officers.css?url";
 import type { Route } from "./+types/not-found";
@@ -25,18 +26,17 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   return (
     <>
       <title>{errorPageTitle(error, settings)}</title>
-      <ErrorPage
+      <PublicErrorPage
         error={error}
-        home="/"
-        as="div"
-        className="ho-lost"
         actions={
-          <nav aria-label="Pages you may be looking for" className="ho-jump">
-            <Link to="/meetings">Meetings</Link>
-            <Link to="/branch-officers">Branch officers</Link>
-            <Link to="/awards">Awards</Link>
-            <Link to="/newsletters">Newsletters</Link>
-            <Link to="/contact">Contact</Link>
+          <nav aria-label="Pages you may be looking for" className="page-jump">
+            {[PAGES.meetings, PAGES.officers, PAGES.awards, PAGES.newsletters, PAGES.contact].map(
+              (page) => (
+                <Link key={page.path} to={page.path}>
+                  {page.name}
+                </Link>
+              ),
+            )}
           </nav>
         }
       />

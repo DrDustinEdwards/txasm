@@ -1,9 +1,11 @@
 import { Title } from "capsomer/react/text";
+import { CONTACT_MESSAGE_MONTHS, SENSITIVE_DAYS_AFTER_MEETING } from "~/lib/retention-periods";
 import { Stack } from "capsomer/react/stack";
 import { Link } from "capsomer/react/link";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import type { Route } from "./+types/privacy";
 import { SITE_HOST, pageHead } from "~/lib/site-meta";
+import { PAGES } from "~/lib/page-names";
 import { useSiteLabels } from "~/lib/use-site-labels";
 
 export const headers = () => publicPageHeaders();
@@ -11,7 +13,7 @@ export const headers = () => publicPageHeaders();
 export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
     path: "/privacy",
-    name: "Privacy",
+    name: PAGES.privacy.name,
     description: `What ${SITE_HOST} stores and which outside services it uses.`,
   });
 }
@@ -21,7 +23,7 @@ export default function Privacy() {
   return (
     <Stack gap={7}>
       <Title as="h1" size={2}>
-        Privacy
+        {PAGES.privacy.name}
       </Title>
       <Stack gap={4}>
         <Title size={4}>Visitors</Title>
@@ -60,8 +62,9 @@ export default function Privacy() {
             needs and emergency contact on your registrations.
           </p>
           <p className="cap-measure">
-            Dietary needs, access needs and an emergency contact are also cleared 90 days after the
-            meeting ends, whether or not you delete your account.
+            Dietary needs, access needs and an emergency contact are also cleared{" "}
+            {SENSITIVE_DAYS_AFTER_MEETING} days after the meeting ends, whether or not you delete
+            your account.
           </p>
         </Stack>
         <p className="cap-measure">
@@ -115,19 +118,21 @@ export default function Privacy() {
         <Title size={4}>Contact Form</Title>
         <p className="cap-measure">
           The contact form stores your name, email address and message for the branch's
-          administrators. Messages are deleted after 12 months. Cloudflare Turnstile checks the form
-          to stop automated messages, and a message sent too often from one connection is refused.
+          administrators. Messages are deleted after {CONTACT_MESSAGE_MONTHS} months. Cloudflare
+          Turnstile checks the form to stop automated messages, and a message sent too often from
+          one connection is refused.
         </p>
       </Stack>
       <Stack gap={4}>
         <Title size={4}>How Long Things Are Kept</Title>
         <p className="cap-measure">
           Sign-in sessions last 30 days and the sign-in history a year. Dietary needs, access needs
-          and emergency contacts are cleared 90 days after the meeting ends, and contact messages
-          and the log of mail the site sent to presenters, reviewers and judges are deleted after 12
-          months. Abstracts, attendance and payment records, and the service and award records on
-          public pages stay as the branch's archive. The branch also keeps a nightly backup of the
-          site's data, and a deletion does not change backups already made.
+          and emergency contacts are cleared {SENSITIVE_DAYS_AFTER_MEETING} days after the meeting
+          ends, and contact messages and the log of mail the site sent to presenters, reviewers and
+          judges are deleted after {CONTACT_MESSAGE_MONTHS} months. Abstracts, attendance and
+          payment records, and the service and award records on public pages stay as the branch's
+          archive. The branch also keeps a nightly backup of the site's data, and a deletion does
+          not change backups already made.
         </p>
       </Stack>
       <Stack gap={4}>

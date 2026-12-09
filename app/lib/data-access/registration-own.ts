@@ -10,6 +10,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "./core";
+import { deadlinePassed } from "../format";
 
 type Edition = typeof schema.edition.$inferSelect;
 
@@ -36,7 +37,7 @@ export function answersWindow(
   if (EDITION_STATUSES.indexOf(ed.status) >= EDITION_STATUSES.indexOf("complete")) {
     return { until, open: false };
   }
-  return { until, open: until === null || now <= until.getTime() };
+  return { until, open: until === null || !deadlinePassed(until, now) };
 }
 
 const text = (value: string | null | undefined, max = 200) =>

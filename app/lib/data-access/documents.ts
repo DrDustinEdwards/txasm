@@ -1,8 +1,10 @@
 import { logEvent } from "@dustinedwards/site-runtime/log";
+import { isUniqueViolation } from "@dustinedwards/site-runtime/d1";
 import { slugify } from "@drdustinedwards/site-helpers/slug";
 import { type SQL, and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { type GeneratedRecord, mayStart } from "capsomer/behavior/generated-file";
 import * as schema from "../../db/schema";
+import { type Season } from "../vocab";
 import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_STATUSES,
@@ -10,8 +12,7 @@ import {
   type DocumentStatus,
   fileKindForMime,
   PDF_MIME_TYPE,
-  type Season,
-} from "../vocab";
+} from "../document-vocab";
 import {
   type Actor,
   AlreadyExistsError,
@@ -41,7 +42,7 @@ function assertDocumentWrite(actor: Actor, editionId: string | null): void {
 
 // Deterministic slug/title/front matter for a generated document, one per
 // category per edition. The edition slug keeps the archive URL readable.
-function generatedDocMeta(
+export function generatedDocMeta(
   category: DocumentCategory,
   ed: { slug: string; name: string; year: number; season: Season },
 ): { slug: string; title: string; year: number; season: Season } {
@@ -53,6 +54,11 @@ function generatedDocMeta(
     season: ed.season,
   };
 }
+
+const alreadyGenerating = () =>
+  new ValidationError(
+    "A document is already being generated for this meeting. Give it a minute, then refresh.",
+  );
 
 export interface DocumentUploadInput {
   category: DocumentCategory;
@@ -355,34 +361,47 @@ export function createDocuments(db: DB) {
         existing?.genStatus === "generating" &&
         !mayStart({ status: "generating", startedAt: existing.updatedAt })
       ) {
-        throw new ValidationError(
-          "A document is already being generated for this meeting. Give it a minute, then refresh.",
-        );
+        throw alreadyGenerating();
       }
       if (existing) {
-        await db
+        // The claim is one statement: it holds only while the row is as it was read, so of two chairs who start
+        // together only one gets it.
+        const claimed = await db
           .update(schema.document)
           .set({ genStatus: "generating", generatedById: actor.userId })
-          .where(eq(schema.document.id, existing.id));
+          .where(
+            and(
+              eq(schema.document.id, existing.id),
+              eq(schema.document.updatedAt, existing.updatedAt),
+            ),
+          )
+          .returning({ id: schema.document.id });
+        if (claimed.length === 0) throw alreadyGenerating();
         return { id: existing.id };
       }
       const meta = generatedDocMeta(category, ed);
-      const [created] = await db
-        .insert(schema.document)
-        .values({
-          category,
-          source: "generated",
-          status: "draft",
-          title: meta.title,
-          slug: meta.slug,
-          year: meta.year,
-          season: meta.season,
-          editionId,
-          genStatus: "generating",
-          generatedById: actor.userId,
-        })
-        .returning();
-      return { id: created.id };
+      try {
+        const [created] = await db
+          .insert(schema.document)
+          .values({
+            category,
+            source: "generated",
+            status: "draft",
+            title: meta.title,
+            slug: meta.slug,
+            year: meta.year,
+            season: meta.season,
+            editionId,
+            genStatus: "generating",
+            generatedById: actor.userId,
+          })
+          .returning();
+        return { id: created.id };
+      } catch (error) {
+        // Two first runs together: the unique slug answers the second.
+        if (isUniqueViolation(error)) throw alreadyGenerating();
+        throw error;
+      }
     },
 
     // Mark a generated document ready after its PDF is stored in R2. Keeps the
@@ -406,7 +425,8 @@ export function createDocuments(db: DB) {
           fileName: input.fileName,
           abstractCount: input.abstractCount ?? null,
           generatedById: actor.userId,
-          generatedAt: new Date(),
+          // The file kept from an earlier run is not new: its time stays.
+          ...(input.r2Key === row.r2Key && row.generatedAt ? {} : { generatedAt: new Date() }),
         })
         .where(eq(schema.document.id, id));
       return { id };

@@ -159,7 +159,7 @@ function SessionBlock({ session, level }: { session: ProgramSessionResolved; lev
 function SpeakerList({ speakers }: { speakers: SpeakerPublic[] }) {
   return (
     <section className="pt-section" aria-labelledby="speakers-h">
-      <Title as="h2" id="speakers-h" size={3}>
+      <Title as="h2" id="speakers-h" size={4}>
         Invited Speakers
       </Title>
       <ul className="pt-speakers">
@@ -194,7 +194,7 @@ function SponsorList({ sponsors }: { sponsors: SponsorPublic[] }) {
   const groups = [...tiers].sort(([a], [b]) => (a === "" ? 1 : 0) - (b === "" ? 1 : 0));
   return (
     <section className="pt-section" aria-labelledby="sponsors-h">
-      <Title as="h2" id="sponsors-h" size={3}>
+      <Title as="h2" id="sponsors-h" size={4}>
         Sponsors
       </Title>
       <dl className="pt-sponsors">
@@ -244,10 +244,10 @@ export default function PublicProgram({ loaderData }: Route.ComponentProps) {
         </Title>
         <p className="cap-muted">{[dateLine, venueLine].filter(Boolean).join(" · ")}</p>
         {hasProgram ? (
-          <p className="pt-jump">
-            {program.speakers.length > 0 ? <a href="#speakers-h">Invited speakers</a> : null}
+          <nav aria-label="On this page" className="page-jump">
+            {program.speakers.length > 0 ? <a href="#speakers-h">Invited Speakers</a> : null}
             {program.sponsors.length > 0 ? <a href="#sponsors-h">Sponsors</a> : null}
-          </p>
+          </nav>
         ) : null}
       </Stack>
 

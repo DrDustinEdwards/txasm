@@ -5,10 +5,15 @@ import { Stack } from "capsomer/react/stack";
 import { Empty } from "capsomer/react/empty";
 import { ButtonLink, Link } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
-import { Text } from "capsomer/react/text";
+import { Text, Title } from "capsomer/react/text";
 import { RichText } from "capsomer/react/trusted-html";
-import { Form, useActionData, useNavigation } from "react-router";
+import { TextField } from "capsomer/react/field";
+import { NativeSelect } from "capsomer/react/select-native";
+import { useActionData } from "react-router";
 import { AdminAction } from "~/components/admin-action";
+import { ConfirmForm, RowAction } from "~/components/confirm-form";
+import { IntentForm } from "~/components/intent-form";
+import { joinMeta } from "~/lib/format";
 import { ReminderPanel } from "~/components/reminder-panel";
 import { remindOpenWork } from "~/lib/outreach.server";
 import { env } from "cloudflare:workers";
@@ -101,7 +106,6 @@ export async function action({ request, params }: Route.ActionArgs) {
 export default function EditionJudging({ loaderData }: Route.ComponentProps) {
   const { edition, board, hasRubric, owing, lastRun } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
-  const submitting = useNavigation().state === "submitting";
   const base = `/admin/editions/${edition.id}`;
   const closed = !!board.closedAt;
 
@@ -138,65 +142,58 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
         {short > 0 ? `. ${short} with fewer than ${MIN_JUDGES} judges` : ""}
       </Text>
 
-      <Form method="post" className="cap-cluster">
+      <div className="cap-cluster">
         {closed ? (
           <Pill tone="muted">Judging is closed: scores can no longer change</Pill>
         ) : (
           <Pill tone="ok">Judging is open</Pill>
         )}
-        <button
-          type="submit"
-          name="intent"
-          value={closed ? "open" : "close"}
-          className="cap-btn"
-          data-size="sm"
-        >
-          {closed ? "Open judging again" : "Close judging"}
-        </button>
-      </Form>
+        {closed ? (
+          <RowAction intent="open" fields={{}} variant="default">
+            Open judging again
+          </RowAction>
+        ) : (
+          <ConfirmForm
+            intent="close"
+            fields={{}}
+            variant="default"
+            confirm={{
+              title: "Close judging?",
+              lead: "Judges can no longer change their scores until you open it again.",
+              action: "Close judging",
+            }}
+          >
+            Close judging
+          </ConfirmForm>
+        )}
+      </div>
 
       <Panel title="Assign Automatically">
-        <Stack as={Form} method="post" gap={3}>
-          <div className="cap-cluster">
-            <label htmlFor="perEntry" className="cap-field-label">
-              Judges for each presentation
-            </label>
-            <input
-              id="perEntry"
-              name="perEntry"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={10}
-              defaultValue={DEFAULT_JUDGES_PER_ENTRY}
-              className="cap-input quantity"
-            />
-            <button
-              type="submit"
-              name="intent"
-              value="auto"
-              disabled={submitting || closed}
-              className="cap-btn"
-              data-variant="primary"
-            >
-              Assign automatically
-            </button>
-          </div>
-        </Stack>
+        <IntentForm intent="auto" submit="Assign automatically" disabled={closed} inline>
+          <TextField
+            id="perEntry"
+            name="perEntry"
+            label="Judges for each presentation"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={10}
+            defaultValue={DEFAULT_JUDGES_PER_ENTRY}
+            size={4}
+          />
+        </IntentForm>
       </Panel>
 
       <Stack as="section" gap={3}>
-        <h2 className="subsection-title">Judges</h2>
+        <Title as="h2" size={4}>
+          Judges
+        </Title>
         {board.judges.length === 0 ? (
           <Empty
             kind="nothing-yet"
             title="No judges yet."
             action={
-              <AdminAction
-                to={`${base}/roles`}
-                button
-                ownerNote="Ask the site owner to add judges."
-              >
+              <AdminAction to={`${base}/roles`} button>
                 Add judges
               </AdminAction>
             }
@@ -229,29 +226,22 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
                         : `${judge.scored} of ${judge.assigned} scored`}
                     </Pill>
                   </div>
-                  <Form method="post" className="cap-cluster">
-                    <input type="hidden" name="userId" value={judge.userId} />
-                    <label htmlFor={`inst-${judge.userId}`} className="cap-sr-only">
-                      Institution of {judge.name || judge.email}
-                    </label>
-                    <input
+                  <IntentForm
+                    intent="institution"
+                    fields={{ userId: judge.userId }}
+                    submit="Save institution"
+                    size="sm"
+                    inline
+                  >
+                    <TextField
                       id={`inst-${judge.userId}`}
                       name="institution"
+                      label={`Institution of ${judge.name || judge.email}`}
+                      labelHidden
                       defaultValue={judge.institution}
                       placeholder={judge.knownInstitutions[0] ?? "Institution, to avoid conflicts"}
-                      className="cap-input find"
                     />
-                    <button
-                      type="submit"
-                      name="intent"
-                      value="institution"
-                      className="cap-btn"
-                      data-variant="link"
-                      data-size="sm"
-                    >
-                      Save institution
-                    </button>
-                  </Form>
+                  </IntentForm>
                 </Stack>
               </li>
             ))}
@@ -260,7 +250,9 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
       </Stack>
 
       <Stack as="section" gap={3}>
-        <h2 className="subsection-title">Presentations</h2>
+        <Title as="h2" size={4}>
+          Presentations
+        </Title>
         {board.entries.length === 0 ? (
           <Empty kind="nothing-yet" title="No presentations in the competition yet." />
         ) : (
@@ -275,7 +267,7 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
                         <RichText as="span" html={entry.title} fallback="Untitled" />
                       </span>
                       <Text as="span" size="small" tone="muted">
-                        {[entry.presenter, ...entry.institutions].filter(Boolean).join(" \u00b7 ")}
+                        {joinMeta([entry.presenter, ...entry.institutions])}
                       </Text>
                     </Stack>
                     <span className="cap-cluster" data-justify="end">
@@ -290,24 +282,25 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
                   {entry.judges.length > 0 ? (
                     <ul className="cap-cluster" aria-label="Judges assigned">
                       {entry.judges.map((judge) => (
-                        <li key={judge.assignmentId}>
-                          <Form method="post" className="cap-cluster" data-gap="1">
-                            <input type="hidden" name="assignmentId" value={judge.assignmentId} />
-                            <Pill tone={judge.scored ? "ok" : "muted"}>
-                              {judge.name}
-                              {judge.scored ? ", scored" : ""}
-                            </Pill>
-                            <button
-                              type="submit"
-                              name="intent"
-                              value="unassign"
-                              className="cap-btn"
-                              data-variant="link"
-                              data-size="sm"
-                            >
-                              Remove<span className="cap-sr-only"> {judge.name}</span>
-                            </button>
-                          </Form>
+                        <li key={judge.assignmentId} className="cap-cluster" data-gap="1">
+                          <Pill tone={judge.scored ? "ok" : "muted"}>
+                            {judge.name}
+                            {judge.scored ? ", scored" : ""}
+                          </Pill>
+                          <ConfirmForm
+                            intent="unassign"
+                            fields={{ assignmentId: judge.assignmentId }}
+                            label={`Remove ${judge.name}`}
+                            confirm={{
+                              title: `Remove ${judge.name} from this presentation?`,
+                              ...(judge.scored
+                                ? { lead: "The scores this judge gave it are deleted." }
+                                : {}),
+                              action: "Remove judge",
+                            }}
+                          >
+                            Remove
+                          </ConfirmForm>
                         </li>
                       ))}
                     </ul>
@@ -322,32 +315,28 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
                       No other judge is free of a conflict.
                     </Text>
                   ) : (
-                    <Form method="post" className="cap-cluster">
-                      <input type="hidden" name="abstractId" value={entry.id} />
-                      <select
+                    <IntentForm
+                      intent="assign"
+                      fields={{ abstractId: entry.id }}
+                      submit="Add judge"
+                      size="sm"
+                      disabled={closed}
+                      inline
+                    >
+                      <NativeSelect
                         name="judgeId"
                         defaultValue=""
                         aria-label={`Judge for ${entry.code ?? entry.presenter}`}
-                        className="cap-select method"
-                      >
-                        <option value="">Choose a judge</option>
-                        {entry.free.map((judge) => (
-                          <option key={judge.userId} value={judge.userId}>
-                            {judge.name}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="submit"
-                        name="intent"
-                        value="assign"
-                        disabled={closed}
-                        className="cap-btn"
-                        data-size="sm"
-                      >
-                        Add judge
-                      </button>
-                    </Form>
+                        size="sm"
+                        options={[
+                          { value: "", label: "Choose a judge", disabled: true },
+                          ...entry.free.map((judge) => ({
+                            value: judge.userId,
+                            label: judge.name,
+                          })),
+                        ]}
+                      />
+                    </IntentForm>
                   )}
                 </Stack>
               </li>

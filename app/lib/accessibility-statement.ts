@@ -1,17 +1,25 @@
 import { accessibilityStatement } from "@drdustinedwards/site-helpers/accessibility";
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
+import { PAGES } from "./page-names";
 
 // The statement is the network's shared text (Prelum); only the name, the contact page, the date and what is open
 // are this site's. Two of its fixed sentences say more than has been done here, so they are replaced with what is
-// true (the unit test fails if a Prelum update rewords them, so a stale claim cannot come back unnoticed).
+// true (the unit test fails if a Prelum update rewords them, so a stale claim cannot come back unnoticed). Its title and
+// headings are in sentence case, where every heading on this site is in Title Case, so they are set in Title Case here
+// until Prelum's own are.
 const screenReaderClaim = (site: string) =>
   `${site} is built to be accessible and is tested with screen-reader and keyboard tools.`;
 const tested = (site: string) =>
-  `${site} is built to be accessible. Its pages are checked with automated tools and by keyboard, but no one has yet tested them with a screen reader.`;
+  `Pages on ${site} are checked with automated tools and by keyboard, but no one has yet tested them with a screen reader.`;
+const HEADINGS: ReadonlyArray<readonly [string, string]> = [
+  ["Measures we take", "Measures We Take"],
+  ["Known limitations", "Known Limitations"],
+  ["Tell us about a problem", "Tell Us About a Problem"],
+];
 const LIVE_CHECK_CLAIM =
   "A live accessibility check loads this site's public pages in a real browser and reports what it finds.";
 
-const DATE = "2026-12-08";
+const DATE = "2026-12-09";
 
 // Checked against the archive files on 2026-12-08 (73 PDFs, read with pdfinfo and pdftotext).
 export const LIMITATIONS = [
@@ -46,9 +54,22 @@ export function statementHtml(site: string): {
   });
   const fix = (text: string, escape: boolean) => {
     const h = (v: string) => (escape ? escapeHtml(v) : v);
-    return text
+    const fixed = text
       .replace(h(screenReaderClaim(site)), h(tested(site)))
       .replace(escape ? `<li>${h(LIVE_CHECK_CLAIM)}</li>` : `- ${LIVE_CHECK_CLAIM}\n`, "");
+    return HEADINGS.reduce(
+      (out, [from, to]) =>
+        out.replace(
+          escape ? `<h2>${from}</h2>` : `## ${from}\n`,
+          escape ? `<h2>${to}</h2>` : `## ${to}\n`,
+        ),
+      fixed,
+    );
   };
-  return { ...s, html: fix(s.html, true), body: fix(s.body, false) };
+  return {
+    ...s,
+    title: PAGES.accessibility.name,
+    html: fix(s.html, true),
+    body: fix(s.body, false),
+  };
 }

@@ -1,4 +1,5 @@
-import { and, count, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import { inList, isUniqueViolation } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { EDITION_STATUSES, type EditionStatus, type Season } from "../vocab";
@@ -15,6 +16,7 @@ import {
 import { PROGRAM_PUBLIC_STATUSES, abstractsArePublic } from "./program-model";
 import { registrationWindow } from "./registrations";
 import { submissionWindow } from "./abstract-rules";
+import { generatedDocMeta } from "./documents";
 import { publicEditionSummary, type PublicMeeting } from "./public-abstracts";
 
 export interface EditionInput {
@@ -43,25 +45,45 @@ export interface EditionPatch {
 
 // A new meeting's Registration Information text (lib/registration-info.server.ts) starts as a draft copy of the last edited
 // meeting's, so the standing questions carry over; organizers change its contacts and hotel in Carrel and publish it.
-async function startRegistrationPage(db: DB, ed: { year: number; season: Season }) {
+async function registrationPageStatement(
+  db: DB,
+  ed: { year: number; season: Season },
+): Promise<{ statement: BatchItem<"sqlite"> } | null> {
   const [latest] = await db
     .select()
     .from(schema.page)
     .where(sql`${schema.page.slug} GLOB 'registration-[0-9][0-9][0-9][0-9]-*'`)
     .orderBy(desc(schema.page.updatedAt))
     .limit(1);
-  if (!latest) return;
+  if (!latest) return null;
   const now = new Date();
-  await db
-    .insert(schema.page)
-    .values({
-      ...latest,
-      slug: `registration-${ed.year}-${ed.season}`,
-      publishedAt: null,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .onConflictDoNothing();
+  // Wrapped, so awaiting it hands the statement back to run in the caller's batch instead of running it here.
+  return {
+    statement: db
+      .insert(schema.page)
+      .values({
+        ...latest,
+        slug: `registration-${ed.year}-${ed.season}`,
+        publishedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoNothing(),
+  };
+}
+
+// A new meeting and a renamed one are held to the same rules: one of the two seasons, a four-digit year and a name.
+// Gives back the name, trimmed.
+function checkedName(input: EditionInput): string {
+  if (input.season !== "spring" && input.season !== "fall") {
+    throw new ValidationError("Season must be spring or fall.");
+  }
+  if (!Number.isInteger(input.year) || input.year < 1941 || input.year > 2200) {
+    throw new ValidationError("Year must be a four-digit year.");
+  }
+  const name = input.name.trim();
+  if (!name) throw new ValidationError("Name is required.");
+  return name;
 }
 
 export function createEditions(db: DB) {
@@ -88,15 +110,7 @@ export function createEditions(db: DB) {
     // unique. The slug is derived from both, e.g. "spring-2027".
     async create(actor: Actor, input: EditionInput) {
       if (!isAdmin(actor)) throw new ForbiddenError();
-
-      if (input.season !== "spring" && input.season !== "fall") {
-        throw new ValidationError("Season must be spring or fall.");
-      }
-      if (!Number.isInteger(input.year)) {
-        throw new ValidationError("Year must be a whole number.");
-      }
-      const name = input.name.trim();
-      if (!name) throw new ValidationError("Name is required.");
+      const name = checkedName(input);
 
       const existing = await db.query.edition.findFirst({
         where: and(eq(schema.edition.season, input.season), eq(schema.edition.year, input.year)),
@@ -106,7 +120,9 @@ export function createEditions(db: DB) {
       }
 
       try {
-        const [created] = await db
+        // The meeting and its Registration Information page are made together, so a failure leaves neither.
+        const page = await registrationPageStatement(db, input);
+        const insert = db
           .insert(schema.edition)
           .values({
             slug: `${input.season}-${input.year}`,
@@ -116,7 +132,9 @@ export function createEditions(db: DB) {
             status: input.status ?? "draft",
           })
           .returning();
-        await startRegistrationPage(db, created);
+        const [[created]] = page
+          ? await db.batch([insert, page.statement])
+          : await db.batch([insert]);
         return created;
       } catch (error) {
         // Two admins saving the same meeting at once: the unique index answers the one that checked too early.
@@ -135,29 +153,56 @@ export function createEditions(db: DB) {
       if (!isAdmin(actor)) throw new ForbiddenError();
       const row = await db.query.edition.findFirst({ where: eq(schema.edition.id, editionId) });
       if (!row) throw new NotFoundError();
-      if (input.season !== "spring" && input.season !== "fall") {
-        throw new ValidationError("Season must be spring or fall.");
-      }
-      if (!Number.isInteger(input.year) || input.year < 1941 || input.year > 2200) {
-        throw new ValidationError("Year must be a four-digit year.");
-      }
-      const name = input.name.trim();
-      if (!name) throw new ValidationError("Name is required.");
+      const name = checkedName(input);
       const clash = await db.query.edition.findFirst({
         where: and(eq(schema.edition.season, input.season), eq(schema.edition.year, input.year)),
       });
       if (clash && clash.id !== editionId) {
         throw new AlreadyExistsError(`A meeting for ${input.season} ${input.year} already exists.`);
       }
-      await db
-        .update(schema.edition)
-        .set({
+      const slug = `${input.season}-${input.year}`;
+      // What was named after the meeting follows it: its generated documents (found by their slug prefix) and its
+      // Registration Information page, each only where the new address is free.
+      const generated = await db
+        .select({ id: schema.document.id, category: schema.document.category })
+        .from(schema.document)
+        .where(
+          and(eq(schema.document.editionId, editionId), eq(schema.document.source, "generated")),
+        );
+      const renamed = generated.map((doc) => {
+        const meta = generatedDocMeta(doc.category, {
+          slug,
           name,
-          season: input.season,
           year: input.year,
-          slug: `${input.season}-${input.year}`,
-        })
-        .where(eq(schema.edition.id, editionId));
+          season: input.season,
+        });
+        return db
+          .update(schema.document)
+          .set({ slug: meta.slug, title: meta.title, year: meta.year, season: meta.season })
+          .where(
+            and(
+              eq(schema.document.id, doc.id),
+              sql`not exists (select 1 from document as d where d.slug = ${meta.slug} and d.id <> ${doc.id})`,
+            ),
+          );
+      });
+      const newPage = `registration-${input.year}-${input.season}`;
+      await db.batch([
+        db
+          .update(schema.edition)
+          .set({ name, season: input.season, year: input.year, slug })
+          .where(eq(schema.edition.id, editionId)),
+        ...renamed,
+        db
+          .update(schema.page)
+          .set({ slug: newPage })
+          .where(
+            and(
+              eq(schema.page.slug, `registration-${row.year}-${row.season}`),
+              sql`not exists (select 1 from page as p where p.slug = ${newPage})`,
+            ),
+          ),
+      ]);
       return this.getById(actor, editionId);
     },
 
@@ -330,7 +375,8 @@ export function createEditions(db: DB) {
             "scheduled",
           ]),
         )
-        .orderBy(schema.edition.meetingStartsAt);
+        // A meeting with no date yet comes after the dated ones, never first.
+        .orderBy(sql`${schema.edition.meetingStartsAt} is null`, schema.edition.meetingStartsAt);
       return rows.map((ed) => ({
         ...publicEditionSummary(ed),
         status: ed.status,
@@ -358,118 +404,6 @@ export function createEditions(db: DB) {
       });
       if (!row) throw new NotFoundError();
       return row;
-    },
-  };
-}
-
-// Abstract categories, per edition. Admin manages them; authors read them to
-// pick one on the submission form. Hard delete is fine (no active flag).
-export function createAbstractCategories(db: DB) {
-  return {
-    async listForEdition(actor: Actor, editionId: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
-      return db
-        .select()
-        .from(schema.abstractCategory)
-        .where(eq(schema.abstractCategory.editionId, editionId))
-        .orderBy(schema.abstractCategory.sortOrder, schema.abstractCategory.name);
-    },
-
-    // Author-facing read for the submission form. Any signed-in user picks one,
-    // so this is not admin-gated; it exposes only category names.
-    async listForSubmission(editionId: string) {
-      return db
-        .select()
-        .from(schema.abstractCategory)
-        .where(eq(schema.abstractCategory.editionId, editionId))
-        .orderBy(schema.abstractCategory.sortOrder, schema.abstractCategory.name);
-    },
-
-    async create(actor: Actor, input: { editionId: string; name: string; sortOrder?: number }) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
-      const name = input.name.trim();
-      if (!name) throw new ValidationError("Name is required.");
-
-      const existing = await db.query.abstractCategory.findFirst({
-        where: and(
-          eq(schema.abstractCategory.editionId, input.editionId),
-          // Names that differ only by case are the same topic.
-          sql`lower(${schema.abstractCategory.name}) = ${name.toLowerCase()}`,
-        ),
-      });
-      if (existing) {
-        throw new AlreadyExistsError(`A category named "${name}" already exists for this meeting.`);
-      }
-
-      const edition = await db.query.edition.findFirst({
-        columns: { id: true },
-        where: eq(schema.edition.id, input.editionId),
-      });
-      if (!edition) throw new NotFoundError("meeting not found");
-
-      const [created] = await db
-        .insert(schema.abstractCategory)
-        .values({
-          editionId: input.editionId,
-          name,
-          sortOrder: input.sortOrder ?? 0,
-        })
-        .returning();
-      return created;
-    },
-
-    async update(actor: Actor, id: string, patch: { name?: string; sortOrder?: number }) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
-      const row = await db.query.abstractCategory.findFirst({
-        where: eq(schema.abstractCategory.id, id),
-      });
-      if (!row) throw new NotFoundError();
-
-      const set: Partial<typeof schema.abstractCategory.$inferInsert> = {};
-      if (patch.name !== undefined) {
-        const name = patch.name.trim();
-        if (!name) throw new ValidationError("Name is required.");
-        if (name !== row.name) {
-          const dupe = await db.query.abstractCategory.findFirst({
-            where: and(
-              eq(schema.abstractCategory.editionId, row.editionId),
-              sql`lower(${schema.abstractCategory.name}) = ${name.toLowerCase()}`,
-              ne(schema.abstractCategory.id, id),
-            ),
-          });
-          if (dupe) {
-            throw new AlreadyExistsError(
-              `A category named "${name}" already exists for this meeting.`,
-            );
-          }
-        }
-        set.name = name;
-      }
-      if (patch.sortOrder !== undefined) set.sortOrder = patch.sortOrder;
-
-      if (Object.keys(set).length > 0) {
-        await db.update(schema.abstractCategory).set(set).where(eq(schema.abstractCategory.id, id));
-      }
-      return db.query.abstractCategory.findFirst({
-        where: eq(schema.abstractCategory.id, id),
-      });
-    },
-
-    async remove(actor: Actor, id: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
-      const row = await db.query.abstractCategory.findFirst({
-        where: eq(schema.abstractCategory.id, id),
-      });
-      if (!row) throw new NotFoundError();
-      // abstract.category_id has no ON DELETE, so a topic in use is refused rather than failing the foreign key.
-      const used = await db.query.abstract.findFirst({
-        columns: { id: true },
-        where: eq(schema.abstract.categoryId, id),
-      });
-      if (used)
-        throw new ValidationError("This topic is in use by abstracts, so it cannot be removed.");
-      await db.delete(schema.abstractCategory).where(eq(schema.abstractCategory.id, id));
-      return { id };
     },
   };
 }

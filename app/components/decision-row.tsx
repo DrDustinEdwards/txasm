@@ -1,9 +1,9 @@
 import { AbstractPickHead } from "~/components/abstract-pick-head";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
-import { Field } from "capsomer/react/field";
+import { Check, Field, FieldSet } from "capsomer/react/field";
 import { useState } from "react";
-import { Form, useNavigation } from "react-router";
+import { IntentForm } from "~/components/intent-form";
 import { Link } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
 import { formatDate } from "capsomer/behavior/time";
@@ -20,7 +20,7 @@ import {
   type DecisionOutcome,
   type PresentationType,
 } from "~/lib/vocab";
-import { ConfirmForm } from "~/components/confirm-form";
+import { ConfirmForm, RowAction } from "~/components/confirm-form";
 import { NativeSelect } from "capsomer/react/select-native";
 
 type AbstractRow = Awaited<
@@ -52,8 +52,6 @@ export function DecisionRow({
   picked: boolean;
   onPick: () => void;
 }) {
-  const navigation = useNavigation();
-  const busy = navigation.state === "submitting";
   const decision = abstract.decision;
   const [open, setOpen] = useState(false);
   const [outcome, setOutcome] = useState<DecisionOutcome>(
@@ -119,63 +117,51 @@ export function DecisionRow({
         {locked || !open ? null : (
           <div className="pick-more" id={`decide-${abstract.id}`}>
             <Stack gap={4}>
-              <Form method="post">
-                <Stack gap={4}>
-                  <input type="hidden" name="intent" value="decide" />
-                  <input type="hidden" name="abstractId" value={abstract.id} />
-                  <div className="cap-grid" data-cols="2">
-                    <Stack as="fieldset" gap={2}>
-                      <legend className="cap-field-label">Outcome</legend>
-                      <div className="cap-cluster">
-                        {OUTCOME_OPTIONS.map((option) => (
-                          <label key={option.value} className="cap-check">
-                            <input
-                              type="radio"
-                              name="outcome"
-                              value={option.value}
-                              required
-                              checked={outcome === option.value}
-                              onChange={() => setOutcome(option.value)}
-                            />
-                            {option.label}
-                          </label>
-                        ))}
-                      </div>
-                    </Stack>
-                    {outcome === "accept" ? (
-                      <Field label="Presentation type" id={`presentation-${abstract.id}`}>
-                        <NativeSelect
-                          name="presentationType"
+              <IntentForm
+                intent="decide"
+                fields={{ abstractId: abstract.id }}
+                submit={decision ? "Update decision" : "Save decision"}
+                gap={4}
+              >
+                <div className="cap-grid" data-cols="2">
+                  <FieldSet legend="Outcome">
+                    <div className="cap-cluster">
+                      {OUTCOME_OPTIONS.map((option) => (
+                        <Check
+                          key={option.value}
+                          type="radio"
+                          name="outcome"
+                          value={option.value}
+                          label={option.label}
                           required
-                          defaultValue={decision?.presentationType ?? "oral"}
-                          options={PRESENTATION_TYPES.map((t) => ({
-                            value: t,
-                            label: PRESENTATION_TYPE_LABELS[t],
-                          }))}
+                          checked={outcome === option.value}
+                          onChange={() => setOutcome(option.value)}
                         />
-                      </Field>
-                    ) : null}
-                  </div>
-                  <RichTextField
-                    name="decisionMessage"
-                    label="Message to the author"
-                    tags={BODY_TAGS}
-                    lines="multi"
-                    initialHTML={decision?.decisionMessage ?? ""}
-                  />
-                  <div className="cap-cluster">
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="cap-btn"
-                      data-variant="primary"
-                      data-size="sm"
-                    >
-                      {decision ? "Update decision" : "Save decision"}
-                    </button>
-                  </div>
-                </Stack>
-              </Form>
+                      ))}
+                    </div>
+                  </FieldSet>
+                  {outcome === "accept" ? (
+                    <Field label="Presentation type" id={`presentation-${abstract.id}`}>
+                      <NativeSelect
+                        name="presentationType"
+                        required
+                        defaultValue={decision?.presentationType ?? "oral"}
+                        options={PRESENTATION_TYPES.map((t) => ({
+                          value: t,
+                          label: PRESENTATION_TYPE_LABELS[t],
+                        }))}
+                      />
+                    </Field>
+                  ) : null}
+                </div>
+                <RichTextField
+                  name="decisionMessage"
+                  label="Message to the author"
+                  tags={BODY_TAGS}
+                  lines="multi"
+                  initialHTML={decision?.decisionMessage ?? ""}
+                />
+              </IntentForm>
               {decision ? (
                 <div className="cap-cluster">
                   <Text as="span" size="small" tone="muted">
@@ -191,19 +177,18 @@ export function DecisionRow({
                       : ""}
                   </Text>
                   {decision.released ? (
-                    <Form method="post">
-                      <input type="hidden" name="intent" value="notify" />
-                      <input type="hidden" name="abstractId" value={abstract.id} />
-                      <button type="submit" disabled={busy} className="cap-btn" data-size="sm">
-                        Notify author again
-                      </button>
-                    </Form>
+                    <RowAction
+                      intent="notify"
+                      fields={{ abstractId: abstract.id }}
+                      variant="default"
+                    >
+                      Notify author again
+                    </RowAction>
                   ) : null}
                   <ConfirmForm
                     intent="clear"
                     fields={{ abstractId: abstract.id }}
                     confirm={{ title: "Clear this decision?", action: "Clear decision" }}
-                    disabled={busy}
                   >
                     Clear decision
                   </ConfirmForm>

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { ButtonLink } from "capsomer/react/link";
+import { Title } from "capsomer/react/text";
+import { PAGES } from "~/lib/page-names";
 import { formatDeadline } from "~/lib/format";
 import { dateRange, venueLine } from "~/lib/meeting-display";
 import "~/styles/meeting-band.css";
@@ -13,33 +15,28 @@ export type BandMeeting = {
 };
 
 /**
- * A meeting set large on the branch's navy field, the way a society's meeting site opens: its name, when and where,
- * what to do now, and the deadlines with the days left. `lead` goes above the name (the home page's h1).
+ * A meeting on the branch's navy field, the way a society's meeting site opens: its name, when and where, what to do
+ * now, and the deadlines with the days left. The name is the home page's h1, in the page-title pattern every page
+ * shares (Title size 2, in the same place under the header).
  */
 export function MeetingBand({
   meeting,
-  lead,
-  level = 2,
   actions,
   deadlines = [],
 }: {
   meeting: BandMeeting;
-  lead?: ReactNode;
-  level?: 1 | 2;
   actions?: ReactNode;
   deadlines?: { label: string; at: Date | null }[];
 }) {
-  const H = level === 1 ? "h1" : "h2";
   const when = dateRange(meeting.meetingStartsAt, meeting.meetingEndsAt);
   const where = venueLine(meeting.venueName, meeting.city);
   const due = deadlines.filter((d): d is { label: string; at: Date } => d.at !== null);
   return (
     <section className="mb-band" aria-labelledby="mb-name">
       <div className="mb-text">
-        {lead}
-        <H className="mb-name" id="mb-name">
+        <Title as="h1" size={2} id="mb-name">
           {meeting.name}
-        </H>
+        </Title>
         {when ? <p className="mb-when">{when}</p> : null}
         {where ? <p className="mb-where">{where}</p> : null}
         {actions ? <div className="mb-actions">{actions}</div> : null}
@@ -83,18 +80,17 @@ type OpenMeeting = BandMeeting & {
   submissionDeadline: Date | null;
 };
 
-/** The band for a meeting still to come: one button to its Registration Information (fees, deadlines, register and
- * submit, as the old site had it), with the deadlines while they are open. */
-export function UpcomingBand({ meeting, lead }: { meeting: OpenMeeting; lead?: ReactNode }) {
+/** The band for a meeting still to come: one button to its Registration page (fees, deadlines, register and submit, as
+ * the old site had it), with the deadlines while they are open. */
+export function UpcomingBand({ meeting }: { meeting: OpenMeeting }) {
   const registerOpen = meeting.registration === "open";
   const submitOpen = meeting.submission === "open";
   return (
     <MeetingBand
       meeting={meeting}
-      lead={lead}
       actions={
-        <ButtonLink to="/registration" variant="primary" size="lg">
-          Registration Information
+        <ButtonLink to={PAGES.registration.path} variant="primary" size="lg">
+          {PAGES.registration.name}
         </ButtonLink>
       }
       deadlines={[

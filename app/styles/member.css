@@ -32,13 +32,11 @@
   color: var(--muted);
 }
 
-/* Sign-in: a centered card, the one thing on the page. */
+/* Sign-in: the title and one card, at the column's start like every other page's. */
 .member-card-page {
   display: grid;
   gap: var(--space-5);
   max-inline-size: 28rem;
-  margin-inline: auto;
-  padding-block: var(--space-6);
 }
 .member-or {
   display: flex;
@@ -146,7 +144,7 @@
   gap: var(--space-6);
   align-items: start;
 }
-@media (min-width: 62rem) {
+@media (width >= 60rem) {
   .member-split {
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   }
@@ -176,7 +174,7 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-@media (max-width: 30rem) {
+@media (width < 30rem) {
   .member-timeline {
     grid-template-columns: 1fr;
     gap: 0;
@@ -239,7 +237,7 @@
   justify-content: flex-end;
   gap: var(--space-3);
 }
-@media (max-width: 36rem) {
+@media (width < 48rem) {
   .member-rows > li {
     grid-template-columns: 1fr;
   }

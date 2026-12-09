@@ -10,6 +10,7 @@ import { TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { AdminPage } from "~/components/admin-page";
 import { SortOrderField } from "~/components/sort-order-field";
+import { ConfirmForm, RowAction } from "~/components/confirm-form";
 import type { Route } from "./+types/admin.editions.$editionId.people";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -18,6 +19,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { forbidden, requireChair, requireChairEdition } from "~/lib/auth.server";
 import { ForbiddenError, getDataAccess, isAdmin } from "~/lib/data-access";
 import { formError, FORM_LIMIT, parseSortOrder } from "~/lib/form.server";
+import { joinMeta } from "~/lib/format";
 import { MEETING_ROLES, MEETING_ROLE_LABELS, type MeetingRole } from "~/lib/vocab";
 import { NativeSelect } from "capsomer/react/select-native";
 
@@ -74,35 +76,6 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
 type Row = Route.ComponentProps["loaderData"]["rows"][number];
 
-function RowButton({
-  id,
-  intent,
-  label,
-  subject,
-}: {
-  id: string;
-  intent: string;
-  label: string;
-  subject?: string;
-}) {
-  return (
-    <Form method="post">
-      <input type="hidden" name="id" value={id} />
-      <button
-        type="submit"
-        name="intent"
-        value={intent}
-        className="cap-btn"
-        data-variant="link"
-        data-size="sm"
-      >
-        {label}
-        {subject ? <span className="cap-sr-only"> {subject}</span> : null}
-      </button>
-    </Form>
-  );
-}
-
 // Whether the account under the row's email may act on the site, and the one button that changes it.
 function Access({ row }: { row: Row }) {
   const { grant, state } = row.access;
@@ -122,15 +95,11 @@ function Access({ row }: { row: Row }) {
     );
   }
   return (
-    <RowButton
-      id={row.id}
-      intent={state === "on" ? "removeAccess" : "giveAccess"}
-      label={
-        state === "on"
-          ? `Remove ${grant} access from ${row.name}`
-          : `Give ${row.name} ${grant} access`
-      }
-    />
+    <RowAction intent={state === "on" ? "removeAccess" : "giveAccess"} fields={{ id: row.id }}>
+      {state === "on"
+        ? `Remove ${grant} access from ${row.name}`
+        : `Give ${row.name} ${grant} access`}
+    </RowAction>
   );
 }
 
@@ -160,7 +129,7 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
                     </Text>
                     {row.institution || row.email ? (
                       <Text as="span" size="small" tone="muted">
-                        {[row.institution, row.email].filter(Boolean).join(" \u00b7 ")}
+                        {joinMeta([row.institution, row.email])}
                       </Text>
                     ) : null}
                   </Stack>
@@ -182,7 +151,17 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
                     Edit<span className="cap-sr-only"> {row.name}</span>
                   </ButtonLink>
                   {admin ? <Access row={row} /> : null}
-                  <RowButton id={row.id} intent="remove" label="Remove" subject={row.name} />
+                  <ConfirmForm
+                    intent="remove"
+                    fields={{ id: row.id }}
+                    label={`Remove ${row.name}`}
+                    confirm={{
+                      title: `Remove ${row.name} from Who Served?`,
+                      action: "Remove",
+                    }}
+                  >
+                    Remove
+                  </ConfirmForm>
                 </div>
               </Stack>
             </li>

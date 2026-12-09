@@ -1,6 +1,5 @@
-import { after, before, test } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Miniflare } from "miniflare";
 import {
   AlreadyExistsError,
   ConflictOfInterestError,
@@ -8,95 +7,14 @@ import {
   ValidationError,
   authorMayEdit,
   getActor,
-  getDataAccess,
   isAdmin,
   type Actor,
 } from "../app/lib/data-access";
-import { ACCOUNT_REFERENCES } from "../app/lib/data-access/account";
-import { getTableName } from "drizzle-orm";
-import { applyMigrations } from "./d1";
+import { IN_A, author, chairOfA, d1, dataAccess, stranger, setUpTwoMeetings } from "./two-meetings";
 
-// The data-access layer is the security boundary and
-// every listing is a per-edition query, so both are tested against
-// real D1 with the real migrations. Meeting A has more accepted abstracts than
-// D1 binds in one query (100), as real meetings do (spring 2026 had 108), and
-// meeting B has its own, which must never show up in A's lists.
-let mf: Miniflare;
-let d1: D1Database;
-let dataAccess: ReturnType<typeof getDataAccess>;
-
-const IN_A = 120;
-const IN_B = 3;
-const chairOfA: Actor = {
-  userId: "u-chair",
-  grants: [{ role: "chair", editionId: "ed-a" }],
-} as Actor;
-const author: Actor = { userId: "u-author", grants: [] } as Actor;
-const stranger: Actor = { userId: "u-stranger", grants: [] } as Actor;
-
-before(async () => {
-  mf = new Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('ok') } }",
-    d1Databases: ["DB"],
-  });
-  const db = await mf.getD1Database("DB");
-  d1 = db as unknown as D1Database;
-  await applyMigrations(db);
-  const run = (sql: string, ...values: unknown[]) =>
-    db
-      .prepare(sql)
-      .bind(...values)
-      .run();
-  for (const id of ["u-chair", "u-author", "u-stranger"]) {
-    await run(
-      "INSERT INTO user (id, email, created_at, updated_at) VALUES (?, ?, 1, 1)",
-      id,
-      `${id}@example.com`,
-    );
-  }
-  for (const [id, slug, season] of [
-    ["ed-a", "spring-2026", "spring"],
-    ["ed-b", "fall-2026", "fall"],
-  ]) {
-    await run(
-      "INSERT INTO edition (id, slug, name, season, year, status, abstracts_public_at, created_at, updated_at) VALUES (?, ?, 'Sample meeting', ?, 2026, 'scheduled', 1, 1, 1)",
-      id,
-      slug,
-      season,
-    );
-  }
-  const abstracts: Array<[string, string]> = [
-    ...Array.from({ length: IN_A }, (_, i) => [`a-${i}`, "ed-a"] as [string, string]),
-    ...Array.from({ length: IN_B }, (_, i) => [`b-${i}`, "ed-b"] as [string, string]),
-  ];
-  const statements = abstracts.flatMap(([id, editionId]) => [
-    db
-      .prepare(
-        "INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES (?, ?, 'u-author', ?, 'accepted', 1, 1)",
-      )
-      .bind(id, editionId, `Sample abstract ${id}`),
-    db
-      .prepare(
-        "INSERT INTO author (id, abstract_id, first_name, last_name, ordinal, is_presenting, created_at) VALUES (?, ?, 'Sam', ?, 1, 1, 1)",
-      )
-      .bind(`au-${id}`, id, `Author ${id}`),
-    db
-      .prepare(
-        "INSERT INTO affiliation (id, abstract_id, ordinal, institution) VALUES (?, ?, 1, 'Sample University')",
-      )
-      .bind(`af-${id}`, id),
-    db
-      .prepare("INSERT INTO author_affiliation (author_id, affiliation_id) VALUES (?, ?)")
-      .bind(`au-${id}`, `af-${id}`),
-  ]);
-  await db.batch(statements);
-  dataAccess = getDataAccess({ DB: db } as unknown as Env);
-});
-
-after(async () => {
-  await mf.dispose();
-});
+// The data-access layer is the security boundary; the meetings it is tested against are two-meetings.ts. Account
+// deletion and the retention prune are account-retention.test.ts.
+setUpTwoMeetings();
 
 test("a chair of one meeting cannot add a sponsor to another", async () => {
   await assert.rejects(
@@ -259,197 +177,6 @@ test("an abstract's authors and affiliations are replaced together or not at all
 // Deleting an account (/account): the person goes, what they put into a Meeting stays, handed to a
 // "Deleted account" user. The list must name every reference to user.id that does not cascade, or the
 // delete would fail on a foreign key after Better Auth had already ended the sessions.
-test("deleting an account keeps its meeting records and refuses only an active role", async () => {
-  const tables = await d1
-    .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
-    .all<{ name: string }>();
-  const blocking = new Set<string>();
-  for (const { name } of tables.results.filter((t) => !/^(_cf_|sqlite_|d1_)/.test(t.name))) {
-    const keys = await d1
-      .prepare(`PRAGMA foreign_key_list("${name}")`)
-      .all<{ table: string; from: string; on_delete: string }>();
-    for (const key of keys.results)
-      if (key.table === "user" && key.on_delete !== "CASCADE") blocking.add(`${name}.${key.from}`);
-  }
-  assert.deepEqual(
-    new Set(ACCOUNT_REFERENCES.map(([table, column]) => `${getTableName(table)}.${column.name}`)),
-    blocking,
-  );
-
-  assert.deepEqual(await dataAccess.account.deletionBlockers("u-author"), []);
-  await d1
-    .prepare(
-      "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-leaving', 'leaving@example.com', 1, 1)",
-    )
-    .run();
-  await d1
-    .prepare(
-      "INSERT INTO role_grant (id, user_id, role, edition_id, status, created_at) VALUES ('g-leaving', 'u-leaving', 'reviewer', 'ed-a', 'active', 1)",
-    )
-    .run();
-  assert.deepEqual(await dataAccess.account.deletionBlockers("u-leaving"), ["role"]);
-  await d1.prepare("UPDATE role_grant SET status = 'revoked' WHERE id = 'g-leaving'").run();
-  assert.deepEqual(await dataAccess.account.deletionBlockers("u-leaving"), []);
-  await d1.prepare("DELETE FROM user WHERE id = 'u-leaving'").run();
-
-  // The author owns an abstract: handing over keeps the abstract and its author line, drops the contact email, and lets the user row go.
-  const abstractsBefore = await d1
-    .prepare("SELECT COUNT(*) AS n FROM abstract WHERE submitter_id = 'u-author'")
-    .first<{ n: number }>();
-  assert.ok(abstractsBefore && abstractsBefore.n > 0);
-  await d1
-    .prepare(
-      "INSERT INTO author (id, abstract_id, user_id, first_name, last_name, email, ordinal, created_at) SELECT 'au-test', id, 'u-author', 'Ada', 'Lovelace', 'ada@example.com', 1, 1 FROM abstract WHERE submitter_id = 'u-author' LIMIT 1",
-    )
-    .run();
-  // A co-author line the submitter filled in with the same address, in other case.
-  await d1
-    .prepare(
-      "INSERT INTO author (id, abstract_id, user_id, first_name, last_name, email, ordinal, created_at) SELECT 'au-co', a.id, NULL, 'Co', 'Author', upper(u.email), 9, 1 FROM abstract a, user u WHERE a.submitter_id = 'u-author' AND u.id = 'u-author' LIMIT 1",
-    )
-    .run();
-  await dataAccess.account.handOverRecords("u-author");
-  const coLine = await d1
-    .prepare("SELECT email FROM author WHERE id = 'au-co'")
-    .first<{ email: string | null }>();
-  assert.equal(coLine?.email, null);
-  await dataAccess.account.handOverRecords("u-author"); // a retry after a half-finished delete changes nothing
-  await d1.prepare("DELETE FROM user WHERE id = 'u-author'").run();
-  const kept = await d1
-    .prepare("SELECT COUNT(*) AS n FROM abstract WHERE submitter_id = 'deleted-u-author'")
-    .first<{ n: number }>();
-  assert.equal(kept?.n, abstractsBefore.n);
-  const line = await d1
-    .prepare("SELECT first_name, last_name, email, user_id FROM author WHERE id = 'au-test'")
-    .first<Record<string, unknown>>();
-  assert.deepEqual(line, {
-    first_name: "Ada",
-    last_name: "Lovelace",
-    email: null,
-    user_id: "deleted-u-author",
-  });
-  const heir = await d1
-    .prepare("SELECT name, email FROM user WHERE id = 'deleted-u-author'")
-    .first<Record<string, unknown>>();
-  assert.deepEqual(heir, { name: "Deleted account", email: "deleted-u-author@deleted.invalid" });
-});
-
-test("deleting an account clears health-adjacent and third-party details, and the address, but keeps the attendance record", async () => {
-  const run = (sql: string) => d1.prepare(sql).run();
-  await run(
-    "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-gone', 'gone@example.com', 1, 1), ('u-named', 'named@example.com', 1, 1)",
-  );
-  await run(
-    "INSERT INTO registration_category (id, edition_id, kind, label, amount_cents, created_at) VALUES ('rc-1', 'ed-a', 'attendance', 'Student', 0, 1)",
-  );
-  for (const [id, by, email] of [
-    ["r-gone", "u-gone", "someone-else@example.com"],
-    ["r-own", "u-stranger", "gone@example.com"],
-    ["r-keep", "u-stranger", "keep@example.com"],
-  ]) {
-    await run(
-      `INSERT INTO registration (id, edition_id, registered_by_id, category_id, category_label, first_name, last_name, email, dietary, access_needs, emergency_contact, total_cents, created_at, updated_at) VALUES ('${id}', 'ed-a', '${by}', 'rc-1', 'Student', 'Zed', 'Q', '${email}', 'vegan', 'ramp', 'Mom 555-0100', 0, 1, 1)`,
-    );
-  }
-  await run(
-    "INSERT INTO abstract (id, edition_id, submitter_id, title, status, mentor_name, mentor_email, created_at, updated_at) VALUES ('m-1', 'ed-a', 'u-stranger', 'Mentored', 'draft', 'Dr Gone', 'Gone@Example.com', 1, 1), ('m-2', 'ed-a', 'u-stranger', 'Other mentor', 'draft', 'Dr Else', 'else@example.com', 1, 1)",
-  );
-  await run(
-    "INSERT INTO person (id, display_name, created_at, updated_at) VALUES ('p-gone', 'Gone Person', 1, 1), ('p-named', 'Named Person', 1, 1)",
-  );
-  await run(
-    "INSERT INTO person_email (id, person_id, email, created_at) VALUES ('pe-gone', 'p-gone', 'gone@example.com', 1), ('pe-named', 'p-named', 'named@example.com', 1)",
-  );
-  await run(
-    "INSERT INTO branch_officer (id, section, role, name, person_id, sort_order, created_at, updated_at) VALUES ('bo-1', 'officer', 'Chair', 'Named Person', 'p-named', 0, 1, 1)",
-  );
-
-  await dataAccess.account.handOverRecords("u-gone");
-  await dataAccess.account.handOverRecords("u-named");
-
-  const personal = async (id: string) =>
-    d1
-      .prepare(
-        "SELECT dietary, access_needs, emergency_contact, first_name FROM registration WHERE id = ?",
-      )
-      .bind(id)
-      .first<Record<string, unknown>>();
-  const cleared = { dietary: null, access_needs: null, emergency_contact: null, first_name: "Zed" };
-  assert.deepEqual(await personal("r-gone"), cleared);
-  assert.deepEqual(await personal("r-own"), cleared);
-  assert.equal((await personal("r-keep"))?.dietary, "vegan");
-
-  const mentors = await d1
-    .prepare(
-      "SELECT id, mentor_name, mentor_email FROM abstract WHERE id IN ('m-1', 'm-2') ORDER BY id",
-    )
-    .all<Record<string, unknown>>();
-  assert.deepEqual(mentors.results, [
-    { id: "m-1", mentor_name: null, mentor_email: null },
-    { id: "m-2", mentor_name: "Dr Else", mentor_email: "else@example.com" },
-  ]);
-
-  const emails = await d1
-    .prepare("SELECT email FROM person_email WHERE id IN ('pe-gone', 'pe-named')")
-    .all<{ email: string }>();
-  // Gone has no public role, so the address is dropped; the officer's stays.
-  assert.deepEqual(emails.results, [{ email: "named@example.com" }]);
-});
-
-test("the daily prune clears details 90 days after a meeting and deletes old contact messages", async () => {
-  const DAY = 86_400_000;
-  const now = new Date("2027-06-01T00:00:00Z");
-  const at = (daysAgo: number) => now.getTime() - daysAgo * DAY;
-  await d1
-    .prepare(
-      "INSERT INTO edition (id, slug, name, season, year, status, meeting_ends_at, created_at, updated_at) VALUES ('ed-old', 'fall-2025', 'Old meeting', 'fall', 2025, 'archived', ?, 1, 1), ('ed-recent', 'spring-2029', 'Recent meeting', 'spring', 2029, 'complete', ?, 1, 1)",
-    )
-    .bind(at(100), at(80))
-    .run();
-  await d1
-    .prepare(
-      "INSERT INTO registration_category (id, edition_id, kind, label, amount_cents, created_at) VALUES ('rc-old', 'ed-old', 'attendance', 'Student', 0, 1), ('rc-recent', 'ed-recent', 'attendance', 'Student', 0, 1)",
-    )
-    .run();
-  for (const [id, edition, cat] of [
-    ["pr-old", "ed-old", "rc-old"],
-    ["pr-recent", "ed-recent", "rc-recent"],
-  ]) {
-    await d1
-      .prepare(
-        `INSERT INTO registration (id, edition_id, registered_by_id, category_id, category_label, first_name, last_name, email, dietary, access_needs, emergency_contact, total_cents, created_at, updated_at) VALUES ('${id}', '${edition}', 'u-stranger', '${cat}', 'Student', 'Zed', 'Q', '${id}@example.com', 'vegan', 'ramp', 'Mom', 0, 1, 1)`,
-      )
-      .run();
-  }
-  await d1
-    .prepare(
-      "INSERT INTO contact_message (id, name, email, message, created_at) VALUES ('cm-old', 'A', 'a@example.com', 'm', ?), ('cm-new', 'B', 'b@example.com', 'm', ?)",
-    )
-    .bind(at(400), at(300))
-    .run();
-
-  const { getRetention } = await import("../app/lib/data-access");
-  const done = await getRetention({ DB: d1 } as unknown as Env).prune(now);
-  assert.deepEqual(done, { registrations: 1, messages: 1, mail: 0, editions: ["ed-old"] });
-  const old = await d1
-    .prepare(
-      "SELECT dietary, access_needs, emergency_contact, first_name FROM registration WHERE id = 'pr-old'",
-    )
-    .first();
-  assert.deepEqual(old, {
-    dietary: null,
-    access_needs: null,
-    emergency_contact: null,
-    first_name: "Zed",
-  });
-  const recent = await d1
-    .prepare("SELECT dietary FROM registration WHERE id = 'pr-recent'")
-    .first<{ dietary: string }>();
-  assert.equal(recent?.dietary, "vegan");
-  const kept = await d1.prepare("SELECT id FROM contact_message").all<{ id: string }>();
-  assert.deepEqual(kept.results, [{ id: "cm-new" }]);
-});
-
 test("an author edits an abstract only while it is a draft or submitted; a chair always may", async () => {
   await d1
     .prepare(
@@ -522,7 +249,7 @@ test("an author edits an abstract only while it is a draft or submitted; a chair
     submissionOpensAt: null,
     submissionDeadline: null,
   } as const;
-  const afterDeadline = { ...open, submissionDeadline: new Date(Date.now() - 1000) };
+  const afterDeadline = { ...open, submissionDeadline: new Date(Date.now() - 61_000) };
   const scheduled = { ...open, status: "scheduled" } as const;
   assert.equal(authorMayEdit(open, "draft"), true);
   assert.equal(authorMayEdit(open, "submitted"), true);
@@ -731,44 +458,4 @@ test("public abstract numbers agree across the listing, the page, the search and
     [["n-4", 1]],
   );
   assert.equal(await dataAccess.publicAbstracts.getOne("summer-2026", "missing"), null);
-});
-
-test("the prune only touches a meeting that is complete or archived and 90 days past, whatever its date says", async () => {
-  const DAY = 86_400_000;
-  const now = new Date("2027-06-01T00:00:00Z");
-  const ended = now.getTime() - 120 * DAY;
-  const statuses = ["draft", "registration_open", "scheduled", "complete", "archived"];
-  await d1.batch(
-    statuses.map((status, i) =>
-      d1
-        .prepare(
-          `INSERT INTO edition (id, slug, name, season, year, status, meeting_ends_at, created_at, updated_at) VALUES ('pe-${status}', 'prune-${status}', 'Prune ${status}', 'fall', ${2040 + i}, '${status}', ${ended}, 1, 1)`,
-        )
-        .bind(),
-    ),
-  );
-  await d1.batch([
-    ...statuses.map((status) =>
-      d1.prepare(
-        `INSERT INTO registration_category (id, edition_id, kind, label, amount_cents, created_at) VALUES ('prc-${status}', 'pe-${status}', 'attendance', 'Student', 0, 1)`,
-      ),
-    ),
-    ...statuses.map((status) =>
-      d1.prepare(
-        `INSERT INTO registration (id, edition_id, registered_by_id, category_id, category_label, first_name, last_name, email, dietary, total_cents, created_at, updated_at) VALUES ('prr-${status}', 'pe-${status}', 'u-stranger', 'prc-${status}', 'Student', 'Zed', 'Q', 'prr-${status}@example.com', 'vegan', 0, 1, 1)`,
-      ),
-    ),
-  ]);
-  const { getRetention } = await import("../app/lib/data-access");
-  const done = await getRetention({ DB: d1 } as unknown as Env).prune(now);
-  assert.deepEqual([...done.editions].sort(), ["pe-archived", "pe-complete"]);
-  const left = await d1
-    .prepare(
-      "SELECT id FROM registration WHERE id LIKE 'prr-%' AND dietary IS NOT NULL ORDER BY id",
-    )
-    .all<{ id: string }>();
-  assert.deepEqual(
-    left.results.map((r) => r.id),
-    ["prr-draft", "prr-registration_open", "prr-scheduled"],
-  );
 });

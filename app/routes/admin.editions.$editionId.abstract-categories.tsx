@@ -1,7 +1,8 @@
-import { IntentForm } from "~/components/intent-form";
+import { IntentForm, useResetKey } from "~/components/intent-form";
+import { ConfirmForm } from "~/components/confirm-form";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { TextField } from "capsomer/react/field";
-import { Form, redirect, useActionData } from "react-router";
+import { data, useActionData } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { Empty } from "capsomer/react/empty";
 import "~/styles/admin-pages.css";
@@ -31,13 +32,12 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "");
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const back = `/admin/editions/${params.editionId}/abstract-categories`;
 
   try {
     if (intent === "remove") {
       const id = String(form.get("categoryId") ?? "");
-      if (id) await da.abstractCategories.remove(actor, id);
-      return redirect(back);
+      await da.abstractCategories.remove(actor, id);
+      return { ok: "Category removed." };
     }
 
     if (intent === "update" || intent === "create") {
@@ -48,26 +48,27 @@ export async function action({ request, context, params }: Route.ActionArgs) {
           name,
           sortOrder,
         });
-      } else {
-        await da.abstractCategories.create(actor, {
-          editionId: params.editionId,
-          name,
-          sortOrder,
-        });
+        return { ok: "Category saved." };
       }
-      return redirect(back);
+      await da.abstractCategories.create(actor, {
+        editionId: params.editionId,
+        name,
+        sortOrder,
+      });
+      return { ok: "Category added.", added: true };
     }
   } catch (error) {
     return formError(error);
   }
 
-  return { error: "Unknown action." };
+  return data({ error: "Unknown action." }, { status: 400 });
 }
 
 export default function AbstractCategories({ loaderData }: Route.ComponentProps) {
   const { edition, categories } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
+  const addKey = useResetKey(actionData, !!actionData && "added" in actionData);
 
   return (
     <AdminPage title="Abstract Categories" edition={edition}>
@@ -80,35 +81,36 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
           {categories.map((category) => (
             <li key={category.id} className="row-pad">
               <div className="cap-cluster">
-                <Form method="post" className="cap-cluster grow">
-                  <input type="hidden" name="intent" value="update" />
-                  <input type="hidden" name="categoryId" value={category.id} />
-                  <input
+                <IntentForm
+                  intent="update"
+                  fields={{ categoryId: category.id }}
+                  submit="Save"
+                  size="sm"
+                  inline
+                >
+                  <TextField
+                    id={`name-${category.id}`}
                     name="name"
+                    label={`Name of ${category.name}`}
+                    labelHidden
                     defaultValue={category.name}
                     required
-                    aria-label={`Name of ${category.name}`}
-                    className="cap-input grow"
                   />
-                  <input
-                    name="sortOrder"
-                    type="number"
-                    step="1"
+                  <SortOrderField
+                    id={`sort-${category.id}`}
+                    label={`Sort order of ${category.name}`}
+                    labelHidden
                     defaultValue={category.sortOrder}
-                    aria-label={`Sort number of ${category.name}`}
-                    className="cap-input sort-num"
                   />
-                  <button type="submit" className="cap-btn" data-size="sm">
-                    Save
-                  </button>
-                </Form>
-                <Form method="post">
-                  <input type="hidden" name="intent" value="remove" />
-                  <input type="hidden" name="categoryId" value={category.id} />
-                  <button type="submit" className="cap-btn" data-variant="link" data-size="sm">
-                    Remove<span className="cap-sr-only"> {category.name}</span>
-                  </button>
-                </Form>
+                </IntentForm>
+                <ConfirmForm
+                  intent="remove"
+                  fields={{ categoryId: category.id }}
+                  label={`Remove ${category.name}`}
+                  confirm={{ title: `Remove ${category.name}?`, action: "Remove category" }}
+                >
+                  Remove
+                </ConfirmForm>
               </div>
             </li>
           ))}
@@ -116,8 +118,7 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
       )}
 
       <Panel title="Add a Category" id="add-category">
-        <IntentForm intent="create" submit="Add category" busy="Adding...">
-          {" "}
+        <IntentForm key={addKey} intent="create" submit="Add category" busy="Adding...">
           <div className="cap-grid" data-cols="2">
             <TextField
               id="name"
