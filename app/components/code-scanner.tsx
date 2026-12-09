@@ -41,13 +41,13 @@ export function CodeScanner({ onCode }: { onCode: (text: string) => void }) {
     if (!on || !Detector) return;
     let stream: MediaStream | null = null;
     let timer: ReturnType<typeof setInterval> | undefined;
-    let cancelled = false;
+    let stopped = false;
     const detector = new Detector({ formats: ["qr_code"] });
     const seen = new Map<string, number>();
     void navigator.mediaDevices
       .getUserMedia({ video: { facingMode: "environment" } })
       .then(async (media) => {
-        if (cancelled || !video.current) {
+        if (stopped || !video.current) {
           for (const track of media.getTracks()) track.stop();
           return;
         }
@@ -72,7 +72,7 @@ export function CodeScanner({ onCode }: { onCode: (text: string) => void }) {
         setOn(false);
       });
     return () => {
-      cancelled = true;
+      stopped = true;
       if (timer) clearInterval(timer);
       if (stream) for (const track of stream.getTracks()) track.stop();
     };
