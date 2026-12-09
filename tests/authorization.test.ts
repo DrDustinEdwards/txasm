@@ -11,6 +11,7 @@ import {
   type Actor,
 } from "../app/lib/data-access";
 import { AWARD_SEARCH_LIMIT } from "../app/lib/data-access/awards";
+import { groupByTopic } from "../app/lib/meeting-display";
 import { IN_A, author, chairOfA, d1, dataAccess, stranger, setUpTwoMeetings } from "./two-meetings";
 
 // The data-access layer is the security boundary; the meetings it is tested against are two-meetings.ts. Account
@@ -473,6 +474,11 @@ test("public abstract numbers agree across the listing, the page, the search and
     assert.equal(page?.abstract.number, i + 1);
     assert.equal(page?.abstract.bodyText, `body-${id.slice(2)}`);
     assert.equal(page?.abstract.topic, listing!.abstracts[i].topic);
+    // Its neighbours are the abstracts the meeting's page lists before and after it, by topic.
+    const ordered = groupByTopic(listing!.abstracts).flatMap((g) => g.abstracts);
+    const at = ordered.findIndex((a) => a.id === id);
+    assert.equal(page?.prev?.id ?? null, ordered[at - 1]?.id ?? null, id);
+    assert.equal(page?.next?.id ?? null, ordered[at + 1]?.id ?? null, id);
   }
   const found = (await dataAccess.publicAbstracts.search("study", { meeting: "summer-2026" }))
     .results;

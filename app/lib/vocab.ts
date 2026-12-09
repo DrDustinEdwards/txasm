@@ -9,6 +9,9 @@ export const DEFAULT_COUNTRY = "USA";
 
 export const SEASONS = ["spring", "fall"] as const;
 export type Season = (typeof SEASONS)[number];
+/** A meeting's address name, "spring-2027": what a new meeting's slug is made of, and the name of a meeting known only
+ * from its printed program or abstract book. */
+export const meetingSlug = (season: Season, year: number) => `${season}-${year}`;
 export const SEASON_LABELS: Record<Season, string> = {
   spring: "Spring",
   fall: "Fall",

@@ -7,6 +7,7 @@ import {
   EDITION_YEAR_MAX,
   EDITION_YEAR_MIN,
   type EditionStatus,
+  meetingSlug,
   PAYMENT_INSTRUCTIONS_MAX,
   SEASONS,
   type Season,
@@ -150,7 +151,7 @@ export function createEditions(db: DB) {
         const insert = db
           .insert(schema.edition)
           .values({
-            slug: `${input.season}-${input.year}`,
+            slug: meetingSlug(input.season, input.year),
             name,
             season: input.season,
             year: input.year,
@@ -185,7 +186,7 @@ export function createEditions(db: DB) {
       if (clash && clash.id !== editionId) {
         throw new AlreadyExistsError(`A meeting for ${input.season} ${input.year} already exists.`);
       }
-      const slug = `${input.season}-${input.year}`;
+      const slug = meetingSlug(input.season, input.year);
       // What was named after the meeting follows it: its generated documents (found by their slug prefix) and its
       // Registration Information page, each only where the new address is free.
       const generated = await db
@@ -355,11 +356,17 @@ export function createEditions(db: DB) {
     // Public archive index: every edition at a public stage (scheduled,
     // complete, archived), newest first, each with its accepted-abstract count.
     // No actor: it exposes only meeting metadata and counts, not abstracts.
-    async listPublic(): Promise<PublicMeeting[]> {
+    // With `slug`, only that meeting (none when it is not public).
+    async listPublic(only?: { slug: string }): Promise<PublicMeeting[]> {
       const rows = await db
         .select()
         .from(schema.edition)
-        .where(inArray(schema.edition.status, [...PROGRAM_PUBLIC_STATUSES]))
+        .where(
+          and(
+            inArray(schema.edition.status, [...PROGRAM_PUBLIC_STATUSES]),
+            only ? eq(schema.edition.slug, only.slug) : undefined,
+          ),
+        )
         .orderBy(...newestFirst);
       if (rows.length === 0) return [];
       const counts = await db

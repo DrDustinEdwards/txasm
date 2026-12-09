@@ -214,3 +214,55 @@ test("a meeting opens for abstracts only once it has a topic", async () => {
     await (mf as Miniflare).dispose();
   }
 });
+
+// A program or abstract book belongs to the meeting the admin picked on the Documents page, whatever its slug says; one
+// linked to none belongs to the meeting of its season and year (COD-62). One meeting's page reads that meeting alone.
+test("a meeting's documents are found by the meeting they are linked to, not by their slug", async () => {
+  const { mf, da } = await openTestData();
+  try {
+    const spring = await da.editions.create(admin, {
+      name: "2040 Spring Meeting",
+      season: "spring",
+      year: 2040,
+      status: "complete",
+    });
+    const fall = await da.editions.create(admin, {
+      name: "2040 Fall Meeting",
+      season: "fall",
+      year: 2040,
+      status: "complete",
+    });
+    const db = await (mf as Miniflare).getD1Database("DB");
+    const insert = db.prepare(
+      "INSERT INTO document (id, category, status, source, title, year, season, edition_id, slug, created_at, updated_at) VALUES (?, ?, 'published', 'uploaded', ?, ?, ?, ?, ?, 1, 1)",
+    );
+    await db.batch([
+      insert.bind("d1", "program", "Printed", null, null, spring.id, "spring-2040-printed-program"),
+      // Named for the fall meeting, linked to the spring one.
+      insert.bind(
+        "d2",
+        "abstract_book",
+        "Book",
+        2040,
+        "fall",
+        spring.id,
+        "fall-2040-abstract-book",
+      ),
+      // Linked to no meeting: its season and year say whose it is.
+      insert.bind("d3", "abstract_book", "Old", 1971, "spring", null, "spring-1971-abstract-book"),
+    ]);
+    const [springRow] = await pastMeetings(da, { slug: spring.slug });
+    assert.equal(springRow?.program?.href, "/archive/programs/spring-2040-printed-program");
+    assert.equal(springRow?.book?.href, "/archive/abstract-books/fall-2040-abstract-book");
+    const only = await pastMeetings(da, { slug: fall.slug });
+    assert.deepEqual(
+      only.map((m) => [m.slug, m.program, m.book]),
+      [[fall.slug, null, null]],
+    );
+    const old = (await pastMeetings(da)).find((m) => m.slug === "spring-1971");
+    assert.equal(old?.book?.href, "/archive/abstract-books/spring-1971-abstract-book");
+    assert.deepEqual(await pastMeetings(da, { slug: "no-such-meeting" }), []);
+  } finally {
+    await (mf as Miniflare).dispose();
+  }
+});

@@ -47,17 +47,17 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
 
 export async function loader({ context, params, request }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [listing, withProgram, programs, books] = await Promise.all([
+  const [listing, withProgram, documents] = await Promise.all([
     da.publicAbstracts.listForEdition(params.slug),
-    da.programSessions.listSlugsWithProgram(),
-    da.documents.listByCategory("program"),
-    da.documents.listByCategory("abstract_book"),
+    da.programSessions.listSlugsWithProgram({ slug: params.slug }),
+    da.documents.listMeetingDocuments(),
   ]);
   if (!listing) {
     throw new Response("Not found", { status: 404 });
   }
   // What else there is to read from this meeting: its program and its abstract book.
-  const docs = meetingDocs([params.slug], new Set(withProgram), programs, books)[params.slug];
+  const { slug, year, season } = listing.edition;
+  const docs = meetingDocs([{ slug, year, season }], new Set(withProgram), documents)[slug];
   const reading = [docs?.program, docs?.book].filter((d) => d !== undefined);
 
   const url = new URL(request.url);

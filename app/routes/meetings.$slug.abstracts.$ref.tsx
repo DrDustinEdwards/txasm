@@ -7,7 +7,7 @@ import type { Route } from "./+types/meetings.$slug.abstracts.$ref";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { joinParts } from "~/lib/format";
-import { dateRange, groupByTopic, venueLine } from "~/lib/meeting-display";
+import { dateRange, venueLine } from "~/lib/meeting-display";
 import { ABSTRACT_FORMAT_LABELS, ABSTRACT_LEVEL_LABELS, meetingName } from "~/lib/vocab";
 import { abstractHead, pageHead, siteNameOf } from "~/lib/site-meta";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
@@ -31,24 +31,12 @@ export function meta({ params, matches, location, loaderData }: Route.MetaArgs) 
 export async function loader({ context, params }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
   // The abstract's own id, not its place in the list: an acceptance or a withdrawal moves places, and an old link must not open another paper.
-  const [page, listing] = await Promise.all([
-    da.publicAbstracts.getOne(params.slug, params.ref),
-    da.publicAbstracts.listForEdition(params.slug),
-  ]);
+  // With its previous and next in the order the meeting's abstracts page lists them (by topic).
+  const page = await da.publicAbstracts.getOne(params.slug, params.ref);
   if (!page) {
     throw new Response("Not found", { status: 404 });
   }
-  // Previous and next in the order the meeting's abstracts page lists them (by topic).
-  const ordered = groupByTopic(listing?.abstracts ?? []).flatMap((g) => g.abstracts);
-  const at = ordered.findIndex((a) => a.id === page.abstract.id);
-  const pick = (a: (typeof ordered)[number] | undefined) =>
-    a ? { id: a.id, title: a.title, code: a.code ?? String(a.number) } : null;
-  return {
-    edition: page.edition,
-    abstract: page.abstract,
-    prev: at > 0 ? pick(ordered[at - 1]) : null,
-    next: at >= 0 ? pick(ordered[at + 1]) : null,
-  };
+  return page;
 }
 
 export default function AbstractPage({ loaderData }: Route.ComponentProps) {

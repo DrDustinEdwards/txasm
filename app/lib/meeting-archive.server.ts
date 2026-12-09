@@ -1,5 +1,11 @@
 import type { getDataAccess } from "./data-access";
-import { dateRange, meetingDocs, venueLine, type ProgramLink } from "./meeting-display";
+import {
+  dateRange,
+  documentOnlyMeetings,
+  meetingDocs,
+  venueLine,
+  type ProgramLink,
+} from "./meeting-display";
 import { meetingName, newestMeetingFirst, type Season } from "./vocab";
 
 /** One past meeting as the archive lists it: on the Meetings page, and filtered on Abstract Books and Programs. */
@@ -19,39 +25,31 @@ export interface PastMeeting {
 /**
  * Every meeting the branch has a record of, newest first (in one year the fall meeting came after the spring one):
  * those on file with their dates, place and abstracts, then the ones known only from a printed program or an abstract
- * book. Each carries its program and abstract book when there is one.
+ * book. Each carries its program and abstract book when there is one. With `slug`, only that meeting is read (a list of
+ * none when there is no such meeting): one meeting's page reads one meeting's counts.
  */
-export async function pastMeetings(da: ReturnType<typeof getDataAccess>): Promise<PastMeeting[]> {
-  const [all, withProgram, programs, books] = await Promise.all([
-    da.editions.listPublic(),
-    da.programSessions.listSlugsWithProgram(),
-    da.documents.listByCategory("program"),
-    da.documents.listByCategory("abstract_book"),
+export async function pastMeetings(
+  da: ReturnType<typeof getDataAccess>,
+  only?: { slug: string },
+): Promise<PastMeeting[]> {
+  const [all, withProgram, docs] = await Promise.all([
+    da.editions.listPublic(only),
+    da.programSessions.listSlugsWithProgram(only),
+    da.documents.listMeetingDocuments(),
   ]);
   // A scheduled meeting has its program out but has not met yet: it is the next meeting, not a past one.
   const meetings = all.filter((m) => m.status !== "scheduled");
-  const docs = meetingDocs(
-    meetings.map((m) => m.slug),
-    new Set(withProgram),
-    programs,
-    books,
-  );
+  // Known only from its documents: a file linked to no meeting, of a season and year with no meeting on file at all.
+  const fromDocs = documentOnlyMeetings(all, docs).filter((m) => !only || m.slug === only.slug);
+  const found = meetingDocs([...meetings, ...fromDocs], new Set(withProgram), docs);
   const row = (slug: string, year: number, season: Season) => ({
     slug,
     label: meetingName(season, year),
     year,
     season,
-    program: docs[slug]?.program ?? null,
-    book: docs[slug]?.book ?? null,
+    program: found[slug]?.program ?? null,
+    book: found[slug]?.book ?? null,
   });
-  const onFile = new Set(all.map((m) => m.slug));
-  const fromDocs = new Map<string, PastMeeting>();
-  for (const d of [...programs, ...books]) {
-    if (d.year === null || d.season === null) continue;
-    const slug = d.slug.replace(/-(program|abstract-book)$/, "");
-    if (onFile.has(slug) || fromDocs.has(slug)) continue;
-    fromDocs.set(slug, { ...row(slug, d.year, d.season), when: "", where: "", abstracts: 0 });
-  }
   return [
     ...meetings.map((m) => ({
       ...row(m.slug, m.year, m.season),
@@ -59,6 +57,11 @@ export async function pastMeetings(da: ReturnType<typeof getDataAccess>): Promis
       where: venueLine(m.venueName, m.city),
       abstracts: m.abstractCount,
     })),
-    ...fromDocs.values(),
+    ...fromDocs.map((m) => ({
+      ...row(m.slug, m.year, m.season),
+      when: "",
+      where: "",
+      abstracts: 0,
+    })),
   ].sort(newestMeetingFirst);
 }
