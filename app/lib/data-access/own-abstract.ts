@@ -11,7 +11,7 @@ import { personIdForEmail } from "./people-find";
 
 // Who an actor is on an abstract's author lines: the account, the account's address, every address on file for the
 // person record behind that address (person_email), and, for an author listed by name alone, the person's recorded names.
-async function identityOf(db: DB, actor: Actor) {
+export async function identityOf(db: DB, actor: Actor) {
   const me = await db.query.user.findFirst({
     columns: { email: true },
     where: eq(schema.user.id, actor.userId),

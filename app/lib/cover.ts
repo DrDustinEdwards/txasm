@@ -48,7 +48,7 @@ export function coverArt({ meetingName, dates, title }: CoverInput): string {
 // woff2 under public/fonts, served same-origin, so the headless PDF has zero
 // network font dependency. font-display: block so text never paints in a
 // fallback face before the real font loads.
-function coverFontFaces(): string {
+export function coverFontFaces(): string {
   return `
     @font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 400; font-display: block; src: url("/fonts/source-serif-4-latin-400.woff2") format("woff2"); }
     @font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 600; font-display: block; src: url("/fonts/source-serif-4-latin-600.woff2") format("woff2"); }

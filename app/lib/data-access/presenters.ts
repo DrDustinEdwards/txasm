@@ -39,7 +39,7 @@ export function registrationFor(
  * is an author marked as presenting; an abstract with none marked is presented by whoever submitted it. Does not gate:
  * the callers check who is asking.
  */
-async function loadPresenters(db: DB, editionId: string) {
+export async function loadPresenters(db: DB, editionId: string) {
   const abstracts = await db
     .select({
       id: schema.abstract.id,
