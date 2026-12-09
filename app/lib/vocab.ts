@@ -35,6 +35,37 @@ export const EDITION_STATUS_LABELS: Record<EditionStatus, string> = {
   complete: "Complete",
   archived: "Archived",
 };
+/** What each stage opens and closes, as registrationWindow, submissionWindow, revisionOpen and abstractsArePublic decide
+ * it: the line under the Stage select. */
+export const EDITION_STATUS_HELP: Record<EditionStatus, string> = {
+  draft: "Only organizers see the meeting.",
+  registration_open: "Registration is open. Abstracts are not open yet.",
+  submission_open: "Registration and abstract submission are open.",
+  review: "Registration stays open. No new abstracts are taken.",
+  decisions:
+    "Registration stays open. No new abstracts are taken; abstracts sent back for revision can be resubmitted.",
+  scheduled: "Registration stays open. Abstracts are public from the Abstracts public date.",
+  complete: "Registration is closed. The abstracts are public.",
+  archived: "Registration is closed. The abstracts are public.",
+};
+/** The years a meeting may have: from the branch's founding to well past any meeting planned. */
+export const EDITION_YEAR_MIN = 1941;
+export const EDITION_YEAR_MAX = 2200;
+/** The year typed on a meeting form, or null when it is not a year a meeting may have. */
+export function meetingYear(raw: string): number | null {
+  const year = Number(raw.trim());
+  return raw.trim() &&
+    Number.isInteger(year) &&
+    year >= EDITION_YEAR_MIN &&
+    year <= EDITION_YEAR_MAX
+    ? year
+    : null;
+}
+/** The name a new meeting gets: the one typed, or the site's pattern ("2027 Spring Meeting") when left blank. */
+export const newMeetingName = (typed: string, season: Season, year: number) =>
+  typed.trim() || meetingName(season, year);
+/** The longest payment instructions a meeting may carry. */
+export const PAYMENT_INSTRUCTIONS_MAX = 1500;
 
 const ABSTRACT_STATUSES = [
   "draft",

@@ -7,7 +7,18 @@ import {
   authorMayEdit,
   ValidationError,
 } from "../app/lib/data-access";
-import type { AbstractStatus, EditionStatus } from "../app/lib/vocab";
+import {
+  EDITION_STATUSES,
+  EDITION_STATUS_HELP,
+  EDITION_YEAR_MAX,
+  EDITION_YEAR_MIN,
+  meetingYear,
+  newMeetingName,
+  type AbstractStatus,
+  type EditionStatus,
+} from "../app/lib/vocab";
+import { registrationWindow } from "../app/lib/data-access/registrations";
+import { submissionWindow } from "../app/lib/data-access/abstract-rules";
 import { lineItems } from "../app/lib/registration-lines";
 import { parseFee } from "../app/lib/registration-form.server";
 import {
@@ -362,4 +373,37 @@ test("the sentences say why a window is closed, from the stage and the dates tog
     "Registration closes 2027-01-01",
   );
   assert.equal(registrationClosedLine(reg, "closed", when, now), "Registration closed 2026-10-01.");
+});
+
+test("a new meeting left unnamed is named year first, and the year stays in the one range", () => {
+  assert.equal(newMeetingName("", "spring", 2027), "2027 Spring Meeting");
+  assert.equal(newMeetingName("  ", "fall", 2028), "2028 Fall Meeting");
+  assert.equal(newMeetingName("Joint Meeting", "fall", 2028), "Joint Meeting");
+  assert.equal(meetingYear("2027"), 2027);
+  assert.equal(meetingYear(String(EDITION_YEAR_MIN)), EDITION_YEAR_MIN);
+  assert.equal(meetingYear(String(EDITION_YEAR_MAX + 1)), null);
+  assert.equal(meetingYear("27.5"), null);
+  assert.equal(meetingYear(""), null);
+});
+
+test("the line under the Stage select says what registration and abstracts do at that stage", () => {
+  const open = { registrationOpensAt: null, registrationClosesAt: null };
+  const subs = { submissionOpensAt: null, submissionDeadline: null };
+  const held: EditionStatus[] = ["scheduled", "complete", "archived"];
+  for (const status of EDITION_STATUSES) {
+    const help = EDITION_STATUS_HELP[status];
+    const reg = registrationWindow({ ...open, status });
+    assert.equal(
+      /Registration (is|stays) open|Registration and/.test(help),
+      reg === "open",
+      status,
+    );
+    assert.equal(/Registration is closed/.test(help), reg === "closed", status);
+    assert.equal(
+      /abstract submission are open/.test(help),
+      submissionWindow({ ...subs, status }) === "open",
+      status,
+    );
+    assert.equal(/abstracts are public/i.test(help), held.includes(status), status);
+  }
 });

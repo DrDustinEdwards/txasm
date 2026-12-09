@@ -192,11 +192,7 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
             kind="nothing-yet"
             title="No judges yet."
             action={
-              <AdminAction
-                to={`${base}/roles`}
-                button
-                ownerNote="Ask the site owner to add judges."
-              >
+              <AdminAction to={`${base}/roles`} button>
                 Add judges
               </AdminAction>
             }

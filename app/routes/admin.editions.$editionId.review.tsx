@@ -228,12 +228,7 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
       {reviewers.length === 0 ? (
         <Banner tone="info">
           No reviewers on this meeting yet.{" "}
-          <AdminAction
-            to={`/admin/editions/${edition.id}/roles`}
-            ownerNote="Ask the site owner to add them."
-          >
-            Add reviewers first
-          </AdminAction>
+          <AdminAction to={`/admin/editions/${edition.id}/roles`}>Add reviewers first</AdminAction>
         </Banner>
       ) : null}
 
@@ -242,11 +237,7 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
           kind="nothing-yet"
           title="No abstracts have been submitted yet."
           action={
-            <AdminAction
-              to={`/admin/editions/${edition.id}`}
-              button
-              ownerNote="Ask the site owner to check the submission dates."
-            >
+            <AdminAction to={`/admin/editions/${edition.id}`} button>
               Check the submission dates
             </AdminAction>
           }

@@ -205,11 +205,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
           kind="nothing-yet"
           title="No abstracts have been submitted yet."
           action={
-            <AdminAction
-              to={`/admin/editions/${edition.id}`}
-              button
-              ownerNote="Ask the site owner to check the submission dates."
-            >
+            <AdminAction to={`/admin/editions/${edition.id}`} button>
               Check the submission dates
             </AdminAction>
           }
