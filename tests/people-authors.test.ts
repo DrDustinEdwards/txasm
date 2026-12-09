@@ -6,6 +6,8 @@ import { openTestData } from "./d1";
 
 // Linking abstract authors to people (migration 0048): the same name at a compatible institution is one person across
 // meetings, an initial-only first name is never matched, and an award points at the abstract that won.
+// A scenario: the cases run in order on one database, each starting from what the cases before it left, so run the
+// file whole (a single case run alone with --test-name-pattern or .only starts from an empty meeting).
 let mf: Miniflare;
 let env: Env;
 let da: Awaited<ReturnType<typeof openTestData>>["da"];
@@ -191,4 +193,39 @@ test("an award for a school year, or one that names its meeting, finds the abstr
   // "2023-24" is the meeting that ends it; a row that names its meeting is matched within that meeting.
   assert.equal(await linked(schoolYear.id), springId);
   assert.equal(await linked(named.id), fallId);
+});
+
+// The same person is printed with the department and city one year and without them the next; a different campus
+// in the same part of the line is still a different institution.
+test("authors link when one line prints the department and city and another does not", async () => {
+  const fall21 = await meeting("fall", 2031);
+  const fall22 = await meeting("fall", 2032);
+  const long = await abstract(
+    fall21,
+    "Five",
+    [
+      ["Wren", "Oakhollow"],
+      ["Lark", "Fenwater"],
+    ],
+    "Department of Biology, Baylor University, Waco, TX 76798",
+  );
+  const short = await abstract(fall22, "Six", [["Wren", "Oakhollow"]], "Baylor University");
+  const campus = await abstract(
+    fall22,
+    "Seven",
+    [["Lark", "Fenwater"]],
+    "Department of Life Sciences, Texas A&M University-Corpus Christi, Corpus Christi, TX",
+  );
+
+  await da.people.linkAuthors(admin);
+  const [wrenLong, larkLong] = await personOf(long);
+  const [wrenShort] = await personOf(short);
+  assert.ok(wrenLong.person_id);
+  assert.equal(wrenLong.person_id, wrenShort.person_id);
+  assert.equal(larkLong.person_id, null);
+  assert.equal((await personOf(campus))[0].person_id, null);
+  const person = await env.DB.prepare("SELECT institution FROM person WHERE id = ?")
+    .bind(wrenLong.person_id)
+    .first<{ institution: string }>();
+  assert.equal(person?.institution, "Baylor University");
 });

@@ -21,6 +21,11 @@ import {
   type PresentationType,
 } from "~/lib/vocab";
 import { MyCertificates, MyPagesNav, RowTitle } from "~/components/member-parts";
+import { ConfirmForm } from "~/components/confirm-form";
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
+import { data, useActionData } from "react-router";
+import { readForm } from "@dustinedwards/site-runtime/body";
+import { formError, FORM_LIMIT } from "~/lib/form.server";
 import "~/styles/member.css";
 
 export const handle = { hydrate: true };
@@ -76,6 +81,24 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   };
 }
 
+// An author deletes a draft of their own; the data layer refuses anything that is not their draft.
+export async function action({ request, context }: Route.ActionArgs) {
+  const { actor } = await requireActor(request);
+  const form = await readForm(request, FORM_LIMIT);
+  if (form.get("intent") !== "delete-draft") {
+    return data({ error: "Unknown action." }, { status: 400 });
+  }
+  try {
+    await getDataAccess(context.get(cloudflareContext).env).abstracts.deleteOwnDraft(
+      actor,
+      String(form.get("abstractId") ?? ""),
+    );
+    return { ok: "Draft deleted." };
+  } catch (error) {
+    return formError(error);
+  }
+}
+
 const JUST_DID = {
   sent: "Your abstract was submitted.",
   saved: "Your changes were saved.",
@@ -98,6 +121,7 @@ const DECISION_TONE: Record<DecisionOutcome, "ok" | "warn" | "crit"> = {
 
 export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
   const { abstracts, open, register, notice, certificates } = loaderData;
+  const status = useActionStatus(useActionData<typeof action>());
 
   // Newest meeting first; the data layer already orders by last edit.
   const meetings = new Map<string, { name: string; items: typeof abstracts }>();
@@ -116,6 +140,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
         <MyPagesNav current="/my/abstracts" />
       </div>
 
+      <FormStatus status={status} />
       {notice ? <Banner tone="ok">{notice}</Banner> : null}
 
       {open.map((meeting) => (
@@ -218,6 +243,22 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
                           {plainTitle(abstract.title, "untitled draft")}
                         </span>
                       </Link>
+                      {abstract.status === "draft" ? (
+                        <ConfirmForm
+                          intent="delete-draft"
+                          fields={{ abstractId: abstract.id }}
+                          confirm={{
+                            title: `Delete ${plainTitle(abstract.title, "this untitled draft")}?`,
+                            action: "Delete Draft",
+                          }}
+                        >
+                          Delete Draft
+                          <span className="cap-sr-only">
+                            {" "}
+                            {plainTitle(abstract.title, "untitled draft")}
+                          </span>
+                        </ConfirmForm>
+                      ) : null}
                     </div>
                   </li>
                 );

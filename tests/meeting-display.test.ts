@@ -1,6 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { dateRange, groupByTopic, meetingDocs, venueLine } from "../app/lib/meeting-display";
+import {
+  belongsTo,
+  dateRange,
+  documentOnlyMeetings,
+  groupByTopic,
+  meetingDocs,
+  venueLine,
+} from "../app/lib/meeting-display";
 
 // Noon UTC is the same calendar day in Central; a midnight-UTC start would read as the evening before.
 const d = (iso: string) => new Date(`${iso}T12:00:00Z`);
@@ -44,12 +51,34 @@ describe("venueLine", () => {
 });
 
 describe("meetingDocs", () => {
+  const meeting = (season: "spring" | "fall", year: number) => ({
+    slug: `${season}-${year}`,
+    season,
+    year,
+  });
+  const doc = (
+    slug: string,
+    category: "program" | "abstract_book",
+    at: { editionSlug?: string; season?: "spring" | "fall"; year?: number },
+  ) => ({
+    slug,
+    category,
+    editionSlug: at.editionSlug ?? null,
+    season: at.season ?? null,
+    year: at.year ?? null,
+  });
+
   it("gives each meeting its program (built before printed) and its abstract book", () => {
     const docs = meetingDocs(
-      ["fall-2025", "fall-2010", "fall-2006", "fall-2014"],
+      [meeting("fall", 2025), meeting("fall", 2010), meeting("fall", 2006), meeting("fall", 2014)],
       new Set(["fall-2025"]),
-      [{ slug: "fall-2025-program" }, { slug: "fall-2010-program" }, { slug: "fall-1967-program" }],
-      [{ slug: "fall-2010-abstract-book" }, { slug: "fall-2006-abstract-book" }],
+      [
+        doc("fall-2025-program", "program", { season: "fall", year: 2025 }),
+        doc("fall-2010-program", "program", { season: "fall", year: 2010 }),
+        doc("fall-1967-program", "program", { season: "fall", year: 1967 }),
+        doc("fall-2010-abstract-book", "abstract_book", { season: "fall", year: 2010 }),
+        doc("fall-2006-abstract-book", "abstract_book", { season: "fall", year: 2006 }),
+      ],
     );
     assert.equal(docs["fall-2025"]?.program?.href, "/meetings/fall-2025/program");
     assert.equal(docs["fall-2025"]?.book, undefined);
@@ -57,9 +86,44 @@ describe("meetingDocs", () => {
     assert.equal(docs["fall-2010"]?.book?.href, "/archive/abstract-books/fall-2010-abstract-book");
     assert.equal(docs["fall-2006"]?.program, undefined);
     assert.equal(docs["fall-2006"]?.book?.label, "Abstract Book");
-    assert.equal(docs["fall-1967"]?.program?.label, "Program");
     assert.equal(docs["fall-2014"], undefined);
     assert.equal(docs["constructor"], undefined);
+  });
+
+  it("follows the meeting a document is linked to, whatever its slug says", () => {
+    const docs = meetingDocs([meeting("spring", 2027), meeting("fall", 2027)], new Set(), [
+      // Linked to the spring meeting and named anything: the spring meeting's.
+      doc("spring-2027-printed-program", "program", { editionSlug: "spring-2027" }),
+      // Named for the fall meeting but linked to the spring one: still the spring meeting's, never the fall's.
+      doc("fall-2027-abstract-book", "abstract_book", {
+        editionSlug: "spring-2027",
+        season: "fall",
+        year: 2027,
+      }),
+    ]);
+    assert.equal(
+      docs["spring-2027"]?.program?.href,
+      "/archive/programs/spring-2027-printed-program",
+    );
+    assert.equal(
+      docs["spring-2027"]?.book?.href,
+      "/archive/abstract-books/fall-2027-abstract-book",
+    );
+    assert.equal(docs["fall-2027"], undefined);
+  });
+
+  it("names a meeting known only from an archive file by its season and year", () => {
+    const docs = [
+      doc("old-printed-program", "program", { season: "fall", year: 1967 }),
+      doc("spring-2010-program", "program", { season: "spring", year: 2010 }),
+      // Linked to a meeting not in the list (a draft one): no meeting is made up for it.
+      doc("draft-book", "abstract_book", { editionSlug: "fall-2030", season: "fall", year: 2030 }),
+    ];
+    assert.deepEqual(documentOnlyMeetings([meeting("spring", 2010)], docs), [
+      meeting("fall", 1967),
+    ]);
+    assert.ok(belongsTo(docs[1]!, meeting("spring", 2010)));
+    assert.ok(!belongsTo(docs[2]!, meeting("fall", 2030 + 1)));
   });
 });
 

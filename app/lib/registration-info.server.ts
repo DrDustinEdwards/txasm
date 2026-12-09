@@ -4,7 +4,7 @@
 // questions, contacts and hotel. The page is /registration while the meeting is the next one.
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import type { PublishedPage } from "./data-access/pages";
-import { getDataAccess, refundDeadline, registrationWindow, submissionWindow } from "./data-access";
+import { getDataAccess, refundsEndAt, registrationWindow, submissionWindow } from "./data-access";
 import { publicEditionSummary } from "./data-access/public-abstracts";
 import { abstractsArePublic } from "./data-access/program-model";
 
@@ -45,7 +45,7 @@ export async function registrationInfo(
       programOut: edition.status === "scheduled",
       abstractsOut: abstractsArePublic(edition),
       wordLimit: edition.abstractWordLimit ?? settings.defaultAbstractWordLimit,
-      earlyUntil: refundDeadline(fees),
+      refundsEndAt: refundsEndAt(settings, fees),
       fees: fees.map((fee) => ({
         id: fee.id,
         label: fee.label,
@@ -54,6 +54,8 @@ export async function registrationInfo(
           fee.earlyAmountCents !== null && fee.earlyAmountCents !== fee.amountCents
             ? formatMoney(fee.earlyAmountCents, fee.currency)
             : null,
+        // Each fee's own early date: fees can end their early price on different days.
+        earlyUntil: fee.earlyAmountCents !== null ? fee.earlyUntil : null,
       })),
     },
   };

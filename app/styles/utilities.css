@@ -51,3 +51,9 @@
 .mt-2 {
   margin-block-start: var(--space-2);
 }
+
+/* The header's sections, listed in the footer for a reader without JavaScript (public.layout.tsx): they sit in the
+   row with the other footer links. */
+.cap-site-footer-links noscript {
+  display: contents;
+}

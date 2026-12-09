@@ -120,6 +120,28 @@ export function createDocuments(db: DB) {
         .orderBy(schema.document.sortOrder, desc(schema.document.year), schema.document.title);
     },
 
+    // Every published program and abstract book, with the slug of the meeting the admin linked each to: what
+    // meetingDocs (meeting-display.ts) matches to meetings. One small read for the whole archive.
+    async listMeetingDocuments() {
+      return db
+        .select({
+          slug: schema.document.slug,
+          category: schema.document.category,
+          editionSlug: schema.edition.slug,
+          year: schema.document.year,
+          season: schema.document.season,
+        })
+        .from(schema.document)
+        .leftJoin(schema.edition, eq(schema.edition.id, schema.document.editionId))
+        .where(
+          and(
+            inArray(schema.document.category, ["program", "abstract_book"]),
+            eq(schema.document.status, "published"),
+          ),
+        )
+        .orderBy(schema.document.sortOrder, desc(schema.document.year), schema.document.slug);
+    },
+
     // The newest published documents of these categories, each with the date it belongs to: the end of its meeting when
     // the meeting is on file (linked by id, else the one of the same season and year), else the day the file was added.
     // Adding fifty archive PDFs in one import must not date them all that day.

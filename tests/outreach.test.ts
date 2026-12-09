@@ -135,7 +135,7 @@ test("reminding presenters mails each unregistered one once and logs every send"
     message: "Please.",
   });
   assert.match(first.summary, /2 not sent/);
-  const log = await da.emailLog.list(chair, "ed-o", ["presenter_reminder"]);
+  const log = await da.emailLog.list(chair, "ed-o", { kinds: ["presenter_reminder"] });
   assert.deepEqual(log.map((r) => [r.toEmail, r.outcome, r.subject]).sort(), [
     ["cal@example.com", "not_configured", "Register"],
     ["submitter@example.com", "not_configured", "Register"],
@@ -207,7 +207,7 @@ test("reminding reviewers logs the send and shows when it last ran", async () =>
   assert.match(sent.summary, /1 not sent/);
   const run = await da.emailLog.lastRun(chair, "ed-o", "reviewer_reminder");
   assert.equal(run?.outcome, "not_configured");
-  const [row] = await da.emailLog.list(chair, "ed-o", ["reviewer_reminder"]);
+  const [row] = await da.emailLog.list(chair, "ed-o", { kinds: ["reviewer_reminder"] });
   assert.match(row?.subject ?? "", /1 review still open/);
 });
 
@@ -237,7 +237,9 @@ test("the daily prune deletes mail logged more than 12 months ago", async () => 
 });
 
 test("the sent log takes a whole batch of forty, past one statement's limit", async () => {
-  const before = (await da.emailLog.list(chair, "ed-o", ["presenter_reminder"], 500)).length;
+  const before = (
+    await da.emailLog.list(chair, "ed-o", { kinds: ["presenter_reminder"], limit: 500 })
+  ).length;
   await da.emailLog.record(
     chair,
     Array.from({ length: 40 }, (_, i) => ({
@@ -248,7 +250,9 @@ test("the sent log takes a whole batch of forty, past one statement's limit", as
       outcome: "sent" as const,
     })),
   );
-  const after = (await da.emailLog.list(chair, "ed-o", ["presenter_reminder"], 500)).length;
+  const after = (
+    await da.emailLog.list(chair, "ed-o", { kinds: ["presenter_reminder"], limit: 500 })
+  ).length;
   assert.equal(after - before, 40);
 });
 

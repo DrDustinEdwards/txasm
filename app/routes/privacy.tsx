@@ -56,10 +56,11 @@ export default function Privacy() {
           <p className="cap-measure">
             Your meeting registrations: name, email, institution, what you registered for and
             whether it is paid, and, if you gave them, dietary needs, access needs and an emergency
-            contact. The meeting's organizers see them. The meeting keeps your name, what you
-            registered for and whether it is paid as its attendance record, and deleting your
-            account does not remove that. Deleting your account does clear the dietary needs, access
-            needs and emergency contact on your registrations.
+            contact. The meeting's organizers see them. The meeting keeps your name, the email you
+            registered with, what you registered for and whether it is paid as its attendance
+            record. Deleting your account does not remove that, and nothing removes it later.
+            Deleting your account does clear the dietary needs, access needs and emergency contact
+            on your registrations.
           </p>
           <p className="cap-measure">
             Dietary needs, access needs and an emergency contact are also cleared{" "}

@@ -207,13 +207,18 @@ export function createProgramSessions(db: DB) {
     },
 
     // Slugs of the public meetings that have a built program (at least one session). Read-only; the Trail uses it
-    // to link a meeting to its program only when there is one to read.
-    async listSlugsWithProgram(): Promise<string[]> {
+    // to link a meeting to its program only when there is one to read. With `slug`, only that meeting is asked about.
+    async listSlugsWithProgram(only?: { slug: string }): Promise<string[]> {
       const rows = await db
         .selectDistinct({ slug: schema.edition.slug })
         .from(schema.programSession)
         .innerJoin(schema.edition, eq(schema.edition.id, schema.programSession.editionId))
-        .where(inArray(schema.edition.status, PROGRAM_PUBLIC_STATUSES));
+        .where(
+          and(
+            inArray(schema.edition.status, PROGRAM_PUBLIC_STATUSES),
+            only ? eq(schema.edition.slug, only.slug) : undefined,
+          ),
+        );
       return rows.map((r) => r.slug);
     },
 

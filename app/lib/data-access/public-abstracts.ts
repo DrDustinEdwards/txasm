@@ -11,6 +11,7 @@ import {
   type Season,
 } from "../vocab";
 import { assembleBookAbstracts, inBookOrder } from "./book-model";
+import { groupByTopic } from "../meeting-display";
 import type { DB } from "./core";
 import { profileSlugs } from "./people-profiles";
 import { abstractsArePublic, abstractsPublicSql } from "./program-model";
@@ -63,6 +64,8 @@ export interface PublicEditionSummary {
   city: string | null;
   meetingStartsAt: Date | null;
   meetingEndsAt: Date | null;
+  /** The meeting page's note on its abstracts list, such as what its printed book left out. */
+  listNote: string | null;
 }
 
 export interface PublicAbstractListing {
@@ -71,9 +74,19 @@ export interface PublicAbstractListing {
   topics: string[]; // distinct topics present, in category order
 }
 
+/** The abstract before or after one, as its page links to it. */
+export interface PublicAbstractNeighbor {
+  id: string;
+  title: string;
+  code: string;
+}
+
 export interface PublicAbstractPage {
   edition: PublicEditionSummary;
   abstract: PublicAbstractDetail;
+  /** The abstracts before and after it, in the order the meeting's abstracts page lists them (by topic). */
+  prev: PublicAbstractNeighbor | null;
+  next: PublicAbstractNeighbor | null;
 }
 
 export interface PublicMeeting extends PublicEditionSummary {
@@ -245,6 +258,7 @@ export function publicEditionSummary(ed: typeof schema.edition.$inferSelect): Pu
     city: ed.city,
     meetingStartsAt: ed.meetingStartsAt,
     meetingEndsAt: ed.meetingEndsAt,
+    listNote: ed.listNote,
   };
 }
 
@@ -283,10 +297,48 @@ export function createPublicAbstracts(db: DB) {
       });
       if (!ed || !abstractsArePublic(ed)) return null;
       const { numbered, categoryNameById } = await numberAcceptedAbstracts(db, ed.id);
-      const found = numbered.filter((n) => n.id === abstractId);
-      const [detail] = await loadAbstractDetails(db, found, categoryNameById, true);
+      // The page's order: the listing's, grouped by topic as the abstracts page groups it. Only ids and numbers are read
+      // for the whole meeting; the two neighbors' titles are read alone.
+      const ordered = groupByTopic(
+        numbered.map((n) => ({
+          ...n,
+          topic: n.categoryId ? (categoryNameById.get(n.categoryId) ?? null) : null,
+        })),
+      ).flatMap((g) => g.abstracts);
+      const at = ordered.findIndex((n) => n.id === abstractId);
+      if (at < 0) return null;
+      const around = [ordered[at - 1], ordered[at + 1]].filter((n) => n !== undefined);
+      const [[detail], neighbors] = await Promise.all([
+        loadAbstractDetails(db, [ordered[at]], categoryNameById, true),
+        around.length
+          ? db
+              .select({
+                id: schema.abstract.id,
+                title: schema.abstract.title,
+                code: schema.abstract.code,
+              })
+              .from(schema.abstract)
+              .where(
+                inList(
+                  schema.abstract.id,
+                  around.map((n) => n.id),
+                ),
+              )
+          : [],
+      ]);
       if (!detail) return null;
-      return { edition: publicEditionSummary(ed), abstract: detail };
+      const neighbor = (n: NumberedAbstract | undefined): PublicAbstractNeighbor | null => {
+        const row = n ? neighbors.find((r) => r.id === n.id) : undefined;
+        return n && row
+          ? { id: row.id, title: row.title, code: row.code ?? String(n.number) }
+          : null;
+      };
+      return {
+        edition: publicEditionSummary(ed),
+        abstract: detail,
+        prev: neighbor(ordered[at - 1]),
+        next: neighbor(ordered[at + 1]),
+      };
     },
 
     // The public address of every accepted abstract of an edition, in book

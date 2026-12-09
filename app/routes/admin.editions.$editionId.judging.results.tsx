@@ -1,8 +1,12 @@
 import { Banner } from "capsomer/react/banner";
+import { Field, TextField } from "capsomer/react/field";
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
+import { NativeSelect } from "capsomer/react/select-native";
+import { data, useActionData } from "react-router";
 import { Stack } from "capsomer/react/stack";
 import { Disclosure } from "capsomer/react/disclosure";
 import { Empty } from "capsomer/react/empty";
-import { ButtonLink } from "capsomer/react/link";
+import { ButtonLink, Link } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
 import { Text, Title } from "capsomer/react/text";
 import { RichText } from "capsomer/react/trusted-html";
@@ -10,7 +14,10 @@ import { AdminPage } from "~/components/admin-page";
 import type { Route } from "./+types/admin.editions.$editionId.judging.results";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
-import { requireChairEdition } from "~/lib/auth.server";
+import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
+import { formError } from "~/lib/form.server";
+import { IntentForm } from "~/components/intent-form";
+import { PLACEMENT_MAX } from "~/lib/data-access/award-records";
 import { MIN_JUDGES } from "~/lib/data-access/judging-model";
 import { competitionGroupLabel } from "~/lib/vocab";
 import "capsomer/disclosure.css";
@@ -21,12 +28,41 @@ export function meta({ matches }: Route.MetaArgs) {
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
-  return { edition, results: await da.judgeScores.results(actor, edition.id) };
+  const results = await da.judgeScores.results(actor, edition.id);
+  const { awards, recorded } = await da.awardRecords.forResults(
+    actor,
+    edition.id,
+    results.groups.flatMap((group) => group.entries.map((entry) => entry.id)),
+  );
+  return { edition, results, awards, recorded };
 }
 
+// A result recorded as an award: the chair picks the award and the placement; the recipient is copied from the abstract.
+export async function action({ request, params }: Route.ActionArgs) {
+  const { actor, da, form, intent } = await requireChairForm(request, params.editionId);
+  if (intent !== "record-award") return data({ error: "Unknown action." }, { status: 400 });
+  try {
+    await da.awardRecords.recordFromJudging(actor, {
+      editionId: params.editionId,
+      abstractId: String(form.get("abstractId") ?? ""),
+      awardId: String(form.get("awardId") ?? ""),
+      placement: String(form.get("placement") ?? ""),
+    });
+    return { ok: "Recipient added." };
+  } catch (error) {
+    return formError(error);
+  }
+}
+
+const ORDINAL = new Intl.PluralRules("en-US", { type: "ordinal" });
+const SUFFIX: Record<string, string> = { one: "st", two: "nd", few: "rd", other: "th" };
+/** A rank as a placement reads on an award: 1st, 2nd, 3rd, 4th. */
+const placementOf = (rank: number) => `${rank}${SUFFIX[ORDINAL.select(rank)] ?? "th"}`;
+
 export default function EditionJudgingResults({ loaderData }: Route.ComponentProps) {
-  const { edition, results } = loaderData;
+  const { edition, results, awards, recorded } = loaderData;
   const base = `/admin/editions/${edition.id}/judging`;
+  const status = useActionStatus(useActionData<typeof action>());
 
   return (
     <AdminPage
@@ -43,6 +79,8 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
         </ButtonLink>
       }
     >
+      <FormStatus status={status} />
+
       <Text size="small" tone="muted">
         Scores are out of {results.maxTotal}.
       </Text>
@@ -92,6 +130,49 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
                         </Pill>
                       </span>
                     </div>
+                    {recorded[entry.id] ? (
+                      <span className="cap-cluster">
+                        <Pill tone="ok">Recorded</Pill>
+                        {recorded[entry.id].map((award) => (
+                          <Link
+                            key={`${award.awardSlug}-${award.placement}`}
+                            to={`/awards/${award.awardSlug}`}
+                          >
+                            {[award.awardName, award.placement].filter(Boolean).join(", ")}
+                          </Link>
+                        ))}
+                      </span>
+                    ) : null}
+                    {awards.length > 0 ? (
+                      <Disclosure summary="Record as Award" size="sm" marker="triangle">
+                        <IntentForm
+                          intent="record-award"
+                          fields={{ abstractId: entry.id }}
+                          submit="Record as Award"
+                          size="sm"
+                        >
+                          <div className="cap-grid" data-cols="2">
+                            <Field label="Award" id={`award-${entry.id}`}>
+                              <NativeSelect
+                                id={`award-${entry.id}`}
+                                name="awardId"
+                                options={awards.map((award) => ({
+                                  value: award.id,
+                                  label: award.name,
+                                }))}
+                              />
+                            </Field>
+                            <TextField
+                              id={`placement-${entry.id}`}
+                              name="placement"
+                              label="Placement"
+                              maxLength={PLACEMENT_MAX}
+                              defaultValue={entry.rank === null ? "" : placementOf(entry.rank)}
+                            />
+                          </div>
+                        </IntentForm>
+                      </Disclosure>
+                    ) : null}
                     {entry.judges.length > 0 ? (
                       <Disclosure summary="Each judge" size="sm" marker="triangle">
                         <ul className="divided">

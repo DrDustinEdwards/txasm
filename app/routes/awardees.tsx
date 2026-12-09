@@ -1,4 +1,5 @@
 import "../styles/awards.css";
+import { yearText } from "~/lib/year-range";
 import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form } from "react-router";
@@ -43,7 +44,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     lastYear: a.lastYear,
   }));
 
-  // With a term or filter, the search (the same parameterized call /api/awards-search makes). Without one, the latest
+  // With a term or filter, the search. Without one, the latest
   // year's recipients: every year label that starts with the newest year on record ("2026" and "2026-2027").
   const hasQuery = Boolean(q || award || year || institution);
   const latest = Math.max(0, ...list.map((a) => Number.parseInt(a.lastYear ?? "", 10) || 0));
@@ -52,23 +53,25 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       list.map((a) => a.lastYear).filter((y): y is string => !!y?.startsWith(String(latest))),
     ),
   ];
-  const results = hasQuery
-    ? await da.awardRecipients.search(q, {
-        awardSlug: award || undefined,
-        year: year || undefined,
-        institution: institution || undefined,
-      })
-    : (
-        await Promise.all(
-          latestLabels.map((label) => da.awardRecipients.search("", { year: label })),
-        )
-      ).flat();
+  const found = hasQuery
+    ? [
+        await da.awardRecipients.search(q, {
+          awardSlug: award || undefined,
+          year: year || undefined,
+          institution: institution || undefined,
+        }),
+      ]
+    : await Promise.all(
+        latestLabels.map((label) => da.awardRecipients.search("", { year: label })),
+      );
+  const results = found.flatMap((f) => f.results);
+  const more = found.some((f) => f.more);
 
-  return { awards, q, award, year, institution, results, hasQuery, latest };
+  return { awards, q, award, year, institution, results, more, hasQuery, latest };
 }
 
 export default function Awardees({ loaderData }: Route.ComponentProps) {
-  const { awards, q, award, year, institution, results, hasQuery, latest } = loaderData;
+  const { awards, q, award, year, institution, results, more, hasQuery, latest } = loaderData;
 
   return (
     <Stack gap={6}>
@@ -117,8 +120,8 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
           <Title as="h2" size={4} id="results-title">
             {!hasQuery
               ? `${latest} Recipients`
-              : results.length === 200
-                ? "First 200 Results"
+              : more
+                ? `First ${results.length} Results`
                 : `${results.length} ${results.length === 1 ? "Result" : "Results"}`}
           </Title>
           {results.length === 0 ? (
@@ -132,7 +135,7 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
                   </span>
                   <span className="aw-where">{r.institution}</span>
                   <span>
-                    <Link to={`/awards/${r.awardSlug}`}>{r.awardName}</Link>, {r.year}
+                    <Link to={`/awards/${r.awardSlug}`}>{r.awardName}</Link>, {yearText(r.year)}
                     {r.placement ? `, ${r.placement}` : ""}
                   </span>
                   <span className="aw-with">

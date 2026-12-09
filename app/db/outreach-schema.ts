@@ -40,6 +40,8 @@ export const editionCertificate = sqliteTable("edition_certificate", {
   presentationText: text("presentation_text"),
   awardHeading: text("award_heading"),
   awardText: text("award_text"),
+  attendanceHeading: text("attendance_heading"),
+  attendanceText: text("attendance_text"),
   signer1Name: text("signer1_name"),
   signer1Title: text("signer1_title"),
   signer2Name: text("signer2_name"),

@@ -7,28 +7,28 @@ import { parseEntryLine, recipientKey, storedRecipientKey } from "../scripts/awa
 test("a name with pi inside it is not split into a name and a mentor", () => {
   const cases: Array<[string, string, string | null, string | null]> = [
     [
-      "1st Place - Luke Pickerill, University of Texas at Austin, Mentor: Gerald Palmer",
-      "Luke Pickerill",
+      "1st Place - Noel Pickford, University of Texas at Austin, Mentor: Vera Holt",
+      "Noel Pickford",
       "University of Texas at Austin",
-      "Gerald Palmer",
+      "Vera Holt",
     ],
     [
-      "1st Brittany Shapiro, Texas A&M University Health Science Center, Mentor: Jon Skare",
-      "Brittany Shapiro",
+      "1st Corinne Lapin, Texas A&M University Health Science Center, Mentor: Abel Marsh",
+      "Corinne Lapin",
       "Texas A&M University Health Science Center",
-      "Jon Skare",
+      "Abel Marsh",
     ],
     [
-      "2nd Sara Ping, University of Texas at Dallas, Mentor: Kelli Palmer",
-      "Sara Ping",
+      "2nd Tess Ping, University of Texas at Dallas, Mentor: Iris Dunn",
+      "Tess Ping",
       "University of Texas at Dallas",
-      "Kelli Palmer",
+      "Iris Dunn",
     ],
     [
-      "1st John Pinard, Sam Houston State University, Mentor: Todd Primm",
-      "John Pinard",
+      "1st Owen Pinto, Sam Houston State University, Mentor: Ruth Kemp",
+      "Owen Pinto",
       "Sam Houston State University",
-      "Todd Primm",
+      "Ruth Kemp",
     ],
     ["Maria Tapia, Texas State University", "Maria Tapia", "Texas State University", null],
     [

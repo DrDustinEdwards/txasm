@@ -7,6 +7,7 @@ import { d1SiteApiStore } from "@dustinedwards/site-api/store";
 import { memoryLimiter } from "@dustinedwards/site-api/testing";
 import { createCarrelAdapter } from "../app/lib/carrel/adapter.server";
 import { applyMigrations } from "./d1";
+import { MIGRATED_NOMINATION_DEADLINE } from "./migrated-content";
 
 // Carrel's site API against real D1 and R2 with the real migrations, so the pages it
 // edits are the seeded ones: site-api's own conformance suite (with its media upload
@@ -235,7 +236,7 @@ test("a draft stays off the live page, a publish puts it there, and each write i
       .first<{ published_at: number | null }>();
   const before = await live();
   const doc = await json(await call("/api/carrel/v1/content/award-nominations"));
-  const source = (doc.source as string).replace("Deadline: August 1", "Deadline: July 15");
+  const source = (doc.source as string).replace(MIGRATED_NOMINATION_DEADLINE, "Deadline: July 15");
 
   const saved = await json(
     await call("/api/carrel/v1/content/award-nominations/draft", {
@@ -244,7 +245,7 @@ test("a draft stays off the live page, a publish puts it there, and each write i
         source,
         expectedVersion: doc.version,
         changeId: "chg_save",
-        actor: { name: "Dustin Edwards" },
+        actor: { name: "Avery Stone" },
       }),
     }),
   );
@@ -255,7 +256,7 @@ test("a draft stays off the live page, a publish puts it there, and each write i
     body: JSON.stringify({
       expectedVersion: saved.version,
       changeId: "chg_publish",
-      actor: { name: "Julie Edwards" },
+      actor: { name: "Morgan Reyes" },
     }),
   });
   assert.equal(published.status, 200);
@@ -273,8 +274,8 @@ test("a draft stays off the live page, a publish puts it there, and each write i
   const revisions = (await json(await call("/api/carrel/v1/content/award-nominations/revisions")))
     .items as unknown as Array<{ version: string; author: string }>;
   assert.deepEqual([...new Set(revisions.map((r) => r.author))].sort(), [
-    "Dustin Edwards",
-    "Julie Edwards",
+    "Avery Stone",
+    "Morgan Reyes",
   ]);
   const oldest = await json(
     await call(

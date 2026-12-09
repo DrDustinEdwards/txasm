@@ -15,7 +15,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin, requireAdminEdition } from "~/lib/auth.server";
-import { getDataAccess, GRANTABLE_ROLES, type GrantableRole } from "~/lib/data-access";
+import { getDataAccess, GRANTABLE_ROLES } from "~/lib/data-access";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 
@@ -30,9 +30,6 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return { edition, grants, roles: [...GRANTABLE_ROLES] };
 }
 
-const isGrantable = (role: string): role is GrantableRole =>
-  (GRANTABLE_ROLES as readonly string[]).includes(role);
-
 export async function action({ request, context, params }: Route.ActionArgs) {
   const { actor } = await requireAdmin(request);
   const { env } = context.get(cloudflareContext);
@@ -43,21 +40,21 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   try {
     if (intent === "revoke") {
       const userId = String(form.get("userId") ?? "");
-      const role = String(form.get("role") ?? "");
-      if (!userId || !isGrantable(role)) return data({ error: "Unknown role." }, { status: 400 });
-      await da.roles.revoke(actor, { editionId: params.editionId, userId, role });
+      const { role } = await da.roles.revoke(actor, {
+        editionId: params.editionId,
+        userId,
+        role: String(form.get("role") ?? ""),
+      });
       return { ok: `${GRANTABLE_ROLE_LABELS[role].one} removed.` };
     }
 
     if (intent === "grant") {
       const email = String(form.get("email") ?? "");
-      const role = String(form.get("role") ?? "");
-      if (!isGrantable(role)) {
-        return {
-          error: `Choose ${GRANTABLE_ROLES.map((r) => GRANTABLE_ROLE_LABELS[r].one.toLowerCase()).join(", ")}.`,
-        };
-      }
-      await da.roles.grant(actor, { editionId: params.editionId, email, role });
+      const { role } = await da.roles.grant(actor, {
+        editionId: params.editionId,
+        email,
+        role: String(form.get("role") ?? ""),
+      });
       await notifyRole(env, { editionId: params.editionId, email, role });
       return { ok: `${GRANTABLE_ROLE_LABELS[role].one} added.`, added: true };
     }

@@ -4,6 +4,9 @@ import type { Miniflare } from "miniflare";
 import type { Actor } from "../app/lib/data-access";
 import { acceptedAbstract, archivedMeeting } from "./meeting-fixtures";
 import { ForbiddenError, NotFoundError, ValidationError } from "../app/lib/data-access/core";
+import { drizzle } from "drizzle-orm/d1";
+import * as schema from "../app/db/schema";
+import { profileSlugs } from "../app/lib/data-access/people-profiles";
 import { openTestData } from "./d1";
 
 // Public profile pages (migration 0066): who has one is the profile_roles setting; the slug is made from the name once,
@@ -249,4 +252,22 @@ test("a profile carries each office and its term, never the phone, email or plac
     "termEnd",
     "termStart",
   ]);
+});
+
+test("callers that ask for the profile links together share one read, and a later read sees a change", async () => {
+  const db = drizzle(env.DB, { schema });
+  const twin = drizzle(env.DB, { schema });
+  // Two lookups in flight at once, through two handles on one database (two loaders of one page): one read.
+  const first = profileSlugs(db);
+  assert.equal(profileSlugs(twin), first);
+  const before = await first;
+  await officer("Cyd Pennywhistle");
+  await da.people.linkOfficersAndAwardees(admin);
+  await da.people.assignProfileSlugs(admin);
+  // Settled reads are not kept: the next ask reads the tables again and finds the new page.
+  const again = profileSlugs(db);
+  assert.notEqual(again, first);
+  const after = await again;
+  assert.ok(!new Set(before.values()).has("cyd-pennywhistle"));
+  assert.ok(new Set(after.values()).has("cyd-pennywhistle"));
 });
