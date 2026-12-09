@@ -76,13 +76,14 @@ async function eligiblePeople(
   roles: readonly ProfileRole[],
   only?: string,
   includeHidden = false,
+  merged?: Map<string, string>,
 ) {
   if (roles.length === 0) return [];
   const group = only ? await mergedGroup(db, only) : null;
   const printed = (await Promise.all(roles.map((role) => groupColumns(db, role, group)))).flat();
   const ids = [...new Set(printed.flatMap((r) => (r.id ? [r.id] : [])))];
   if (ids.length === 0) return [];
-  const merged = await mergedMap(db);
+  merged ??= await mergedMap(db);
   const tops = new Set(ids.map((id) => topIn(merged, id)));
   return db
     .select()
@@ -105,12 +106,29 @@ async function mergedMap(db: DB): Promise<Map<string, string>> {
   return new Map(rows.map((r) => [r.id, r.into as string]));
 }
 
+// The lookup being read now for a database, shared by every caller that asks while it is in flight: the loaders of one
+// page run together, and a page that links names in several lists asks for it once. It is dropped when it settles, so
+// a later read (after a write, or in the next request) reads the tables afresh and is never stale.
+const slugsInFlight = new WeakMap<object, Promise<Map<string, string>>>();
+
 /** Every id that folds into a person with a page, to that page's slug: the lookup the public pages link names with. */
-export async function profileSlugs(db: DB): Promise<Map<string, string>> {
-  const { profileRoles } = await createSettings(db).get();
-  const people = (await eligiblePeople(db, profileRoles)).filter((p) => p.slug);
+export function profileSlugs(db: DB): Promise<Map<string, string>> {
+  // Keyed by the D1 binding drizzle holds (drizzle() sets $client; the DB type leaves it out), so every handle on one
+  // database shares the read.
+  const key = (db as DB & { $client: object }).$client;
+  const pending = slugsInFlight.get(key);
+  if (pending) return pending;
+  const read = readProfileSlugs(db).finally(() => slugsInFlight.delete(key));
+  slugsInFlight.set(key, read);
+  return read;
+}
+
+async function readProfileSlugs(db: DB): Promise<Map<string, string>> {
+  const [{ profileRoles }, merged] = await Promise.all([createSettings(db).get(), mergedMap(db)]);
+  const people = (await eligiblePeople(db, profileRoles, undefined, false, merged)).filter(
+    (p) => p.slug,
+  );
   const slugOf = new Map(people.map((p) => [p.id, p.slug as string]));
-  const merged = await mergedMap(db);
   if (slugOf.size === 0) return slugOf;
   for (const [id] of merged) {
     const top = topIn(merged, id);
