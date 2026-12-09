@@ -1,5 +1,6 @@
 import type { HeaderGroup } from "capsomer/react/site-header";
 import { routerRenderLink } from "capsomer/react/link";
+import { PAGES } from "~/lib/page-names";
 import "~/styles/meetings-menu.css";
 
 /** The next meeting as the header shows it, made on the server by the layout's loader (menuMeeting), so the hydrated
@@ -17,25 +18,24 @@ export interface MenuMeeting {
 }
 
 /** A header link with a stable id. */
-export const link = (label: string, href: string) => ({ id: `${href}-${label}`, label, href });
+const link = (label: string, href: string) => ({ id: `${href}-${label}`, label, href });
+
+/** A header link to one of the public pages, by the name the page itself carries. */
+export const pageLink = (page: { name: string; path: string }) => link(page.name, page.path);
 
 const PAST: HeaderGroup = {
   label: "Past Meetings",
-  links: [link("All Meetings", "/meetings"), link("Search Abstracts", "/abstracts")],
+  links: [pageLink(PAGES.meetings), pageLink(PAGES.programs), pageLink(PAGES.abstracts)],
 };
 
 const BRANCH: HeaderGroup = {
   label: "Branch",
-  links: [
-    link("Newsletters", "/newsletters"),
-    link("Trail", "/trail"),
-    link("Sponsorship", "/sponsorship"),
-  ],
+  links: [pageLink(PAGES.newsletters), pageLink(PAGES.trail), pageLink(PAGES.sponsorship)],
 };
 
 function nextLinks(next: MenuMeeting) {
   return [
-    link("Registration Information", "/registration"),
+    pageLink(PAGES.registration),
     ...(next.submitOpen ? [link("Submit an Abstract", `/submit/${next.slug}`)] : []),
     ...(next.programOut ? [link("Program", `/meetings/${next.slug}/program`)] : []),
     ...(next.abstractsOut ? [link("Abstracts", `/meetings/${next.slug}/abstracts`)] : []),

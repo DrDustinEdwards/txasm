@@ -5,6 +5,7 @@ import type { Route } from "./+types/registration-archive";
 import { getDataAccess } from "~/lib/data-access";
 import { pagePreviewContext } from "~/lib/preview-context";
 import { pageHead } from "~/lib/site-meta";
+import { PAGES } from "~/lib/page-names";
 import { editionSlugOfRegistration, registrationInfo } from "~/lib/registration-info.server";
 import { RegistrationInfo } from "~/components/registration-info";
 import { throwNotFound } from "~/lib/not-found.server";
@@ -38,7 +39,7 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
   if (!loaderData) return [];
   return pageHead(matches, {
     path: loaderData.path,
-    name: `${loaderData.meeting.name} Registration`,
+    name: PAGES.registration.name,
     description:
       loaderData.page?.description ||
       `Registration fees, deadlines and abstract submission for the ${loaderData.meeting.name}.`,

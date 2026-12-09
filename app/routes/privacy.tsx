@@ -4,6 +4,7 @@ import { Link } from "capsomer/react/link";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import type { Route } from "./+types/privacy";
 import { SITE_HOST, pageHead } from "~/lib/site-meta";
+import { PAGES } from "~/lib/page-names";
 import { useSiteLabels } from "~/lib/use-site-labels";
 
 export const headers = () => publicPageHeaders();
@@ -11,7 +12,7 @@ export const headers = () => publicPageHeaders();
 export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
     path: "/privacy",
-    name: "Privacy",
+    name: PAGES.privacy.name,
     description: `What ${SITE_HOST} stores and which outside services it uses.`,
   });
 }
@@ -21,7 +22,7 @@ export default function Privacy() {
   return (
     <Stack gap={7}>
       <Title as="h1" size={2}>
-        Privacy
+        {PAGES.privacy.name}
       </Title>
       <Stack gap={4}>
         <Title size={4}>Visitors</Title>
