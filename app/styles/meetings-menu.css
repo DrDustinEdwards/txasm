@@ -1,0 +1,43 @@
+/* The header's Meetings menu (app/components/meetings-menu.tsx): the next meeting on the branch's navy, as the home
+   page's band (meeting-band.css), then the archive and the branch's pages, in columns. */
+.mm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.mm[data-next] {
+  grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr));
+}
+.mm-next {
+  --text: #ffffff;
+  --muted: #c4d3f2;
+  --focus: #ffffff;
+  --raised: rgb(255 255 255 / 0.12);
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2) var(--space-2);
+  border-radius: var(--radius-s);
+  color: var(--text);
+  background: #0a2259;
+}
+.mm-next .cap-site-header-panel-label,
+.mm-when {
+  color: var(--muted);
+}
+.mm-name {
+  margin: 0;
+  padding-inline: var(--space-4);
+  font-size: 1.125rem;
+  font-weight: var(--weight-semibold);
+}
+.mm-when {
+  margin: 0 0 var(--space-2);
+  padding-inline: var(--space-4);
+}
+.mm-next .cap-site-header-panel-list a {
+  color: var(--text);
+}
+.cap-site-header-panel:has(> .mm) {
+  --header-panel-w: 46rem;
+}
