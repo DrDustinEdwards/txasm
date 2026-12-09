@@ -4,6 +4,7 @@ import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
 import { membershipOf } from "./membership";
 import { personIdForEmail } from "./people-find";
+import { meetingsAttended } from "./people-activity";
 import { PROGRAM_PUBLIC_STATUSES } from "./program-model";
 import { meetingRolesOf } from "./service";
 
@@ -119,6 +120,7 @@ export function createPeopleAccount(db: DB) {
         meetingRolesOf(db, personId),
         membershipOf(db, personId),
       ]);
+      const meetings = await meetingsAttended(db, personId);
       return {
         person,
         officers,
@@ -131,6 +133,11 @@ export function createPeopleAccount(db: DB) {
         })),
         roles,
         membership,
+        // Linked only where the meeting's page is public.
+        meetings: meetings.map((m) => ({
+          ...m,
+          linked: PROGRAM_PUBLIC_STATUSES.includes(m.status),
+        })),
       };
     },
   };

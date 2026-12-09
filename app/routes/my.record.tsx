@@ -16,6 +16,7 @@ import { Stack } from "capsomer/react/stack";
 import { requireActor, requireUser } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { PersonRecordPanels } from "~/components/person-record";
+import { MeetingsList } from "~/components/person-service";
 import { MyCertificates, MyPagesNav } from "~/components/member-parts";
 import "~/styles/member.css";
 
@@ -137,6 +138,12 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
         mentored={mentored}
         abstracts={abstracts}
       />
+
+      {record?.meetings.length ? (
+        <Panel title="Meetings" count={record.meetings.length}>
+          <MeetingsList meetings={record.meetings} />
+        </Panel>
+      ) : null}
 
       <MyCertificates certificates={certificates} panel />
 
