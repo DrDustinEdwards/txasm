@@ -423,7 +423,7 @@ form .cap-grid {
 }
 
 /* A link inside a list or a table (an officer's or a recipient's name, a meeting's Program link) sits beside plain
-   text of the same weight, so colour alone would tell them apart: it is underlined (WCAG 1.4.1). Navigation lists and
+   text of the same weight, so color alone would tell them apart: it is underlined (WCAG 1.4.1). Navigation lists and
    picture credits are left as they are. Its hit area grows to the target height (44 px on a touch screen) without moving the lines. */
 .txasm-main :is(li, td, th):not(nav *, figure *) a:not([class]) {
   text-decoration-line: underline;
