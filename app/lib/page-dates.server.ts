@@ -16,8 +16,6 @@ export const TRACKED_PATHS = [
   "/award-nominations",
   "/branch-officers",
   "/newsletters",
-  "/archive/abstract-books",
-  "/archive/programs",
   "/trail",
   "/sponsorship",
   "/contact",

@@ -10,6 +10,9 @@ export const SEASON_LABELS: Record<Season, string> = {
   spring: "Spring",
   fall: "Fall",
 };
+/** A meeting's name as its printed program gives it, and as every page names it: "2026 Fall Meeting". */
+export const meetingName = (season: Season, year: number) =>
+  `${year} ${SEASON_LABELS[season]} Meeting`;
 
 export const EDITION_STATUSES = [
   "draft",

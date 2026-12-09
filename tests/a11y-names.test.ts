@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { moveName, plainTitle } from "../app/lib/a11y-names";
 import { cityButtonName } from "../app/lib/trail";
-import { isScannedDocument, pageHasText, pagesLabel, parseViewer } from "../app/lib/pdf-text";
+import { isScannedDocument, pageHasText, parseViewer } from "../app/lib/pdf-text";
 import { LIMITATIONS, statementHtml } from "../app/lib/accessibility-statement";
 
 test("a move button's name starts with its visible label and says which row it moves", () => {
@@ -20,8 +20,6 @@ test("the PDF viewer's readouts are read back as a page and a zoom", () => {
   assert.deepEqual(parseViewer("Page 3 of 43", "120%"), { page: 3, pages: 43, scale: 1.2 });
   assert.equal(parseViewer("Loading", "120%"), null);
   assert.equal(parseViewer("Not loaded", "120%"), null);
-  assert.equal(pagesLabel(1), "1 page");
-  assert.equal(pagesLabel(43), "43 pages");
 });
 
 test("a page with only whitespace has no text, and the known scans are named", () => {

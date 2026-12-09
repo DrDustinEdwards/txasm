@@ -15,8 +15,10 @@ import { LevelFormatFields } from "~/components/level-format-fields";
 import type { Route } from "./+types/meetings";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
-import { SEASON_LABELS, type AbstractFormat, type AbstractLevel } from "~/lib/vocab";
-import { dateRange, programLinks, venueLine } from "~/lib/meeting-display";
+import type { AbstractFormat, AbstractLevel } from "~/lib/vocab";
+import { dateRange, venueLine } from "~/lib/meeting-display";
+import { pastMeetings } from "~/lib/meeting-archive.server";
+import { MeetingTable } from "~/components/meeting-table";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
@@ -33,22 +35,19 @@ export function meta({ matches }: Route.MetaArgs) {
   });
 }
 
+const PAST_FILTERS = [
+  { key: "", label: "All" },
+  { key: "program", label: "With a Program" },
+  { key: "abstract-book", label: "With an Abstract Book" },
+] as const;
+
 export async function loader({ context, request }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [meetings, upcoming, withProgram, programs, books] = await Promise.all([
-    da.editions.listPublic(),
-    da.editions.listUpcoming(),
-    da.programSessions.listSlugsWithProgram(),
-    da.documents.listByCategory("program"),
-    da.documents.listByCategory("abstract_book"),
-  ]);
-  // Only links that lead somewhere: most older meetings have no built program, some have a PDF.
-  const links = programLinks(
-    meetings.map((m) => m.slug),
-    new Set(withProgram),
-    programs,
-    books,
-  );
+  const [archive, upcoming] = await Promise.all([pastMeetings(da), da.editions.listUpcoming()]);
+  // The search's meeting choice: the meetings whose abstracts are on file.
+  const meetings = archive
+    .filter((m) => m.abstracts > 0)
+    .map((m) => ({ slug: m.slug, name: m.label }));
 
   const url = new URL(request.url);
   const q = url.searchParams.get("q")?.trim() ?? "";
@@ -71,30 +70,16 @@ export async function loader({ context, request }: Route.LoaderArgs) {
       )
     : null;
 
-  // Every meeting the branch has a record of: those on file with their abstracts, then the years known only from a
-  // scanned program. Newest first; in one year the fall meeting came after the spring one.
-  const onFile = new Set(meetings.map((m) => m.slug));
-  const archive = [
-    ...meetings.map((m) => ({
-      slug: m.slug,
-      year: m.year,
-      season: m.season,
-      when: dateRange(m.meetingStartsAt, m.meetingEndsAt),
-      where: venueLine(m.venueName, m.city),
-      abstracts: m.abstractCount,
-      program: links[m.slug] ?? null,
-    })),
-    ...programs
-      .filter((d) => d.year !== null && d.season !== null)
-      .map((d) => ({ slug: d.slug.replace(/-program$/, ""), year: d.year!, season: d.season! }))
-      .filter((d) => !onFile.has(d.slug))
-      .map((d) => ({ ...d, when: "", where: "", abstracts: 0, program: links[d.slug] ?? null })),
-  ].sort((a, b) => b.year - a.year || (a.season === b.season ? 0 : a.season === "fall" ? -1 : 1));
-
+  // The list kept to the meetings with a program or an abstract book: what /archive/programs and
+  // /archive/abstract-books were.
+  const has = PAST_FILTERS.find((f) => f.key === url.searchParams.get("has"))?.key ?? "";
   return {
     meetings,
     upcoming,
-    archive,
+    has,
+    archive: archive.filter((m) =>
+      has === "program" ? m.program !== null : has === "abstract-book" ? m.book !== null : true,
+    ),
     q,
     level,
     format,
@@ -105,7 +90,8 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 }
 
 export default function Meetings({ loaderData }: Route.ComponentProps) {
-  const { meetings, upcoming, archive, q, level, format, meeting, results, paging } = loaderData;
+  const { meetings, upcoming, has, archive, q, level, format, meeting, results, paging } =
+    loaderData;
   const filtersOpen = Boolean(level || format || meeting);
 
   const searchSection = (
@@ -228,6 +214,17 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
         <Title as="h2" id="past-heading" size={3}>
           Past Meetings
         </Title>
+        <nav className="past-filter" aria-label="Show past meetings">
+          {PAST_FILTERS.map((f) => (
+            <Link
+              key={f.key}
+              to={f.key ? `/meetings?has=${f.key}#past-heading` : "/meetings#past-heading"}
+              aria-current={f.key === has ? "true" : undefined}
+            >
+              {f.label}
+            </Link>
+          ))}
+        </nav>
         {archive.length === 0 ? (
           <Empty
             kind="nothing-yet"
@@ -235,32 +232,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
             action={<Link to="/trail">Meeting history</Link>}
           />
         ) : (
-          <ul className="meeting-rows" aria-labelledby="past-heading">
-            {archive.map((m) => {
-              const label = `${SEASON_LABELS[m.season]} ${m.year}`;
-              return (
-                <li key={m.slug} className="meeting-row">
-                  <strong className="meeting-row-name">{label}</strong>
-                  <span className="meeting-row-when">{m.when}</span>
-                  <span className="meeting-row-where">{m.where}</span>
-                  <span className="meeting-row-links">
-                    {m.abstracts > 0 ? (
-                      <Link to={`/meetings/${m.slug}/abstracts`}>
-                        {`${m.abstracts} abstracts`}
-                        <span className="cap-sr-only">{`, ${label}`}</span>
-                      </Link>
-                    ) : null}
-                    {m.program ? (
-                      <Link to={m.program.href}>
-                        {m.program.label}
-                        <span className="cap-sr-only">{`, ${label}`}</span>
-                      </Link>
-                    ) : null}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+          <MeetingTable rows={archive} labelledBy="past-heading" />
         )}
       </Stack>
     </Stack>

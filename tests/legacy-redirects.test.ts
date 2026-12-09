@@ -26,8 +26,8 @@ test("the old /txasm prefix reaches the same page", () => {
 
 test("award pages, index pages and old logistics pages land on their closest page", () => {
   assert.equal(legacyRedirect("/thomas-s-matney-award/"), "/awards/thomas-s-matney-award");
-  assert.equal(legacyRedirect("/programs/"), "/archive/programs");
-  assert.equal(legacyRedirect("/abstracts/"), "/archive/abstract-books");
+  assert.equal(legacyRedirect("/programs/"), "/meetings?has=program");
+  assert.equal(legacyRedirect("/abstracts/"), "/meetings?has=abstract-book");
   assert.equal(legacyRedirect("/registration-2025-fall/"), "/meetings");
   assert.equal(legacyRedirect("/fall-2023-meeting-information/"), "/meetings");
 });
@@ -59,7 +59,7 @@ test("WordPress machine addresses and the breadcrumb parents have a place", () =
   assert.equal(legacyRedirect("/feed/"), "/rss.xml");
   assert.equal(legacyRedirect("/wp-sitemap.xml"), "/sitemap.xml");
   assert.equal(legacyRedirect("/sitemap_index.xml"), "/sitemap.xml");
-  assert.equal(legacyRedirect("/meetings/fall-2026"), "/meetings/fall-2026/program");
+  assert.equal(legacyRedirect("/meetings/fall-2026"), null);
   assert.equal(legacyRedirect("/archive"), "/meetings");
   assert.equal(
     legacyRedirectResponse("/feed")?.headers.get("cache-control"),

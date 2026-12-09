@@ -9,7 +9,7 @@ export const CATEGORY_PATHS: Partial<
   Record<DocumentCategory, { basePath: string; title: string }>
 > = {
   newsletter: { basePath: "/newsletters", title: "Newsletters" },
-  abstract_book: { basePath: "/archive/abstract-books", title: "Abstract books" },
+  abstract_book: { basePath: "/archive/abstract-books", title: "Abstract Books" },
   program: { basePath: "/archive/programs", title: "Programs" },
 };
 
@@ -70,6 +70,8 @@ export async function loadArchiveDocument(
     d ? { title: d.title, href: `${basePath}/${d.slug}` } : null;
   const { title, season, year, editor } = doc;
   return {
+    // Where the file is kept, for its size; the page's loader reads it and does not send it on.
+    file: doc.r2Key ? { generated: doc.source === "generated", key: doc.r2Key } : null,
     doc: { slug: doc.slug, title, season, year, editor },
     basePath,
     backTitle,

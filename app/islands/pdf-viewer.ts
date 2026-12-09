@@ -6,7 +6,7 @@
 // Capsomer's behavior keeps its PDF.js document to itself, so this loads the file a second time (the browser's
 // cache serves it) and follows the viewer's own readouts ("Page 3 of 43", "120%") to draw the matching page's text.
 import { enhance } from "capsomer/behavior/pdf-viewer";
-import { NO_TEXT_PAGE, pageHasText, pagesLabel, parseViewer } from "~/lib/pdf-text";
+import { NO_TEXT_PAGE, pageHasText, parseViewer } from "~/lib/pdf-text";
 import { PDFJS_PATH } from "~/lib/pdfjs-path";
 
 interface TextLayerHandle {
@@ -42,7 +42,6 @@ async function addTextLayer(root: HTMLElement, host: Element) {
   const status = root.querySelector<HTMLElement>("[data-pdf='status']");
   const zoom = root.querySelector<HTMLElement>("[data-pdf='zoom']");
   const canvas = root.querySelector<HTMLCanvasElement>(".cap-pdf-page canvas");
-  const pages = host.querySelector<HTMLElement>("[data-pdf-pages]");
   const note = host.querySelector<HTMLElement>("[data-pdf-note]");
   const url = root.dataset.src;
   if (!status || !zoom || !canvas || !url) return;
@@ -72,7 +71,6 @@ async function addTextLayer(root: HTMLElement, host: Element) {
   } catch {
     return; // Capsomer's viewer shows its own "could not load" message and the link to the file.
   }
-  if (pages) pages.textContent = ` of ${pagesLabel(doc.numPages)}.`;
 
   let layer: HTMLElement | undefined;
   let task: TextLayerHandle | undefined;

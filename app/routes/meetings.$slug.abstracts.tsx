@@ -8,7 +8,6 @@ import { Form } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { ButtonLink, Link, routerRenderLink } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
-import { Field } from "capsomer/react/field";
 import { LevelFormatFields } from "~/components/level-format-fields";
 import { FilterBar } from "capsomer/react/filter-bar";
 import { countText } from "capsomer/content";
@@ -17,7 +16,16 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess, type PublicAbstractSummary } from "~/lib/data-access";
 import { ABSTRACT_FORMAT_LABELS, ABSTRACT_LEVEL_LABELS, SEASON_LABELS } from "~/lib/vocab";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
-import { NO_TOPIC, dateRange, groupByTopic, programLinks, venueLine } from "~/lib/meeting-display";
+import { AbstractContents } from "~/components/abstract-contents";
+import {
+  NO_TOPIC,
+  dateRange,
+  abstractContents,
+  groupByTopic,
+  meetingDocs,
+  untopicedLabelOf,
+  venueLine,
+} from "~/lib/meeting-display";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
@@ -48,8 +56,9 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   if (!listing) {
     throw new Response("Meeting abstracts not found.", { status: 404 });
   }
-  const programLink =
-    programLinks([params.slug], new Set(withProgram), programs, books)[params.slug] ?? null;
+  // What else there is to read from this meeting: its program and its abstract book.
+  const docs = meetingDocs([params.slug], new Set(withProgram), programs, books)[params.slug];
+  const reading = [docs?.program, docs?.book].filter((d) => d !== undefined);
 
   const url = new URL(request.url);
   const level = url.searchParams.get("level")?.trim() ?? "";
@@ -65,19 +74,11 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
     abstracts = abstracts.filter((a) => a.topic === topic);
   }
 
-  // Label the untopiced group from the full set: the oral presentations when
-  // every untopiced abstract is oral, otherwise a neutral label so a stray
-  // untopiced poster is not mislabeled. Used for both the filter and the heading.
-  const untopiced = listing.abstracts.filter((a) => a.topic === null);
-  const untopicedLabel =
-    untopiced.length > 0 && untopiced.every((a) => a.format === "oral")
-      ? "Oral presentations"
-      : "Other Presentations";
+  const untopicedLabel = untopicedLabelOf(listing.abstracts);
 
   return {
     edition: listing.edition,
-    programLink,
-    topics: listing.topics,
+    reading,
     abstracts,
     total: listing.abstracts.length,
     untopicedLabel,
@@ -104,7 +105,7 @@ const LIST_NOTES: Record<string, string> = {
 };
 
 export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
-  const { edition, programLink, topics, abstracts, total, untopicedLabel, filters } = loaderData;
+  const { edition, reading, abstracts, total, untopicedLabel, filters } = loaderData;
   const groups = groupByTopic(abstracts);
   const filtered = filters.level || filters.format || filters.topic;
   const when = [
@@ -121,7 +122,8 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
         items={[
           { label: "Home", href: "/" },
           { label: "Meetings", href: "/meetings" },
-          { label: `${edition.name} Abstracts` },
+          { label: edition.name, href: `/meetings/${edition.slug}` },
+          { label: "Abstracts" },
         ]}
       />
 
@@ -131,9 +133,13 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
         </Title>
         <Text tone="muted">{when || `${SEASON_LABELS[edition.season]} ${edition.year}`}</Text>
         {LIST_NOTES[edition.slug] ? <Text tone="muted">{LIST_NOTES[edition.slug]}</Text> : null}
-        {programLink ? (
+        {reading.length > 0 ? (
           <div className="cap-cluster">
-            <ButtonLink to={programLink.href}>{programLink.label}</ButtonLink>
+            {reading.map((doc) => (
+              <ButtonLink key={doc.href} to={doc.href}>
+                {doc.label}
+              </ButtonLink>
+            ))}
           </div>
         ) : null}
       </Stack>
@@ -154,34 +160,12 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
             count={countText(abstracts.length, total, { noun: "abstract", plural: "abstracts" })}
           >
             <LevelFormatFields level={filters.level} format={filters.format} />
-            <Field label="Topic">
-              <select id="topic" name="topic" defaultValue={filters.topic} className="cap-select">
-                <option value="">All topics</option>
-                {topics.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-                <option value={NO_TOPIC}>{untopicedLabel}</option>
-              </select>
-            </Field>
           </FilterBar>
         </Panel>
       </details>
 
       {groups.length > 1 ? (
-        <nav className="abstracts-jump" aria-label="Topics">
-          <ul>
-            {groups.map((group, i) => (
-              <li key={group.topic ?? NO_TOPIC}>
-                <a href={`#topic-${i}`}>
-                  {group.topic ?? untopicedLabel}
-                  <span className="abstracts-count">{group.abstracts.length}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <AbstractContents contents={abstractContents(groups, untopicedLabel)} />
       ) : null}
 
       {total === 0 ? (

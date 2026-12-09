@@ -1,66 +1,15 @@
-import { Title } from "capsomer/react/text";
-import { Stack } from "capsomer/react/stack";
-import { Empty } from "capsomer/react/empty";
+import { redirect } from "react-router";
 import type { Route } from "./+types/archive.$category";
-import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { getDataAccess } from "~/lib/data-access";
-import { DocumentIndex, documentListLinks } from "~/components/document-index";
-import { archiveCategory, categoryPath } from "~/lib/document-nav";
-import { pageHead, siteNameOf } from "~/lib/site-meta";
-import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 
-export const links = documentListLinks;
+// The abstract books and the programs are listed with their meetings now: the Meetings page's Past Meetings, kept to
+// the meetings that have one. Each document keeps its own page under /archive/<category>/<slug>.
+const LISTED_AT: Record<string, string> = {
+  "abstract-books": "/meetings?has=abstract-book#past-heading",
+  programs: "/meetings?has=program#past-heading",
+};
 
-export const headers = () => publicPageHeaders();
-
-export function meta({ matches, location, loaderData }: Route.MetaArgs) {
-  const title = loaderData?.title ?? "Archive";
-  return pageHead(matches, {
-    path: location.pathname,
-    pageType: "CollectionPage",
-    name: title,
-    description: `${title} from past ${siteNameOf(matches)} meetings, each a PDF to read in the browser or download.`,
-  });
-}
-
-export async function loader({ context, params }: Route.LoaderArgs) {
-  const category = archiveCategory(params.category);
-  if (!category) {
-    throw new Response("Archive not found.", { status: 404 });
-  }
-  const config = categoryPath(category);
-  const da = getDataAccess(context.get(cloudflareContext).env);
-  const rows = await da.documents.listByCategory(category);
-  const documents = rows.map((d) => ({
-    slug: d.slug,
-    title: d.title,
-    season: d.season,
-    year: d.year,
-    editor: d.editor,
-  }));
-  return {
-    title: config?.title ?? "Archive",
-    basePath: config?.basePath ?? `/archive/${params.category}`,
-    documents,
-  };
-}
-
-export default function ArchiveCategory({ loaderData }: Route.ComponentProps) {
-  const { title, basePath, documents } = loaderData;
-
-  return (
-    <Stack gap={6}>
-      <Title as="h1" size={2}>
-        {title}
-      </Title>
-
-      <section aria-label={title}>
-        {documents.length === 0 ? (
-          <Empty kind="nothing-yet" title="No documents yet." />
-        ) : (
-          <DocumentIndex docs={documents} basePath={basePath} label={title} />
-        )}
-      </section>
-    </Stack>
-  );
+export function loader({ params }: Route.LoaderArgs) {
+  const to = Object.hasOwn(LISTED_AT, params.category) ? LISTED_AT[params.category] : undefined;
+  if (!to) throw new Response("Archive not found.", { status: 404 });
+  throw redirect(to, 301);
 }

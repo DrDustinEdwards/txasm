@@ -13,8 +13,19 @@ export function ArchiveDocument({
   backTitle,
   prev,
   next,
+  bytes = null,
+  related = [],
+  crumbs,
+  kind,
 }: {
   doc: ArchiveDoc;
+  /** The file's size, shown beside Download with its format. */
+  bytes?: number | null;
+  /** The same meeting's abstracts and other document. */
+  related?: Array<{ label: string; href: string }>;
+  /** A meeting's document: the breadcrumb goes through its meeting (Meetings, the meeting), ending with `kind`. */
+  crumbs?: Array<{ label: string; href: string }>;
+  kind?: string;
   basePath: string;
   backTitle: string;
   prev: PagerDoc | null;
@@ -29,17 +40,24 @@ export function ArchiveDocument({
           renderLink={routerRenderLink}
           items={[
             { label: "Home", href: "/" },
-            { label: backTitle, href: basePath },
-            { label: doc.title },
+            ...(crumbs ?? [{ label: backTitle, href: basePath }]),
+            { label: (crumbs && kind) || doc.title },
           ]}
         />
       }
-      download={{ href: `/documents/${doc.slug}/download` }}
+      download={{ href: `/documents/${doc.slug}/download`, label: "Download", bytes }}
       prev={prev}
       next={next}
       collection={backTitle}
       renderLink={routerRenderLink}
     >
+      {related.length > 0 ? (
+        <p className="docview-related">
+          {related.map((r) => (
+            <span key={r.href}>{routerRenderLink({ href: r.href, children: r.label })}</span>
+          ))}
+        </p>
+      ) : null}
       <div
         data-island="pdf-viewer"
         role="region"
@@ -48,17 +66,14 @@ export function ArchiveDocument({
         className="pdf-region"
       >
         <PdfViewer src={`/documents/${doc.slug}/inline`} title={doc.title} pdfjs={PDFJS_PATH} />
-        <p className="pdf-facts cap-muted">
-          PDF file<span data-pdf-pages>.</span>
-          {scan ? (
-            <>
-              {" "}
-              It is a scan of a printed document, with no text that a screen reader can read or that
-              you can search or select. If you need its contents in another form,{" "}
-              <a href="/contact">contact us</a>.
-            </>
-          ) : null}
-        </p>
+        {/* The reader's own bar counts the pages and Download names the format and size; a scan says what it lacks. */}
+        {scan ? (
+          <p className="pdf-facts cap-muted">
+            A scan of a printed document, with no text that a screen reader can read or that you can
+            search or select. If you need its contents in another form,{" "}
+            <a href="/contact">contact us</a>.
+          </p>
+        ) : null}
         <p className="cap-muted" role="status" data-pdf-note />
       </div>
     </DocumentViewer>

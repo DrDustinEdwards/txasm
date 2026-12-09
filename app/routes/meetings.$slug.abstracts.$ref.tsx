@@ -8,7 +8,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { joinParts } from "~/lib/format";
 import { dateRange, groupByTopic, venueLine } from "~/lib/meeting-display";
-import { ABSTRACT_FORMAT_LABELS, ABSTRACT_LEVEL_LABELS, SEASON_LABELS } from "~/lib/vocab";
+import { ABSTRACT_FORMAT_LABELS, ABSTRACT_LEVEL_LABELS, meetingName } from "~/lib/vocab";
 import { abstractHead, pageHead, siteNameOf } from "~/lib/site-meta";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
@@ -73,9 +73,10 @@ export default function AbstractPage({ loaderData }: Route.ComponentProps) {
           { label: "Home", href: "/" },
           { label: "Meetings", href: "/meetings" },
           {
-            label: `${SEASON_LABELS[edition.season]} ${edition.year} abstracts`,
-            href: `/meetings/${edition.slug}/abstracts`,
+            label: meetingName(edition.season, edition.year),
+            href: `/meetings/${edition.slug}`,
           },
+          { label: "Abstracts", href: `/meetings/${edition.slug}/abstracts` },
           { label: `Abstract ${codeLabel}` },
         ]}
       />

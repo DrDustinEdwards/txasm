@@ -32,7 +32,14 @@ export async function loader({ context }: Route.LoaderArgs) {
   let latestHasProgram = false;
   if (latest) {
     const edition = await da.editions.get(latest.slug);
-    latestHasProgram = Boolean(await da.programSessions.getPublicProgram(edition.id));
+    // The Program page shows a built program, else sends the reader to the printed one; with neither, no button.
+    const [built, printed] = await Promise.all([
+      da.programSessions.getPublicProgram(edition.id),
+      da.documents.getBySlug(`${latest.slug}-program`),
+    ]);
+    latestHasProgram =
+      Boolean(built && (built.days.length || built.speakers.length || built.sponsors.length)) ||
+      printed?.category === "program";
   }
   return {
     page: page

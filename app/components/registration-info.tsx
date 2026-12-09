@@ -57,14 +57,12 @@ const Dates = ({ rows }: { rows: [string, string | null][] }) => (
 
 /**
  * A meeting's Registration Information, laid out as the old site's Registration page: the meeting under the title,
- * registration and abstract submission side by side, then the meeting's own text from Carrel. A meeting that has
- * passed keeps its page without the buttons.
+ * registration and abstract submission side by side, then the meeting's own text from Carrel.
  */
-export function RegistrationInfo({ meeting, page, past }: Info & { past: boolean }) {
+export function RegistrationInfo({ meeting, page }: Info) {
   const when = dateRange(meeting.meetingStartsAt, meeting.meetingEndsAt);
   const where = venueLine(meeting.venueName, meeting.city);
   const dated = (d: Date | null) => (d ? formatDeadline(d) : null);
-  const showParts = !past || meeting.fees.length > 0;
   return (
     <Stack gap={7}>
       <Stack as="header" gap={2}>
@@ -78,70 +76,68 @@ export function RegistrationInfo({ meeting, page, past }: Info & { past: boolean
         </p>
       </Stack>
 
-      {showParts ? (
-        <div className="ri-columns">
-          <section className="ri-part" aria-labelledby="ri-register">
-            <Title as="h2" id="ri-register" size={4}>
-              Meeting Registration
-            </Title>
-            <Dates
-              rows={[
-                ["Early deadline", dated(meeting.earlyUntil)],
-                ["Registration closes", dated(meeting.registrationClosesAt)],
-              ]}
-            />
-            {meeting.fees.length > 0 ? <FeeTable fees={meeting.fees} /> : null}
-            {meeting.earlyUntil ? (
-              <p className="ri-note">
-                Registration fees are not refunded after {formatDeadline(meeting.earlyUntil)}.
-              </p>
-            ) : null}
-            {past ? null : meeting.registration === "open" ? (
-              <div>
-                <ButtonLink
-                  to={`/meetings/${meeting.slug}/register`}
-                  variant="primary"
-                  size="lg"
-                  data-no-prefetch
-                >
-                  Register Online
-                </ButtonLink>
-              </div>
-            ) : (
-              <p className="ri-note">
-                {meeting.registration === "notYet"
-                  ? "Registration is not open yet."
-                  : "Registration is closed."}
-              </p>
-            )}
-          </section>
+      <div className="ri-columns">
+        <section className="ri-part" aria-labelledby="ri-register">
+          <Title as="h2" id="ri-register" size={4}>
+            Meeting Registration
+          </Title>
+          <Dates
+            rows={[
+              ["Early deadline", dated(meeting.earlyUntil)],
+              ["Registration closes", dated(meeting.registrationClosesAt)],
+            ]}
+          />
+          {meeting.fees.length > 0 ? <FeeTable fees={meeting.fees} /> : null}
+          {meeting.earlyUntil ? (
+            <p className="ri-note">
+              Registration fees are not refunded after {formatDeadline(meeting.earlyUntil)}.
+            </p>
+          ) : null}
+          {meeting.registration === "open" ? (
+            <div>
+              <ButtonLink
+                to={`/meetings/${meeting.slug}/register`}
+                variant="primary"
+                size="lg"
+                data-no-prefetch
+              >
+                Register Online
+              </ButtonLink>
+            </div>
+          ) : (
+            <p className="ri-note">
+              {meeting.registration === "notYet"
+                ? "Registration is not open yet."
+                : "Registration is closed."}
+            </p>
+          )}
+        </section>
 
-          <section className="ri-part" aria-labelledby="ri-submit">
-            <Title as="h2" id="ri-submit" size={4}>
-              Abstract Submission
-            </Title>
-            <Dates
-              rows={[
-                ["Deadline", dated(meeting.submissionDeadline)],
-                ["Word limit", `${meeting.wordLimit} words`],
-              ]}
-            />
-            {past ? null : meeting.submission === "open" ? (
-              <div>
-                <ButtonLink to={`/submit/${meeting.slug}`} size="lg">
-                  Submit Online
-                </ButtonLink>
-              </div>
-            ) : (
-              <p className="ri-note">
-                {meeting.submission === "notYet"
-                  ? "Abstract submission is not open yet."
-                  : "Abstract submission is closed."}
-              </p>
-            )}
-          </section>
-        </div>
-      ) : null}
+        <section className="ri-part" aria-labelledby="ri-submit">
+          <Title as="h2" id="ri-submit" size={4}>
+            Abstract Submission
+          </Title>
+          <Dates
+            rows={[
+              ["Deadline", dated(meeting.submissionDeadline)],
+              ["Word limit", `${meeting.wordLimit} words`],
+            ]}
+          />
+          {meeting.submission === "open" ? (
+            <div>
+              <ButtonLink to={`/submit/${meeting.slug}`} size="lg">
+                Submit Online
+              </ButtonLink>
+            </div>
+          ) : (
+            <p className="ri-note">
+              {meeting.submission === "notYet"
+                ? "Abstract submission is not open yet."
+                : "Abstract submission is closed."}
+            </p>
+          )}
+        </section>
+      </div>
 
       {page ? (
         <RichText

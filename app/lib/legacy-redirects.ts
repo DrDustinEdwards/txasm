@@ -17,13 +17,12 @@ const RULES: ReadonlyArray<readonly [RegExp, (m: RegExpMatchArray) => string]> =
   // The old pages for past meetings' registration and visitors were about one meeting's logistics (/registration is a page here).
   [new RegExp(`^/${SEASON}-meeting-information$`), () => "/meetings"],
   [new RegExp(`^/registration-\\d{4}-(spring|fall)$`), () => "/meetings"],
-  [/^\/programs$/, () => "/archive/programs"],
-  [/^\/abstracts$/, () => "/archive/abstract-books"],
+  [/^\/programs$/, () => "/meetings?has=program"],
+  [/^\/abstracts$/, () => "/meetings?has=abstract-book"],
   // WordPress's machine addresses.
   [/^\/feed$/, () => "/rss.xml"],
   [/^\/(wp-sitemap|sitemap_index)\.xml$/, () => "/sitemap.xml"],
-  // The parents the breadcrumbs name, which have no page of their own: a meeting is its program, the archive its hub.
-  [/^\/meetings\/([a-z0-9-]+)$/, (m) => `/meetings/${m[1]}/program`],
+  // The archive's parent, which has no page of its own: the Meetings page is its hub.
   [/^\/archive$/, () => "/meetings"],
   [/^\/([a-z-]+-award)$/, (m) => `/awards/${m[1]}`],
   // Old uploads that were never documents here: the sponsorship levels belong to the sponsorship page, and the

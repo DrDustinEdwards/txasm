@@ -2,6 +2,7 @@ import "capsomer/breadcrumb.css";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Link, routerRenderLink } from "capsomer/react/link";
+import { redirect } from "react-router";
 import type { Route } from "./+types/meetings.$slug.program";
 import { programHead } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -59,11 +60,18 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   const archive = [
     ...programs
       .filter((d) => d.slug === `${edition.slug}-program`)
-      .map((d) => ({ label: "Printed program", href: `/archive/programs/${d.slug}` })),
+      .map((d) => ({ label: "Program", href: `/archive/programs/${d.slug}` })),
     ...books
       .filter((d) => d.slug === `${edition.slug}-abstract-book`)
-      .map((d) => ({ label: "Abstract book", href: `/archive/abstract-books/${d.slug}` })),
+      .map((d) => ({ label: "Abstract Book", href: `/archive/abstract-books/${d.slug}` })),
   ];
+  // Nothing built to show (no schedule, speakers or sponsors): the printed program is the program, so go to it, or with
+  // none to the meeting's page.
+  const empty =
+    program.days.length === 0 && program.speakers.length === 0 && program.sponsors.length === 0;
+  if (empty) {
+    throw redirect(archive[0]?.href ?? `/meetings/${edition.slug}`);
+  }
   return {
     slug: edition.slug,
     archive,
@@ -226,7 +234,8 @@ export default function PublicProgram({ loaderData }: Route.ComponentProps) {
         items={[
           { label: "Home", href: "/" },
           { label: "Meetings", href: "/meetings" },
-          { label: `${edition.name} Program` },
+          { label: edition.name, href: `/meetings/${slug}` },
+          { label: "Program" },
         ]}
       />
       <Stack as="header" gap={3}>
