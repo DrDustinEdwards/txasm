@@ -74,7 +74,7 @@
     "0069_oa_parity.sql": "bffa2b792849fa6490c8365ed7553dddeb2e195399b78cf5e00c2d1e7547a16a",
     "0070_abstracts_public_at.sql": "5f0d9890cfe641069768a85dcdc69939ba0b2e31c51fd9148e803393dcad26a2",
     "0071_sponsorship_page.sql": "d4221e12a3d43a94f35287cc6636bd50f61ad7bdcc4d100f2fe858d0e51fa26e",
-    "0072_flows_settings.sql": "ace624be4dc6f1ed707b121ec29ec6e7dfee21eec3a1ce686d2ce5784eb1a3d7",
+    "0072_flows_settings.sql": "36557b7c8a7ac60d3adefd4bcf85092ed4255200fd98b9e7854c68aa92861e5d",
     "0073_flows_check_triggers.sql": "e5fc9259565c323192b60555fa449ac6b764415330532fd680c1be1e92ea7e1c"
   }
 }

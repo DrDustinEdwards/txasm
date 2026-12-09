@@ -25,7 +25,3 @@ INSERT OR IGNORE INTO `trail_national_meeting` (`id`, `year`, `city`, `name`, `c
 ('national-1991', 1991, 'Dallas', '91st ASM Meeting', 1796774400000, 1796774400000),
 ('national-1971', 1971, 'Houston', '71st ASM Meeting', 1796774400000, 1796774400000),
 ('national-1956', 1956, 'Houston', '56th Annual Meeting', 1796774400000, 1796774400000);
---> statement-breakpoint
--- contract: fills only the column this migration adds (list_note IS NULL), with the text the code showed for that meeting until now.
--- The one list note the code carried (the Fall 2017 book printed no abstract text), now that meeting's own field.
-UPDATE `edition` SET `list_note` = 'The printed book for this meeting gives titles and presenters only, so these records have no abstract text.' WHERE `slug` = 'fall-2017' AND `list_note` IS NULL;
