@@ -1,0 +1,1 @@
+ALTER TABLE `edition` ADD `abstracts_public_at` integer;

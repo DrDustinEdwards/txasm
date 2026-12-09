@@ -12,7 +12,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "./core";
-import { PROGRAM_PUBLIC_STATUSES } from "./program-model";
+import { PROGRAM_PUBLIC_STATUSES, abstractsArePublic } from "./program-model";
 import { registrationWindow } from "./registrations";
 import { submissionWindow } from "./abstract-rules";
 import { publicEditionSummary, type PublicMeeting } from "./public-abstracts";
@@ -31,6 +31,7 @@ export interface EditionPatch {
   submissionOpensAt?: Date | null;
   submissionDeadline?: Date | null;
   reviewDeadline?: Date | null;
+  abstractsPublicAt?: Date | null;
   abstractWordLimit?: number | null;
   meetingStartsAt?: Date | null;
   meetingEndsAt?: Date | null;
@@ -231,6 +232,7 @@ export function createEditions(db: DB) {
         set.submissionDeadline = patch.submissionDeadline;
       }
       if (patch.reviewDeadline !== undefined) set.reviewDeadline = patch.reviewDeadline;
+      if (patch.abstractsPublicAt !== undefined) set.abstractsPublicAt = patch.abstractsPublicAt;
       if (patch.abstractWordLimit !== undefined) {
         if (
           patch.abstractWordLimit !== null &&
@@ -314,6 +316,8 @@ export function createEditions(db: DB) {
             "submission_open",
             "review",
             "decisions",
+            // The program is out, but the meeting is still ahead: it stays the next meeting until it is complete.
+            "scheduled",
           ]),
         )
         .orderBy(schema.edition.meetingStartsAt);
@@ -324,6 +328,7 @@ export function createEditions(db: DB) {
         registrationClosesAt: ed.registrationClosesAt,
         submission: submissionWindow(ed),
         submissionDeadline: ed.submissionDeadline,
+        abstractsOut: abstractsArePublic(ed),
       }));
     },
 

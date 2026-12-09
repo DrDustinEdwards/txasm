@@ -129,6 +129,17 @@ export function RegistrationInfo({ meeting, page }: Info) {
                 Submit Online
               </ButtonLink>
             </div>
+          ) : meeting.programOut ? (
+            <div className="cap-cluster">
+              <ButtonLink to={`/meetings/${meeting.slug}/program`} size="lg">
+                Program
+              </ButtonLink>
+              {meeting.abstractsOut ? (
+                <ButtonLink to={`/meetings/${meeting.slug}/abstracts`} size="lg">
+                  Abstracts
+                </ButtonLink>
+              ) : null}
+            </div>
           ) : (
             <p className="ri-note">
               {meeting.submission === "notYet"
