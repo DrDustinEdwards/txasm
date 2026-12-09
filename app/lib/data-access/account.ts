@@ -87,10 +87,16 @@ export function createAccount(db: DB) {
               ? sql`${schema.author.userId} = ${userId} or lower(${schema.author.email}) = ${account.email.toLowerCase()}`
               : eq(schema.author.userId, userId),
           ),
-        // Health-adjacent and third-party details go; the name, category and payment stay as the meeting's record.
+        // Health-adjacent and third-party details go now. The name and email stay with the payment record until the
+        // meeting is deleted_record_years old; the date written here is what the daily prune goes by (retention.ts).
         db
           .update(schema.registration)
-          .set({ dietary: null, accessNeeds: null, emergencyContact: null })
+          .set({
+            dietary: null,
+            accessNeeds: null,
+            emergencyContact: null,
+            accountDeletedAt: new Date(),
+          })
           .where(
             account
               ? or(

@@ -75,6 +75,7 @@
     "0070_abstracts_public_at.sql": "5f0d9890cfe641069768a85dcdc69939ba0b2e31c51fd9148e803393dcad26a2",
     "0071_sponsorship_page.sql": "d4221e12a3d43a94f35287cc6636bd50f61ad7bdcc4d100f2fe858d0e51fa26e",
     "0072_flows_settings.sql": "36557b7c8a7ac60d3adefd4bcf85092ed4255200fd98b9e7854c68aa92861e5d",
-    "0073_flows_check_triggers.sql": "e5fc9259565c323192b60555fa449ac6b764415330532fd680c1be1e92ea7e1c"
+    "0073_flows_check_triggers.sql": "e5fc9259565c323192b60555fa449ac6b764415330532fd680c1be1e92ea7e1c",
+    "0074_deleted_account_records.sql": "3c24bb92aa180a91432906de56f954f0d07db343cf181a73f824bbc80961bb32"
   }
 }

@@ -3,6 +3,8 @@ import { CONTACT_MESSAGE_MONTHS, SENSITIVE_DAYS_AFTER_MEETING } from "~/lib/rete
 import { Stack } from "capsomer/react/stack";
 import { Link } from "capsomer/react/link";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
+import { cloudflareContext } from "@dustinedwards/site-runtime/context";
+import { getDataAccess } from "~/lib/data-access";
 import type { Route } from "./+types/privacy";
 import { SITE_HOST, pageHead } from "~/lib/site-meta";
 import { PAGES } from "~/lib/page-names";
@@ -18,7 +20,14 @@ export function meta({ matches }: Route.MetaArgs) {
   });
 }
 
-export default function Privacy() {
+export async function loader({ context }: Route.LoaderArgs) {
+  const { env } = context.get(cloudflareContext);
+  const { deletedRecordYears } = await getDataAccess(env).settings.get();
+  return { years: deletedRecordYears };
+}
+
+export default function Privacy({ loaderData }: Route.ComponentProps) {
+  const { years } = loaderData;
   const labels = useSiteLabels();
   return (
     <Stack gap={7}>
@@ -56,11 +65,11 @@ export default function Privacy() {
           <p className="cap-measure">
             Your meeting registrations: name, email, institution, what you registered for and
             whether it is paid, and, if you gave them, dietary needs, access needs and an emergency
-            contact. The meeting's organizers see them. The meeting keeps your name, the email you
-            registered with, what you registered for and whether it is paid as its attendance
-            record. Deleting your account does not remove that, and nothing removes it later.
-            Deleting your account does clear the dietary needs, access needs and emergency contact
-            on your registrations.
+            contact. The meeting's organizers see them. Deleting your account clears the dietary
+            needs, access needs and emergency contact on your registrations at once. Your name and
+            the email you registered with stay on the payment record until {years} years after the
+            meeting and are then removed from it. What was registered for and what was paid stay,
+            with no name.
           </p>
           <p className="cap-measure">
             Dietary needs, access needs and an emergency contact are also cleared{" "}
@@ -130,10 +139,11 @@ export default function Privacy() {
           Sign-in sessions last 30 days and the sign-in history a year. Dietary needs, access needs
           and emergency contacts are cleared {SENSITIVE_DAYS_AFTER_MEETING} days after the meeting
           ends, and contact messages and the log of mail the site sent to presenters, reviewers and
-          judges are deleted after {CONTACT_MESSAGE_MONTHS} months. Abstracts, attendance and
-          payment records, and the service and award records on public pages stay as the branch's
-          archive. The branch also keeps a nightly backup of the site's data, and a deletion does
-          not change backups already made.
+          judges are deleted after {CONTACT_MESSAGE_MONTHS} months. A registration of someone who
+          deleted their account loses the name and email {years} years after the meeting. Abstracts,
+          attendance and payment records, and the service and award records on public pages stay as
+          the branch's archive. The branch also keeps a nightly backup of the site's data, and a
+          deletion does not change backups already made.
         </p>
       </Stack>
       <Stack gap={4}>

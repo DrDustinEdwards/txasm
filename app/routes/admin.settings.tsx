@@ -45,9 +45,9 @@ function parseWordLimit(value: FormDataEntryValue | null): number {
   return n;
 }
 
-function parseActiveMonths(value: FormDataEntryValue | null): number {
+function parseWhole(value: FormDataEntryValue | null, name: string): number {
   const n = Number(String(value ?? "").trim());
-  if (!Number.isInteger(n)) throw new ValidationError("Active months must be a whole number.");
+  if (!Number.isInteger(n)) throw new ValidationError(`${name} must be a whole number.`);
   return n;
 }
 
@@ -116,6 +116,12 @@ const REGISTRATION: FieldSpec[] = [
     label: "No refunds after a meeting's early registration deadline",
     kind: "checkbox",
   },
+  {
+    key: "deletedRecordYears",
+    label: "Years a deleted account's registrations keep the name and email",
+    kind: "number",
+    help: "Counted from the meeting. After that the registration keeps only what was registered for and what was paid.",
+  },
 ];
 
 const PEOPLE: FieldSpec[] = [
@@ -143,10 +149,11 @@ export async function action({ request, context }: Route.ActionArgs) {
       footerLinks: parseFooterLinks(form),
       defaultAbstractWordLimit: parseWordLimit(form.get("defaultAbstractWordLimit")),
       profileRoles: form.getAll("profileRoles").map(String),
-      activeMonths: parseActiveMonths(form.get("activeMonths")),
+      activeMonths: parseWhole(form.get("activeMonths"), "Active months"),
       conductText: String(form.get("conductText") ?? ""),
       conductUrl: String(form.get("conductUrl") ?? ""),
       refundsEndAtEarlyDeadline: form.get("refundsEndAtEarlyDeadline") !== null,
+      deletedRecordYears: parseWhole(form.get("deletedRecordYears"), "Years to keep a record"),
     };
     await getDataAccess(env).settings.update(actor, patch);
   } catch (error) {

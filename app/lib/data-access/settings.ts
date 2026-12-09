@@ -8,6 +8,7 @@ import {
   type ProfileRole,
 } from "../vocab";
 import { type Actor, type DB, ForbiddenError, isAdmin, ValidationError } from "./core";
+import { DEFAULT_DELETED_RECORD_YEARS } from "../retention-periods";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import { isHttpUrl } from "@dustinedwards/site-runtime/url";
 
@@ -38,6 +39,8 @@ export interface PlatformSettings {
   conductUrl: string | null;
   /** No registration fee is refunded after the meeting's early registration deadline. */
   refundsEndAtEarlyDeadline: boolean;
+  /** Years after its meeting that a registration keeps the name and email of someone who deleted their account. */
+  deletedRecordYears: number;
 }
 
 export interface PlatformSettingsPatch {
@@ -54,6 +57,7 @@ export interface PlatformSettingsPatch {
   conductText?: string;
   conductUrl?: string | null;
   refundsEndAtEarlyDeadline?: boolean;
+  deletedRecordYears?: number;
 }
 
 function parseProfileRoles(raw: string | null): ProfileRole[] {
@@ -125,6 +129,7 @@ export function resolveSettings(
     conductText: row.conductText ?? "",
     conductUrl: row.conductUrl,
     refundsEndAtEarlyDeadline: row.refundsEndAtEarlyDeadline,
+    deletedRecordYears: row.deletedRecordYears,
   };
 }
 
@@ -151,6 +156,7 @@ export function createSettings(db: DB) {
           conductText: schema.FIRST_CONDUCT_TEXT,
           conductUrl: null,
           refundsEndAtEarlyDeadline: true,
+          deletedRecordYears: DEFAULT_DELETED_RECORD_YEARS,
         },
       );
     },
@@ -220,6 +226,14 @@ export function createSettings(db: DB) {
           throw new ValidationError("Active months must be a whole number of one or more.");
         }
         set.activeMonths = patch.activeMonths;
+      }
+      if (patch.deletedRecordYears !== undefined) {
+        if (!Number.isInteger(patch.deletedRecordYears) || patch.deletedRecordYears < 1) {
+          throw new ValidationError(
+            "Years to keep a record must be a whole number of one or more.",
+          );
+        }
+        set.deletedRecordYears = patch.deletedRecordYears;
       }
       if (patch.conductText !== undefined) {
         const text = patch.conductText.trim();

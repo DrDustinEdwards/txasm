@@ -36,6 +36,7 @@ const blank = {
   conductText: null,
   conductUrl: null,
   refundsEndAtEarlyDeadline: true,
+  deletedRecordYears: 7,
 };
 
 test("a footer Awards link saved as /awardees opens the awards index", () => {
