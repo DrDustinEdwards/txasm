@@ -70,6 +70,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         slug: meeting.slug,
         name: meeting.name,
         deadline: meeting.submissionDeadline,
+        // A second abstract is allowed; the banner says the author already has one there.
+        hasOne: abstracts.some((a) => a.editionSlug === meeting.slug && a.status !== "withdrawn"),
       })),
   };
 }
@@ -123,11 +125,16 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
           title={`${meeting.name} is taking abstracts`}
           actions={
             <ButtonLink to={`/submit/${meeting.slug}`} variant="primary">
-              Submit an abstract
+              {meeting.hasOne ? "Submit another abstract" : "Submit an abstract"}
             </ButtonLink>
           }
         >
-          {meeting.deadline ? `Deadline ${formatDeadline(meeting.deadline)}.` : null}
+          {[
+            meeting.hasOne ? "You have an abstract for this meeting." : null,
+            meeting.deadline ? `Deadline ${formatDeadline(meeting.deadline)}.` : null,
+          ]
+            .filter(Boolean)
+            .join(" ")}
         </Banner>
       ))}
 
