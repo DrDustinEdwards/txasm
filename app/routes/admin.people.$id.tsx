@@ -135,7 +135,6 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
       {mergedInto ? null : (
         <Panel title="Details" headingId="details-heading">
           <IntentForm intent="update" submit="Save">
-            {" "}
             <div className="cap-grid" data-cols="2">
               <TextField
                 id="p-name"
@@ -189,7 +188,6 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
         ))}
         {mergedInto ? null : (
           <IntentForm intent="addName" submit="Add spelling" size="sm">
-            {" "}
             <TextField id="p-addname" name="name" label="Add another spelling" />
           </IntentForm>
         )}

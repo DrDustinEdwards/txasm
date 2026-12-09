@@ -495,3 +495,13 @@ export function newestMeetingFirst(
 ): number {
   return b.year - a.year || (b.season === "fall" ? 1 : 0) - (a.season === "fall" ? 1 : 0);
 }
+
+/** The meeting roles an admin grants (GRANTABLE_ROLES in data-access/roles.ts), as the Roles page names them. */
+export const GRANTABLE_ROLE_LABELS: Record<
+  "chair" | "reviewer" | "judge",
+  { one: string; many: string }
+> = {
+  chair: { one: "Chair", many: "Chairs" },
+  reviewer: { one: "Reviewer", many: "Reviewers" },
+  judge: { one: "Judge (student awards)", many: "Judges" },
+};

@@ -85,10 +85,14 @@ test("runIntent runs the named handler, then redirects back", async () => {
 });
 
 test("runIntent refuses an intent it has no handler for, inherited names included", async () => {
-  assert.deepEqual(await runIntent("drop", "/x", { update: async () => {} }), {
-    error: "Unknown action.",
-  });
-  assert.deepEqual(await runIntent("toString", "/x", {}), { error: "Unknown action." });
+  for (const refused of [
+    await runIntent("drop", "/x", { update: async () => {} }),
+    await runIntent("toString", "/x", {}),
+  ]) {
+    const { data, init } = refused as unknown as { data: unknown; init: ResponseInit | null };
+    assert.deepEqual(data, { error: "Unknown action." });
+    assert.equal(init?.status, 400);
+  }
 });
 
 test("runIntent shows a refusal as the form's error and rethrows anything else", async () => {

@@ -841,3 +841,48 @@ test("the documents and awards pages answer an unknown intent with 400", async (
     assert.equal(result.init?.status, 400, path);
   }
 });
+
+test("the add forms on Fees, Abstract Categories and Roles say what they added, and a stale speaker role is refused", async () => {
+  const post = async (file: string, path: string, fields: Record<string, string>) => {
+    const { action } = await import(file);
+    return action({
+      request: request(path, "admin", { method: "POST", body: new URLSearchParams(fields) }),
+      params: { editionId: EDITION },
+      context: asRouteContext(),
+    } as never);
+  };
+  const base = `/admin/editions/${EDITION}`;
+  assert.deepEqual(
+    await post("../app/routes/admin.editions.$editionId.categories", `${base}/categories`, {
+      intent: "create",
+      kind: "attendance",
+      label: "Student",
+      fee: "30",
+    }),
+    { ok: "Fee added.", added: true },
+  );
+  assert.deepEqual(
+    await post(
+      "../app/routes/admin.editions.$editionId.abstract-categories",
+      `${base}/abstract-categories`,
+      { intent: "create", name: "Virology" },
+    ),
+    { ok: "Category added.", added: true },
+  );
+  assert.deepEqual(
+    await post("../app/routes/admin.editions.$editionId.roles", `${base}/roles`, {
+      intent: "grant",
+      email: "reader@example.com",
+      role: "judge",
+    }),
+    { ok: "Judge (student awards) added.", added: true },
+  );
+  assert.deepEqual(
+    await post("../app/routes/admin.editions.$editionId.speakers", `${base}/speakers`, {
+      intent: "create",
+      name: "Dr. Rivera",
+      role: "emperor",
+    }),
+    { error: "Choose a role from the list." },
+  );
+});

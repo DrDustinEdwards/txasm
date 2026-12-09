@@ -1,9 +1,11 @@
-import { Field } from "capsomer/react/field";
+import { Field, TextField } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
-import { TextField } from "capsomer/react/field";
-import { Form, redirect, useActionData, useNavigation } from "react-router";
-import { capitalize } from "@drdustinedwards/site-helpers/text";
+import { NativeSelect } from "capsomer/react/select-native";
+import { data, useActionData } from "react-router";
+import { ConfirmForm } from "~/components/confirm-form";
+import { IntentForm, useResetKey } from "~/components/intent-form";
+import { GRANTABLE_ROLE_LABELS } from "~/lib/vocab";
 import { Panel } from "capsomer/react/panel";
 import { Text } from "capsomer/react/text";
 import { AdminPage } from "~/components/admin-page";
@@ -34,58 +36,57 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "");
-  const back = `/admin/editions/${params.editionId}/roles`;
 
   try {
     if (intent === "revoke") {
       const userId = String(form.get("userId") ?? "");
       const role = String(form.get("role") ?? "");
-      if (userId && isGrantable(role)) {
-        await da.roles.revoke(actor, { editionId: params.editionId, userId, role });
-      }
-      return redirect(back);
+      if (!userId || !isGrantable(role)) return data({ error: "Unknown role." }, { status: 400 });
+      await da.roles.revoke(actor, { editionId: params.editionId, userId, role });
+      return { ok: `${GRANTABLE_ROLE_LABELS[role].one} removed.` };
     }
 
     if (intent === "grant") {
       const email = String(form.get("email") ?? "");
       const role = String(form.get("role") ?? "");
       if (!isGrantable(role)) {
-        return { error: "Choose chair, reviewer or judge." };
+        return {
+          error: `Choose ${GRANTABLE_ROLES.map((r) => GRANTABLE_ROLE_LABELS[r].one.toLowerCase()).join(", ")}.`,
+        };
       }
       await da.roles.grant(actor, { editionId: params.editionId, email, role });
-      return redirect(back);
+      return { ok: `${GRANTABLE_ROLE_LABELS[role].one} added.`, added: true };
     }
   } catch (error) {
     return formError(error);
   }
 
-  return { error: "Unknown action." };
+  return data({ error: "Unknown action." }, { status: 400 });
 }
 
 export default function EditionRoles({ loaderData }: Route.ComponentProps) {
   const { edition, grants } = loaderData;
   const actionData = useActionData<typeof action>();
-  const navigation = useNavigation();
-  const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
-
-  const chairs = grants.filter((g) => g.role === "chair");
-  const reviewers = grants.filter((g) => g.role === "reviewer");
-  const judges = grants.filter((g) => g.role === "judge");
+  const addKey = useResetKey(actionData, !!actionData && "added" in actionData);
 
   return (
     <AdminPage title="Roles" edition={edition}>
       <FormStatus status={status} />
 
       <div className="cap-grid" data-cols="3">
-        <RoleList title="Chairs" empty="No chairs yet." grants={chairs} />
-        <RoleList title="Reviewers" empty="No reviewers yet." grants={reviewers} />
-        <RoleList title="Judges" empty="No judges yet." grants={judges} />
+        {GRANTABLE_ROLES.map((role) => (
+          <RoleList
+            key={role}
+            title={GRANTABLE_ROLE_LABELS[role].many}
+            empty={`No ${GRANTABLE_ROLE_LABELS[role].many.toLowerCase()} yet.`}
+            grants={grants.filter((g) => g.role === role)}
+          />
+        ))}
       </div>
 
       <Panel title="Add a Person" id="add-role">
-        <Stack as={Form} method="post" noValidate>
-          <input type="hidden" name="intent" value="grant" />
+        <IntentForm key={addKey} intent="grant" submit="Add role" busy="Adding...">
           <div className="cap-grid" data-cols="2">
             <TextField
               id="email"
@@ -96,20 +97,19 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
               autoComplete="off"
               placeholder="person@university.edu"
             />
-            <Field label="Role">
-              <select id="role" name="role" defaultValue="reviewer" className="cap-select">
-                <option value="reviewer">Reviewer</option>
-                <option value="chair">Chair</option>
-                <option value="judge">Judge (student awards)</option>
-              </select>
+            <Field label="Role" id="role">
+              <NativeSelect
+                id="role"
+                name="role"
+                defaultValue="reviewer"
+                options={GRANTABLE_ROLES.map((role) => ({
+                  value: role,
+                  label: GRANTABLE_ROLE_LABELS[role].one,
+                }))}
+              />
             </Field>
           </div>
-          <div className="cap-cluster">
-            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-              {submitting ? "Adding..." : "Add role"}
-            </button>
-          </div>
-        </Stack>
+        </IntentForm>
       </Panel>
     </AdminPage>
   );
@@ -148,17 +148,17 @@ function RoleList({
                     </Text>
                   ) : null}
                 </Stack>
-                <Form method="post">
-                  <input type="hidden" name="intent" value="revoke" />
-                  <input type="hidden" name="userId" value={grant.userId} />
-                  <input type="hidden" name="role" value={grant.role} />
-                  <button type="submit" className="cap-btn" data-variant="link" data-size="sm">
-                    Remove{" "}
-                    <span className="cap-sr-only">
-                      {capitalize(grant.role)} {grant.email}
-                    </span>
-                  </button>
-                </Form>
+                <ConfirmForm
+                  intent="revoke"
+                  fields={{ userId: grant.userId, role: grant.role }}
+                  label={`Remove ${grant.email} from ${title.toLowerCase()}`}
+                  confirm={{
+                    title: `Remove ${grant.name || grant.email} from ${title.toLowerCase()}?`,
+                    action: "Remove role",
+                  }}
+                >
+                  Remove
+                </ConfirmForm>
               </div>
             </li>
           ))}

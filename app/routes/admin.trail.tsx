@@ -201,7 +201,6 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
         </h2>
         <Disclosure summary="Add a meeting" size="sm" marker="triangle">
           <IntentForm intent="meeting-create" submit="Add meeting" busy="Adding...">
-            {" "}
             <MeetingFields cities={cities} />
           </IntentForm>
         </Disclosure>
@@ -236,7 +235,6 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
                       size="sm"
                       gap={4}
                     >
-                      {" "}
                       <MeetingFields row={m} cities={cities} />
                     </IntentForm>
                   </EditDisclosure>
@@ -253,7 +251,6 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
         </h2>
         <Disclosure summary="Add a city" size="sm" marker="triangle">
           <IntentForm intent="city-create" submit="Add city" busy="Adding...">
-            {" "}
             <CityFields />
           </IntentForm>
         </Disclosure>
@@ -289,7 +286,6 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
                       size="sm"
                       gap={4}
                     >
-                      {" "}
                       <CityFields row={c} />
                     </IntentForm>
                   </EditDisclosure>
