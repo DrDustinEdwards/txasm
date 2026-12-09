@@ -1,6 +1,7 @@
 import { Stack } from "capsomer/react/stack";
 import { Text, Title } from "capsomer/react/text";
 import { Panel } from "capsomer/react/panel";
+import { Field, TextField } from "capsomer/react/field";
 import { Link } from "capsomer/react/link";
 import "~/styles/member.css";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -8,7 +9,7 @@ import { mountTurnstile } from "@dustinedwards/site-runtime/turnstile";
 import { Form, data, redirect, useActionData, useNavigation } from "react-router";
 import { Banner } from "capsomer/react/banner";
 import type { Route } from "./+types/login";
-import { SITE_HOST, pageTitle } from "~/lib/site-meta";
+import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { SIGN_IN_EXPIRES_IN_WORDS, signInMethods } from "@dustinedwards/site-runtime/sign-in";
@@ -24,7 +25,8 @@ import { FORM_LIMIT } from "~/lib/form.server";
 
 export const handle = { hydrate: true };
 
-const EMAIL_OFF_NOTICE = `Sign-in by email is not available yet. Use a passkey if you have one; email sign-in starts when the site moves to ${SITE_HOST}.`;
+// The answer to an email sign-in posted while mail is off; the page itself then offers only the passkey.
+const EMAIL_OFF_ERROR = "Sign-in by email is not available.";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Sign in"));
@@ -56,7 +58,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 export async function action({ request, context }: Route.ActionArgs) {
   const { env } = context.get(cloudflareContext);
   if (!emailEnabled(env) && !import.meta.env.DEV) {
-    return data({ error: EMAIL_OFF_NOTICE, sent: null, codeError: null }, { status: 503 });
+    return data({ error: EMAIL_OFF_ERROR, sent: null, codeError: null }, { status: 503 });
   }
   const result = await signInFormAction(
     await getAuth(env),
@@ -88,6 +90,8 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
   const sent = actionData?.sent ?? null;
   const error = actionData?.error ?? null;
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
+  // While the browser's passkey prompt is open the button waits, so a second press does not start a second prompt.
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
 
   // A passkey sign-in sets the session cookie, so a full load reads it. False
   // when the passkey did not sign the person in.
@@ -101,8 +105,16 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
   }
 
   async function signInWithPasskeyButton() {
-    if (!(await signInWithPasskey(false))) {
+    setPasskeyBusy(true);
+    setPasskeyError(null);
+    try {
+      if (!(await signInWithPasskey(false))) {
+        setPasskeyError("That passkey did not sign you in. Try again, or get a link by email.");
+      }
+    } catch {
       setPasskeyError("That passkey did not sign you in. Try again, or get a link by email.");
+    } finally {
+      setPasskeyBusy(false);
     }
   }
 
@@ -153,29 +165,18 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
             <input type="hidden" name="intent" value="code" />
             {next ? <input type="hidden" name="next" value={next} /> : null}
             <input type="hidden" name="email" value={sent} />
-            <div className="cap-field">
-              <label htmlFor="code" className="cap-field-label">
-                Six-digit code
-              </label>
-              <input
-                id="code"
-                name="code"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="[0-9]*"
-                maxLength={6}
-                required
-                aria-invalid={actionData?.codeError ? true : undefined}
-                aria-describedby={actionData?.codeError ? "code-error" : undefined}
-                className="cap-input"
-              />
-              {actionData?.codeError ? (
-                <p id="code-error" role="alert" className="cap-field-error">
-                  {actionData?.codeError}
-                </p>
-              ) : null}
-            </div>
+            <TextField
+              id="code"
+              label="Six-digit code"
+              name="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]*"
+              maxLength={6}
+              required
+              error={actionData?.codeError ?? undefined}
+              announce
+            />
             <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
               {submitting ? "Signing in..." : "Sign in with the code"}
             </button>
@@ -217,9 +218,11 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
               type="button"
               className="cap-btn"
               data-variant="primary"
+              disabled={passkeyBusy}
+              aria-busy={passkeyBusy || undefined}
               onClick={() => void signInWithPasskeyButton()}
             >
-              Sign in with a passkey
+              {passkeyBusy ? "Waiting for your passkey..." : "Sign in with a passkey"}
             </button>
             {passkeyError ? (
               <p role="alert" className="cap-field-error">
@@ -234,28 +237,17 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
 
               <Stack as={Form} method="post" noValidate>
                 {next ? <input type="hidden" name="next" value={next} /> : null}
-                <div className="cap-field">
-                  <label htmlFor="email" className="cap-field-label">
-                    Email address
-                  </label>
+                <Field id="email" label="Email address" error={error ?? undefined} announce>
                   <input
                     ref={inputRef}
-                    id="email"
                     name="email"
                     type="email"
                     // oxlint-disable-next-line jsx-a11y/autocomplete-valid -- "username webauthn" is valid HTML autofill: the webauthn token offers saved passkeys
                     autoComplete="username webauthn"
                     required
-                    aria-invalid={error ? true : undefined}
-                    aria-describedby={error ? "email-error" : undefined}
                     className="cap-input"
                   />
-                  {error ? (
-                    <p id="email-error" role="alert" className="cap-field-error">
-                      {error}
-                    </p>
-                  ) : null}
-                </div>
+                </Field>
 
                 {siteKey ? <div ref={turnstileRef} /> : null}
 
@@ -269,11 +261,7 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
                 </button>
               </Stack>
             </>
-          ) : (
-            <p role="note" className="cap-muted">
-              {EMAIL_OFF_NOTICE}
-            </p>
-          )}
+          ) : null}
         </Stack>
       </Panel>
     </div>
