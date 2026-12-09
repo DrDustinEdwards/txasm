@@ -169,6 +169,9 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
               : ""}
             . Checked in {arrived.length} of {active.length}.
           </Text>
+          <div>
+            <ButtonLink to={`${base}/check-in`}>Open the check-in desk</ButtonLink>
+          </div>
 
           <PageFind
             base={base}

@@ -40,6 +40,7 @@ export function chairSteps(editionId: string): Array<{ title: string; steps: Ste
           to: `${base}/registrations`,
           label: "Registrations",
         },
+        { to: `${base}/check-in`, label: "Check-in" },
         {
           to: `${base}/presenters`,
           label: "Presenters",

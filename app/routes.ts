@@ -34,6 +34,7 @@ export default [
       route("account", "routes/account.tsx"),
       route(EMAIL_CONFIRM_PATH.slice(1), "routes/account.email.tsx"),
       route("my/abstracts", "routes/my.abstracts.tsx"),
+      route("my/registrations", "routes/my.registrations.tsx"),
       route("my/record", "routes/my.record.tsx"),
       route("submit/:slug", "routes/submit.$slug.tsx"),
       route("meetings/:slug/register", "routes/meetings.$slug.register.tsx"),
@@ -94,6 +95,7 @@ export default [
       "routes/admin.editions.$editionId.presenters.tsx",
     ),
     route("admin/editions/:editionId/emails", "routes/admin.editions.$editionId.emails.tsx"),
+    route("admin/editions/:editionId/check-in", "routes/admin.editions.$editionId.check-in.tsx"),
     route("admin/editions/:editionId/judging", "routes/admin.editions.$editionId.judging.tsx"),
     route(
       "admin/editions/:editionId/judging/rubric",
