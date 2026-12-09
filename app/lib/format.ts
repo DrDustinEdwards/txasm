@@ -9,6 +9,12 @@ import { formatDate } from "capsomer/behavior/time";
 // dateRange (zone) and the schedule helpers.
 export const MEETING_ZONE = "America/Chicago";
 
+// The zone as a label names it ("Central Time"), read from the zone itself so a label never names another one.
+export const MEETING_ZONE_NAME =
+  new Intl.DateTimeFormat("en-US", { timeZone: MEETING_ZONE, timeZoneName: "longGeneric" })
+    .formatToParts(0)
+    .find((part) => part.type === "timeZoneName")?.value ?? MEETING_ZONE;
+
 // How txasm shows a moment: "Nov 3, 2026, 11:59 PM CST" (Capsomer's formatDate, capsomer/behavior/time). The zone
 // is named, as a deadline or a start is where it matters.
 export const DATE_TIME = {

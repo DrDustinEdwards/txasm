@@ -1,6 +1,6 @@
 import { WithSubject } from "~/components/hidden-subject";
 import { Stack } from "capsomer/react/stack";
-import { MEETING_ZONE } from "~/lib/format";
+import { MEETING_ZONE, MEETING_ZONE_NAME } from "~/lib/format";
 import { Form } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { isoDay } from "@drdustinedwards/site-helpers/xml";
@@ -57,10 +57,15 @@ export function SessionFields({
           <TextField
             id={`start-${idBase}`}
             name="startsTime"
-            label="Starts (Central Time)"
+            label={`Starts (${MEETING_ZONE_NAME})`}
             type="time"
           />
-          <TextField id={`end-${idBase}`} name="endsTime" label="Ends (Central Time)" type="time" />
+          <TextField
+            id={`end-${idBase}`}
+            name="endsTime"
+            label={`Ends (${MEETING_ZONE_NAME})`}
+            type="time"
+          />
         </>
       ) : (
         <>

@@ -1,6 +1,6 @@
 import { Field } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { MEETING_ZONE, joinMeta } from "~/lib/format";
+import { MEETING_ZONE, MEETING_ZONE_NAME, joinMeta } from "~/lib/format";
 import { Stack } from "capsomer/react/stack";
 import { useState } from "react";
 import { Form, useActionData } from "react-router";
@@ -207,7 +207,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
               />
             </div>
             <Text size="small" tone="muted">
-              Dates and times are Central Time (CST or CDT).
+              Dates and times are {MEETING_ZONE_NAME}.
             </Text>
             <div className="cap-grid" data-cols="2">
               <DateTimeField

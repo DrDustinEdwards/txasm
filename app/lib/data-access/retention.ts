@@ -1,11 +1,7 @@
 import { and, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { DB } from "./core";
-
-/** Dietary, access and emergency-contact details are kept this long after the meeting ends (app/routes/privacy.tsx). */
-const SENSITIVE_DAYS_AFTER_MEETING = 90;
-/** Contact messages and the log of mail sent are kept this long (app/routes/privacy.tsx). */
-const CONTACT_MESSAGE_MONTHS = 12;
+import { CONTACT_MESSAGE_MONTHS, SENSITIVE_DAYS_AFTER_MEETING } from "../retention-periods";
 
 const DAY = 86_400_000;
 /** The stages that mean a meeting has been held and closed: an undated one is then dated by when it was created. */
