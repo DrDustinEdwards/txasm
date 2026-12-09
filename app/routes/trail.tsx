@@ -80,9 +80,11 @@ function PlaceCell({ place }: { place: string | null }) {
 
 export default function Trail({ loaderData }: Route.ComponentProps) {
   const { hrefs, cities, meetings } = loaderData;
-  // Each meeting with a note gets the next footnote number, newest first.
+  // Footnotes count up from the oldest meeting, so a new meeting never renumbers the ones before it. The list of
+  // meetings runs newest first; the notes run in number order.
   const footnotes = meetings
     .filter((m) => m.note)
+    .reverse()
     .map((m, i) => ({ key: `${m.season}-${m.year}`, n: i + 1, note: m.note!, href: m.noteHref }));
   const noteFor = (key: string) => footnotes.find((f) => f.key === key);
   const mapCities = cities.map((c) => ({
@@ -93,24 +95,11 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
     longitude: c.longitude,
     meetings: c.meetings,
   }));
-  // The cities that hosted most first, then by name.
-  const ranked = [...cities]
-    .map((c) => {
-      const years = c.meetings.map((m) => m.year);
-      return {
-        id: c.id,
-        label: c.label,
-        count: years.length,
-        first: Math.min(...years),
-        last: Math.max(...years),
-      };
-    })
-    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
   return (
     <Stack gap={7}>
       <Stack as="header" gap={3}>
         <Title as="h1" size={2}>
-          Where the Texas Branch has met
+          Host Cities of the Texas Branch of the American Society for Microbiology
         </Title>
         <p className="trail-jump">
           <a href="#meetings-heading">Branch Meetings</a>
@@ -118,35 +107,7 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
         </p>
       </Stack>
 
-      <div className="trail-layout">
-        <TrailMap cities={mapCities} hrefs={hrefs} />
-        <section aria-labelledby="cities-heading" className="trail-cities-wrap">
-          <Title as="h2" id="cities-heading" size={4}>
-            Cities
-          </Title>
-          <table className="trail-cities">
-            <caption className="cap-sr-only">Host cities, most meetings first</caption>
-            <thead>
-              <tr>
-                <th scope="col">City</th>
-                <th scope="col" className="trail-num">
-                  Meetings
-                </th>
-                <th scope="col">Years</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ranked.map((c) => (
-                <tr key={c.id}>
-                  <th scope="row">{c.label}</th>
-                  <td className="trail-num">{c.count}</td>
-                  <td>{c.first === c.last ? c.first : `${c.first} to ${c.last}`}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      </div>
+      <TrailMap cities={mapCities} hrefs={hrefs} />
 
       <Stack as="section" gap={4} aria-labelledby="meetings-heading">
         <Title as="h2" id="meetings-heading" size={3}>

@@ -1,21 +1,8 @@
 .trail-map {
   position: relative;
-  margin: 0;
-}
-.trail-layout {
-  display: grid;
-  gap: 2rem 2.5rem;
-  align-items: start;
-}
-@media (min-width: 62rem) {
-  .trail-layout {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  }
-  /* The map stays in view while the longer city list scrolls past it. */
-  .trail-map {
-    position: sticky;
-    top: 1rem;
-  }
+  inline-size: 100%;
+  max-inline-size: 56rem;
+  margin: 0 auto;
 }
 .trail-map svg {
   display: block;
@@ -52,8 +39,9 @@
   font-variant-numeric: tabular-nums;
   color: var(--primary);
 }
-/* The dot is drawn small in the svg; the button over it is the target, 24 by 24 px at least and invisible, so the
-   map keeps its look and a thumb or a pointer has room (WCAG 2.5.8). */
+/* The button over each dot is the target: the dot's own size, 24 by 24 px at least, and invisible, so the map keeps
+   its look, the pointer lands where the dot is drawn and a thumb has room (WCAG 2.5.8). Smaller dots sit above larger
+   ones (z-index from the server), so a small city beside a big one can still be pointed at. */
 .trail-map-stage {
   position: relative;
 }
@@ -66,8 +54,9 @@
 }
 .trail-map-hit {
   position: absolute;
-  inline-size: max(1.5rem, 24px);
-  block-size: max(1.5rem, 24px);
+  /* The dot's own size (--dot, its share of the map's width, set per city), 24 px at the least. */
+  inline-size: max(24px, var(--dot, 0px));
+  aspect-ratio: 1;
   padding: 0;
   margin: 0;
   transform: translate(-50%, -50%);
@@ -134,37 +123,6 @@
   flex-wrap: wrap;
   gap: 0.25rem 1.5rem;
   margin: 0;
-}
-.trail-cities-wrap {
-  display: grid;
-  gap: 0.75rem;
-}
-.trail-cities {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.95rem;
-}
-.trail-cities th,
-.trail-cities td {
-  padding: 0.3rem 0.5rem;
-  text-align: start;
-  border-block-end: 1px solid var(--line);
-}
-.trail-cities thead th {
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-.trail-cities tbody th {
-  font-weight: 600;
-}
-.trail-cities td:last-child {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.trail-num {
-  text-align: end !important;
-  font-variant-numeric: tabular-nums;
 }
 .trail-meetings {
   list-style: none;
