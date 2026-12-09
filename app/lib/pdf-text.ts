@@ -36,8 +36,6 @@ export function parseViewer(
 export const pageHasText = (items: ReadonlyArray<string>): boolean =>
   items.some((s) => s.trim().length > 0);
 
-export const pagesLabel = (n: number): string => `${n} ${n === 1 ? "page" : "pages"}`;
-
 /** The message under the viewer for a page with no text. */
 export const NO_TEXT_PAGE =
   "This page has no text that a screen reader can read or that you can select: it is a picture of a printed page.";

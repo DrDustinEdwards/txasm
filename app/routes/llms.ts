@@ -45,14 +45,14 @@ const HUBS = [
     description: "Sponsoring the meetings and student microbiologists.",
   },
   {
-    path: "/archive/abstract-books",
-    title: "Abstract books",
-    description: "Every meeting's abstract book as a PDF.",
+    path: "/meetings?has=abstract-book",
+    title: "Abstract Books",
+    description: "The meetings with an abstract book, each a PDF.",
   },
   {
-    path: "/archive/programs",
-    title: "Printed programs",
-    description: "Every meeting's printed program as a PDF.",
+    path: "/meetings?has=program",
+    title: "Programs",
+    description: "The meetings with a program, each a PDF or the schedule.",
   },
   { path: "/contact", title: "Contact", description: "How to reach the branch." },
   {
@@ -104,7 +104,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         heading: "Meetings",
         links: meetings.flatMap((meeting) =>
           meetingPages(meeting, withProgram).map(({ kind, path }) => ({
-            title: `${meeting.name}: ${kind}`,
+            title: kind === "meeting" ? meeting.name : `${meeting.name}: ${kind}`,
             url: `${SITE_ORIGIN}${path}`,
           })),
         ),

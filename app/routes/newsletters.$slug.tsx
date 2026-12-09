@@ -24,8 +24,11 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
 // (for example /newsletters/fall-1991-newsletter) and add redirects for any that
 // differ, so existing links and search results survive DNS cutover.
 export async function loader({ context, params }: Route.LoaderArgs) {
-  const da = getDataAccess(context.get(cloudflareContext).env);
-  return loadArchiveDocument(da.documents, "newsletter", params.slug);
+  const { env } = context.get(cloudflareContext);
+  const da = getDataAccess(env);
+  const { file, ...page } = await loadArchiveDocument(da.documents, "newsletter", params.slug);
+  const object = file ? await (file.generated ? env.BOOKS : env.UPLOADS).head(file.key) : null;
+  return { ...page, bytes: object?.size ?? null };
 }
 
 export default function NewsletterPage({ loaderData }: Route.ComponentProps) {

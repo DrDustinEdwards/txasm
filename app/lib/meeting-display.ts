@@ -39,41 +39,45 @@ export function dateRange(start: Date | null, end: Date | null, long = true): st
   return `${s.month} ${s.day} – ${e.month} ${e.day}, ${s.year}`;
 }
 
-/** A meeting's one best "where to read the program" link, or null when none leads anywhere. */
+/** A link to one of a meeting's documents. */
 export type ProgramLink = { href: string; label: string };
+
+/** What a meeting has to read beside its abstracts: its program and its abstract book, each when there is one. */
+export type MeetingDocs = { program?: ProgramLink; book?: ProgramLink };
 
 type DocRef = ReadonlyArray<{ slug: string }>;
 
 /**
- * Program (built), else Program (PDF) from the archive, else Abstract book (PDF), else null: the same order as the
- * Trail (app/lib/trail.ts). programs and books are archive documents named "<season>-<year>-program" and
- * "<season>-<year>-abstract-book".
+ * Each meeting's program (the built one, else the printed PDF from the archive) and abstract book. programs and books
+ * are archive documents named "<season>-<year>-program" and "<season>-<year>-abstract-book"; a meeting known only
+ * from its documents has an entry too.
  */
-export function programLinks(
+export function meetingDocs(
   slugs: readonly string[],
   withProgram: ReadonlySet<string>,
   programs: DocRef,
   books: DocRef,
-): Record<string, ProgramLink> {
-  // No inherited keys: a meeting slug is looked up in this by name, and "constructor" is no link.
-  const links: Record<string, ProgramLink> = Object.create(null);
+): Record<string, MeetingDocs> {
+  // No inherited keys: a meeting slug is looked up in this by name, and "constructor" is no meeting.
+  const docs: Record<string, MeetingDocs> = Object.create(null);
+  const entry = (slug: string) => (docs[slug] ??= {});
   for (const d of books) {
-    links[d.slug.replace(/-abstract-book$/, "")] = {
+    entry(d.slug.replace(/-abstract-book$/, "")).book = {
       href: `/archive/abstract-books/${d.slug}`,
-      label: "Abstract book (PDF)",
+      label: "Abstract Book",
     };
   }
   for (const d of programs) {
-    links[d.slug.replace(/-program$/, "")] = {
+    entry(d.slug.replace(/-program$/, "")).program = {
       href: `/archive/programs/${d.slug}`,
-      label: "Program (PDF)",
+      label: "Program",
     };
   }
   for (const slug of slugs) {
     if (withProgram.has(slug))
-      links[slug] = { href: `/meetings/${slug}/program`, label: "Program" };
+      entry(slug).program = { href: `/meetings/${slug}/program`, label: "Program" };
   }
-  return links;
+  return docs;
 }
 
 export const NO_TOPIC = "none";
@@ -98,4 +102,38 @@ export function groupByTopic<T extends { topic: string | null }>(abstracts: T[])
     group.abstracts.push(a);
   }
   return groups;
+}
+
+/** One line of a meeting's abstracts contents: a topic or an oral session, its count, and its heading's id. */
+export type ContentsEntry = { label: string; count: number; anchor: string };
+
+/**
+ * A meeting's abstracts as a table of contents, in the order the abstracts page lists them: the oral sessions (groups
+ * whose every abstract is oral) apart from the topics. Anchors are the abstracts page's group headings, `topic-<n>`.
+ */
+export function abstractContents<T extends { topic: string | null; format: string | null }>(
+  groups: TopicGroup<T>[],
+  untopicedLabel: string,
+): { sessions: ContentsEntry[]; topics: ContentsEntry[] } {
+  const sessions: ContentsEntry[] = [];
+  const topics: ContentsEntry[] = [];
+  groups.forEach((group, i) => {
+    const entry = {
+      label: group.topic ?? untopicedLabel,
+      count: group.abstracts.length,
+      anchor: `topic-${i}`,
+    };
+    (group.abstracts.every((a) => a.format === "oral") ? sessions : topics).push(entry);
+  });
+  return { sessions, topics };
+}
+
+/** The heading for abstracts with no topic: the oral presentations when every one is oral, else a neutral name. */
+export function untopicedLabelOf(
+  abstracts: ReadonlyArray<{ topic: string | null; format: string | null }>,
+) {
+  const untopiced = abstracts.filter((a) => a.topic === null);
+  return untopiced.length > 0 && untopiced.every((a) => a.format === "oral")
+    ? "Oral Presentations"
+    : "Other Presentations";
 }
