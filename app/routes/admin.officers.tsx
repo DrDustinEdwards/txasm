@@ -18,7 +18,7 @@ import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
-import { runIntent, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
+import { runAdminIntent, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
 import { ConfirmForm } from "~/components/confirm-form";
 import { NativeSelect } from "capsomer/react/select-native";
 
@@ -64,7 +64,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const intent = String(form.get("intent") ?? "");
 
   const id = String(form.get("id") ?? "");
-  return runIntent(intent, "/admin/officers", {
+  return runAdminIntent(intent, "/admin/officers", {
     remove: async () => (id ? da.branchOfficers.remove(actor, id) : undefined),
     create: () => da.branchOfficers.create(actor, readInput(form)),
     update: () => da.branchOfficers.update(actor, id, readInput(form)),

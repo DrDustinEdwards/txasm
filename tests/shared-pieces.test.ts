@@ -1,14 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { runIntent } from "../app/lib/form.server";
+import { runAdminIntent } from "../app/lib/form.server";
 import { ValidationError } from "../app/lib/data-access/core";
 import { boughtLine } from "../app/lib/registration-lines";
 import { topIn } from "../app/lib/data-access/people-find";
 
 // The admin actions' one dispatcher: the named handler runs, then the page reloads; anything else says why.
-test("runIntent runs the named handler, then redirects back", async () => {
+test("runAdminIntent runs the named handler, then redirects back", async () => {
   let ran = "";
-  const result = await runIntent("update", "/admin/back", {
+  const result = await runAdminIntent("update", "/admin/back", {
     update: async () => void (ran = "update"),
     remove: async () => void (ran = "remove"),
   });
@@ -18,16 +18,16 @@ test("runIntent runs the named handler, then redirects back", async () => {
   assert.equal(result.headers.get("Location"), "/admin/back");
 });
 
-test("runIntent refuses an intent it has no handler for, inherited names included", async () => {
-  assert.deepEqual(await runIntent("drop", "/x", { update: async () => {} }), {
+test("runAdminIntent refuses an intent it has no handler for, inherited names included", async () => {
+  assert.deepEqual(await runAdminIntent("drop", "/x", { update: async () => {} }), {
     error: "Unknown action.",
   });
-  assert.deepEqual(await runIntent("toString", "/x", {}), { error: "Unknown action." });
+  assert.deepEqual(await runAdminIntent("toString", "/x", {}), { error: "Unknown action." });
 });
 
-test("runIntent shows a refusal as the form's error and rethrows anything else", async () => {
+test("runAdminIntent shows a refusal as the form's error and rethrows anything else", async () => {
   assert.deepEqual(
-    await runIntent("create", "/x", {
+    await runAdminIntent("create", "/x", {
       create: async () => {
         throw new ValidationError("Name is required.");
       },
@@ -35,7 +35,7 @@ test("runIntent shows a refusal as the form's error and rethrows anything else",
     { error: "Name is required." },
   );
   await assert.rejects(
-    runIntent("create", "/x", {
+    runAdminIntent("create", "/x", {
       create: async () => {
         throw new Error("database down");
       },
