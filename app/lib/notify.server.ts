@@ -24,7 +24,7 @@ function mail(subject: string, lines: string[]): EmailContent {
 const titleOf = (title: string) => richTextPlain(title).trim() || "Untitled abstract";
 
 /** An abstract was submitted or withdrawn: what happened, and where the author reads it. */
-export function abstractNotice(
+function abstractNotice(
   event: "submitted" | "withdrawn",
   input: { title: string; meetingName: string; origin: string },
 ): EmailContent {
@@ -36,7 +36,7 @@ export function abstractNotice(
 }
 
 /** A registration was made, marked paid or canceled: who it is for, what it costs, and where it is. */
-export function registrationNotice(
+function registrationNotice(
   event: "registered" | "paid" | "canceled",
   input: {
     firstName: string;
@@ -76,7 +76,7 @@ export function registrationNotice(
 }
 
 /** A payment the provider took. */
-export function paymentNotice(input: {
+function paymentNotice(input: {
   amountCents: number;
   currency: string;
   meetingName: string;
@@ -96,7 +96,7 @@ const ROLE_PAGES = {
 export type NoticeRole = keyof typeof ROLE_PAGES;
 
 /** A role in a meeting was given to the person. */
-export function roleNotice(input: {
+function roleNotice(input: {
   role: NoticeRole;
   editionId: string;
   meetingName: string;
