@@ -161,7 +161,6 @@ export function createPersonProfiles(db: DB) {
     },
 
     /** Unattended (the daily job): the same as the admin's button. */
-    assignSlugsNow: () => assignSlugs(db),
 
     /** Public: the people with a page, for the sitemap. */
     async listProfiles() {

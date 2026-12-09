@@ -64,13 +64,14 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
           logEvent("retention_pruned", await getRetention(env).prune());
         },
       },
-      // A person who became eligible for a public page since the last run (a role added, a page shown) gets its address.
+      // The People page's buttons, nightly: new officers, award names, authors and imported addresses are tied to their
+      // people, and a person who became eligible for a public page (a role added, a page shown) gets its address.
       {
-        name: "profile-slugs",
+        name: "people-links",
         everyMinutes: DAILY_MINUTES,
-        timeoutMs: 60_000,
+        timeoutMs: 120_000,
         run: async () => {
-          logEvent("profile_slugs", { assigned: await getDataAccess(env).people.assignSlugsNow() });
+          logEvent("people_links", await getDataAccess(env).people.linkEverythingNow());
         },
       },
       pruneNotFoundJob(env.DB),
