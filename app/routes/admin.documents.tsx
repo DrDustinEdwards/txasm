@@ -20,7 +20,7 @@ import {
   seasonValue,
   toCategory,
 } from "~/lib/document-upload.server";
-import { SEASONS, SEASON_LABELS, newestMeetingFirst } from "~/lib/vocab";
+import { SEASONS, SEASON_LABELS } from "~/lib/vocab";
 import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_CATEGORY_LABELS,
@@ -70,7 +70,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     // PDF were ever filed under that category.
     .filter((d) => filter !== "brand_image" || d.fileKind === "image");
   const editionRows = await da.editions.list(actor);
-  const editions = editionRows.sort(newestMeetingFirst).map((e) => ({ id: e.id, name: e.name }));
+  const editions = editionRows.map((e) => ({ id: e.id, name: e.name }));
   return { documents, editions, filter: filter ?? null };
 }
 

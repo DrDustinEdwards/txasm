@@ -5,6 +5,8 @@ import {
   type Actor,
   AlreadyExistsError,
   FieldErrors,
+  ForbiddenError,
+  NotFoundError,
   ValidationError,
 } from "../app/lib/data-access";
 import { openTestData } from "./d1";
@@ -233,4 +235,27 @@ test("a submit that races a withdrawal does not bring the abstract back", async 
     .bind(id)
     .first<{ status: string }>();
   assert.equal(row?.status, "withdrawn");
+});
+
+test("an author deletes their own draft, and nothing else: not a submitted one, not someone else's", async () => {
+  const id = await draft();
+  const stranger = { userId: "u-admin", grants: [] } as unknown as Actor;
+  // Another account's draft is not theirs to delete, an admin's included.
+  await assert.rejects(da.abstracts.deleteOwnDraft(admin, id), ForbiddenError);
+  await assert.rejects(da.abstracts.deleteOwnDraft(stranger, id), ForbiddenError);
+  await assert.rejects(da.abstracts.deleteOwnDraft(author, "no-such-abstract"), NotFoundError);
+  await da.abstracts.deleteOwnDraft(author, id);
+  await assert.rejects(da.abstracts.get(author, id), NotFoundError);
+  const db = await mf.getD1Database("DB");
+  const left = await db
+    .prepare("SELECT count(*) AS n FROM author WHERE abstract_id = ?")
+    .bind(id)
+    .first<{ n: number }>();
+  assert.equal(left?.n, 0);
+
+  // A submitted abstract has reached the meeting: it is withdrawn, never deleted.
+  const sent = await draft();
+  await da.abstracts.submit(author, sent);
+  await assert.rejects(da.abstracts.deleteOwnDraft(author, sent), refused(/Only a draft/));
+  assert.equal((await da.abstracts.get(author, sent)).status, "submitted");
 });

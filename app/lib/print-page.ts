@@ -36,9 +36,17 @@ ${PAGED_JS_SCRIPTS}
 </html>`;
 }
 
+// A word in braces in a certificate's wording: the place a recipient's own words go.
+const PLACEHOLDER = /\{(\w+)\}/g;
+
+/** The words a wording names in braces, each once, in the order written. */
+export function placeholdersIn(text: string): string[] {
+  return [...new Set([...text.matchAll(PLACEHOLDER)].map((m) => m[1] ?? ""))];
+}
+
 /** A line of text as HTML: escaped, with the recipient's words put where the wording has {braces}. */
 export function fillWording(text: string, values: Record<string, string>): string {
-  return escapeHtml(text).replace(/\{(\w+)\}/g, (whole, key: string) =>
+  return escapeHtml(text).replace(PLACEHOLDER, (whole, key: string) =>
     Object.hasOwn(values, key) ? escapeHtml(values[key] ?? "") : whole,
   );
 }

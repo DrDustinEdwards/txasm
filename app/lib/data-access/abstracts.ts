@@ -460,6 +460,32 @@ export function createAbstracts(db: DB) {
       return this.get(actor, abstractId);
     },
 
+    // The author deletes their own draft: it never reached reviewers, so nothing of it is kept (its authors and
+    // affiliations go with it). Anything submitted is withdrawn instead, and a draft is its submitter's alone to delete,
+    // a chair's included. The status is checked in the statement too, so a submit that lands first is not deleted.
+    async deleteOwnDraft(actor: Actor, abstractId: string) {
+      const row = await db.query.abstract.findFirst({
+        columns: { id: true, submitterId: true, status: true },
+        where: eq(schema.abstract.id, abstractId),
+      });
+      if (!row) throw new NotFoundError();
+      if (row.submitterId !== actor.userId) throw new ForbiddenError();
+      const notDraft = () =>
+        new ValidationError("Only a draft can be deleted. Withdraw a submitted abstract instead.");
+      if (row.status !== "draft") throw notDraft();
+      const deleted = await db
+        .delete(schema.abstract)
+        .where(
+          and(
+            eq(schema.abstract.id, abstractId),
+            eq(schema.abstract.submitterId, actor.userId),
+            eq(schema.abstract.status, "draft"),
+          ),
+        )
+        .returning({ id: schema.abstract.id });
+      if (deleted.length === 0) throw notDraft();
+    },
+
     // The chair's list of submitted abstracts (abstracts-chair.ts).
     ...createAbstractsChair(db),
   };

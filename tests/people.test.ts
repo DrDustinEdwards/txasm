@@ -2,7 +2,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import type { Actor } from "../app/lib/data-access";
-import { ForbiddenError } from "../app/lib/data-access/core";
+import { ForbiddenError, ValidationError } from "../app/lib/data-access/core";
 import {
   institutionKey,
   namedInstitution,
@@ -130,7 +130,7 @@ test("a merge moves the printed rows and a split takes back the loser's own", as
 
 test("an ORCID must be well formed", async () => {
   const [p] = await da.people.list(admin, "Quillfeather");
-  await assert.rejects(da.people.update(admin, p.id, { orcid: "12345" }));
+  await assert.rejects(da.people.update(admin, p.id, { orcid: "12345" }), ValidationError);
   const updated = await da.people.update(admin, p.id, { orcid: "0000-0002-1825-0097" });
   assert.equal(updated.orcid, "0000-0002-1825-0097");
 });

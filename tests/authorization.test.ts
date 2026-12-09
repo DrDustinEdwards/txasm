@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   AlreadyExistsError,
   ConflictOfInterestError,
+  DeadlinePassedError,
   ForbiddenError,
   ValidationError,
   authorMayEdit,
@@ -10,6 +11,8 @@ import {
   isAdmin,
   type Actor,
 } from "../app/lib/data-access";
+import { AWARD_SEARCH_LIMIT } from "../app/lib/data-access/awards";
+import { groupByTopic } from "../app/lib/meeting-display";
 import { IN_A, author, chairOfA, d1, dataAccess, stranger, setUpTwoMeetings } from "./two-meetings";
 
 // The data-access layer is the security boundary; the meetings it is tested against are two-meetings.ts. Account
@@ -177,7 +180,7 @@ test("an abstract's authors and affiliations are replaced together or not at all
 // Deleting an account (/account): the person goes, what they put into a Meeting stays, handed to a
 // "Deleted account" user. The list must name every reference to user.id that does not cascade, or the
 // delete would fail on a foreign key after Better Auth had already ended the sessions.
-test("an author edits an abstract only while it is a draft or submitted; a chair always may", async () => {
+test("an author edits an abstract only while it is a draft, submitted or under review; a chair always may", async () => {
   await d1
     .prepare(
       "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-dec', 'fall-2028', 'Open meeting', 'fall', 2028, 'submission_open', 1, 1)",
@@ -213,11 +216,12 @@ test("an author edits an abstract only while it is a draft or submitted; a chair
   const setStatus = (status: string) =>
     d1.prepare("UPDATE abstract SET status = ? WHERE id = ?").bind(status, id).run();
 
-  for (const status of ["draft", "submitted", "revise"]) {
+  // A reviewer assigned while submission is open does not lock the author out: the window does.
+  for (const status of ["draft", "submitted", "under_review", "revise"]) {
     await setStatus(status);
     await dataAccess.abstracts.update(submitter, id, { title: `Edit ${status}` });
   }
-  for (const status of ["under_review", "accepted", "rejected", "withdrawn"]) {
+  for (const status of ["accepted", "rejected", "withdrawn"]) {
     await setStatus(status);
     await assert.rejects(
       dataAccess.abstracts.update(submitter, id, { title: "Late change" }),
@@ -242,8 +246,8 @@ test("an author edits an abstract only while it is a draft or submitted; a chair
       await dataAccess.abstracts.update(chair, id, { title: `Chair ${status}` });
     }
   }
-  // The page and the data layer agree: an author may change a draft or submitted abstract while submission is open, and
-  // one sent back for revision until the program is set; accepted, rejected and withdrawn stay read-only.
+  // The page and the data layer agree: an author may change a draft, submitted or under-review abstract while submission
+  // is open, and one sent back for revision until the program is set; accepted, rejected and withdrawn stay read-only.
   const open = {
     status: "submission_open",
     submissionOpensAt: null,
@@ -254,10 +258,13 @@ test("an author edits an abstract only while it is a draft or submitted; a chair
   assert.equal(authorMayEdit(open, "draft"), true);
   assert.equal(authorMayEdit(open, "submitted"), true);
   assert.equal(authorMayEdit(open, "revise"), true);
-  for (const status of ["accepted", "rejected", "withdrawn", "under_review"] as const) {
+  assert.equal(authorMayEdit(open, "under_review"), true);
+  for (const status of ["accepted", "rejected", "withdrawn"] as const) {
     assert.equal(authorMayEdit(open, status), false, status);
   }
   assert.equal(authorMayEdit(afterDeadline, "submitted"), false);
+  assert.equal(authorMayEdit(afterDeadline, "under_review"), false);
+  assert.equal(authorMayEdit({ ...open, status: "review" }, "under_review"), false);
   assert.equal(authorMayEdit(afterDeadline, "revise"), true);
   assert.equal(authorMayEdit(scheduled, "revise"), false);
 });
@@ -339,17 +346,41 @@ test("award search matches %, _ and backslash as typed, in the term and the inst
     );
   }
   const ids = async (query: string, institution?: string) =>
-    (await dataAccess.awardRecipients.search(query, { institution })).map((r) => r.id).sort();
+    (await dataAccess.awardRecipients.search(query, { institution })).results
+      .map((r) => r.id)
+      .sort();
   assert.deepEqual(await ids("50%"), ["ar-1"]);
   assert.deepEqual(await ids("", "Sample_Lab"), ["ar-1"]);
   assert.deepEqual(await ids("50"), ["ar-1", "ar-2"]);
+});
+
+test("an award search returns at most its limit and says when there are more", async () => {
+  await d1
+    .prepare(
+      "INSERT INTO award (id, slug, name, created_at, updated_at) VALUES ('aw-many', 'many-award', 'Many Award', 1, 1)",
+    )
+    .run();
+  const insert = (n: number) =>
+    d1
+      .prepare(
+        "INSERT INTO award_recipient (id, award_id, year, person_name, created_at, updated_at) VALUES (?, 'aw-many', '2019', ?, 1, 1)",
+      )
+      .bind(`ar-many-${n}`, `Manyfold Person ${n}`);
+  await d1.batch(Array.from({ length: AWARD_SEARCH_LIMIT }, (_, n) => insert(n)));
+  const full = await dataAccess.awardRecipients.search("", { awardSlug: "many-award" });
+  assert.equal(full.results.length, AWARD_SEARCH_LIMIT);
+  assert.equal(full.more, false);
+  await insert(AWARD_SEARCH_LIMIT).run();
+  const over = await dataAccess.awardRecipients.search("Manyfold");
+  assert.equal(over.results.length, AWARD_SEARCH_LIMIT);
+  assert.equal(over.more, true);
 });
 
 test("a very long search term returns no results instead of failing the query", async () => {
   for (const char of ["x", "%", "é", "細"]) {
     const long = char.repeat(200);
     assert.deepEqual((await dataAccess.publicAbstracts.search(long)).results, []);
-    assert.deepEqual(await dataAccess.awardRecipients.search(long), []);
+    assert.deepEqual(await dataAccess.awardRecipients.search(long), { results: [], more: false });
   }
 });
 
@@ -395,9 +426,12 @@ test("a submitter starts and edits an abstract only while the meeting's submissi
   await set("submission_open");
   const created = await dataAccess.abstracts.create(submitter, input);
   await set("review");
-  await assert.rejects(dataAccess.abstracts.update(submitter, created.id, { title: "Changed" }));
+  await assert.rejects(
+    dataAccess.abstracts.update(submitter, created.id, { title: "Changed" }),
+    DeadlinePassedError,
+  );
   await set("archived");
-  await assert.rejects(dataAccess.abstracts.create(submitter, input));
+  await assert.rejects(dataAccess.abstracts.create(submitter, input), DeadlinePassedError);
 });
 
 // Book numbering: category order, then title within a category, uncategorized last. The listing, one
@@ -444,6 +478,11 @@ test("public abstract numbers agree across the listing, the page, the search and
     assert.equal(page?.abstract.number, i + 1);
     assert.equal(page?.abstract.bodyText, `body-${id.slice(2)}`);
     assert.equal(page?.abstract.topic, listing!.abstracts[i].topic);
+    // Its neighbours are the abstracts the meeting's page lists before and after it, by topic.
+    const ordered = groupByTopic(listing!.abstracts).flatMap((g) => g.abstracts);
+    const at = ordered.findIndex((a) => a.id === id);
+    assert.equal(page?.prev?.id ?? null, ordered[at - 1]?.id ?? null, id);
+    assert.equal(page?.next?.id ?? null, ordered[at + 1]?.id ?? null, id);
   }
   const found = (await dataAccess.publicAbstracts.search("study", { meeting: "summer-2026" }))
     .results;

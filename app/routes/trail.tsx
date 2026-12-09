@@ -35,14 +35,13 @@ const mark = (n: number) =>
 // meetings have something to read: a built program, else a program PDF, else the abstract book.
 export async function loader({ context }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [page, editions, programs, books, withProgram] = await Promise.all([
+  const [page, editions, documents, withProgram] = await Promise.all([
     da.trail.getPage(),
     da.editions.listPublic(),
-    da.documents.listByCategory("program"),
-    da.documents.listByCategory("abstract_book"),
+    da.documents.listMeetingDocuments(),
     da.programSessions.listSlugsWithProgram(),
   ]);
-  return { ...page, hrefs: meetingHrefs(editions, programs, books, new Set(withProgram)) };
+  return { ...page, hrefs: meetingHrefs(editions, documents, new Set(withProgram)) };
 }
 
 // The site a note links to, or null for a stored value that is not a usable web address, so one bad row cannot take

@@ -58,14 +58,17 @@ export function revisionOpen(ed: Pick<typeof schema.edition.$inferSelect, "statu
   return EDITION_STATUSES.indexOf(ed.status) < EDITION_STATUSES.indexOf("scheduled");
 }
 
-// The statuses an author may still change before review: once review starts, the text the reviewers scored stays as
-// it was. An abstract sent back for revision ("revise") is the one other the author may change, until the program is set.
+// The statuses an author may still change while the submission window is open: a draft, a submitted abstract, and one
+// a reviewer is already assigned to (under review). The window, not the assignment, ends the author's hands: a chair who
+// assigns reviewers early does not lock the text before the deadline (or the meeting's move to review). An abstract sent
+// back for revision ("revise") is the one other the author may change, until the program is set.
 function inAuthorHands(status: string): boolean {
-  return status === "draft" || status === "submitted";
+  return status === "draft" || status === "submitted" || status === "under_review";
 }
 
-// Whether the submitter may edit now: a draft or submitted abstract inside the submission window, or one sent back for
-// revision inside the revision window. Accepted, rejected, withdrawn and the rest are read-only for the author.
+// Whether the submitter may edit now: a draft, submitted or under-review abstract inside the submission window, or one
+// sent back for revision inside the revision window. Accepted, rejected, withdrawn and the rest are read-only for the
+// author.
 export function authorMayEdit(
   ed: Parameters<typeof submissionWindow>[0],
   abstractStatus: AbstractStatus,
@@ -150,7 +153,7 @@ export async function authorCountOf(db: DB, abstractId: string) {
 }
 
 // The abstract, if the actor may edit it now: a chair who is not its author any time, the submitter (a chair who wrote
-// it included) only before the deadline and only while it is a draft or submitted.
+// it included) only before the deadline and only while it is a draft, submitted or under review.
 async function requireEditableAbstract(db: DB, actor: Actor, abstractId: string) {
   const row = await db.query.abstract.findFirst({
     where: eq(schema.abstract.id, abstractId),

@@ -1,12 +1,13 @@
-import { and, asc, count, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, or, sql } from "drizzle-orm";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import { provesIdentity } from "./people-find";
 import * as schema from "../../db/schema";
-import { EDITION_STATUSES } from "../vocab";
+import { ATTENDEE_LIMITS, EDITION_STATUSES, MAX_ADDON_QUANTITY } from "../vocab";
 import {
   type Actor,
   AlreadyExistsError,
+  clipText,
   type DB,
   DeadlinePassedError,
   FieldErrors,
@@ -79,8 +80,36 @@ export function refundDeadline(
   return dates.length > 0 ? new Date(Math.max(...dates)) : null;
 }
 
-const text = (value: string | null | undefined, max = 200) =>
-  (value ?? "").trim().slice(0, max) || null;
+/**
+ * How many places each of a meeting's fees has taken by active registrations, in two grouped reads whatever the number
+ * of fees: an attendance fee counts its registrations, an add-on the quantities ordered.
+ */
+export async function placesTaken(db: DB, editionId: string): Promise<Map<string, number>> {
+  const active = and(
+    eq(schema.registration.editionId, editionId),
+    eq(schema.registration.status, "active"),
+  );
+  const [attendance, addons] = await Promise.all([
+    db
+      .select({ id: schema.registration.categoryId, n: count() })
+      .from(schema.registration)
+      .where(active)
+      .groupBy(schema.registration.categoryId),
+    db
+      .select({
+        id: schema.registrationItem.categoryId,
+        n: sql<number>`coalesce(sum(${schema.registrationItem.quantity}), 0)`,
+      })
+      .from(schema.registrationItem)
+      .innerJoin(
+        schema.registration,
+        eq(schema.registration.id, schema.registrationItem.registrationId),
+      )
+      .where(active)
+      .groupBy(schema.registrationItem.categoryId),
+  ]);
+  return new Map([...attendance, ...addons].map((row) => [row.id, Number(row.n)]));
+}
 
 export function createRegistrations(db: DB) {
   const editionOf = async (editionId: string) => {
@@ -110,31 +139,37 @@ export function createRegistrations(db: DB) {
     return rows.reduce((sum, row) => sum + row.quantity, 0);
   };
 
-  // Whether a registration just written is past a fee's limit, by a fixed order (the time of its write, then its id)
-  // that every writer computes alike: of two that went over the last place together, only the later one is over, so
-  // both are never withdrawn and the place left free.
-  const pastLimit = async (fee: Category, registrationId: string) => {
-    const active = eq(schema.registration.status, "active");
-    const rows =
-      fee.kind === "attendance"
-        ? await db
-            .select({ id: schema.registration.id, quantity: sql<number>`1` })
-            .from(schema.registration)
-            .where(and(eq(schema.registration.categoryId, fee.id), active))
-            .orderBy(asc(schema.registration.updatedAt), asc(schema.registration.id))
-        : await db
-            .select({ id: schema.registration.id, quantity: schema.registrationItem.quantity })
-            .from(schema.registrationItem)
-            .innerJoin(
-              schema.registration,
-              eq(schema.registration.id, schema.registrationItem.registrationId),
-            )
-            .where(and(eq(schema.registrationItem.categoryId, fee.id), active))
-            .orderBy(asc(schema.registration.updatedAt), asc(schema.registration.id));
-    let used = 0;
-    for (const row of rows) {
-      used += row.quantity;
-      if (row.id === registrationId) return used > (fee.capacity ?? 0);
+  // How many places of a fee the active registrations hold, as SQL, so the count is taken inside the batch that writes.
+  const placesUsed = (fee: Pick<Category, "id" | "kind">) =>
+    fee.kind === "attendance"
+      ? sql`(SELECT count(*) FROM registration r WHERE r.category_id = ${fee.id} AND r.status = 'active')`
+      : sql`(SELECT coalesce(sum(i.quantity), 0) FROM registration_item i JOIN registration r ON r.id = i.registration_id WHERE i.category_id = ${fee.id} AND r.status = 'active')`;
+
+  // The last statement of a registration's batch: when the batch's own write took any limited fee past its capacity,
+  // it sets the row's status to null, which the NOT NULL column refuses, so D1 rolls the whole batch back (a batch is
+  // one transaction, run with no other write between its statements). The count and the write are one atomic step,
+  // so two people taking the last place at the same moment never both get it, and the one refused leaves nothing.
+  // The capacity is read as stored, so a limit an organizer changed a moment ago is the one held.
+  const refuseOverLimit = (registrationId: string, limited: Pick<Category, "id" | "kind">[]) =>
+    db
+      .update(schema.registration)
+      .set({ status: sql`NULL` })
+      .where(
+        and(
+          eq(schema.registration.id, registrationId),
+          or(
+            ...limited.map(
+              (fee) =>
+                sql`${placesUsed(fee)} > (SELECT c.capacity FROM registration_category c WHERE c.id = ${fee.id})`,
+            ),
+          ),
+        ),
+      );
+  const isOverLimit = (error: unknown) => {
+    for (let e = error, hops = 0; e && hops < 4; hops += 1) {
+      if (e instanceof Error && /NOT NULL constraint failed: registration\.status/i.test(e.message))
+        return true;
+      e = (e as { cause?: unknown }).cause;
     }
     return false;
   };
@@ -147,9 +182,9 @@ export function createRegistrations(db: DB) {
       if (window === "notYet") throw new ValidationError("Registration is not open yet.");
       if (window === "closed") throw new DeadlinePassedError("Registration has closed.");
 
-      const firstName = text(input.firstName, 80);
-      const lastName = text(input.lastName, 80);
-      const email = (text(input.email, 200) ?? "").toLowerCase();
+      const firstName = clipText(input.firstName, ATTENDEE_LIMITS.firstName);
+      const lastName = clipText(input.lastName, ATTENDEE_LIMITS.lastName);
+      const email = (clipText(input.email, ATTENDEE_LIMITS.email) ?? "").toLowerCase();
       const fees = (
         await db
           .select()
@@ -162,7 +197,7 @@ export function createRegistrations(db: DB) {
         ([id, quantity]) =>
           !fees.some((f) => f.id === id && f.kind === "addon") ||
           !Number.isInteger(quantity) ||
-          quantity > 20,
+          quantity > MAX_ADDON_QUANTITY,
       );
 
       // Every field in error at once, each with the id of its field on the form.
@@ -174,7 +209,10 @@ export function createRegistrations(db: DB) {
         errors.push({ id: "email", text: "Enter a valid email address." });
       }
       if (badAddon) {
-        errors.push({ id: `addon-${badAddon[0]}`, text: "Choose a quantity from 0 to 20." });
+        errors.push({
+          id: `addon-${badAddon[0]}`,
+          text: `Choose a quantity from 0 to ${MAX_ADDON_QUANTITY}.`,
+        });
       }
       if (!input.conductAgreed) {
         errors.push({
@@ -265,11 +303,11 @@ export function createRegistrations(db: DB) {
         firstName,
         lastName,
         email,
-        institution: text(input.institution),
-        badgeName: text(input.badgeName, 60),
-        dietary: text(input.dietary),
-        accessNeeds: text(input.accessNeeds, 500),
-        emergencyContact: text(input.emergencyContact),
+        institution: clipText(input.institution, ATTENDEE_LIMITS.institution),
+        badgeName: clipText(input.badgeName, ATTENDEE_LIMITS.badgeName),
+        dietary: clipText(input.dietary, ATTENDEE_LIMITS.dietary),
+        accessNeeds: clipText(input.accessNeeds, ATTENDEE_LIMITS.accessNeeds),
+        emergencyContact: clipText(input.emergencyContact, ATTENDEE_LIMITS.emergencyContact),
         photoOk: input.photoOk,
         conductAgreedAt: new Date(now),
         noRefundAfter,
@@ -290,26 +328,34 @@ export function createRegistrations(db: DB) {
       };
       // Membership starts the day of registration; a taken-over row keeps its first date.
       const registeredAt = existing?.createdAt ?? new Date(now);
-      await runBatch(db, [
-        // A canceled registration for the same address is taken over, so the address stays unique per meeting.
-        existing
-          ? db.update(schema.registration).set(values).where(eq(schema.registration.id, id))
-          : db.insert(schema.registration).values({ id, ...values, createdAt: registeredAt }),
-        db.delete(schema.registrationItem).where(eq(schema.registrationItem.registrationId, id)),
-        ...lines.map((line) =>
-          db.insert(schema.registrationItem).values({ registrationId: id, ...line }),
-        ),
-        ...(await membershipWrites(db, { id, ...values, createdAt: registeredAt })),
-      ]);
-      // Two people can pass the check above at the same moment. Counted again now that the row is in, and the one
-      // that went over the limit is withdrawn, so a limited fee is never oversold.
-      for (const { fee: limited } of limitedFees) {
-        if (!(await pastLimit(limited, id))) continue;
-        const row = await db.query.registration.findFirst({
-          where: eq(schema.registration.id, id),
-        });
-        if (row) await saveRegistration(db, row, { status: "canceled" });
-        throw new ValidationError(`${limited.label} is full.`);
+      try {
+        await runBatch(db, [
+          // A canceled registration for the same address is taken over, so the address stays unique per meeting.
+          existing
+            ? db.update(schema.registration).set(values).where(eq(schema.registration.id, id))
+            : db.insert(schema.registration).values({ id, ...values, createdAt: registeredAt }),
+          db.delete(schema.registrationItem).where(eq(schema.registrationItem.registrationId, id)),
+          ...lines.map((line) =>
+            db.insert(schema.registrationItem).values({ registrationId: id, ...line }),
+          ),
+          ...(await membershipWrites(db, { id, ...values, createdAt: registeredAt })),
+          // Two people can pass the check above at the same moment: the batch counts again with its own row in.
+          ...(limitedFees.length > 0
+            ? [
+                refuseOverLimit(
+                  id,
+                  limitedFees.map((line) => line.fee),
+                ),
+              ]
+            : []),
+        ]);
+      } catch (error) {
+        if (!isOverLimit(error)) throw error;
+        const counts = await Promise.all(limitedFees.map((line) => taken(line.fee)));
+        const full =
+          limitedFees.find((line, i) => counts[i] + line.quantity > (line.fee.capacity ?? 0)) ??
+          limitedFees[0];
+        throw new ValidationError(`${full.fee.label} is full.`);
       }
       return { id, totalCents };
     },

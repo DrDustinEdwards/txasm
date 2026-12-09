@@ -6,6 +6,8 @@ import { openTestData } from "./d1";
 
 // Linking abstract authors to people (migration 0048): the same name at a compatible institution is one person across
 // meetings, an initial-only first name is never matched, and an award points at the abstract that won.
+// A scenario: the cases run in order on one database, each starting from what the cases before it left, so run the
+// file whole (a single case run alone with --test-name-pattern or .only starts from an empty meeting).
 let mf: Miniflare;
 let env: Env;
 let da: Awaited<ReturnType<typeof openTestData>>["da"];
