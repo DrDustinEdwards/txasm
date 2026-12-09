@@ -4,6 +4,28 @@ import { runIntent } from "../app/lib/form.server";
 import { ValidationError } from "../app/lib/data-access/core";
 import { boughtLine } from "../app/lib/registration-lines";
 import { topIn } from "../app/lib/data-access/people-find";
+import { isSending } from "../app/components/intent-form";
+import { joinMeta } from "../app/lib/format";
+
+// A row's facts read "Jane Doe · Graduate · Poster" on every list, never "Jane Doe . Graduate".
+test("joinMeta joins with the middle dot and leaves out empty facts", () => {
+  assert.equal(
+    joinMeta(["Jane Doe", null, "Graduate", "", undefined, "Poster"]),
+    "Jane Doe · Graduate · Poster",
+  );
+  assert.equal(joinMeta([null, false]), "");
+});
+
+// A form's button is disabled only while that form is sending: the same intent and the same row's ids.
+test("isSending matches the intent and every hidden id, and nothing else", () => {
+  const sent = new FormData();
+  sent.set("intent", "remove");
+  sent.set("feeId", "f-1");
+  assert.equal(isSending(sent, "remove", { feeId: "f-1" }), true);
+  assert.equal(isSending(sent, "remove", { feeId: "f-2" }), false);
+  assert.equal(isSending(sent, "create"), false);
+  assert.equal(isSending(undefined, "remove"), false);
+});
 
 // The admin actions' one dispatcher: the named handler runs, then the page reloads; anything else says why.
 test("runIntent runs the named handler, then redirects back", async () => {

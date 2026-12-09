@@ -1,10 +1,39 @@
 import type { ReactNode } from "react";
-import { Form, useNavigation } from "react-router";
+import { Form, useNavigation, type FetcherWithComponents } from "react-router";
 import { Stack } from "capsomer/react/stack";
+
+/** Whether this form is the one being sent: the same intent and the same hidden ids. Another form on the page sending
+ * leaves this one usable, so a Remove in flight never relabels an Add. */
+export function isSending(
+  formData: FormData | undefined,
+  intent: string,
+  fields: Record<string, string> = {},
+): boolean {
+  if (!formData || formData.get("intent") !== intent) return false;
+  return Object.entries(fields).every(([name, value]) => formData.get(name) === value);
+}
+
+/** The page's navigation, or the fetcher's when the form posts through one: what is being sent now. */
+export function useSending(
+  intent: string,
+  fields: Record<string, string> = {},
+  fetcher?: FetcherWithComponents<unknown>,
+): boolean {
+  const navigation = useNavigation();
+  const formData = fetcher
+    ? fetcher.state === "idle"
+      ? undefined
+      : fetcher.formData
+    : navigation.state === "idle"
+      ? undefined
+      : navigation.formData;
+  return isSending(formData, intent, fields);
+}
 
 /**
  * A posted form that names its action in a hidden `intent` (the admin pages' create and update forms): its fields, then
- * one submit button, disabled while any form on the page is sending. A form that adds shows `busy` while it sends.
+ * one submit button, disabled while this form is sending. A form that adds shows `busy` while it sends. Given a fetcher,
+ * it posts through it, so a page that reads `fetcher.data` shows the result.
  */
 export function IntentForm({
   intent,
@@ -13,6 +42,8 @@ export function IntentForm({
   busy,
   size,
   gap,
+  fetcher,
+  disabled,
   children,
 }: {
   intent: string;
@@ -21,11 +52,13 @@ export function IntentForm({
   busy?: string;
   size?: "sm";
   gap?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
-  children: ReactNode;
+  fetcher?: FetcherWithComponents<unknown>;
+  disabled?: boolean;
+  children?: ReactNode;
 }) {
-  const submitting = useNavigation().state === "submitting";
+  const sending = useSending(intent, fields, fetcher);
   return (
-    <Stack as={Form} method="post" noValidate gap={gap}>
+    <Stack as={fetcher ? fetcher.Form : Form} method="post" noValidate gap={gap}>
       <input type="hidden" name="intent" value={intent} />
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
@@ -34,12 +67,12 @@ export function IntentForm({
       <div className="cap-cluster">
         <button
           type="submit"
-          disabled={submitting}
+          disabled={disabled || sending}
           className="cap-btn"
           data-variant={size ? undefined : "primary"}
           data-size={size}
         >
-          {submitting && busy ? busy : submit}
+          {sending && busy ? busy : submit}
         </button>
       </div>
     </Stack>

@@ -49,6 +49,14 @@ export function joinParts(parts: Array<string | null>): string {
     .join(", ");
 }
 
+/** A row's secondary line: its facts joined by the middle dot every list uses, the empty ones left out. */
+export function joinMeta(parts: Array<string | null | undefined | false>): string {
+  return parts
+    .map((p) => (p ? p.trim() : ""))
+    .filter((p) => p.length > 0)
+    .join(" · ");
+}
+
 // Escape a string for use inside a CSS string literal (a running header).
 export function escapeCssString(value: string): string {
   return value
