@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { dateRange, groupByTopic, programLinks, venueLine } from "../app/lib/meeting-display";
+import { dateRange, groupByTopic, meetingDocs, venueLine } from "../app/lib/meeting-display";
 
 // Noon UTC is the same calendar day in Central; a midnight-UTC start would read as the evening before.
 const d = (iso: string) => new Date(`${iso}T12:00:00Z`);
@@ -43,19 +43,23 @@ describe("venueLine", () => {
   });
 });
 
-describe("programLinks", () => {
-  it("prefers a built program, then a program PDF, then the abstract book, else nothing", () => {
-    const links = programLinks(
+describe("meetingDocs", () => {
+  it("gives each meeting its program (built before printed) and its abstract book", () => {
+    const docs = meetingDocs(
       ["fall-2025", "fall-2010", "fall-2006", "fall-2014"],
       new Set(["fall-2025"]),
-      [{ slug: "fall-2025-program" }, { slug: "fall-2010-program" }],
+      [{ slug: "fall-2025-program" }, { slug: "fall-2010-program" }, { slug: "fall-1967-program" }],
       [{ slug: "fall-2010-abstract-book" }, { slug: "fall-2006-abstract-book" }],
     );
-    assert.equal(links["fall-2025"]?.label, "Program");
-    assert.equal(links["fall-2025"]?.href, "/meetings/fall-2025/program");
-    assert.equal(links["fall-2010"]?.label, "Program (PDF)");
-    assert.equal(links["fall-2006"]?.label, "Abstract book (PDF)");
-    assert.equal(links["fall-2014"], undefined);
+    assert.equal(docs["fall-2025"]?.program?.href, "/meetings/fall-2025/program");
+    assert.equal(docs["fall-2025"]?.book, undefined);
+    assert.equal(docs["fall-2010"]?.program?.href, "/archive/programs/fall-2010-program");
+    assert.equal(docs["fall-2010"]?.book?.href, "/archive/abstract-books/fall-2010-abstract-book");
+    assert.equal(docs["fall-2006"]?.program, undefined);
+    assert.equal(docs["fall-2006"]?.book?.label, "Abstract Book");
+    assert.equal(docs["fall-1967"]?.program?.label, "Program");
+    assert.equal(docs["fall-2014"], undefined);
+    assert.equal(docs["constructor"], undefined);
   });
 });
 

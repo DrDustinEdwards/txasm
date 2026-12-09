@@ -333,7 +333,8 @@ export function abstractHead(
       breadcrumbs: [
         { name: labels.name, path: "/" },
         { name: "Meetings", path: "/meetings" },
-        { name: `${edition.name} Abstracts`, path: `/meetings/${edition.slug}/abstracts` },
+        { name: edition.name, path: `/meetings/${edition.slug}` },
+        { name: "Abstracts", path: `/meetings/${edition.slug}/abstracts` },
         { name: title, path },
       ],
     }),

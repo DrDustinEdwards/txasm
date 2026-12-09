@@ -10,6 +10,18 @@
   line-height: var(--leading-tight);
 }
 
+/* A program's or abstract book's way on to the rest of its meeting: its abstracts and its other document. */
+.docview-related {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0 0 var(--space-4);
+}
+/* The title's weight, as every other page's h1. */
+.cap-docview-title {
+  font-weight: var(--weight-semibold);
+}
+
 /* The PDF viewer's text layer (app/islands/pdf-viewer.ts): PDF.js's own text spans, laid transparent over the
    canvas so the page's text can be selected, found and read. The rules are the part of PDF.js's pdf_viewer.css
    (Apache-2.0) that the text layer needs; its sizing runs on --total-scale-factor, set here from the zoom. */

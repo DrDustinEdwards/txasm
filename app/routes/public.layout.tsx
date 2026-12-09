@@ -54,7 +54,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 const AWARDS_GROUPS: HeaderGroup[] = [
   {
     links: [
-      link("All awards", "/awards"),
+      link("All Awards", "/awards"),
       link("Awardees", "/awardees"),
       link("Nominations", "/award-nominations"),
     ],
@@ -142,6 +142,7 @@ function PublicHeader({
       signIn={email ? undefined : { href: SIGN_IN_PATH }}
       skipTo="#main"
       sheetTitle="Menu"
+      sheetIcons="auto"
       renderLink={routerRenderLink}
     />
   );
