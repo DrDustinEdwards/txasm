@@ -36,6 +36,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       namesakeBio: award.namesakeBio,
       description: award.description,
       sortOrder: award.sortOrder,
+      forStudents: award.forStudents,
     },
     recipients,
     editions,
@@ -72,6 +73,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         namesakeBio: String(form.get("namesakeBio") ?? ""),
         description: String(form.get("description") ?? ""),
         sortOrder: parseSortOrder(form.get("sortOrder")),
+        forStudents: form.get("forStudents") === "on",
       });
       return redirect(`/admin/awards/${updated?.slug ?? params.slug}`);
     }
@@ -236,6 +238,10 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
           <div className="short-field">
             <SortOrderField id="sortOrder" defaultValue={award.sortOrder} />
           </div>
+          <label className="cap-check">
+            <input type="checkbox" name="forStudents" defaultChecked={award.forStudents} />
+            Student award (winners get no profile page)
+          </label>
           <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
             Save definition
           </button>

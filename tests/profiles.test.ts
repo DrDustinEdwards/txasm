@@ -159,6 +159,18 @@ test("award recipients and mentors get pages; the student's name links on the me
   assert.equal(years[0].categories[0].recipients[0].mentorProfile, slug);
 });
 
+test("winners of a student award get no page; their mentor still does", async () => {
+  const award = (await da.awards.getBySlug("sample")).award;
+  await da.awards.update(admin, award.id, { forStudents: true });
+  await da.people.assignProfileSlugs(admin);
+  await assert.rejects(da.people.getProfile("fay-winner"), NotFoundError);
+  assert.ok(!new Set((await da.people.profileLinks()).values()).has("fay-winner"));
+  const mentor = (await da.people.get(admin, "p-gus")).person.slug as string;
+  assert.ok(await da.people.getProfile(mentor));
+  await da.awards.update(admin, award.id, { forStudents: false });
+  assert.ok(await da.people.getProfile("fay-winner"));
+});
+
 test("a merged person's links point at the page of the person they were merged into", async () => {
   await da.branchOfficers.create(admin, {
     section: "past",

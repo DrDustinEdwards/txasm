@@ -236,6 +236,7 @@ export function createAwards(db: DB) {
         set.description = sanitizeAwardHtml(patch.description);
       }
       if (patch.sortOrder !== undefined) set.sortOrder = patch.sortOrder;
+      if (patch.forStudents !== undefined) set.forStudents = patch.forStudents;
 
       if (Object.keys(set).length > 0) {
         const update = db.update(schema.award).set(set).where(eq(schema.award.id, id));

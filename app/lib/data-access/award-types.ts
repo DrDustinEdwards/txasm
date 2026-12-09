@@ -16,6 +16,7 @@ export interface AwardPatch {
   namesakeBio?: string | null;
   description?: string | null;
   sortOrder?: number;
+  forStudents?: boolean;
 }
 
 export interface AwardRecipientInput {

@@ -26,11 +26,13 @@ function groupColumns(db: DB, role: ProfileRole, group: string[] | null) {
         .select({ id: schema.branchOfficer.personId })
         .from(schema.branchOfficer)
         .where(only(schema.branchOfficer.personId));
+    // Winners of student awards are students, and students get no page (Dustin, 2026-12-08).
     case "award_recipient":
       return db
         .select({ id: schema.awardRecipient.personId })
         .from(schema.awardRecipient)
-        .where(only(schema.awardRecipient.personId));
+        .innerJoin(schema.award, eq(schema.award.id, schema.awardRecipient.awardId))
+        .where(and(eq(schema.award.forStudents, false), only(schema.awardRecipient.personId)));
     case "award_mentor":
       return db
         .select({ id: schema.awardRecipient.mentorPersonId })

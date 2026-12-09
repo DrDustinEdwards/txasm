@@ -21,6 +21,8 @@ export const award = sqliteTable("award", {
   namesakeBio: text("namesake_bio"), // sanitized HTML (em/sup/sub)
   description: text("description"), // sanitized HTML (em/sup/sub)
   sortOrder: integer("sort_order").notNull().default(0),
+  // A student award (the presentation awards): its winners are students, who get no public profile page.
+  forStudents: integer("for_students", { mode: "boolean" }).notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
