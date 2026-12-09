@@ -11,7 +11,7 @@ import { NoMeetingYet, RegistrationInfo } from "~/components/registration-info";
 export const headers = () => publicPageHeaders();
 
 // The next meeting's Registration Information, at /registration as on the old site (lib/registration-info.server.ts).
-// Once it has passed, its page stays at its own address (routes/registration-archive.tsx).
+// Once it has passed, its old address (/registration-2026-spring) goes to the meeting's page (routes/registration-archive.tsx).
 export async function loader({ context }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
   const [next] = await da.editions.listUpcoming();
@@ -31,5 +31,5 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
 }
 
 export default function Registration({ loaderData }: Route.ComponentProps) {
-  return loaderData ? <RegistrationInfo {...loaderData} past={false} /> : <NoMeetingYet />;
+  return loaderData ? <RegistrationInfo {...loaderData} /> : <NoMeetingYet />;
 }

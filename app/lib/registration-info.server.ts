@@ -1,8 +1,7 @@
 // The data of a meeting's Registration Information page (routes/registration.tsx for the next meeting,
-// routes/registration-archive.tsx for the others, as the old site had them): when and where, the fees and deadlines
+// routes/registration-archive.tsx for a Carrel preview; a past meeting's old address goes to its meeting page): when and where, the fees and deadlines
 // from the database, and the meeting's own text, a Carrel page named for it (registration-2027-spring) that holds its
-// questions, contacts and hotel. The page moves with the meeting: /registration while it is the next one, its own
-// address once it has passed.
+// questions, contacts and hotel. The page is /registration while the meeting is the next one.
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import type { PublishedPage } from "./data-access/pages";
 import { getDataAccess, refundDeadline, registrationWindow, submissionWindow } from "./data-access";
@@ -18,20 +17,6 @@ const registrationPageSlug = (ed: Pick<Edition, "year" | "season">) =>
 export function editionSlugOfRegistration(page: string): string | null {
   const m = /^registration-(\d{4})-(spring|fall)$/.exec(page);
   return m ? `${m[2]}-${m[1]}` : null;
-}
-
-/** A past meeting's kept Registration Information address (/registration-2026-spring), or null when it kept neither a
- * page nor fees, the same test routes/registration-archive.tsx answers 404 by. */
-export async function keptRegistrationPath(
-  da: ReturnType<typeof getDataAccess>,
-  edition: Edition,
-): Promise<string | null> {
-  const slug = registrationPageSlug(edition);
-  const [page, fees] = await Promise.all([
-    da.pages.published(slug),
-    da.registrationCategories.listOpen(edition.id),
-  ]);
-  return page || fees.some((fee) => fee.kind === "attendance") ? `/${slug}` : null;
 }
 
 export async function registrationInfo(

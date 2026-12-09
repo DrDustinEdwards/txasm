@@ -13,7 +13,6 @@ import { pastMeetings } from "~/lib/meeting-archive.server";
 import { abstractContents, groupByTopic, untopicedLabelOf } from "~/lib/meeting-display";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { AbstractContents } from "~/components/abstract-contents";
-import { keptRegistrationPath } from "~/lib/registration-info.server";
 
 export const headers = () => publicPageHeaders();
 
@@ -36,25 +35,20 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   if (upcoming[0]?.slug === params.slug) throw redirect("/registration");
   const meeting = meetings.find((m) => m.slug === params.slug);
   if (!meeting) throw new Response("Meeting not found.", { status: 404 });
-  const [listing, edition] = await Promise.all([
-    meeting.abstracts > 0 ? da.publicAbstracts.listForEdition(meeting.slug) : null,
-    da.editions.get(meeting.slug).catch(() => null),
-  ]);
-  const registration =
-    edition && edition.status !== "draft" ? await keptRegistrationPath(da, edition) : null;
+  const listing =
+    meeting.abstracts > 0 ? await da.publicAbstracts.listForEdition(meeting.slug) : null;
   const contents = listing
     ? abstractContents(groupByTopic(listing.abstracts), untopicedLabelOf(listing.abstracts))
     : null;
-  return { meeting, contents, registration };
+  return { meeting, contents };
 }
 
 export default function Meeting({ loaderData }: Route.ComponentProps) {
-  const { meeting: m, contents, registration } = loaderData;
+  const { meeting: m, contents } = loaderData;
   const abstracts = `/meetings/${m.slug}/abstracts`;
   const reading = [
     ...(m.abstracts > 0 ? [{ label: `${m.abstracts} abstracts`, href: abstracts }] : []),
     ...[m.program, m.book].filter((d) => d !== null),
-    ...(registration ? [{ label: "Registration Information", href: registration }] : []),
   ];
   return (
     <Stack gap={6}>
