@@ -9,6 +9,7 @@ export default [
   layout("routes/public.layout.tsx", [
     index("routes/home.tsx"),
     route("branch-officers", "routes/branch-officers.tsx"),
+    route("people/:slug", "routes/people.$slug.tsx"),
     route("awards", "routes/awards.tsx"),
     route("awards/:slug", "routes/awards.$slug.tsx"),
     route("award-nominations", "routes/award-nominations.tsx"),

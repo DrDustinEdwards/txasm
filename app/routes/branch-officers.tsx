@@ -3,7 +3,7 @@ import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "capsomer/react/tabs";
 import type { Route } from "./+types/branch-officers";
-import { pageHead } from "~/lib/site-meta";
+import { pageHead, siteLabels } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import {
   getDataAccess,
@@ -13,6 +13,7 @@ import {
 } from "~/lib/data-access";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import homeStyles from "~/styles/home-officers.css?url";
+import { PersonLink } from "~/components/person-link";
 
 export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: homeStyles }];
 
@@ -26,8 +27,7 @@ export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
     path: "/branch-officers",
     name: "Branch officers",
-    description:
-      "Current officers, advisory board, and past officers of the Texas Branch of the American Society for Microbiology.",
+    description: `Current officers, advisory board, and past officers of the ${siteLabels(matches).full}.`,
   });
 }
 
@@ -35,6 +35,15 @@ export function meta({ matches }: Route.MetaArgs) {
 function startYear(entry: PastOfficer): number {
   const match = /^(\d{4})/.exec(entry.term ?? "");
   return match ? Number(match[1]) : -1;
+}
+
+/** A name, bold, linked to the person's page when they have one. */
+function PersonName({ name, profile }: { name: string; profile?: string }) {
+  return (
+    <strong>
+      <PersonLink name={name} profile={profile} />
+    </strong>
+  );
 }
 
 function OfficeTable({ tab }: { tab: PastOfficerTab }) {
@@ -61,7 +70,7 @@ function OfficeTable({ tab }: { tab: PastOfficerTab }) {
             <td>
               {entry.name ? (
                 <>
-                  <strong>{entry.name}</strong>
+                  <PersonName name={entry.name} profile={entry.profile} />
                   {entry.institution ? (
                     <span className="ho-inst-inline"> {entry.institution}</span>
                   ) : null}
@@ -142,7 +151,7 @@ export default function BranchOfficers({ loaderData }: Route.ComponentProps) {
             {officers.map((o) => (
               <li key={`${o.role}-${o.name}`}>
                 <span>
-                  <strong>{o.name}</strong>
+                  <PersonName name={o.name} profile={o.profile} />
                   <span className="ho-inst">{o.role}</span>
                   <span className="ho-inst">{o.affiliation}</span>
                   {o.location ? <span className="ho-inst">{o.location}</span> : null}
@@ -162,7 +171,7 @@ export default function BranchOfficers({ loaderData }: Route.ComponentProps) {
           <ul className="ho-board">
             {board.map((m) => (
               <li key={m.name}>
-                <strong>{m.name}</strong>
+                <PersonName name={m.name} profile={m.profile} />
                 <span className="ho-inst">{m.institution}</span>
               </li>
             ))}

@@ -1,5 +1,6 @@
 import { slugify } from "@drdustinedwards/site-helpers/slug";
 import { normalizeName } from "./people-names";
+import { profileSlugs } from "./people-profiles";
 import { likeContains } from "@dustinedwards/site-runtime/d1";
 import {
   type AnyColumn,
@@ -284,14 +285,39 @@ const recipientColumns = {
   mentor: schema.awardRecipient.mentor,
   editionId: schema.awardRecipient.editionId,
   sortOrder: schema.awardRecipient.sortOrder,
+  personId: schema.awardRecipient.personId,
+  mentorPersonId: schema.awardRecipient.mentorPersonId,
 };
 
-function recipientsForAward(db: DB, awardId: string): Promise<AwardRecipientView[]> {
-  return db
-    .select(recipientColumns)
-    .from(schema.awardRecipient)
-    .where(eq(schema.awardRecipient.awardId, awardId))
-    .orderBy(schema.awardRecipient.sortOrder, schema.awardRecipient.personName);
+// The person ids a row carries become the slugs of their profile pages; the ids themselves are not sent on.
+async function withProfiles<T extends { personId: string | null; mentorPersonId: string | null }>(
+  db: DB,
+  rows: T[],
+): Promise<
+  Array<
+    Omit<T, "personId" | "mentorPersonId"> & {
+      profile: string | null;
+      mentorProfile: string | null;
+    }
+  >
+> {
+  const links = await profileSlugs(db);
+  return rows.map(({ personId, mentorPersonId, ...row }) => ({
+    ...row,
+    profile: (personId && links.get(personId)) || null,
+    mentorProfile: (mentorPersonId && links.get(mentorPersonId)) || null,
+  }));
+}
+
+async function recipientsForAward(db: DB, awardId: string): Promise<AwardRecipientView[]> {
+  return withProfiles(
+    db,
+    await db
+      .select(recipientColumns)
+      .from(schema.awardRecipient)
+      .where(eq(schema.awardRecipient.awardId, awardId))
+      .orderBy(schema.awardRecipient.sortOrder, schema.awardRecipient.personName),
+  );
 }
 
 export function createAwardRecipients(db: DB) {
@@ -428,21 +454,24 @@ export function createAwardRecipients(db: DB) {
         );
       }
 
-      return db
-        .select({
-          ...recipientColumns,
-          awardSlug: schema.award.slug,
-          awardName: schema.award.name,
-        })
-        .from(schema.awardRecipient)
-        .innerJoin(schema.award, eq(schema.awardRecipient.awardId, schema.award.id))
-        .where(conditions.length ? and(...conditions) : undefined)
-        .orderBy(
-          desc(schema.awardRecipient.year),
-          schema.award.sortOrder,
-          schema.awardRecipient.sortOrder,
-        )
-        .limit(200);
+      return withProfiles(
+        db,
+        await db
+          .select({
+            ...recipientColumns,
+            awardSlug: schema.award.slug,
+            awardName: schema.award.name,
+          })
+          .from(schema.awardRecipient)
+          .innerJoin(schema.award, eq(schema.awardRecipient.awardId, schema.award.id))
+          .where(conditions.length ? and(...conditions) : undefined)
+          .orderBy(
+            desc(schema.awardRecipient.year),
+            schema.award.sortOrder,
+            schema.awardRecipient.sortOrder,
+          )
+          .limit(200),
+      );
     },
   };
 }

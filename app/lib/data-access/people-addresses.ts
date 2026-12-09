@@ -12,10 +12,10 @@ import { normalizeName, splitPersonName } from "./people-names";
 // refusal, so the form never says whose it is. Only the hash of a link's token is kept.
 
 /** How long a confirm link works, said in the mail: 24 hours. */
-export const ADDRESS_TOKEN_MS = 24 * 60 * 60 * 1000;
+const ADDRESS_TOKEN_MS = 24 * 60 * 60 * 1000;
 export const ADDRESS_TOKEN_WORDS = "24 hours";
 /** How many addresses one record holds, so the list stays a list. */
-export const MAX_ADDRESSES = 10;
+const MAX_ADDRESSES = 10;
 
 export interface Signer {
   id: string;
@@ -57,6 +57,19 @@ export function createPersonAddresses(db: DB) {
       }),
     ]);
     return id;
+  }
+
+  /** One of the signed-in person's own address rows, or a refusal that says only that it is not theirs. */
+  async function ownRow(user: Signer, addressId: string) {
+    const personId = await personIdForEmail(db, user.email);
+    const [row] = await db
+      .select()
+      .from(schema.personEmail)
+      .where(eq(schema.personEmail.id, addressId));
+    if (!personId || !row || (await topPersonId(db, row.personId)) !== personId) {
+      throw new ValidationError("That address is not on your record.");
+    }
+    return row;
   }
 
   async function mine(personId: string) {
@@ -198,14 +211,7 @@ export function createPersonAddresses(db: DB) {
 
     /** Takes an address off the record, any but the one they sign in with. */
     async removeAddress(user: Signer, addressId: string): Promise<void> {
-      const personId = await personIdForEmail(db, user.email);
-      const [row] = await db
-        .select()
-        .from(schema.personEmail)
-        .where(eq(schema.personEmail.id, addressId));
-      if (!personId || !row || (await topPersonId(db, row.personId)) !== personId) {
-        throw new ValidationError("That address is not on your record.");
-      }
+      const row = await ownRow(user, addressId);
       if (row.email === lower(user.email)) {
         throw new ValidationError("The address you sign in with cannot be removed.");
       }
@@ -221,14 +227,7 @@ export function createPersonAddresses(db: DB) {
 
     /** Marks one verified address preferred and clears the rest: exactly one per person. */
     async setPreferred(user: Signer, addressId: string): Promise<void> {
-      const personId = await personIdForEmail(db, user.email);
-      const [row] = await db
-        .select()
-        .from(schema.personEmail)
-        .where(eq(schema.personEmail.id, addressId));
-      if (!personId || !row || (await topPersonId(db, row.personId)) !== personId) {
-        throw new ValidationError("That address is not on your record.");
-      }
+      const row = await ownRow(user, addressId);
       if (!row.verified) throw new ValidationError("Confirm the address first.");
       await db.batch([
         db

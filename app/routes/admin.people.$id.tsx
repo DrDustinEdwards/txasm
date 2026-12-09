@@ -4,6 +4,8 @@ import { Panel } from "capsomer/react/panel";
 import { Banner } from "capsomer/react/banner";
 import { Link } from "capsomer/react/link";
 import { Text } from "capsomer/react/text";
+import { Pill } from "capsomer/react/status";
+import { isActive } from "~/lib/data-access/people-activity";
 import "capsomer/disclosure.css";
 import "~/styles/admin-pages.css";
 import { TextField } from "capsomer/react/field";
@@ -42,8 +44,11 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     ? (await da.people.list(actor, q, 20)).filter((p) => p.id !== params.id)
     : [];
   const merged = new URL(request.url).searchParams.get("merged");
+  const { activeMonths } = await da.settings.get();
   return {
     ...detail,
+    active: isActive(detail.lastActive, activeMonths),
+    activeMonths,
     find: q,
     candidates,
     justMerged: detail.mergedFrom.find((m) => m.id === merged) ?? null,
@@ -85,6 +90,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 export default function AdminPerson({ loaderData }: Route.ComponentProps) {
   const { person, names, emails, officers, awards, mentored, find, candidates } = loaderData;
   const { roles, membership, mergedInto, mergedFrom, justMerged, lastActive } = loaderData;
+  const { active, activeMonths } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const submitting = useNavigation().state === "submitting";
 
@@ -226,8 +232,22 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
         <p>
           {lastActive
             ? `Last active: the meeting of ${formatDate(lastActive, DATE_MEDIUM)}.`
-            : "Last active: no meeting or address date on record."}
+            : "Last active: no meeting or address date on record."}{" "}
+          <Pill tone={active ? "ok" : "muted"}>{active ? "Active" : "Not active"}</Pill>{" "}
+          <Text as="span" size="small" tone="muted">
+            Active means within {activeMonths} months (Settings).
+          </Text>
         </p>
+        {person.slug ? (
+          <p>
+            Public page:{" "}
+            {person.hidden ? (
+              "hidden"
+            ) : (
+              <Link to={`/people/${person.slug}`}>/people/{person.slug}</Link>
+            )}
+          </p>
+        ) : null}
         {roles.length === 0 ? (
           <Text tone="muted">No service at a meeting is linked yet.</Text>
         ) : (

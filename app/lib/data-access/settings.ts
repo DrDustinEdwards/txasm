@@ -1,6 +1,11 @@
 import { eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import { DEFAULT_WORD_LIMIT } from "../vocab";
+import {
+  DEFAULT_ACTIVE_MONTHS,
+  DEFAULT_WORD_LIMIT,
+  PROFILE_ROLES,
+  type ProfileRole,
+} from "../vocab";
 import { type Actor, type DB, ForbiddenError, isAdmin, ValidationError } from "./core";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import { isHttpUrl } from "@dustinedwards/site-runtime/url";
@@ -21,6 +26,8 @@ export interface PlatformSettings {
   facebookUrl: string | null;
   footerLinks: FooterLink[];
   defaultAbstractWordLimit: number;
+  profileRoles: ProfileRole[];
+  activeMonths: number;
 }
 
 export interface PlatformSettingsPatch {
@@ -32,6 +39,19 @@ export interface PlatformSettingsPatch {
   facebookUrl?: string | null;
   footerLinks?: FooterLink[];
   defaultAbstractWordLimit?: number;
+  profileRoles?: string[];
+  activeMonths?: number;
+}
+
+function parseProfileRoles(raw: string | null): ProfileRole[] {
+  if (raw === null) return [...PROFILE_ROLES];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) return PROFILE_ROLES.filter((role) => parsed.includes(role));
+  } catch {
+    // A value that is not JSON reads as the default, like the footer links.
+  }
+  return [...PROFILE_ROLES];
 }
 
 function parseFooterLinks(raw: string | null): FooterLink[] {
@@ -87,6 +107,8 @@ export function resolveSettings(
     facebookUrl: row.facebookUrl,
     footerLinks: parseFooterLinks(row.footerLinks),
     defaultAbstractWordLimit: row.defaultAbstractWordLimit,
+    profileRoles: parseProfileRoles(row.profileRoles),
+    activeMonths: row.activeMonths,
   };
 }
 
@@ -108,6 +130,8 @@ export function createSettings(db: DB) {
           facebookUrl: null,
           footerLinks: null,
           defaultAbstractWordLimit: DEFAULT_WORD_LIMIT,
+          profileRoles: null,
+          activeMonths: DEFAULT_ACTIVE_MONTHS,
         },
       );
     },
@@ -162,6 +186,21 @@ export function createSettings(db: DB) {
           );
         }
         set.defaultAbstractWordLimit = patch.defaultAbstractWordLimit;
+      }
+      if (patch.profileRoles !== undefined) {
+        const unknown = patch.profileRoles.filter(
+          (r) => !(PROFILE_ROLES as readonly string[]).includes(r),
+        );
+        if (unknown.length > 0) throw new ValidationError("Choose profile groups from the list.");
+        set.profileRoles = JSON.stringify(
+          PROFILE_ROLES.filter((r) => patch.profileRoles!.includes(r)),
+        );
+      }
+      if (patch.activeMonths !== undefined) {
+        if (!Number.isInteger(patch.activeMonths) || patch.activeMonths < 1) {
+          throw new ValidationError("Active months must be a whole number of one or more.");
+        }
+        set.activeMonths = patch.activeMonths;
       }
 
       if (Object.keys(set).length > 0) {

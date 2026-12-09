@@ -4,6 +4,7 @@ import {
   text,
   integer,
   unique,
+  uniqueIndex,
   index,
 } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
@@ -49,6 +50,9 @@ export const person = sqliteTable(
     familyName: text("family_name"),
     institution: text("institution"), // the most recent printed institution, for the admin to read
     orcid: text("orcid"),
+    // The address of the person's public page, /people/<slug>. Made from the name when a page is first allowed, then never
+    // changed, so a link to it keeps working (data-access/people-profiles.ts).
+    slug: text("slug"),
     hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
     mergedIntoId: text("merged_into_id").references((): AnySQLiteColumn => person.id, {
       onDelete: "set null",
@@ -56,7 +60,10 @@ export const person = sqliteTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("ix_person_merged_into").on(t.mergedIntoId)],
+  (t) => [
+    index("ix_person_merged_into").on(t.mergedIntoId),
+    uniqueIndex("uq_person_slug").on(t.slug),
+  ],
 );
 
 export const personName = sqliteTable(

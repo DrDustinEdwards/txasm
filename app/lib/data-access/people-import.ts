@@ -20,11 +20,7 @@ export type ImportOutcome =
   | { kind: "unmatched"; reason: string }
   | { kind: "conflict"; reason: string };
 
-export interface ImportProblem {
-  row: Staged;
-  kind: "unmatched" | "conflict";
-  reason: string;
-}
+type ImportProblem = { row: Staged; kind: "unmatched" | "conflict"; reason: string };
 
 export interface ImportReport {
   attached: number;
@@ -35,7 +31,7 @@ export interface ImportReport {
 }
 
 /** A title as compared: no markup, accents, case or punctuation. */
-export function normalizeTitle(title: string): string {
+function normalizeTitle(title: string): string {
   return title
     .replace(/<[^>]*>/g, " ")
     .normalize("NFKD")

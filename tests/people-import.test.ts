@@ -1,7 +1,8 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
-import { getMeetingImporter, type Actor } from "../app/lib/data-access";
+import type { Actor } from "../app/lib/data-access";
+import { acceptedAbstract, archivedMeeting } from "./meeting-fixtures";
 import { ForbiddenError } from "../app/lib/data-access/core";
 import { personIdForEmail } from "../app/lib/data-access/people-find";
 import { getDb } from "../app/db/index.server";
@@ -26,49 +27,8 @@ before(async () => {
 
 after(() => mf.dispose());
 
-async function meeting(slug: string, year: number, startsAt: number) {
-  const importer = getMeetingImporter(env);
-  const systemUser = await importer.ensureSystemUser();
-  const actor = { userId: systemUser, grants: [{ role: "admin", editionId: null }] } as Actor;
-  const edition = await importer.createArchivedEdition(actor, {
-    slug,
-    name: `${year} spring`,
-    season: "spring",
-    year,
-    status: "archived",
-    meetingStartsAt: new Date(startsAt),
-    meetingEndsAt: null,
-    venueName: null,
-    city: null,
-  });
-  return { importer, actor, edition };
-}
-
-async function abstractBy(
-  m: Awaited<ReturnType<typeof meeting>>,
-  title: string,
-  authors: [string, string][],
-) {
-  const created = await m.importer.createAcceptedAbstract(m.actor, {
-    editionId: m.edition.id,
-    submitterId: m.actor.userId,
-    title,
-    body: "Text.",
-    level: null,
-    format: "poster",
-    categoryId: null,
-    code: null,
-  });
-  await da.abstracts.setContributors(m.actor, created.id, {
-    affiliations: [{ institution: "Rice University" }],
-    authors: authors.map(([firstName, lastName], i) => ({
-      firstName,
-      lastName,
-      isPresenting: i === 0,
-      affiliationOrdinals: [1],
-    })),
-  });
-}
+const meeting = (slug: string, year: number, startsAt: number) =>
+  archivedMeeting(env, slug, year, startsAt);
 
 async function stage(
   edition: string | null,
@@ -95,11 +55,11 @@ const emailRow = (email: string) =>
 test("imported addresses attach by abstract and author, report the rest, and never sign anyone in", async () => {
   const spring26 = await meeting("spring-2026", 2026, MARCH);
   const spring27 = await meeting("spring-2027", 2027, APRIL);
-  await abstractBy(spring26, "Phage <i>lambda</i> Cycles", [
+  await acceptedAbstract(da, spring26, "Phage <i>lambda</i> Cycles", [
     ["Ada", "Quillfeather"],
     ["Bo", "Rivera"],
   ]);
-  await abstractBy(spring27, "Phage Lambda Cycles", [["Ada", "Quillfeather"]]);
+  await acceptedAbstract(da, spring27, "Phage Lambda Cycles", [["Ada", "Quillfeather"]]);
   await da.people.linkAuthors(admin);
 
   await stage(
@@ -176,7 +136,7 @@ test("imported addresses attach by abstract and author, report the rest, and nev
 
 test("an address already on another person is a conflict and is not moved; a known address attaches without a title match", async () => {
   const m = await meeting("spring-2028", 2028, Date.UTC(2028, 3, 1));
-  await abstractBy(m, "Soil Microbes", [
+  await acceptedAbstract(da, m, "Soil Microbes", [
     ["Cy", "Dunmore"],
     ["Di", "Eastwood"],
   ]);

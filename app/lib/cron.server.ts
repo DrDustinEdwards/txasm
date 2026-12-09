@@ -19,7 +19,7 @@ import { backupUploads, runNightlyBackup } from "~/lib/backup.server";
 import { runCarrelMaintenance } from "~/lib/carrel/handler.server";
 import { rerenderStalePages } from "~/lib/carrel/render.server";
 import { logEvent } from "@dustinedwards/site-runtime/log";
-import { getRetention } from "~/lib/data-access";
+import { getDataAccess, getRetention } from "~/lib/data-access";
 import { runPageDates } from "~/lib/page-dates.server";
 
 const MINUTE_CRON = "* * * * *";
@@ -62,6 +62,15 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
         timeoutMs: 60_000,
         run: async () => {
           logEvent("retention_pruned", await getRetention(env).prune());
+        },
+      },
+      // A person who became eligible for a public page since the last run (a role added, a page shown) gets its address.
+      {
+        name: "profile-slugs",
+        everyMinutes: DAILY_MINUTES,
+        timeoutMs: 60_000,
+        run: async () => {
+          logEvent("profile_slugs", { assigned: await getDataAccess(env).people.assignSlugsNow() });
         },
       },
       pruneNotFoundJob(env.DB),

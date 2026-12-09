@@ -1,19 +1,21 @@
 import { Text, Title } from "capsomer/react/text";
 import { DATE_MEDIUM } from "~/lib/format";
 import { Empty } from "capsomer/react/empty";
-import { Panel } from "capsomer/react/panel";
 import { Pill } from "capsomer/react/status";
 import { Link } from "capsomer/react/link";
-import { RichText } from "capsomer/react/trusted-html";
 import { formatDate } from "capsomer/behavior/time";
 import type { Route } from "./+types/my.record";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
+import { readForm } from "@dustinedwards/site-runtime/body";
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
+import { Form, useActionData, useNavigation } from "react-router";
+import { Panel } from "capsomer/react/panel";
+import { Stack } from "capsomer/react/stack";
 import { requireUser } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
-import { termLabel } from "~/lib/data-access/officers";
-import { MEETING_ROLE_LABELS } from "~/lib/vocab";
+import { PersonRecordPanels } from "~/components/person-record";
 import "~/styles/member.css";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -23,19 +25,36 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, context }: Route.LoaderArgs) {
   const user = await requireUser(request);
   const da = getDataAccess(context.get(cloudflareContext).env);
-  return { record: await da.people.recordForEmail(user.email) };
+  return {
+    record: await da.people.recordForEmail(user.email),
+    page: await da.people.ownPage(user),
+  };
+}
+
+// Hiding or showing the person's own public page (/people/<slug>). A write under /my purges the stored pages
+// (workers/app.ts purgeAfter), so the page and the links to it go or come back at once.
+export async function action({ request, context }: Route.ActionArgs) {
+  const user = await requireUser(request);
+  const da = getDataAccess(context.get(cloudflareContext).env);
+  const form = await readForm(request, 1024);
+  if (form.get("intent") !== "page") return { error: "Unknown action." };
+  const hidden = form.get("hidden") === "1";
+  await da.people.setOwnPageHidden(user, hidden);
+  return { ok: hidden ? "Your page is hidden." : "Your page is shown." };
 }
 
 const DAY = DATE_MEDIUM;
 
 export default function MyRecord({ loaderData }: Route.ComponentProps) {
-  const { record } = loaderData;
+  const { record, page } = loaderData;
+  const status = useActionStatus(useActionData<typeof action>());
+  const submitting = useNavigation().state === "submitting";
   if (!record) {
     return (
       <div className="member-page">
         <div className="member-head">
           <Title as="h1" size={2}>
-            My record
+            My Record
           </Title>
         </div>
         <Empty
@@ -53,7 +72,7 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
     <div className="member-page">
       <div className="member-head">
         <Title as="h1" size={2}>
-          My record: {person.displayName}
+          My Record: {person.displayName}
         </Title>
         {person.institution ? <p>{person.institution}</p> : null}
         <p className="member-facts">
@@ -80,76 +99,44 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
         />
       ) : null}
 
-      {officers.length > 0 ? (
-        <Panel title="Service to the branch" count={officers.length}>
-          <ul className="member-timeline">
-            {officers.map((o) => (
-              <li key={o.id}>
-                <span className="when">{termLabel(o) || "Term not recorded"}</span>
-                <span>{o.role ?? "Advisory board"}</span>
-              </li>
-            ))}
-          </ul>
+      <FormStatus status={status} />
+
+      {page?.qualifies ? (
+        <Panel title="Your Public Page">
+          <Stack as={Form} method="post" gap={3}>
+            <input type="hidden" name="intent" value="page" />
+            <input type="hidden" name="hidden" value={page.hidden ? "0" : "1"} />
+            <p>
+              {page.hidden ? (
+                "Your page is hidden."
+              ) : page.slug ? (
+                <>
+                  Your page is at <Link to={`/people/${page.slug}`}>/people/{page.slug}</Link>.
+                </>
+              ) : (
+                "Your page gets its address at the next daily update."
+              )}
+            </p>
+            <div>
+              <button type="submit" disabled={submitting} className="cap-btn">
+                {page.hidden ? "Show My Page" : "Hide My Page"}
+              </button>
+            </div>
+          </Stack>
         </Panel>
       ) : null}
 
-      {roles.length > 0 ? (
-        <Panel title="Service at meetings" count={roles.length}>
-          <ul className="member-timeline">
-            {roles.map((r) => (
-              <li key={r.id}>
-                <span className="when">{r.meeting}</span>
-                <span>
-                  {MEETING_ROLE_LABELS[r.role]}
-                  {r.note ? (
-                    <Text as="span" tone="muted">
-                      {" "}
-                      ({r.note})
-                    </Text>
-                  ) : null}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      ) : null}
-
-      {awards.length + mentored.length > 0 ? (
-        <Panel title="Awards" count={awards.length + mentored.length}>
-          <ul className="member-timeline">
-            {awards.map((a) => (
-              <li key={a.id}>
-                <span className="when">{a.year}</span>
-                <Link to={`/awards/${a.awardSlug}`}>{a.award}</Link>
-              </li>
-            ))}
-            {mentored.map((a) => (
-              <li key={a.id}>
-                <span className="when">{a.year}</span>
-                <span>
-                  Mentor of {a.student}, {a.award}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      ) : null}
-
-      {abstracts.length > 0 ? (
-        <Panel title="Accepted abstracts" count={abstracts.length}>
-          <ul className="member-timeline">
-            {abstracts.map((a) => (
-              <li key={a.id}>
-                <span className="when">{a.meeting}</span>
-                <RichText as="span" html={a.title} fallback="Untitled abstract" />
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      ) : null}
+      <PersonRecordPanels
+        officers={officers}
+        roles={roles}
+        awards={awards}
+        mentored={mentored}
+        abstracts={abstracts}
+      />
 
       <Text size="small" tone="muted">
-        Something missing or wrong? <Link to="/contact">Tell the branch</Link>.
+        Your email addresses are on your <Link to="/account">account page</Link>. Something missing
+        or wrong? <Link to="/contact">Tell the branch</Link>.
       </Text>
     </div>
   );

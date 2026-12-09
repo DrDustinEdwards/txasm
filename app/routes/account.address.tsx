@@ -1,11 +1,9 @@
-import { PRIVATE_PAGE_HEADERS } from "@dustinedwards/site-runtime/edge-cache";
 import { ButtonLink } from "capsomer/react/link";
 import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
 import { data, redirect } from "react-router";
 import type { Route } from "./+types/account.address";
 import { ConfirmLinkForm, MessagePage } from "~/components/message-page";
-import { pageTitle } from "~/lib/site-meta";
-import { privateMeta } from "@drdustinedwards/site-helpers/head";
+import { tokenPageHeaders, tokenPageMeta } from "~/lib/token-page";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireUser } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
@@ -15,12 +13,8 @@ import type { ConfirmResult } from "~/lib/data-access/people-addresses";
 // GET only shows a button, so a mail scanner that opens every link confirms nothing; the button's POST confirms, and
 // only when this browser is signed in as the person the address is on.
 
-export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Confirm address"));
-}
-
-// The page's URL holds the token: a private page (no Web Analytics beacon), never indexed.
-export const headers = () => ({ ...PRIVATE_PAGE_HEADERS, "X-Robots-Tag": "noindex" });
+export const meta = tokenPageMeta("Confirm address");
+export const headers = tokenPageHeaders;
 
 const tokenOf = (request: Request) => new URL(request.url).searchParams.get("token") ?? "";
 

@@ -98,7 +98,7 @@ async function buildAuth(env: Env) {
                     try {
                       await getDataAccess(env).people.proveSignInAddress(session.userId);
                     } catch (error) {
-                      console.error("[auth] could not prove the sign-in address", error);
+                      logEvent("person_address_prove_failed", { error }, { level: "error" });
                     }
                   },
                 },

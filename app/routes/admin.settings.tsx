@@ -22,6 +22,8 @@ import {
 } from "~/lib/data-access";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, parseYear, FORM_LIMIT } from "~/lib/form.server";
+import { PROFILE_ROLES, PROFILE_ROLE_LABELS } from "~/lib/vocab";
+import "~/styles/member.css";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Settings"));
@@ -40,6 +42,12 @@ function parseWordLimit(value: FormDataEntryValue | null): number {
   if (!Number.isInteger(n)) {
     throw new ValidationError("The default word limit must be a whole number.");
   }
+  return n;
+}
+
+function parseActiveMonths(value: FormDataEntryValue | null): number {
+  const n = Number(String(value ?? "").trim());
+  if (!Number.isInteger(n)) throw new ValidationError("Active months must be a whole number.");
   return n;
 }
 
@@ -88,6 +96,15 @@ const DEFAULTS: FieldSpec[] = [
   },
 ];
 
+const PEOPLE: FieldSpec[] = [
+  {
+    key: "activeMonths",
+    label: "Months a member stays active",
+    kind: "number",
+    help: "A person whose last meeting or address date is this recent is shown as active in the admin area.",
+  },
+];
+
 export async function action({ request, context }: Route.ActionArgs) {
   const { actor } = await requireAdmin(request);
   const { env } = context.get(cloudflareContext);
@@ -103,6 +120,8 @@ export async function action({ request, context }: Route.ActionArgs) {
       facebookUrl: String(form.get("facebookUrl") ?? ""),
       footerLinks: parseFooterLinks(form),
       defaultAbstractWordLimit: parseWordLimit(form.get("defaultAbstractWordLimit")),
+      profileRoles: form.getAll("profileRoles").map(String),
+      activeMonths: parseActiveMonths(form.get("activeMonths")),
     };
     await getDataAccess(env).settings.update(actor, patch);
   } catch (error) {
@@ -165,6 +184,26 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
 
         <Panel title="Defaults">
           <SchemaFields specs={DEFAULTS} values={settings} />
+        </Panel>
+
+        <Panel title="People">
+          <Stack gap={4}>
+            <fieldset className="member-checks">
+              <legend>Groups with a public page</legend>
+              {PROFILE_ROLES.map((role) => (
+                <label key={role} className="cap-check">
+                  <input
+                    type="checkbox"
+                    name="profileRoles"
+                    value={role}
+                    defaultChecked={settings.profileRoles.includes(role)}
+                  />
+                  {PROFILE_ROLE_LABELS[role]}
+                </label>
+              ))}
+            </fieldset>
+            <SchemaFields specs={PEOPLE} values={settings} />
+          </Stack>
         </Panel>
 
         <div className="cap-cluster">
