@@ -8,6 +8,8 @@ import { fillWording } from "../app/lib/print-page";
 import { openTestData } from "./d1";
 
 // Certificates: the chair writes the wording and prints any; a person prints only their own, once the chair released them.
+// A scenario: the cases run in order on one database, each starting from what the cases before it left, so run the
+// file whole (a single case run alone with --test-name-pattern or .only starts from an empty meeting).
 let mf: Miniflare;
 let da: Awaited<ReturnType<typeof openTestData>>["da"];
 const chair: Actor = { userId: "u-chair", grants: [{ role: "chair", editionId: "ed-c" }] } as Actor;

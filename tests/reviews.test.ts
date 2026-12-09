@@ -112,6 +112,7 @@ test("a submit that fails on its scores leaves no review without them", async ()
         { criterionId: "c-0", score: 4 },
       ],
     }),
+    (error) => error instanceof ValidationError && /once/.test(error.message),
   );
   assert.equal(await count("review"), 0);
   assert.equal(await count("review_score"), 0);
@@ -241,8 +242,8 @@ test("the database refuses a decision that contradicts itself", async () => {
       )
       .bind(outcome, presentation, state, at)
       .run();
-  await assert.rejects(insert("accept", null, "none", null));
-  await assert.rejects(insert("reject", "oral", "none", null));
+  await assert.rejects(insert("accept", null, "none", null), /decision/);
+  await assert.rejects(insert("reject", "oral", "none", null), /decision/);
   await insert("accept", "oral", "emailed", 1);
   await d1.prepare("DELETE FROM decision WHERE id = 'd-x'").run();
 });

@@ -187,7 +187,7 @@ test("organizers see the list and record payments; a canceled place opens up aga
   await assert.rejects(reg.markPaid(mentor, first.id, { method: "check" }), ForbiddenError);
   await reg.markPaid(admin, first.id, { method: "check", ref: "1042" });
   await assert.rejects(reg.cancelMine(mentor, first.id), /paid/);
-  await assert.rejects(reg.cancelMine(other, first.id));
+  await assert.rejects(reg.cancelMine(other, first.id), NotFoundError);
 
   const prof = rows.find((row) => row.email === "prof@example.com");
   assert.ok(prof);

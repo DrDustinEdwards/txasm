@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   AlreadyExistsError,
   ConflictOfInterestError,
+  DeadlinePassedError,
   ForbiddenError,
   ValidationError,
   authorMayEdit,
@@ -425,9 +426,12 @@ test("a submitter starts and edits an abstract only while the meeting's submissi
   await set("submission_open");
   const created = await dataAccess.abstracts.create(submitter, input);
   await set("review");
-  await assert.rejects(dataAccess.abstracts.update(submitter, created.id, { title: "Changed" }));
+  await assert.rejects(
+    dataAccess.abstracts.update(submitter, created.id, { title: "Changed" }),
+    DeadlinePassedError,
+  );
   await set("archived");
-  await assert.rejects(dataAccess.abstracts.create(submitter, input));
+  await assert.rejects(dataAccess.abstracts.create(submitter, input), DeadlinePassedError);
 });
 
 // Book numbering: category order, then title within a category, uncategorized last. The listing, one

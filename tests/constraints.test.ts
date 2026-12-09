@@ -13,6 +13,8 @@ import { openTestData } from "./d1";
 
 // The database's own rules (drizzle/0061_check_triggers.sql, written by scripts/db-constraints.ts): a bad word, a negative
 // price or an out-of-scale score aborts the write; a row from before the rules is left alone and still updates.
+// A scenario: the cases run in order on one database, each starting from what the cases before it left, so run the
+// file whole (a single case run alone with --test-name-pattern or .only starts from an empty meeting).
 let mf: Miniflare;
 let db: Awaited<ReturnType<Miniflare["getD1Database"]>>;
 
