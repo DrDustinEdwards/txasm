@@ -3,7 +3,6 @@ import "~/styles/meetings.css";
 import { Title } from "capsomer/react/text";
 import { redirect } from "react-router";
 import { Link } from "capsomer/react/link";
-import { UpcomingBand } from "~/components/meeting-band";
 import { Empty } from "capsomer/react/empty";
 import type { Route } from "./+types/meetings";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -56,14 +55,14 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
   const { upcoming, has, archive } = loaderData;
 
   const title = (
-    <Title as="h1" size={2} className={upcoming.length > 0 ? "mb-lead" : undefined}>
+    <Title as="h1" size={2}>
       Meetings
     </Title>
   );
 
   return (
     <Stack gap={8}>
-      {upcoming[0] ? <UpcomingBand meeting={upcoming[0]} lead={title} /> : title}
+      {title}
 
       {upcoming.length > 1 ? (
         <ul className="meetings-later">
