@@ -1,7 +1,7 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
-import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { Form, redirect, useActionData, useNavigation, useRouteLoaderData } from "react-router";
 import { Banner } from "capsomer/react/banner";
 import { Panel } from "capsomer/react/panel";
 import { Check, FieldSet, TextField } from "capsomer/react/field";
@@ -10,7 +10,7 @@ import { RegistrationTickets } from "~/components/check-in-ticket";
 import { RegistrationRow } from "~/components/registration-row";
 import "capsomer/plan-choice.css";
 import { PlanChoice } from "capsomer/react/price-card";
-import { FormErrors } from "~/components/form-errors";
+import { errorProps, FieldError, FormErrors } from "~/components/form-errors";
 import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import { Empty } from "capsomer/react/empty";
 import type { Route } from "./+types/meetings.$slug.register";
@@ -21,11 +21,20 @@ import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { requireActor } from "~/lib/auth.server";
 import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
-import { orNotFound, getDataAccess, refundDeadline, registrationWindow } from "~/lib/data-access";
-import { DATE_MEDIUM, formatDeadline, splitName } from "~/lib/format";
+import {
+  orNotFound,
+  getDataAccess,
+  refundDeadline,
+  registrationWindow,
+  type PlatformSettings,
+} from "~/lib/data-access";
+import { DATE_RANGE, formatDeadline, joinMeta, splitName } from "~/lib/format";
+import { ATTENDEE_LIMITS, MAX_ADDON_QUANTITY } from "~/lib/vocab";
+import { AttendeeAnswerFields } from "~/components/attendee-answer-fields";
+import { Link } from "capsomer/react/link";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { parseRegistration } from "~/lib/registration-form.server";
-import { formatDate } from "capsomer/behavior/time";
+import { dateRange } from "capsomer/behavior/time";
 import "~/styles/member.css";
 
 import { PAYMENT_NOTICES } from "~/lib/payments/notices";
@@ -63,6 +72,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       status: edition.status,
       paymentInstructions: edition.paymentInstructions,
       meetingStartsAt: edition.meetingStartsAt,
+      meetingEndsAt: edition.meetingEndsAt,
       venueName: edition.venueName,
       city: edition.city,
       registrationOpensAt: edition.registrationOpensAt,
@@ -141,7 +151,8 @@ export default function Register({ loaderData }: Route.ComponentProps) {
   const due = mine.filter((row) => row.paymentStatus === "unpaid" && row.totalCents > 0);
   const dueCents = due.reduce((sum, row) => sum + row.totalCents, 0);
 
-  const day = DATE_MEDIUM;
+  const contactEmail = useRouteLoaderData<{ settings?: PlatformSettings }>("root")?.settings
+    ?.contactEmail;
   const when = (date: Date) => formatDeadline(date) ?? "";
   const place = [edition.venueName, edition.city].filter(Boolean).join(", ");
 
@@ -152,13 +163,12 @@ export default function Register({ loaderData }: Route.ComponentProps) {
           Register for the {edition.name}
         </Title>
         <p className="member-facts">
-          {[
-            edition.meetingStartsAt ? formatDate(edition.meetingStartsAt, day) : null,
-            place || null,
-            registrationDateLine(edition, when),
-          ]
-            .filter(Boolean)
-            .join(" \u00b7 ")}
+          {joinMeta([
+            dateRange(edition.meetingStartsAt, edition.meetingEndsAt, DATE_RANGE),
+            place,
+            // A closed window says so in its banner, so the line does not repeat it.
+            window === "closed" ? null : registrationDateLine(edition, when),
+          ])}
         </p>
       </div>
 
@@ -185,6 +195,11 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                 <RegistrationRow key={row.id} row={row} />
               ))}
             </ul>
+            <p>
+              <Link to="/my/registrations">
+                Change answers or get a receipt on My Registrations
+              </Link>
+            </p>
             {due.length > 0 ? (
               <div className="cap-spread">
                 <strong>Left to pay</strong>
@@ -219,7 +234,16 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                   <p className="pay-instructions">{edition.paymentInstructions}</p>
                 ) : null}
                 {!payWith && !edition.paymentInstructions ? (
-                  <p>Pay by check or at the meeting.</p>
+                  <p>
+                    Your registration is held until payment is recorded.
+                    {contactEmail ? (
+                      <>
+                        {" "}
+                        To arrange payment, write to{" "}
+                        <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
+                      </>
+                    ) : null}
+                  </p>
                 ) : null}
               </Stack>
             ) : null}
@@ -234,7 +258,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
       ) : null}
 
       {window === "open" && types.length > 0 ? (
-        <Panel title={mine.length > 0 ? "Register Another Person" : "Your registration"}>
+        <Panel title={mine.length > 0 ? "Register Another Person" : "Your Registration"}>
           <Stack as={Form} method="post" noValidate key={mine.length} gap={6}>
             <PlanChoice
               required
@@ -284,24 +308,15 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                       <input
                         id={`addon-${fee.id}`}
                         name={`addon:${fee.id}`}
-                        aria-invalid={error(`addon-${fee.id}`) ? true : undefined}
-                        aria-describedby={
-                          error(`addon-${fee.id}`) ? `addon-${fee.id}-error` : undefined
-                        }
+                        {...errorProps(`addon-${fee.id}`, error(`addon-${fee.id}`))}
                         type="number"
                         inputMode="numeric"
                         min={0}
-                        max={20}
+                        max={MAX_ADDON_QUANTITY}
                         defaultValue={typed?.addons?.[fee.id] ?? 0}
                         className="cap-input quantity"
                       />
-                      <p
-                        className="cap-field-error"
-                        id={`addon-${fee.id}-error`}
-                        hidden={!error(`addon-${fee.id}`)}
-                      >
-                        {error(`addon-${fee.id}`)}
-                      </p>
+                      <FieldError id={`addon-${fee.id}`} error={error(`addon-${fee.id}`)} />
                     </li>
                   ))}
                 </ul>
@@ -319,6 +334,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                     type="text"
                     required
                     autoComplete="given-name"
+                    maxLength={ATTENDEE_LIMITS.firstName}
                     defaultValue={typed ? typed.firstName : selfDone ? "" : me.firstName}
                   />
                   <TextField
@@ -329,6 +345,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                     type="text"
                     required
                     autoComplete="family-name"
+                    maxLength={ATTENDEE_LIMITS.lastName}
                     defaultValue={typed ? typed.lastName : selfDone ? "" : me.lastName}
                   />
                 </div>
@@ -339,52 +356,10 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                   label="Email"
                   type="email"
                   required
+                  maxLength={ATTENDEE_LIMITS.email}
                   defaultValue={typed ? typed.email : selfDone ? "" : me.email}
                 />
-                <div className="cap-grid" data-cols="2">
-                  <TextField
-                    id="institution"
-                    name="institution"
-                    label="Institution"
-                    type="text"
-                    autoComplete="organization"
-                    defaultValue={typed?.institution ?? ""}
-                  />
-                  <TextField
-                    id="badgeName"
-                    name="badgeName"
-                    label="Name on badge, if different"
-                    type="text"
-                    defaultValue={typed?.badgeName ?? ""}
-                  />
-                </div>
-              </Stack>
-            </FieldSet>
-
-            <FieldSet legend="Needs">
-              <Stack gap={4}>
-                <TextField
-                  id="dietary"
-                  name="dietary"
-                  label="Dietary needs"
-                  type="text"
-                  defaultValue={typed?.dietary ?? ""}
-                />
-                <TextField
-                  id="accessNeeds"
-                  name="accessNeeds"
-                  label="Access needs"
-                  type="text"
-                  defaultValue={typed?.accessNeeds ?? ""}
-                />
-                <TextField
-                  id="emergencyContact"
-                  name="emergencyContact"
-                  label="Emergency contact"
-                  help="A name and a phone number."
-                  type="text"
-                  defaultValue={typed?.emergencyContact ?? ""}
-                />
+                <AttendeeAnswerFields values={typed} />
               </Stack>
             </FieldSet>
 
@@ -393,45 +368,24 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                 id="conductAgreed"
                 name="conductAgreed"
                 required
-                aria-invalid={error("conductAgreed") ? true : undefined}
-                aria-describedby={error("conductAgreed") ? "conductAgreed-error" : undefined}
+                {...errorProps("conductAgreed", error("conductAgreed"))}
                 defaultChecked={typed?.conductAgreed ?? false}
                 label="I will treat everyone at the meeting with respect, and I understand organizers may ask anyone who does not to leave. (Required)"
               />
-              <p
-                className="cap-field-error"
-                id="conductAgreed-error"
-                hidden={!error("conductAgreed")}
-              >
-                {error("conductAgreed")}
-              </p>
+              <FieldError id="conductAgreed" error={error("conductAgreed")} />
               {noRefundAfter ? (
                 <>
                   <Check
                     id="refundPolicyAgreed"
                     name="refundPolicyAgreed"
                     required
-                    aria-invalid={error("refundPolicyAgreed") ? true : undefined}
-                    aria-describedby={
-                      error("refundPolicyAgreed") ? "refundPolicyAgreed-error" : undefined
-                    }
+                    {...errorProps("refundPolicyAgreed", error("refundPolicyAgreed"))}
                     defaultChecked={typed?.refundPolicyAgreed ?? false}
                     label={`I understand registration fees are not refunded after ${formatDeadline(noRefundAfter)}. (Required)`}
                   />
-                  <p
-                    className="cap-field-error"
-                    id="refundPolicyAgreed-error"
-                    hidden={!error("refundPolicyAgreed")}
-                  >
-                    {error("refundPolicyAgreed")}
-                  </p>
+                  <FieldError id="refundPolicyAgreed" error={error("refundPolicyAgreed")} />
                 </>
               ) : null}
-              <Check
-                name="photoOk"
-                defaultChecked={typed?.photoOk ?? false}
-                label="The branch may use photos of me taken at the meeting."
-              />
             </Stack>
 
             <div>

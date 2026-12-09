@@ -505,3 +505,18 @@ export const GRANTABLE_ROLE_LABELS: Record<
   reviewer: { one: "Reviewer", many: "Reviewers" },
   judge: { one: "Judge (student awards)", many: "Judges" },
 };
+
+/** The most add-ons of one kind a registrant may order (registrations.ts refuses more). */
+export const MAX_ADDON_QUANTITY = 20;
+
+/** The longest answer each attendee field keeps (registrations.ts cuts to these), as the forms' maxLength. */
+export const ATTENDEE_LIMITS = {
+  firstName: 80,
+  lastName: 80,
+  email: 200,
+  institution: 200,
+  badgeName: 60,
+  dietary: 200,
+  accessNeeds: 500,
+  emergencyContact: 200,
+} as const;
