@@ -44,6 +44,7 @@ export function IntentForm({
   gap,
   fetcher,
   disabled,
+  inline = false,
   children,
 }: {
   intent: string;
@@ -54,11 +55,34 @@ export function IntentForm({
   gap?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   fetcher?: FetcherWithComponents<unknown>;
   disabled?: boolean;
+  inline?: boolean;
   children?: ReactNode;
 }) {
   const sending = useSending(intent, fields, fetcher);
+  const FormComponent = fetcher ? fetcher.Form : Form;
+  if (inline) {
+    // One control and its button on a line (a row's Add reviewer): the same form, laid out as a cluster.
+    return (
+      <FormComponent method="post" noValidate className="cap-cluster">
+        <input type="hidden" name="intent" value={intent} />
+        {Object.entries(fields).map(([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
+        ))}
+        {children}
+        <button
+          type="submit"
+          disabled={disabled || sending}
+          className="cap-btn"
+          data-variant={size ? undefined : "primary"}
+          data-size={size}
+        >
+          {sending && busy ? busy : submit}
+        </button>
+      </FormComponent>
+    );
+  }
   return (
-    <Stack as={fetcher ? fetcher.Form : Form} method="post" noValidate gap={gap}>
+    <Stack as={FormComponent} method="post" noValidate gap={gap}>
       <input type="hidden" name="intent" value={intent} />
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />

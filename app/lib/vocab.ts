@@ -277,6 +277,12 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 export const REVIEW_RECOMMENDATIONS = ["accept", "reject", "revise"] as const;
 export const CONFLICT_REASONS = ["author", "coauthor", "colleague", "other"] as const;
 export type ConflictReason = (typeof CONFLICT_REASONS)[number];
+export const CONFLICT_REASON_LABELS: Record<ConflictReason, string> = {
+  author: "I am an author",
+  coauthor: "I have co-authored with an author",
+  colleague: "An author is a close colleague",
+  other: "Other",
+};
 export const DECISION_OUTCOMES = ["accept", "reject", "revise"] as const;
 export type DecisionOutcome = (typeof DECISION_OUTCOMES)[number];
 // One set of words for the three choices, whoever is looking: a reviewer recommends, a chair decides and an author reads the

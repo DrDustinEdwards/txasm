@@ -6,6 +6,50 @@ import { boughtLine } from "../app/lib/registration-lines";
 import { topIn } from "../app/lib/data-access/people-find";
 import { isSending } from "../app/components/intent-form";
 import { joinMeta } from "../app/lib/format";
+import { findList } from "../app/components/page-find";
+import { isUndecided, notifyMessage } from "../app/lib/decision-words";
+
+// A filter tab's count and its rows come from one predicate: "No decision yet (1)" lists exactly one abstract.
+test("findList counts and lists each filter with the same rule, then pages", () => {
+  const rows = [
+    { id: "a", decision: null, status: "submitted" },
+    { id: "b", decision: null, status: "withdrawn" },
+    { id: "c", decision: null, status: "withdrawn" },
+    { id: "d", decision: { released: true }, status: "accepted" },
+  ];
+  const list = (query: string, perPage = 20) =>
+    findList(rows, new URL(`http://x/?${query}`), {
+      shows: ["all", "undecided"] as const,
+      keep: { all: () => true, undecided: isUndecided },
+      text: (r) => r.id,
+      perPage,
+    });
+  const undecided = list("show=undecided");
+  assert.equal(undecided.counts.undecided, 1);
+  assert.deepEqual(
+    undecided.rows.map((r) => r.id),
+    ["a"],
+  );
+  assert.equal(list("show=nonsense").show, "all");
+  assert.deepEqual(
+    list("q=D").rows.map((r) => r.id),
+    ["d"],
+  );
+  const second = list("page=2", 3);
+  assert.deepEqual(
+    second.rows.map((r) => r.id),
+    ["d"],
+  );
+  assert.equal(second.pageCount, 2);
+});
+
+// Notify author again says what happened to the mail, with no promise about a future date.
+test("notifyMessage tells emailed, email off and a failed send apart", () => {
+  assert.equal(notifyMessage({ sent: true }), "The author was emailed the decision.");
+  assert.match(notifyMessage({ sent: false, code: "not_configured" }), /email is off/);
+  assert.match(notifyMessage({ sent: false, code: "send_failed" }), /failed \(send_failed\)/);
+  assert.doesNotMatch(notifyMessage(null), /cutover/);
+});
 
 // A row's facts read "Jane Doe · Graduate · Poster" on every list, never "Jane Doe . Graduate".
 test("joinMeta joins with the middle dot and leaves out empty facts", () => {

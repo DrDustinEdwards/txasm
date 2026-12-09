@@ -2,29 +2,25 @@ import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { Banner } from "capsomer/react/banner";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Pagination, pageEnvelope, parsePage } from "capsomer/react/pagination";
+import { Pagination } from "capsomer/react/pagination";
 import { ButtonLink, routerRenderLink } from "capsomer/react/link";
-import { Form, useActionData, useNavigation } from "react-router";
-import { reviewerLabel } from "~/components/reviewer-forms";
+import { useActionData } from "react-router";
+import { reviewerChoice } from "~/components/reviewer-forms";
 import { AssignRow } from "~/components/assign-row";
 import { AdminAction } from "~/components/admin-action";
 import { ReminderPanel } from "~/components/reminder-panel";
 import { remindOpenWork } from "~/lib/outreach.server";
 import { env } from "cloudflare:workers";
 import { AdminPage } from "~/components/admin-page";
-import { findHref, PageFind, useTicked, TickAll } from "~/components/page-find";
+import { findHref, findList, PageFind, TickBar, useTicked } from "~/components/page-find";
 import type { Route } from "./+types/admin.editions.$editionId.review";
 import { pageTitle } from "~/lib/site-meta";
-import { htmlToText } from "@drdustinedwards/site-helpers/text";
+import { htmlToText, plural } from "@drdustinedwards/site-helpers/text";
+import { formError } from "~/lib/form.server";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireChair, requireChairForm } from "~/lib/auth.server";
-import {
-  ConflictOfInterestError,
-  NotFoundError,
-  ValidationError,
-  getDataAccess,
-} from "~/lib/data-access";
+import { ConflictOfInterestError, getDataAccess } from "~/lib/data-access";
 import "capsomer/disclosure.css";
 import "capsomer/pagination.css";
 import "~/styles/admin-pages.css";
@@ -49,36 +45,23 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     da.emailLog.lastRun(actor, params.editionId, "reviewer_reminder"),
   ]);
 
-  const url = new URL(request.url);
-  const q = (url.searchParams.get("q") ?? "").trim().slice(0, 80);
-  const show = SHOWS.find((known) => known === url.searchParams.get("show")) ?? "all";
-  const counts = {
-    all: abstracts.length,
-    none: abstracts.filter((a) => a.assignmentCount === 0 && a.status !== "withdrawn").length,
-    waiting: abstracts.filter((a) => a.assignmentCount > a.reviewCount).length,
-  };
-  const needle = q.toLowerCase();
-  const matching = abstracts.filter((a) => {
-    if (show === "none" && (a.assignmentCount > 0 || a.status === "withdrawn")) return false;
-    if (show === "waiting" && a.assignmentCount <= a.reviewCount) return false;
-    return (
-      !needle || `${htmlToText(a.title)} ${a.authorNames.join(" ")}`.toLowerCase().includes(needle)
-    );
+  const { rows, ...list } = findList(abstracts, new URL(request.url), {
+    shows: SHOWS,
+    keep: {
+      all: () => true,
+      none: (a) => a.assignmentCount === 0 && a.status !== "withdrawn",
+      waiting: (a) => a.assignmentCount > a.reviewCount,
+    },
+    text: (a) => `${htmlToText(a.title)} ${a.authorNames.join(" ")}`,
+    perPage: PER_PAGE,
   });
-  const env2 = pageEnvelope(parsePage(url.searchParams.get("page")), PER_PAGE, matching.length);
-  const rows = matching.slice(env2.offset, env2.offset + PER_PAGE);
   const shownIds = new Set(rows.map((a) => a.id));
   return {
     edition,
     rows,
     reviewers,
     assignments: assignments.filter((a) => shownIds.has(a.abstractId)),
-    q,
-    show,
-    counts,
-    page: env2.page,
-    pageCount: env2.pageCount,
-    total: matching.length,
+    ...list,
     owing: owing.map((p) => ({
       userId: p.userId,
       name: p.name,
@@ -157,10 +140,7 @@ export async function action({ request, params }: Route.ActionArgs) {
         abstractId,
       };
     }
-    if (error instanceof ValidationError || error instanceof NotFoundError) {
-      return { error: error.message, abstractId };
-    }
-    throw error;
+    return formError(error, { abstractId });
   }
 
   return { error: "Unknown action." };
@@ -188,8 +168,6 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
     lastRun,
   } = loaderData;
   const actionData = useActionData<typeof action>();
-  const navigation = useNavigation();
-  const busy = navigation.state === "submitting";
   const rowError = actionData && "error" in actionData ? actionData : null;
   const status = useActionStatus(rowError && "abstractId" in rowError ? null : actionData);
   const bulk = actionData && "bulk" in actionData ? actionData.bulk : null;
@@ -199,7 +177,6 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
     htmlToText(rows.find((a) => a.id === id)?.title ?? "") || "Untitled";
   // A withdrawn abstract has no reviewers to assign; a chair's own abstract is assigned by another chair or an admin.
   const assignable = rows.filter((a) => !a.own && a.status !== "withdrawn");
-  const pickedHere = assignable.filter((a) => picked.has(a.id)).length;
 
   const byAbstract = new Map<string, Route.ComponentProps["loaderData"]["assignments"]>();
   for (const a of assignments) {
@@ -244,6 +221,11 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
         />
       ) : (
         <>
+          {edition.status === "submission_open" ? (
+            <Banner tone="warn">
+              Assigning a reviewer locks the abstract: its author can no longer edit or withdraw it.
+            </Banner>
+          ) : null}
           <Text size="small" tone="muted">
             {loaderData.submittedTotal} of {loaderData.assignedTotal} reviews in.
           </Text>
@@ -260,7 +242,7 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
           {bulk ? (
             <Banner
               tone="info"
-              title={`Assigned ${bulk.assigned} abstract${bulk.assigned === 1 ? "" : "s"}.${bulk.skipped.length > 0 ? ` Skipped ${bulk.skipped.length}:` : ""}`}
+              title={`Assigned ${plural(bulk.assigned, "abstract")}.${bulk.skipped.length > 0 ? ` Skipped ${bulk.skipped.length}:` : ""}`}
               body={
                 bulk.skipped.length > 0 ? (
                   <ul>
@@ -275,43 +257,16 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
             />
           ) : null}
 
-          <Form
-            method="post"
+          <TickBar
             id="bulk-assign"
-            className="tick-bar cap-cluster"
-            aria-label="Give one reviewer the ticked abstracts"
-          >
-            <input type="hidden" name="intent" value="assign-many" />
-            <Text as="span" size="small" role="status">
-              {pickedHere} ticked
-            </Text>
-            <select
-              name="reviewerId"
-              defaultValue=""
-              required
-              aria-label="Reviewer for the ticked abstracts"
-              className="cap-select method"
-            >
-              <option value="" disabled>
-                Choose a reviewer
-              </option>
-              {reviewers.map((r) => (
-                <option key={r.userId} value={r.userId}>
-                  {reviewerLabel(r)}
-                </option>
-              ))}
-            </select>
-            <button
-              type="submit"
-              disabled={busy || pickedHere === 0}
-              className="cap-btn"
-              data-variant="primary"
-              data-size="sm"
-            >
-              Assign ticked
-            </button>
-            <TickAll ids={assignable.map((a) => a.id)} picked={picked} setPicked={setPicked} />
-          </Form>
+            intent="assign-many"
+            label="Give one reviewer the ticked abstracts"
+            ids={assignable.map((a) => a.id)}
+            picked={picked}
+            setPicked={setPicked}
+            choice={reviewerChoice(reviewers, "Reviewer for the ticked abstracts")}
+            submit="Assign ticked"
+          />
 
           {rows.length === 0 ? (
             <Empty kind="no-match" title="No abstract matches." />
@@ -330,7 +285,6 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
                     assigned={assigned}
                     names={names}
                     reviewers={reviewers}
-                    busy={busy}
                     picked={picked.has(abstract.id)}
                     onPick={() => toggle(abstract.id)}
                     error={showError && rowError ? rowError.error : null}

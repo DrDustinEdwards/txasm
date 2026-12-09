@@ -1,3 +1,4 @@
+import { reviewState } from "~/components/reviewer-forms";
 import { Text, Title } from "capsomer/react/text";
 import { Banner } from "capsomer/react/banner";
 import { formatDeadline } from "~/lib/format";
@@ -98,11 +99,11 @@ export default function ReviewDashboard({ loaderData }: Route.ComponentProps) {
                 </div>
                 <div className="member-row-side">
                   {assignment.reviewSubmitted ? (
-                    <Pill tone="ok">Review sent</Pill>
+                    <Pill tone="ok">{reviewState(true)}</Pill>
                   ) : assignment.overdue ? (
                     <Pill tone="crit">Overdue</Pill>
                   ) : (
-                    <Pill tone="warn">To review</Pill>
+                    <Pill tone="warn">{reviewState(false)}</Pill>
                   )}
                   <Link to={`/review/${assignment.assignmentId}`}>
                     {assignment.reviewSubmitted ? "View or edit" : "Review"}
