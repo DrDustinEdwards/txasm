@@ -14,7 +14,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { formatDate } from "capsomer/behavior/time";
-import { DATE_MEDIUM, DATE_TIME } from "~/lib/format";
+import { DATE_TIME, formatDeadline } from "~/lib/format";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { requireChair, requireChairEdition } from "~/lib/auth.server";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -206,7 +206,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                           {row.refundPolicyAgreedAt && row.noRefundAfter ? (
                             <Text as="span" size="small" tone="muted">
                               Agreed {formatDate(row.refundPolicyAgreedAt, DATE_TIME)} to no refund
-                              after {formatDate(row.noRefundAfter, DATE_MEDIUM)}
+                              after {formatDeadline(row.noRefundAfter)}
                               {row.canceledAt
                                 ? `; canceled ${formatDate(row.canceledAt, DATE_TIME)}`
                                 : ""}

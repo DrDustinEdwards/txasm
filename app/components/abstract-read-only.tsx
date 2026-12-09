@@ -21,8 +21,7 @@ import {
   type PresentationPreference,
 } from "~/lib/vocab";
 import { MemberHead } from "~/components/member-parts";
-import { formatDate } from "capsomer/behavior/time";
-import { DATE_TIME } from "~/lib/format";
+import { formatDeadline } from "~/lib/format";
 import { abstractLockedLine } from "~/lib/window-notices";
 import "~/styles/member.css";
 
@@ -180,7 +179,7 @@ export function AbstractReadOnlyPage({
         {abstractLockedLine({
           abstractStatus: abstract.status,
           edition: { ...edition, submissionOpensAt: null },
-          when: (date) => formatDate(date, DATE_TIME) ?? "",
+          when: (date) => formatDeadline(date) ?? "",
         })}{" "}
         To ask for a change, <Link to="/contact">contact the branch</Link>.
       </Banner>

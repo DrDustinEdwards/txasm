@@ -11,7 +11,7 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireActor } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
-import { DATE_TIME } from "~/lib/format";
+import { DATE_TIME, formatDeadline } from "~/lib/format";
 import {
   ABSTRACT_STATUS_LABELS,
   ABSTRACT_STATUS_TONE,
@@ -106,7 +106,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
             </ButtonLink>
           }
         >
-          {meeting.deadline ? `Deadline ${formatDate(meeting.deadline, DATE_TIME)}.` : null}
+          {meeting.deadline ? `Deadline ${formatDeadline(meeting.deadline)}.` : null}
         </Banner>
       ))}
 

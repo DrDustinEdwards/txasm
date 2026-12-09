@@ -15,8 +15,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { REGISTRATION_KINDS } from "~/lib/vocab";
-import { DATE_TIME } from "~/lib/format";
-import { formatDate } from "capsomer/behavior/time";
+import { formatDeadline } from "~/lib/format";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
@@ -97,7 +96,7 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
                       {fee.earlyAmountCents !== null && fee.earlyUntil ? (
                         <Text as="span" size="small" tone="muted">
                           {formatMoney(fee.earlyAmountCents, fee.currency)} until{" "}
-                          {formatDate(fee.earlyUntil, DATE_TIME)}
+                          {formatDeadline(fee.earlyUntil)}
                         </Text>
                       ) : null}
                       {fee.capacity === null ? null : (

@@ -16,8 +16,7 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { refuse, requireActor } from "~/lib/auth.server";
 import { DeadlinePassedError, ValidationError, getDataAccess } from "~/lib/data-access";
-import { DATE_TIME } from "~/lib/format";
-import { formatDate } from "capsomer/behavior/time";
+import { formatDeadline } from "~/lib/format";
 import { RichTextField } from "capsomer/react/rich-text-field";
 import { BODY_TAGS } from "~/lib/richtext";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -170,7 +169,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
           <>
             <span>{edition.name}</span>
             {authorLine ? <span>{authorLine}</span> : null}
-            {assignment.dueAt ? <span>Due {formatDate(assignment.dueAt, DATE_TIME)}</span> : null}
+            {assignment.dueAt ? <span>Due {formatDeadline(assignment.dueAt)}</span> : null}
             <Pill tone={sent ? "ok" : "warn"}>{sent ? "Review sent" : "To review"}</Pill>
           </>
         }

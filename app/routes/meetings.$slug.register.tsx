@@ -19,7 +19,7 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { requireActor } from "~/lib/auth.server";
 import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
 import { orNotFound, getDataAccess, refundDeadline, registrationWindow } from "~/lib/data-access";
-import { DATE_MEDIUM, DATE_TIME } from "~/lib/format";
+import { DATE_MEDIUM, formatDeadline } from "~/lib/format";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { lineItems } from "~/lib/registration-lines";
 import { parseRegistration } from "~/lib/registration-form.server";
@@ -136,7 +136,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
   const dueCents = due.reduce((sum, row) => sum + row.totalCents, 0);
 
   const day = DATE_MEDIUM;
-  const when = (date: Date) => formatDate(date, DATE_TIME) ?? "";
+  const when = (date: Date) => formatDeadline(date) ?? "";
   const place = [edition.venueName, edition.city].filter(Boolean).join(", ");
 
   return (
@@ -234,9 +234,8 @@ export default function Register({ loaderData }: Route.ComponentProps) {
             {due.some((row) => row.noRefundAfter) ? (
               <p>
                 Registration fees are not refunded after{" "}
-                {formatDate(
+                {formatDeadline(
                   new Date(Math.max(...due.map((row) => row.noRefundAfter?.getTime() ?? 0))),
-                  day,
                 )}
                 .
               </p>
@@ -289,7 +288,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                     [
                       fee.full ? "No places are left for this type." : null,
                       early && fee.earlyUntil
-                        ? `Early price until ${formatDate(fee.earlyUntil, day)}, then ${formatMoney(fee.amountCents, fee.currency)}.`
+                        ? `Early price until ${formatDeadline(fee.earlyUntil)}, then ${formatMoney(fee.amountCents, fee.currency)}.`
                         : null,
                       fee.description,
                     ]
@@ -450,7 +449,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                       error("refundPolicyAgreed") ? "refundPolicyAgreed-error" : undefined
                     }
                     defaultChecked={typed?.refundPolicyAgreed ?? false}
-                    label={`I understand registration fees are not refunded after ${formatDate(noRefundAfter, day)}. (Required)`}
+                    label={`I understand registration fees are not refunded after ${formatDeadline(noRefundAfter)}. (Required)`}
                   />
                   <p
                     className="cap-field-error"
