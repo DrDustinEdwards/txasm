@@ -41,7 +41,7 @@ INSERT OR IGNORE INTO `institution_alias` (`id`, `alias`, `name`, `created_at`, 
 ('alias-27', 'UT Health San Antonio', 'University of Texas Health Science Center at San Antonio', 1796860800000, 1796860800000),
 ('alias-28', 'University of Texas Health San Antonio', 'University of Texas Health Science Center at San Antonio', 1796860800000, 1796860800000),
 ('alias-29', 'UTHSCSA', 'University of Texas Health Science Center at San Antonio', 1796860800000, 1796860800000),
-('alias-30', 'University of Texas Health Science Centre at Tyler', 'University of Texas Health Science Center at Tyler', 1796860800000, 1796860800000),
+('alias-30', 'University of Texas Health Science Centre at Tyler', 'University of Texas Health Science Center at Tyler', 1796860800000, 1796860800000), -- as printed, codespell:ignore
 ('alias-31', 'MD Anderson Cancer Center', 'University of Texas MD Anderson Cancer Center', 1796860800000, 1796860800000),
 ('alias-32', 'TAMU', 'Texas A&M University', 1796860800000, 1796860800000),
 ('alias-33', 'TAMUCC', 'Texas A&M University-Corpus Christi', 1796860800000, 1796860800000),
