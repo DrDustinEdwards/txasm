@@ -160,6 +160,10 @@
   font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
+/* The links and their headings stay on one line; Dates and Place take the wrapping. */
+.meeting-table :is(th, td):nth-child(n + 4) {
+  white-space: nowrap;
+}
 .meeting-table-muted {
   color: var(--muted);
 }
