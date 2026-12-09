@@ -1,4 +1,4 @@
-import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
+import { SIGN_IN_PATH, signInHref } from "@dustinedwards/site-runtime/sign-in-path";
 import { Stack } from "capsomer/react/stack";
 import { Title } from "capsomer/react/text";
 import { useEffect, useMemo, useState } from "react";
@@ -17,7 +17,7 @@ import { Panel } from "capsomer/react/panel";
 import "~/styles/member.css";
 import { ActivityRows, DeviceRows, PasskeyRows } from "~/components/account-lists";
 import { DeletePanel, NamePanel } from "~/components/account-forms";
-import { EmailPanel, signInHref } from "~/components/account-email";
+import { EmailPanel } from "~/components/account-email";
 import { FormErrors } from "~/components/form-errors";
 import { fieldErrorsOf } from "~/lib/field-errors";
 import {
