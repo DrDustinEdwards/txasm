@@ -9,6 +9,8 @@ import { requireActor } from "~/lib/auth.server";
 import { getDataAccess, orNotFound } from "~/lib/data-access";
 import { finishCheckout, paymentProvider, registerPath } from "~/lib/payments/checkout.server";
 import { pageTitle } from "~/lib/site-meta";
+import { readForm } from "@dustinedwards/site-runtime/body";
+import { FORM_LIMIT } from "~/lib/form.server";
 
 // Where the payment provider sends the payer back, approved or canceled. Opening it only shows a page, so a link,
 // a prefetch or a crawler cannot spend or cancel anything; the button's POST takes the money for the payer's own
@@ -30,7 +32,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
   await orNotFound(da.editions.get(params.slug));
-  const form = await request.formData();
+  const form = await readForm(request, FORM_LIMIT);
   const outcome = await orNotFound(
     finishCheckout(
       da,

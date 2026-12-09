@@ -760,3 +760,32 @@ test("the account page answers an unknown intent with 400 and signs no device ou
   } as never)) as { init: { status: number } | null };
   assert.equal(result.init?.status, 400);
 });
+
+test("My Record answers an unknown intent with 400", async () => {
+  const { action } = await import("../app/routes/my.record");
+  const result = (await action({
+    request: request("/my/record", "reader", {
+      method: "POST",
+      body: new URLSearchParams({ intent: "drop" }),
+    }),
+    params: {},
+    context: asRouteContext(),
+  } as never)) as { init: { status: number } | null };
+  assert.equal(result.init?.status, 400);
+});
+
+test("the payment return action refuses a body over the form limit before taking any money", async () => {
+  const { route, params } = await paymentRoute();
+  const { FORM_LIMIT } = await import("../app/lib/form.server");
+  const refused = await refusal(() =>
+    route.action({
+      request: request("/meetings/csv-2027/register/payment?payment=pay-own", "reader", {
+        method: "POST",
+        body: new URLSearchParams({ intent: "x".repeat(FORM_LIMIT + 1) }),
+      }),
+      params,
+      context: asRouteContext(),
+    } as never),
+  );
+  assert.equal(refused?.status, 413);
+});
