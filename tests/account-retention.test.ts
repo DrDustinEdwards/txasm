@@ -184,13 +184,19 @@ test("the daily prune clears details 90 days after a meeting and deletes old con
 
   const { getRetention } = await import("../app/lib/data-access");
   const done = await getRetention({ DB: d1 } as unknown as Env).prune(now);
-  assert.deepEqual(done, { registrations: 1, messages: 1, mail: 0, editions: ["ed-old"] });
+  assert.deepEqual(done, {
+    registrations: 1,
+    blanked: 0,
+    messages: 1,
+    mail: 0,
+    editions: ["ed-old"],
+  });
   const old = await d1
     .prepare(
       "SELECT dietary, access_needs, emergency_contact, first_name, email FROM registration WHERE id = 'pr-old'",
     )
     .first();
-  // The name and email stay with the attendance record: no prune removes them (the privacy page says so).
+  // The name and email stay with the attendance record while the account exists.
   assert.deepEqual(old, {
     dietary: null,
     access_needs: null,
@@ -290,4 +296,69 @@ test("the prune dates a meeting by its start when it has no end, by its creation
     left.results.map((r) => r.id),
     ["pdr-ended-89", "pdr-start-only-89", "pdr-undated-draft"],
   );
+});
+
+test("a deleted account's registration keeps its name and email for the set years, then names no one", async () => {
+  const held = Date.UTC(2030, 3, 6);
+  const yearsOn = (n: number) => new Date(Date.UTC(2030 + n, 3, 7));
+  await d1.batch([
+    d1.prepare(
+      `INSERT INTO edition (id, slug, name, season, year, status, meeting_ends_at, created_at, updated_at) VALUES ('ed-gone', 'spring-2030', 'Gone meeting', 'spring', 2030, 'archived', ${held}, 1, 1)`,
+    ),
+    d1.prepare(
+      "INSERT INTO registration_category (id, edition_id, kind, label, amount_cents, created_at) VALUES ('rc-gone', 'ed-gone', 'attendance', 'Faculty', 13000, 1)",
+    ),
+    d1.prepare(
+      "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-departed', 'departed@example.com', 1, 1)",
+    ),
+    d1.prepare(
+      "INSERT INTO registration (id, edition_id, registered_by_id, category_id, category_label, first_name, last_name, email, institution, badge_name, admin_note, check_in_code, total_cents, payment_status, created_at, updated_at) VALUES ('rg-gone', 'ed-gone', 'u-departed', 'rc-gone', 'Faculty', 'Gone', 'Person', 'departed@example.com', 'A School', 'Gone', 'paid by check', 'code-gone', 13000, 'paid', 1, 1), ('rg-stays', 'ed-gone', 'u-stranger', 'rc-gone', 'Faculty', 'Stays', 'Person', 'stays@example.com', 'A School', NULL, NULL, NULL, 13000, 'paid', 1, 1)",
+    ),
+  ]);
+  await dataAccess.account.handOverRecords("u-departed");
+  const marked = await d1
+    .prepare(
+      "SELECT id FROM registration WHERE edition_id = 'ed-gone' AND account_deleted_at IS NOT NULL",
+    )
+    .all<{ id: string }>();
+  assert.deepEqual(marked.results, [{ id: "rg-gone" }]);
+
+  const { getRetention } = await import("../app/lib/data-access");
+  const retention = getRetention({ DB: d1 } as unknown as Env);
+  const row = () =>
+    d1
+      .prepare(
+        "SELECT first_name, last_name, email, institution, badge_name, admin_note, check_in_code, category_label, total_cents, payment_status FROM registration WHERE id = 'rg-gone'",
+      )
+      .first();
+
+  // Seven years is the setting a new site starts with: six years on, the record still names the person.
+  assert.equal((await retention.prune(yearsOn(6))).blanked, 0);
+  assert.equal(((await row()) as { email: string }).email, "departed@example.com");
+
+  // With the setting at five, the same night blanks it; what was registered for and paid stays.
+  await d1
+    .prepare(
+      "INSERT INTO platform_settings (id, deleted_record_years, created_at, updated_at) VALUES ('default', 5, 1, 1) ON CONFLICT (id) DO UPDATE SET deleted_record_years = 5",
+    )
+    .run();
+  assert.equal((await retention.prune(yearsOn(6))).blanked, 1);
+  assert.deepEqual(await row(), {
+    first_name: "Deleted",
+    last_name: "account",
+    email: "removed-rg-gone@deleted.invalid",
+    institution: null,
+    badge_name: null,
+    admin_note: null,
+    check_in_code: null,
+    category_label: "Faculty",
+    total_cents: 13000,
+    payment_status: "paid",
+  });
+  // A second run finds nothing left to blank, and someone who kept their account is never touched.
+  assert.equal((await retention.prune(yearsOn(6))).blanked, 0);
+  const stays = await d1
+    .prepare("SELECT first_name, email FROM registration WHERE id = 'rg-stays'")
+    .first();
+  assert.deepEqual(stays, { first_name: "Stays", email: "stays@example.com" });
 });

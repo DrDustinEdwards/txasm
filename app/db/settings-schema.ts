@@ -1,5 +1,6 @@
 import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 import { createdAt, updatedAt } from "./schema";
+import { DEFAULT_DELETED_RECORD_YEARS } from "../lib/retention-periods";
 
 // Platform settings: one row, id 'default', with the org identity and defaults the shell reads. footerLinks is
 // a JSON array of {label,url}; the currency and word-limit defaults mirror app/lib/vocab.ts.
@@ -31,6 +32,11 @@ export const platformSettings = sqliteTable("platform_settings", {
   refundsEndAtEarlyDeadline: integer("refunds_end_at_early_deadline", { mode: "boolean" })
     .notNull()
     .default(true),
+  // How many years after its meeting a registration keeps the name and email of someone who deleted their account: the
+  // payment record is kept that long, then names no one (data-access/retention.ts).
+  deletedRecordYears: integer("deleted_record_years")
+    .notNull()
+    .default(DEFAULT_DELETED_RECORD_YEARS),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
