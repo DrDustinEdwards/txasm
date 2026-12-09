@@ -3,6 +3,7 @@ import * as schema from "../../db/schema";
 import {
   DEFAULT_ACTIVE_MONTHS,
   DEFAULT_WORD_LIMIT,
+  DEFAULT_PROFILE_ROLES,
   PROFILE_ROLES,
   type ProfileRole,
 } from "../vocab";
@@ -44,14 +45,14 @@ export interface PlatformSettingsPatch {
 }
 
 function parseProfileRoles(raw: string | null): ProfileRole[] {
-  if (raw === null) return [...PROFILE_ROLES];
+  if (raw === null) return [...DEFAULT_PROFILE_ROLES];
   try {
     const parsed: unknown = JSON.parse(raw);
     if (Array.isArray(parsed)) return PROFILE_ROLES.filter((role) => parsed.includes(role));
   } catch {
     // A value that is not JSON reads as the default, like the footer links.
   }
-  return [...PROFILE_ROLES];
+  return [...DEFAULT_PROFILE_ROLES];
 }
 
 function parseFooterLinks(raw: string | null): FooterLink[] {

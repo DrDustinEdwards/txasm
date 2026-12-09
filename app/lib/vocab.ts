@@ -203,6 +203,11 @@ export const PROFILE_ROLES = [
   "faculty",
 ] as const;
 export type ProfileRole = (typeof PROFILE_ROLES)[number];
+/** The groups with pages until an admin changes the setting. Invited speakers are left out: mostly outside guests who
+ * give one talk, already named in the meeting's program (Dustin, 2026-12-08: pages are for branch members). */
+export const DEFAULT_PROFILE_ROLES: readonly ProfileRole[] = PROFILE_ROLES.filter(
+  (role) => role !== "speaker",
+);
 export const PROFILE_ROLE_LABELS: Record<ProfileRole, string> = {
   officer: "Branch officers",
   award_recipient: "Award recipients",
