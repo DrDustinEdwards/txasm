@@ -4,6 +4,7 @@ import type { Route } from "./+types/registration";
 import { getDataAccess } from "~/lib/data-access";
 import { pagePreviewContext } from "~/lib/preview-context";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
+import { PAGES } from "~/lib/page-names";
 import { registrationInfo } from "~/lib/registration-info.server";
 import { NoMeetingYet, RegistrationInfo } from "~/components/registration-info";
 
@@ -21,8 +22,8 @@ export async function loader({ context }: Route.LoaderArgs) {
 
 export function meta({ matches, loaderData }: Route.MetaArgs) {
   return pageHead(matches, {
-    path: "/registration",
-    name: loaderData ? `${loaderData.meeting.name} Registration` : "Registration Information",
+    path: PAGES.registration.path,
+    name: PAGES.registration.name,
     description:
       loaderData?.page?.description ||
       `Registration fees, deadlines and abstract submission for the next ${siteNameOf(matches)} meeting.`,

@@ -29,6 +29,18 @@
    rendered as plain body text. */
 @import "capsomer/text.css";
 
+/* Breakpoints. Every media query in app.css and app/styles uses one of these three widths, in range syntax, so no two
+   files disagree and no width matches both sides of a break:
+   - (width < 30rem): a small phone;
+   - (width < 48rem) / (width >= 48rem): phone against tablet and desktop (Capsomer's own break);
+   - (width >= 60rem): wide, where a page sets its columns side by side. */
+
+/* The navy of the meeting band, the next-meeting panel of the Meetings menu and the band's gradient: one value, the
+   same in both themes. */
+:root {
+  --band: #0a2259;
+}
+
 /* Brand ink for the inline logos (BrandWordmark, BrandMark, BrandFooter): the
    navy is the family's accent text (#002868 in light); the red is txasm's own,
    for the logo only, lighter in dark for contrast. */
@@ -126,7 +138,8 @@
   }
   & h2 {
     margin-top: var(--space-7-5);
-    font-size: var(--title-3);
+    /* The size of every section heading on the site (Title size 4). */
+    font-size: var(--title-4);
     line-height: var(--line-box-8);
     font-weight: var(--weight-semibold);
     color: var(--text);
@@ -240,7 +253,7 @@
   --sortable-gap: var(--space-5);
   --sortable-remove-ink: var(--crit);
   --sortable-remove-hover-ink: var(--crit);
-  --sortable-remove-fs: 14px;
+  --sortable-remove-fs: var(--fs-detail);
   --sortable-remove-weight: var(--weight-semibold);
   --sortable-item-gap: var(--space-4);
   --sortable-steps-gap: var(--space-5);
@@ -279,7 +292,7 @@
   --sortable-remove-pad-inline: 0;
   --sortable-remove-ink: var(--accent-text);
   --sortable-remove-hover-ink: var(--accent-text);
-  --sortable-remove-fs: 14px;
+  --sortable-remove-fs: var(--fs-detail);
   --sortable-remove-weight: var(--weight-semibold);
 }
 
@@ -396,6 +409,46 @@ form .cap-grid {
   align-items: start;
 }
 
+/* The links to a page's own sections, under its title (officers, Trail, a program, the not-found page's way on): one
+   look and one markup, a nav of plain links. */
+.page-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  & a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+  }
+}
+
+/* A link inside a list or a table (an officer's or a recipient's name, a meeting's Program link) sits beside plain
+   text of the same weight, so colour alone would tell them apart: it is underlined (WCAG 1.4.1). Navigation lists and
+   picture credits are left as they are. Its hit area grows to the target height (44 px on a touch screen) without moving the lines. */
+.txasm-main :is(li, td, th):not(nav *, figure *) a:not([class]) {
+  text-decoration-line: underline;
+  text-decoration-thickness: var(--line-w);
+  text-underline-offset: 0.2em;
+  padding-block: max(0px, (var(--target) - 1lh) / 2);
+}
+
+/* The error page in the public frame (components/public-error-page.tsx): its title, text and actions start at the
+   column's edge like every other page's, not centered under a poster title. */
+.txasm-error.cap-error-page {
+  padding: 0;
+  & .cap-error-page-body {
+    justify-items: start;
+    margin-inline: 0;
+    padding-inline: 0;
+    text-align: start;
+  }
+  & .cap-empty-content {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+  }
+}
+
 /* A title can be one long string with no spaces (a gene name, a web address). Wherever titles are drawn, headings, rows
    of a list, the breadcrumb and the next or previous links, it breaks to fit the screen and never pushes the page sideways. */
 :is(
@@ -479,7 +532,7 @@ form .cap-grid {
 
 /* On a phone the admin's tab bar sits below the page, not over its foot: the shell is one screen tall, its main region
    scrolls, and the bar keeps its own row, so it never covers a control (WCAG 2.5.8 target size, 2.4.11). */
-@media (max-width: 767.98px) {
+@media (width < 48rem) {
   .cap-admin {
     block-size: 100dvh;
     grid-template-rows: auto minmax(0, 1fr) auto;

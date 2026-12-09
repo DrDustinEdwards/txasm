@@ -16,7 +16,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess, type PublicAbstractSummary } from "~/lib/data-access";
 import { ABSTRACT_FORMAT_LABELS, ABSTRACT_LEVEL_LABELS, SEASON_LABELS } from "~/lib/vocab";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
-import { AbstractContents } from "~/components/abstract-contents";
+import { AbstractContents, AbstractCount } from "~/components/abstract-contents";
 import {
   NO_TOPIC,
   dateRange,
@@ -54,7 +54,7 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
     da.documents.listByCategory("abstract_book"),
   ]);
   if (!listing) {
-    throw new Response("Meeting abstracts not found.", { status: 404 });
+    throw new Response("Not found", { status: 404 });
   }
   // What else there is to read from this meeting: its program and its abstract book.
   const docs = meetingDocs([params.slug], new Set(withProgram), programs, books)[params.slug];
@@ -188,7 +188,7 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
               >
                 <Title as="h2" id={`topic-${i}`} size={4} className="abstracts-group-head">
                   {label}
-                  <span className="abstracts-count">{group.abstracts.length}</span>
+                  <AbstractCount count={group.abstracts.length} />
                 </Title>
                 <ul className="abstract-rows" aria-labelledby={`topic-${i}`}>
                   {group.abstracts.map((abstract) => (

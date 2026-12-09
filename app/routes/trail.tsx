@@ -6,7 +6,7 @@ import type { Route } from "./+types/trail";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
-import { useSiteLabels } from "~/lib/use-site-labels";
+import { PAGES } from "~/lib/page-names";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { meetingHrefs, meetingLabel } from "~/lib/trail";
 import { TrailMap } from "~/components/trail-map";
@@ -18,9 +18,9 @@ export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: trai
 
 export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
-    path: "/trail",
-    name: "Trail",
-    description: `Every host city of the ${siteNameOf(matches)} meetings since the branch's founding in 1941, and the national meetings held in Texas.`,
+    path: PAGES.trail.path,
+    name: PAGES.trail.name,
+    description: `Every host city of the ${siteNameOf(matches)} meetings, and the national meetings held in Texas.`,
   });
 }
 
@@ -79,7 +79,6 @@ function PlaceCell({ place }: { place: string | null }) {
 }
 
 export default function Trail({ loaderData }: Route.ComponentProps) {
-  const labels = useSiteLabels();
   const { hrefs, cities, meetings } = loaderData;
   // Footnotes count up from the oldest meeting, so a new meeting never renumbers the ones before it. The list of
   // meetings runs newest first; the notes run in number order.
@@ -100,18 +99,18 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
     <Stack gap={7}>
       <Stack as="header" gap={3}>
         <Title as="h1" size={2}>
-          Host Cities of the {labels.full}
+          {PAGES.trail.name}
         </Title>
-        <p className="trail-jump">
+        <nav aria-label="On this page" className="page-jump">
           <a href="#meetings-heading">Branch Meetings</a>
           <a href="#national-heading">National Meetings in Texas</a>
-        </p>
+        </nav>
       </Stack>
 
       <TrailMap cities={mapCities} hrefs={hrefs} />
 
       <Stack as="section" gap={4} aria-labelledby="meetings-heading">
-        <Title as="h2" id="meetings-heading" size={3}>
+        <Title as="h2" id="meetings-heading" size={4}>
           Branch Meetings
         </Title>
         <ul className="trail-meetings">
@@ -151,7 +150,7 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
       </Stack>
 
       <Stack as="section" gap={3} aria-labelledby="national-heading">
-        <Title as="h2" id="national-heading" size={3}>
+        <Title as="h2" id="national-heading" size={4}>
           National Meetings in Texas
         </Title>
         <ul className="trail-meetings trail-national">

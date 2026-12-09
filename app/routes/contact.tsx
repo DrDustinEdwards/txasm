@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
+import { Field, TextField } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Form, Link, data, useActionData, useNavigation, useRouteLoaderData } from "react-router";
 import { FormErrors } from "~/components/form-errors";
@@ -8,6 +9,7 @@ import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import type { Route } from "./+types/contact";
 import type { loader as rootLoader } from "~/root";
 import { pageHead, siteLabels } from "~/lib/site-meta";
+import { PAGES } from "~/lib/page-names";
 import { PRIVATE_PAGE_HEADERS, publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -33,7 +35,7 @@ export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: home
 export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
     path: "/contact",
-    name: "Contact",
+    name: PAGES.contact.name,
     description: `How to reach the ${siteLabels(matches).full}.`,
   });
 }
@@ -82,7 +84,7 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
   return (
     <Stack gap={7}>
       <Title as="h1" size={2}>
-        Contact
+        {PAGES.contact.name}
       </Title>
 
       <ul className="ho-links">
@@ -92,7 +94,7 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
           </li>
         ) : null}
         <li>
-          <Link to="/branch-officers">Branch officers</Link>
+          <Link to={PAGES.officers.path}>{PAGES.officers.name}</Link>
         </li>
         {facebookUrl ? (
           <li>
@@ -112,77 +114,37 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
         {sent ? null : (
           <Stack as={Form} method="post" noValidate>
             <div className="cap-grid" data-cols="2">
-              <div className="cap-field">
-                <label htmlFor="contact-name" className="cap-field-label">
-                  Name
-                </label>
-                <input
-                  id="contact-name"
-                  name="name"
-                  type="text"
-                  autoComplete="name"
-                  maxLength={CONTACT_NAME_MAX}
-                  required
-                  aria-invalid={error("contact-name") ? true : undefined}
-                  aria-describedby={error("contact-name") ? "contact-name-error" : undefined}
-                  defaultValue={values?.name}
-                  className="cap-input"
-                />
-                <p
-                  className="cap-field-error"
-                  id="contact-name-error"
-                  hidden={!error("contact-name")}
-                >
-                  {error("contact-name")}
-                </p>
-              </div>
-              <div className="cap-field">
-                <label htmlFor="contact-email" className="cap-field-label">
-                  Email
-                </label>
-                <input
-                  id="contact-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  aria-invalid={error("contact-email") ? true : undefined}
-                  aria-describedby={error("contact-email") ? "contact-email-error" : undefined}
-                  defaultValue={values?.email}
-                  className="cap-input"
-                />
-                <p
-                  className="cap-field-error"
-                  id="contact-email-error"
-                  hidden={!error("contact-email")}
-                >
-                  {error("contact-email")}
-                </p>
-              </div>
+              <TextField
+                id="contact-name"
+                label="Name"
+                name="name"
+                type="text"
+                autoComplete="name"
+                maxLength={CONTACT_NAME_MAX}
+                required
+                error={error("contact-name")}
+                defaultValue={values?.name}
+              />
+              <TextField
+                id="contact-email"
+                label="Email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                error={error("contact-email")}
+                defaultValue={values?.email}
+              />
             </div>
-            <div className="cap-field">
-              <label htmlFor="contact-message" className="cap-field-label">
-                Message
-              </label>
+            <Field id="contact-message" label="Message" required error={error("contact-message")}>
               <textarea
-                id="contact-message"
                 name="message"
                 rows={6}
                 maxLength={CONTACT_MESSAGE_MAX}
-                required
-                aria-invalid={error("contact-message") ? true : undefined}
-                aria-describedby={error("contact-message") ? "contact-message-error" : undefined}
                 defaultValue={values?.message}
                 className="cap-input"
               />
-              <p
-                className="cap-field-error"
-                id="contact-message-error"
-                hidden={!error("contact-message")}
-              >
-                {error("contact-message")}
-              </p>
-            </div>
+            </Field>
             <div
               aria-hidden="true"
               inert
