@@ -200,7 +200,7 @@ test("a registration paid online is not undone by hand while its payment stands;
 test("a retaken canceled row starts clean: not checked in, no organizer note", async () => {
   const email = "fresh@example.com";
   const { id } = await register(mentor, email);
-  await da.registrations.checkIn(admin, id, true);
+  await da.registrations.checkIn(admin, ED, id, true);
   await db
     .prepare("UPDATE registration SET admin_note = 'vegetarian, call first' WHERE id = ?")
     .bind(id)

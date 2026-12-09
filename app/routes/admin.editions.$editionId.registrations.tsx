@@ -67,7 +67,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     } else if (intent === "cancel" || intent === "restore") {
       await registrations.setStatus(actor, id, intent === "cancel" ? "canceled" : "active");
     } else if (intent === "checkin" || intent === "checkout") {
-      await registrations.checkIn(actor, id, intent === "checkin");
+      await registrations.checkIn(actor, params.editionId, id, intent === "checkin");
     } else {
       return { error: "Unknown action." };
     }

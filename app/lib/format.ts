@@ -26,6 +26,14 @@ export function formatDeadline(at: Date | number | string | null | undefined): s
   return day && time ? `${day}, ${time}` : null;
 }
 
+// Whether a deadline has passed. A deadline is typed to the minute ("11:59 PM") and stored at the start of it, so it
+// holds through that whole minute. The one rule for every deadline, close and cutoff, in the data layer and on pages.
+export function deadlinePassed(deadline: Date | number, now: Date | number = Date.now()): boolean {
+  const at = typeof deadline === "number" ? deadline : deadline.getTime();
+  const time = typeof now === "number" ? now : now.getTime();
+  return time >= at + 60_000;
+}
+
 // A calendar day in Central, no time ("Nov 3, 2026"): a membership end, an early-price cutoff, a count of days.
 export const DATE_MEDIUM = { style: "medium", zone: MEETING_ZONE } as const;
 // The meeting's dates, for dateRange.

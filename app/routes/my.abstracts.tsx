@@ -39,9 +39,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     da.decisions.listForMine(actor),
     da.editions.listUpcoming(),
     da.certificates.mine(actor),
-    da.checkIn.mine(actor),
+    da.checkIn.editionIds(actor),
   ]);
-  const registeredIn = new Set(registered.map((row) => row.editionId));
+  const registeredIn = new Set(registered);
   // The next step after an acceptance: registering for the meeting, while registration is open and the author has not.
   const accepted = new Set(
     abstracts

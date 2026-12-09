@@ -62,14 +62,14 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       if (row.checkedInAt) {
         return { scan: { name: row.name, result: "already" as const, at: row.checkedInAt } };
       }
-      await da.registrations.checkIn(actor, row.id, true);
+      await da.registrations.checkIn(actor, params.editionId, row.id, true);
       return {
         scan: { name: row.name, result: "in" as const, owing: row.paymentStatus === "unpaid" },
       };
     }
     const id = String(form.get("registrationId") ?? "");
     if (intent === "arrive" || intent === "undo") {
-      await da.registrations.checkIn(actor, id, intent === "arrive");
+      await da.registrations.checkIn(actor, params.editionId, id, intent === "arrive");
       return { ok: intent === "arrive" ? "Checked in." : "Check-in undone." };
     }
   } catch (error) {

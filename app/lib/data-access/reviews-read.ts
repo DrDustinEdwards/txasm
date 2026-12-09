@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, ne } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isChair, isReviewer, NotFoundError } from "./core";
+import { deadlinePassed as pastDeadline } from "../format";
 import { ownAbstractIds, refuseOwnAbstract } from "./own-abstract";
 
 // What a reviewer reads of their own assignments, and what a chair reads of a meeting's reviews. Nothing here writes.
@@ -22,7 +23,8 @@ export function createReviewReads(db: DB) {
       const abs = await db.query.abstract.findFirst({
         where: eq(schema.abstract.id, assignment.abstractId),
       });
-      if (!abs) throw new NotFoundError();
+      // A withdrawn abstract is out of the reviewer's reach, as it is in their list.
+      if (!abs || abs.status === "withdrawn") throw new NotFoundError();
 
       const edition = await db.query.edition.findFirst({
         where: eq(schema.edition.id, assignment.editionId),
@@ -42,7 +44,7 @@ export function createReviewReads(db: DB) {
       });
 
       const deadline = edition?.reviewDeadline ?? null;
-      const deadlinePassed = !!deadline && Date.now() > deadline.getTime();
+      const deadlinePassed = !!deadline && pastDeadline(deadline);
 
       // Reviews are blind until the reviewer has submitted their own: then the other submitted reviews of
       // this abstract come back, recommendation and shared comment only, never the confidential comment.
