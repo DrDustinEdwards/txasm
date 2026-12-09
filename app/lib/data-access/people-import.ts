@@ -7,14 +7,16 @@ import { normalizeName } from "./people-names";
 
 // Attaching imported contact addresses (migration 0065). An operator stages rows from an outside list in contact_import with
 // SQL; this finds each row's person and files the address under them as a contact: source "imported", never verified, so
-// it never signs anyone in (people-find provesIdentity). A person is found only two ways, never by a name alone and
-// never by making one: the abstract of that meeting with the same title and an author of the same name, or an address
-// already on file. Anything else is reported and left for a person to look at.
+// it never signs anyone in (people-find provesIdentity). A person is found two ways, never by a name alone: the abstract of
+// that meeting with the same title and an author of the same name, or an address already on file. A contact neither finds
+// and whose name no person has is a new person, so everyone on the list is in the member database; one whose name a person
+// already has is left for a person to look at (the review page), since a shared name is not proof of one human.
 
 type Staged = typeof schema.contactImport.$inferSelect;
 
 export type ImportOutcome =
   | { kind: "attach"; personId: string; at: Date | null }
+  | { kind: "create"; personId: string; at: Date | null }
   | { kind: "update"; personId: string; at: Date | null }
   | { kind: "unchanged"; personId: string }
   | { kind: "unmatched"; reason: string }
@@ -23,6 +25,8 @@ export type ImportOutcome =
 type ImportProblem = { row: Staged; kind: "unmatched" | "conflict"; reason: string };
 
 export interface ImportReport {
+  /** People made for contacts no person fits. */
+  created: number;
   attached: number;
   updated: number;
   unchanged: number;
@@ -62,6 +66,11 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
       .where(inArray(schema.abstract.editionId, editionIds.length ? editionIds : [""])),
     db.select().from(schema.personEmail),
   ]);
+  const namesTaken = new Set(
+    (await db.select({ n: schema.personName.normalized }).from(schema.personName)).map((r) => r.n),
+  );
+  // New people made in this run, by name, so two addresses of one name make one person.
+  const fresh = new Map<string, string>();
   const authors = await db
     .select({
       abstractId: schema.author.abstractId,
@@ -116,14 +125,26 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
     // (b) an address already on file
     const onFile = filed.get(email);
     if (!personId && onFile) personId = await top(onFile.personId);
-    if (!personId) {
+    if (!personId && fresh.has(name)) personId = fresh.get(name)!;
+    else if (!personId) {
+      const named =
+        row.givenName.replace(/[^\p{L}]/gu, "") && row.familyName.replace(/[^\p{L}]/gu, "");
+      if (row.editionId && named && name && !namesTaken.has(name)) {
+        const id = crypto.randomUUID();
+        fresh.set(name, id);
+        filed.set(email, { personId: id, at });
+        planned.push({ row, outcome: { kind: "create", personId: id, at } });
+        continue;
+      }
       planned.push({
         row,
         outcome: {
           kind: "unmatched",
-          reason: row.editionId
-            ? "No author of that abstract has this name."
-            : "No meeting is named.",
+          reason: !row.editionId
+            ? "No meeting is named."
+            : !named
+              ? "The list gives no full name."
+              : "A person with this name is on file but nothing ties this address to them: link it on the review page.",
         },
       });
       continue;
@@ -154,6 +175,7 @@ export function createPeopleImport(db: DB) {
       const planned = await plan(db);
       const statements: BatchItem<"sqlite">[] = [];
       const report: ImportReport = {
+        created: 0,
         attached: 0,
         updated: 0,
         unchanged: 0,
@@ -162,7 +184,28 @@ export function createPeopleImport(db: DB) {
       };
       for (const { row, outcome } of planned) {
         const email = address(row.email);
-        if (outcome.kind === "attach") {
+        if (outcome.kind === "create") {
+          const display = `${row.givenName.trim()} ${row.familyName.trim()}`;
+          report.created += 1;
+          statements.push(
+            db.insert(schema.person).values({
+              id: outcome.personId,
+              displayName: display,
+              givenName: row.givenName.trim(),
+              familyName: row.familyName.trim(),
+              institution: row.institution?.trim() || null,
+            }),
+            db
+              .insert(schema.personName)
+              .values({
+                personId: outcome.personId,
+                name: display,
+                normalized: normalizeName(display),
+              })
+              .onConflictDoNothing(),
+          );
+        }
+        if (outcome.kind === "attach" || outcome.kind === "create") {
           report.attached += 1;
           statements.push(
             db
