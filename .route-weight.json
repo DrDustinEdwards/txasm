@@ -28,8 +28,8 @@
       "reason": "Hydrates React for the sign-in form. The shared client chunk grew about 2 KB with the error summary and the accessibility merge, and about 0.3 KB with the re-audit fixes (shared outcome words, the toolbar guard)."
     },
     "routes/meetings.$slug.register": {
-      "budget_bytes": 198548,
-      "reason": "signed-in registration form; it hydrates React so the typed values and the fee choices survive an error; the shared client chunk grew about 1.5 KB with Central-time formatting (batch 4 merge) Batch 5: the shared client chunk grew about 0.5 to 2 KB with the error summary and the accessibility merge. Batch 6 merge: the shared client chunk grew about 1 to 2 KB with the two branches together (the shared outcome words and the batch 5 shell); budget raised 2 KB, the route's own code did not grow."
+      "budget_bytes": 199600,
+      "reason": "signed-in registration form; it hydrates React so the typed values and the fee choices survive an error; the shared client chunk grew about 1.5 KB with Central-time formatting (batch 4 merge) Batch 5: the shared client chunk grew about 0.5 to 2 KB with the error summary and the accessibility merge. Batch 6 merge: the shared client chunk grew about 1 to 2 KB with the two branches together (the shared outcome words and the batch 5 shell); budget raised 2 KB, the route's own code did not grow. Member profiles and Oxford Abstracts features: the page shows each registration's check-in code (check-in-ticket, about 0.9 KB gzip); budget raised 1 KB."
     }
   },
   "baseline": {
