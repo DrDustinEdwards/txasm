@@ -134,11 +134,13 @@ const CITY = /^college station$/i;
  *
  * A campus printed after a comma ("University of Texas, Austin") is kept only when `known` says the two parts
  * together are an institution printed elsewhere ("University of Texas at Austin"): a city is otherwise just where
- * the institution is.
+ * the institution is. `isAlias` says a part is another way an institution is written ("UTMB"), which names it as
+ * surely as the word "University" does.
  */
 export function namedInstitution(
   printed: string | null | undefined,
   known?: (key: string) => boolean,
+  isAlias?: (key: string) => boolean,
 ): string {
   const text = (printed ?? "").trim().replace(/[\s.;]+$/, "");
   const parts = text
@@ -150,7 +152,9 @@ export function namedInstitution(
   // The parts after the last department are where the institution is; with no department, it is the first part.
   const from = parts.map(isUnit).lastIndexOf(true) + 1;
   const named = (part: string, i: number) =>
-    i >= from && INSTITUTION_WORD.test(part) && !CITY.test(part);
+    i >= from &&
+    (INSTITUTION_WORD.test(part) || isAlias?.(institutionKey(part)) === true) &&
+    !CITY.test(part);
   const at = from === 0 ? 0 : parts.findIndex(named);
   if (at < 0) return text;
   const withCampus = parts[at + 1] ? `${parts[at]}, ${parts[at + 1]}` : "";

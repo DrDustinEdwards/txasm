@@ -92,9 +92,14 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
     <AdminPage
       title="People"
       actions={
-        <ButtonLink to="/admin/people/review" size="sm">
-          Names to review
-        </ButtonLink>
+        <>
+          <ButtonLink to="/admin/people/schools" size="sm">
+            School names
+          </ButtonLink>
+          <ButtonLink to="/admin/people/review" size="sm">
+            Names to review
+          </ButtonLink>
+        </>
       }
     >
       <FormStatus status={status} />

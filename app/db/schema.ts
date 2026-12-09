@@ -7,7 +7,6 @@ import {
   index,
   primaryKey,
 } from "drizzle-orm/sqlite-core";
-import { DEFAULT_COUNTRY } from "../lib/vocab";
 
 export function pk() {
   return text("id")
@@ -585,24 +584,6 @@ export const programItem = sqliteTable(
   ],
 );
 
-// Institutions: the affiliation autocomplete's list, grown by each new one an author types (deduped by
-// normalized_name). Affiliation rows keep their own text.
-
-export const institution = sqliteTable(
-  "institution",
-  {
-    id: pk(),
-    name: text("name").notNull(),
-    city: text("city"),
-    region: text("region"), // state or province
-    country: text("country").default(DEFAULT_COUNTRY),
-    normalizedName: text("normalized_name").notNull(), // lowercased, trimmed
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  (t) => [unique("uq_institution_normalized").on(t.normalizedName)],
-);
-
 // Site pages Carrel edits through the site API (app/lib/carrel). Each row backs a route that already exists (home,
 // award-nominations), so the set is fixed by the site: Carrel edits and publishes, never creates or takes one down.
 // source is Carrel's working copy (front matter and markdown); title, description and html are what the route shows,
@@ -755,3 +736,4 @@ export * from "./people-schema";
 export * from "./settings-schema";
 export * from "./registration-schema";
 export * from "./sponsor-schema";
+export * from "./institution-schema";
