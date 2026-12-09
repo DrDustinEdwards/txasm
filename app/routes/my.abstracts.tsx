@@ -20,13 +20,13 @@ import {
   type DecisionOutcome,
   type PresentationType,
 } from "~/lib/vocab";
-import { RowTitle } from "~/components/member-parts";
+import { MyCertificates, MyPagesNav, RowTitle } from "~/components/member-parts";
 import "~/styles/member.css";
 
 export const handle = { hydrate: true };
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "My abstracts"));
+  return privateMeta(pageTitle(matches, "My Abstracts"));
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
@@ -34,14 +34,29 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
   // Three reads for any number of abstracts; the data layer limits the first two to the actor's own.
-  const [abstracts, decisions, upcoming, certificates] = await Promise.all([
+  const [abstracts, decisions, upcoming, certificates, registered] = await Promise.all([
     da.abstracts.listMineAll(actor),
     da.decisions.listForMine(actor),
     da.editions.listUpcoming(),
     da.certificates.mine(actor),
+    da.checkIn.mine(actor),
   ]);
+  const registeredIn = new Set(registered.map((row) => row.editionId));
+  // The next step after an acceptance: registering for the meeting, while registration is open and the author has not.
+  const accepted = new Set(
+    abstracts
+      .filter((a) => a.status === "accepted" && !registeredIn.has(a.editionId))
+      .map((a) => a.editionSlug),
+  );
   return {
     certificates,
+    register: upcoming
+      .filter((meeting) => meeting.registration === "open" && accepted.has(meeting.slug))
+      .map((meeting) => ({
+        slug: meeting.slug,
+        name: meeting.name,
+        closes: meeting.registrationClosesAt,
+      })),
     abstracts: abstracts.map((abstract) => ({
       ...abstract,
       decision: decisions.get(abstract.id) ?? null,
@@ -74,7 +89,7 @@ const DECISION_TONE: Record<DecisionOutcome, "ok" | "warn" | "crit"> = {
 };
 
 export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
-  const { abstracts, open, notice, certificates } = loaderData;
+  const { abstracts, open, register, notice, certificates } = loaderData;
 
   // Newest meeting first; the data layer already orders by last edit.
   const meetings = new Map<string, { name: string; items: typeof abstracts }>();
@@ -88,11 +103,9 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
     <div className="member-page">
       <div className="member-head">
         <Title as="h1" size={2}>
-          My abstracts
+          My Abstracts
         </Title>
-        <p>
-          <Link to="/my/record">My record</Link>
-        </p>
+        <MyPagesNav current="/my/abstracts" />
       </div>
 
       {notice ? <Banner tone="ok">{notice}</Banner> : null}
@@ -109,6 +122,25 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
           }
         >
           {meeting.deadline ? `Deadline ${formatDeadline(meeting.deadline)}.` : null}
+        </Banner>
+      ))}
+
+      {register.map((meeting) => (
+        <Banner
+          key={meeting.slug}
+          tone="ok"
+          title={`Your abstract is accepted for the ${meeting.name}`}
+          actions={
+            <ButtonLink
+              to={`/meetings/${meeting.slug}/register`}
+              variant="primary"
+              data-no-prefetch
+            >
+              Register
+            </ButtonLink>
+          }
+        >
+          {meeting.closes ? `Registration closes ${formatDeadline(meeting.closes)}.` : null}
         </Banner>
       ))}
 
@@ -181,34 +213,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
           </section>
         ))
       )}
-      {certificates.length > 0 ? (
-        <section aria-labelledby="my-certificates" className="member-section">
-          <header>
-            <Title as="h2" size={4} id="my-certificates">
-              Certificates
-            </Title>
-          </header>
-          <ul className="member-rows">
-            {certificates.map((cert) => (
-              <li key={`${cert.kind}-${cert.key}`}>
-                <div className="member-row-main">
-                  <strong>
-                    {cert.kind === "award" ? "Award certificate" : "Certificate of presentation"}
-                  </strong>
-                  <Text size="small" tone="muted">
-                    {cert.editionName}. {cert.detail}
-                  </Text>
-                </div>
-                <div className="member-row-side">
-                  <a href={`/certificates/${cert.editionId}/${cert.kind}?key=${cert.key}`}>
-                    Download<span className="cap-sr-only"> the certificate, {cert.detail}</span>
-                  </a>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <MyCertificates certificates={certificates} />
     </div>
   );
 }

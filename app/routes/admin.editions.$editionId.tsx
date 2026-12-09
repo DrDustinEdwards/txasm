@@ -27,7 +27,7 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT, parseDateTime } from "~/lib/form.server";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Edit meeting"));
+  return privateMeta(pageTitle(matches, "Edit Meeting"));
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -124,7 +124,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
 
       <FormStatus status={status} />
 
-      <Panel title="Name and web address" level={2}>
+      <Panel title="Name and Web Address" level={2}>
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="rename" />
           <TextField
@@ -175,7 +175,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
       </Panel>
 
       <Stack as={Form} method="post" noValidate>
-        <Panel title="Stage and place" level={2}>
+        <Panel title="Stage and Place" level={2}>
           <Stack>
             <div className="cap-grid" data-cols="2">
               <Stack gap={2}>
@@ -242,7 +242,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
           </Stack>
         </Panel>
 
-        <Panel title="Registration and abstract dates" level={2}>
+        <Panel title="Registration and Abstract Dates" level={2}>
           <Stack>
             <div className="cap-grid" data-cols="2">
               <DateTimeField
@@ -300,7 +300,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
           </Stack>
         </Panel>
 
-        <Panel title="Payment instructions" level={2}>
+        <Panel title="Payment Instructions" level={2}>
           <div className="cap-field">
             <label htmlFor="paymentInstructions" className="cap-sr-only">
               Payment instructions

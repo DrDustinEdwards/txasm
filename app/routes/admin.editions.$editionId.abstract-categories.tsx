@@ -17,7 +17,7 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Abstract categories"));
+  return privateMeta(pageTitle(matches, "Abstract Categories"));
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -72,7 +72,7 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
   const status = useActionStatus(actionData);
 
   return (
-    <AdminPage title="Abstract categories" edition={edition}>
+    <AdminPage title="Abstract Categories" edition={edition}>
       <FormStatus status={status} />
 
       {categories.length === 0 ? (
@@ -117,7 +117,7 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
         </ul>
       )}
 
-      <Panel title="Add a category" id="add-category">
+      <Panel title="Add a Category" id="add-category">
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="create" />
           <div className="cap-grid" data-cols="2">

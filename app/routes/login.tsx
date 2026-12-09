@@ -141,7 +141,7 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
       <div className="member-card-page">
         <Stack gap={3}>
           <Title as="h1" ref={confirmRef} tabIndex={-1} size={2}>
-            Check your inbox
+            Check Your Inbox
           </Title>
           <p>
             We sent a sign-in link and a code to <strong>{sent}</strong>. Open the link, or enter

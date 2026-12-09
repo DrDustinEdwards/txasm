@@ -268,7 +268,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
       <div className="member-card-page">
         <Stack gap={3}>
           <Title as="h1" size={2}>
-            You are signed in
+            You Are Signed In
           </Title>
         </Stack>
         <FormStatus status={passkeyStatus} />
@@ -296,7 +296,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     <div className="member-page">
       <div className="member-head">
         <Title as="h1" size={2}>
-          Your account
+          Your Account
         </Title>
         <p>
           Signed in as <strong>{email}</strong>
@@ -338,7 +338,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
         </Stack>
       </Panel>
 
-      <Panel title="Signed-in devices" count={sessions?.length}>
+      <Panel title="Signed-In Devices" count={sessions?.length}>
         <Stack gap={4}>
           {sessions === null ? (
             <p>
@@ -368,7 +368,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
         </Stack>
       </Panel>
 
-      <Panel title="Recent security activity">
+      <Panel title="Recent Security Activity">
         <Stack gap={4}>
           {history.length === 0 ? (
             <p>Nothing yet.</p>

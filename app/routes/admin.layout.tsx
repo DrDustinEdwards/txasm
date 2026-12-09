@@ -31,6 +31,7 @@ import type { loader as rootLoader } from "~/root";
 import { getUserContext } from "~/lib/auth.server";
 import { BrandMark } from "~/components/brand-mark";
 import { initials } from "capsomer/behavior/avatar";
+import { chairSteps } from "~/lib/chair-pages";
 import { THEME_COOKIE, THEME_PREF_KEY } from "~/lib/theme";
 
 // The admin and chair areas are apps: every route under this layout hydrates (root.tsx, the `hydrate` handle).
@@ -75,10 +76,10 @@ const ICONS = {
 // labels so none crowds or wraps; every page stays in the header's sheet (Capsomer's admin-shell:
 // "up to five ... and no More, because the menu button opens the full list").
 const TAB_LABELS: Record<string, string> = {
-  "All meetings": "Meetings",
-  "Chair tools": "Chair",
-  "Branch officers": "Officers",
-  "My review queue": "Reviews",
+  "All Meetings": "Meetings",
+  "Chair Tools": "Chair",
+  "Branch Officers": "Officers",
+  "My Reviews": "Reviews",
 };
 function phoneTabs(nav: AdminEntry[], editionId?: string): AdminEntry[] {
   const meeting = `/admin/editions/${editionId}`;
@@ -120,13 +121,13 @@ function adminNav(
   });
   const meeting = `/admin/editions/${editionId}`;
   return [
-    ...(isChair && !isAdmin ? [e("Meetings", "Chair tools", "/chair", "meetings", true)] : []),
+    ...(isChair && !isAdmin ? [e("Meetings", "Chair Tools", "/chair", "meetings", true)] : []),
     ...(isAdmin
       ? [
-          e("Meetings", "All meetings", "/admin", "meetings", true),
-          e("Meetings", "New meeting", "/admin/editions/new", "add"),
+          e("Meetings", "All Meetings", "/admin", "meetings", true),
+          e("Meetings", "New Meeting", "/admin/editions/new", "add"),
           e("Platform", "Awards", "/admin/awards", "award"),
-          e("Platform", "Branch officers", "/admin/officers", "people"),
+          e("Platform", "Branch Officers", "/admin/officers", "people"),
           e("Platform", "People", "/admin/people", "people"),
           e("Platform", "Members", "/admin/members", "people"),
           e("Platform", "Trail", "/admin/trail", "meetings"),
@@ -137,28 +138,22 @@ function adminNav(
       : []),
     ...(editionId
       ? [
-          // The meeting's settings are the admin's; a chair gets the pages they may open.
+          // The meeting's settings are the admin's; a chair gets the pages they may open (lib/chair-pages.ts, the one list).
           ...(isAdmin
             ? [
                 e("This meeting", "Overview", meeting, "overview", true),
-                e("This meeting", "Registrations", `${meeting}/registrations`, "people"),
                 e("This meeting", "Fees", `${meeting}/categories`, "ticket"),
-                e("This meeting", "Abstract categories", `${meeting}/abstract-categories`, "tag"),
+                e("This meeting", "Abstract Categories", `${meeting}/abstract-categories`, "tag"),
                 e("This meeting", "Roles", `${meeting}/roles`, "roles"),
               ]
-            : [e("This meeting", "Registrations", `${meeting}/registrations`, "people")]),
-          e("This meeting", "Reviewers", `${meeting}/review`, "assign"),
-          e("This meeting", "Decisions", `${meeting}/decisions`, "decide"),
-          e("This meeting", "Judging", `${meeting}/judging`, "award"),
-          e("This meeting", "Program", `${meeting}/program`, "program"),
-          e("This meeting", "Book", `${meeting}/book`, "book"),
-          e("This meeting", "Speakers", `${meeting}/speakers`, "people"),
-          e("This meeting", "Sponsors", `${meeting}/sponsors`, "award"),
-          e("This meeting", "Who served", `${meeting}/people`, "people"),
+            : []),
+          ...chairSteps(editionId).flatMap((group) =>
+            group.steps.map((step) => e("This meeting", step.label, step.to, step.icon)),
+          ),
         ]
       : []),
-    ...(isReviewer ? [e("Reviewing", "My review queue", "/review", "queue")] : []),
-    ...(isJudge ? [e("Reviewing", "My judging", "/judging", "award")] : []),
+    ...(isReviewer ? [e("Reviewing", "My Reviews", "/review", "queue")] : []),
+    ...(isJudge ? [e("Reviewing", "My Judging", "/judging", "award")] : []),
   ];
 }
 

@@ -301,7 +301,7 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
         </ul>
       )}
 
-      <Panel title="Upload a document" headingId="upload-heading" id="upload-document">
+      <Panel title="Upload a Document" headingId="upload-heading" id="upload-document">
         <Stack as={Form} method="post" encType="multipart/form-data" noValidate>
           <input type="hidden" name="intent" value="create" />
           <MetaFields editions={editions} />

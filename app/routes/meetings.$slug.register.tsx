@@ -177,7 +177,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
       ) : null}
 
       {mine.length > 0 ? (
-        <Panel title="Your registrations">
+        <Panel title="Your Registrations">
           <Stack gap={4}>
             <ul className="divided">
               {mine.map((row) => (
@@ -233,7 +233,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
       ) : null}
 
       {window === "open" && types.length > 0 ? (
-        <Panel title={mine.length > 0 ? "Register another person" : "Your registration"}>
+        <Panel title={mine.length > 0 ? "Register Another Person" : "Your registration"}>
           <Stack as={Form} method="post" noValidate key={mine.length} gap={6}>
             <TypeChoice
               id="categoryId"
@@ -306,7 +306,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
               </FieldSet>
             ) : null}
 
-            <FieldSet legend="Who is attending">
+            <FieldSet legend="Who Is Attending">
               <Stack gap={4}>
                 <div className="cap-grid" data-cols="2">
                   <TextField

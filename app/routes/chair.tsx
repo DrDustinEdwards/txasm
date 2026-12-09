@@ -14,7 +14,7 @@ import { Link } from "capsomer/react/link";
 import "~/styles/member.css";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Chair tools"));
+  return privateMeta(pageTitle(matches, "Chair Tools"));
 }
 
 // The chair's front door: their meetings, and under each the pages a chair may open. Any signed-in person may ask; one
@@ -34,7 +34,7 @@ export default function ChairIndex({ loaderData }: Route.ComponentProps) {
   return (
     <div className="member-page">
       <Title as="h1" size={2}>
-        Chair tools
+        Chair Tools
       </Title>
       {editions.length === 0 ? (
         <Empty kind="nothing-yet" title="You do not chair a meeting yet." />

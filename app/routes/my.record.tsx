@@ -13,21 +13,23 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Form, useActionData, useNavigation } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { Stack } from "capsomer/react/stack";
-import { requireUser } from "~/lib/auth.server";
+import { requireActor, requireUser } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { PersonRecordPanels } from "~/components/person-record";
+import { MyCertificates, MyPagesNav } from "~/components/member-parts";
 import "~/styles/member.css";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "My record"));
+  return privateMeta(pageTitle(matches, "My Record"));
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const user = await requireUser(request);
+  const { actor, user } = await requireActor(request);
   const da = getDataAccess(context.get(cloudflareContext).env);
   return {
     record: await da.people.recordForEmail(user.email),
     page: await da.people.ownPage(user),
+    certificates: await da.certificates.mine(actor),
   };
 }
 
@@ -46,7 +48,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 const DAY = DATE_MEDIUM;
 
 export default function MyRecord({ loaderData }: Route.ComponentProps) {
-  const { record, page } = loaderData;
+  const { record, page, certificates } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const submitting = useNavigation().state === "submitting";
   if (!record) {
@@ -56,6 +58,7 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
           <Title as="h1" size={2}>
             My Record
           </Title>
+          <MyPagesNav current="/my/record" />
         </div>
         <Empty
           kind="nothing-yet"
@@ -75,6 +78,7 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
           My Record: {person.displayName}
         </Title>
         {person.institution ? <p>{person.institution}</p> : null}
+        <MyPagesNav current="/my/record" />
         <p className="member-facts">
           {membership ? (
             <>
@@ -133,6 +137,8 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
         mentored={mentored}
         abstracts={abstracts}
       />
+
+      <MyCertificates certificates={certificates} panel />
 
       <Text size="small" tone="muted">
         Your email addresses are on your <Link to="/account">account page</Link>. Something missing

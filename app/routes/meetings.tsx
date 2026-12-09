@@ -111,7 +111,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
   const searchSection = (
     <Stack as="section" gap={4} aria-labelledby="search-heading">
       <Title as="h2" id="search-heading" size={4}>
-        Search abstracts
+        Search Abstracts
       </Title>
       <Stack
         as={Form}
@@ -226,7 +226,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
 
       <Stack as="section" gap={4} aria-labelledby="past-heading">
         <Title as="h2" id="past-heading" size={3}>
-          Past meetings
+          Past Meetings
         </Title>
         {archive.length === 0 ? (
           <Empty

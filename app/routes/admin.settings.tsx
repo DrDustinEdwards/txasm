@@ -149,7 +149,7 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
           <SchemaFields specs={IDENTITY} values={settings} />
         </Panel>
 
-        <Panel title="Footer links">
+        <Panel title="Footer Links">
           <RepeaterField
             legend={<span className="cap-sr-only">Footer links</span>}
             rows={footerLinks}
@@ -189,7 +189,7 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
         <Panel title="People">
           <Stack gap={4}>
             <fieldset className="member-checks">
-              <legend>Groups with a public page</legend>
+              <legend>Groups with a Public Page</legend>
               {PROFILE_ROLES.map((role) => (
                 <label key={role} className="cap-check">
                   <input

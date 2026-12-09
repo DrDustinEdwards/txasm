@@ -15,7 +15,7 @@ import { SENT_EMAIL_KIND_LABELS, SENT_EMAIL_KINDS, type SentEmailKind } from "~/
 import "~/styles/admin-pages.css";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Sent email"));
+  return privateMeta(pageTitle(matches, "Sent Email"));
 }
 
 const OUTCOME_TONES = { sent: "ok", not_configured: "warn", failed: "crit" } as const;
@@ -47,7 +47,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export default function EditionEmails({ loaderData }: Route.ComponentProps) {
   const { edition, rows, q, show } = loaderData;
   return (
-    <AdminPage title="Sent email" edition={edition}>
+    <AdminPage title="Sent Email" edition={edition}>
       <PageFind
         base={`/admin/editions/${edition.id}/emails`}
         q={q}

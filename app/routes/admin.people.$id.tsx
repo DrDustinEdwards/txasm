@@ -225,7 +225,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
         ) : null}
       </Panel>
 
-      <Panel title="Membership and meetings" headingId="service-heading">
+      <Panel title="Membership and Meetings" headingId="service-heading">
         <p>
           <MembershipLine membership={membership} />
         </p>
@@ -255,7 +255,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
         )}
       </Panel>
 
-      <Panel title="Where this person appears" headingId="rows-heading">
+      <Panel title="Where This Person Appears" headingId="rows-heading">
         <ul className="divided" aria-label="Where this person appears">
           {officers.map((o) => (
             <li key={o.id} className="row-pad">
@@ -282,7 +282,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
       </Panel>
 
       {mergedInto ? null : (
-        <Panel title="Merge into another person" headingId="merge-heading">
+        <Panel title="Merge into Another Person" headingId="merge-heading">
           <Stack gap={3}>
             <Stack as={Form} method="get" role="search">
               <TextField

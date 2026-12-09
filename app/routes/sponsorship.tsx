@@ -109,7 +109,7 @@ export default function Sponsorship() {
 
       <Stack as="section" aria-labelledby="every-heading" gap={3}>
         <Title id="every-heading" size={4}>
-          Every level includes
+          Every Level Includes
         </Title>
         <Text as="ul" className="bullets">
           {EVERY_LEVEL.map((b) => (

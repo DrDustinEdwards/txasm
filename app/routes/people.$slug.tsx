@@ -1,6 +1,10 @@
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { routerRenderLink } from "capsomer/react/link";
 import { Stack } from "capsomer/react/stack";
+import { Avatar } from "capsomer/react/avatar";
+import { Pill } from "capsomer/react/status";
+import "capsomer/avatar.css";
+import "~/styles/member.css";
 import { Text, Title } from "capsomer/react/text";
 import "capsomer/breadcrumb.css";
 import type { Route } from "./+types/people.$slug";
@@ -39,25 +43,49 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
 
 export default function Profile({ loaderData }: Route.ComponentProps) {
   const { person, officers, awards, mentored, abstracts, roles } = loaderData;
+  // What the record says this person is, one word each, so the page opens on who they are to the branch.
+  const standing = [
+    officers.length > 0 ? "Branch officer" : null,
+    roles.some(
+      (r) => r.role === "organizer" || r.role === "program_chair" || r.role === "local_host",
+    )
+      ? "Meeting organizer"
+      : null,
+    awards.length > 0 ? "Award recipient" : null,
+    mentored.length > 0 ? "Award mentor" : null,
+    abstracts.length > 0 ? "Presenter" : null,
+  ].filter((label): label is string => label !== null);
   return (
     <Stack gap={6}>
-      <Stack as="header" gap={3}>
+      <Stack as="header" gap={4}>
         <Breadcrumb
           renderLink={routerRenderLink}
           items={[{ label: "Home", href: "/" }, { label: person.displayName }]}
         />
-        <Title as="h1" size={2}>
-          {person.displayName}
-        </Title>
-        {person.institution ? <Text>{person.institution}</Text> : null}
-        {person.orcid ? (
-          <Text>
-            ORCID:{" "}
-            <a href={`https://orcid.org/${person.orcid}`} rel="noopener">
-              {person.orcid}
-            </a>
-          </Text>
-        ) : null}
+        <div className="profile-head">
+          <Avatar name={person.displayName} size="lg" />
+          <Stack gap={2}>
+            <Title as="h1" size={2}>
+              {person.displayName}
+            </Title>
+            {person.institution ? <Text>{person.institution}</Text> : null}
+            {standing.length > 0 ? (
+              <div className="cap-cluster">
+                {standing.map((label) => (
+                  <Pill key={label}>{label}</Pill>
+                ))}
+              </div>
+            ) : null}
+            {person.orcid ? (
+              <Text>
+                ORCID:{" "}
+                <a href={`https://orcid.org/${person.orcid}`} rel="noopener">
+                  {person.orcid}
+                </a>
+              </Text>
+            ) : null}
+          </Stack>
+        </div>
       </Stack>
       <PersonRecordPanels
         officers={officers}

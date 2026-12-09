@@ -333,7 +333,7 @@ export function abstractHead(
       breadcrumbs: [
         { name: labels.name, path: "/" },
         { name: "Meetings", path: "/meetings" },
-        { name: `${edition.name} abstracts`, path: `/meetings/${edition.slug}/abstracts` },
+        { name: `${edition.name} Abstracts`, path: `/meetings/${edition.slug}/abstracts` },
         { name: title, path },
       ],
     }),
@@ -400,7 +400,7 @@ export function programHead(
       path,
       pageType: "CollectionPage",
       noindex: !hasProgram,
-      name: edition ? `${edition.name} program` : "Program",
+      name: edition ? `${edition.name} Program` : "Program",
       description: edition
         ? `The program of the ${edition.name} of the ${siteNameOf(matches)}${edition.city ? `, ${edition.city}` : ""}.`
         : `A ${siteNameOf(matches)} meeting program.`,

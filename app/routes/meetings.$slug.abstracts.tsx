@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import "capsomer/breadcrumb.css";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
@@ -20,6 +21,7 @@ import { NO_TOPIC, dateRange, groupByTopic, programLinks, venueLine } from "~/li
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
+import { PersonLink } from "~/components/person-link";
 
 export const headers = () => publicPageHeaders();
 
@@ -28,7 +30,7 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
   return pageHead(matches, {
     path: location.pathname,
     pageType: "CollectionPage",
-    name: edition ? `${edition.name} abstracts` : "Abstracts",
+    name: edition ? `${edition.name} Abstracts` : "Abstracts",
     description: edition
       ? `Accepted abstracts from the ${edition.name} of the ${siteNameOf(matches)}, by topic, level and format.`
       : `Accepted abstracts from a ${siteNameOf(matches)} meeting.`,
@@ -70,7 +72,7 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   const untopicedLabel =
     untopiced.length > 0 && untopiced.every((a) => a.format === "oral")
       ? "Oral presentations"
-      : "Other presentations";
+      : "Other Presentations";
 
   return {
     edition: listing.edition,
@@ -119,13 +121,13 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
         items={[
           { label: "Home", href: "/" },
           { label: "Meetings", href: "/meetings" },
-          { label: `${edition.name} abstracts` },
+          { label: `${edition.name} Abstracts` },
         ]}
       />
 
       <Stack as="header" gap={3}>
         <Title as="h1" size={2}>
-          {`${edition.name}: abstracts`}
+          {`${edition.name} Abstracts`}
         </Title>
         <Text tone="muted">{when || `${SEASON_LABELS[edition.season]} ${edition.year}`}</Text>
         {LIST_NOTES[edition.slug] ? <Text tone="muted">{LIST_NOTES[edition.slug]}</Text> : null}
@@ -214,7 +216,12 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
                         </Link>
                         {abstract.authors.length > 0 ? (
                           <span className="abstracts-authors">
-                            {abstract.authors.map((a) => a.name).join(", ")}
+                            {abstract.authors.map((a, i) => (
+                              <Fragment key={`${a.name}-${i}`}>
+                                {i > 0 ? ", " : null}
+                                <PersonLink name={a.name} profile={a.profile} />
+                              </Fragment>
+                            ))}
                           </span>
                         ) : null}
                       </span>

@@ -79,7 +79,7 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
           if (list.length === 0) return null;
           return (
             <Stack as="section" gap={2} key={kind}>
-              <Title size={5}>{kind === "attendance" ? "Registration types" : "Add-ons"}</Title>
+              <Title size={5}>{kind === "attendance" ? "Registration Types" : "Add-Ons"}</Title>
               <ul className="divided">
                 {list.map((fee) => (
                   <li key={fee.id} className="addon-row row-pad">
@@ -124,7 +124,7 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
         })
       )}
 
-      <Panel title="Add a fee">
+      <Panel title="Add a Fee">
         <Stack as={Form} method="post" noValidate>
           <FeeFields />
           <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
@@ -134,7 +134,7 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
       </Panel>
 
       {fees.length === 0 && others.length > 0 ? (
-        <Panel title="Copy another meeting's fees">
+        <Panel title="Copy Another Meeting's Fees">
           <Stack as={Form} method="post">
             <input type="hidden" name="intent" value="copy" />
             <Stack gap={2}>

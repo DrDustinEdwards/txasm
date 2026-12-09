@@ -30,7 +30,7 @@ import "capsomer/rich-text-field.css";
 export const handle = { hydrate: true };
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Review abstract"));
+  return privateMeta(pageTitle(matches, "Review Abstract"));
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
@@ -163,7 +163,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
   return (
     <div className="member-page member-wide">
       <MemberHead
-        crumbs={[{ label: "Review", href: "/review" }, { label: "This abstract" }]}
+        crumbs={[{ label: "My Reviews", href: "/review" }, { label: "Abstract" }]}
         title={<RichText as="span" html={abstract.title} fallback="Untitled abstract" />}
         facts={
           <>
@@ -184,7 +184,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
 
         <div className="member-page">
           {editable ? (
-            <Panel title="Your review">
+            <Panel title="Your Review">
               <Stack as={Form} method="post" gap={6}>
                 <input type="hidden" name="basedOn" value={review?.submittedAt ?? 0} />
                 <input type="hidden" name="intent" value="submit" />
@@ -236,7 +236,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
                   >
                     {sent ? "Update review" : "Submit review"}
                   </button>
-                  <Link to="/review">Back to review</Link>
+                  <Link to="/review">Back to My Reviews</Link>
                 </div>
               </Stack>
             </Panel>
@@ -246,7 +246,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
                 The review deadline has passed. This review can no longer be edited.
               </Banner>
               {review ? (
-                <Panel title="Your review">
+                <Panel title="Your Review">
                   <Stack gap={3}>
                     <Text>
                       <Text as="span" weight="strong">
@@ -257,7 +257,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
                     {review.overallComment ? (
                       <Stack gap={2}>
                         <Title as="h3" size={5}>
-                          Overall comment
+                          Overall Comment
                         </Title>
                         <RichText className="cap-text" html={review.overallComment} />
                       </Stack>
@@ -265,12 +265,12 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
                   </Stack>
                 </Panel>
               ) : null}
-              <Link to="/review">Back to review</Link>
+              <Link to="/review">Back to My Reviews</Link>
             </Stack>
           )}
 
           {otherReviews.length > 0 ? (
-            <Panel title="Other reviews" count={otherReviews.length}>
+            <Panel title="Other Reviews" count={otherReviews.length}>
               <Stack gap={4}>
                 {otherReviews.map((other) => (
                   <Stack key={other.id} gap={2}>

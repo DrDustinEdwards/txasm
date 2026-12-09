@@ -24,7 +24,7 @@ import { submissionClosedLine } from "~/lib/window-notices";
 export const handle = { hydrate: true };
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Submit an abstract"));
+  return privateMeta(pageTitle(matches, "Submit an Abstract"));
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
@@ -89,7 +89,7 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
     <div className="member-page">
       <div className="member-head">
         <Title as="h1" size={2}>
-          Submit an abstract
+          Submit an Abstract
         </Title>
         <p>
           <strong>{edition.name}</strong>
@@ -109,7 +109,7 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
         <section aria-labelledby="mine-h" className="member-section">
           <header>
             <Title as="h2" size={4} id="mine-h">
-              Your abstracts for this meeting
+              Your Abstracts for This Meeting
             </Title>
           </header>
           <ul className="member-rows">

@@ -188,7 +188,7 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
         </ul>
       )}
 
-      <Panel title="Add a sponsor" id="add-sponsor">
+      <Panel title="Add a Sponsor" id="add-sponsor">
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="create" />
           <SponsorFields />

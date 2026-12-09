@@ -26,7 +26,7 @@ import { useSiteLabels } from "~/lib/use-site-labels";
 export const handle = { hydrate: true };
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Email change"));
+  return privateMeta(pageTitle(matches, "Email Change"));
 }
 
 // The page's URL holds the token: a private page (no Web Analytics beacon, site-runtime PRIVATE_PAGE_HEADERS), never indexed.

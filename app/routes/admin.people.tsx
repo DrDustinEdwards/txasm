@@ -164,7 +164,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
         <Stack gap={6}>
           <Stack as="section" gap={3} aria-labelledby="match-heading">
             <Title as="h3" size={5} id="match-heading">
-              Match officers, awardees and mentors
+              Match Officers, Awardees and Mentors
             </Title>
             <Stack as={Form} method="post" gap={4}>
               <input type="hidden" name="intent" value="match" />
@@ -198,7 +198,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
 
           <Stack as="section" gap={3} aria-labelledby="authors-heading">
             <Title as="h3" size={5} id="authors-heading">
-              Match abstract authors and awards
+              Match Abstract Authors and Awards
             </Title>
             <Stack as={Form} method="post" gap={4}>
               <div className="cap-cluster">

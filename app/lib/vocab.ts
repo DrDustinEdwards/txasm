@@ -400,9 +400,9 @@ export const OFFICER_SECTIONS = ["officer", "board", "past"] as const;
 export type OfficerSection = (typeof OFFICER_SECTIONS)[number];
 
 export const OFFICER_SECTION_LABELS: Record<OfficerSection, string> = {
-  officer: "Current officers",
-  board: "Advisory board",
-  past: "Past officers",
+  officer: "Current Officers",
+  board: "Advisory Board",
+  past: "Past Officers",
 };
 
 // The mail the site logs when a chair sends it (data-access/email-log.ts) and the words a chair reads for each.

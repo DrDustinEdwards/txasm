@@ -188,9 +188,11 @@ export async function remindPresenters(
 
 /** The decision mailer data-access takes, with each send written to the meeting's sent log as well. */
 export function loggedDecisionSender(env: Env, da: DataAccess, actor: Actor, editionId: string) {
-  return async (payload: Omit<Parameters<typeof decisionEmail>[0], "names"> & { to: string }) => {
+  return async (
+    payload: Omit<Parameters<typeof decisionEmail>[0], "names" | "origin"> & { to: string },
+  ) => {
     const names = await da.settings.get();
-    const mail = decisionEmail({ ...payload, names });
+    const mail = decisionEmail({ ...payload, names, origin: env.BETTER_AUTH_URL });
     const outcome = await sendEmail(env, { to: payload.to, ...mail }, { names });
     await da.emailLog.record(actor, [
       {

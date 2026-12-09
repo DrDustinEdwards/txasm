@@ -315,3 +315,13 @@
   justify-items: start;
   gap: var(--space-2);
 }
+
+/* A public profile's head: the initials beside the name, institution and what the record says the person is. */
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+.profile-head .cap-avatar {
+  --cap-avatar-box: 4.5rem;
+}

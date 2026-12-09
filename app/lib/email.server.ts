@@ -167,6 +167,9 @@ function presentationLabel(value: "oral" | "poster"): string {
 export function decisionEmail(input: {
   names: SiteNames;
   meetingName: string;
+  /** The site's origin and the meeting's address, so the mail leads to the decision and, on an acceptance, to registering. */
+  origin: string;
+  meetingSlug: string;
   title: string;
   outcome: "accept" | "reject" | "revise";
   presentationType?: "oral" | "poster" | null;
@@ -193,9 +196,10 @@ export function decisionEmail(input: {
     lines.push("Message from the organizers:");
     lines.push(message);
   }
-  lines.push(
-    `Sign in to ${input.names.shortName || input.names.orgName} to see the full decision.`,
-  );
+  lines.push(`See the full decision on My Abstracts: ${input.origin}/my/abstracts`);
+  if (input.outcome === "accept") {
+    lines.push(`Register for ${meeting}: ${input.origin}/meetings/${input.meetingSlug}/register`);
+  }
   lines.push(input.names.orgName || input.names.shortName);
 
   return {
