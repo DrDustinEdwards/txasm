@@ -41,6 +41,7 @@ export async function registrationInfo(
       registrationClosesAt: edition.registrationClosesAt,
       submission: submissionWindow(edition),
       submissionDeadline: edition.submissionDeadline,
+      programOut: edition.status === "scheduled",
       wordLimit: edition.abstractWordLimit ?? settings.defaultAbstractWordLimit,
       earlyUntil: refundDeadline(fees),
       fees: fees.map((fee) => ({

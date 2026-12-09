@@ -6,6 +6,7 @@ import { programHead } from "../app/lib/site-meta";
 import { withProgramCopies } from "../app/lib/program-copies";
 import { meetingPages } from "../app/lib/meeting-pages";
 import { openTestData } from "./d1";
+import { pastMeetings } from "../app/lib/meeting-archive.server";
 
 // A meeting's program page with no program is left out of the sitemap, llms.txt and the Markdown copies, asks not to be
 // indexed and carries no Event; once it has a session it is all back.
@@ -122,4 +123,32 @@ test("the Event on a program page: calendar days, a PostalAddress without a doub
     addressCountry: "US",
   });
   assert.doesNotMatch(JSON.stringify(ld.location), /Texas/);
+});
+
+// Publishing the program (Scheduled) keeps the meeting the next one, so registration and the menu keep it, and it does
+// not move into Past Meetings until it is complete.
+test("a scheduled meeting is still the next meeting, not a past one", async () => {
+  const { mf, da } = await openTestData();
+  try {
+    const next = await da.editions.create(admin, {
+      name: "2033 Spring Meeting",
+      season: "spring",
+      year: 2033,
+      status: "scheduled",
+    });
+    const done = await da.editions.create(admin, {
+      name: "2032 Spring Meeting",
+      season: "spring",
+      year: 2032,
+      status: "complete",
+    });
+    const upcoming = (await da.editions.listUpcoming()).map((m) => m.slug);
+    const past = (await pastMeetings(da)).map((m) => m.slug);
+    assert.ok(upcoming.includes(next.slug));
+    assert.ok(!past.includes(next.slug));
+    assert.ok(past.includes(done.slug));
+    assert.ok(!upcoming.includes(done.slug));
+  } finally {
+    await (mf as Miniflare).dispose();
+  }
 });

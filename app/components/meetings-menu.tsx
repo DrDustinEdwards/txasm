@@ -10,6 +10,8 @@ export interface MenuMeeting {
   /** Dates and city, "April 1–3, 2027 · Cedar Hill", or "". */
   line: string;
   submitOpen: boolean;
+  /** The program and the accepted abstracts are public (the meeting is scheduled). */
+  programOut: boolean;
 }
 
 /** A header link with a stable id. */
@@ -33,6 +35,12 @@ function nextLinks(next: MenuMeeting) {
   return [
     link("Registration Information", "/registration"),
     ...(next.submitOpen ? [link("Submit an Abstract", `/submit/${next.slug}`)] : []),
+    ...(next.programOut
+      ? [
+          link("Program", `/meetings/${next.slug}/program`),
+          link("Abstracts", `/meetings/${next.slug}/abstracts`),
+        ]
+      : []),
   ];
 }
 

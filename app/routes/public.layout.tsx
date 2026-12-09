@@ -27,11 +27,18 @@ function menuMeeting(m: {
   meetingStartsAt: Date | null;
   meetingEndsAt: Date | null;
   submission: string;
+  status: string;
 }): MenuMeeting {
   const line = [dateRange(m.meetingStartsAt, m.meetingEndsAt), m.city]
     .filter(Boolean)
     .join(" \u00b7 ");
-  return { slug: m.slug, name: m.name, line, submitOpen: m.submission === "open" };
+  return {
+    slug: m.slug,
+    name: m.name,
+    line,
+    submitOpen: m.submission === "open",
+    programOut: m.status === "scheduled",
+  };
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {

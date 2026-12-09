@@ -314,6 +314,8 @@ export function createEditions(db: DB) {
             "submission_open",
             "review",
             "decisions",
+            // The program is out, but the meeting is still ahead: it stays the next meeting until it is complete.
+            "scheduled",
           ]),
         )
         .orderBy(schema.edition.meetingStartsAt);
