@@ -54,18 +54,11 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const da = getDataAccess(env);
   const edition = await orNotFound(da.editions.getForMember(actor, params.slug));
   const outcome = new URL(request.url).searchParams.get("payment");
-  const [openFees, mine, codes] = await Promise.all([
+  const [fees, mine, codes] = await Promise.all([
     da.registrationCategories.listOpen(edition.id),
     da.registrations.listMine(actor, edition.id),
     da.checkIn.mine(actor, edition.id),
   ]);
-  // A fee with no places left stays listed, marked full, so nobody picks it and meets the error.
-  const fees = await Promise.all(
-    openFees.map(async (fee) => ({
-      ...fee,
-      full: fee.capacity !== null && (await da.registrations.taken(fee)) >= fee.capacity,
-    })),
-  );
   const { firstName, lastName } = splitName(user.name);
   return {
     edition: {
@@ -81,7 +74,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     },
     window: registrationWindow(edition),
     fees,
-    noRefundAfter: refundDeadline(openFees),
+    noRefundAfter: refundDeadline(fees),
     mine: mine.filter((row) => row.status === "active"),
     tickets: codes.map((row) => ({
       id: row.id,

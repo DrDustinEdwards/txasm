@@ -10,7 +10,7 @@ import {
   runBatch,
   ValidationError,
 } from "./core";
-import { priceNow } from "./registrations";
+import { placesTaken, priceNow } from "./registrations";
 
 // The fee list of a meeting: registration types and add-ons, each with a price, an optional early price and a limit.
 export interface FeeInput {
@@ -94,9 +94,17 @@ export function createRegistrationCategories(db: DB) {
     },
 
     /** The fees a person can pick from, each with what it costs today. */
+    // The fees a person may pick now, each with its price today and whether its places are all taken (a full fee stays
+    // listed, marked full, so nobody picks it and meets the error).
     async listOpen(editionId: string, now = Date.now()) {
-      const rows = (await byEdition(editionId)).filter((row) => row.active);
-      return rows.map((row) => ({ ...row, priceCents: priceNow(row, now) }));
+      const [rows, taken] = await Promise.all([byEdition(editionId), placesTaken(db, editionId)]);
+      return rows
+        .filter((row) => row.active)
+        .map((row) => ({
+          ...row,
+          priceCents: priceNow(row, now),
+          full: row.capacity !== null && (taken.get(row.id) ?? 0) >= row.capacity,
+        }));
     },
 
     async create(actor: Actor, editionId: string, input: FeeInput) {

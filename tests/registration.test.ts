@@ -12,6 +12,7 @@ import {
 } from "../app/lib/data-access";
 import { priceNow, registrationWindow } from "../app/lib/data-access/registrations";
 import { parseFee, parseRegistration } from "../app/lib/registration-form.server";
+import { getDataAccess } from "../app/lib/data-access";
 import { openTestData } from "./d1";
 
 // Registration (migrations 0049 and 0050): a meeting defines its own fees, a signed-in person registers themselves or
@@ -230,8 +231,88 @@ test("two people registering for the last place at the same moment never oversel
       da.registrations.register(other, "ed-open", attendee(email, fee.id), NOW),
     ),
   );
-  assert.ok(tries.filter((t) => t.status === "fulfilled").length <= 1);
-  assert.ok((await da.registrations.taken(fee)) <= 1);
+  // Exactly one: the place is sold once, never twice and never to nobody.
+  assert.equal(tries.filter((t) => t.status === "fulfilled").length, 1);
+  assert.equal(await da.registrations.taken(fee), 1);
+  for (const t of tries) {
+    if (t.status === "rejected") assert.match(String(t.reason), /Last place is full/);
+  }
+});
+
+test("a registration that lands between the check and the write takes the last place, and the late one leaves nothing", async () => {
+  const fee = await da.registrationCategories.create(admin, "ed-open", {
+    kind: "attendance",
+    label: "Final seat",
+    amountCents: 1000,
+    capacity: 1,
+  });
+  const ticket = await da.registrationCategories.create(admin, "ed-open", {
+    kind: "addon",
+    label: "Dinner ticket",
+    amountCents: 500,
+    capacity: 3,
+  });
+  const db = await mf.getD1Database("DB");
+  // The other registrant's rows go in the moment before this registration's batch runs: after its check passed.
+  const racing = (competitor: string[]) => {
+    let done = false;
+    return getDataAccess({
+      DB: new Proxy(db, {
+        get(target, key) {
+          const value = Reflect.get(target, key) as unknown;
+          if (key === "batch") {
+            return async (statements: unknown[]) => {
+              if (!done) {
+                done = true;
+                await db.batch(competitor.map((sql) => db.prepare(sql)));
+              }
+              return (value as (s: unknown[]) => Promise<unknown>).call(target, statements);
+            };
+          }
+          return typeof value === "function" ? (value as () => unknown).bind(target) : value;
+        },
+      }),
+    } as unknown as Env);
+  };
+  const seat = `INSERT INTO registration (id, edition_id, registered_by_id, category_id, category_label, first_name, last_name, email, status, total_cents, created_at, updated_at) VALUES ('r-first', 'ed-open', 'u-other', '${fee.id}', 'Final seat', 'Ann', 'First', 'first-seat@example.com', 'active', 1000, 1, 1)`;
+  await assert.rejects(
+    racing([seat]).registrations.register(
+      mentor,
+      "ed-open",
+      attendee("late-seat@example.com", fee.id),
+      NOW,
+    ),
+    (error) => error instanceof ValidationError && /Final seat is full/.test(error.message),
+  );
+  assert.equal(await da.registrations.taken(fee), 1);
+  const left = await db
+    .prepare("SELECT count(*) AS n FROM registration WHERE email = 'late-seat@example.com'")
+    .first<{ n: number }>();
+  assert.equal(left?.n, 0);
+
+  // An add-on: two of three tickets go to the other registrant first, so two more would be four.
+  const tickets = [
+    `INSERT INTO registration (id, edition_id, registered_by_id, category_id, category_label, first_name, last_name, email, status, total_cents, created_at, updated_at) VALUES ('r-dinner', 'ed-open', 'u-other', '${student}', 'Presenting student', 'Bo', 'Dinner', 'dinner-first@example.com', 'active', 1000, 1, 1)`,
+    `INSERT INTO registration_item (id, registration_id, category_id, label, quantity, amount_cents) VALUES ('ri-dinner', 'r-dinner', '${ticket.id}', 'Dinner ticket', 2, 500)`,
+  ];
+  await assert.rejects(
+    racing(tickets).registrations.register(
+      mentor,
+      "ed-open",
+      attendee("late-dinner@example.com", student, { addons: { [ticket.id]: 2 } }),
+      NOW,
+    ),
+    (error) => error instanceof ValidationError && /Dinner ticket is full/.test(error.message),
+  );
+  assert.equal(await da.registrations.taken(ticket), 2);
+  // One more still fits.
+  await da.registrations.register(
+    mentor,
+    "ed-open",
+    attendee("one-dinner@example.com", student, { addons: { [ticket.id]: 1 } }),
+    NOW,
+  );
+  assert.equal(await da.registrations.taken(ticket), 3);
 });
 
 test("a canceled registration is taken over only by its own registrant or a chair, and never once paid", async () => {

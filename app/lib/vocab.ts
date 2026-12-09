@@ -268,6 +268,8 @@ export const MEMBERSHIP_KIND_LABELS: Record<MembershipKind, string> = {
   dues: "Paid dues",
 };
 export const PAYMENT_METHODS = ["card", "paypal", "check", "invoice", "other"] as const;
+/** The longest payment reference (a check number, an invoice number) a registration keeps. */
+export const PAYMENT_REF_MAX = 200;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   card: "Card",
