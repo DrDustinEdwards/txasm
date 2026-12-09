@@ -117,9 +117,9 @@ export function splitAuthorName(full: string): { firstName: string; lastName: st
 
 // Words that name an institution, and openings that name a part of one (a department, a school of a university).
 const INSTITUTION_WORD =
-  /\b(universit\w*|college|institut\w*|center|centre|school|hospital|laborator\w*|academy|clinic|agrilife|polytechnic|seminary|foundation|museum)\b/i;
+  /\b(universit\w*|college|institut\w*|cent(?:er|re)|school|hospital|laborator\w*|academy|clinic|agrilife|polytechnic|seminary|foundation|museum)\b/i;
 const UNIT_OPENING =
-  /^(the\s+)?(department|dept\.?|division|section|program|programs|graduate program|school|college|faculty|institute|center|centre|laboratory|lab|office|unit)\s+(of|for|in)\b/i;
+  /^(the\s+)?(department|dept\.?|division|section|program|programs|graduate program|school|college|faculty|institute|cent(?:er|re)|laboratory|lab|office|unit)\s+(of|for|in)\b/i;
 const UNIT_INSIDE = /\b(department|dept\.?|division|laboratory|lab|program)\b/i;
 
 // A city whose name has an institution word in it.
@@ -147,13 +147,11 @@ export function namedInstitution(
     .filter(Boolean);
   if (parts.length < 2) return text;
   const isUnit = (part: string) => UNIT_OPENING.test(part) || UNIT_INSIDE.test(part);
-  const lastUnit = parts.map(isUnit).lastIndexOf(true);
-  const at =
-    lastUnit < 0
-      ? 0
-      : parts.findIndex(
-          (part, i) => i > lastUnit && INSTITUTION_WORD.test(part) && !CITY.test(part),
-        );
+  // The parts after the last department are where the institution is; with no department, it is the first part.
+  const from = parts.map(isUnit).lastIndexOf(true) + 1;
+  const named = (part: string, i: number) =>
+    i >= from && INSTITUTION_WORD.test(part) && !CITY.test(part);
+  const at = from === 0 ? 0 : parts.findIndex(named);
   if (at < 0) return text;
   const withCampus = parts[at + 1] ? `${parts[at]}, ${parts[at + 1]}` : "";
   return withCampus && known?.(institutionKey(withCampus)) ? withCampus : parts[at];

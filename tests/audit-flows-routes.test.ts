@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { ForbiddenError } from "../app/lib/data-access/core";
 import { EDITION, asRouteContext, db, refusal, request, setUpRouteHarness } from "./route-harness";
 
 // The actions the 2026-12-09 flow fixes added refuse the wrong person: a reader is not the meeting's chair or an admin,
@@ -96,10 +97,12 @@ test("My Abstracts deletes a reader's own draft and no one else's", async () => 
       params: {},
       context: asRouteContext(),
     } as never);
-  assert.deepEqual(await run("d-admin"), { error: "That draft could not be found." });
+  await assert.rejects(run("d-admin"), ForbiddenError);
   assert.ok(await db.prepare("SELECT id FROM abstract WHERE id = 'd-admin'").first());
   // A submitted or accepted abstract of their own is not a draft either.
-  assert.deepEqual(await run("a-f"), { error: "That draft could not be found." });
+  assert.deepEqual(await run("a-f"), {
+    error: "Only a draft can be deleted. Withdraw a submitted abstract instead.",
+  });
   assert.deepEqual(await run("d-reader"), { ok: "Draft deleted." });
   assert.equal(await db.prepare("SELECT id FROM abstract WHERE id = 'd-reader'").first(), null);
 });

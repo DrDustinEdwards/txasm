@@ -248,8 +248,7 @@ async function matchEntries(
     })
     .from(schema.person);
   const parent = new Map(people.map((p) => [p.id, p.mergedIntoId]));
-  // Each printed line is read down to the institution it names. A campus after a comma counts only when the two
-  // parts together are an institution some other line names (namedInstitution).
+  // Each printed line is read down to the institution it names; `named` is what tells a campus from a city.
   const named = new Set([
     ...all.map((e) => e.institution),
     ...people.map((p) => institutionKey(namedInstitution(p.institution))),

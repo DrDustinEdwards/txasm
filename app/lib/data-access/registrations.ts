@@ -72,9 +72,7 @@ export function priceNow(
  * The last day a registration fee is refunded: the branch keeps fees after the early registration deadline (the
  * treasurer's rule, 2026). With fees on different early dates, the latest one; null when no fee has an early price.
  */
-export function refundDeadline(
-  fees: Pick<Category, "kind" | "earlyUntil" | "active">[],
-): Date | null {
+function refundDeadline(fees: Pick<Category, "kind" | "earlyUntil" | "active">[]): Date | null {
   const dates = fees
     .filter((fee) => fee.kind === "attendance" && fee.active && fee.earlyUntil)
     .map((fee) => (fee.earlyUntil as Date).getTime());

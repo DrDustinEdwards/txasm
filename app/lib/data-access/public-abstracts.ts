@@ -75,7 +75,7 @@ export interface PublicAbstractListing {
 }
 
 /** The abstract before or after one, as its page links to it. */
-export interface PublicAbstractNeighbour {
+export interface PublicAbstractNeighbor {
   id: string;
   title: string;
   code: string;
@@ -85,8 +85,8 @@ export interface PublicAbstractPage {
   edition: PublicEditionSummary;
   abstract: PublicAbstractDetail;
   /** The abstracts before and after it, in the order the meeting's abstracts page lists them (by topic). */
-  prev: PublicAbstractNeighbour | null;
-  next: PublicAbstractNeighbour | null;
+  prev: PublicAbstractNeighbor | null;
+  next: PublicAbstractNeighbor | null;
 }
 
 export interface PublicMeeting extends PublicEditionSummary {
@@ -298,7 +298,7 @@ export function createPublicAbstracts(db: DB) {
       if (!ed || !abstractsArePublic(ed)) return null;
       const { numbered, categoryNameById } = await numberAcceptedAbstracts(db, ed.id);
       // The page's order: the listing's, grouped by topic as the abstracts page groups it. Only ids and numbers are read
-      // for the whole meeting; the two neighbours' titles are read alone.
+      // for the whole meeting; the two neighbors' titles are read alone.
       const ordered = groupByTopic(
         numbered.map((n) => ({
           ...n,
@@ -308,7 +308,7 @@ export function createPublicAbstracts(db: DB) {
       const at = ordered.findIndex((n) => n.id === abstractId);
       if (at < 0) return null;
       const around = [ordered[at - 1], ordered[at + 1]].filter((n) => n !== undefined);
-      const [[detail], neighbours] = await Promise.all([
+      const [[detail], neighbors] = await Promise.all([
         loadAbstractDetails(db, [ordered[at]], categoryNameById, true),
         around.length
           ? db
@@ -327,8 +327,8 @@ export function createPublicAbstracts(db: DB) {
           : [],
       ]);
       if (!detail) return null;
-      const neighbour = (n: NumberedAbstract | undefined): PublicAbstractNeighbour | null => {
-        const row = n ? neighbours.find((r) => r.id === n.id) : undefined;
+      const neighbor = (n: NumberedAbstract | undefined): PublicAbstractNeighbor | null => {
+        const row = n ? neighbors.find((r) => r.id === n.id) : undefined;
         return n && row
           ? { id: row.id, title: row.title, code: row.code ?? String(n.number) }
           : null;
@@ -336,8 +336,8 @@ export function createPublicAbstracts(db: DB) {
       return {
         edition: publicEditionSummary(ed),
         abstract: detail,
-        prev: neighbour(ordered[at - 1]),
-        next: neighbour(ordered[at + 1]),
+        prev: neighbor(ordered[at - 1]),
+        next: neighbor(ordered[at + 1]),
       };
     },
 

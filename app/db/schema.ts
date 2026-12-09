@@ -515,23 +515,6 @@ export const invitedSpeaker = sqliteTable(
   (t) => [index("ix_invited_speaker_edition").on(t.editionId)],
 );
 
-export const sponsor = sqliteTable(
-  "sponsor",
-  {
-    id: pk(),
-    editionId: text("edition_id")
-      .notNull()
-      .references(() => edition.id, { onDelete: "cascade" }),
-    name: text("name").notNull(),
-    tier: text("tier"), // e.g. "Gold", free text per meeting
-    url: text("url"),
-    sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  (t) => [index("ix_sponsor_edition").on(t.editionId)],
-);
-
 // Program. The meeting schedule: ordered sessions, each holding ordered items. An item is exactly one of an accepted
 // abstract (abstractId), an invited speaker (speakerId) or a custom entry like a break (customTitle); the data-access
 // layer enforces that, not a DB constraint. kind drives the label and public rendering (keynote, break, meal).
@@ -771,3 +754,4 @@ export * from "./trail-schema";
 export * from "./people-schema";
 export * from "./settings-schema";
 export * from "./registration-schema";
+export * from "./sponsor-schema";

@@ -73,7 +73,6 @@ export { refundsEndAt, registrationWindow } from "./data-access/registrations";
 export type { SettleOutcome } from "./data-access/payments";
 export type { AuthorInput, AffiliationInput } from "./data-access/abstracts";
 export { GRANTABLE_ROLES } from "./data-access/roles";
-export type { GrantableRole } from "./data-access/roles";
 export type {
   BookAuthor,
   BookAffiliation,

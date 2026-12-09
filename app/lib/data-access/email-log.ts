@@ -17,7 +17,7 @@ export interface SentEmailInput {
 }
 
 /** The most rows one read of the log returns. */
-export const SENT_EMAIL_PAGE_MAX = 200;
+const SENT_EMAIL_PAGE_MAX = 200;
 
 // The meeting's rows of the kinds named, holding the find text in the address, the name or the subject.
 function matching(editionId: string, kinds?: SentEmailKind[], text?: string) {

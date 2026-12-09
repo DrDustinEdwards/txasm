@@ -478,7 +478,7 @@ test("public abstract numbers agree across the listing, the page, the search and
     assert.equal(page?.abstract.number, i + 1);
     assert.equal(page?.abstract.bodyText, `body-${id.slice(2)}`);
     assert.equal(page?.abstract.topic, listing!.abstracts[i].topic);
-    // Its neighbours are the abstracts the meeting's page lists before and after it, by topic.
+    // Its neighbors are the abstracts the meeting's page lists before and after it, by topic.
     const ordered = groupByTopic(listing!.abstracts).flatMap((g) => g.abstracts);
     const at = ordered.findIndex((a) => a.id === id);
     assert.equal(page?.prev?.id ?? null, ordered[at - 1]?.id ?? null, id);

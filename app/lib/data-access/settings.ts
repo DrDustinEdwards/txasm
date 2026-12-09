@@ -14,7 +14,7 @@ import { isHttpUrl } from "@dustinedwards/site-runtime/url";
 export const PLATFORM_SETTINGS_ID = "default";
 
 /** The longest code of conduct agreement the settings take. */
-export const CONDUCT_TEXT_MAX = 500;
+const CONDUCT_TEXT_MAX = 500;
 
 export interface FooterLink {
   label: string;

@@ -20,12 +20,6 @@ import { refuseOwnAbstract } from "./own-abstract";
 /** The longest placement the form takes ("1st", "Honorable mention"). */
 export const PLACEMENT_MAX = 60;
 
-export interface RecordedAward {
-  awardName: string;
-  awardSlug: string;
-  placement: string | null;
-}
-
 export function createAwardRecords(db: DB) {
   return {
     /** For the results page: every award to choose from, and the awards each listed entry is already recorded as. */
@@ -50,7 +44,10 @@ export function createAwardRecords(db: DB) {
               .where(inList(schema.awardRecipient.abstractId, abstractIds))
               .orderBy(asc(schema.award.sortOrder)),
       ]);
-      const recorded: Record<string, RecordedAward[]> = {};
+      const recorded: Record<
+        string,
+        { awardName: string; awardSlug: string; placement: string | null }[]
+      > = {};
       for (const { abstractId, ...award } of rows) {
         if (abstractId) (recorded[abstractId] ??= []).push(award);
       }
