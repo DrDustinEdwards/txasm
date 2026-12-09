@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { inList, chunked, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
+import { inList, chunked, rowsPerInsert, isUniqueViolation } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
 import { sanitizeBody } from "../richtext";
@@ -15,7 +15,6 @@ import {
   ForbiddenError,
   isChair,
   isReviewer,
-  isUniqueViolation,
   NotFoundError,
   ValidationError,
 } from "./core";
