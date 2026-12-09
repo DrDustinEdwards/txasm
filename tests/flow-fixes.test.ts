@@ -1,5 +1,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
+import { tickOnlyAffiliation } from "../app/lib/abstract-ticks";
+import { splitName } from "../app/lib/format";
 import type { Miniflare } from "miniflare";
 import {
   type Actor,
@@ -406,4 +408,17 @@ test("the line under the Stage select says what registration and abstracts do at
     );
     assert.equal(/abstracts are public/i.test(help), held.includes(status), status);
   }
+});
+
+test("with one author and one affiliation the author is ticked for it; any other shape is left alone", () => {
+  const author = { firstName: "Mia", affiliationOrdinals: [] as number[] };
+  assert.deepEqual(tickOnlyAffiliation([author], 1)[0]?.affiliationOrdinals, [1]);
+  assert.deepEqual(tickOnlyAffiliation([author], 2)[0]?.affiliationOrdinals, []);
+  assert.deepEqual(tickOnlyAffiliation([author, author], 1)[1]?.affiliationOrdinals, []);
+});
+
+test("a signed-in name splits the same way on every form: the last word is the last name", () => {
+  assert.deepEqual(splitName("Mary Ann  Smith "), { firstName: "Mary Ann", lastName: "Smith" });
+  assert.deepEqual(splitName("Cher"), { firstName: "Cher", lastName: "" });
+  assert.deepEqual(splitName(null), { firstName: "", lastName: "" });
 });

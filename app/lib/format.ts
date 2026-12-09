@@ -66,3 +66,14 @@ export function escapeCssString(value: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/** A signed-in name split for a form that asks for first and last name: the last word is the last name, the rest the
+ * first ("Mary Ann Smith" is Mary Ann, Smith). One word is a first name only. The person corrects it on the form. */
+export function splitName(name: string | null | undefined): {
+  firstName: string;
+  lastName: string;
+} {
+  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (words.length < 2) return { firstName: words[0] ?? "", lastName: "" };
+  return { firstName: words.slice(0, -1).join(" "), lastName: words.at(-1)! };
+}

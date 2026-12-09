@@ -22,7 +22,7 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { requireActor } from "~/lib/auth.server";
 import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
 import { orNotFound, getDataAccess, refundDeadline, registrationWindow } from "~/lib/data-access";
-import { DATE_MEDIUM, formatDeadline } from "~/lib/format";
+import { DATE_MEDIUM, formatDeadline, splitName } from "~/lib/format";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { parseRegistration } from "~/lib/registration-form.server";
 import { formatDate } from "capsomer/behavior/time";
@@ -56,7 +56,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       full: fee.capacity !== null && (await da.registrations.taken(fee)) >= fee.capacity,
     })),
   );
-  const [firstName = "", ...rest] = (user.name ?? "").split(" ");
+  const { firstName, lastName } = splitName(user.name);
   return {
     edition: {
       name: edition.name,
@@ -77,7 +77,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       name: `${row.firstName} ${row.lastName}`,
       ticket: checkInQr(env.BETTER_AUTH_URL, row.editionId, row.checkInCode),
     })),
-    me: { firstName, lastName: rest.join(" "), email: user.email },
+    me: { firstName, lastName, email: user.email },
     // The provider's name while online payment is set up, else null and organizers record payments by hand.
     payWith: paymentProvider(env)?.label ?? null,
     paymentNotice: PAYMENT_OUTCOMES.find((known) => known === outcome) ?? null,

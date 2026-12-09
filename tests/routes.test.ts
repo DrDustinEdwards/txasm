@@ -789,3 +789,10 @@ test("the payment return action refuses a body over the form limit before taking
   );
   assert.equal(refused?.status, 413);
 });
+
+test("My Abstracts says an abstract was withdrawn after the edit page withdraws it", async () => {
+  const { justDid } = await import("../app/routes/my.abstracts");
+  const mine = [{ id: "a1" }];
+  assert.equal(justDid(new URLSearchParams("withdrawn=a1"), mine), "Your abstract was withdrawn.");
+  assert.equal(justDid(new URLSearchParams("withdrawn=someone-else"), mine), null);
+});
