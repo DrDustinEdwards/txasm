@@ -1,4 +1,5 @@
 import { Text, Title } from "capsomer/react/text";
+import { Banner } from "capsomer/react/banner";
 import { formatDeadline } from "~/lib/format";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
@@ -27,6 +28,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const assignments = await getDataAccess(env).reviews.listAssignedAll(actor);
   const now = Date.now();
   return {
+    sent: new URL(request.url).searchParams.has("sent"),
     assignments: assignments
       .map((a) => ({
         ...a,
@@ -47,7 +49,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export default function ReviewDashboard({ loaderData }: Route.ComponentProps) {
-  const { assignments } = loaderData;
+  const { assignments, sent } = loaderData;
   const todo = assignments.filter((a) => !a.reviewSubmitted);
   const done = assignments.length - todo.length;
 
@@ -58,6 +60,8 @@ export default function ReviewDashboard({ loaderData }: Route.ComponentProps) {
           My Reviews
         </Title>
       </div>
+
+      {sent ? <Banner tone="ok">Your review was sent.</Banner> : null}
 
       {assignments.length === 0 ? (
         <Empty kind="nothing-yet" title="No abstracts are assigned to you." />

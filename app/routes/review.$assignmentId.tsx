@@ -75,7 +75,8 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       confidentialComment: String(form.get("confidentialComment") ?? ""),
       basedOn: Number(form.get("basedOn") ?? 0) || 0,
     });
-    return redirect("/review");
+    // My Reviews says it went, as My Abstracts does after a submit.
+    return redirect("/review?sent=1");
   } catch (error) {
     if (error instanceof ValidationError || error instanceof DeadlinePassedError) {
       return { error: error.message };

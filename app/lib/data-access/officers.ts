@@ -69,16 +69,17 @@ type Row = typeof schema.branchOfficer.$inferSelect;
 
 const optional = (v: string | null) => v ?? undefined;
 
-/** A term as the page shows it: "2024-2026" from its June-to-June years, else the old page's text. */
+/** A term as the page shows it: "2024–2026" (an en dash) from its June-to-June years, else the old page's text with its
+ * year ranges given the same dash. */
 export function termLabel(r: {
   term: string | null;
   termStart: number | null;
   termEnd: number | null;
 }) {
-  if (r.termStart === null) return optional(r.term);
+  if (r.termStart === null) return optional(r.term)?.replace(/(\d{4})\s*-\s*(\d{2,4})/g, "$1–$2");
   return !r.termEnd || r.termEnd === r.termStart
     ? String(r.termStart)
-    : `${r.termStart}-${r.termEnd}`;
+    : `${r.termStart}–${r.termEnd}`;
 }
 
 function tabId(label: string): string {

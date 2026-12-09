@@ -51,12 +51,16 @@ function groupColumns(db: DB, role: ProfileRole, group: string[] | null) {
         .select({ id: schema.author.personId })
         .from(schema.author)
         .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
+        .innerJoin(schema.edition, eq(schema.edition.id, schema.abstract.editionId))
         .where(
           and(
             eq(schema.author.isPresenting, true),
             eq(schema.abstract.level, "faculty"),
             eq(schema.abstract.status, "accepted"),
             isNull(schema.abstract.withdrawnAt),
+            // Only once the meeting is public, the same rule as the page's abstract list, so a faculty page is never a
+            // name with nothing under it.
+            inArray(schema.edition.status, [...PROGRAM_PUBLIC_STATUSES]),
             only(schema.author.personId),
           ),
         );

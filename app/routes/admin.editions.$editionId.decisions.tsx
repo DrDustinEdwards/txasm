@@ -107,7 +107,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         presentationType: type as PresentationType,
       });
       return {
-        ok: `Staged ${r.decided} decision${r.decided === 1 ? "" : "s"}.`,
+        ok: `Saved ${r.decided} decision${r.decided === 1 ? "" : "s"}, not released yet.`,
         skipped: r.skipped,
       };
     }
@@ -142,7 +142,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         presentationType,
         decisionMessage: String(form.get("decisionMessage") ?? ""),
       });
-      return { ok: "Decision staged.", abstractId };
+      return { ok: "Decision saved, not released yet.", abstractId };
     }
   } catch (error) {
     return formError(error, { abstractId });
@@ -168,7 +168,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
   const base = `/admin/editions/${edition.id}/decisions`;
   const undecidedHere = abstracts.filter((a) => !a.decision && !a.own && a.status !== "withdrawn");
   const pickedHere = undecidedHere.filter((a) => picked.has(a.id)).length;
-  const stagedLabel = `${counts.staged} staged decision${counts.staged === 1 ? "" : "s"}`;
+  const stagedLabel = `${counts.staged} unreleased decision${counts.staged === 1 ? "" : "s"}`;
   const hrefFor = findHref(base, q, show);
 
   return (
@@ -228,6 +228,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
                     onClick={(e) =>
                       confirmSubmit(e, {
                         title: `Release ${stagedLabel}?`,
+                        body: ["Each author sees the decision on My Abstracts and is emailed it."],
                         action: "Release decisions",
                       })
                     }
