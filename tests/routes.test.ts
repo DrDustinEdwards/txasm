@@ -886,3 +886,34 @@ test("the add forms on Fees, Abstract Categories and Roles say what they added, 
     { error: "Choose a role from the list." },
   );
 });
+
+test("the check-in scanner names a refused camera, a missing one and any other fault apart", async () => {
+  const { cameraProblem } = await import("../app/components/code-scanner");
+  const named = (name: string) => Object.assign(new Error("x"), { name });
+  assert.match(cameraProblem(named("NotAllowedError")), /Allow camera access/);
+  assert.match(cameraProblem(named("NotFoundError")), /No camera was found/);
+  assert.match(cameraProblem(named("AbortError")), /did not start/);
+});
+
+test("Messages answers an unknown intent with 400, and an unknown person is a 404", async () => {
+  const { action } = await import("../app/routes/admin.messages");
+  const result = (await action({
+    request: request("/admin/messages", "admin", {
+      method: "POST",
+      body: new URLSearchParams({ id: "m-1" }),
+    }),
+    params: {},
+    context: asRouteContext(),
+  } as never)) as { init: { status: number } | null };
+  assert.equal(result.init?.status, 400);
+
+  const person = await import("../app/routes/admin.people.$id");
+  const missing = await refusal(() =>
+    person.loader({
+      request: request("/admin/people/nobody", "admin"),
+      params: { id: "nobody" },
+      context: asRouteContext(),
+    } as never),
+  );
+  assert.equal(missing?.status, 404);
+});

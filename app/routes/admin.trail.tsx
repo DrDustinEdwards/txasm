@@ -3,7 +3,7 @@ import { EditDisclosure } from "~/components/hidden-subject";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { useActionData } from "react-router";
-import { Field, TextField } from "capsomer/react/field";
+import { Check, Field, TextField } from "capsomer/react/field";
 import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
@@ -136,24 +136,25 @@ function MeetingFields({ row, cities }: { row?: Meeting; cities: City[] }) {
           />
         </Field>
         <Field label="City" id={`${p}-city`}>
-          <select name="cityId" defaultValue={row?.cityId ?? ""} className="cap-select">
-            <option value="">Not recorded</option>
-            {cities.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.region ? `${c.name}, ${c.region}` : c.name}
-              </option>
-            ))}
-          </select>
+          <NativeSelect
+            name="cityId"
+            defaultValue={row?.cityId ?? ""}
+            options={[
+              { value: "", label: "Not recorded" },
+              ...cities.map((c) => ({
+                value: c.id,
+                label: c.region ? `${c.name}, ${c.region}` : c.name,
+              })),
+            ]}
+          />
         </Field>
       </div>
-      <label className="cap-check">
-        <input type="checkbox" name="virtual" defaultChecked={row?.virtual ?? false} />
-        Held online
-      </label>
-      <label className="cap-check">
-        <input type="checkbox" name="noMeeting" defaultChecked={row?.noMeeting ?? false} />
-        No meeting this season
-      </label>
+      <Check name="virtual" defaultChecked={row?.virtual ?? false} label="Held online" />
+      <Check
+        name="noMeeting"
+        defaultChecked={row?.noMeeting ?? false}
+        label="No meeting this season"
+      />
       <div className="cap-grid" data-cols="2">
         <TextField id={`${p}-note`} name="note" label="Footnote" defaultValue={row?.note ?? ""} />
         <TextField

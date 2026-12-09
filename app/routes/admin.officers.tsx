@@ -109,7 +109,7 @@ function OfficerFields({ row, section }: { row?: Row; section: OfficerSection })
       <TextField
         id={`${p}-term`}
         name="term"
-        label="Term, as written on the old page"
+        label="Term, as printed"
         defaultValue={row?.term ?? ""}
       />
       <TextField
