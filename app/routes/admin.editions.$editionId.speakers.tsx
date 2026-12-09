@@ -36,7 +36,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 // Blank is "no role set"; anything else not on the list is a stale or forged form, refused rather than saved as blank.
-export function parseRole(value: FormDataEntryValue | null): SpeakerRole | null {
+function parseRole(value: FormDataEntryValue | null): SpeakerRole | null {
   const raw = String(value ?? "").trim();
   if (!raw) return null;
   if (!SPEAKER_ROLES.includes(raw as SpeakerRole)) {

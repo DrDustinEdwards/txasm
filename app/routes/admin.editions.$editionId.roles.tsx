@@ -25,7 +25,8 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireAdminEdition(request, params.editionId);
   const grants = await da.roles.listForEdition(actor, params.editionId);
-  return { edition, grants };
+  // The grantable roles, sent from here so the page never imports the data layer.
+  return { edition, grants, roles: [...GRANTABLE_ROLES] };
 }
 
 const isGrantable = (role: string): role is GrantableRole =>
@@ -65,7 +66,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function EditionRoles({ loaderData }: Route.ComponentProps) {
-  const { edition, grants } = loaderData;
+  const { edition, grants, roles } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const addKey = useResetKey(actionData, !!actionData && "added" in actionData);
@@ -75,7 +76,7 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
       <FormStatus status={status} />
 
       <div className="cap-grid" data-cols="3">
-        {GRANTABLE_ROLES.map((role) => (
+        {roles.map((role) => (
           <RoleList
             key={role}
             title={GRANTABLE_ROLE_LABELS[role].many}
@@ -102,7 +103,7 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
                 id="role"
                 name="role"
                 defaultValue="reviewer"
-                options={GRANTABLE_ROLES.map((role) => ({
+                options={roles.map((role) => ({
                   value: role,
                   label: GRANTABLE_ROLE_LABELS[role].one,
                 }))}
