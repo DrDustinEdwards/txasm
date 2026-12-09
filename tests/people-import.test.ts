@@ -188,6 +188,13 @@ test("the nightly people job links new authors and files their imported addresse
   assert.equal(row?.source, "imported");
   assert.equal(row?.verified, 0);
 
+  const record = await da.people.get(admin, row!.person_id);
+  assert.deepEqual(
+    record.meetings.map((m) => [m.slug, m.ties]),
+    [["spring-2030", ["presented", "listed_presenting"]]],
+    "the meeting shows with how it is known: the abstract and the imported list",
+  );
+
   const again = await da.people.linkEverythingNow();
   assert.equal(again.imported.attached, 0, "a second night changes nothing");
 });

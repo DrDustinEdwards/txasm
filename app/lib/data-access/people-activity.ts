@@ -2,6 +2,7 @@ import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { and, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { DB } from "./core";
+import type { EditionStatus, MeetingTie } from "../vocab";
 
 // When a person was last active: the later of the last meeting an address of theirs was used for (person_email.last_used_at,
 // set by an outside list's import) and the start of the last meeting they registered for or presented at. A person merged
@@ -80,4 +81,98 @@ export function isActive(at: number | null | undefined, months: number, now = Da
   const since = new Date(now);
   since.setUTCMonth(since.getUTCMonth() - months);
   return at >= since.getTime();
+}
+
+export interface MeetingAttended {
+  editionId: string;
+  slug: string;
+  name: string;
+  startsAt: Date | null;
+  status: EditionStatus;
+  ties: MeetingTie[];
+}
+
+/**
+ * Every meeting the record ties a person to, newest first, each with how it is known: a registration, an accepted abstract
+ * they presented or co-wrote, service (organizer, judge and the rest), or a row of an outside list (Oxford Abstracts) whose
+ * address is theirs. A person merged into this one counts. Attending without any of these leaves no trace, so a meeting
+ * can be missing; the list never adds one it cannot show a reason for.
+ */
+export async function meetingsAttended(db: DB, id: string): Promise<MeetingAttended[]> {
+  const group = await mergedGroup(db, id);
+  const editionCols = {
+    editionId: schema.edition.id,
+    slug: schema.edition.slug,
+    name: schema.edition.name,
+    startsAt: schema.edition.meetingStartsAt,
+    year: schema.edition.year,
+    season: schema.edition.season,
+    status: schema.edition.status,
+  };
+  const [registered, authored, served, listed] = await Promise.all([
+    db
+      .select(editionCols)
+      .from(schema.registration)
+      .innerJoin(schema.edition, eq(schema.edition.id, schema.registration.editionId))
+      .where(
+        and(eq(schema.registration.status, "active"), inArray(schema.registration.personId, group)),
+      ),
+    db
+      .select({ ...editionCols, presenting: schema.author.isPresenting })
+      .from(schema.author)
+      .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
+      .innerJoin(schema.edition, eq(schema.edition.id, schema.abstract.editionId))
+      .where(
+        and(
+          eq(schema.abstract.status, "accepted"),
+          isNull(schema.abstract.withdrawnAt),
+          inArray(schema.author.personId, group),
+        ),
+      ),
+    db
+      .select(editionCols)
+      .from(schema.meetingRole)
+      .innerJoin(schema.edition, eq(schema.edition.id, schema.meetingRole.editionId))
+      .where(inArray(schema.meetingRole.personId, group)),
+    db
+      .select({ ...editionCols, role: schema.contactImport.role })
+      .from(schema.contactImport)
+      .innerJoin(schema.edition, eq(schema.edition.id, schema.contactImport.editionId))
+      .innerJoin(
+        schema.personEmail,
+        eq(schema.personEmail.email, sql`lower(trim(${schema.contactImport.email}))`),
+      )
+      .where(inArray(schema.personEmail.personId, group)),
+  ]);
+  type Row = (typeof registered)[number];
+  const byEdition = new Map<string, MeetingAttended & { order: number }>();
+  const add = (row: Row, tie: MeetingTie) => {
+    const seen = byEdition.get(row.editionId) ?? {
+      editionId: row.editionId,
+      slug: row.slug,
+      name: row.name,
+      startsAt: row.startsAt,
+      status: row.status,
+      ties: [],
+      order: row.year * 2 + (row.season === "fall" ? 1 : 0),
+    };
+    if (!seen.ties.includes(tie)) seen.ties.push(tie);
+    byEdition.set(row.editionId, seen);
+  };
+  for (const row of registered) add(row, "registered");
+  for (const row of authored) add(row, row.presenting ? "presented" : "coauthored");
+  for (const row of served) add(row, "served");
+  for (const row of listed) {
+    add(
+      row,
+      row.role === "presenting"
+        ? "listed_presenting"
+        : row.role === "coauthor"
+          ? "listed_coauthor"
+          : "submitted",
+    );
+  }
+  return [...byEdition.values()]
+    .sort((a, b) => b.order - a.order)
+    .map(({ order: _order, ...meeting }) => meeting);
 }

@@ -18,7 +18,7 @@ import { createPeopleAccount } from "./people-account";
 import { assignSlugs, createPersonProfiles } from "./people-profiles";
 import { createPersonAddresses } from "./people-addresses";
 import { createPeopleImport } from "./people-import";
-import { lastActive } from "./people-activity";
+import { lastActive, meetingsAttended } from "./people-activity";
 import { membershipOf } from "./membership";
 import { meetingRolesOf } from "./service";
 
@@ -175,6 +175,7 @@ export function createPeople(db: DB) {
         names,
         emails,
         lastActive: (await lastActive(db, id)).get(id) ?? null,
+        meetings: await meetingsAttended(db, id),
         officers,
         awards,
         mentored,

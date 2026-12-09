@@ -24,7 +24,7 @@ import { termLabel } from "~/lib/data-access/officers";
 import { formatDate } from "capsomer/behavior/time";
 import { DATE_MEDIUM } from "~/lib/format";
 import { EMAIL_SOURCE_LABELS } from "~/lib/vocab";
-import { MembershipLine, ServedList } from "~/components/person-service";
+import { MeetingsList, MembershipLine, ServedList } from "~/components/person-service";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Person"));
@@ -89,7 +89,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
 export default function AdminPerson({ loaderData }: Route.ComponentProps) {
   const { person, names, emails, officers, awards, mentored, find, candidates } = loaderData;
-  const { roles, membership, mergedInto, mergedFrom, justMerged, lastActive } = loaderData;
+  const { roles, membership, mergedInto, mergedFrom, justMerged, lastActive, meetings } =
+    loaderData;
   const { active, activeMonths } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const submitting = useNavigation().state === "submitting";
@@ -253,6 +254,20 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
         ) : (
           <ServedList roles={roles} printed />
         )}
+      </Panel>
+
+      <Panel title="Meetings" headingId="meetings-heading">
+        {meetings.length === 0 ? (
+          <Text tone="muted">
+            No meeting on record: no registration, accepted abstract, service or imported list.
+          </Text>
+        ) : (
+          <MeetingsList meetings={meetings} />
+        )}
+        <Text size="small" tone="muted">
+          Attending without registering on this site, presenting or serving leaves no record, so a
+          meeting can be missing.
+        </Text>
       </Panel>
 
       <Panel title="Where This Person Appears" headingId="rows-heading">

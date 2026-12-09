@@ -421,3 +421,24 @@ export const SENT_EMAIL_KIND_LABELS: Record<SentEmailKind, string> = {
   decision: "Decisions",
   registration: "Registration",
 };
+
+/** How the record knows a person was at a meeting (data-access/people-activity.ts meetingsAttended), in the order shown. */
+export const MEETING_TIES = [
+  "registered",
+  "presented",
+  "coauthored",
+  "served",
+  "listed_presenting",
+  "listed_coauthor",
+  "submitted",
+] as const;
+export type MeetingTie = (typeof MEETING_TIES)[number];
+export const MEETING_TIE_LABELS: Record<MeetingTie, string> = {
+  registered: "Registered",
+  presented: "Presented",
+  coauthored: "Co-author",
+  served: "Served",
+  listed_presenting: "Presenting author in Oxford Abstracts",
+  listed_coauthor: "Co-author in Oxford Abstracts",
+  submitted: "Submitted in Oxford Abstracts",
+};
