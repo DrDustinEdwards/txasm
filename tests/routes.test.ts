@@ -796,3 +796,30 @@ test("My Abstracts says an abstract was withdrawn after the edit page withdraws 
   assert.equal(justDid(new URLSearchParams("withdrawn=a1"), mine), "Your abstract was withdrawn.");
   assert.equal(justDid(new URLSearchParams("withdrawn=someone-else"), mine), null);
 });
+
+test("an award page says a recipient was added, and removes its own award", async () => {
+  await db
+    .prepare(
+      "INSERT INTO award (id, slug, name, created_at, updated_at) VALUES ('aw-route', 'route-award', 'Route Award', 1, 1)",
+    )
+    .run();
+  const { action } = await import("../app/routes/admin.awards.$slug");
+  const post = (fields: Record<string, string>) =>
+    action({
+      request: request("/admin/awards/route-award", "admin", {
+        method: "POST",
+        body: new URLSearchParams(fields),
+      }),
+      params: { slug: "route-award" },
+      context: asRouteContext(),
+    } as never);
+  const added = (await post({
+    intent: "recipient-create",
+    personName: "Ada Author",
+    year: "2027",
+  })) as { ok?: string };
+  assert.equal(added.ok, "Recipient added.");
+  const removed = (await post({ intent: "remove" })) as Response;
+  assert.equal(removed.headers.get("location"), "/admin/awards");
+  assert.equal(await db.prepare("SELECT id FROM award WHERE id = 'aw-route'").first(), null);
+});

@@ -1,4 +1,4 @@
-import { TextField } from "capsomer/react/field";
+import { Check, TextField } from "capsomer/react/field";
 import { lazy, Suspense } from "react";
 import { Text } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
@@ -275,22 +275,16 @@ export function AuthorsFieldset({
                 />
               </div>
               <div className="member-checks">
-                <label className="cap-check">
-                  <input
-                    type="checkbox"
-                    checked={author.isPresenting}
-                    onChange={(e) => updateAuthor(index, { isPresenting: e.target.checked })}
-                  />
-                  Presenting author
-                </label>
-                <label className="cap-check">
-                  <input
-                    type="checkbox"
-                    checked={author.isCorresponding}
-                    onChange={(e) => updateAuthor(index, { isCorresponding: e.target.checked })}
-                  />
-                  Corresponding author
-                </label>
+                <Check
+                  checked={author.isPresenting}
+                  onChange={(e) => updateAuthor(index, { isPresenting: e.target.checked })}
+                  label="Presenting author"
+                />
+                <Check
+                  checked={author.isCorresponding}
+                  onChange={(e) => updateAuthor(index, { isCorresponding: e.target.checked })}
+                  label="Corresponding author"
+                />
               </div>
               {affiliations.length > 0 ? (
                 <fieldset className="member-checks member-checks--stack">
@@ -302,14 +296,12 @@ export function AuthorsFieldset({
                   {affiliations.map((aff, affIndex) => {
                     const ordinal = affIndex + 1;
                     return (
-                      <label key={affIndex} className="cap-check">
-                        <input
-                          type="checkbox"
-                          checked={author.affiliationOrdinals.includes(ordinal)}
-                          onChange={() => toggleAffiliationForAuthor(index, ordinal)}
-                        />
-                        {ordinal}. {aff.institution.trim() || "Institution not named yet"}
-                      </label>
+                      <Check
+                        key={affIndex}
+                        checked={author.affiliationOrdinals.includes(ordinal)}
+                        onChange={() => toggleAffiliationForAuthor(index, ordinal)}
+                        label={`${ordinal}. ${aff.institution.trim() || "Institution not named yet"}`}
+                      />
                     );
                   })}
                 </fieldset>

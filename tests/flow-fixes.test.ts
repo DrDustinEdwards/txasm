@@ -2,6 +2,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { tickOnlyAffiliation } from "../app/lib/abstract-ticks";
 import { splitName } from "../app/lib/format";
+import { newestMeetingFirst } from "../app/lib/vocab";
 import type { Miniflare } from "miniflare";
 import {
   type Actor,
@@ -421,4 +422,17 @@ test("a signed-in name splits the same way on every form: the last word is the l
   assert.deepEqual(splitName("Mary Ann  Smith "), { firstName: "Mary Ann", lastName: "Smith" });
   assert.deepEqual(splitName("Cher"), { firstName: "Cher", lastName: "" });
   assert.deepEqual(splitName(null), { firstName: "", lastName: "" });
+});
+
+test("meetings list newest first by year and season, with or without a start date", () => {
+  const rows = [
+    { year: 1967, season: "fall" },
+    { year: 2027, season: "spring" },
+    { year: 1984, season: "fall" },
+    { year: 2027, season: "fall" },
+  ];
+  assert.deepEqual(
+    rows.sort(newestMeetingFirst).map((r) => `${r.year} ${r.season}`),
+    ["2027 fall", "2027 spring", "1984 fall", "1967 fall"],
+  );
 });
