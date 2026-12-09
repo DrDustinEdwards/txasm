@@ -167,3 +167,27 @@ test("last active is the later of an address's meeting and a meeting presented a
   const members = await da.memberships.list(admin);
   assert.ok(Array.isArray(members));
 });
+
+test("the nightly people job links new authors and files their imported addresses without anyone pressing a button", async () => {
+  const later = await meeting("spring-2030", 2030, Date.UTC(2030, 3, 1));
+  await acceptedAbstract(da, later, "Biofilms on Steel", [["Cy", "Nightjob"]]);
+  await stage(
+    later.edition.id,
+    "presenting",
+    "Cy",
+    "Nightjob",
+    "cy@example.org",
+    "Biofilms on Steel",
+  );
+
+  const run = await da.people.linkEverythingNow();
+  assert.ok(run.authors.linked + run.authors.created >= 1, "the new author is tied to a person");
+  assert.equal(run.imported.attached, 1);
+  assert.ok(!("suggestions" in run.authors), "names stay out of the job's log");
+  const row = await emailRow("cy@example.org");
+  assert.equal(row?.source, "imported");
+  assert.equal(row?.verified, 0);
+
+  const again = await da.people.linkEverythingNow();
+  assert.equal(again.imported.attached, 0, "a second night changes nothing");
+});
