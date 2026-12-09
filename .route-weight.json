@@ -6,30 +6,31 @@
     "routes/abstracts.",
     "routes/admin",
     "routes/chair",
+    "routes/judging",
     "routes/my.",
     "routes/review",
     "routes/submit."
   ],
   "routes": {
     "routes/account": {
-      "budget_bytes": 213548,
-      "reason": "signed-in account page, rebuilt with the member pages; the shared client chunk grew about 5 KB with Central-time formatting and the revise status (batch 3 merge); a signed_in prefix would also cover the public email link page Batch 5: the shared client chunk grew about 0.5 to 2 KB with the error summary and the accessibility merge. Batch 6 merge: the shared client chunk grew about 1 to 2 KB with the two branches together (the shared outcome words and the batch 5 shell); budget raised 2 KB, the route's own code did not grow."
+      "budget_bytes": 218000,
+      "reason": "signed-in account page, rebuilt with the member pages; the shared client chunk grew about 5 KB with Central-time formatting and the revise status (batch 3 merge); a signed_in prefix would also cover the public email link page Batch 5: the shared client chunk grew about 0.5 to 2 KB with the error summary and the accessibility merge. Batch 6 merge: the shared client chunk grew about 1 to 2 KB with the two branches together (the shared outcome words and the batch 5 shell); budget raised 2 KB, the route's own code did not grow. Audit fixes (12-09, PR 618): the shared client chunk grew with the shared intent form, the confirm form and the one heading position; budget raised 4.5 KB."
     },
     "routes/account.email": {
-      "budget_bytes": 187024,
-      "reason": "Hydrates React for the email-change link. The shared client chunk grew about 2 KB with the error summary and the accessibility merge, and about 0.3 KB with the re-audit fixes (shared outcome words, the toolbar guard). Meetings menu rebuild (12-09): the public layout's wide Meetings panel (next meeting, Past Meetings, Branch) is in the shared client chunk, about 0.4 KB gzip; budget raised 1 KB, the route's own code did not grow."
+      "budget_bytes": 189000,
+      "reason": "Hydrates React for the email-change link. The shared client chunk grew about 2 KB with the error summary and the accessibility merge, and about 0.3 KB with the re-audit fixes (shared outcome words, the toolbar guard). Meetings menu rebuild (12-09): the public layout's wide Meetings panel (next meeting, Past Meetings, Branch) is in the shared client chunk, about 0.4 KB gzip; budget raised 1 KB, the route's own code did not grow. Audit fixes (12-09, PR 618): the shared client chunk grew with the shared intent form, the confirm form and the one heading position; budget raised 2.0 KB."
     },
     "routes/login": {
-      "budget_bytes": 207872,
-      "reason": "hydrates React for the sign-in form; the rebuilt member sign-in card adds about 2 KB, and the shared client chunk grew about 4 KB in the batch 3 merge Batch 6 merge: the shared client chunk grew about 1 to 2 KB with the two branches together (the shared outcome words and the batch 5 shell); budget raised 2 KB, the route's own code did not grow. Meetings menu rebuild (12-09): the public layout's wide Meetings panel (next meeting, Past Meetings, Branch) is in the shared client chunk, about 0.4 KB gzip; budget raised 1 KB, the route's own code did not grow."
+      "budget_bytes": 212000,
+      "reason": "hydrates React for the sign-in form; the rebuilt member sign-in card adds about 2 KB, and the shared client chunk grew about 4 KB in the batch 3 merge Batch 6 merge: the shared client chunk grew about 1 to 2 KB with the two branches together (the shared outcome words and the batch 5 shell); budget raised 2 KB, the route's own code did not grow. Meetings menu rebuild (12-09): the public layout's wide Meetings panel (next meeting, Past Meetings, Branch) is in the shared client chunk, about 0.4 KB gzip; budget raised 1 KB, the route's own code did not grow. Audit fixes (12-09, PR 618): the shared client chunk grew with the shared intent form, the confirm form and the one heading position; budget raised 4.1 KB."
     },
     "routes/sign-in.confirm": {
-      "budget_bytes": 188024,
-      "reason": "Hydrates React for the sign-in form. The shared client chunk grew about 2 KB with the error summary and the accessibility merge, and about 0.3 KB with the re-audit fixes (shared outcome words, the toolbar guard). Member profiles merge: the shared client chunk grew a few hundred bytes with the shared meeting-page list and Title Case labels; budget raised 1 KB, the route's own code did not grow. Meetings menu rebuild (12-09): the public layout's wide Meetings panel (next meeting, Past Meetings, Branch) is in the shared client chunk, about 0.4 KB gzip; budget raised 1 KB, the route's own code did not grow."
+      "budget_bytes": 189500,
+      "reason": "Hydrates React for the sign-in form. The shared client chunk grew about 2 KB with the error summary and the accessibility merge, and about 0.3 KB with the re-audit fixes (shared outcome words, the toolbar guard). Member profiles merge: the shared client chunk grew a few hundred bytes with the shared meeting-page list and Title Case labels; budget raised 1 KB, the route's own code did not grow. Meetings menu rebuild (12-09): the public layout's wide Meetings panel (next meeting, Past Meetings, Branch) is in the shared client chunk, about 0.4 KB gzip; budget raised 1 KB, the route's own code did not grow. Audit fixes (12-09, PR 618): the shared client chunk grew with the shared intent form, the confirm form and the one heading position; budget raised 1.5 KB."
     },
     "routes/meetings.$slug.register": {
-      "budget_bytes": 200624,
-      "reason": "signed-in registration form; it hydrates React so the typed values and the fee choices survive an error; the shared client chunk grew about 1.5 KB with Central-time formatting (batch 4 merge) Batch 5: the shared client chunk grew about 0.5 to 2 KB with the error summary and the accessibility merge. Batch 6 merge: the shared client chunk grew about 1 to 2 KB with the two branches together (the shared outcome words and the batch 5 shell); budget raised 2 KB, the route's own code did not grow. Member profiles and Oxford Abstracts features: the page shows each registration's check-in code (check-in-ticket, about 0.9 KB gzip); budget raised 1 KB. Meetings menu rebuild (12-09): the public layout's wide Meetings panel (next meeting, Past Meetings, Branch) is in the shared client chunk, about 0.4 KB gzip; budget raised 1 KB, the route's own code did not grow."
+      "budget_bytes": 204000,
+      "reason": "signed-in registration form; it hydrates React so the typed values and the fee choices survive an error; the shared client chunk grew about 1.5 KB with Central-time formatting (batch 4 merge) Batch 5: the shared client chunk grew about 0.5 to 2 KB with the error summary and the accessibility merge. Batch 6 merge: the shared client chunk grew about 1 to 2 KB with the two branches together (the shared outcome words and the batch 5 shell); budget raised 2 KB, the route's own code did not grow. Member profiles and Oxford Abstracts features: the page shows each registration's check-in code (check-in-ticket, about 0.9 KB gzip); budget raised 1 KB. Meetings menu rebuild (12-09): the public layout's wide Meetings panel (next meeting, Past Meetings, Branch) is in the shared client chunk, about 0.4 KB gzip; budget raised 1 KB, the route's own code did not grow. Audit fixes (12-09, PR 618): the shared client chunk grew with the shared intent form, the confirm form and the one heading position; budget raised 3.4 KB."
     }
   },
   "baseline": {
