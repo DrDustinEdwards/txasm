@@ -69,7 +69,7 @@ type Row = typeof schema.branchOfficer.$inferSelect;
 
 const optional = (v: string | null) => v ?? undefined;
 
-/** A term as the page shows it: "2024–2026" (an en dash) from its June-to-June years, else the old page's text with its
+/** A term as the page shows it: "2025–2027" (an en dash) from its start and end years, else the old page's text with its
  * year ranges given the same dash. */
 export function termLabel(r: {
   term: string | null;
@@ -132,8 +132,9 @@ function clean(value: string | null | undefined): string | null {
   return v.length > 0 ? v : null;
 }
 
-// Both years or neither; a term ends in June of its end year, so the end year is not before the start year.
-function termYears(input: BranchOfficerInput) {
+// Both years or neither; a term ends on June 30 of its end year, so the end year is not before the start year. A
+// current president serves two years from July 1 of an odd year (July 1, 2025 to June 30, 2027 is 2025 and 2027).
+function termYears(input: BranchOfficerInput, role: string | null) {
   const termStart = input.termStart ?? null;
   const termEnd = input.termEnd ?? null;
   if (termStart === null && termEnd === null) return { termStart, termEnd };
@@ -142,6 +143,16 @@ function termYears(input: BranchOfficerInput) {
     throw new ValidationError("A term needs a start year and an end year, from 1941.");
   }
   if (termEnd! < termStart!) throw new ValidationError("A term cannot end before it starts.");
+  if (
+    input.section === "officer" &&
+    role !== null &&
+    /^president$/i.test(role) &&
+    (termStart! % 2 === 0 || termEnd! !== termStart! + 2)
+  ) {
+    throw new ValidationError(
+      "A president serves two years, July 1 to June 30, starting in an odd year: 2025 and 2027, say.",
+    );
+  }
   return { termStart, termEnd };
 }
 
@@ -158,7 +169,7 @@ function validate(input: BranchOfficerInput) {
     phone: clean(input.phone),
     email: clean(input.email),
     term: clean(input.term),
-    ...termYears(input),
+    ...termYears(input, clean(input.role)),
     sortOrder: input.sortOrder ?? 0,
   };
   if (values.email && !isEmail(values.email)) {

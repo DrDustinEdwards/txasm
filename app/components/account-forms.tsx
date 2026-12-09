@@ -5,7 +5,8 @@ import { Link } from "capsomer/react/link";
 import { Panel } from "capsomer/react/panel";
 import { useMemo } from "react";
 import { Form } from "react-router";
-import { TextField } from "capsomer/react/field";
+import { Check, TextField } from "capsomer/react/field";
+import { IntentForm } from "./intent-form";
 import { FormStatus } from "capsomer/react/form-status";
 
 // The account page's name form and its delete panel, apart from the sign-in panels around them.
@@ -15,18 +16,15 @@ export function NamePanel({
   name,
   error,
   saved,
-  busy,
 }: {
   name: string;
   error?: string;
   saved: string | null;
-  busy: boolean;
 }) {
   const status = useMemo(() => (saved ? { ok: true as const, message: saved } : null), [saved]);
   return (
     <Panel title="Your Name">
-      <Stack as={Form} method="post" gap={4}>
-        <input type="hidden" name="intent" value="name" />
+      <IntentForm intent="name" submit="Save name" gap={4}>
         <TextField
           id="account-name"
           name="name"
@@ -40,12 +38,7 @@ export function NamePanel({
           error={error}
         />
         <FormStatus status={status} />
-        <div>
-          <button type="submit" className="cap-btn" disabled={busy}>
-            Save name
-          </button>
-        </div>
-      </Stack>
+      </IntentForm>
     </Panel>
   );
 }
@@ -99,10 +92,7 @@ export function DeletePanel({
         ) : (
           <Stack as={Form} method="post" gap={4}>
             <input type="hidden" name="intent" value="delete" />
-            <label className="cap-check">
-              <input type="checkbox" name="confirm" required />I understand my account is deleted
-              for good
-            </label>
+            <Check name="confirm" required label="I understand my account is deleted for good" />
             <FormStatus status={failed} />
             <div>
               <button type="submit" className="cap-btn" data-variant="danger" disabled={deleting}>

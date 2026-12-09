@@ -8,6 +8,7 @@ import {
   ValidationError,
 } from "../app/lib/data-access";
 import { openTestData } from "./d1";
+import { withdrawingBefore } from "./racing-db";
 
 // What an abstract needs to be submitted (its people), and what a program may hold.
 let mf: Miniflare;
@@ -216,4 +217,20 @@ test("an abstract is added as the kind of presentation it was accepted as, and a
     da.programItems.addSpeakerItem(admin, { sessionId: session.id, speakerId: "sp1" }),
     AlreadyExistsError,
   );
+});
+
+test("a submit that races a withdrawal does not bring the abstract back", async () => {
+  const id = await draft();
+  const db = await mf.getD1Database("DB");
+  const racing = withdrawingBefore(
+    db as unknown as D1Database,
+    /^update "abstract" set "status"/i,
+    id,
+  );
+  await racing.abstracts.submit(author, id);
+  const row = await db
+    .prepare("SELECT status FROM abstract WHERE id = ?")
+    .bind(id)
+    .first<{ status: string }>();
+  assert.equal(row?.status, "withdrawn");
 });

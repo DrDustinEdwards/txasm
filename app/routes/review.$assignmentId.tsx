@@ -1,7 +1,11 @@
-import { Field } from "capsomer/react/field";
+import { Check, Field, FieldSet } from "capsomer/react/field";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { NativeSelect } from "capsomer/react/select-native";
+import { ConfirmForm } from "~/components/confirm-form";
+import { reviewState } from "~/components/reviewer-forms";
+import { plainTitle } from "~/lib/a11y-names";
 import { Panel } from "capsomer/react/panel";
 import { Banner } from "capsomer/react/banner";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
@@ -22,16 +26,23 @@ import { RichTextField } from "capsomer/react/rich-text-field";
 import { BODY_TAGS } from "~/lib/richtext";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { FORM_LIMIT } from "~/lib/form.server";
-import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import { RichText } from "capsomer/react/trusted-html";
-import { DECISION_OUTCOME_ACTIONS } from "~/lib/vocab";
+import {
+  CONFLICT_REASONS,
+  CONFLICT_REASON_LABELS,
+  DECISION_OUTCOME_ACTIONS,
+  PRESENTATION_PREFERENCE_LABELS,
+  type PresentationPreference,
+} from "~/lib/vocab";
 import "capsomer/toolbar.css";
 import "capsomer/rich-text-field.css";
 
 export const handle = { hydrate: true };
 
-export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Review Abstract"));
+export function meta({ matches, loaderData }: Route.MetaArgs) {
+  return privateMeta(
+    pageTitle(matches, plainTitle(loaderData?.abstract.title ?? "", "Review an Abstract")),
+  );
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
@@ -165,14 +176,25 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
   return (
     <div className="member-page member-wide">
       <MemberHead
-        crumbs={[{ label: "My Reviews", href: "/review" }, { label: "Abstract" }]}
+        crumbs={[
+          { label: "My Reviews", href: "/review" },
+          { label: plainTitle(abstract.title, "Untitled abstract") },
+        ]}
         title={<RichText as="span" html={abstract.title} fallback="Untitled abstract" />}
         facts={
           <>
             <span>{edition.name}</span>
             {authorLine ? <span>{authorLine}</span> : null}
+            {abstract.presentationPreference ? (
+              <span>
+                Preference:{" "}
+                {PRESENTATION_PREFERENCE_LABELS[
+                  abstract.presentationPreference as PresentationPreference
+                ] ?? abstract.presentationPreference}
+              </span>
+            ) : null}
             {assignment.dueAt ? <span>Due {formatDeadline(assignment.dueAt)}</span> : null}
-            <Pill tone={sent ? "ok" : "warn"}>{sent ? "Review sent" : "To review"}</Pill>
+            <Pill tone={sent ? "ok" : "warn"}>{reviewState(sent)}</Pill>
           </>
         }
       />
@@ -191,25 +213,21 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
                 <input type="hidden" name="basedOn" value={review?.submittedAt ?? 0} />
                 <input type="hidden" name="intent" value="submit" />
 
-                <Stack as="fieldset" gap={3} className="member-checks member-checks--stack">
-                  <legend>
-                    Recommendation <span className="member-help">(required)</span>
-                  </legend>
-                  {RECOMMENDATION_OPTIONS.map((option) => (
-                    <label key={option.value} className="member-choice">
-                      <span className="cap-check">
-                        <input
-                          type="radio"
-                          name="recommendation"
-                          value={option.value}
-                          required
-                          defaultChecked={review?.recommendation === option.value}
-                        />
-                        {option.label}
-                      </span>
-                    </label>
-                  ))}
-                </Stack>
+                <FieldSet legend="Recommendation" required>
+                  <Stack gap={3}>
+                    {RECOMMENDATION_OPTIONS.map((option) => (
+                      <Check
+                        key={option.value}
+                        type="radio"
+                        name="recommendation"
+                        value={option.value}
+                        label={option.label}
+                        required
+                        defaultChecked={review?.recommendation === option.value}
+                      />
+                    ))}
+                  </Stack>
+                </FieldSet>
 
                 <RichTextField
                   name="overallComment"
@@ -291,45 +309,44 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
             </Panel>
           ) : null}
 
-          <Disclosure summary="Have a conflict of interest?" variant="card">
-            <Stack gap={4}>
-              <Stack
-                as={Form}
-                method="post"
-                onSubmit={(e) =>
-                  confirmSubmit(e, {
-                    title: "Declare a conflict and remove this assignment?",
-                    action: "Declare conflict",
-                  })
+          {/* Declaring a conflict is refused once the review is sent or the deadline has passed, so it is not offered. */}
+          {editable && !sent ? (
+            <Disclosure summary="Have a conflict of interest?" variant="card">
+              <ConfirmForm
+                intent="conflict"
+                fields={{ abstractId: abstract.id }}
+                variant="danger"
+                confirm={{
+                  title: "Declare a conflict and remove this assignment?",
+                  action: "Declare conflict",
+                }}
+                controls={
+                  <>
+                    <Field label="Reason">
+                      <NativeSelect
+                        id="reason"
+                        name="reason"
+                        required
+                        defaultValue=""
+                        options={[
+                          { value: "", label: "Choose a reason", disabled: true },
+                          ...CONFLICT_REASONS.map((value) => ({
+                            value,
+                            label: CONFLICT_REASON_LABELS[value],
+                          })),
+                        ]}
+                      />
+                    </Field>
+                    <Field label="Note (optional)">
+                      <textarea id="note" name="note" rows={2} className="cap-input" />
+                    </Field>
+                  </>
                 }
-                gap={4}
               >
-                <input type="hidden" name="intent" value="conflict" />
-                <input type="hidden" name="abstractId" value={abstract.id} />
-                <Field label="Reason">
-                  <select id="reason" name="reason" defaultValue="colleague" className="cap-select">
-                    <option value="author">I am an author</option>
-                    <option value="coauthor">I have co-authored with an author</option>
-                    <option value="colleague">An author is a close colleague</option>
-                    <option value="other">Other</option>
-                  </select>
-                </Field>
-                <Field label="Note (optional)">
-                  <textarea id="note" name="note" rows={2} className="cap-input" />
-                </Field>
-                <div>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="cap-btn"
-                    data-variant="danger"
-                  >
-                    I have a conflict
-                  </button>
-                </div>
-              </Stack>
-            </Stack>
-          </Disclosure>
+                I have a conflict
+              </ConfirmForm>
+            </Disclosure>
+          ) : null}
         </div>
       </div>
     </div>

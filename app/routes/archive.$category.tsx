@@ -10,6 +10,6 @@ const LISTED_AT: Record<string, string> = {
 
 export function loader({ params }: Route.LoaderArgs) {
   const to = Object.hasOwn(LISTED_AT, params.category) ? LISTED_AT[params.category] : undefined;
-  if (!to) throw new Response("Archive not found.", { status: 404 });
+  if (!to) throw new Response("Not found", { status: 404 });
   throw redirect(to, 301);
 }

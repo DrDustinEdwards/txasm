@@ -220,3 +220,26 @@ test("the nightly people job links new authors and files their imported addresse
   const again = await da.people.linkEverythingNow();
   assert.equal(again.imported.attached, 0, "a second night changes nothing");
 });
+
+// The outside list often spells a title another way. The person who is an author under that name at that meeting is
+// still the one: the address attaches. The same name at another meeting only is no tie, and waits for review.
+test("an address attaches to the one author of that name at that meeting when the title differs", async () => {
+  const here = await meeting("spring-2035", 2035, Date.UTC(2035, 3, 1));
+  const there = await meeting("spring-2036", 2036, Date.UTC(2036, 3, 1));
+  await acceptedAbstract(da, here, "Biofilms of the Gulf Coast", [["Cy", "Okonkwo-Reyes"]]);
+  await da.people.linkAuthors(admin);
+  await stage(
+    here.edition.id,
+    "coauthor",
+    "Cy",
+    "Okonkwo-Reyes",
+    "cy@example.org",
+    "Gulf biofilms",
+  );
+  await stage(there.edition.id, "coauthor", "Cy", "Okonkwo-Reyes", "cy2@example.org", "Other");
+  await da.people.attachImportedAddresses(admin);
+  const row = await emailRow("cy@example.org");
+  assert.ok(row?.person_id, "the address is on the author's record");
+  assert.equal(row?.verified, 0);
+  assert.equal(await emailRow("cy2@example.org"), null);
+});

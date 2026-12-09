@@ -1,11 +1,14 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Panel } from "capsomer/react/panel";
 import { Stack } from "capsomer/react/stack";
-import { Text } from "capsomer/react/text";
+import { Text, Title } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { Disclosure } from "capsomer/react/disclosure";
-import { Form, useActionData, useNavigation } from "react-router";
+import { Field, TextField } from "capsomer/react/field";
+import { useActionData } from "react-router";
 import { AdminPage } from "~/components/admin-page";
+import { ConfirmForm } from "~/components/confirm-form";
+import { IntentForm, useResetKey } from "~/components/intent-form";
 import type { Route } from "./+types/admin.editions.$editionId.judging.rubric";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -13,7 +16,12 @@ import { requireChairEdition } from "~/lib/auth.server";
 import { chairJudgingForm } from "~/lib/judging-form.server";
 import { formError } from "~/lib/form.server";
 import "capsomer/disclosure.css";
-import { JUDGING_SECTION_LABELS, JUDGING_SECTIONS } from "~/lib/vocab";
+import {
+  JUDGING_SCORES,
+  JUDGING_SCORE_LABELS,
+  JUDGING_SECTION_LABELS,
+  JUDGING_SECTIONS,
+} from "~/lib/vocab";
 import { NativeSelect } from "capsomer/react/select-native";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -39,7 +47,7 @@ export async function action({ request, params }: Route.ActionArgs) {
         return { ok: "Standard rubric loaded." };
       case "add":
         await judging.addCriterion(actor, params.editionId, input);
-        return { ok: "Item added." };
+        return { ok: "Item added.", added: true };
       case "save":
         await judging.updateCriterion(actor, field("criterionId"), input);
         return { ok: "Saved." };
@@ -54,6 +62,11 @@ export async function action({ request, params }: Route.ActionArgs) {
   }
 }
 
+// The lowest and highest score with their words, as the score sheet shows them: "1 (poor) to 5 (excellent)".
+const SCORE_RANGE = `${JUDGING_SCORES[0]} (${JUDGING_SCORE_LABELS[0].toLowerCase()}) to ${
+  JUDGING_SCORES[JUDGING_SCORES.length - 1]
+} (${JUDGING_SCORE_LABELS[JUDGING_SCORE_LABELS.length - 1].toLowerCase()})`;
+
 // The three fields of one rubric item, shared by the add form and each item's own form.
 function CriterionFields({
   id,
@@ -65,24 +78,15 @@ function CriterionFields({
   return (
     <>
       <div className="cap-grid" data-cols="2">
-        <Stack gap={2}>
-          <label htmlFor={`${id}-label`} className="cap-field-label">
-            Name
-          </label>
-          <input
-            id={`${id}-label`}
-            name="label"
-            required
-            defaultValue={criterion?.label}
-            className="cap-input"
-          />
-        </Stack>
-        <Stack gap={2}>
-          <label htmlFor={`${id}-section`} className="cap-field-label">
-            Group
-          </label>
+        <TextField
+          id={`${id}-label`}
+          name="label"
+          label="Name"
+          required
+          defaultValue={criterion?.label}
+        />
+        <Field label="Group" id={`${id}-section`}>
           <NativeSelect
-            id={`${id}-section`}
             name="section"
             defaultValue={criterion?.section ?? "content"}
             options={JUDGING_SECTIONS.map((section) => ({
@@ -90,28 +94,26 @@ function CriterionFields({
               label: JUDGING_SECTION_LABELS[section],
             }))}
           />
-        </Stack>
+        </Field>
       </div>
-      <Stack gap={2}>
-        <label htmlFor={`${id}-description`} className="cap-field-label">
-          What judges look for
-        </label>
+      <Field label="What judges look for" id={`${id}-description`}>
         <textarea
-          id={`${id}-description`}
           name="description"
           rows={2}
           defaultValue={criterion?.description ?? ""}
           className="cap-input"
         />
-      </Stack>
+      </Field>
     </>
   );
 }
 
 export default function EditionJudgingRubric({ loaderData }: Route.ComponentProps) {
   const { edition, criteria } = loaderData;
-  const status = useActionStatus(useActionData<typeof action>());
-  const submitting = useNavigation().state === "submitting";
+  const actionData = useActionData<typeof action>();
+  const status = useActionStatus(actionData);
+  // The add form starts empty again after each item it adds.
+  const addKey = useResetKey(actionData, Boolean(actionData && "added" in actionData));
 
   return (
     <AdminPage
@@ -121,7 +123,7 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
       narrow
     >
       <Text size="small" tone="muted">
-        Each item is scored 1 (poor) to 5 (excellent).
+        Each item is scored {SCORE_RANGE}.
       </Text>
 
       <FormStatus status={status} />
@@ -130,27 +132,16 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
         <Empty
           kind="nothing-yet"
           title="The rubric is empty."
-          action={
-            <Form method="post">
-              <button
-                type="submit"
-                name="intent"
-                value="defaults"
-                disabled={submitting}
-                className="cap-btn"
-                data-variant="primary"
-              >
-                Load the standard rubric
-              </button>
-            </Form>
-          }
+          action={<IntentForm intent="defaults" submit="Load the standard rubric" />}
         />
       ) : (
         JUDGING_SECTIONS.map((section) => {
           const items = criteria.filter((c) => c.section === section);
           return (
             <Stack as="section" gap={2} key={section}>
-              <h2 className="subsection-title">{JUDGING_SECTION_LABELS[section]}</h2>
+              <Title as="h2" size={5}>
+                {JUDGING_SECTION_LABELS[section]}
+              </Title>
               {items.length === 0 ? (
                 <Text size="small" tone="muted">
                   No items in this group.
@@ -177,24 +168,24 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
                           size="sm"
                           marker="triangle"
                         >
-                          <Stack as={Form} method="post" gap={3}>
-                            <input type="hidden" name="criterionId" value={criterion.id} />
-                            <CriterionFields id={criterion.id} criterion={criterion} />
-                            <div className="cap-cluster">
-                              <button type="submit" name="intent" value="save" className="cap-btn">
-                                Save
-                              </button>
-                              <button
-                                type="submit"
-                                name="intent"
-                                value="remove"
-                                formNoValidate
-                                className="cap-btn"
-                                data-variant="link"
-                              >
-                                Remove<span className="cap-sr-only"> {criterion.label}</span>
-                              </button>
-                            </div>
+                          <Stack gap={3}>
+                            <IntentForm
+                              intent="save"
+                              fields={{ criterionId: criterion.id }}
+                              submit="Save"
+                              size="sm"
+                              gap={3}
+                            >
+                              <CriterionFields id={criterion.id} criterion={criterion} />
+                            </IntentForm>
+                            <ConfirmForm
+                              intent="remove"
+                              fields={{ criterionId: criterion.id }}
+                              label={`Remove ${criterion.label}`}
+                              confirm={{ title: `Remove ${criterion.label}?`, action: "Remove" }}
+                            >
+                              Remove
+                            </ConfirmForm>
                           </Stack>
                         </Disclosure>
                       </Stack>
@@ -208,19 +199,9 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
       )}
 
       <Panel title="Add an Item">
-        <Stack as={Form} method="post" gap={3}>
+        <IntentForm intent="add" submit="Add item" busy="Adding..." gap={3} key={addKey}>
           <CriterionFields id="new" />
-          <button
-            type="submit"
-            name="intent"
-            value="add"
-            disabled={submitting}
-            className="cap-btn"
-            data-variant="primary"
-          >
-            Add item
-          </button>
-        </Stack>
+        </IntentForm>
       </Panel>
     </AdminPage>
   );

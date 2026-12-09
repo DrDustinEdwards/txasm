@@ -111,16 +111,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const settings = rootData?.settings;
   const labels = siteLabelsOf(settings);
   const { next, latest } = loaderData;
-  const lead = <h1 className="mb-lead">{labels.full}</h1>;
 
   return (
     <Stack gap={8}>
       {next ? (
-        <UpcomingBand meeting={next} lead={lead} />
+        <UpcomingBand meeting={next} />
       ) : latest ? (
         <MeetingBand
           meeting={latest}
-          lead={lead}
           actions={
             <>
               {latest.hasProgram ? (
@@ -141,12 +139,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           }
         />
       ) : (
-        lead
+        <Title as="h1" size={2}>
+          {labels.full}
+        </Title>
       )}
 
       <Stack as="section" gap={5} aria-labelledby="about-heading">
         <div className="ho-about">
-          <Title as="h2" size={3} id="about-heading">
+          <Title as="h2" size={4} id="about-heading">
             About {labels.name}
           </Title>
           <div className="ho-about-text">

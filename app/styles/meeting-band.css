@@ -1,7 +1,6 @@
 /* The meeting band: the next (or latest) meeting on the branch's navy, full width, with a micrograph beside it. It
    re-themes Capsomer's tokens inside itself, so its buttons, links and focus ring read on navy in both themes. */
 .mb-band {
-  --band: #0a2259;
   --text: #ffffff;
   --muted: #c4d3f2;
   --accent-text: #ffffff;
@@ -25,34 +24,19 @@
   box-shadow: 0 0 0 100vmax var(--band);
   clip-path: inset(0 -100vmax);
 }
+/* The meeting's name is the page's h1 (Title size 2), in the place every page's title takes: the band starts at the top
+   of the main column (it cancels the column's padding above), so the text starts again by the same padding. */
 .mb-text {
   display: grid;
-  align-content: center;
+  align-content: start;
   gap: var(--space-3);
-  padding-block: var(--space-8) var(--space-8);
+  padding-block: var(--space-7-5) var(--space-8);
   position: relative;
   z-index: 1;
 }
-.mb-lead {
-  margin: 0;
-  max-inline-size: 30ch;
-  font-size: var(--title-5);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-compact);
-  color: var(--muted);
-}
-.mb-name {
-  margin: 0;
-  font-family: var(--display);
-  font-size: clamp(2.25rem, 1.6rem + 3vw, 4rem);
-  font-weight: var(--weight-heading);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
 .mb-when {
   margin: var(--space-1) 0 0;
-  font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.75rem);
+  font-size: var(--title-5);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-compact);
 }
@@ -103,8 +87,8 @@
   position: absolute;
   inset-block-end: var(--space-2);
   inset-inline-end: var(--space-3);
-  font-size: 0.75rem;
-  font-weight: var(--weight-regular, 400);
+  font-size: var(--fs-detail);
+  font-weight: var(--weight-regular);
   color: rgb(255 255 255 / 0.85);
   text-decoration: none;
 }
@@ -114,10 +98,10 @@
 
 /* Wide: text on the left half of the column, the micrograph running from the middle to the window's edge, faded into
    the navy where they meet. */
-@media (min-width: 60rem) {
+@media (width >= 60rem) {
   .mb-band {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    min-block-size: 30rem;
+    min-block-size: 22rem;
   }
   .mb-text {
     padding-inline-end: var(--space-6);
@@ -136,7 +120,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, var(--band) 0%, rgb(10 34 89 / 0) 45%);
+    background: linear-gradient(90deg, var(--band) 0%, transparent 45%);
     pointer-events: none;
   }
 }

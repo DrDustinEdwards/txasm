@@ -9,6 +9,7 @@ import { wrapRendered } from "@drdustinedwards/site-helpers/stored-render";
 import { formatDeadline } from "~/lib/format";
 import { dateRange, venueLine } from "~/lib/meeting-display";
 import type { RegistrationInfo as Info } from "~/lib/registration-info.server";
+import { PAGES } from "~/lib/page-names";
 
 /** The fees, as the database has them: the early price beside the full one when any fee has one. */
 function FeeTable({ fees }: { fees: Info["meeting"]["fees"] }) {
@@ -67,7 +68,7 @@ export function RegistrationInfo({ meeting, page }: Info) {
     <Stack gap={7}>
       <Stack as="header" gap={2}>
         <Title as="h1" size={2}>
-          Registration Information
+          {PAGES.registration.name}
         </Title>
         <p className="ri-meeting">
           {meeting.name}
@@ -165,7 +166,7 @@ export function NoMeetingYet() {
   return (
     <Stack gap={7}>
       <Title as="h1" size={2}>
-        Registration Information
+        {PAGES.registration.name}
       </Title>
       <Empty kind="nothing-yet" title="Registration for the next meeting is not open yet." />
     </Stack>

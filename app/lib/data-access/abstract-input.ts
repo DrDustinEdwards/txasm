@@ -1,6 +1,6 @@
 import { type AbstractLevel, isStudentLevel } from "../vocab";
 import type { FieldError } from "../field-errors";
-import { EMAIL_PATTERN } from "./abstract-people";
+import { isEmail } from "@dustinedwards/site-runtime/email";
 import { FieldErrors, ValidationError } from "./core";
 
 export interface AuthorInput {
@@ -39,7 +39,7 @@ export function competitionFields(
   const errors: FieldError[] = [];
   if (patch.mentorEmail !== undefined) {
     const email = patch.mentorEmail.trim().toLowerCase();
-    if (email && !/^[^@\s]+@[^@\s]+$/.test(email)) {
+    if (email && !isEmail(email)) {
       errors.push({
         id: "mentorEmail",
         text: "Enter the mentor's email address, or leave it blank.",
@@ -102,7 +102,7 @@ export function cleanAuthors(input: unknown) {
       }
       const email = textField(a.email, what);
       // A draft may leave the address empty, but one that is typed must be an address.
-      if (email && !EMAIL_PATTERN.test(email)) {
+      if (email && !isEmail(email)) {
         errors.push({
           id: "authors",
           text: `Enter a valid email address for ${what}, or leave it blank.`,

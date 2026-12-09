@@ -9,6 +9,7 @@ import type { Route } from "./+types/awards.$slug";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { NotFoundError, getDataAccess } from "~/lib/data-access";
 import { pageHead, siteLabels, siteNameOf } from "~/lib/site-meta";
+import { PAGES } from "~/lib/page-names";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { goneResponse, renameRedirect } from "@dustinedwards/site-runtime/url";
 import { GONE } from "~/lib/site-meta";
@@ -25,7 +26,7 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
     name,
     breadcrumbs: [
       { name: siteNameOf(matches), path: "/" },
-      { name: "Awards", path: "/awards" },
+      { name: PAGES.awards.name, path: PAGES.awards.path },
       { name, path: location.pathname },
     ],
     description: award?.description
@@ -56,7 +57,7 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
           prefix: "/awards/",
           renames: (slug) => da.awards.renamedSlug(slug),
         })) ??
-        new Response("Award not found", { status: 404 })
+        new Response("Not found", { status: 404 })
       );
     }
     throw error;
@@ -111,7 +112,7 @@ export default function AwardPage({ loaderData }: Route.ComponentProps) {
           <section aria-label="Recipients by year">
             {years.map((group) => (
               <div key={group.year} className="aw-year" id={yearId(group.year)}>
-                <Title as="h2" size={5}>
+                <Title as="h2" size={4}>
                   {group.year}
                 </Title>
                 <div>

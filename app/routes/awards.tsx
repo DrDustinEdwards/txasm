@@ -8,6 +8,7 @@ import { getDataAccess } from "~/lib/data-access";
 import { AwardIndex } from "~/components/award-index";
 import { AwardsHead } from "~/components/awards-head";
 import { pageHead, siteLabels } from "~/lib/site-meta";
+import { PAGES } from "~/lib/page-names";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 
 // The page a visitor wants first: which awards exist, what each recognizes, and how to be nominated. The recipient
@@ -21,7 +22,7 @@ export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
     path: "/awards",
     pageType: "CollectionPage",
-    name: "Awards",
+    name: PAGES.awards.name,
     description: `The awards of the ${siteLabels(matches).full}.`,
   });
 }
@@ -44,7 +45,7 @@ export default function Awards({ loaderData }: Route.ComponentProps) {
   const { awards } = loaderData;
   return (
     <Stack gap={6}>
-      <AwardsHead title="Awards" current="awards" />
+      <AwardsHead current="awards" />
       {awards.length === 0 ? (
         <Empty kind="nothing-yet" title="No awards yet." />
       ) : (

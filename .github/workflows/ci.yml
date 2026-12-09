@@ -35,6 +35,10 @@ jobs:
       - name: Install
         run: npm ci
 
+      # The abstract-book parser's test (tests/parse-abstract-book.test.ts) needs PyMuPDF and fails here without it.
+      - name: Install PyMuPDF
+        run: python3 -m pip install --user pymupdf==2.2
+
       - name: Typecheck
         run: npm run typecheck
 

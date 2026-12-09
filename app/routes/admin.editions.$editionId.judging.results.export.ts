@@ -3,6 +3,7 @@ import { requireChairEdition } from "~/lib/auth.server";
 import { csvFile } from "~/lib/csv.server";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import { competitionGroupLabel } from "~/lib/vocab";
+import { MIN_JUDGES } from "~/lib/data-access/judging-model";
 
 /** The judging results as a CSV file, one row per presentation, in rank order within each group. */
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -18,7 +19,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       "Average",
       "Scores in",
       "Judges assigned",
-      "Fewer than 3 scores",
+      `Fewer than ${MIN_JUDGES} scores`,
       "Each judge",
       "Comments",
     ],

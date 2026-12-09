@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyDocumentHeaders, documentCacheControl } from "../app/lib/document-headers";
 import { sanitizeBody, sanitizeTitle } from "../app/lib/richtext";
-import { DOCUMENT_CATEGORIES, isImageCategory } from "../app/lib/vocab";
+import { DOCUMENT_CATEGORIES, isImageCategory } from "../app/lib/document-vocab";
 
 test("an abstract keeps only italic in its title, and italic, superscript and subscript in its body", () => {
   assert.equal(

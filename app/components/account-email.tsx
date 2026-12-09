@@ -8,6 +8,7 @@ import { TextField } from "capsomer/react/field";
 import { FormStatus, type ActionStatus } from "capsomer/react/form-status";
 import { useHydrated } from "capsomer/react/hooks";
 import { authClient } from "~/lib/auth-client.client";
+import { EMAIL_CHANGE_EXPIRES_IN_WORDS } from "~/lib/vocab";
 
 /**
  * The email form. Better Auth mails the current address to approve, then the new one to confirm (app/lib/auth.server.ts).
@@ -43,17 +44,18 @@ export function EmailPanel({
       refuse("That is already your email address.");
       return;
     }
-    const answer = await authClient.changeEmail({ newEmail });
+    // A rejected call (offline, say) reads as a refusal, not as silence.
+    const answer = await authClient.changeEmail({ newEmail }).catch(() => null);
     // The sign-in got older than FRESH_SECONDS while the page was open: sign in again, then come back.
     if (signInAgainIfStale(answer?.error, signInHref)) return;
-    if (answer?.error) {
+    if (!answer || answer.error) {
       refuse("The change was not started. Check the address and try again.");
       return;
     }
     form.reset();
     setResult({
       ok: true,
-      message: `We sent an email to ${email}. Approve the change there within an hour, then confirm it from ${newEmail}.`,
+      message: `We sent an email to ${email}. Approve the change there within ${EMAIL_CHANGE_EXPIRES_IN_WORDS}, then confirm it from ${newEmail}.`,
     });
   }
 

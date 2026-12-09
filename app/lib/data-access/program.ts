@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import {
   type Actor,
@@ -210,10 +210,11 @@ export function createProgramSessions(db: DB) {
     // to link a meeting to its program only when there is one to read.
     async listSlugsWithProgram(): Promise<string[]> {
       const rows = await db
-        .selectDistinct({ slug: schema.edition.slug, status: schema.edition.status })
+        .selectDistinct({ slug: schema.edition.slug })
         .from(schema.programSession)
-        .innerJoin(schema.edition, eq(schema.edition.id, schema.programSession.editionId));
-      return rows.filter((r) => PROGRAM_PUBLIC_STATUSES.includes(r.status)).map((r) => r.slug);
+        .innerJoin(schema.edition, eq(schema.edition.id, schema.programSession.editionId))
+        .where(inArray(schema.edition.status, PROGRAM_PUBLIC_STATUSES));
+      return rows.map((r) => r.slug);
     },
 
     async getScheduleForEdition(actor: Actor, editionId: string): Promise<ProgramSchedule> {

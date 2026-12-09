@@ -17,7 +17,7 @@
   display: grid;
   gap: var(--space-7);
 }
-@media (min-width: 56rem) {
+@media (width >= 60rem) {
   .ri-columns {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     gap: var(--space-8);
@@ -73,8 +73,8 @@
 .ri-fees tbody th {
   font-weight: var(--weight-regular);
 }
-.ri-num {
-  text-align: end !important;
+.ri-fees .ri-num {
+  text-align: end;
   white-space: nowrap;
 }
 .ri-note {

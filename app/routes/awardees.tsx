@@ -11,6 +11,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { AwardsHead } from "~/components/awards-head";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
+import { PAGES } from "~/lib/page-names";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { PersonLink } from "~/components/person-link";
 import { NativeSelect } from "capsomer/react/select-native";
@@ -21,7 +22,7 @@ export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
     path: "/awardees",
     pageType: "CollectionPage",
-    name: "Award Recipients",
+    name: PAGES.awardees.name,
     description: `Find recipients of ${siteNameOf(matches)} awards. Search by person, institution, mentor, year, or award.`,
   });
 }
@@ -71,7 +72,7 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
 
   return (
     <Stack gap={6}>
-      <AwardsHead title="Award Recipients" current="recipients" />
+      <AwardsHead current="awardees" />
 
       <div className="aw-search">
         <FilterBar label="Search recipients" Form={Form} applyLabel="Search" applyVariant="primary">
@@ -121,7 +122,7 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
                 : `${results.length} ${results.length === 1 ? "Result" : "Results"}`}
           </Title>
           {results.length === 0 ? (
-            <Empty kind="nothing-yet" title="No recipients match." />
+            <Empty kind={hasQuery ? "no-match" : "nothing-yet"} title="No recipients match." />
           ) : (
             <ul className="aw-people aw-hits">
               {results.map((r) => (

@@ -11,23 +11,24 @@ import { dateRange, venueLine } from "~/lib/meeting-display";
 import { pastMeetings } from "~/lib/meeting-archive.server";
 import { MeetingTable } from "~/components/meeting-table";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
+import { PAGES } from "~/lib/page-names";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 
 export const headers = () => publicPageHeaders();
 
 export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
-    path: "/meetings",
+    path: PAGES.meetings.path,
     pageType: "CollectionPage",
-    name: "Meetings",
+    name: PAGES.meetings.name,
     description: `Past meetings of the ${siteNameOf(matches)}, their programs, and their abstract archives.`,
   });
 }
 
 const PAST_FILTERS = [
   { key: "", label: "All" },
-  { key: "program", label: "With a Program" },
-  { key: "abstract-book", label: "With an Abstract Book" },
+  { key: "program", label: PAGES.programs.name },
+  { key: "abstract-book", label: "Abstract Books" },
 ] as const;
 
 export async function loader({ context, request }: Route.LoaderArgs) {
@@ -56,7 +57,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
 
   const title = (
     <Title as="h1" size={2}>
-      Meetings
+      {PAGES.meetings.name}
     </Title>
   );
 
@@ -90,7 +91,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
       ) : null}
 
       <Stack as="section" gap={4} aria-labelledby="past-heading">
-        <Title as="h2" id="past-heading" size={3}>
+        <Title as="h2" id="past-heading" size={4}>
           Past Meetings
         </Title>
         <nav className="past-filter" aria-label="Show past meetings">

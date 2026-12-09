@@ -14,13 +14,11 @@
     "public/**"
   ],
   "baseline": {
-    "measured_at": "6dc8ba8",
-    "calls": 5,
+    "measured_at": "ff5093d",
+    "calls": 4,
     "files": {
       "app/entry.server.tsx": 1,
-      "app/lib/auth.server.ts": 1,
-      "app/lib/book-pdf.server.ts": 1,
-      "app/lib/email.server.ts": 1,
+      "app/lib/book-pdf.server.ts": 2,
       "app/routes/admin.editions.$editionId.program.tsx": 1
     }
   }

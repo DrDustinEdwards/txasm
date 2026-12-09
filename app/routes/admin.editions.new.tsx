@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Field } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
@@ -13,9 +14,15 @@ import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import {
   EDITION_STATUSES,
+  EDITION_STATUS_HELP,
   EDITION_STATUS_LABELS,
+  EDITION_YEAR_MAX,
+  EDITION_YEAR_MIN,
   SEASONS,
   SEASON_LABELS,
+  meetingName,
+  meetingYear,
+  newMeetingName,
   type EditionStatus,
   type Season,
 } from "~/lib/vocab";
@@ -36,19 +43,17 @@ export async function action({ request, context }: Route.ActionArgs) {
   const { actor } = await requireAdmin(request);
 
   const form = await readForm(request, FORM_LIMIT);
-  const name = String(form.get("name") ?? "").trim();
   const season = String(form.get("season") ?? "");
-  const yearRaw = String(form.get("year") ?? "").trim();
+  const year = meetingYear(String(form.get("year") ?? ""));
   const status = String(form.get("status") ?? "draft");
 
-  const year = Number(yearRaw);
-
-  if (!name) return { error: "Name is required." };
   if (!(SEASONS as readonly string[]).includes(season)) {
     return { error: "Season must be spring or fall." };
   }
-  if (!yearRaw || !Number.isInteger(year) || year < 2000 || year > 2100) {
-    return { error: "Enter a four digit year between 2000 and 2100." };
+  if (year === null) {
+    return {
+      error: `Enter a four digit year between ${EDITION_YEAR_MIN} and ${EDITION_YEAR_MAX}.`,
+    };
   }
   if (!EDITION_STATUSES.includes(status as EditionStatus)) {
     return { error: "Choose a valid status." };
@@ -57,7 +62,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const { env } = context.get(cloudflareContext);
   try {
     const created = await getDataAccess(env).editions.create(actor, {
-      name,
+      name: newMeetingName(String(form.get("name") ?? ""), season as Season, year),
       season: season as Season,
       year,
       status: status as EditionStatus,
@@ -73,28 +78,24 @@ export default function NewEdition() {
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
+  const [season, setSeason] = useState<Season>("spring");
+  const [year, setYear] = useState("");
+  const [stage, setStage] = useState<EditionStatus>("draft");
+  const typedYear = meetingYear(year);
 
   return (
     <AdminPage title="New Meeting" crumbs={[{ label: "Meetings", href: "/admin" }]} narrow>
       <FormStatus status={status} />
 
       <Stack as={Form} method="post" noValidate>
-        <TextField
-          id="name"
-          label="Name"
-          name="name"
-          type="text"
-          required
-          placeholder="Spring 2027 Meeting"
-        />
-
         <div className="cap-grid" data-cols="3">
           <Field label="Season">
             <NativeSelect
               id="season"
               name="season"
-              defaultValue="spring"
-              options={SEASONS.map((season) => ({ value: season, label: SEASON_LABELS[season] }))}
+              value={season}
+              onChange={(e) => setSeason(e.target.value as Season)}
+              options={SEASONS.map((value) => ({ value, label: SEASON_LABELS[value] }))}
             />
           </Field>
           <TextField
@@ -103,23 +104,35 @@ export default function NewEdition() {
             name="year"
             type="number"
             inputMode="numeric"
-            min={2000}
-            max={2100}
+            min={EDITION_YEAR_MIN}
+            max={EDITION_YEAR_MAX}
             required
             placeholder="2027"
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
           />
-          <Field label="Stage">
+          <Field label="Stage" help={EDITION_STATUS_HELP[stage]}>
             <NativeSelect
               id="status"
               name="status"
-              defaultValue="draft"
-              options={EDITION_STATUSES.map((status) => ({
-                value: status,
-                label: EDITION_STATUS_LABELS[status],
+              value={stage}
+              onChange={(e) => setStage(e.target.value as EditionStatus)}
+              options={EDITION_STATUSES.map((value) => ({
+                value,
+                label: EDITION_STATUS_LABELS[value],
               }))}
             />
           </Field>
         </div>
+
+        <TextField
+          id="name"
+          label="Name"
+          name="name"
+          type="text"
+          help="Leave blank to use the year and season."
+          placeholder={meetingName(season, typedYear ?? 2027)}
+        />
 
         <div className="cap-cluster">
           <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">

@@ -11,7 +11,7 @@ import puppeteer from "@cloudflare/puppeteer";
 import { pagedPdf } from "@dustinedwards/site-runtime/print-pdf";
 import { renderArrangedBook } from "./book";
 import { type Actor, type DataAccess, ValidationError } from "./data-access";
-import { PDF_MIME_TYPE } from "./vocab";
+import { PDF_MIME_TYPE } from "./document-vocab";
 
 export type PublishPdfOutcome = "ready" | "kept-previous" | "pending";
 

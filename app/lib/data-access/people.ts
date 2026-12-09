@@ -223,6 +223,14 @@ export function createPeople(db: DB) {
       const updated = await firstOrNotFound(
         db.update(schema.person).set(set).where(eq(schema.person.id, id)).returning(),
       );
+      // The corrected spelling is one the person goes by now, so rows printed with it find this person, not a new one.
+      const normalized = set.displayName ? normalizeName(set.displayName) : "";
+      if (set.displayName && normalized) {
+        await db
+          .insert(schema.personName)
+          .values({ personId: id, name: set.displayName, normalized })
+          .onConflictDoNothing();
+      }
       await assignSlugs(db);
       return updated;
     },
@@ -253,7 +261,7 @@ export function createPeople(db: DB) {
       );
       if (loser.mergedIntoId) throw new ValidationError("That person is already merged.");
       if (target === loserId) throw new ValidationError("That would merge a person into itself.");
-      await runBatch(db, [
+      const results = await db.batch([
         db
           .update(schema.branchOfficer)
           .set({ personId: target })
@@ -282,8 +290,17 @@ export function createPeople(db: DB) {
           .update(schema.registration)
           .set({ personId: target })
           .where(eq(schema.registration.personId, loserId)),
-        db.update(schema.person).set({ mergedIntoId: target }).where(eq(schema.person.id, loserId)),
-      ]);
+        // The merge is recorded only if the loser is still unmerged, so two merges of one person that ran together
+        // cannot both take effect. Every move above is keyed by the loser's id, so the later one finds nothing to move.
+        db
+          .update(schema.person)
+          .set({ mergedIntoId: target })
+          .where(and(eq(schema.person.id, loserId), isNull(schema.person.mergedIntoId)))
+          .returning({ id: schema.person.id }),
+      ] as const);
+      if (results[7].length === 0) {
+        throw new ValidationError("That person is already merged.");
+      }
       await assignSlugs(db);
     },
 
@@ -308,7 +325,15 @@ export function createPeople(db: DB) {
       const keyOf = (name: string | null) => normalizeName(name ?? "");
       const [officers, awards] = await Promise.all([
         db.select().from(schema.branchOfficer).where(eq(schema.branchOfficer.personId, winnerId)),
-        db.select().from(schema.awardRecipient),
+        db
+          .select()
+          .from(schema.awardRecipient)
+          .where(
+            or(
+              eq(schema.awardRecipient.personId, winnerId),
+              eq(schema.awardRecipient.mentorPersonId, winnerId),
+            ),
+          ),
       ]);
       const statements: BatchItem<"sqlite">[] = [
         db.update(schema.person).set({ mergedIntoId: null }).where(eq(schema.person.id, loserId)),

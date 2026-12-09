@@ -27,7 +27,7 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
 export async function loader({ context, params }: Route.LoaderArgs) {
   const category = archiveCategory(params.category);
   if (!category) {
-    throw new Response("Archive not found.", { status: 404 });
+    throw new Response("Not found", { status: 404 });
   }
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);

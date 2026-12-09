@@ -21,7 +21,7 @@
   border-block-end: var(--line-w) solid var(--line);
 }
 .aw-index-name {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .aw-index p {
   margin: 0;
@@ -30,7 +30,7 @@
   color: var(--muted);
   font-size: var(--fs-detail);
 }
-@media (min-width: 48rem) {
+@media (width >= 48rem) {
   .aw-index > li {
     grid-template-columns: 15rem minmax(0, 1fr) 13rem;
     column-gap: var(--space-5);
@@ -62,7 +62,7 @@
 .aw-year > h2 {
   margin: 0;
 }
-@media (min-width: 48rem) {
+@media (width >= 48rem) {
   .aw-year {
     grid-template-columns: 7rem 1fr;
     column-gap: var(--space-5);
@@ -72,7 +72,7 @@
   margin: 0 0 var(--space-1);
   color: var(--muted);
   font-size: var(--fs-label);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -95,16 +95,16 @@
 .aw-place {
   color: var(--muted);
   font-size: var(--fs-detail);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .aw-who {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .aw-where,
 .aw-with {
   color: var(--muted);
 }
-@media (min-width: 48rem) {
+@media (width >= 48rem) {
   .aw-people > li {
     grid-template-columns: 3rem minmax(11rem, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
     align-items: baseline;
@@ -115,7 +115,7 @@
 }
 
 /* Search results: the award pages' rows, with the award and year in the place column's stead. */
-@media (min-width: 48rem) {
+@media (width >= 48rem) {
   .aw-hits > li {
     grid-template-columns: minmax(11rem, 1fr) minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, 1fr);
   }
@@ -137,12 +137,12 @@
 .aw-people > li > span:empty {
   display: none;
 }
-@media (min-width: 48rem) {
+@media (width >= 48rem) {
   .aw-people > li > span:empty {
     display: block;
   }
 }
-@media (max-width: 47.99rem) {
+@media (width < 48rem) {
   .aw-index > li > span:empty {
     display: none;
   }
@@ -168,7 +168,7 @@
 .aw-search .cap-select {
   inline-size: 100%;
 }
-@media (min-width: 64rem) {
+@media (width >= 60rem) {
   .aw-search .cap-filter-bar {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;

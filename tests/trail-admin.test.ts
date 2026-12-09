@@ -110,3 +110,27 @@ test("a note link must be a web address that can be read, so a bad one cannot re
     noteHref: "https://example.com/note",
   });
 });
+
+test("changing a city or a meeting to one that exists is a refusal, not a raw database error", async () => {
+  const page = await da.trail.getPage();
+  const [first, second] = page.cities;
+  await assert.rejects(
+    da.trail.updateCity(admin, second.id, {
+      name: first.name,
+      latitude: second.latitude,
+      longitude: second.longitude,
+    }),
+    AlreadyExistsError,
+  );
+  // Saving a city under its own name is not a clash.
+  await da.trail.updateCity(admin, second.id, {
+    name: second.name,
+    latitude: second.latitude,
+    longitude: second.longitude,
+  });
+  const [a, b] = page.meetings;
+  await assert.rejects(
+    da.trail.updateMeeting(admin, b.id, { year: a.year, season: a.season }),
+    AlreadyExistsError,
+  );
+});

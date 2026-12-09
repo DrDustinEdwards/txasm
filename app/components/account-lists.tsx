@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { Pill } from "capsomer/react/status";
 import { Text } from "capsomer/react/text";
+import { TextField } from "capsomer/react/field";
+import { confirm } from "capsomer/behavior/confirm-dialog";
 import "~/styles/member.css";
 
 const HISTORY_WORDS: Record<string, string> = {
@@ -62,16 +64,14 @@ export function PasskeyRows({
                 void rename(p.id, event.currentTarget);
               }}
             >
-              <label htmlFor={`name-${p.id}`} className="cap-sr-only">
-                New name for {p.name}
-              </label>
-              <input
+              <TextField
                 id={`name-${p.id}`}
                 name="name"
+                label={`New name for ${p.name}`}
+                labelHidden
                 defaultValue={p.name}
                 maxLength={60}
                 required
-                className="cap-input"
               />
               <button type="submit" className="cap-btn">
                 Save
@@ -115,7 +115,18 @@ export function PasskeyRows({
                 className="cap-btn"
                 data-variant="quiet"
                 aria-label={`Remove passkey ${p.name}`}
-                onClick={() => void remove(p.id, p.credentialId)}
+                onClick={(event) =>
+                  void confirm({
+                    title: `Remove passkey ${p.name}?`,
+                    ...(passkeys.length === 1
+                      ? { lead: "This is your only passkey: you will sign in by email." }
+                      : {}),
+                    body: [],
+                    action: "Remove passkey",
+                    returnTo: event.currentTarget,
+                    perform: () => remove(p.id, p.credentialId),
+                  })
+                }
               >
                 Remove
               </button>

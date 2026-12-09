@@ -83,7 +83,8 @@ export function createPersonAddresses(db: DB) {
   return {
     /**
      * Signing in with an address proves it: a contact address imported for this person becomes theirs, so the sign-in
-     * finds their record. Called when a session starts; changes nothing for any other address.
+     * finds their record, and an address another record only claimed is dropped. Called when a session starts; changes
+     * nothing for any other address.
      */
     async proveSignInAddress(userId: string): Promise<void> {
       const [account] = await db
@@ -91,16 +92,30 @@ export function createPersonAddresses(db: DB) {
         .from(schema.user)
         .where(eq(schema.user.id, userId));
       if (!account) return;
-      await db
-        .update(schema.personEmail)
-        .set({ verified: true, source: "account" })
-        .where(
-          and(
-            eq(schema.personEmail.email, lower(account.email)),
-            eq(schema.personEmail.source, "imported"),
-            eq(schema.personEmail.verified, false),
+      const address = lower(account.email);
+      await db.batch([
+        db
+          .update(schema.personEmail)
+          .set({ verified: true, source: "account" })
+          .where(
+            and(
+              eq(schema.personEmail.email, address),
+              eq(schema.personEmail.source, "imported"),
+              eq(schema.personEmail.verified, false),
+            ),
           ),
-        );
+        // An address somebody typed on a record and never confirmed is only a claim; the account that signs in with it
+        // owns it, so the claim goes and this sign-in gets a record of its own.
+        db
+          .delete(schema.personEmail)
+          .where(
+            and(
+              eq(schema.personEmail.email, address),
+              eq(schema.personEmail.source, "account"),
+              eq(schema.personEmail.verified, false),
+            ),
+          ),
+      ]);
     },
 
     /** The addresses on the signed-in person's record, the sign-in address marked; null when they have no person yet. */

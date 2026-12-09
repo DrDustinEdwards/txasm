@@ -39,6 +39,6 @@ ${PAGED_JS_SCRIPTS}
 /** A line of text as HTML: escaped, with the recipient's words put where the wording has {braces}. */
 export function fillWording(text: string, values: Record<string, string>): string {
   return escapeHtml(text).replace(/\{(\w+)\}/g, (whole, key: string) =>
-    key in values ? escapeHtml(values[key] ?? "") : whole,
+    Object.hasOwn(values, key) ? escapeHtml(values[key] ?? "") : whole,
   );
 }

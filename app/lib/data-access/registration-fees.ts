@@ -132,6 +132,7 @@ export function createRegistrationCategories(db: DB) {
         );
       }
       const rows = await byEdition(fromEditionId);
+      // The early price and its end date are left out on purpose: that date belongs to the meeting being copied from.
       await runBatch(
         db,
         rows.map((row) =>

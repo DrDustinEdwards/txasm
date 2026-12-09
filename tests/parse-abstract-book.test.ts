@@ -6,9 +6,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // The abstract-book PDF parser (scripts/parsers/parse-abstract-book.py) on a small PDF made here. It needs python3 with
-// PyMuPDF; without them the test is skipped, as the app itself does not.
+// PyMuPDF; a machine without them skips the test, as the app itself does not use them. CI installs PyMuPDF
+// (.github/workflows/ci.yml), so there a missing import fails: the parser's one test never skips on the gate.
 const python = spawnSync("python3", ["-W", "ignore", "-c", "import fitz"], { encoding: "utf8" });
 const available = python.status === 0;
+if (!available && process.env.CI) throw new Error(`PyMuPDF is missing in CI: ${python.stderr}`);
 
 const MAKE_PDF = `
 import sys, fitz

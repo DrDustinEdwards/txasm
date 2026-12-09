@@ -164,6 +164,13 @@ test("the sent log is a chair's to read and write, for their own meeting", async
 });
 
 test("a reviewer's open work is what is not sent, for a reviewer who still holds the role", async () => {
+  // Only an abstract still in review is owed a review: a decided one (accepted, here) is not reminded about.
+  await db.prepare("UPDATE abstract SET status = 'under_review' WHERE id IN ('a1', 'a3')").run();
+  assert.deepEqual(
+    (await da.reminders.openWork(chair, "ed-o", "reviewer")).map((w) => w.open.map((o) => o.title)),
+    [["By email"]],
+  );
+  await db.prepare("UPDATE abstract SET status = 'under_review' WHERE id = 'a2'").run();
   const work = await da.reminders.openWork(chair, "ed-o", "reviewer");
   // r1: a1 (no review yet) and a2 (a draft); a3 is sent, a6 withdrawn; r2's grant is revoked.
   assert.deepEqual(
@@ -206,17 +213,26 @@ test("reminding reviewers logs the send and shows when it last ran", async () =>
 
 test("the daily prune deletes mail logged more than 12 months ago", async () => {
   const now = new Date("2029-06-01T00:00:00Z");
-  await db
-    .prepare(
-      "INSERT INTO sent_email (id, edition_id, kind, to_email, subject, outcome, created_at) VALUES ('old', 'ed-o', 'decision', 'a@b.example', 's', 'sent', ?)",
-    )
-    .bind(now.getTime() - 400 * 86_400_000)
-    .run();
+  // Its own rows: the log is emptied first, and rows on both sides of the 12-month line are put in.
+  await db.prepare("DELETE FROM sent_email").run();
+  const cutoff = new Date(now);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - 12);
+  const row = db.prepare(
+    "INSERT INTO sent_email (id, edition_id, kind, to_email, subject, outcome, created_at) VALUES (?, 'ed-o', 'decision', 'a@b.example', 's', 'sent', ?)",
+  );
+  await db.batch([
+    row.bind("old", now.getTime() - 400 * 86_400_000),
+    row.bind("just-over", cutoff.getTime() - 1),
+    row.bind("on-the-line", cutoff.getTime()),
+    row.bind("eleven-months", now.getTime() - 330 * 86_400_000),
+    row.bind("new", now.getTime()),
+  ]);
   const done = await getRetention({ DB: db } as unknown as Env).prune(now);
-  assert.equal(done.mail, 1 + 3);
-  assert.equal(
-    (await db.prepare("SELECT COUNT(*) AS n FROM sent_email").first<{ n: number }>())?.n,
-    0,
+  assert.equal(done.mail, 2);
+  const left = await db.prepare("SELECT id FROM sent_email ORDER BY id").all<{ id: string }>();
+  assert.deepEqual(
+    left.results.map((r: { id: string }) => r.id),
+    ["eleven-months", "new", "on-the-line"],
   );
 });
 
@@ -262,4 +278,73 @@ test("presenters load for a meeting with more linked authors than one statement 
   );
   const admin = { userId: "u-chair", grants: [{ role: "admin", editionId: null }] } as Actor;
   assert.equal((await da.presenters.listForEdition(admin, "ed-big")).length, 120);
+});
+
+// The site's own notices: one mail to the account that did the thing, logged under the meeting with no sender.
+test("a notice goes to the account's own address and is logged under its meeting", async () => {
+  const { notifyAbstract, notifyRegistration, notifyRole } =
+    await import("../app/lib/notify.server");
+  const sent: Array<{ to: string; subject: string; text: string }> = [];
+  const on = {
+    ...env,
+    DB: db,
+    EMAIL_ENABLED: "true",
+    EMAIL_FROM: "no-reply@example.org",
+    SEND_EMAIL: { send: async (m: (typeof sent)[number]) => void sent.push(m) },
+  } as unknown as Env;
+  await notifyAbstract(on, "a1", "submitted");
+  await notifyAbstract(on, "a6", "withdrawn");
+  await notifyRegistration(on, "r-bea", "registered");
+  await notifyRegistration(on, "r-cal", "canceled");
+  await notifyRole(on, { editionId: "ed-o", email: "R1@example.com", role: "reviewer" });
+  // An id that names nothing sends nothing and does not throw.
+  await notifyAbstract(on, "missing", "submitted");
+  assert.deepEqual(
+    sent.map((m) => [m.to, m.subject]),
+    [
+      ["submitter@example.com", "Your abstract for Sample meeting was submitted"],
+      ["submitter@example.com", "Your abstract for Sample meeting was withdrawn"],
+      // The account that registered Bea, not the address typed for her.
+      ["submitter@example.com", "Registered for Sample meeting"],
+      ["submitter@example.com", "Registration canceled for Sample meeting"],
+      ["r1@example.com", "You are a reviewer for Sample meeting"],
+    ],
+  );
+  assert.match(sent[0].text, /"By email" for Sample meeting was submitted/);
+  assert.match(sent[0].text, /https:\/\/example\.org\/my\/abstracts/);
+  assert.match(sent[2].text, /Bea Bell is registered for Sample meeting \(Student\)/);
+  assert.match(sent[4].text, /https:\/\/example\.org\/review/);
+  const logged = await db
+    .prepare(
+      "SELECT kind, outcome, sent_by_id FROM sent_email WHERE edition_id = 'ed-o' AND kind IN ('abstract', 'registration', 'role') ORDER BY kind",
+    )
+    .all<{ kind: string; outcome: string; sent_by_id: string | null }>();
+  assert.deepEqual(
+    logged.results.map((r: { kind: string; outcome: string; sent_by_id: string | null }) => [
+      r.kind,
+      r.outcome,
+      r.sent_by_id,
+    ]),
+    [
+      ["abstract", "sent", null],
+      ["abstract", "sent", null],
+      ["registration", "sent", null],
+      ["registration", "sent", null],
+      ["role", "sent", null],
+    ],
+  );
+});
+
+// While mail is off a notice is still in the log, marked as not sent, and a fault in a notice never reaches the caller.
+test("a notice while email is off is logged as not sent, and a fault is swallowed", async () => {
+  const { notifyRegistration } = await import("../app/lib/notify.server");
+  const off = { ...env, DB: db } as unknown as Env;
+  await notifyRegistration(off, "r-ann", "paid");
+  const row = await db
+    .prepare(
+      "SELECT outcome, subject FROM sent_email WHERE kind = 'registration' AND outcome = 'not_configured'",
+    )
+    .first<{ outcome: string; subject: string }>();
+  assert.equal(row?.subject, "Payment recorded for Sample meeting");
+  await assert.doesNotReject(notifyRegistration({ ...env } as unknown as Env, "r-ann", "paid"));
 });

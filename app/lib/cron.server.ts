@@ -4,8 +4,8 @@
 //
 // Every minute: site-api's upkeep (Carrel's failed hooks tried again), with 50 seconds so a hung run never runs into the
 // next minute's.
-// Daily at 03:00 UTC: the nightly D1 backup, the uploads copy, the retention prune and the 404 and auth-event pruning, eleven minutes in
-// all inside a scheduled invocation's 15. The dump must land before capsid-backups' 11:23 UTC Amazon copy, or the copy
+// Daily at 03:00 UTC: the nightly D1 backup, the uploads copy, the page dates, the retention prune, the people links
+// and the 404 and auth-event pruning, each stopped at its own timeout below. The dump must land before capsid-backups' 11:23 UTC Amazon copy, or the copy
 // takes the day before's dump and ages past 30 hours. Deadline jobs and reminders join the daily list when wired.
 import {
   backupJob,

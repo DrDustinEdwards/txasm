@@ -334,3 +334,22 @@ test("a judge's institution conflicts with the same place however it is printed,
   assert.ok(!same("University of Texas at Austin", "University of Texas at Dallas"));
   assert.ok(!same("Baylor College of Medicine", "Baylor University"));
 });
+
+test("a judge who has scored an entry cannot step away from it and lose the sheet", async () => {
+  const scored = await d1
+    .prepare(
+      "SELECT a.id AS id, a.judge_id AS judge_id FROM judge_assignment a JOIN judge_score s ON s.assignment_id = a.id LIMIT 1",
+    )
+    .first<{ id: string; judge_id: string }>();
+  assert.ok(scored, "an earlier case left a scored sheet");
+  const who = { userId: scored.judge_id, grants: [{ role: "judge", editionId: ED }] } as Actor;
+  await assert.rejects(
+    da.judgeScores.declareConflict(who, { assignmentId: scored.id }),
+    ValidationError,
+  );
+  const kept = await d1
+    .prepare("SELECT COUNT(*) AS n FROM judge_score WHERE assignment_id = ?")
+    .bind(scored.id)
+    .first<{ n: number }>();
+  assert.ok((kept?.n ?? 0) > 0);
+});

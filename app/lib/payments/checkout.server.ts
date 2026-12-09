@@ -33,19 +33,24 @@ export type PaymentOutcome = (typeof PAYMENT_OUTCOMES)[number];
 export const registerPath = (slug: string) => `/meetings/${slug}/register`;
 const returnPath = (slug: string) => `${registerPath(slug)}/payment`;
 
-/**
- * Where a receipt will be mailed from, once the site sends mail (it is switched off until the cutover). Called once
- * per payment, by whichever of the return and the webhook completes it.
- */
-function sendPaymentReceipt(paymentId: string): void {
-  logEvent("payment_completed", { payment: paymentId });
-}
+/** Mails the payer that a payment was received (notify.server.ts's notifyPayment, given by the route). */
+export type SendReceipt = (paymentId: string) => Promise<void>;
 
-function settled(outcome: SettleOutcome, paymentId: string): PaymentOutcome {
+/** Called once per payment, by whichever of the return and the webhook completes it. */
+async function settled(
+  outcome: SettleOutcome,
+  paymentId: string,
+  receipt: SendReceipt | undefined,
+): Promise<PaymentOutcome> {
   // Money was taken, for an amount other than the one owed: an organizer settles it, so it is neither paid nor failed.
   if (outcome === "mismatch") return "review";
-  if (outcome === "completed") sendPaymentReceipt(paymentId);
+  if (outcome === "completed") await paid(paymentId, receipt);
   return "paid";
+}
+
+async function paid(paymentId: string, receipt: SendReceipt | undefined): Promise<void> {
+  logEvent("payment_completed", { payment: paymentId });
+  await receipt?.(paymentId);
 }
 
 /** Opens a checkout for everything the actor owes for the meeting and returns where to send them. */
@@ -85,6 +90,7 @@ export async function finishCheckout(
   actor: Actor,
   paymentId: string,
   canceled: boolean,
+  receipt?: SendReceipt,
 ): Promise<PaymentOutcome> {
   const { payment, state } = await da.payments.forCapture(actor, paymentId);
   if (state === "done") return "paid";
@@ -112,7 +118,7 @@ export async function finishCheckout(
     await da.payments.markFailed(actor, paymentId);
     return "failed";
   }
-  return settled(await da.payments.complete(actor, paymentId, result), paymentId);
+  return settled(await da.payments.complete(actor, paymentId, result), paymentId, receipt);
 }
 
 /**
@@ -124,6 +130,7 @@ export async function handlePaymentWebhook(
   provider: PaymentProvider | null,
   named: string | undefined,
   request: Request,
+  receipt?: SendReceipt,
 ): Promise<Response> {
   if (!provider || provider.id !== named) return new Response("Not found", { status: 404 });
   let event: Awaited<ReturnType<PaymentProvider["readWebhook"]>>;
@@ -137,7 +144,7 @@ export async function handlePaymentWebhook(
   let outcome: string = event.kind;
   if (event.kind === "completed") {
     const result = await events.completed(provider.id, event.orderId, event);
-    if (result.outcome === "completed") sendPaymentReceipt(result.paymentId);
+    if (result.outcome === "completed") await paid(result.paymentId, receipt);
     outcome = result.outcome;
   } else if (event.kind === "failed") {
     await events.failed(provider.id, event.orderId);

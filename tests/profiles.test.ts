@@ -110,6 +110,7 @@ test("award recipients and mentors get pages; the student's name links on the me
     name: "Sample Award",
     slug: "sample",
     sortOrder: 0,
+    forStudents: false,
   });
   await da.awardRecipients.create(admin, {
     awardId: award.id,
@@ -223,4 +224,29 @@ test("a person shows and hides their own page by their address; one with no reco
     (await da.people.listProfiles()).some((p) => p.slug === "ada-quillfeather"),
     true,
   );
+});
+
+test("a profile carries each office and its term, never the phone, email or place on the officer row", async () => {
+  await da.settings.update(admin, { profileRoles: ["officer"] });
+  await da.branchOfficers.create(admin, {
+    section: "board",
+    role: "Advisor",
+    name: "Gil Qprivate",
+    affiliation: "Rice University",
+    phone: "555-0100",
+    email: "gil@example.org",
+    location: "Houston",
+    termStart: 2019,
+    termEnd: 2021,
+  });
+  await da.people.linkOfficersAndAwardees(admin);
+  const page = await da.people.getProfile("gil-qprivate");
+  assert.equal(page.officers.length, 1);
+  assert.deepEqual(Object.keys(page.officers[0]).sort(), [
+    "id",
+    "role",
+    "term",
+    "termEnd",
+    "termStart",
+  ]);
 });

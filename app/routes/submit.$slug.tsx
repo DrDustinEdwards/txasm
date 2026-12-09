@@ -146,7 +146,7 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
       ) : null}
 
       {open ? (
-        <Panel title={mine.length > 0 ? "Submit another abstract" : "Before you start"}>
+        <Panel title={mine.length > 0 ? "Submit Another Abstract" : "Before You Start"}>
           <Stack gap={4}>
             <p>Have these ready. Nothing reaches the reviewers until you press Submit.</p>
             <ul className="member-bullets">

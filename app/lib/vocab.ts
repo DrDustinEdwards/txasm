@@ -1,8 +1,11 @@
-// Every controlled vocabulary and default: a readonly array, its union type and a label map each. Safe on both
-// sides of the server boundary. The enum columns in app/db/schema.ts mirror these arrays.
+// Every controlled vocabulary and default but the documents' (document-vocab.ts): a readonly array, its union type
+// and a label map each. Safe on both sides of the server boundary. The enum columns in app/db/schema.ts mirror these
+// arrays.
 
 export const DEFAULT_WORD_LIMIT = 250;
 export const DEFAULT_CURRENCY = "usd";
+/** The country an institution is filed under when none is given. */
+export const DEFAULT_COUNTRY = "USA";
 
 export const SEASONS = ["spring", "fall"] as const;
 export type Season = (typeof SEASONS)[number];
@@ -35,6 +38,37 @@ export const EDITION_STATUS_LABELS: Record<EditionStatus, string> = {
   complete: "Complete",
   archived: "Archived",
 };
+/** What each stage opens and closes, as registrationWindow, submissionWindow, revisionOpen and abstractsArePublic decide
+ * it: the line under the Stage select. */
+export const EDITION_STATUS_HELP: Record<EditionStatus, string> = {
+  draft: "Only organizers see the meeting.",
+  registration_open: "Registration is open. Abstracts are not open yet.",
+  submission_open: "Registration and abstract submission are open.",
+  review: "Registration stays open. No new abstracts are taken.",
+  decisions:
+    "Registration stays open. No new abstracts are taken; abstracts sent back for revision can be resubmitted.",
+  scheduled: "Registration stays open. Abstracts are public from the Abstracts public date.",
+  complete: "Registration is closed. The abstracts are public.",
+  archived: "Registration is closed. The abstracts are public.",
+};
+/** The years a meeting may have: from the branch's founding to well past any meeting planned. */
+export const EDITION_YEAR_MIN = 1941;
+export const EDITION_YEAR_MAX = 2200;
+/** The year typed on a meeting form, or null when it is not a year a meeting may have. */
+export function meetingYear(raw: string): number | null {
+  const year = Number(raw.trim());
+  return raw.trim() &&
+    Number.isInteger(year) &&
+    year >= EDITION_YEAR_MIN &&
+    year <= EDITION_YEAR_MAX
+    ? year
+    : null;
+}
+/** The name a new meeting gets: the one typed, or the site's pattern ("2027 Spring Meeting") when left blank. */
+export const newMeetingName = (typed: string, season: Season, year: number) =>
+  typed.trim() || meetingName(season, year);
+/** The longest payment instructions a meeting may carry. */
+export const PAYMENT_INSTRUCTIONS_MAX = 1500;
 
 const ABSTRACT_STATUSES = [
   "draft",
@@ -246,6 +280,12 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 export const REVIEW_RECOMMENDATIONS = ["accept", "reject", "revise"] as const;
 export const CONFLICT_REASONS = ["author", "coauthor", "colleague", "other"] as const;
 export type ConflictReason = (typeof CONFLICT_REASONS)[number];
+export const CONFLICT_REASON_LABELS: Record<ConflictReason, string> = {
+  author: "I am an author",
+  coauthor: "I have co-authored with an author",
+  colleague: "An author is a close colleague",
+  other: "Other",
+};
 export const DECISION_OUTCOMES = ["accept", "reject", "revise"] as const;
 export type DecisionOutcome = (typeof DECISION_OUTCOMES)[number];
 // One set of words for the three choices, whoever is looking: a reviewer recommends, a chair decides and an author reads the
@@ -327,73 +367,6 @@ export function speakerRoleLabel(role: SpeakerRole | null): string {
   return role ? (SPEAKER_ROLE_LABELS[role] ?? "Other") : "";
 }
 
-// Documents (app/db/schema.ts, document).
-
-export const DOCUMENT_CATEGORIES = [
-  "newsletter",
-  "abstract_book",
-  "program",
-  "brand_image",
-  "other",
-] as const;
-export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
-export const DOCUMENT_CATEGORY_LABELS: Record<DocumentCategory, string> = {
-  newsletter: "Newsletter",
-  abstract_book: "Abstract book",
-  program: "Program",
-  // Internal value stays brand_image; only this label may be reworded.
-  brand_image: "Brand images",
-  other: "Other",
-};
-
-// The viewer's branch: PDF.js for a pdf, a plain <img> for an image.
-const DOCUMENT_FILE_KINDS = ["pdf", "image"] as const;
-export type DocumentFileKind = (typeof DOCUMENT_FILE_KINDS)[number];
-
-// Accepted upload types: PDF for publications, these images for brand_image. Checked on the server.
-export const PDF_MIME_TYPE = "application/pdf";
-export const IMAGE_MIME_TYPES = [
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "image/gif",
-  "image/svg+xml",
-] as const;
-
-const IMAGE_DOCUMENT_CATEGORIES = ["brand_image"] as const;
-
-export function isImageCategory(category: DocumentCategory): boolean {
-  return (IMAGE_DOCUMENT_CATEGORIES as readonly string[]).includes(category);
-}
-
-export function allowedMimeTypesForCategory(category: DocumentCategory): readonly string[] {
-  return isImageCategory(category) ? IMAGE_MIME_TYPES : [PDF_MIME_TYPE];
-}
-
-export function fileKindForMime(mime: string): DocumentFileKind {
-  return mime === PDF_MIME_TYPE ? "pdf" : "image";
-}
-
-const MIME_EXTENSIONS: Record<string, string> = {
-  [PDF_MIME_TYPE]: "pdf",
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/webp": "webp",
-  "image/gif": "gif",
-  "image/svg+xml": "svg",
-};
-export function extensionForMime(mime: string): string {
-  return MIME_EXTENSIONS[mime] ?? "bin";
-}
-
-const MAX_IMAGE_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
-const MAX_PDF_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
-export function maxUploadBytesForKind(kind: DocumentFileKind): number {
-  return kind === "image" ? MAX_IMAGE_UPLOAD_BYTES : MAX_PDF_UPLOAD_BYTES;
-}
-
-export const DOCUMENT_STATUSES = ["draft", "published"] as const;
-export type DocumentStatus = (typeof DOCUMENT_STATUSES)[number];
 // Suggested sponsor tiers; the column is free text, so a meeting can name its own.
 
 export const SPONSOR_TIERS = ["Platinum", "Gold", "Silver", "Bronze", "Partner"] as const;
@@ -415,6 +388,8 @@ export const SENT_EMAIL_KINDS = [
   "judge_reminder",
   "decision",
   "registration",
+  "abstract",
+  "role",
 ] as const;
 export type SentEmailKind = (typeof SENT_EMAIL_KINDS)[number];
 export const SENT_EMAIL_KIND_LABELS: Record<SentEmailKind, string> = {
@@ -423,6 +398,8 @@ export const SENT_EMAIL_KIND_LABELS: Record<SentEmailKind, string> = {
   judge_reminder: "Judge reminders",
   decision: "Decisions",
   registration: "Registration",
+  abstract: "Abstracts",
+  role: "Roles",
 };
 
 /** How the record knows a person was at a meeting (data-access/people-activity.ts meetingsAttended), in the order shown. */
@@ -445,3 +422,41 @@ export const MEETING_TIE_LABELS: Record<MeetingTie, string> = {
   listed_coauthor: "Co-author in Oxford Abstracts",
   submitted: "Submitted in Oxford Abstracts",
 };
+
+/** How long each email-change link works: an hour, Better Auth's default, said in the mail and on the account page. */
+export const EMAIL_CHANGE_EXPIRES_IN_SECONDS = 60 * 60;
+export const EMAIL_CHANGE_EXPIRES_IN_WORDS = "1 hour";
+
+/** Meetings newest first by year and season, the order every meeting list reads in. An old meeting has no start date, so
+ * the date cannot order them. */
+export function newestMeetingFirst(
+  a: { year: number; season: string },
+  b: { year: number; season: string },
+): number {
+  return b.year - a.year || (b.season === "fall" ? 1 : 0) - (a.season === "fall" ? 1 : 0);
+}
+
+/** The meeting roles an admin grants (GRANTABLE_ROLES in data-access/roles.ts), as the Roles page names them. */
+export const GRANTABLE_ROLE_LABELS: Record<
+  "chair" | "reviewer" | "judge",
+  { one: string; many: string }
+> = {
+  chair: { one: "Chair", many: "Chairs" },
+  reviewer: { one: "Reviewer", many: "Reviewers" },
+  judge: { one: "Judge (student awards)", many: "Judges" },
+};
+
+/** The most add-ons of one kind a registrant may order (registrations.ts refuses more). */
+export const MAX_ADDON_QUANTITY = 20;
+
+/** The longest answer each attendee field keeps (registrations.ts cuts to these), as the forms' maxLength. */
+export const ATTENDEE_LIMITS = {
+  firstName: 80,
+  lastName: 80,
+  email: 200,
+  institution: 200,
+  badgeName: 60,
+  dietary: 200,
+  accessNeeds: 500,
+  emergencyContact: 200,
+} as const;

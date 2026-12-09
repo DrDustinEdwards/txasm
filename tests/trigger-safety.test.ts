@@ -182,15 +182,7 @@ test("the seed and one-off SQL scripts run through the triggers on a database wi
       VALUES ('d', 'e', 'a', 'accept', 'poster', 'u', 1, 1, 1);
     INSERT INTO decision_release (abstract_id, edition_id, released_by_id, released_at) VALUES ('a', 'e', 'u', 1);
   `);
-  for (const file of [
-    "seed-institutions.sql",
-    "seed-platform-settings.sql",
-    "backfill-abstract-format-2026-12-08.sql",
-    "fix-times-to-central-2026-12-08.sql",
-    "fix-times-to-central-2026-12-08-undo.sql",
-    "fix-award-recipients-2026-12-08.sql",
-    "fix-award-recipients-2026-12-08-undo.sql",
-  ]) {
+  for (const file of ["seed-institutions.sql", "seed-platform-settings.sql"]) {
     assert.doesNotThrow(() => sqlite.exec(readFileSync(join("scripts", file), "utf8")), file);
   }
 });

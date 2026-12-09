@@ -13,6 +13,7 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { formatDate } from "capsomer/behavior/time";
 import { AdminPage } from "~/components/admin-page";
 import { PageFind } from "~/components/page-find";
+import { htmlToText, plural } from "@drdustinedwards/site-helpers/text";
 import type { Route } from "./+types/admin.editions.$editionId.presenters";
 import { pageTitle } from "~/lib/site-meta";
 import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
@@ -56,7 +57,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       presenters: abs.presenters.filter(
         (p) =>
           (show === "all" || (show === "registered") === Boolean(p.registrationId)) &&
-          (!needle || `${p.name} ${abs.title} ${abs.code ?? ""}`.toLowerCase().includes(needle)),
+          (!needle ||
+            `${p.name} ${htmlToText(abs.title)} ${abs.code ?? ""}`.toLowerCase().includes(needle)),
       ),
     }))
     .filter((abs) => abs.presenters.length > 0);
@@ -124,7 +126,7 @@ export default function EditionPresenters({ loaderData }: Route.ComponentProps) 
           />
           {counts.unregistered > 0 ? (
             <Disclosure
-              summary={`Email the ${counts.unregistered} presenters who have not registered`}
+              summary={`Email the ${plural(counts.unregistered, "presenter")} who have not registered`}
               size="sm"
               marker="triangle"
             >

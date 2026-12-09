@@ -89,6 +89,23 @@ test("only a public meeting with a session is listed as having a built program",
   }
 });
 
+test("a draft meeting with a session is not listed as having a built program", async () => {
+  const { mf, da } = await openTestData();
+  try {
+    const admin = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
+    const draft = await da.editions.create(admin, {
+      name: "2033 Fall Meeting",
+      season: "fall",
+      year: 2033,
+      status: "draft",
+    });
+    await da.programSessions.create(admin, { editionId: draft.id, title: "Opening" });
+    assert.deepEqual(await da.programSessions.listSlugsWithProgram(), []);
+  } finally {
+    await (mf as Miniflare).dispose();
+  }
+});
+
 test("the trail summary counts meetings held, host cities and the first year, and skips years with no meeting", () => {
   assert.equal(summarizeTrail([]), null);
   assert.deepEqual(

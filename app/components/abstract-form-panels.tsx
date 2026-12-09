@@ -1,4 +1,4 @@
-import { Field, TextField } from "capsomer/react/field";
+import { Check, Field, TextField } from "capsomer/react/field";
 import { Panel } from "capsomer/react/panel";
 import { RichTextField } from "capsomer/react/rich-text-field";
 import { BODY_TAGS, TITLE_TAGS } from "~/lib/richtext";
@@ -26,7 +26,9 @@ export function AbstractPanel({
   bodyWords,
   onBodyChange,
   errors,
+  isDraft,
 }: {
+  isDraft: boolean;
   title: string;
   bodyText: string;
   categoryId: string;
@@ -70,7 +72,7 @@ export function AbstractPanel({
           <p id="body-count" className={over > 0 ? "member-over" : "member-help"}>
             {bodyWords} of {wordLimit} words
             {over > 0
-              ? `. ${over} over the limit. Trim the text to submit; you can still save a draft.`
+              ? `. ${over} over the limit. ${isDraft ? "Trim the text to submit; you can still save a draft." : "Trim the text to save."}`
               : ""}
           </p>
         </div>
@@ -114,19 +116,18 @@ export function PresentationPanel({
       <div className="member-fields">
         <div className="member-pair">
           <Field label="Your level" id="level" error={errorFor(errors, "level")} required>
-            <select
+            <NativeSelect
               name="level"
               value={level}
               onChange={(e) => onLevel(e.target.value)}
-              className="cap-select"
-            >
-              <option value="">Choose a level</option>
-              {levels.map((option) => (
-                <option key={option} value={option}>
-                  {ABSTRACT_LEVEL_LABELS[option]}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "", label: "Choose a level" },
+                ...levels.map((option) => ({
+                  value: option,
+                  label: ABSTRACT_LEVEL_LABELS[option],
+                })),
+              ]}
+            />
           </Field>
           <Field label="Oral or poster" id="presentationPreference">
             <NativeSelect
@@ -159,20 +160,14 @@ export function PresentationPanel({
             />
           </div>
           <div className="member-fields">
-            <label className="cap-check">
-              <input
-                type="checkbox"
-                name="inCompetition"
-                defaultChecked={inCompetition}
-                disabled={!student}
-                aria-invalid={errorFor(errors, "inCompetition") ? true : undefined}
-                aria-describedby={
-                  errorFor(errors, "inCompetition") ? "competition-error" : undefined
-                }
-              />
-              Enter this presentation in the student award competition (undergraduate and graduate
-              students)
-            </label>
+            <Check
+              name="inCompetition"
+              defaultChecked={inCompetition}
+              disabled={!student}
+              aria-invalid={errorFor(errors, "inCompetition") ? true : undefined}
+              aria-describedby={errorFor(errors, "inCompetition") ? "competition-error" : undefined}
+              label="Enter this presentation in the student award competition (undergraduate and graduate students)"
+            />
             <p
               id="competition-error"
               className="cap-field-error"

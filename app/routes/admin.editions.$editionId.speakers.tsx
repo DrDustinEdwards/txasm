@@ -15,7 +15,7 @@ import type { Route } from "./+types/admin.editions.$editionId.speakers";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
-import type { SpeakerRole } from "~/lib/data-access";
+import { ValidationError, type SpeakerRole } from "~/lib/data-access";
 import { SPEAKER_ROLES, speakerRoleLabel } from "~/lib/vocab";
 import { RichTextField } from "capsomer/react/rich-text-field";
 import { BODY_TAGS } from "~/lib/richtext";
@@ -35,10 +35,14 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return { edition, speakers };
 }
 
+// Blank is "no role set"; anything else not on the list is a stale or forged form, refused rather than saved as blank.
 function parseRole(value: FormDataEntryValue | null): SpeakerRole | null {
   const raw = String(value ?? "").trim();
   if (!raw) return null;
-  return SPEAKER_ROLES.includes(raw as SpeakerRole) ? (raw as SpeakerRole) : null;
+  if (!SPEAKER_ROLES.includes(raw as SpeakerRole)) {
+    throw new ValidationError("Choose a role from the list.");
+  }
+  return raw as SpeakerRole;
 }
 
 function readInput(form: FormData) {
@@ -173,7 +177,6 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
                     size="sm"
                     gap={4}
                   >
-                    {" "}
                     <SpeakerFields speaker={speaker} />
                   </IntentForm>
                 </EditDisclosure>
@@ -185,7 +188,6 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
 
       <Panel title="Add a Speaker" id="add-speaker">
         <IntentForm intent="create" submit="Add speaker" busy="Adding...">
-          {" "}
           <SpeakerFields />
         </IntentForm>
       </Panel>

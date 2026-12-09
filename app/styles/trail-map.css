@@ -21,7 +21,7 @@
 .trail-map-label {
   fill: var(--text);
   font-size: 30px;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   paint-order: stroke;
   stroke: var(--surface);
   stroke-width: 6px;
@@ -35,12 +35,12 @@
 }
 .trail-map-year {
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   color: var(--primary);
 }
-/* The button over each dot is the target: the dot's own size, 24 by 24 px at least, and invisible, so the map keeps
-   its look, the pointer lands where the dot is drawn and a thumb has room (WCAG 2.5.8). Smaller dots sit above larger
+/* The button over each dot is the target: the dot's own size, the target size at least, and invisible, so the map keeps
+   its look, the pointer lands where the dot is drawn and a thumb has room (WCAG 2.5.8; 44 px on a touch screen). Smaller dots sit above larger
    ones (z-index from the server), so a small city beside a big one can still be pointed at. */
 .trail-map-stage {
   position: relative;
@@ -54,8 +54,9 @@
 }
 .trail-map-hit {
   position: absolute;
-  /* The dot's own size (--dot, its share of the map's width, set per city), 24 px at the least. */
-  inline-size: max(24px, var(--dot, 0px));
+  /* The dot's own size (--dot, its share of the map's width, set per city), the target size (44 px on a touch
+     screen) at the least. */
+  inline-size: max(var(--target), var(--dot, 0px));
   aspect-ratio: 1;
   padding: 0;
   margin: 0;
@@ -80,12 +81,12 @@
   max-inline-size: min(16rem, 85%);
   max-block-size: 18rem;
   overflow-y: auto;
-  padding: 0.75rem 1rem;
+  padding: var(--space-3) var(--space-4);
   background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: 0.5rem;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
-  font-size: 0.9rem;
+  border: var(--line-w) solid var(--line-strong);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-m);
+  font-size: var(--fs-detail);
 }
 .trail-map-card ul {
   margin: 0.25rem 0 0;
@@ -94,15 +95,15 @@
 }
 .trail-map-card a {
   display: inline-block;
-  min-block-size: 1.5rem;
+  min-block-size: var(--target);
 }
 @media (forced-colors: active) {
   .trail-map-hit {
-    border: 1px solid ButtonText;
+    border: var(--line-w) solid ButtonText;
   }
 }
 
-@media (max-width: 40rem) {
+@media (width < 48rem) {
   .trail-map-label:not([data-major]) {
     display: none;
   }
@@ -113,16 +114,10 @@
 }
 /* On a phone the map is about 290 px wide, so even the large labels come out near 9 px. They are left off; a dot's
    name and its card give the city, and the table of cities follows the map. */
-@media (max-width: 30rem) {
+@media (width < 30rem) {
   .trail-map-label {
     display: none;
   }
-}
-.trail-jump {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.5rem;
-  margin: 0;
 }
 .trail-meetings {
   list-style: none;
@@ -137,12 +132,12 @@
   grid-template-columns: 7rem 1fr;
   gap: 0 0.75rem;
   padding-block: 0.25rem;
-  border-block-end: 1px solid var(--line);
+  border-block-end: var(--line-w) solid var(--line);
 }
 .trail-meeting-name {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .trail-meeting-place {
   color: var(--muted);

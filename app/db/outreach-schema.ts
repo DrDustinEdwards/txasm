@@ -11,7 +11,7 @@ export const sentEmail = sqliteTable(
   {
     id: pk(),
     editionId: text("edition_id").references(() => edition.id, { onDelete: "cascade" }),
-    // presenter_reminder, reviewer_reminder, judge_reminder, decision or registration (data-access/email-log.ts).
+    // One of SENT_EMAIL_KINDS (app/lib/vocab.ts).
     kind: text("kind").$type<SentEmailKind>().notNull(),
     toEmail: text("to_email").notNull(), // lowercased
     toName: text("to_name"),
@@ -19,7 +19,7 @@ export const sentEmail = sqliteTable(
     // sent, not_configured (email is off) or failed.
     outcome: text("outcome").$type<SentEmailOutcome>().notNull(),
     detail: text("detail"), // the refusal code of a failed send
-    // The account that sent it. Plain text, not a foreign key: the log outlives the account (as meeting_role.granted_user_id).
+    // The account that sent it; null for a notice the site sent by itself (data-access/notices.ts). Plain text, not a foreign key: the log outlives the account (as meeting_role.granted_user_id).
     sentById: text("sent_by_id"),
     createdAt: createdAt(),
   },

@@ -36,7 +36,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
     da.publicAbstracts.listForEdition(params.slug),
   ]);
   if (!page) {
-    throw new Response("Abstract not found.", { status: 404 });
+    throw new Response("Not found", { status: 404 });
   }
   // Previous and next in the order the meeting's abstracts page lists them (by topic).
   const ordered = groupByTopic(listing?.abstracts ?? []).flatMap((g) => g.abstracts);
@@ -82,7 +82,7 @@ export default function AbstractPage({ loaderData }: Route.ComponentProps) {
       />
 
       <Stack as="header" gap={3}>
-        <RichText as="h1" className="cap-title" data-size="3" html={abstract.title} />
+        <RichText as="h1" className="cap-title" data-size="2" html={abstract.title} />
         <Stack gap={1}>
           <Text>{[codeLabel, level, format, abstract.topic].filter(Boolean).join(" · ")}</Text>
           {when ? <Text tone="muted">{when}</Text> : null}
@@ -94,41 +94,37 @@ export default function AbstractPage({ loaderData }: Route.ComponentProps) {
           <Title as="h2" id="authors-heading" size={5} className="cap-sr-only">
             Authors
           </Title>
-          <>
-            <ul className="abstract-authors">
-              {abstract.authors.map((author, i) => {
-                const roles = [
-                  author.isPresenting ? "presenting" : "",
-                  author.isCorresponding ? "corresponding" : "",
-                ].filter((p) => p.length > 0);
-                return (
-                  <li key={`${author.name}-${i}`}>
-                    <strong>
-                      <PersonLink name={author.name} profile={author.profile} />
-                    </strong>
-                    {author.affiliationOrdinals.length > 0 ? (
-                      <sup>{author.affiliationOrdinals.join(",")}</sup>
-                    ) : null}
-                    {roles.length > 0 ? (
-                      <span className="abstract-role">{` (${roles.join(", ")})`}</span>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-            {abstract.affiliations.length > 0 ? (
-              <ol className="abstract-affiliations" aria-label="Affiliations">
-                {abstract.affiliations.map((aff) => (
-                  <li key={aff.ordinal}>
-                    <sup>{aff.ordinal}</sup>
-                    <span>
-                      {joinParts([aff.institution, aff.department, aff.city, aff.country])}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            ) : null}
-          </>
+          <ul className="abstract-authors">
+            {abstract.authors.map((author, i) => {
+              const roles = [
+                author.isPresenting ? "presenting" : "",
+                author.isCorresponding ? "corresponding" : "",
+              ].filter((p) => p.length > 0);
+              return (
+                <li key={`${author.name}-${i}`}>
+                  <strong>
+                    <PersonLink name={author.name} profile={author.profile} />
+                  </strong>
+                  {author.affiliationOrdinals.length > 0 ? (
+                    <sup>{author.affiliationOrdinals.join(",")}</sup>
+                  ) : null}
+                  {roles.length > 0 ? (
+                    <span className="abstract-role">{` (${roles.join(", ")})`}</span>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+          {abstract.affiliations.length > 0 ? (
+            <ol className="abstract-affiliations" aria-label="Affiliations">
+              {abstract.affiliations.map((aff) => (
+                <li key={aff.ordinal}>
+                  <sup>{aff.ordinal}</sup>
+                  <span>{joinParts([aff.institution, aff.department, aff.city, aff.country])}</span>
+                </li>
+              ))}
+            </ol>
+          ) : null}
         </Stack>
       ) : null}
 
@@ -155,7 +151,7 @@ export default function AbstractPage({ loaderData }: Route.ComponentProps) {
         ) : null}
         {next ? (
           <Link
-            className="abstract-pager-link abstract-pager-next"
+            className="abstract-pager-link"
             to={`/meetings/${edition.slug}/abstracts/${next.id}`}
           >
             <span>Next abstract, {next.code}</span>

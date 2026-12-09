@@ -34,7 +34,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   const [meetings, upcoming] = await Promise.all([pastMeetings(da), da.editions.listUpcoming()]);
   if (upcoming[0]?.slug === params.slug) throw redirect("/registration");
   const meeting = meetings.find((m) => m.slug === params.slug);
-  if (!meeting) throw new Response("Meeting not found.", { status: 404 });
+  if (!meeting) throw new Response("Not found", { status: 404 });
   const listing =
     meeting.abstracts > 0 ? await da.publicAbstracts.listForEdition(meeting.slug) : null;
   const contents = listing

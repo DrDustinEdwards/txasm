@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { Form } from "react-router";
+import { ConfirmForm, RowAction } from "./confirm-form";
+import { IntentForm } from "./intent-form";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { Panel } from "capsomer/react/panel";
@@ -28,11 +29,9 @@ interface Address {
 export function AddressesPanel({
   addresses,
   result,
-  busy,
 }: {
   addresses: Address[];
   result: AddressResult | null;
-  busy: boolean;
 }) {
   const status = useMemo(
     () => (result ? { ok: result.ok, message: result.message } : null),
@@ -55,41 +54,37 @@ export function AddressesPanel({
                   </Text>
                   {a.preferred ? <Pill tone="ok">Preferred</Pill> : null}
                 </div>
-                <Form method="post" className="member-row-side">
-                  <input type="hidden" name="addressId" value={a.id} />
+                <div className="member-row-side cap-cluster">
                   {a.verified && !a.preferred ? (
-                    <button
-                      type="submit"
-                      name="intent"
-                      value="address-prefer"
-                      className="cap-btn"
-                      data-variant="quiet"
-                      aria-label={`Make ${a.email} the preferred address`}
-                      disabled={busy}
+                    <RowAction
+                      intent="address-prefer"
+                      fields={{ addressId: a.id }}
+                      variant="default"
+                      label={`Make ${a.email} the preferred address`}
                     >
                       Make preferred
-                    </button>
+                    </RowAction>
                   ) : null}
                   {a.signIn ? null : (
-                    <button
-                      type="submit"
-                      name="intent"
-                      value="address-remove"
-                      className="cap-btn"
-                      data-variant="quiet"
-                      aria-label={`Remove ${a.email}`}
-                      disabled={busy}
+                    <ConfirmForm
+                      intent="address-remove"
+                      fields={{ addressId: a.id }}
+                      variant="default"
+                      label={`Remove ${a.email}`}
+                      confirm={{
+                        title: `Remove ${a.email} from your record?`,
+                        action: "Remove address",
+                      }}
                     >
                       Remove
-                    </button>
+                    </ConfirmForm>
                   )}
-                </Form>
+                </div>
               </li>
             ))}
           </ul>
         ) : null}
-        <Stack as={Form} method="post" gap={3}>
-          <input type="hidden" name="intent" value="address-add" />
+        <IntentForm intent="address-add" submit="Add address" gap={3}>
           <TextField
             id="address-add"
             name="email"
@@ -100,12 +95,7 @@ export function AddressesPanel({
             help="We email a link to it. It joins your record when you open the link signed in to this account."
           />
           <FormStatus status={status} />
-          <div>
-            <button type="submit" className="cap-btn" disabled={busy}>
-              Add address
-            </button>
-          </div>
-        </Stack>
+        </IntentForm>
         <Text size="small" tone="muted">
           Addresses are never shown on a public page. What is linked to your record is on{" "}
           <Link to="/my/record">My Record</Link>.

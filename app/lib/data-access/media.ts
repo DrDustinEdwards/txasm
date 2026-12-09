@@ -115,17 +115,21 @@ export function createCarrelMedia(db: DB) {
     all: async () =>
       (await db.select().from(media).orderBy(desc(media.uploadedAt), asc(media.key))).map(recordOf),
 
+    // A row with no hash recorded (sha256 is "") is the twin of nothing, so every such row is not each other's copy.
     twins: async (sha256, exceptKey, limit) =>
-      (
-        await db
-          .select()
-          .from(media)
-          .where(and(eq(media.sha256, sha256), ne(media.key, exceptKey)))
-          .orderBy(desc(media.uploadedAt), asc(media.key))
-          .limit(limit)
-      ).map(recordOf),
+      !sha256
+        ? []
+        : (
+            await db
+              .select()
+              .from(media)
+              .where(and(eq(media.sha256, sha256), ne(media.key, exceptKey)))
+              .orderBy(desc(media.uploadedAt), asc(media.key))
+              .limit(limit)
+          ).map(recordOf),
 
     async byHash(sha256) {
+      if (!sha256) return null;
       const current = await db.query.media.findFirst({
         where: eq(media.sha256, sha256),
         orderBy: [asc(media.uploadedAt), asc(media.key)],

@@ -157,7 +157,9 @@ export const contactImport = sqliteTable(
 );
 
 // The branch officers page, one row per person: officers, advisory board, past officers (role = office, the tabs).
-// A term runs June to June, so a two-year term spans three calendar years (term_start 2024, term_end 2026).
+// A president serves two years, July 1 to June 30, starting in an odd year, so a term spans three calendar years
+// (term_start 2025, term_end 2027). The code holds a current president to that rule; past rows are only checked for
+// order and range, because older offices ran other lengths.
 export const branchOfficer = sqliteTable(
   "branch_officer",
   {
@@ -223,6 +225,7 @@ export const awardRecipient = sqliteTable(
     index("ix_award_recipient_abstract").on(t.abstractId),
     index("ix_award_recipient_award").on(t.awardId),
     index("ix_award_recipient_edition").on(t.editionId),
+    // By the printed name (not the person above): the duplicate check and the search read it.
     index("ix_award_recipient_person").on(t.personName),
     index("ix_award_recipient_institution").on(t.institution),
     index("ix_award_recipient_mentor").on(t.mentor),

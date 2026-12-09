@@ -22,7 +22,7 @@ export function ProgramItemTitle({ item }: { item: Item }) {
           fallback="Abstract"
         />
         {item.presentingAuthorName ? (
-          <span className="cap-muted"> . {item.presentingAuthorName}</span>
+          <span className="cap-muted"> · {item.presentingAuthorName}</span>
         ) : null}
       </p>
     );
@@ -34,7 +34,7 @@ export function ProgramItemTitle({ item }: { item: Item }) {
           {item.speakerName ?? "Invited speaker"}
         </Text>
         {item.speakerTalkTitle ? (
-          <span className="cap-muted"> . {item.speakerTalkTitle}</span>
+          <span className="cap-muted"> · {item.speakerTalkTitle}</span>
         ) : null}
       </p>
     );

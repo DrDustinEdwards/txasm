@@ -1,4 +1,5 @@
 import { PRIVATE_PAGE_HEADERS } from "@dustinedwards/site-runtime/edge-cache";
+import { notifyPayment } from "~/lib/notify.server";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { ButtonLink } from "capsomer/react/link";
@@ -9,6 +10,8 @@ import { requireActor } from "~/lib/auth.server";
 import { getDataAccess, orNotFound } from "~/lib/data-access";
 import { finishCheckout, paymentProvider, registerPath } from "~/lib/payments/checkout.server";
 import { pageTitle } from "~/lib/site-meta";
+import { readForm } from "@dustinedwards/site-runtime/body";
+import { FORM_LIMIT } from "~/lib/form.server";
 
 // Where the payment provider sends the payer back, approved or canceled. Opening it only shows a page, so a link,
 // a prefetch or a crawler cannot spend or cancel anything; the button's POST takes the money for the payer's own
@@ -30,7 +33,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
   await orNotFound(da.editions.get(params.slug));
-  const form = await request.formData();
+  const form = await readForm(request, FORM_LIMIT);
   const outcome = await orNotFound(
     finishCheckout(
       da,
@@ -38,6 +41,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       actor,
       new URL(request.url).searchParams.get("payment") ?? "",
       form.get("intent") === "cancel",
+      (paymentId) => notifyPayment(env, paymentId),
     ),
   );
   return redirect(`${registerPath(params.slug)}?payment=${outcome}`);

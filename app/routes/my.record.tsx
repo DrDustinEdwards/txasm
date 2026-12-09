@@ -1,22 +1,20 @@
 import { Text, Title } from "capsomer/react/text";
-import { DATE_MEDIUM } from "~/lib/format";
 import { Empty } from "capsomer/react/empty";
-import { Pill } from "capsomer/react/status";
 import { Link } from "capsomer/react/link";
-import { formatDate } from "capsomer/behavior/time";
 import type { Route } from "./+types/my.record";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Form, useActionData, useNavigation } from "react-router";
+import { data, useActionData } from "react-router";
+import { IntentForm } from "~/components/intent-form";
+import { joinMeta } from "~/lib/format";
 import { Panel } from "capsomer/react/panel";
-import { Stack } from "capsomer/react/stack";
 import { requireActor, requireUser } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { PersonRecordPanels } from "~/components/person-record";
-import { MeetingsList } from "~/components/person-service";
+import { MeetingsList, MembershipLine } from "~/components/person-service";
 import { MyCertificates, MyPagesNav } from "~/components/member-parts";
 import "~/styles/member.css";
 
@@ -27,11 +25,12 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor, user } = await requireActor(request);
   const da = getDataAccess(context.get(cloudflareContext).env);
-  return {
-    record: await da.people.recordForEmail(user.email),
-    page: await da.people.ownPage(user),
-    certificates: await da.certificates.mine(actor),
-  };
+  const [record, page, certificates] = await Promise.all([
+    da.people.recordForEmail(user.email),
+    da.people.ownPage(user),
+    da.certificates.mine(actor),
+  ]);
+  return { record, page, certificates };
 }
 
 // Hiding or showing the person's own public page (/people/<slug>). A write under /my purges the stored pages
@@ -40,18 +39,15 @@ export async function action({ request, context }: Route.ActionArgs) {
   const user = await requireUser(request);
   const da = getDataAccess(context.get(cloudflareContext).env);
   const form = await readForm(request, 1024);
-  if (form.get("intent") !== "page") return { error: "Unknown action." };
+  if (form.get("intent") !== "page") return data({ error: "Unknown action." }, { status: 400 });
   const hidden = form.get("hidden") === "1";
   await da.people.setOwnPageHidden(user, hidden);
   return { ok: hidden ? "Your page is hidden." : "Your page is shown." };
 }
 
-const DAY = DATE_MEDIUM;
-
 export default function MyRecord({ loaderData }: Route.ComponentProps) {
   const { record, page, certificates } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
-  const submitting = useNavigation().state === "submitting";
   if (!record) {
     return (
       <div className="member-page">
@@ -63,7 +59,7 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
         </div>
         <Empty
           kind="nothing-yet"
-          title="No record is linked to the address you signed in with."
+          title="Your record appears when your registration is paid or an organizer links your abstracts."
           action={<Link to="/my/abstracts">See your submitted abstracts</Link>}
         />
       </div>
@@ -76,24 +72,12 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
     <div className="member-page">
       <div className="member-head">
         <Title as="h1" size={2}>
-          My Record: {person.displayName}
+          My Record
         </Title>
-        {person.institution ? <p>{person.institution}</p> : null}
+        <p>{joinMeta([person.displayName, person.institution])}</p>
         <MyPagesNav current="/my/record" />
         <p className="member-facts">
-          {membership ? (
-            <>
-              <Pill tone={membership.current ? "ok" : "warn"}>
-                {membership.current ? "Member" : "Membership ended"}
-              </Pill>
-              <span>
-                {membership.current ? "Until" : "Ended"} {formatDate(membership.endsAt, DAY)}
-                {membership.meeting ? `, from registering for ${membership.meeting}` : ""}
-              </span>
-            </>
-          ) : (
-            <span>Not a member yet.</span>
-          )}
+          <MembershipLine membership={membership} />
         </p>
       </div>
 
@@ -108,9 +92,12 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
 
       {page?.qualifies ? (
         <Panel title="Your Public Page">
-          <Stack as={Form} method="post" gap={3}>
-            <input type="hidden" name="intent" value="page" />
-            <input type="hidden" name="hidden" value={page.hidden ? "0" : "1"} />
+          <IntentForm
+            intent="page"
+            fields={{ hidden: page.hidden ? "0" : "1" }}
+            submit={page.hidden ? "Show my page" : "Hide my page"}
+            gap={3}
+          >
             <p>
               {page.hidden ? (
                 "Your page is hidden."
@@ -122,12 +109,7 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
                 "Your page gets its address at the next daily update."
               )}
             </p>
-            <div>
-              <button type="submit" disabled={submitting} className="cap-btn">
-                {page.hidden ? "Show My Page" : "Hide My Page"}
-              </button>
-            </div>
-          </Stack>
+          </IntentForm>
         </Panel>
       ) : null}
 

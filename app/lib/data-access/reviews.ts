@@ -18,6 +18,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "./core";
+import { deadlinePassed } from "../format";
 
 export interface ReviewSubmission {
   assignmentId: string;
@@ -167,7 +168,7 @@ export function createReviews(db: DB) {
       const edition = await db.query.edition.findFirst({
         where: eq(schema.edition.id, assignment.editionId),
       });
-      if (edition?.reviewDeadline && Date.now() > edition.reviewDeadline.getTime()) {
+      if (edition?.reviewDeadline && deadlinePassed(edition.reviewDeadline)) {
         throw new DeadlinePassedError("The review deadline has passed.");
       }
       // A review of a draft or withdrawn abstract is not a review of anything.

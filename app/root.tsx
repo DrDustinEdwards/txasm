@@ -20,6 +20,8 @@ import { errorPageTitle } from "~/lib/site-meta";
 import "@fontsource-variable/inter/opsz.css";
 import "@fontsource-variable/inter/opsz-italic.css";
 import "./app.css";
+// The short utility names the pages use (.small, .grow, .span-2), after app.css so they win a tie with its rules.
+import "./styles/utilities.css";
 
 export const links: Route.LinksFunction = () => [
   // The starburst mark, squared: legible at tab size where the full wordmark would not.

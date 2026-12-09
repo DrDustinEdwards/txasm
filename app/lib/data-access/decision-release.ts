@@ -1,4 +1,4 @@
-import { and, eq, isNull, ne } from "drizzle-orm";
+import { and, eq, isNull, ne, notInArray, sql } from "drizzle-orm";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import * as schema from "../../db/schema";
 import type { DecisionOutcome, PresentationType } from "../vocab";
@@ -125,9 +125,24 @@ export function createDecisionRelease(db: DB) {
               : ("revise" as const);
         try {
           await db.batch([
-            db
-              .insert(schema.decisionRelease)
-              .values({ abstractId: r.abstractId, editionId, releasedById: actor.userId }),
+            // The release row is written only for an abstract that is still not withdrawn or a draft, in the same
+            // statement that reads it, so a withdrawal since the list was read gets no release and no mail.
+            db.insert(schema.decisionRelease).select(
+              db
+                .select({
+                  abstractId: schema.abstract.id,
+                  editionId: sql<string>`${editionId}`.as("edition_id"),
+                  releasedById: sql<string>`${actor.userId}`.as("released_by_id"),
+                  releasedAt: sql<number>`${Date.now()}`.as("released_at"),
+                })
+                .from(schema.abstract)
+                .where(
+                  and(
+                    eq(schema.abstract.id, r.abstractId),
+                    notInArray(schema.abstract.status, ["withdrawn", "draft"]),
+                  ),
+                ),
+            ),
             // An accept also records the decided placement on the abstract: judging, the public format filter
             // and the chair export read abstract.format.
             db
@@ -142,6 +157,8 @@ export function createDecisionRelease(db: DB) {
                 ),
               ),
           ]);
+          // Nothing was written for an abstract withdrawn since the list was read: it is not released or mailed.
+          if (!(await isReleased(db, r.abstractId))) continue;
           released += 1;
         } catch (error) {
           fail("release", r.abstractId, error);

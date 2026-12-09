@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { inList, likeContains } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
+import { DEFAULT_COUNTRY } from "../vocab";
 import {
   type Actor,
   type DB,
@@ -10,9 +11,9 @@ import {
   isChairAnywhere,
 } from "./core";
 
-// Institution dedup key: lowercased, trimmed, whitespace collapsed, and LIKE
-// wildcards removed so it is safe to interpolate into a search pattern. The seed
-// and the ensure path use this same function so the unique index lines up.
+// Institution dedup key: lowercased, trimmed, whitespace collapsed, and "%" and "_" removed, so "Texas A_M" and
+// "Texas AM" are one institution. (The search escapes wildcards itself, with likeContains.) The seed and the ensure path
+// use this same function so the unique index lines up.
 function normalizeInstitutionName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, " ").replace(/[%_]/g, "");
 }
@@ -116,7 +117,7 @@ export function createInstitutions(db: DB) {
           name,
           city: input.city?.trim() || null,
           region: input.region?.trim() || null,
-          country: input.country?.trim() || "USA",
+          country: input.country?.trim() || DEFAULT_COUNTRY,
           normalizedName: normalized,
         })
         .onConflictDoNothing();

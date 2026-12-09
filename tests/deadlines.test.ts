@@ -2,7 +2,9 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import type { Actor } from "../app/lib/data-access";
-import { formatDeadline } from "../app/lib/format";
+import { deadlinePassed, formatDeadline } from "../app/lib/format";
+import { submissionWindow } from "../app/lib/data-access/abstract-rules";
+import { priceNow, registrationWindow } from "../app/lib/data-access/registrations";
 import { openTestData } from "./d1";
 
 let mf: Miniflare;
@@ -49,4 +51,32 @@ test("an assignment with no date of its own carries the meeting's review deadlin
   const [row] = await da.reviews.listAssignedAll(reviewer);
   assert.equal(row?.dueAt, null);
   assert.equal(row?.reviewDeadline?.getTime(), Date.UTC(2027, 2, 2, 5, 59));
+});
+
+test("a deadline typed to the minute holds through that minute, everywhere it is compared", () => {
+  const at = Date.UTC(2027, 2, 2, 5, 59); // 11:59 PM Central, March 1
+  assert.equal(deadlinePassed(new Date(at), at + 30_000), false);
+  assert.equal(deadlinePassed(new Date(at), at + 59_999), false);
+  assert.equal(deadlinePassed(new Date(at), at + 60_000), true);
+
+  const submission = {
+    status: "submission_open",
+    submissionOpensAt: null,
+    submissionDeadline: new Date(at),
+  } as const;
+  assert.equal(submissionWindow(submission, at + 30_000), "open");
+  assert.equal(submissionWindow(submission, at + 60_000), "closed");
+
+  const registration = {
+    status: "registration_open",
+    registrationOpensAt: null,
+    registrationClosesAt: new Date(at),
+  } as never;
+  assert.equal(registrationWindow(registration, at + 30_000), "open");
+  assert.equal(registrationWindow(registration, at + 60_000), "closed");
+
+  // The early price ends with its minute too.
+  const fee = { amountCents: 6000, earlyAmountCents: 4500, earlyUntil: new Date(at) };
+  assert.equal(priceNow(fee, at + 30_000), 4500);
+  assert.equal(priceNow(fee, at + 60_000), 6000);
 });

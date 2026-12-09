@@ -8,6 +8,7 @@ import { routerRenderLink, Link } from "capsomer/react/link";
 import { Row, RowList } from "capsomer/react/row-list";
 import { Panel } from "capsomer/react/panel";
 import { Empty } from "capsomer/react/empty";
+import { Disclosure } from "capsomer/react/disclosure";
 import { Field } from "capsomer/react/field";
 import { NativeSelect } from "capsomer/react/select-native";
 import { RichText } from "capsomer/react/trusted-html";
@@ -20,13 +21,14 @@ import { getDataAccess } from "~/lib/data-access";
 import type { AbstractFormat, AbstractLevel } from "~/lib/vocab";
 import { pastMeetings } from "~/lib/meeting-archive.server";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
+import { PAGES } from "~/lib/page-names";
 
 export const headers = () => publicPageHeaders();
 
 export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
-    path: "/abstracts",
-    name: "Search Abstracts",
+    path: PAGES.abstracts.path,
+    name: PAGES.abstracts.name,
     description: `Search the accepted abstracts of the ${siteNameOf(matches)}'s meetings by author, title, or topic.`,
   });
 }
@@ -76,7 +78,7 @@ export default function Abstracts({ loaderData }: Route.ComponentProps) {
   return (
     <Stack as="section" gap={4} aria-labelledby="search-heading">
       <Title as="h1" id="search-heading" size={2}>
-        Search Abstracts
+        {PAGES.abstracts.name}
       </Title>
       <Stack
         as={Form}
@@ -94,30 +96,27 @@ export default function Abstracts({ loaderData }: Route.ComponentProps) {
             Search
           </button>
         </div>
-        <details className="cap-disclosure" open={filtersOpen}>
-          <summary>Narrow by level, format or meeting</summary>
-          <div className="cap-disclosure-body">
-            <div className="cap-grid">
-              <LevelFormatFields level={level} format={format} />
-              <Field label="Meeting">
-                <NativeSelect
-                  id="meeting"
-                  name="meeting"
-                  defaultValue={meeting}
-                  options={[
-                    { value: "", label: "All meetings" },
-                    ...meetings.map((m) => ({ value: m.slug, label: m.name })),
-                  ]}
-                />
-              </Field>
-            </div>
+        <Disclosure summary="Filters" defaultOpen={filtersOpen}>
+          <div className="cap-grid">
+            <LevelFormatFields level={level} format={format} />
+            <Field label="Meeting">
+              <NativeSelect
+                id="meeting"
+                name="meeting"
+                defaultValue={meeting}
+                options={[
+                  { value: "", label: "All meetings" },
+                  ...meetings.map((m) => ({ value: m.slug, label: m.name })),
+                ]}
+              />
+            </Field>
           </div>
-        </details>
+        </Disclosure>
       </Stack>
 
       {results ? (
         <Stack as="section" id="results" aria-labelledby="results-heading">
-          <Title as="h3" id="results-heading" size={5}>
+          <Title as="h2" id="results-heading" size={4}>
             {paging ? <SearchCount paging={paging} /> : null}
           </Title>
           {results.length === 0 ? (

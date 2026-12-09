@@ -1,8 +1,9 @@
 import { EditDisclosure } from "~/components/hidden-subject";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
-import { Field, TextField } from "capsomer/react/field";
-import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { Check, Field, TextField } from "capsomer/react/field";
+import { data, Form, redirect, useActionData } from "react-router";
+import { IntentForm, useSending } from "~/components/intent-form";
 import { Panel } from "capsomer/react/panel";
 import { routerRenderLink } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
@@ -19,15 +20,14 @@ import {
   seasonValue,
   toCategory,
 } from "~/lib/document-upload.server";
+import { SEASONS, SEASON_LABELS, newestMeetingFirst } from "~/lib/vocab";
 import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_CATEGORY_LABELS,
   IMAGE_MIME_TYPES,
   PDF_MIME_TYPE,
-  SEASONS,
-  SEASON_LABELS,
   type DocumentCategory,
-} from "~/lib/vocab";
+} from "~/lib/document-vocab";
 import { AdminPage } from "~/components/admin-page";
 import { TabLink, TabsNav } from "capsomer/react/tabs";
 import "capsomer/tabs.css";
@@ -70,7 +70,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     // PDF were ever filed under that category.
     .filter((d) => filter !== "brand_image" || d.fileKind === "image");
   const editionRows = await da.editions.list(actor);
-  const editions = editionRows.map((e) => ({ id: e.id, name: e.name }));
+  const editions = editionRows.sort(newestMeetingFirst).map((e) => ({ id: e.id, name: e.name }));
   return { documents, editions, filter: filter ?? null };
 }
 
@@ -115,7 +115,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     return formError(error);
   }
 
-  return { error: "Unknown action." };
+  return data({ error: "Unknown action." }, { status: 400 });
 }
 
 type Doc = Route.ComponentProps["loaderData"]["documents"][number];
@@ -178,19 +178,16 @@ function MetaFields({ doc, editions }: { doc?: Doc; editions: Edition[] }) {
           ]}
         />
       </Field>
-      <Stack gap={2} className="span-2">
-        <label htmlFor={`slug-${base}`} className="cap-field-label">
-          Slug
-        </label>
-        <input
+      <div className="span-2">
+        <TextField
           id={`slug-${base}`}
+          label="Slug"
           name="slug"
-          type="text"
           defaultValue={doc?.slug ?? ""}
           placeholder="fall-1991-newsletter"
-          className="cap-input"
+          help="Leave blank to make it from the title."
         />
-      </Stack>
+      </div>
     </div>
   );
 }
@@ -198,8 +195,7 @@ function MetaFields({ doc, editions }: { doc?: Doc; editions: Edition[] }) {
 export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
   const { documents, editions, filter } = loaderData;
   const actionData = useActionData<typeof action>();
-  const navigation = useNavigation();
-  const submitting = navigation.state === "submitting";
+  const uploading = useSending("create");
   const status = useActionStatus(actionData);
 
   return (
@@ -228,13 +224,13 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
             <li key={doc.id} className="row-pad">
               <Stack gap={2}>
                 <div className="cap-spread">
-                  <div className="cap-cluster shrink" data-align="start">
+                  <div className="cap-cluster cap-shrink" data-align="start">
                     {doc.fileKind === "image" && doc.hasFile ? (
                       <img src={`/documents/${doc.slug}/inline`} alt="" className="logo-thumb" />
                     ) : null}
-                    <div className="shrink">
-                      <strong>{doc.title}</strong>
-                      <span className="cap-cluster">
+                    <Stack gap={1} className="cap-shrink">
+                      <Text weight="strong">{doc.title}</Text>
+                      <div className="cap-cluster">
                         <Text as="span" size="small" tone="muted">
                           {[
                             DOCUMENT_CATEGORY_LABELS[doc.category],
@@ -249,8 +245,8 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
                           </Pill>
                         )}
                         {doc.hasFile ? null : <Pill tone="crit">No file</Pill>}
-                      </span>
-                    </div>
+                      </div>
+                    </Stack>
                   </div>
                   <div className="cap-cluster">
                     {doc.status === "published" ? (
@@ -261,30 +257,29 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
                     <ConfirmForm
                       intent="remove"
                       fields={{ documentId: doc.id }}
+                      label={`Remove ${doc.title}`}
                       confirm={{ title: `Remove ${doc.title}?`, action: "Remove document" }}
                     >
-                      Remove<span className="cap-sr-only"> {doc.title}</span>
+                      Remove
                     </ConfirmForm>
                   </div>
                 </div>
 
                 <EditDisclosure label="Edit details" subject={doc.title}>
-                  <Stack as={Form} method="post" noValidate gap={4}>
-                    <input type="hidden" name="intent" value="update" />
-                    <input type="hidden" name="documentId" value={doc.id} />
+                  <IntentForm
+                    intent="update"
+                    fields={{ documentId: doc.id }}
+                    submit="Save details"
+                    size="sm"
+                    gap={4}
+                  >
                     <MetaFields doc={doc} editions={editions} />
-                    <label className="cap-check">
-                      <input
-                        type="checkbox"
-                        name="publish"
-                        defaultChecked={doc.status === "published"}
-                      />
-                      Published
-                    </label>
-                    <button type="submit" disabled={submitting} className="cap-btn">
-                      Save details
-                    </button>
-                  </Stack>
+                    <Check
+                      name="publish"
+                      defaultChecked={doc.status === "published"}
+                      label="Published"
+                    />
+                  </IntentForm>
                 </EditDisclosure>
               </Stack>
             </li>
@@ -296,10 +291,12 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
         <Stack as={Form} method="post" encType="multipart/form-data" noValidate>
           <input type="hidden" name="intent" value="create" />
           <MetaFields editions={editions} />
-          <Stack gap={2}>
-            <label htmlFor="file" className="cap-field-label">
-              File
-            </label>
+          <Field
+            label="File"
+            id="file"
+            required
+            help="PDF for newsletters, abstract books, and programs; PNG, JPEG, WebP, GIF, or SVG for brand images. Up to 50 MB for PDFs, 5 MB for images."
+          >
             <input
               id="file"
               name="file"
@@ -308,18 +305,13 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
               required
               className="cap-input"
             />
-            <p className="cap-meta">
-              PDF for newsletters, abstract books, and programs; PNG, JPEG, WebP, GIF, or SVG for
-              brand images. Up to 50 MB for PDFs, 5 MB for images.
-            </p>
-          </Stack>
-          <label className="cap-check">
-            <input type="checkbox" name="publish" defaultChecked />
-            Publish immediately
-          </label>
-          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-            {submitting ? "Uploading..." : "Upload document"}
-          </button>
+          </Field>
+          <Check name="publish" defaultChecked label="Publish immediately" />
+          <div>
+            <button type="submit" disabled={uploading} className="cap-btn" data-variant="primary">
+              {uploading ? "Uploading..." : "Upload document"}
+            </button>
+          </div>
         </Stack>
       </Panel>
     </AdminPage>

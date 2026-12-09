@@ -1,3 +1,4 @@
+import { deadlinePassed } from "./format";
 import { EDITION_STATUSES, type AbstractStatus, type EditionStatus } from "./vocab";
 
 // What to tell a person about a meeting's submission and registration windows, chosen from the meeting's stage and
@@ -80,7 +81,7 @@ export function abstractLockedLine(input: {
   if (stageOf(edition.status) < SUBMISSION_STAGE) {
     return "Submission is not open for this meeting yet, so this abstract cannot be edited.";
   }
-  if (edition.submissionDeadline && now > edition.submissionDeadline.getTime()) {
+  if (edition.submissionDeadline && deadlinePassed(edition.submissionDeadline, now)) {
     return `The submission deadline was ${when(edition.submissionDeadline)}, so this abstract can no longer be edited.`;
   }
   if (edition.submissionOpensAt && now < edition.submissionOpensAt.getTime()) {
@@ -96,7 +97,7 @@ export function registrationDateLine(
   now = Date.now(),
 ): string | null {
   if (!ed.registrationClosesAt) return null;
-  return ed.registrationClosesAt.getTime() < now
+  return deadlinePassed(ed.registrationClosesAt, now)
     ? `Registration closed ${when(ed.registrationClosesAt)}`
     : `Registration closes ${when(ed.registrationClosesAt)}`;
 }
@@ -115,7 +116,7 @@ export function registrationClosedLine(
       : "Registration is not open yet.";
   }
   if (stageOf(ed.status) >= COMPLETE_STAGE) return "Registration is closed. The meeting is over.";
-  return ed.registrationClosesAt && ed.registrationClosesAt.getTime() <= now
+  return ed.registrationClosesAt && deadlinePassed(ed.registrationClosesAt, now)
     ? `Registration closed ${when(ed.registrationClosesAt)}.`
     : "Registration is closed.";
 }

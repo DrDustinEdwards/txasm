@@ -149,4 +149,8 @@ export function isJudgeAnywhere(actor: Actor): boolean {
 
 // D1 refuses a LIKE pattern over 50 bytes. likeContains wraps the term in two % and puts a backslash before %, _ and \,
 // so a term is cut to 16 UTF-16 units: at most 3 bytes each is the 48 bytes left.
-export const clampSearchTerm = (query: string) => query.trim().slice(0, 16);
+export const clampSearchTerm = (query: string) => {
+  const cut = query.trim().slice(0, 16);
+  // A pair of UTF-16 units (an emoji, a rare script) is not cut in half: its lone first half would be an invalid pattern.
+  return /[\ud800-\udbff]$/.test(cut) ? cut.slice(0, -1) : cut;
+};

@@ -125,6 +125,20 @@ export function createCheckIn(db: DB) {
       );
     },
 
+    /** The meetings the account has an active registration for. Reads only: no check-in code is made. */
+    async editionIds(actor: Actor): Promise<string[]> {
+      const rows = await db
+        .selectDistinct({ editionId: schema.registration.editionId })
+        .from(schema.registration)
+        .where(
+          and(
+            eq(schema.registration.registeredById, actor.userId),
+            eq(schema.registration.status, "active"),
+          ),
+        );
+      return rows.map((row) => row.editionId);
+    },
+
     /** How many of the meeting's active registrations have checked in. */
     async counts(actor: Actor, editionId: string) {
       if (!isChair(actor, editionId)) throw new ForbiddenError();

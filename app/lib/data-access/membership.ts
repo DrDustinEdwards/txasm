@@ -2,7 +2,7 @@ import { and, desc, eq, isNotNull, ne } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
-import { holderOfEmail, topIn, topPersonId } from "./people-find";
+import { holderOfEmail, provedRow, topIn, topPersonId } from "./people-find";
 import { lastActive } from "./people-activity";
 import { normalizeName, splitPersonName } from "./people-names";
 
@@ -112,6 +112,7 @@ export async function membershipWrites(
     .where(eq(schema.edition.id, reg.editionId));
   return [
     ...(to.proves ? [proveAddress(db, reg.email)] : []),
+    ...(to.release ? [releaseClaim(db, reg.email)] : []),
     ...plan(db, reg, {
       personId: to.personId ? await topPersonId(db, to.personId) : null,
       meetingEndsAt: meeting?.meetingEndsAt ?? null,
@@ -128,13 +129,18 @@ export async function membershipWrites(
  */
 function attachTo(
   reg: Pick<Registration, "personId">,
-  held: { personId: string; proved: boolean } | null,
+  held: { personId: string; proved: boolean; source: string } | null,
   ownsEmail: boolean,
-): { personId: string | null; withhold: boolean; proves: boolean } {
-  if (reg.personId) return { personId: reg.personId, withhold: false, proves: false };
-  if (!held) return { personId: null, withhold: false, proves: false };
-  if (!ownsEmail) return { personId: null, withhold: true, proves: false };
-  return { personId: held.personId, withhold: false, proves: !held.proved };
+): { personId: string | null; withhold: boolean; proves: boolean; release: boolean } {
+  const none = { personId: null, withhold: false, proves: false, release: false };
+  if (reg.personId) return { ...none, personId: reg.personId };
+  if (!held) return none;
+  if (!ownsEmail) return { ...none, withhold: true };
+  if (held.proved) return { ...none, personId: held.personId };
+  // An imported contact is the owner's own, and signing in proves it. An address somebody typed on their own record
+  // and never confirmed is only a claim: the owner's sign-in outranks it, so it is dropped and the owner gets a record.
+  if (held.source === "imported") return { ...none, personId: held.personId, proves: true };
+  return { ...none, release: true };
 }
 
 /** Whether this account already has a registration under this address that is on a person's record: it filed them. */
@@ -152,6 +158,19 @@ async function registrantFiledEmail(db: DB, reg: MembershipSource): Promise<bool
     )
     .limit(1);
   return Boolean(earlier);
+}
+
+/** Drops an address somebody typed on a record and never confirmed, once the account that owns the address has proved it. */
+function releaseClaim(db: DB, email: string) {
+  return db
+    .delete(schema.personEmail)
+    .where(
+      and(
+        eq(schema.personEmail.email, email.trim().toLowerCase()),
+        eq(schema.personEmail.source, "account"),
+        eq(schema.personEmail.verified, false),
+      ),
+    );
 }
 
 /** Marks an imported contact row for this address as proved by its owner's sign-in. */
@@ -261,7 +280,7 @@ export function createMemberships(db: DB) {
       const byEmail = new Map(
         emails.map((e) => [
           e.email,
-          { personId: e.personId, proved: e.source !== "imported" || e.verified },
+          { personId: e.personId, proved: provedRow(e), source: e.source },
         ]),
       );
       const accountEmail = new Map(accounts.map((a) => [a.id, a.email.trim().toLowerCase()]));
@@ -291,12 +310,13 @@ export function createMemberships(db: DB) {
           to.withhold,
         );
         if (to.proves && earns(reg)) statements.push(proveAddress(db, address));
+        if (to.release && earns(reg)) statements.push(releaseClaim(db, address));
         statements.push(...made.statements);
         if (to.withhold || !earns(reg) || !made.personId) continue;
         written += 1;
         if (!to.personId) peopleCreated += 1;
         // A second registration under the same new address finds the person just planned.
-        byEmail.set(address, { personId: made.personId, proved: true });
+        byEmail.set(address, { personId: made.personId, proved: true, source: "record" });
         filed.add(`${reg.email} ${reg.registeredById}`);
       }
       for (let i = 0; i < statements.length; i += 60) {

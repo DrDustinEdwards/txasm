@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, ne, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isChair } from "./core";
 import { ownAbstractIds } from "./own-abstract";
@@ -51,7 +51,8 @@ export function createReminders(db: DB) {
               .where(
                 and(
                   eq(schema.reviewAssignment.editionId, editionId),
-                  ne(schema.abstract.status, "withdrawn"),
+                  // Only an abstract still in review: a decided, withdrawn or draft one has nothing left to review.
+                  inArray(schema.abstract.status, ["submitted", "under_review"]),
                   // Not yet sent: no review row, or one still a draft.
                   or(isNull(schema.review.status), ne(schema.review.status, "submitted")),
                 ),
@@ -81,6 +82,7 @@ export function createReminders(db: DB) {
               .where(
                 and(
                   eq(schema.judgeAssignment.editionId, editionId),
+                  // A judge scores a presentation, so an accepted abstract; a withdrawn one has none.
                   ne(schema.abstract.status, "withdrawn"),
                   isNull(schema.judgeAssignment.submittedAt),
                 ),

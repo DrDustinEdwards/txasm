@@ -21,7 +21,7 @@
   padding: var(--space-3) var(--space-2) var(--space-2);
   border-radius: var(--radius-s);
   color: var(--text);
-  background: #0a2259;
+  background: var(--band);
 }
 .mm-next .cap-site-header-panel-label,
 .mm-when {

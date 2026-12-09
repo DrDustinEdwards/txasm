@@ -1,14 +1,15 @@
-import { Text } from "capsomer/react/text";
-import { Form, useActionData, useNavigation } from "react-router";
+import { useActionData } from "react-router";
+import { emailEnabled } from "~/lib/email.server";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Banner } from "capsomer/react/banner";
 import { Empty } from "capsomer/react/empty";
 import { ButtonLink, routerRenderLink } from "capsomer/react/link";
-import { Pagination, pageEnvelope, parsePage } from "capsomer/react/pagination";
+import { Pagination } from "capsomer/react/pagination";
 import { DecisionRow } from "~/components/decision-row";
+import { isUndecided, notifyMessage } from "~/lib/decision-words";
 import { AdminAction } from "~/components/admin-action";
 import { AdminPage } from "~/components/admin-page";
-import { findHref, PageFind, useTicked, TickAll } from "~/components/page-find";
+import { findHref, findList, PageFind, TickBar, useTicked } from "~/components/page-find";
 import type { Route } from "./+types/admin.editions.$editionId.decisions";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -25,7 +26,7 @@ import {
 import { loggedDecisionSender } from "~/lib/outreach.server";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
-import { htmlToText } from "@drdustinedwards/site-helpers/text";
+import { htmlToText, plural } from "@drdustinedwards/site-helpers/text";
 import "capsomer/toolbar.css";
 import "capsomer/rich-text-field.css";
 import "capsomer/disclosure.css";
@@ -40,38 +41,25 @@ export function meta({ matches }: Route.MetaArgs) {
 const PER_PAGE = 20;
 const SHOWS = ["all", "undecided", "staged", "released"] as const;
 
-export async function loader({ request, params }: Route.LoaderArgs) {
+// Said wherever a release would mail the authors while the site's mail is switched off.
+const EMAIL_OFF = "Email is switched off, so nobody is emailed.";
+
+export async function loader({ request, params, context }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
+  const emailOn = emailEnabled(context.get(cloudflareContext).env);
   const all = await da.decisions.listForEdition(actor, params.editionId);
-  const url = new URL(request.url);
-  const q = (url.searchParams.get("q") ?? "").trim().slice(0, 80);
-  const show = SHOWS.find((known) => known === url.searchParams.get("show")) ?? "all";
-  const counts = {
-    all: all.length,
-    undecided: all.filter((a) => !a.decision && a.status !== "withdrawn").length,
-    staged: all.filter((a) => a.decision && !a.decision.released).length,
-    released: all.filter((a) => a.decision?.released).length,
-  };
-  const needle = q.toLowerCase();
-  const matching = all.filter((a) => {
-    if (show === "undecided" && a.decision) return false;
-    if (show === "staged" && !(a.decision && !a.decision.released)) return false;
-    if (show === "released" && !a.decision?.released) return false;
-    return (
-      !needle || `${htmlToText(a.title)} ${a.authorNames.join(" ")}`.toLowerCase().includes(needle)
-    );
+  const { rows, ...list } = findList(all, new URL(request.url), {
+    shows: SHOWS,
+    keep: {
+      all: () => true,
+      undecided: isUndecided,
+      staged: (a) => Boolean(a.decision && !a.decision.released),
+      released: (a) => Boolean(a.decision?.released),
+    },
+    text: (a) => `${htmlToText(a.title)} ${a.authorNames.join(" ")}`,
+    perPage: PER_PAGE,
   });
-  const paging = pageEnvelope(parsePage(url.searchParams.get("page")), PER_PAGE, matching.length);
-  return {
-    edition,
-    abstracts: matching.slice(paging.offset, paging.offset + PER_PAGE),
-    q,
-    show,
-    counts,
-    page: paging.page,
-    pageCount: paging.pageCount,
-    total: matching.length,
-  };
+  return { edition, abstracts: rows, emailOn, ...list };
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
@@ -85,13 +73,13 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
   try {
     if (intent === "notify") {
-      const result = await da.decisions.notifyAuthor(actor, abstractId, sendDecision);
-      return {
-        ok: result.sent
-          ? "The author was emailed the decision."
-          : "The author is marked notified in-app. Email goes live at cutover.",
-        abstractId,
-      };
+      // The send's own outcome, kept as it passes, says whether mail is off or the send failed.
+      let outcome: Awaited<ReturnType<typeof sendDecision>> | null = null;
+      await da.decisions.notifyAuthor(actor, abstractId, async (payload) => {
+        outcome = await sendDecision(payload);
+        return outcome;
+      });
+      return { ok: notifyMessage(outcome), abstractId };
     }
 
     if (intent === "accept-many") {
@@ -107,7 +95,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         presentationType: type as PresentationType,
       });
       return {
-        ok: `Saved ${r.decided} decision${r.decided === 1 ? "" : "s"}, not released yet.`,
+        ok: `Saved ${plural(r.decided, "decision")}, not released yet.`,
         skipped: r.skipped,
       };
     }
@@ -115,7 +103,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     if (intent === "release") {
       const r = await da.decisions.releaseDecisions(actor, params.editionId, sendDecision);
       return {
-        ok: `Released ${r.released}.${r.failed ? ` ${r.failed} not notified${r.firstError ? ` (${r.firstError})` : ""}.` : ""}${r.held ? ` ${r.held} of your own ${r.held === 1 ? "abstract was" : "abstracts were"} left for another chair or an admin.` : ""}`,
+        ok: `Released ${r.released}.${emailEnabled(env) ? "" : ` ${EMAIL_OFF}`}${r.failed ? ` ${r.failed} not notified${r.firstError ? ` (${r.firstError})` : ""}.` : ""}${r.held ? ` ${r.held} of your own ${r.held === 1 ? "abstract was" : "abstracts were"} left for another chair or an admin.` : ""}`,
       };
     }
 
@@ -159,16 +147,13 @@ const SHOW_LABELS: Record<(typeof SHOWS)[number], string> = {
 };
 
 export default function Decisions({ loaderData }: Route.ComponentProps) {
-  const { edition, abstracts, q, show, counts, page, pageCount, total } = loaderData;
+  const { edition, abstracts, emailOn, q, show, counts, page, pageCount, total } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
-  const navigation = useNavigation();
-  const busy = navigation.state === "submitting";
   const { picked, setPicked, toggle } = useTicked();
   const base = `/admin/editions/${edition.id}/decisions`;
-  const undecidedHere = abstracts.filter((a) => !a.decision && !a.own && a.status !== "withdrawn");
-  const pickedHere = undecidedHere.filter((a) => picked.has(a.id)).length;
-  const stagedLabel = `${counts.staged} unreleased decision${counts.staged === 1 ? "" : "s"}`;
+  const undecidedHere = abstracts.filter((a) => isUndecided(a) && !a.own);
+  const stagedLabel = plural(counts.staged, "unreleased decision");
   const hrefFor = findHref(base, q, show);
 
   return (
@@ -205,11 +190,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
           kind="nothing-yet"
           title="No abstracts have been submitted yet."
           action={
-            <AdminAction
-              to={`/admin/editions/${edition.id}`}
-              button
-              ownerNote="Ask the site owner to check the submission dates."
-            >
+            <AdminAction to={`/admin/editions/${edition.id}`} button>
               Check the submission dates
             </AdminAction>
           }
@@ -225,11 +206,14 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
                   fields={{}}
                   confirm={{
                     title: `Release ${stagedLabel}?`,
-                    body: ["Each author sees the decision on My Abstracts and is emailed it."],
+                    body: [
+                      emailOn
+                        ? "Each author sees the decision on My Abstracts and is emailed it."
+                        : `Each author sees the decision on My Abstracts. ${EMAIL_OFF}`,
+                    ],
                     action: "Release decisions",
                   }}
                   variant="primary"
-                  disabled={busy}
                 >
                   Release {stagedLabel}
                 </ConfirmForm>
@@ -249,39 +233,24 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
           />
 
           {undecidedHere.length > 0 ? (
-            <Form
-              method="post"
+            <TickBar
               id="bulk-decide"
-              className="tick-bar cap-cluster"
-              aria-label="Accept the ticked abstracts"
-            >
-              <input type="hidden" name="intent" value="accept-many" />
-              <Text as="span" size="small" role="status">
-                {pickedHere} ticked
-              </Text>
-              <select
-                name="presentationType"
-                defaultValue="poster"
-                aria-label="Accept the ticked abstracts as"
-                className="cap-select method"
-              >
-                {PRESENTATION_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {PRESENTATION_TYPE_LABELS[type]}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="submit"
-                disabled={busy || pickedHere === 0}
-                className="cap-btn"
-                data-variant="primary"
-                data-size="sm"
-              >
-                Accept ticked
-              </button>
-              <TickAll ids={undecidedHere.map((a) => a.id)} picked={picked} setPicked={setPicked} />
-            </Form>
+              intent="accept-many"
+              label="Accept the ticked abstracts"
+              ids={undecidedHere.map((a) => a.id)}
+              picked={picked}
+              setPicked={setPicked}
+              choice={{
+                name: "presentationType",
+                label: "Accept the ticked abstracts as",
+                defaultValue: "poster",
+                options: PRESENTATION_TYPES.map((type) => ({
+                  value: type,
+                  label: PRESENTATION_TYPE_LABELS[type],
+                })),
+              }}
+              submit="Accept ticked"
+            />
           ) : null}
 
           {abstracts.length === 0 ? (

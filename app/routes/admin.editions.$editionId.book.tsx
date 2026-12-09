@@ -2,7 +2,7 @@ import { Text, Title } from "capsomer/react/text";
 import { useState } from "react";
 import { Panel } from "capsomer/react/panel";
 import { Banner } from "capsomer/react/banner";
-import { Form, useFetcher } from "react-router";
+import { useFetcher } from "react-router";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { SortableBoard } from "capsomer/react/sortable-list";
 // Capsomer's sortable list styles, loaded with the routes that use it rather than on every page.
@@ -21,12 +21,14 @@ import {
   type BookView,
 } from "~/lib/data-access";
 import { publishArrangedBook } from "~/lib/book-pdf.server";
-import { DATE_TIME } from "~/lib/format";
+import { DATE_TIME, joinMeta } from "~/lib/format";
 import { formatDate } from "capsomer/behavior/time";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
-import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
+import { Check } from "capsomer/react/field";
+import { ConfirmForm, RowAction } from "~/components/confirm-form";
+import { IntentForm } from "~/components/intent-form";
 import { GeneratedFile } from "capsomer/react/generated-file";
 import { Pill, Status } from "capsomer/react/status";
 import { Empty } from "capsomer/react/empty";
@@ -201,12 +203,13 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
           kind="nothing-yet"
           title="No book yet."
           action={
-            <fetcher.Form method="post">
-              <input type="hidden" name="intent" value="generate" />
-              <button type="submit" disabled={busy} className="cap-btn" data-variant="primary">
-                {busy ? "Generating..." : "Generate draft book"}
-              </button>
-            </fetcher.Form>
+            <IntentForm
+              intent="generate"
+              fetcher={fetcher}
+              submit="Generate draft book"
+              busy="Generating..."
+              disabled={busy}
+            />
           }
         />
       ) : (
@@ -226,8 +229,10 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
             <div className="cap-cluster">
               <Pill tone={published ? "ok" : "warn"}>{published ? "Published" : "Draft"}</Pill>
               <Text as="span" size="small" tone="muted">
-                {book.includedCount} included
-                {book.publishedAt ? ` . published ${formatDate(book.publishedAt, DATE_TIME)}` : ""}
+                {joinMeta([
+                  `${book.includedCount} included`,
+                  book.publishedAt ? `published ${formatDate(book.publishedAt, DATE_TIME)}` : null,
+                ])}
               </Text>
               <span className="cap-cluster cap-push">
                 <ButtonLink
@@ -240,47 +245,41 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
                   <span className="cap-sr-only"> (opens in a new tab)</span>
                 </ButtonLink>
                 {published ? (
-                  <fetcher.Form method="post">
-                    <input type="hidden" name="intent" value="reopen" />
-                    <button type="submit" disabled={busy} className="cap-btn" data-size="sm">
-                      Reopen to edit
-                    </button>
-                  </fetcher.Form>
-                ) : (
-                  <fetcher.Form method="post">
-                    <input type="hidden" name="intent" value="publish" />
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="cap-btn"
-                      data-variant="primary"
-                      data-size="sm"
-                    >
-                      Publish
-                    </button>
-                  </fetcher.Form>
-                )}
-                <fetcher.Form
-                  method="post"
-                  onSubmit={(e) =>
-                    confirmSubmit(e, {
-                      title: "Regenerate the book?",
-                      lead: "This rebuilds the arrangement from the accepted abstracts and discards manual ordering.",
-                      action: "Regenerate",
-                    })
-                  }
-                >
-                  <input type="hidden" name="intent" value="generate" />
-                  <button
-                    type="submit"
-                    disabled={busy || published}
-                    title={published ? "Reopen the book before regenerating." : undefined}
-                    className="cap-btn"
-                    data-size="sm"
+                  <RowAction
+                    intent="reopen"
+                    fields={{}}
+                    fetcher={fetcher}
+                    variant="default"
+                    disabled={busy}
                   >
-                    Regenerate
-                  </button>
-                </fetcher.Form>
+                    Reopen to edit
+                  </RowAction>
+                ) : (
+                  <RowAction
+                    intent="publish"
+                    fields={{}}
+                    fetcher={fetcher}
+                    variant="primary"
+                    disabled={busy}
+                  >
+                    Publish
+                  </RowAction>
+                )}
+                <ConfirmForm
+                  intent="generate"
+                  fields={{}}
+                  fetcher={fetcher}
+                  variant="default"
+                  disabled={busy || published}
+                  title={published ? "Reopen the book before regenerating." : undefined}
+                  confirm={{
+                    title: "Regenerate the book?",
+                    lead: "This rebuilds the arrangement from the accepted abstracts and discards manual ordering.",
+                    action: "Regenerate",
+                  }}
+                >
+                  Regenerate
+                </ConfirmForm>
               </span>
             </div>
           </Panel>
@@ -316,15 +315,20 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
               renderLaneHead={(lane) => <Title size={5}>{lane.label}</Title>}
               renderControls={(entry) =>
                 editable ? (
-                  <Text as="label" data-gap="2" size="tiny" className="cap-cluster">
-                    <input
-                      type="checkbox"
-                      checked={entry.included}
-                      disabled={busy}
-                      onChange={(e) => toggleIncluded(entry.entryId, e.target.checked)}
-                    />
-                    In
-                  </Text>
+                  <Check
+                    label={
+                      <>
+                        Include
+                        <span className="cap-sr-only">
+                          {" "}
+                          {entry.code ?? richTextPlain(entry.title)}
+                        </span>
+                      </>
+                    }
+                    checked={entry.included}
+                    disabled={busy}
+                    onChange={(e) => toggleIncluded(entry.entryId, e.target.checked)}
+                  />
                 ) : null
               }
               renderItem={(entry) => (
@@ -341,9 +345,11 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
                       html={entry.title}
                     />
                     <Text as="span" size="tiny" tone="muted">
-                      {entry.presentingAuthorName ?? "No presenter"}
-                      {entry.levelLabel ? ` . ${entry.levelLabel}` : ""}
-                      {entry.formatLabel ? ` . ${entry.formatLabel}` : ""}
+                      {joinMeta([
+                        entry.presentingAuthorName ?? "No presenter",
+                        entry.levelLabel,
+                        entry.formatLabel,
+                      ])}
                     </Text>
                   </span>
                   {editable ? null : (
@@ -386,13 +392,15 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
           pdf.status === "published" ? (
             <Status tone="ok">Published to the archive</Status>
           ) : (
-            <Form method="post">
-              <input type="hidden" name="intent" value="pdf-publish" />
-              <input type="hidden" name="documentId" value={pdf.id} />
-              <button type="submit" className="cap-btn">
-                Publish to archive
-              </button>
-            </Form>
+            <RowAction
+              intent="pdf-publish"
+              fields={{ documentId: pdf.id }}
+              fetcher={fetcher}
+              variant="default"
+              disabled={busy}
+            >
+              Publish to archive
+            </RowAction>
           )
         ) : null}
       </GeneratedFile>

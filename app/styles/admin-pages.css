@@ -95,7 +95,7 @@
   justify-content: flex-end;
   gap: var(--space-2) var(--space-3);
 }
-@media (max-width: 40rem) {
+@media (width < 48rem) {
   .pick-row-compact {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -111,6 +111,6 @@
   max-inline-size: 28rem;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border-radius: var(--radius-2, 0.5rem);
+  border-radius: var(--radius-m);
   background: #000;
 }

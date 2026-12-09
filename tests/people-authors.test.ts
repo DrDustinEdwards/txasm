@@ -141,3 +141,54 @@ test("an award points at the abstract whose author has the winner's name that ye
   assert.ok(byId.get(winner.id));
   assert.equal(byId.get(none.id), null);
 });
+
+test("a person made from a registration, with no institution, does not take a same-named author at an institution", async () => {
+  const db = await mf.getD1Database("DB");
+  await db
+    .prepare(
+      "INSERT INTO person (id, display_name, created_at, updated_at) VALUES ('p-nobody', 'Maria Qgarcia', 1, 1)",
+    )
+    .run();
+  await db
+    .prepare(
+      "INSERT INTO person_name (id, person_id, name, normalized, created_at) VALUES ('pn-nobody', 'p-nobody', 'Maria Qgarcia', 'maria qgarcia', 1)",
+    )
+    .run();
+  const m = await meeting("fall", 2022);
+  const id = await abstract(m, "Garcia", [["Maria", "Qgarcia"]], "University of Texas at Austin");
+  const report = await da.people.linkAuthors(admin);
+  assert.equal((await personOf(id))[0].person_id, null);
+  assert.equal(report.linked, 0);
+  assert.ok(report.suggestions.some((s) => s.names[0] === "Maria Qgarcia"));
+});
+
+test("an award for a school year, or one that names its meeting, finds the abstract of that meeting", async () => {
+  const spring = await meeting("spring", 2024);
+  const fall = await meeting("fall", 2023);
+  const springId = await abstract(spring, "Spring", [["Una", "Qwinner"]], "Rice University");
+  const fallId = await abstract(fall, "Fall", [["Una", "Qwinner"]], "Rice University");
+  const award = await da.awards.create(admin, { name: "Years", slug: "years", sortOrder: 0 });
+  const schoolYear = await da.awardRecipients.create(admin, {
+    awardId: award.id,
+    year: "2023-24",
+    personName: "Una Qwinner",
+  });
+  const named = await da.awardRecipients.create(admin, {
+    awardId: award.id,
+    year: "2023",
+    editionId: fall.edition.id,
+    personName: "Una Qwinner",
+  });
+  await da.people.linkAwardsToAbstracts(admin);
+  const db = await mf.getD1Database("DB");
+  const linked = async (id: string) =>
+    (
+      await db
+        .prepare("SELECT abstract_id FROM award_recipient WHERE id = ?")
+        .bind(id)
+        .first<{ abstract_id: string | null }>()
+    )?.abstract_id;
+  // "2023-24" is the meeting that ends it; a row that names its meeting is matched within that meeting.
+  assert.equal(await linked(schoolYear.id), springId);
+  assert.equal(await linked(named.id), fallId);
+});

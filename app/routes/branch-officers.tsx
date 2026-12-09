@@ -4,6 +4,7 @@ import { Stack } from "capsomer/react/stack";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "capsomer/react/tabs";
 import type { Route } from "./+types/branch-officers";
 import { pageHead, siteLabels } from "~/lib/site-meta";
+import { PAGES } from "~/lib/page-names";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import {
   getDataAccess,
@@ -26,7 +27,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
     path: "/branch-officers",
-    name: "Branch officers",
+    name: PAGES.officers.name,
     description: `Current officers, advisory board, and past officers of the ${siteLabels(matches).full}.`,
   });
 }
@@ -131,9 +132,9 @@ export default function BranchOfficers({ loaderData }: Route.ComponentProps) {
     <Stack gap={7}>
       <Stack as="header" gap={4}>
         <Title as="h1" size={2}>
-          Branch Officers
+          {PAGES.officers.name}
         </Title>
-        <nav aria-label="On this page" className="ho-jump">
+        <nav aria-label="On this page" className="page-jump">
           <a href="#current">Current Officers</a>
           {board.length > 0 ? <a href="#board">Advisory Board</a> : null}
           {tabs.length > 0 ? <a href="#past">Past Branch Officers</a> : null}

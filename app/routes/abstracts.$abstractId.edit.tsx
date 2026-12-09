@@ -1,4 +1,5 @@
 import { Stack } from "capsomer/react/stack";
+import { notifyAbstract } from "~/lib/notify.server";
 import { Title } from "capsomer/react/text";
 import { useState } from "react";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
@@ -22,7 +23,7 @@ import {
   ValidationError,
 } from "~/lib/data-access";
 import { ABSTRACT_LEVELS, ABSTRACT_STATUS_LABELS, SUBMISSION_LEVELS } from "~/lib/vocab";
-import { formatDeadline } from "~/lib/format";
+import { formatDeadline, splitName } from "~/lib/format";
 import { richTextWords } from "capsomer/behavior/rich-text-field";
 import {
   AffiliationsFieldset,
@@ -40,6 +41,7 @@ import { parseAbstractForm } from "~/lib/abstract-form.server";
 import { FormErrors } from "~/components/form-errors";
 import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
+import { tickOnlyAffiliation } from "~/lib/abstract-ticks";
 
 export const handle = { hydrate: true };
 
@@ -59,8 +61,6 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     refuse(error, request, "abstract");
   }
 
-  const regions = await da.institutions.regionsOf(data.affiliations.map((a) => a.institution));
-  const categories = await da.abstractCategories.listForSubmission(data.abstract.editionId);
   const deadline = data.edition.submissionDeadline;
   // A withdrawn abstract is read-only for everyone.
   const editable =
@@ -68,9 +68,11 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     (data.asChair || authorMayEdit(data.edition, data.abstract.status));
 
   const canSeeDecision = data.asChair || data.abstract.submitterId === actor.userId;
-  const decision = canSeeDecision
-    ? await da.decisions.getForAbstract(actor, params.abstractId)
-    : null;
+  const [regions, categories, decision] = await Promise.all([
+    da.institutions.regionsOf(data.affiliations.map((a) => a.institution)),
+    da.abstractCategories.listForSubmission(data.abstract.editionId),
+    canSeeDecision ? da.decisions.getForAbstract(actor, params.abstractId) : null,
+  ]);
 
   return {
     abstract: {
@@ -112,16 +114,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     // A first draft starts with its submitter as the first author, to correct.
     me:
       data.authors.length === 0 && data.abstract.submitterId === actor.userId
-        ? {
-            firstName:
-              (user.name ?? "").trim().split(/\s+/).slice(0, -1).join(" ") ||
-              (user.name ?? "").trim(),
-            lastName:
-              (user.name ?? "").trim().split(/\s+/).length > 1
-                ? (user.name ?? "").trim().split(/\s+/).pop()!
-                : "",
-            email: user.email,
-          }
+        ? { ...splitName(user.name), email: user.email }
         : null,
   };
 }
@@ -136,7 +129,8 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   try {
     if (intent === "withdraw") {
       await da.abstracts.withdraw(actor, params.abstractId);
-      return redirect("/my/abstracts");
+      await notifyAbstract(env, params.abstractId, "withdrawn");
+      return redirect(`/my/abstracts?withdrawn=${params.abstractId}`);
     }
 
     const parsed = parseAbstractForm(form);
@@ -168,6 +162,10 @@ export async function action({ request, context, params }: Route.ActionArgs) {
           // A name the list refuses stays on the abstract as typed; it is not a reason to undo the submission.
           if (!(error instanceof ValidationError)) throw error;
         }
+      }
+      // The first send, and a revision sent back, are told to the author; saving a submitted abstract again is not.
+      if (before === "draft" || before === "revise") {
+        await notifyAbstract(env, params.abstractId, "submitted");
       }
       return redirect(
         `/my/abstracts?${before === "draft" ? "sent" : "saved"}=${params.abstractId}`,
@@ -238,7 +236,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
       institution: suggestion.name,
       city: suggestion.city ?? "",
       region: suggestion.region ?? "",
-      country: suggestion.country ?? "USA",
+      country: suggestion.country ?? "",
     });
   }
   // An affiliation moved or was removed: from[i] is the old index of the one now at i. Each author's
@@ -277,13 +275,14 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
 
   const isDraft = abstract.status === "draft";
   const isRevise = abstract.status === "revise";
+  const sentAuthors = tickOnlyAffiliation(authors, affiliations.length);
 
   return (
     <div className="member-page">
       <div className="member-head">
         <Breadcrumb items={crumbs} renderLink={routerRenderLink} />
         <Title as="h1" size={2}>
-          {isDraft ? "Write your abstract" : "Your abstract"}
+          {isDraft ? "Write Your Abstract" : "Your Abstract"}
         </Title>
         <p className="member-facts">
           <span>{edition.name}</span>
@@ -313,6 +312,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
           bodyWords={bodyWords}
           onBodyChange={(value) => setBodyWords(richTextWords(value))}
           errors={errors}
+          isDraft={isDraft}
         />
 
         <PresentationPanel
@@ -336,7 +336,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
         />
 
         <AuthorsFieldset
-          authors={authors}
+          authors={sentAuthors}
           affiliations={affiliations}
           onChange={setAuthors}
           updateAuthor={updateAuthor}
@@ -344,7 +344,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
           error={errorFor(errors, "authors")}
         />
 
-        <input type="hidden" name="authors" value={JSON.stringify(authors)} />
+        <input type="hidden" name="authors" value={JSON.stringify(sentAuthors)} />
         <input type="hidden" name="affiliations" value={JSON.stringify(affiliations)} />
 
         <div className="member-actions">
@@ -394,16 +394,19 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
             formNoValidate
             disabled={submitting}
             onClick={(e) =>
-              confirmSubmit(e, { title: "Withdraw this abstract?", action: "Withdraw abstract" })
+              confirmSubmit(e, {
+                title: isDraft ? "Withdraw this draft?" : "Withdraw this abstract?",
+                lead: isDraft
+                  ? "It stays on My Abstracts as Withdrawn and cannot be submitted. You cannot undo this."
+                  : "It leaves the meeting, its reviewers and the program. You cannot undo this.",
+                action: isDraft ? "Withdraw draft" : "Withdraw abstract",
+              })
             }
             className="cap-btn"
             data-variant="danger"
           >
-            Withdraw abstract
+            {isDraft ? "Withdraw draft" : "Withdraw abstract"}
           </button>
-          <span className="member-help">
-            It leaves the meeting and the reviewers. You cannot undo this.
-          </span>
         </div>
       </Stack>
     </div>

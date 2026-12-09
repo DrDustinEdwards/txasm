@@ -9,9 +9,8 @@ import type { DB } from "./core";
 // for a meeting belong to that meeting and its archive: the
 // abstract with its author line as typed and the scores. Each of those
 // rows is handed to a "Deleted account" user made for the person (handOverRecords),
-// so nothing is orphaned and no foreign key breaks. An active admin, chair or
-// reviewer grant still blocks deletion: someone who runs a meeting hands that over
-// first.
+// so nothing is orphaned and no foreign key breaks. Any active role grant (admin,
+// chair, reviewer, judge) still blocks deletion: someone who runs or serves a meeting hands that over first.
 
 // Every column that refers to user.id without a cascade. tests/authorization.test.ts
 // checks this against the real foreign keys, so a new reference cannot be missed.
@@ -49,8 +48,8 @@ function publicPeople(db: DB) {
 
 export function createAccount(db: DB) {
   return {
-    // Whether the user holds an active admin, chair or reviewer grant, which they hand
-    // over before deleting: empty when the account can be deleted.
+    // Whether the user holds an active role grant of any kind, which they hand over before deleting: empty when the
+    // account can be deleted.
     async deletionBlockers(userId: string): Promise<Array<"role">> {
       const [{ n }] = await db
         .select({ n: count() })

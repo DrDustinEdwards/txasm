@@ -117,3 +117,14 @@ test("the count is of active registrations, and is the chair's", async () => {
   assert.deepEqual(await da.checkIn.counts(chair, "ed-c"), { active: 2, here: 0 });
   await assert.rejects(da.checkIn.counts(stranger, "ed-c"), ForbiddenError);
 });
+
+test("the meetings an account registered for are read without making any check-in code", async () => {
+  const db = await mf.getD1Database("DB");
+  await db.prepare("UPDATE registration SET check_in_code = NULL").run();
+  assert.deepEqual(await da.checkIn.editionIds(owner), ["ed-c"]);
+  assert.deepEqual(await da.checkIn.editionIds(stranger), []);
+  const made = await db
+    .prepare("SELECT COUNT(*) AS n FROM registration WHERE check_in_code IS NOT NULL")
+    .first<{ n: number }>();
+  assert.equal(made?.n, 0);
+});

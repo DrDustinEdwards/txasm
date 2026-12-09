@@ -2,7 +2,7 @@ import { Stack } from "capsomer/react/stack";
 import { useState } from "react";
 import { Form, useActionData, useNavigation } from "react-router";
 import { SchemaFields } from "capsomer/react/schema-form";
-import { TextField } from "capsomer/react/field";
+import { Check, TextField } from "capsomer/react/field";
 import { RepeaterField } from "capsomer/react/repeater-field";
 import { rowsFromForm } from "capsomer/behavior/repeater-field";
 import type { FieldSpec } from "capsomer/behavior/schema-form";
@@ -139,6 +139,12 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
   const submitting = navigation.state === "submitting";
 
   const [footerLinks, setFooterLinks] = useState<FooterLink[]>(() => settings.footerLinks);
+  // After a save the page shows the links as stored (blank rows the server dropped go), not the rows as typed.
+  const [savedLinks, setSavedLinks] = useState(settings.footerLinks);
+  if (savedLinks !== settings.footerLinks) {
+    setSavedLinks(settings.footerLinks);
+    setFooterLinks(settings.footerLinks);
+  }
 
   return (
     <AdminPage title="Settings" narrow>
@@ -191,15 +197,13 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
             <fieldset className="member-checks">
               <legend>Groups with a Public Page</legend>
               {PROFILE_ROLES.map((role) => (
-                <label key={role} className="cap-check">
-                  <input
-                    type="checkbox"
-                    name="profileRoles"
-                    value={role}
-                    defaultChecked={settings.profileRoles.includes(role)}
-                  />
-                  {PROFILE_ROLE_LABELS[role]}
-                </label>
+                <Check
+                  key={role}
+                  name="profileRoles"
+                  value={role}
+                  defaultChecked={settings.profileRoles.includes(role)}
+                  label={PROFILE_ROLE_LABELS[role]}
+                />
               ))}
             </fieldset>
             <SchemaFields specs={PEOPLE} values={settings} />

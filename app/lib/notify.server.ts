@@ -1,0 +1,207 @@
+// The notices the site sends by itself when something happens to a person's own abstract, registration, payment or
+// role. Each is one short mail to the account's sign-in address, sent through the site's one mail path
+// (email.server.ts) and written to the meeting's sent-mail log, so a chair sees it under Sent Email whether or not
+// mail is switched on. A notice never fails the action it reports: a fault here is logged and the action stands.
+
+import { richTextPlain } from "capsomer/behavior/rich-text-field";
+import { escapeHtml } from "@dustinedwards/site-runtime/html";
+import { formatMoney } from "@dustinedwards/site-runtime/money";
+import { logEvent } from "@dustinedwards/site-runtime/log";
+import { getDataAccess, getNotices } from "./data-access";
+import { type EmailContent, sendEmail } from "./email.server";
+import type { SentEmailKind } from "./vocab";
+
+type Meeting = { editionId: string; meetingName: string; meetingSlug: string };
+
+function mail(subject: string, lines: string[]): EmailContent {
+  return {
+    subject,
+    text: lines.join("\n\n"),
+    html: lines.map((line) => `<p>${escapeHtml(line)}</p>`).join(""),
+  };
+}
+
+const titleOf = (title: string) => richTextPlain(title).trim() || "Untitled abstract";
+
+/** An abstract was submitted or withdrawn: what happened, and where the author reads it. */
+function abstractNotice(
+  event: "submitted" | "withdrawn",
+  input: { title: string; meetingName: string; origin: string },
+): EmailContent {
+  const title = titleOf(input.title);
+  return mail(`Your abstract for ${input.meetingName} was ${event}`, [
+    `Your abstract "${title}" for ${input.meetingName} was ${event}.`,
+    `My Abstracts: ${input.origin}/my/abstracts`,
+  ]);
+}
+
+/** A registration was made, marked paid or canceled: who it is for, what it costs, and where it is. */
+function registrationNotice(
+  event: "registered" | "paid" | "canceled",
+  input: {
+    firstName: string;
+    lastName: string;
+    categoryLabel: string;
+    totalCents: number;
+    currency: string;
+    paymentStatus: string;
+    meetingName: string;
+    meetingSlug: string;
+    origin: string;
+  },
+): EmailContent {
+  const who = `${input.firstName} ${input.lastName}`.trim();
+  const total = formatMoney(input.totalCents, input.currency);
+  const mine = `My Registrations: ${input.origin}/my/registrations`;
+  if (event === "canceled") {
+    return mail(`Registration canceled for ${input.meetingName}`, [
+      `The registration of ${who} for ${input.meetingName} was canceled.`,
+      mine,
+    ]);
+  }
+  if (event === "paid") {
+    return mail(`Payment recorded for ${input.meetingName}`, [
+      `A payment of ${total} was recorded for the registration of ${who} for ${input.meetingName}.`,
+      `The receipt is on ${mine}`,
+    ]);
+  }
+  const owes = input.totalCents > 0 && input.paymentStatus === "unpaid";
+  return mail(`Registered for ${input.meetingName}`, [
+    `${who} is registered for ${input.meetingName} (${input.categoryLabel}).`,
+    `Total: ${total}.`,
+    owes
+      ? `Pay or change the registration: ${input.origin}/meetings/${input.meetingSlug}/register`
+      : mine,
+  ]);
+}
+
+/** A payment the provider took. */
+function paymentNotice(input: {
+  amountCents: number;
+  currency: string;
+  meetingName: string;
+  origin: string;
+}): EmailContent {
+  return mail(`Payment received for ${input.meetingName}`, [
+    `Your payment of ${formatMoney(input.amountCents, input.currency)} for ${input.meetingName} was received.`,
+    `Receipts are on My Registrations: ${input.origin}/my/registrations`,
+  ]);
+}
+
+const ROLE_PAGES = {
+  chair: { noun: "a chair", path: (editionId: string) => `/admin/editions/${editionId}` },
+  reviewer: { noun: "a reviewer", path: () => "/review" },
+  judge: { noun: "a judge", path: () => "/judging" },
+} as const;
+export type NoticeRole = keyof typeof ROLE_PAGES;
+
+/** A role in a meeting was given to the person. */
+function roleNotice(input: {
+  role: NoticeRole;
+  editionId: string;
+  meetingName: string;
+  origin: string;
+}): EmailContent {
+  const { noun, path } = ROLE_PAGES[input.role];
+  return mail(`You are ${noun} for ${input.meetingName}`, [
+    `You were added as ${noun} for ${input.meetingName}.`,
+    `${input.origin}${path(input.editionId)}`,
+  ]);
+}
+
+/** Sends one notice and logs it under its meeting. Never throws. */
+async function deliver(
+  env: Env,
+  kind: SentEmailKind,
+  what: string,
+  build: (origin: string) => Promise<{
+    to: string;
+    name?: string | null;
+    meeting: Meeting;
+    content: EmailContent;
+  } | null>,
+): Promise<void> {
+  try {
+    const notice = await build(env.BETTER_AUTH_URL);
+    if (!notice) return;
+    const names = await getDataAccess(env).settings.get();
+    const outcome = await sendEmail(env, { to: notice.to, ...notice.content }, { names });
+    await getNotices(env).log({
+      editionId: notice.meeting.editionId,
+      kind,
+      toEmail: notice.to,
+      toName: notice.name ?? null,
+      subject: notice.content.subject,
+      outcome: outcome.sent
+        ? "sent"
+        : outcome.code === "not_configured"
+          ? "not_configured"
+          : "failed",
+      detail: outcome.sent ? null : outcome.code,
+    });
+  } catch (error) {
+    logEvent(
+      "notice_failed",
+      { notice: what, reason: error instanceof Error ? error.message : String(error) },
+      { level: "error" },
+    );
+  }
+}
+
+export function notifyAbstract(env: Env, abstractId: string, event: "submitted" | "withdrawn") {
+  return deliver(env, "abstract", `abstract_${event}`, async (origin) => {
+    const row = await getNotices(env).abstract(abstractId);
+    if (!row) return null;
+    return {
+      to: row.email,
+      name: row.name,
+      meeting: row,
+      content: abstractNotice(event, { ...row, origin }),
+    };
+  });
+}
+
+export function notifyRegistration(
+  env: Env,
+  registrationId: string,
+  event: "registered" | "paid" | "canceled",
+) {
+  return deliver(env, "registration", `registration_${event}`, async (origin) => {
+    const row = await getNotices(env).registration(registrationId);
+    if (!row) return null;
+    return {
+      to: row.email,
+      name: row.name,
+      meeting: row,
+      content: registrationNotice(event, { ...row, origin }),
+    };
+  });
+}
+
+export function notifyPayment(env: Env, paymentId: string) {
+  return deliver(env, "registration", "payment_received", async (origin) => {
+    const row = await getNotices(env).payment(paymentId);
+    if (!row) return null;
+    return {
+      to: row.email,
+      name: row.name,
+      meeting: row,
+      content: paymentNotice({ ...row, origin }),
+    };
+  });
+}
+
+export function notifyRole(
+  env: Env,
+  input: { editionId: string; email: string; role: NoticeRole },
+) {
+  return deliver(env, "role", "role_granted", async (origin) => {
+    const meeting = await getNotices(env).meeting(input.editionId);
+    if (!meeting) return null;
+    return {
+      to: input.email.trim().toLowerCase(),
+      meeting,
+      content: roleNotice({ ...meeting, role: input.role, origin }),
+    };
+  });
+}

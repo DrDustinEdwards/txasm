@@ -2,8 +2,13 @@ import { Field } from "capsomer/react/field";
 import { Banner } from "capsomer/react/banner";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
-import { Text } from "capsomer/react/text";
-import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { Text, Title } from "capsomer/react/text";
+import { Disclosure } from "capsomer/react/disclosure";
+import "capsomer/disclosure.css";
+import { Form, redirect, useActionData } from "react-router";
+import { plural } from "@drdustinedwards/site-helpers/text";
+import { ConfirmForm } from "~/components/confirm-form";
+import { plainTitle } from "~/lib/a11y-names";
 import type { Route } from "./+types/judging.$assignmentId";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -27,6 +32,9 @@ import { JudgingEntryLines } from "~/components/judging-entry";
 import { MemberHead } from "~/components/member-parts";
 import "~/styles/member.css";
 import "capsomer/segmented.css";
+
+// Hydrated so declaring a conflict asks first: it deletes any scores already given.
+export const handle = { hydrate: true };
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Score a Presentation"));
@@ -82,14 +90,17 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) {
   const sheet = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
-  const submitting = useNavigation().state === "submitting";
+  const scored = Object.keys(sheet.scores).length;
 
   return (
     // Keyed by sheet, so "save and next" starts the next presentation with a fresh form.
     <div className="member-page" key={sheet.assignmentId}>
       <MemberHead
-        crumbs={[{ label: "My Judging", href: "/judging" }, { label: "Presentation" }]}
-        title="Score this presentation"
+        crumbs={[
+          { label: "My Judging", href: "/judging" },
+          { label: plainTitle(sheet.entry.title, "Untitled") },
+        ]}
+        title="Score a Presentation"
         facts={
           <span>
             {sheet.position} of {sheet.total}
@@ -113,7 +124,9 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
           </Text>
           {JUDGING_SECTIONS.map((section) => (
             <Stack as="section" gap={4} key={section}>
-              <h2 className="subsection-title">{JUDGING_SECTION_LABELS[section]}</h2>
+              <Title as="h2" size={5}>
+                {JUDGING_SECTION_LABELS[section]}
+              </Title>
               {sheet.criteria
                 .filter((criterion) => criterion.section === section)
                 .map((criterion) => (
@@ -149,60 +162,54 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
             </Stack>
           ))}
 
-          <Stack gap={2}>
-            <label htmlFor="comment" className="cap-field-label">
-              Comment
-            </label>
+          <Field label="Comment" help="Optional. Only the chairs read this.">
             <textarea
               id="comment"
               name="comment"
               rows={3}
               defaultValue={sheet.comment}
               disabled={sheet.closed}
-              aria-describedby="comment-help"
               className="cap-input"
             />
-            <Text id="comment-help" size="small" tone="muted">
-              Optional. Only the chairs read this.
-            </Text>
-          </Stack>
+          </Field>
 
           {sheet.closed ? null : (
-            <button
-              type="submit"
-              disabled={submitting}
-              className="cap-btn"
-              data-variant="primary"
-              data-size="lg"
-            >
-              {sheet.nextAssignmentId ? "Save and next" : "Save"}
-            </button>
+            <div>
+              <button type="submit" className="cap-btn" data-variant="primary" data-size="lg">
+                {sheet.nextAssignmentId ? "Save and next" : "Save"}
+              </button>
+            </div>
           )}
         </Stack>
       )}
 
       {sheet.closed ? null : (
-        <details>
-          <summary>I should not judge this presentation</summary>
-          <Stack as={Form} method="post" gap={3}>
-            <Text size="small" tone="muted">
-              The presentation leaves your list and the chairs are told.
-            </Text>
-            <Field label="Reason, if you want to give one">
-              <textarea id="note" name="note" rows={2} className="cap-input" />
-            </Field>
-            <button
-              type="submit"
-              name="intent"
-              value="conflict"
-              disabled={submitting}
-              className="cap-btn"
-              data-variant="danger"
-            >
-              I have a conflict
-            </button>
-          </Stack>
-        </details>
+        <Disclosure summary="I should not judge this presentation" variant="card">
+          <ConfirmForm
+            intent="conflict"
+            fields={{}}
+            variant="danger"
+            confirm={{
+              title: "Declare a conflict and leave this presentation?",
+              ...(scored > 0
+                ? { lead: `The ${plural(scored, "score")} you gave it will be deleted.` }
+                : {}),
+              action: "Declare conflict",
+            }}
+            controls={
+              <>
+                <Text size="small" tone="muted">
+                  The presentation leaves your list and the chairs are told.
+                </Text>
+                <Field label="Reason, if you want to give one">
+                  <textarea id="note" name="note" rows={2} className="cap-input" />
+                </Field>
+              </>
+            }
+          >
+            I have a conflict
+          </ConfirmForm>
+        </Disclosure>
       )}
     </div>
   );

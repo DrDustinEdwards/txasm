@@ -1,6 +1,6 @@
-// A registration's receipt, or its invoice while it is unpaid: who it is for, what it is for, what is owed or was paid and
-// how. The organization's name and contact come from the platform settings and the payment instructions from the meeting;
-// a line with nothing to say is left out.
+// A registration's receipt, or its invoice while it is active and unpaid: who it is for, what it is for, what is owed or
+// was paid and how. The organization's name and contact come from the platform settings and the payment instructions
+// from the meeting; a line with nothing to say is left out.
 
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
@@ -26,12 +26,43 @@ export interface ReceiptData {
     items: Array<{ label: string; quantity: number; amountCents: number }>;
     totalCents: number;
     currency: string;
+    status: "active" | "canceled";
     paymentStatus: "unpaid" | "paid" | "refunded" | "waived";
     paymentMethod: PaymentMethod | null;
     paymentRef: string | null;
     paidAt: Date | null;
     createdAt: Date;
   };
+}
+
+/** What a registration's document is: an invoice only while the registration is active and unpaid. Every other state is
+ * a receipt that says what was paid, waived or refunded; the page and its file name both follow this one rule. */
+export type ReceiptKind = "invoice" | "paid" | "waived" | "refunded" | "canceled";
+
+export function receiptKind(
+  reg: Pick<ReceiptData["registration"], "status" | "paymentStatus">,
+): ReceiptKind {
+  if (reg.paymentStatus === "unpaid") return reg.status === "canceled" ? "canceled" : "invoice";
+  return reg.paymentStatus;
+}
+
+/** The lines at the foot of the document: what is due, what was paid, or what was paid and returned. */
+function totals(kind: ReceiptKind, totalCents: number): Array<[string, number]> {
+  switch (kind) {
+    case "invoice":
+      return [["Total due", totalCents]];
+    case "paid":
+      return [["Total paid", totalCents]];
+    case "waived":
+      return [["No charge", 0]];
+    case "refunded":
+      return [
+        ["Total paid", totalCents],
+        ["Refunded", totalCents],
+      ];
+    case "canceled":
+      return [["Total due", 0]];
+  }
 }
 
 const CSS = `
@@ -51,8 +82,8 @@ const CSS = `
 
 export function renderReceipt(data: ReceiptData): string {
   const reg = data.registration;
-  const paid = reg.paymentStatus === "paid" || reg.paymentStatus === "waived";
-  const heading = paid ? "Receipt" : "Invoice";
+  const kind = receiptKind(reg);
+  const heading = kind === "invoice" ? "Invoice" : "Receipt";
   const money = (cents: number) => escapeHtml(formatMoney(cents, reg.currency));
   const rows = lineItems(reg)
     .map(
@@ -67,10 +98,17 @@ export function renderReceipt(data: ReceiptData): string {
     ["Email", reg.email],
     ["Institution", reg.institution],
     ["Meeting", data.meetingDates ? `${data.meeting}, ${data.meetingDates}` : data.meeting],
+    ["Registration", reg.status === "canceled" ? "Canceled" : null],
     ["Status", PAYMENT_STATUS_LABELS[reg.paymentStatus]],
     ["Paid by", reg.paymentMethod ? PAYMENT_METHOD_LABELS[reg.paymentMethod] : null],
     ["Reference", reg.paymentRef],
   ];
+  const foot = totals(kind, reg.totalCents)
+    .map(
+      ([label, cents]) =>
+        `<tr><td>${escapeHtml(label)}</td><td class="amount">${money(cents)}</td></tr>`,
+    )
+    .join("");
   const body = `<section class="receipt">
   <div class="head"><div><h1>${heading}</h1><div class="muted">${escapeHtml(data.organization)}${
     data.contactEmail ? `<br />${escapeHtml(data.contactEmail)}` : ""
@@ -82,10 +120,10 @@ export function renderReceipt(data: ReceiptData): string {
   <table>
     <thead><tr><th>Item</th><th class="amount">Amount</th></tr></thead>
     <tbody>${rows}</tbody>
-    <tfoot><tr><td>${paid ? "Total paid" : "Total due"}</td><td class="amount">${money(reg.totalCents)}</td></tr></tfoot>
+    <tfoot>${foot}</tfoot>
   </table>
   ${
-    !paid && data.paymentInstructions
+    kind === "invoice" && data.paymentInstructions
       ? `<p class="instructions">${escapeHtml(data.paymentInstructions)}</p>`
       : ""
   }

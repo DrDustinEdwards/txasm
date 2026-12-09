@@ -19,7 +19,6 @@ export function AssignRow({
   assigned,
   names,
   reviewers,
-  busy,
   picked,
   onPick,
   error,
@@ -34,7 +33,6 @@ export function AssignRow({
   assigned: Forms["assigned"];
   names: string[];
   reviewers: Forms["reviewers"];
-  busy: boolean;
   picked: boolean;
   onPick: () => void;
   error: string | null;
@@ -91,7 +89,6 @@ export function AssignRow({
                 abstract={abstract}
                 assigned={assigned}
                 reviewers={reviewers}
-                busy={busy}
               />
             </Stack>
           </div>

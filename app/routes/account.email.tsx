@@ -15,6 +15,7 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getAuth, getSessionUser } from "~/lib/auth.server";
 import { useSiteLabels } from "~/lib/use-site-labels";
+import { EMAIL_CHANGE_EXPIRES_IN_WORDS } from "~/lib/vocab";
 
 // Where both links of an email change open (app/lib/auth.server.ts, site-runtime emailConfirmURL): the one
 // to the current address, which approves the change and mails the new one, and the one to the new address,
@@ -50,7 +51,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 const problemWords = (site: string): Record<EmailLinkProblem, { title: string; text: string }> => ({
   expired: {
     title: "This link has expired",
-    text: "An email change link works for 1 hour. Sign in and ask for the change again from your account page.",
+    text: `An email change link works for ${EMAIL_CHANGE_EXPIRES_IN_WORDS}. Sign in and ask for the change again from your account page.`,
   },
   done: {
     title: "This change was already made",

@@ -1,5 +1,6 @@
-import { and, eq, ne, or } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import * as schema from "../../db/schema";
+import type { PersonEmailSource } from "../../db/schema";
 import type { DB } from "./core";
 
 /** How many merges a chain may run through before it is taken for a loop. */
@@ -28,14 +29,20 @@ export async function topPersonId(db: DB, id: string): Promise<string> {
 }
 
 /**
- * An address that may prove who someone is: every address but one imported from an outside list that nobody has
- * verified. Anything that reads person_email to find a person by what they signed in or registered with uses this, so an
- * imported address, which is only a contact, never gives anyone a record, an abstract or a membership.
+ * An address that may prove who someone is: one the system filed itself from a registration or record ("record"), or
+ * one somebody confirmed (verified). An address an outside list supplied, or one a signed-in person typed on /account,
+ * is only a claim until its link is used or its owner signs in. Anything that reads person_email to find a person by
+ * what they signed in or registered with uses this, so a claim never gives anyone a record, an abstract, a
+ * certificate or a membership.
  */
 export const provesIdentity = or(
-  ne(schema.personEmail.source, "imported"),
+  eq(schema.personEmail.source, "record"),
   eq(schema.personEmail.verified, true),
 );
+
+/** The same rule as provesIdentity, for a row already read. */
+export const provedRow = (row: { source: string; verified: boolean }): boolean =>
+  row.source === "record" || row.verified;
 
 /**
  * Whoever holds an address, proved or not. person_email.email is unique, so a row here means no second person can be
@@ -45,7 +52,7 @@ export const provesIdentity = or(
 export async function holderOfEmail(
   db: DB,
   email: string,
-): Promise<{ personId: string; proved: boolean } | null> {
+): Promise<{ personId: string; proved: boolean; source: PersonEmailSource } | null> {
   const address = email.trim().toLowerCase();
   if (!address) return null;
   const [row] = await db
@@ -59,7 +66,8 @@ export async function holderOfEmail(
   if (!row) return null;
   return {
     personId: await topPersonId(db, row.personId),
-    proved: row.source !== "imported" || row.verified,
+    proved: provedRow(row),
+    source: row.source,
   };
 }
 

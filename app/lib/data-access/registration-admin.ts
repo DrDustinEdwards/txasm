@@ -12,6 +12,7 @@ import {
   runBatch,
   ValidationError,
 } from "./core";
+import { deadlinePassed } from "../format";
 import { membershipWrites } from "./membership";
 import { moneyBehind, PROVIDER_METHOD } from "./payment-flags";
 
@@ -44,7 +45,7 @@ function pastRefundDeadline(
     row.status === "canceled" &&
     row.noRefundAfter !== null &&
     row.canceledAt !== null &&
-    row.canceledAt.getTime() > row.noRefundAfter.getTime()
+    deadlinePassed(row.noRefundAfter, row.canceledAt)
   );
 }
 
@@ -265,8 +266,13 @@ export function createRegistrationAdmin(
       await saveRegistration(db, row, patch);
     },
 
-    async checkIn(actor: Actor, registrationId: string, here: boolean) {
-      await mustManage(actor, registrationId);
+    /** Checks a registration of this meeting in (or undoes it). Only an active registration arrives: a canceled one is refused. */
+    async checkIn(actor: Actor, editionId: string, registrationId: string, here: boolean) {
+      const row = await mustManage(actor, registrationId);
+      if (row.editionId !== editionId) throw new NotFoundError();
+      if (here && row.status !== "active") {
+        throw new ValidationError("This registration is canceled, so it cannot be checked in.");
+      }
       await db
         .update(schema.registration)
         .set({ checkedInAt: here ? new Date() : null })

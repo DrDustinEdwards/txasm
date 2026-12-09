@@ -18,12 +18,8 @@ import {
   getMeetingImporter,
   type Actor,
 } from "../app/lib/data-access";
-import {
-  DOCUMENT_CATEGORIES,
-  SEASON_LABELS,
-  type DocumentCategory,
-  type Season,
-} from "../app/lib/vocab";
+import { SEASON_LABELS, type Season } from "../app/lib/vocab";
+import { DOCUMENT_CATEGORIES, type DocumentCategory } from "../app/lib/document-vocab";
 
 const CATEGORY_META: Record<
   DocumentCategory,

@@ -1,5 +1,8 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
+import { tickOnlyAffiliation } from "../app/lib/abstract-ticks";
+import { splitName } from "../app/lib/format";
+import { newestMeetingFirst } from "../app/lib/vocab";
 import type { Miniflare } from "miniflare";
 import {
   type Actor,
@@ -7,7 +10,18 @@ import {
   authorMayEdit,
   ValidationError,
 } from "../app/lib/data-access";
-import type { AbstractStatus, EditionStatus } from "../app/lib/vocab";
+import {
+  EDITION_STATUSES,
+  EDITION_STATUS_HELP,
+  EDITION_YEAR_MAX,
+  EDITION_YEAR_MIN,
+  meetingYear,
+  newMeetingName,
+  type AbstractStatus,
+  type EditionStatus,
+} from "../app/lib/vocab";
+import { registrationWindow } from "../app/lib/data-access/registrations";
+import { submissionWindow } from "../app/lib/data-access/abstract-rules";
 import { lineItems } from "../app/lib/registration-lines";
 import { parseFee } from "../app/lib/registration-form.server";
 import {
@@ -362,4 +376,157 @@ test("the sentences say why a window is closed, from the stage and the dates tog
     "Registration closes 2027-01-01",
   );
   assert.equal(registrationClosedLine(reg, "closed", when, now), "Registration closed 2026-10-01.");
+});
+
+test("renaming a meeting moves its generated documents and Registration Information page with it", async () => {
+  const db = await mf.getD1Database("DB");
+  const made = await da.editions.create(admin, { name: "Fall 2031", season: "fall", year: 2031 });
+  const doc = await da.documents.recordGenerating(admin, {
+    editionId: made.id,
+    category: "abstract_book",
+  });
+  assert.equal(
+    (
+      await db
+        .prepare("SELECT slug FROM document WHERE id = ?")
+        .bind(doc.id)
+        .first<{ slug: string }>()
+    )?.slug,
+    "fall-2031-abstract-book",
+  );
+  await da.editions.rename(admin, made.id, { name: "Spring 2032", season: "spring", year: 2032 });
+  const moved = await db
+    .prepare("SELECT slug, title, year, season FROM document WHERE id = ?")
+    .bind(doc.id)
+    .first<{ slug: string; title: string; year: number; season: string }>();
+  assert.deepEqual(moved, {
+    slug: "spring-2032-abstract-book",
+    title: "Spring 2032 Abstract Book",
+    year: 2032,
+    season: "spring",
+  });
+  const pages = await db
+    .prepare(
+      "SELECT slug FROM page WHERE slug IN ('registration-2031-fall', 'registration-2032-spring')",
+    )
+    .all<{ slug: string }>();
+  assert.deepEqual(
+    pages.results.map((p: { slug: string }) => p.slug),
+    ["registration-2032-spring"],
+  );
+});
+
+test("a year outside the meetings' range is refused when a meeting is made", async () => {
+  for (const year of [1800, 2500, 2027.5]) {
+    await assert.rejects(
+      da.editions.create(admin, { name: "Odd", season: "spring", year }),
+      ValidationError,
+    );
+  }
+});
+
+test("of the upcoming meetings, a dated one comes before one with no date", async () => {
+  const dated = await da.editions.create(admin, { name: "Dated", season: "spring", year: 2040 });
+  const undated = await da.editions.create(admin, { name: "Undated", season: "fall", year: 2040 });
+  for (const id of [undated.id, dated.id]) {
+    await da.editions.update(admin, id, { status: "registration_open" });
+  }
+  await da.editions.update(admin, dated.id, { meetingStartsAt: new Date(Date.UTC(2040, 3, 1)) });
+  const names = (await da.editions.listUpcoming()).map((e) => e.name);
+  assert.ok(names.indexOf("Dated") < names.indexOf("Undated"));
+});
+
+test("two chairs who start a document together: one gets it", async () => {
+  const made = await da.editions.create(admin, { name: "Fall 2041", season: "fall", year: 2041 });
+  const input = { editionId: made.id, category: "program" as const };
+  const first = await da.documents.recordGenerating(admin, input);
+  await da.documents.recordFailed(admin, first.id);
+  const results = await Promise.allSettled([
+    da.documents.recordGenerating(admin, input),
+    da.documents.recordGenerating(admin, input),
+  ]);
+  assert.deepEqual(results.map((r) => r.status).sort(), ["fulfilled", "rejected"]);
+});
+
+test("a file kept from an earlier run keeps the time it was generated", async () => {
+  const made = await da.editions.create(admin, { name: "Fall 2042", season: "fall", year: 2042 });
+  const doc = await da.documents.recordGenerating(admin, {
+    editionId: made.id,
+    category: "program",
+  });
+  await da.documents.recordReady(admin, doc.id, { r2Key: "k/old.pdf", fileName: "old.pdf" });
+  const db = await mf.getD1Database("DB");
+  await db.prepare("UPDATE document SET generated_at = 1000 WHERE id = ?").bind(doc.id).run();
+  // A failed run reports the old file again: the same key, so the time stays.
+  await da.documents.recordReady(admin, doc.id, { r2Key: "k/old.pdf", fileName: "old.pdf" });
+  const row = await db
+    .prepare("SELECT generated_at FROM document WHERE id = ?")
+    .bind(doc.id)
+    .first<{ generated_at: number }>();
+  assert.equal(row?.generated_at, 1000);
+  await da.documents.recordReady(admin, doc.id, { r2Key: "k/new.pdf", fileName: "new.pdf" });
+  const next = await db
+    .prepare("SELECT generated_at FROM document WHERE id = ?")
+    .bind(doc.id)
+    .first<{ generated_at: number }>();
+  assert.ok((next?.generated_at ?? 0) > 1000);
+});
+
+test("a new meeting left unnamed is named year first, and the year stays in the one range", () => {
+  assert.equal(newMeetingName("", "spring", 2027), "2027 Spring Meeting");
+  assert.equal(newMeetingName("  ", "fall", 2028), "2028 Fall Meeting");
+  assert.equal(newMeetingName("Joint Meeting", "fall", 2028), "Joint Meeting");
+  assert.equal(meetingYear("2027"), 2027);
+  assert.equal(meetingYear(String(EDITION_YEAR_MIN)), EDITION_YEAR_MIN);
+  assert.equal(meetingYear(String(EDITION_YEAR_MAX + 1)), null);
+  assert.equal(meetingYear("27.5"), null);
+  assert.equal(meetingYear(""), null);
+});
+
+test("the line under the Stage select says what registration and abstracts do at that stage", () => {
+  const open = { registrationOpensAt: null, registrationClosesAt: null };
+  const subs = { submissionOpensAt: null, submissionDeadline: null };
+  const held: EditionStatus[] = ["scheduled", "complete", "archived"];
+  for (const status of EDITION_STATUSES) {
+    const help = EDITION_STATUS_HELP[status];
+    const reg = registrationWindow({ ...open, status });
+    assert.equal(
+      /Registration (is|stays) open|Registration and/.test(help),
+      reg === "open",
+      status,
+    );
+    assert.equal(/Registration is closed/.test(help), reg === "closed", status);
+    assert.equal(
+      /abstract submission are open/.test(help),
+      submissionWindow({ ...subs, status }) === "open",
+      status,
+    );
+    assert.equal(/abstracts are public/i.test(help), held.includes(status), status);
+  }
+});
+
+test("with one author and one affiliation the author is ticked for it; any other shape is left alone", () => {
+  const author = { firstName: "Mia", affiliationOrdinals: [] as number[] };
+  assert.deepEqual(tickOnlyAffiliation([author], 1)[0]?.affiliationOrdinals, [1]);
+  assert.deepEqual(tickOnlyAffiliation([author], 2)[0]?.affiliationOrdinals, []);
+  assert.deepEqual(tickOnlyAffiliation([author, author], 1)[1]?.affiliationOrdinals, []);
+});
+
+test("a signed-in name splits the same way on every form: the last word is the last name", () => {
+  assert.deepEqual(splitName("Mary Ann  Smith "), { firstName: "Mary Ann", lastName: "Smith" });
+  assert.deepEqual(splitName("Cher"), { firstName: "Cher", lastName: "" });
+  assert.deepEqual(splitName(null), { firstName: "", lastName: "" });
+});
+
+test("meetings list newest first by year and season, with or without a start date", () => {
+  const rows = [
+    { year: 1967, season: "fall" },
+    { year: 2027, season: "spring" },
+    { year: 1984, season: "fall" },
+    { year: 2027, season: "fall" },
+  ];
+  assert.deepEqual(
+    rows.sort(newestMeetingFirst).map((r) => `${r.year} ${r.season}`),
+    ["2027 fall", "2027 spring", "1984 fall", "1967 fall"],
+  );
 });

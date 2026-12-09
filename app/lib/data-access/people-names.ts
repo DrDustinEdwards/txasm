@@ -14,11 +14,39 @@ const PARTICLES = new Set([
   "di",
   "dos",
   "du",
+  "la",
+  "le",
+  "st",
+  "ten",
+  "ter",
+  "van",
+  "von",
 ]);
-PARTICLES.add("la").add("le").add("st").add("ten").add("ter").add("van").add("von");
+
+// Letters that do not split into a base letter and a mark, so stripping marks leaves them whole: written out as the
+// letters people type for them.
+const FOLDED: Record<string, string> = {
+  ø: "o",
+  ł: "l",
+  đ: "d",
+  ð: "d",
+  ß: "ss",
+  æ: "ae",
+  œ: "oe",
+  þ: "th",
+};
+
+/** Lowercase, with accents taken off and the letters above written plainly: the form names and places are compared in. */
+function folded(text: string): string {
+  return text
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[øłđðßæœþ]/g, (c) => FOLDED[c]);
+}
 
 function tokens(name: string): string[] {
-  let text = name.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+  let text = folded(name);
   // "Last, First" prints as "First Last".
   const comma = text.split(",");
   if (
@@ -30,7 +58,7 @@ function tokens(name: string): string[] {
     text = `${comma[1]} ${comma[0]}`;
   }
   return text
-    .replace(/[^a-z0-9\s'-]/g, " ")
+    .replace(/[^\p{L}\p{N}\s'-]/gu, " ")
     .replace(/['-]/g, "")
     .split(/\s+/)
     .filter((t) => t && !TITLES.has(t) && !SUFFIXES.has(t));
@@ -41,14 +69,24 @@ export function normalizeName(name: string): string {
   return tokens(name).join(" ");
 }
 
+/**
+ * Whether two printed names are one name. Names compare by their normalized form; one with no letters or digits at all
+ * (no key) compares as printed, so two such names are never taken for each other.
+ */
+export function sameName(a: string, b: string): boolean {
+  const [x, y] = [normalizeName(a), normalizeName(b)];
+  return x || y ? x === y : a.trim() === b.trim();
+}
+
 /** The given and family parts of a printed name, for the person record. */
 export function splitPersonName(name: string): {
   givenName: string | null;
   familyName: string | null;
 } {
   const raw = name
-    .replace(/,?\s*(jr|sr|ii|iii|iv|ph\.?d|m\.?d|d\.?v\.?m)\.?$/i, "")
-    .replace(/^(dr|prof|mr|mrs|ms)\.?\s+/i, "")
+    // A suffix stands apart from the name by a comma or a space: "Nasr" and "Hamd" end in "sr" and "md" and keep them.
+    .replace(/(?:,\s*|\s+)(jr|sr|ii|iii|iv|ph\.?d|m\.?d|d\.?v\.?m)\.?$/i, "")
+    .replace(/^(dr|prof|professor|mr|mrs|ms|mx)\.?\s+/i, "")
     .trim();
   const flipped = raw.split(",");
   const parts =
@@ -78,11 +116,8 @@ export function splitAuthorName(full: string): { firstName: string; lastName: st
 }
 
 export function institutionKey(value: string | null | undefined): string {
-  return (value ?? "")
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
+  return folded(value ?? "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .replace(/\b(the|of|at)\b/g, " ")
     .replace(/\s+/g, " ")
     .trim();

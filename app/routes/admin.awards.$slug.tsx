@@ -1,8 +1,14 @@
 import { EditDisclosure } from "~/components/hidden-subject";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
-import { Field, TextField } from "capsomer/react/field";
-import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { Check, Field, TextField } from "capsomer/react/field";
+import { Text, Title } from "capsomer/react/text";
+import { Empty } from "capsomer/react/empty";
+import { data, redirect, useActionData } from "react-router";
+import { IntentForm, useResetKey } from "~/components/intent-form";
+import { AwardTextFields } from "~/components/award-fields";
+import { joinMeta } from "~/lib/format";
+import { newestMeetingFirst } from "~/lib/vocab";
 import { Panel } from "capsomer/react/panel";
 import { Link } from "capsomer/react/link";
 import { SortOrderField } from "~/components/sort-order-field";
@@ -15,7 +21,6 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, optionalId, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
-import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import { ConfirmForm } from "~/components/confirm-form";
 import { NativeSelect } from "capsomer/react/select-native";
 
@@ -29,7 +34,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const { award } = await da.awards.getBySlug(params.slug);
   const recipients = await da.awardRecipients.listForAward(award.id);
   const editionRows = await da.editions.list(actor);
-  const editions = editionRows.map((e) => ({ id: e.id, name: e.name }));
+  const editions = editionRows.sort(newestMeetingFirst).map((e) => ({ id: e.id, name: e.name }));
   return {
     award: {
       id: award.id,
@@ -63,7 +68,6 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "");
-  const back = `/admin/awards/${params.slug}`;
 
   try {
     const { award } = await da.awards.getBySlug(params.slug);
@@ -80,15 +84,19 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       return redirect(`/admin/awards/${updated?.slug ?? params.slug}`);
     }
 
+    if (intent === "remove") {
+      await da.awards.remove(actor, award.id);
+      return redirect("/admin/awards");
+    }
+
     if (intent === "recipient-remove") {
-      const id = String(form.get("recipientId") ?? "");
-      if (id) await da.awardRecipients.remove(actor, id);
-      return redirect(back);
+      await da.awardRecipients.remove(actor, String(form.get("recipientId") ?? ""));
+      return { ok: "Recipient removed." };
     }
 
     if (intent === "recipient-create") {
       await da.awardRecipients.create(actor, { awardId: award.id, ...readInput(form) });
-      return redirect(back);
+      return { ok: "Recipient added.", added: true };
     }
 
     if (intent === "recipient-update") {
@@ -97,13 +105,13 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         String(form.get("recipientId") ?? ""),
         readInput(form),
       );
-      return redirect(back);
+      return { ok: "Recipient saved." };
     }
   } catch (error) {
     return formError(error);
   }
 
-  return { error: "Unknown action." };
+  return data({ error: "Unknown action." }, { status: 400 });
 }
 
 type Edition = Route.ComponentProps["loaderData"]["editions"][number];
@@ -183,9 +191,8 @@ function RecipientFields({
 export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
   const { award, recipients, editions } = loaderData;
   const actionData = useActionData<typeof action>();
-  const navigation = useNavigation();
-  const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
+  const addKey = useResetKey(actionData, !!actionData && "added" in actionData);
 
   return (
     <AdminPage
@@ -197,82 +204,43 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
       <FormStatus status={status} />
 
       <Panel title="Award Definition" headingId="definition-heading">
-        <Stack as={Form} method="post" noValidate>
-          <input type="hidden" name="intent" value="award-update" />
-          <div className="cap-grid" data-cols="2">
-            <TextField
-              id="name"
-              label="Name"
-              name="name"
-              type="text"
-              required
-              defaultValue={award.name}
-            />
-            <TextField id="slug" label="Slug" name="slug" type="text" defaultValue={award.slug} />
-          </div>
-          <Field label="Namesake bio">
-            <textarea
-              id="namesakeBio"
-              name="namesakeBio"
-              rows={3}
-              defaultValue={award.namesakeBio ?? ""}
-              className="cap-input"
-            />
-          </Field>
-          <Stack gap={2}>
-            <label htmlFor="description" className="cap-field-label">
-              Description
-            </label>
-            <textarea
-              id="description"
-              name="description"
-              rows={2}
-              defaultValue={award.description ?? ""}
-              className="cap-input"
-            />
-            <p className="tiny cap-muted">
-              Bio and description take italics, superscript and subscript.
-            </p>
-          </Stack>
+        <IntentForm intent="award-update" submit="Save definition">
+          <AwardTextFields award={award} />
           <div className="short-field">
             <SortOrderField id="sortOrder" defaultValue={award.sortOrder} />
           </div>
-          <label className="cap-check">
-            <input type="checkbox" name="forStudents" defaultChecked={award.forStudents} />
-            Student award (winners get no profile page)
-          </label>
-          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-            Save definition
-          </button>
-        </Stack>
+          <Check
+            name="forStudents"
+            defaultChecked={award.forStudents}
+            label="Student award (winners get no profile page)"
+          />
+        </IntentForm>
       </Panel>
 
       <Stack as="section" aria-labelledby="recipients-heading">
-        <h2 id="recipients-heading" className="subsection-title">
+        <Title as="h2" size={4} id="recipients-heading">
           Recipients
-        </h2>
+        </Title>
         {recipients.length === 0 ? (
-          <p className="cap-muted">No recipients yet.</p>
+          <Empty kind="nothing-yet" title="No recipients yet." />
         ) : (
           <ul className="divided">
             {recipients.map((recipient) => (
               <li key={recipient.id} className="row-pad">
-                <div className="cap-stack" data-gap="3">
+                <Stack gap={3}>
                   <div className="cap-spread">
-                    <div className="shrink">
-                      <p className="strong">
-                        {recipient.year} &middot; {recipient.personName}
-                      </p>
-                      <p className="small cap-muted">
-                        {[
-                          recipient.category ?? "",
-                          recipient.placement ?? "",
-                          recipient.institution ?? "",
+                    <div className="cap-shrink">
+                      <Text weight="strong">
+                        {joinMeta([recipient.year, recipient.personName])}
+                      </Text>
+                      <Text size="small" tone="muted">
+                        {joinMeta([
+                          recipient.category,
+                          recipient.placement,
+                          recipient.institution,
                           recipient.mentor ? `Mentor: ${recipient.mentor}` : "",
-                        ]
-                          .filter((p) => p.length > 0)
-                          .join(" · ")}
-                      </p>
+                        ])}
+                      </Text>
                     </div>
                     <ConfirmForm
                       intent="recipient-remove"
@@ -286,51 +254,49 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
                     </ConfirmForm>
                   </div>
                   <EditDisclosure label="Edit recipient" subject={recipient.personName}>
-                    <Stack as={Form} method="post" noValidate gap={4}>
-                      <input type="hidden" name="intent" value="recipient-update" />
-                      <input type="hidden" name="recipientId" value={recipient.id} />
+                    <IntentForm
+                      intent="recipient-update"
+                      fields={{ recipientId: recipient.id }}
+                      submit="Save recipient"
+                      size="sm"
+                      gap={4}
+                    >
                       <RecipientFields recipient={recipient} editions={editions} />
-                      <button type="submit" disabled={submitting} className="cap-btn">
-                        Save recipient
-                      </button>
-                    </Stack>
+                    </IntentForm>
                   </EditDisclosure>
-                </div>
+                </Stack>
               </li>
             ))}
           </ul>
         )}
 
         <Panel title="Add a Recipient" level={3} headingId="add-recipient-heading">
-          <Stack as={Form} method="post" noValidate>
-            <input type="hidden" name="intent" value="recipient-create" />
+          <IntentForm
+            key={addKey}
+            intent="recipient-create"
+            submit="Add recipient"
+            busy="Adding..."
+          >
             <RecipientFields editions={editions} />
-            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-              {submitting ? "Adding..." : "Add recipient"}
-            </button>
-          </Stack>
+          </IntentForm>
         </Panel>
       </Stack>
 
       <Panel title="Remove This Award" headingId="remove-heading">
-        <Stack as={Form} method="post" action="/admin/awards">
-          <input type="hidden" name="intent" value="remove" />
-          <input type="hidden" name="awardId" value={award.id} />
+        <Stack gap={3}>
           <p>Removes {award.name} and all its recipients. This cannot be undone.</p>
           <div>
-            <button
-              type="submit"
-              onClick={(e) =>
-                confirmSubmit(e, {
-                  title: `Remove ${award.name} and all its recipients?`,
-                  action: "Remove award",
-                })
-              }
-              className="cap-btn"
-              data-variant="danger"
+            <ConfirmForm
+              intent="remove"
+              fields={{}}
+              variant="danger"
+              confirm={{
+                title: `Remove ${award.name} and all its recipients?`,
+                action: "Remove award",
+              }}
             >
               Remove award
-            </button>
+            </ConfirmForm>
           </div>
         </Stack>
       </Panel>

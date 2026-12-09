@@ -1,6 +1,7 @@
+import { reviewState } from "~/components/reviewer-forms";
 import { Text, Title } from "capsomer/react/text";
 import { Banner } from "capsomer/react/banner";
-import { formatDeadline } from "~/lib/format";
+import { deadlinePassed, formatDeadline } from "~/lib/format";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import { Link } from "capsomer/react/link";
@@ -37,7 +38,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         overdue:
           !a.reviewSubmitted &&
           (a.dueAt ?? a.reviewDeadline) !== null &&
-          (a.dueAt ?? a.reviewDeadline)!.getTime() < now,
+          deadlinePassed((a.dueAt ?? a.reviewDeadline)!, now),
       }))
       // What still needs a review comes first, soonest due first; the finished ones follow.
       .sort(
@@ -98,11 +99,11 @@ export default function ReviewDashboard({ loaderData }: Route.ComponentProps) {
                 </div>
                 <div className="member-row-side">
                   {assignment.reviewSubmitted ? (
-                    <Pill tone="ok">Review sent</Pill>
+                    <Pill tone="ok">{reviewState(true)}</Pill>
                   ) : assignment.overdue ? (
                     <Pill tone="crit">Overdue</Pill>
                   ) : (
-                    <Pill tone="warn">To review</Pill>
+                    <Pill tone="warn">{reviewState(false)}</Pill>
                   )}
                   <Link to={`/review/${assignment.assignmentId}`}>
                     {assignment.reviewSubmitted ? "View or edit" : "Review"}

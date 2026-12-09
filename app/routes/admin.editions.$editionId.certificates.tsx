@@ -5,7 +5,7 @@ import { Panel } from "capsomer/react/panel";
 import { RichText } from "capsomer/react/trusted-html";
 import { Banner } from "capsomer/react/banner";
 import { Empty } from "capsomer/react/empty";
-import { Check, TextField } from "capsomer/react/field";
+import { Check, Field, TextField } from "capsomer/react/field";
 import { Form, useActionData, useNavigation } from "react-router";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { AdminPage } from "~/components/admin-page";
@@ -88,10 +88,11 @@ function WordingFields({
         defaultValue={settings[heading]}
         maxLength={120}
       />
-      <div className="cap-field">
-        <label htmlFor={body} className="cap-field-label">
-          {KIND_TITLES[kind]}: Wording
-        </label>
+      <Field
+        id={body}
+        label={`${KIND_TITLES[kind]}: Wording`}
+        help={`Put ${CERTIFICATE_FIELDS[kind].map((field) => `{${field}}`).join(", ")} where the recipient's own words go.`}
+      >
         <textarea
           id={body}
           name={body}
@@ -99,13 +100,8 @@ function WordingFields({
           maxLength={800}
           defaultValue={settings[body]}
           className="cap-input"
-          aria-describedby={`${body}-help`}
         />
-        <p id={`${body}-help`} className="cap-field-hint">
-          Put {CERTIFICATE_FIELDS[kind].map((field) => `{${field}}`).join(", ")} where the
-          recipient's own words go.
-        </p>
-      </div>
+      </Field>
     </Stack>
   );
 }

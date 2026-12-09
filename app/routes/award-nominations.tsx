@@ -3,6 +3,7 @@ import { Stack } from "capsomer/react/stack";
 import type { Route } from "./+types/award-nominations";
 import { getDataAccess } from "~/lib/data-access";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
+import { PAGES } from "~/lib/page-names";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { pagePreviewContext } from "~/lib/preview-context";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
@@ -34,7 +35,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 export function meta({ matches, loaderData }: Route.MetaArgs) {
   return pageHead(matches, {
     path: "/award-nominations",
-    name: "Award Nominations",
+    name: PAGES.awardNominations.name,
     description:
       loaderData?.description || `How to nominate a member for a ${siteNameOf(matches)} award.`,
     search: loaderData?.searchFields,
@@ -45,7 +46,7 @@ export default function AwardNominations({ loaderData }: Route.ComponentProps) {
   const { contents } = loaderData;
   return (
     <Stack gap={6}>
-      <AwardsHead title="Award Nominations" current="nominations" />
+      <AwardsHead current="awardNominations" />
 
       {contents.length > 1 ? (
         <nav aria-label="Awards on this page">

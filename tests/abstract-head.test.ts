@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abstractHead } from "../app/lib/site-meta";
+import { abstractHead, errorPageTitle } from "../app/lib/site-meta";
 
 // The head of an abstract page: Highwire citation_* tags for Google Scholar and a ScholarlyArticle, from stored fields.
 const edition = {
@@ -105,4 +105,11 @@ test("the dates a machine reads are the Central calendar day, whatever hour the 
     .find((node) => node?.["@type"] === "ScholarlyArticle")!;
   assert.equal(ld.datePublished, "2026-10-15");
   assert.equal(ld.isPartOf.startDate, "2026-10-15");
+});
+
+test("an error page's title ends with the short name, as every other page's does", () => {
+  const settings = { shortName: "TXASM", orgName: "Texas Branch ASM", orgFullName: "Texas Branch" };
+  const notFound = new Response("Not found", { status: 404 });
+  assert.equal(errorPageTitle(notFound, settings), "Page not found | TXASM");
+  assert.equal(errorPageTitle(notFound, {}), "Page not found");
 });

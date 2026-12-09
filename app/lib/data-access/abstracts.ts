@@ -390,7 +390,8 @@ export function createAbstracts(db: DB) {
           db
             .update(schema.abstract)
             .set({ status: assigned ? "under_review" : "submitted", submittedAt: new Date() })
-            .where(eq(schema.abstract.id, abstractId)),
+            // Still the revision that was read: a withdrawal that landed meanwhile is not overwritten.
+            .where(and(eq(schema.abstract.id, abstractId), eq(schema.abstract.status, "revise"))),
         ]);
         return this.get(actor, abstractId);
       }
@@ -398,7 +399,8 @@ export function createAbstracts(db: DB) {
       await db
         .update(schema.abstract)
         .set({ status: "submitted", submittedAt: new Date() })
-        .where(eq(schema.abstract.id, abstractId));
+        // Still the draft that was read: a withdrawal that landed meanwhile is not overwritten.
+        .where(and(eq(schema.abstract.id, abstractId), eq(schema.abstract.status, "draft")));
       return this.get(actor, abstractId);
     },
 
@@ -407,11 +409,32 @@ export function createAbstracts(db: DB) {
         where: eq(schema.abstract.id, abstractId),
       });
       if (!row) throw new NotFoundError();
-      if (!(await chairsAbstract(db, actor, row)) && row.submitterId !== actor.userId) {
+      const asChair = await chairsAbstract(db, actor, row);
+      if (!asChair && row.submitterId !== actor.userId) {
         throw new ForbiddenError();
       }
       if (row.status === "withdrawn") {
         throw new ValidationError("This abstract is already withdrawn.");
+      }
+      // The rule: an author may withdraw until the abstract is printed in a published book; after that a chair
+      // decides, because the printed record and its numbering do not change by one author's click.
+      if (!asChair) {
+        const [printed] = await db
+          .select({ id: schema.bookEntry.id })
+          .from(schema.bookEntry)
+          .innerJoin(schema.abstractBook, eq(schema.abstractBook.id, schema.bookEntry.bookId))
+          .where(
+            and(
+              eq(schema.bookEntry.abstractId, abstractId),
+              eq(schema.abstractBook.status, "published"),
+            ),
+          )
+          .limit(1);
+        if (printed) {
+          throw new ValidationError(
+            "This abstract is in the published abstract book. Ask a chair to withdraw it.",
+          );
+        }
       }
       // The status is checked in the statement too, so two withdrawals cannot both write. A withdrawn talk
       // leaves the program in the same batch, so the status and the freed slot cannot disagree; the chair

@@ -12,6 +12,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "./core";
+import { deadlinePassed } from "../format";
 import { chairsAbstract } from "./own-abstract";
 
 // When an author may write an abstract and what it must hold to be submitted: the submission window, the revision
@@ -31,7 +32,7 @@ export function submissionWindow(
   if (stage < 0) return "notYet";
   if (stage > 0) return "closed";
   if (ed.submissionOpensAt && now < ed.submissionOpensAt.getTime()) return "notYet";
-  if (ed.submissionDeadline && now > ed.submissionDeadline.getTime()) return "closed";
+  if (ed.submissionDeadline && deadlinePassed(ed.submissionDeadline, now)) return "closed";
   return "open";
 }
 

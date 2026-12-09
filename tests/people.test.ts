@@ -4,7 +4,9 @@ import type { Miniflare } from "miniflare";
 import type { Actor } from "../app/lib/data-access";
 import { ForbiddenError } from "../app/lib/data-access/core";
 import {
+  institutionKey,
   normalizeName,
+  sameName,
   splitAuthorName,
   splitPersonName,
 } from "../app/lib/data-access/people-names";
@@ -168,4 +170,92 @@ test("an author name keeps a generational suffix with the family name and the sh
     lastName: "van der Berg",
   });
   assert.deepEqual(splitAuthorName("Madonna"), { firstName: "", lastName: "Madonna" });
+});
+
+test("a surname that ends like a suffix keeps its ending", () => {
+  assert.deepEqual(splitPersonName("Hassan Nasr"), { givenName: "Hassan", familyName: "Nasr" });
+  assert.deepEqual(splitPersonName("Ahmed Hamd"), { givenName: "Ahmed", familyName: "Hamd" });
+  assert.deepEqual(splitPersonName("Jo Smith Jr."), { givenName: "Jo", familyName: "Smith" });
+  assert.deepEqual(splitPersonName("Jo Smith, PhD"), { givenName: "Jo", familyName: "Smith" });
+  assert.deepEqual(splitPersonName("Professor Jane Doe"), { givenName: "Jane", familyName: "Doe" });
+  assert.deepEqual(splitAuthorName("Hassan Nasr"), { firstName: "Hassan", lastName: "Nasr" });
+});
+
+test("names in other scripts, and letters that do not decompose, keep their own keys", () => {
+  assert.equal(normalizeName("Søren Kierkegaard"), normalizeName("Soren Kierkegaard"));
+  assert.equal(normalizeName("Bolesław Prus"), "boleslaw prus");
+  assert.notEqual(normalizeName("李明"), "");
+  assert.notEqual(normalizeName("李明"), normalizeName("王芳"));
+  assert.equal(sameName("李明", "王芳"), false);
+  assert.equal(sameName("李明", " 李明 "), true);
+  assert.equal(sameName("...", "---"), false);
+  assert.equal(institutionKey("Universidad de Córdoba"), "universidad de cordoba");
+  assert.notEqual(institutionKey("北京大学"), "");
+});
+
+test("a mentor field that names several people is not made into one person", async () => {
+  const award = await da.awards.create(admin, { name: "Pairs", slug: "pairs", sortOrder: 0 });
+  let n = 0;
+  for (const mentor of [
+    "Katy Qpatras/Anthony Qmaresso",
+    "Sin Min Qmak and Megan Qromeo",
+    "Qreitzer & Qhogins",
+    "Dana Qone; Eli Qtwo",
+  ]) {
+    await da.awardRecipients.create(admin, {
+      awardId: award.id,
+      year: "2021",
+      personName: `Student Qpair${(n += 1)}`,
+      institution: "Baylor University",
+      mentor,
+    });
+  }
+  // One mentor, for contrast: a person is still made.
+  await da.awardRecipients.create(admin, {
+    awardId: award.id,
+    year: "2021",
+    personName: "Student Alone",
+    institution: "Baylor University",
+    mentor: "Una Qalone",
+  });
+  const report = await da.people.linkOfficersAndAwardees(admin);
+  const names = (await da.people.list(admin, "", 500)).map((p) => p.displayName);
+  assert.ok(names.includes("Una Qalone"));
+  assert.ok(!names.some((n) => /Qpatras|Qmak|Qreitzer|Qone/.test(n)));
+  const unmatched = report.suggestions.filter((s) => s.reason === "several names in one field");
+  assert.equal(unmatched.length, 4);
+  const db = await mf.getD1Database("DB");
+  const linked = await db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM award_recipient WHERE mentor LIKE '%Qpatras%' AND mentor_person_id IS NOT NULL",
+    )
+    .first<{ n: number }>();
+  assert.equal(linked?.n, 0);
+});
+
+test("renaming a person records the new spelling, so a printed row with it finds them", async () => {
+  await officer("Jon Qrename", "Baylor University", "Archivist");
+  await da.people.linkOfficersAndAwardees(admin);
+  const [p] = await da.people.list(admin, "Qrename");
+  await da.people.update(admin, p.id, { displayName: "Jonathan Qrename" });
+  await officer("Jonathan Qrename", "Baylor University", "Secretary");
+  const again = await da.people.linkOfficersAndAwardees(admin);
+  assert.equal(again.created, 0);
+  assert.equal((await da.people.list(admin, "Qrename")).length, 1);
+});
+
+test("two merges of one person that run together take effect once", async () => {
+  await officer("Ann Qwinner", "Rice University", "Chair");
+  await officer("Bob Qloser", "Rice University", "Chair");
+  await officer("Cy Qother", "Rice University", "Chair");
+  await da.people.linkOfficersAndAwardees(admin);
+  const id = async (name: string) => (await da.people.list(admin, name))[0].id;
+  const [winner, loser, rival] = [await id("Qwinner"), await id("Qloser"), await id("Qother")];
+  const results = await Promise.allSettled([
+    da.people.merge(admin, winner, loser),
+    da.people.merge(admin, rival, loser),
+  ]);
+  assert.deepEqual(results.map((r) => r.status).sort(), ["fulfilled", "rejected"]);
+  const merged = await da.people.get(admin, loser);
+  assert.ok([winner, rival].includes(merged.mergedInto?.id as string));
 });

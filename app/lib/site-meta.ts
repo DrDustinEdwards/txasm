@@ -64,10 +64,11 @@ export function siteLabels(matches: Matches): SiteLabels {
 /** The site's display name for a page's head. */
 export const siteNameOf = (matches: Matches): string => siteLabels(matches).name;
 
-/** The title of an error page: "Page not found | Site name", the name from the root loader's settings when it ran. */
+/** The title of an error page: "Page not found | TXASM", with the same suffix as every other page (titleSuffix: the
+ * settings short name), from the root loader's settings when it ran. */
 export function errorPageTitle(error: unknown, settings?: Partial<PlatformSettings>): string {
-  const name = siteLabelsOf(settings).name;
-  return name ? errorTitle(error, name) : errorTitle(error, "").replace(/ \| $/, "");
+  const shortName = settings?.shortName ?? "";
+  return shortName ? errorTitle(error, shortName) : errorTitle(error, "").replace(/ \| $/, "");
 }
 
 const siteCard = (labels: SiteLabels) => shareCard("/og-card.png", labels.full);

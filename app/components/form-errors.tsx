@@ -13,3 +13,18 @@ export function FormErrors({ errors, post }: { errors: FieldError[]; post: unkno
   if (errors.length === 0) return null;
   return <ErrorSummary key={seen.count} errors={errors} />;
 }
+
+/** The error line under a control that is not a Capsomer field (a check, a quantity), kept in the page so the control's
+ * aria-describedby always points at something. Its id is `${id}-error`. */
+export function FieldError({ id, error }: { id: string; error: string | undefined }) {
+  return (
+    <p className="cap-field-error" id={`${id}-error`} hidden={!error}>
+      {error}
+    </p>
+  );
+}
+
+/** The aria props that tie a control to its FieldError. */
+export function errorProps(id: string, error: string | undefined) {
+  return error ? { "aria-invalid": true as const, "aria-describedby": `${id}-error` } : {};
+}

@@ -20,7 +20,8 @@ import { createBooks } from "./data-access/books";
 import { createProgram, createProgramSessions } from "./data-access/program";
 import { createProgramItems } from "./data-access/program-items";
 import { createPublicAbstracts } from "./data-access/public-abstracts";
-import { createAbstractCategories, createEditions } from "./data-access/editions";
+import { createAbstractCategories } from "./data-access/abstract-categories";
+import { createEditions } from "./data-access/editions";
 import { createRegistrationCategories } from "./data-access/registration-fees";
 import { createRegistrations } from "./data-access/registrations";
 import { createPaymentEvents, createPayments } from "./data-access/payments";
@@ -38,6 +39,7 @@ import { createCarrelPages, createPages } from "./data-access/pages";
 import { createSitemap } from "./data-access/sitemap";
 import { createCarrelMedia } from "./data-access/media";
 import { createAccount } from "./data-access/account";
+import { createNotices } from "./data-access/notices";
 import { createRetention } from "./data-access/retention";
 import { createCheckIn } from "./data-access/check-in";
 import { createEmailLog } from "./data-access/email-log";
@@ -157,6 +159,11 @@ export function getActor(env: Env, user: { id: string; email: string }): Promise
 // signature on each delivery. Only app/lib/payments calls it.
 export function getPaymentEvents(env: Env) {
   return createPaymentEvents(getDb(env));
+}
+
+// The site's own notices (app/lib/notify.server.ts): a machine caller, reading only what a notice says.
+export function getNotices(env: Env) {
+  return createNotices(getDb(env));
 }
 
 // The daily prune of personal details past their retention period (app/lib/cron.server.ts): a machine caller.

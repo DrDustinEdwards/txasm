@@ -56,3 +56,21 @@ test("an officer's email must be an address, or empty", async () => {
   await da.branchOfficers.create(admin, past({ name: "Mailable", email: "chair@example.org" }));
   await da.branchOfficers.create(admin, past({ name: "No mail", email: "  " }));
 });
+
+test("a current president serves two years from July 1 of an odd year", async () => {
+  const president = (termStart: number, termEnd: number) => ({
+    section: "officer" as const,
+    role: "President",
+    name: "Someone",
+    termStart,
+    termEnd,
+  });
+  for (const [s, e] of [
+    [2024, 2026],
+    [2025, 2026],
+    [2025, 2028],
+  ]) {
+    await assert.rejects(da.branchOfficers.create(admin, president(s, e)), ValidationError);
+  }
+  await da.branchOfficers.create(admin, president(2025, 2027));
+});

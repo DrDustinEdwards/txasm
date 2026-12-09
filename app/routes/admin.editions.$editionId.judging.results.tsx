@@ -4,7 +4,7 @@ import { Disclosure } from "capsomer/react/disclosure";
 import { Empty } from "capsomer/react/empty";
 import { ButtonLink } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
-import { Text } from "capsomer/react/text";
+import { Text, Title } from "capsomer/react/text";
 import { RichText } from "capsomer/react/trusted-html";
 import { AdminPage } from "~/components/admin-page";
 import type { Route } from "./+types/admin.editions.$editionId.judging.results";
@@ -61,11 +61,11 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
 
       {results.groups.map((group) => (
         <Stack as="section" gap={2} key={`${group.level}-${group.format}`}>
-          <h2 className="subsection-title">{competitionGroupLabel(group.level, group.format)}</h2>
+          <Title as="h2" size={4}>
+            {competitionGroupLabel(group.level, group.format)}
+          </Title>
           {group.entries.length === 0 ? (
-            <Text size="small" tone="muted">
-              No presentations in this group.
-            </Text>
+            <Empty kind="nothing-yet" title="No presentations in this group." />
           ) : (
             <ol className="divided">
               {group.entries.map((entry) => (

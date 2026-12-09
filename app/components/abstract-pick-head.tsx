@@ -1,3 +1,4 @@
+import { Check } from "capsomer/react/field";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { RichText } from "capsomer/react/trusted-html";
@@ -23,17 +24,14 @@ export function AbstractPickHead({
   return (
     <>
       {showBox ? (
-        <label className="cap-check">
-          <input
-            type="checkbox"
-            name="abstractId"
-            value={abstract.id}
-            form={form}
-            checked={picked}
-            onChange={onPick}
-          />
-          <span className="cap-sr-only">Tick {htmlToText(abstract.title)}</span>
-        </label>
+        <Check
+          name="abstractId"
+          value={abstract.id}
+          form={form}
+          checked={picked}
+          onChange={onPick}
+          label={<span className="cap-sr-only">Tick {htmlToText(abstract.title)}</span>}
+        />
       ) : (
         <span aria-hidden="true" className="pick-spacer" />
       )}

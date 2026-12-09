@@ -17,8 +17,14 @@ import type { PlatformSettings } from "~/lib/data-access";
 import { routeHydrates } from "@dustinedwards/site-runtime/deferred-scripts";
 import { THEME_COOKIE, THEME_PREF_KEY, type Theme } from "~/lib/theme";
 import { errorPageTitle, siteLabelsOf } from "~/lib/site-meta";
-import { ErrorPage } from "capsomer/react/error-page";
-import { MeetingsPanel, link, meetingsGroups, type MenuMeeting } from "~/components/meetings-menu";
+import { PublicErrorPage } from "~/components/public-error-page";
+import {
+  MeetingsPanel,
+  meetingsGroups,
+  pageLink,
+  type MenuMeeting,
+} from "~/components/meetings-menu";
+import { PAGES } from "~/lib/page-names";
 
 function menuMeeting(m: {
   slug: string;
@@ -62,11 +68,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 const AWARDS_GROUPS: HeaderGroup[] = [
   {
-    links: [
-      link("All Awards", "/awards"),
-      link("Awardees", "/awardees"),
-      link("Nominations", "/award-nominations"),
-    ],
+    links: [pageLink(PAGES.awards), pageLink(PAGES.awardNominations), pageLink(PAGES.awardees)],
   },
 ];
 
@@ -113,9 +115,9 @@ function PublicHeader({
     },
     {
       id: "officers",
-      label: "Officers",
-      href: "/branch-officers",
-      current: pathname.startsWith("/branch-officers"),
+      label: PAGES.officers.name,
+      href: PAGES.officers.path,
+      current: pathname.startsWith(PAGES.officers.path),
     },
   ];
   const rows = [
@@ -153,18 +155,23 @@ function PublicHeader({
       signIn={email ? undefined : { href: SIGN_IN_PATH }}
       skipTo="#main"
       sheetTitle="Menu"
+      // The one page of its own (Branch Officers) needs no "More" heading in the phone's sheet.
+      sheetLinksLabel={null}
       sheetIcons="auto"
       renderLink={routerRenderLink}
     />
   );
 }
 
+const PAGE_NAME_AT = new Map<string, string>(Object.values(PAGES).map((p) => [p.path, p.name]));
+
 function FooterLink({ label, url }: { label: string; url: string }) {
   // An outside address is a plain link; internal paths go through the router.
   if (isHttpUrl(url)) {
     return <a href={url}>{label}</a>;
   }
-  return routerRenderLink({ href: url, children: label });
+  // A link to one of the public pages carries that page's own name (lib/page-names.ts), whatever the setting typed.
+  return routerRenderLink({ href: url, children: PAGE_NAME_AT.get(url) ?? label });
 }
 
 function PublicFooter({ settings }: { settings: PlatformSettings | undefined }) {
@@ -173,11 +180,9 @@ function PublicFooter({ settings }: { settings: PlatformSettings | undefined }) 
   const footerLinks = settings?.footerLinks ?? [];
   // Contact, the accessibility statement (devkit-a11y S6) and privacy are always offered; an admin's own link to the
   // same path stands in for each.
-  const standing = [
-    { label: "Contact", url: "/contact" },
-    { label: "Accessibility", url: "/accessibility" },
-    { label: "Privacy", url: "/privacy" },
-  ].filter((link) => !footerLinks.some((own) => own.url === link.url));
+  const standing = [PAGES.contact, PAGES.accessibility, PAGES.privacy]
+    .map((page) => ({ label: page.name, url: page.path }))
+    .filter((link) => !footerLinks.some((own) => own.url === link.url));
 
   return (
     <footer className="cap-site-footer" data-tone="raised">
@@ -248,14 +253,13 @@ export default function PublicLayout({ loaderData }: Route.ComponentProps) {
   );
 }
 
-// Capsomer's error page inside the frame. The frame's main wraps it, so the page is a div: one main. React puts the
-// title in head (WCAG 2.4.2).
+// The error page inside the frame (components/public-error-page.tsx). React puts the title in head (WCAG 2.4.2).
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const settings = useRouteLoaderData<{ settings?: PlatformSettings }>("root")?.settings;
   return (
     <Frame>
       <title>{errorPageTitle(error, settings)}</title>
-      <ErrorPage error={error} home="/" as="div" />
+      <PublicErrorPage error={error} />
     </Frame>
   );
 }

@@ -146,7 +146,6 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
                     size="sm"
                     gap={4}
                   >
-                    {" "}
                     <SponsorFields sponsor={sponsor} />
                   </IntentForm>
                 </EditDisclosure>
@@ -158,7 +157,6 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
 
       <Panel title="Add a Sponsor" id="add-sponsor">
         <IntentForm intent="create" submit="Add sponsor" busy="Adding...">
-          {" "}
           <SponsorFields />
         </IntentForm>
       </Panel>
