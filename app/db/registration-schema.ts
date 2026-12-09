@@ -76,6 +76,9 @@ export const registration = sqliteTable(
     paymentRef: text("payment_ref"), // the provider's id, a check number, an invoice number
     paidAt: tsMs("paid_at"),
     checkedInAt: tsMs("checked_in_at"),
+    // What the QR code on the registration holds, made the first time it is shown (data-access/check-in.ts). Unique, and
+    // not guessable: the desk trusts a scanned code as the person's arrival.
+    checkInCode: text("check_in_code"),
     // When it was last canceled; null while active. Decides whether a paid fee is owed back (noRefundAfter).
     canceledAt: tsMs("canceled_at"),
     adminNote: text("admin_note"),
@@ -84,6 +87,7 @@ export const registration = sqliteTable(
   },
   (t) => [
     unique("uq_registration_email").on(t.editionId, t.email),
+    unique("uq_registration_check_in_code").on(t.checkInCode),
     index("ix_registration_by").on(t.registeredById),
     index("ix_registration_person").on(t.personId),
     index("ix_registration_category").on(t.categoryId),
@@ -113,3 +117,14 @@ export * from "./service-schema";
 export * from "./payment-schema";
 export * from "./judging-schema";
 export * from "./contact-schema";
+export * from "./outreach-schema";
+
+// What a meeting lets a registrant do after registering. editsUntil is when they may still change the answers they gave
+// (badge name, diet, access needs); null means until the meeting starts.
+export const registrationSetting = sqliteTable("registration_setting", {
+  editionId: text("edition_id")
+    .primaryKey()
+    .references(() => edition.id, { onDelete: "cascade" }),
+  editsUntil: tsMs("edits_until"),
+  updatedAt: updatedAt(),
+});

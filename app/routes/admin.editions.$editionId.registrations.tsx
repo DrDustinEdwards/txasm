@@ -123,7 +123,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
     if (show === "arriving" && row.checkedInAt) return false;
     return (
       !needle ||
-      [row.firstName, row.lastName, row.email, row.institution ?? ""].some((text) =>
+      [`${row.firstName} ${row.lastName}`, row.email, row.institution ?? ""].some((text) =>
         text.toLowerCase().includes(needle),
       )
     );

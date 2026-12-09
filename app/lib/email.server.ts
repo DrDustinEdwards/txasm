@@ -155,3 +155,43 @@ export function decisionEmail(input: {
     html: htmlParagraphs(lines),
   };
 }
+
+// A chair's own words to a group (presenters who have not registered), with the one link the reader needs under them.
+export function presenterReminderEmail(input: {
+  meetingName: string;
+  subject: string;
+  message: string;
+  registerUrl: string;
+}): EmailContent {
+  const lines = [input.message.trim(), `Register for ${input.meetingName}: ${input.registerUrl}`];
+  return {
+    subject: input.subject.trim(),
+    text: lines.join("\n\n"),
+    html: htmlParagraphs(lines),
+  };
+}
+
+// What a reviewer or a judge still has open for a meeting: each abstract by title, then the page that lists them.
+export function reviewReminderEmail(input: {
+  meetingName: string;
+  who: "reviewer" | "judge";
+  titles: string[];
+  due: string | null;
+  note?: string | null;
+  url: string;
+}): EmailContent {
+  const noun = input.who === "judge" ? "scores" : "reviews";
+  const count = input.titles.length;
+  const lines = [
+    input.note?.trim() ?? "",
+    `${input.meetingName}: you have ${count} ${count === 1 ? noun.slice(0, -1) : noun} still open.`,
+    ...input.titles.map((title) => `- ${richTextPlain(title).trim() || "Untitled abstract"}`),
+    ...(input.due ? [`Due ${input.due}.`] : []),
+    input.url,
+  ].filter((line) => line.length > 0);
+  return {
+    subject: `${count} ${count === 1 ? noun.slice(0, -1) : noun} still open for ${input.meetingName}`,
+    text: lines.join("\n"),
+    html: htmlParagraphs(lines),
+  };
+}

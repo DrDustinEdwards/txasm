@@ -89,6 +89,11 @@ export default [
       "routes/admin.editions.$editionId.review.$abstractId.tsx",
     ),
     route("admin/editions/:editionId/decisions", "routes/admin.editions.$editionId.decisions.tsx"),
+    route(
+      "admin/editions/:editionId/presenters",
+      "routes/admin.editions.$editionId.presenters.tsx",
+    ),
+    route("admin/editions/:editionId/emails", "routes/admin.editions.$editionId.emails.tsx"),
     route("admin/editions/:editionId/judging", "routes/admin.editions.$editionId.judging.tsx"),
     route(
       "admin/editions/:editionId/judging/rubric",

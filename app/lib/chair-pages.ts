@@ -41,10 +41,15 @@ export function chairSteps(editionId: string): Array<{ title: string; steps: Ste
           label: "Registrations",
         },
         {
+          to: `${base}/presenters`,
+          label: "Presenters",
+        },
+        {
           to: `${base}/speakers`,
           label: "Invited speakers",
         },
         { to: `${base}/sponsors`, label: "Sponsors" },
+        { to: `${base}/emails`, label: "Sent email" },
         {
           to: `${base}/people`,
           label: "Who served",

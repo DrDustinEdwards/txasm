@@ -39,6 +39,9 @@ import { createSitemap } from "./data-access/sitemap";
 import { createCarrelMedia } from "./data-access/media";
 import { createAccount } from "./data-access/account";
 import { createRetention } from "./data-access/retention";
+import { createEmailLog } from "./data-access/email-log";
+import { createPresenters } from "./data-access/presenters";
+import { createReminders } from "./data-access/reminders";
 
 export {
   ForbiddenError,
@@ -123,6 +126,9 @@ function createDataAccess(db: DB) {
     pages: createPages(db),
     sitemap: createSitemap(db),
     account: createAccount(db),
+    emailLog: createEmailLog(db),
+    presenters: createPresenters(db),
+    reminders: createReminders(db),
   };
 }
 

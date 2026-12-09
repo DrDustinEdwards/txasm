@@ -22,7 +22,7 @@ import {
   type DecisionOutcome,
   type PresentationType,
 } from "~/lib/vocab";
-import { decisionEmail, sendEmail } from "~/lib/email.server";
+import { loggedDecisionSender } from "~/lib/outreach.server";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
@@ -80,8 +80,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const da = getDataAccess(env);
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "");
-  const sendDecision = (payload: Parameters<typeof decisionEmail>[0] & { to: string }) =>
-    sendEmail(env, { to: payload.to, ...decisionEmail(payload) });
+  const sendDecision = loggedDecisionSender(env, da, actor, params.editionId);
   const abstractId = String(form.get("abstractId") ?? "");
 
   try {
