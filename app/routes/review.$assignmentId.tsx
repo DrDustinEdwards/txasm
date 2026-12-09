@@ -82,7 +82,6 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     await da.reviews.submit(actor, {
       assignmentId: params.assignmentId,
       recommendation,
-      scores: [],
       overallComment: String(form.get("overallComment") ?? ""),
       confidentialComment: String(form.get("confidentialComment") ?? ""),
       basedOn: Number(form.get("basedOn") ?? 0) || 0,

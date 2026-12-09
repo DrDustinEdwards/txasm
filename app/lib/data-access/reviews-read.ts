@@ -26,9 +26,15 @@ export function createReviewReads(db: DB) {
       // A withdrawn abstract is out of the reviewer's reach, as it is in their list.
       if (!abs || abs.status === "withdrawn") throw new NotFoundError();
 
-      const edition = await db.query.edition.findFirst({
-        where: eq(schema.edition.id, assignment.editionId),
-      });
+      const [edition, topic] = await Promise.all([
+        db.query.edition.findFirst({ where: eq(schema.edition.id, assignment.editionId) }),
+        abs.categoryId
+          ? db.query.abstractCategory.findFirst({
+              columns: { name: true },
+              where: eq(schema.abstractCategory.id, abs.categoryId),
+            })
+          : undefined,
+      ]);
 
       const authorRows = await db
         .select({
@@ -91,6 +97,9 @@ export function createReviewReads(db: DB) {
           conclusions: abs.conclusions ?? "",
           bodyText: abs.bodyText ?? "",
           presentationPreference: abs.presentationPreference,
+          // What the reviewer weighs the abstract against: its level and its topic.
+          level: abs.level,
+          topic: topic?.name ?? null,
         },
         authors: authorRows.map((a) => ({
           firstName: a.firstName,

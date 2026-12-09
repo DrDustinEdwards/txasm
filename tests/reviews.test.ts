@@ -467,16 +467,18 @@ test("an abstract withdrawn after the decision list was read is not released or 
   assert.equal(row?.status, "withdrawn");
 });
 
-test("a withdrawn abstract cannot be opened for review by its assignment link", async () => {
+test("a reviewer reads the abstract's level and topic, and a withdrawn one cannot be opened by its link", async () => {
   await d1.batch([
     d1.prepare(
-      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES ('a-wd', 'ed-a', 'u-author', 'Later withdrawn', 'submitted', 1, 1)",
+      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, level, category_id, created_at, updated_at) VALUES ('a-wd', 'ed-a', 'u-author', 'Later withdrawn', 'submitted', 'graduate', 'cat-a', 1, 1)",
     ),
     d1.prepare(
       "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('as-wd', 'ed-a', 'a-wd', 'u-reviewer', 1, 1)",
     ),
   ]);
-  assert.ok(await dataAccess.reviews.getAssignmentForReview(reviewer, "as-wd"));
+  const opened = await dataAccess.reviews.getAssignmentForReview(reviewer, "as-wd");
+  assert.equal(opened.abstract.level, "graduate");
+  assert.equal(opened.abstract.topic, "Sample topic");
   await d1.prepare("UPDATE abstract SET status = 'withdrawn' WHERE id = 'a-wd'").run();
   await assert.rejects(dataAccess.reviews.getAssignmentForReview(reviewer, "as-wd"), NotFoundError);
 });

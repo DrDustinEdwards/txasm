@@ -85,6 +85,24 @@ test("a field over its limit is refused", async () => {
   );
 });
 
+test("wording with a word in braces the certificate cannot fill is refused, and the allowed ones are named", async () => {
+  await assert.rejects(
+    da.certificates.save(chair, "ed-c", { ...wording, presentationText: "Presented by {nmae}" }),
+    (error) =>
+      error instanceof ValidationError && /\{nmae\}.*\{name\}, \{title\}/.test(error.message),
+  );
+  // {award} belongs to an award certificate, not a presentation one.
+  await assert.rejects(
+    da.certificates.save(chair, "ed-c", { ...wording, presentationHeading: "For {award}" }),
+    ValidationError,
+  );
+  // Nothing was written: the saved wording is still the last good one.
+  assert.equal(
+    (await da.certificates.settings(chair, "ed-c")).presentationText,
+    wording.presentationText,
+  );
+});
+
 test("the chair prints one certificate for each presenter of an accepted abstract", async () => {
   const all = await da.certificates.forPrint(chair, "ed-c", "presentation");
   assert.deepEqual(all.recipients.map((r) => r.name).sort(), ["Ann Alder", "Bea Bell"]);

@@ -3,6 +3,7 @@ import { eq, inArray, isNotNull } from "drizzle-orm";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import * as schema from "../../db/schema";
 import { dateRange } from "../meeting-display";
+import { placeholdersIn } from "../print-page";
 import {
   type Actor,
   type DB,
@@ -224,6 +225,20 @@ export function createCertificates(db: DB) {
           throw new ValidationError(`Keep each certificate field to ${max} characters or fewer.`);
         }
         set[field] = value || null;
+      }
+      // A word in braces that is not one of the kind's fields would print as typed on every certificate.
+      for (const kind of CERTIFICATE_KINDS) {
+        const allowed = CERTIFICATE_FIELDS[kind];
+        for (const field of [`${kind}Heading`, `${kind}Text`] as const) {
+          const unknown = placeholdersIn(String(set[field] ?? "")).filter(
+            (word) => !allowed.includes(word),
+          );
+          if (unknown.length > 0) {
+            throw new ValidationError(
+              `{${unknown[0]}} is not a word the certificate can fill in. Use ${allowed.map((w) => `{${w}}`).join(", ")}.`,
+            );
+          }
+        }
       }
       const before = await readSettings(editionId);
       set.releasedAt = input.released ? (before.releasedAt ?? new Date()) : null;
