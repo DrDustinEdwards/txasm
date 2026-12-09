@@ -1,16 +1,15 @@
 import type { HeaderGroup } from "capsomer/react/site-header";
 import { routerRenderLink } from "capsomer/react/link";
-import { dateRange } from "~/lib/meeting-display";
 import "~/styles/meetings-menu.css";
 
-/** The next meeting as the header shows it: what the layout's loader reads from editions.listUpcoming. */
+/** The next meeting as the header shows it, made on the server by the layout's loader (menuMeeting), so the hydrated
+ * pages carry no date formatting for it. */
 export interface MenuMeeting {
   slug: string;
   name: string;
-  city: string | null;
-  meetingStartsAt: Date | null;
-  meetingEndsAt: Date | null;
-  submission: string;
+  /** Dates and city, "April 1–3, 2027 · Cedar Hill", or "". */
+  line: string;
+  submitOpen: boolean;
 }
 
 /** A header link with a stable id. */
@@ -38,7 +37,7 @@ const BRANCH: HeaderGroup = {
 function nextLinks(next: MenuMeeting) {
   return [
     link("Registration Information", "/registration"),
-    ...(next.submission === "open" ? [link("Submit an Abstract", `/submit/${next.slug}`)] : []),
+    ...(next.submitOpen ? [link("Submit an Abstract", `/submit/${next.slug}`)] : []),
   ];
 }
 
@@ -63,16 +62,13 @@ function Column({ group }: { group: HeaderGroup }) {
 /** The Meetings menu on a wide screen: the next meeting on the branch's navy, as the home page's band shows it, beside
  * the archive and the branch's own pages (the old site's Meetings menu held all three). */
 export function MeetingsPanel({ next }: { next: MenuMeeting | null }) {
-  const when = next ? dateRange(next.meetingStartsAt, next.meetingEndsAt) : "";
   return (
     <div className="mm" data-next={next ? "" : undefined}>
       {next ? (
         <div className="mm-next">
           <div className="cap-site-header-panel-label">Next Meeting</div>
           <p className="mm-name">{next.name}</p>
-          {when || next.city ? (
-            <p className="mm-when">{[when, next.city].filter(Boolean).join(" · ")}</p>
-          ) : null}
+          {next.line ? <p className="mm-when">{next.line}</p> : null}
           <ul className="cap-site-header-panel-list">
             {nextLinks(next).map((item) => (
               <li key={item.id}>{routerRenderLink({ href: item.href, children: item.label })}</li>

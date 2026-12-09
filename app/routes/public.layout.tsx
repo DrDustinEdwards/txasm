@@ -9,6 +9,7 @@ import type { Route } from "./+types/public.layout";
 import type { loader as rootLoader } from "~/root";
 import { getUserContext } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
+import { dateRange } from "~/lib/meeting-display";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { BrandFooter } from "~/components/brand-footer";
 import { BrandWordmark } from "~/components/brand-wordmark";
@@ -18,6 +19,20 @@ import { THEME_COOKIE, THEME_PREF_KEY, type Theme } from "~/lib/theme";
 import { errorPageTitle, siteLabelsOf } from "~/lib/site-meta";
 import { ErrorPage } from "capsomer/react/error-page";
 import { MeetingsPanel, link, meetingsGroups, type MenuMeeting } from "~/components/meetings-menu";
+
+function menuMeeting(m: {
+  slug: string;
+  name: string;
+  city: string | null;
+  meetingStartsAt: Date | null;
+  meetingEndsAt: Date | null;
+  submission: string;
+}): MenuMeeting {
+  const line = [dateRange(m.meetingStartsAt, m.meetingEndsAt), m.city]
+    .filter(Boolean)
+    .join(" \u00b7 ");
+  return { slug: m.slug, name: m.name, line, submitOpen: m.submission === "open" };
+}
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
@@ -32,7 +47,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     isJudge,
     isChair,
     // The Meetings menu leads with the next meeting.
-    next: upcoming[0] ?? null,
+    next: upcoming[0] ? menuMeeting(upcoming[0]) : null,
   };
 }
 
