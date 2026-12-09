@@ -19,7 +19,7 @@ import { ValidationError, type SpeakerRole } from "~/lib/data-access";
 import { SPEAKER_ROLES, speakerRoleLabel } from "~/lib/vocab";
 import { RichTextField } from "capsomer/react/rich-text-field";
 import { BODY_TAGS } from "~/lib/richtext";
-import { runIntent, parseSortOrder } from "~/lib/form.server";
+import { runAdminIntent, parseSortOrder } from "~/lib/form.server";
 import "capsomer/toolbar.css";
 import "capsomer/rich-text-field.css";
 import { ConfirmForm } from "~/components/confirm-form";
@@ -61,7 +61,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   const back = `/admin/editions/${params.editionId}/speakers`;
 
   const id = String(form.get("speakerId") ?? "");
-  return runIntent(intent, back, {
+  return runAdminIntent(intent, back, {
     remove: async () => (id ? da.invitedSpeakers.remove(actor, id) : undefined),
     create: () =>
       da.invitedSpeakers.create(actor, { editionId: params.editionId, ...readInput(form) }),
