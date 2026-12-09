@@ -14,7 +14,8 @@ import { publicEditionSummary } from "../app/lib/data-access/public-abstracts";
 import { renderCertificates } from "../app/lib/certificate-html";
 import { printBaseStyles } from "../app/lib/cover";
 import { printPage } from "../app/lib/print-page";
-import { footerLinks } from "../app/lib/footer-links";
+import { FIRST_CONDUCT_TEXT } from "../app/db/schema";
+import { footerLinks, sectionLinks } from "../app/lib/footer-links";
 import { yearRange, yearText } from "../app/lib/year-range";
 import { openTestData } from "./d1";
 
@@ -252,9 +253,12 @@ test("the conduct agreement and the refund rule are settings", async () => {
     da.settings.update(admin, { conductUrl: "javascript:alert(1)" }),
     ValidationError,
   );
-  const blank = await da.settings.get();
-  assert.equal(blank.conductText, "");
-  assert.equal(blank.refundsEndAtEarlyDeadline, true);
+  // It starts as the sentence registration asked before it was a setting; an admin can clear it.
+  const first = await da.settings.get();
+  assert.equal(first.conductText, FIRST_CONDUCT_TEXT);
+  assert.equal(first.refundsEndAtEarlyDeadline, true);
+  await da.settings.update(admin, { conductText: "" });
+  assert.equal((await da.settings.get()).conductText, "");
 
   const early = new Date(Date.UTC(2027, 0, 1));
   const fees = [{ kind: "attendance" as const, earlyUntil: early, active: true }];
@@ -370,21 +374,15 @@ test("every printed document is US Letter", () => {
   assert.ok(!/A4|297mm/.test(book));
 });
 
-test("the footer reaches the header's sections, an admin's own link standing in for one", () => {
-  const links = footerLinks([{ label: "Officers", url: "/branch-officers" }]);
+test("the footer keeps its three standing links; the header's sections are listed apart, for no JavaScript", () => {
+  const own = [{ label: "Officers", url: "/branch-officers" }];
   assert.deepEqual(
-    links.map((l) => l.url),
-    [
-      "/branch-officers",
-      "/meetings",
-      "/newsletters",
-      "/trail",
-      "/sponsorship",
-      "/awards",
-      "/contact",
-      "/accessibility",
-      "/privacy",
-    ],
+    footerLinks(own).map((l) => l.url),
+    ["/branch-officers", "/contact", "/accessibility", "/privacy"],
+  );
+  assert.deepEqual(
+    sectionLinks(own).map((l) => l.url),
+    ["/meetings", "/newsletters", "/trail", "/sponsorship", "/awards"],
   );
 });
 

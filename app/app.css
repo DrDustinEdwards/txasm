@@ -494,3 +494,9 @@ form .cap-grid {
 .cap-admin-bar:has(> .cap-admin-bar-text:empty) {
   display: none;
 }
+
+/* The header's sections, listed in the footer for a reader without JavaScript (public.layout.tsx): they sit in the
+   row with the other footer links. */
+.cap-site-footer-links noscript {
+  display: contents;
+}

@@ -5517,7 +5517,8 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false,
-          "autoincrement": false
+          "autoincrement": false,
+          "default": "'I will treat everyone at the meeting with respect, and I understand organizers may ask anyone who does not to leave.'"
         },
         "conduct_url": {
           "name": "conduct_url",

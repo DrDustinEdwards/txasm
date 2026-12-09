@@ -148,7 +148,7 @@ export function createSettings(db: DB) {
           defaultAbstractWordLimit: DEFAULT_WORD_LIMIT,
           profileRoles: null,
           activeMonths: DEFAULT_ACTIVE_MONTHS,
-          conductText: null,
+          conductText: schema.FIRST_CONDUCT_TEXT,
           conductUrl: null,
           refundsEndAtEarlyDeadline: true,
         },

@@ -1,5 +1,5 @@
 import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
-import { footerLinks } from "~/lib/footer-links";
+import { footerLinks, sectionLinks } from "~/lib/footer-links";
 import { Stack } from "capsomer/react/stack";
 import { routerRenderLink } from "capsomer/react/link";
 import { Outlet, useLocation, useMatches, useRouteLoaderData } from "react-router";
@@ -178,12 +178,18 @@ function FooterLink({ label, url }: { label: string; url: string }) {
 function PublicFooter({ settings }: { settings: PlatformSettings | undefined }) {
   const orgFullName = settings?.orgFullName ?? "";
   const copyrightName = settings?.orgName || orgFullName;
-  const links = footerLinks(settings?.footerLinks ?? []);
+  const own = settings?.footerLinks ?? [];
+  const links = footerLinks(own);
 
   return (
     <footer className="cap-site-footer" data-tone="raised">
       <div className="cap-page cap-stack" data-gap="6">
         <nav className="cap-site-footer-links" aria-label="Footer">
+          <noscript>
+            {sectionLinks(own).map((link) => (
+              <FooterLink key={link.url} label={link.label} url={link.url} />
+            ))}
+          </noscript>
           {links.map((link) => (
             <FooterLink key={`${link.label}-${link.url}`} label={link.label} url={link.url} />
           ))}
