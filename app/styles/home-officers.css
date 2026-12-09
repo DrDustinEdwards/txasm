@@ -171,34 +171,6 @@
   min-block-size: var(--target);
 }
 
-/* Sponsorship: each level's name at body size, its price and audience beneath. */
-.ho-levels th {
-  font-size: inherit;
-  font-weight: var(--weight-regular);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--text);
-}
-.ho-levels [data-label]::before {
-  color: var(--muted);
-  font-size: var(--fs-detail);
-  font-weight: var(--weight-regular);
-  letter-spacing: 0;
-  text-transform: none;
-}
-/* The first column is the benefit itself, its own label on a phone. */
-.ho-levels tbody :is(th, td):first-child::before {
-  display: none;
-}
-.ho-level-amount {
-  display: block;
-}
-.ho-level-for {
-  display: block;
-  max-inline-size: 14rem;
-  color: var(--muted);
-  font-size: var(--fs-detail);
-}
 /* The accessibility statement is Prelum's plain markup (h2, p, ul); this gives its headings and lists their weight. */
 .ho-statement h2 {
   margin-block: var(--space-4) 0;
