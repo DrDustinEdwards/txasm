@@ -7,11 +7,13 @@
 // to the button when focus was inside the card. A Play button redraws the map year by year, from what each city
 // carries: its years (data-years) and the dot radius for each count (data-radii). With reduced motion it steps a
 // decade at a time and more slowly instead.
-import { cityButtonName, clusterHits } from "~/lib/trail";
+import { cityButtonName, clusterHits, dotWidth } from "~/lib/trail";
 
-// Where two dots are closer than a button is wide, one button stands for both and its card lists both cities (the
-// Cities table beside the map names each city on its own). The groups are made again when the map changes size.
-const HIT_PX = 24;
+// Each dot's button is the dot's own size, smaller dots above larger ones, so neighbors that touch each keep a target.
+// Only dots whose centers are closer than half a minimum target (12 px), where one would hide most of the other, share
+// one button whose card lists both cities (the list of branch meetings below the map names each city on its own).
+// The groups are made again when the map changes size.
+const MERGE_PX = 12;
 const STEP_MS = 250;
 const STEP_MS_REDUCED = 1200;
 const YEARS_PER_STEP_REDUCED = 10;
@@ -76,13 +78,15 @@ export default function trailMap(figure: Element) {
     card.hidden = false;
     c.button.setAttribute("aria-expanded", "true");
     const x = card.dataset.x!;
+    // Clear of the dot's edge, however large the dot is drawn.
+    const gap = `max(12px, ${c.button.style.getPropertyValue("--dot") || "0px"} / 2) + 6px`;
     const y = card.dataset.y!;
     if (card.dataset.flip !== undefined) {
       card.style.left = "";
-      card.style.right = `calc(100% - ${x} + 14px)`;
+      card.style.right = `calc(100% - ${x} + ${gap})`;
     } else {
       card.style.right = "";
-      card.style.left = `calc(${x} + 14px)`;
+      card.style.left = `calc(${x} + ${gap})`;
     }
     card.style.top = `max(0px, calc(${y} - 20px))`;
     if (focus) (card.querySelector<HTMLElement>("a") ?? card).focus({ preventScroll: true });
@@ -100,7 +104,7 @@ export default function trailMap(figure: Element) {
       y: (parseFloat(c.button.style.top) / 100) * height,
       weight: c.years.length,
     });
-    const groups = clusterHits(cities.map(pos), HIT_PX);
+    const groups = clusterHits(cities.map(pos), MERGE_PX);
     const byId = new Map(cities.map((c) => [c.g.dataset.city!, c]));
     for (const c of cities) {
       c.button.hidden = !groups.has(c.g.dataset.city!);
@@ -188,7 +192,9 @@ export default function trailMap(figure: Element) {
       const seen = upTo === null ? c.years.length : c.years.filter((y) => y <= upTo).length;
       c.spot.hidden = seen === 0;
       c.g.style.display = seen === 0 ? "none" : "";
-      c.dot.setAttribute("r", seen ? String(c.radii[seen - 1]) : c.all);
+      const r = seen ? String(c.radii[seen - 1]) : c.all;
+      c.dot.setAttribute("r", r);
+      c.button.style.setProperty("--dot", dotWidth(Number(r)));
     }
   }
 

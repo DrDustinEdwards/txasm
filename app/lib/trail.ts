@@ -99,6 +99,10 @@ export function projectCity(
 }
 
 export const MAP_SIZE = { width: 1100, height: 920 } as const;
+
+/** A dot's width as a share of the map's, the size its button takes so the pointer target is the dot itself. */
+export const dotWidth = (radius: number): string =>
+  `${((2 * radius * 100) / MAP_SIZE.width).toFixed(2)}%`;
 const EDGE = 15;
 
 /**
@@ -163,7 +167,7 @@ function matchCity<C extends { id: string; name: string; region: string | null }
  * edition counts when it is not a draft, its end (else start) has passed and it names a city. The trail's own row for the
  * same year and season wins, so nothing is counted twice. A city is matched to a trail city by name and state ("Houston,
  * TX" is the city "Houston" with no region); with no match the meeting still counts, shown by its city text but not on
- * the map or in the cities table. A city that says "virtual" is a virtual meeting with no host city.
+ * the map or in the meetings list. A city that says "virtual" is a virtual meeting with no host city.
  */
 export function heldEditionMeetings(
   editions: ReadonlyArray<{
