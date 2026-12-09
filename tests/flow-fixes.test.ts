@@ -519,15 +519,37 @@ test("a signed-in name splits the same way on every form: the last word is the l
   assert.deepEqual(splitName(null), { firstName: "", lastName: "" });
 });
 
-test("meetings list newest first by year and season, with or without a start date", () => {
+test("meetings list newest first by year and season, with or without a start date", async () => {
   const rows = [
     { year: 1967, season: "fall" },
     { year: 2027, season: "spring" },
     { year: 1984, season: "fall" },
     { year: 2027, season: "fall" },
-  ];
+  ] as const;
   assert.deepEqual(
-    rows.sort(newestMeetingFirst).map((r) => `${r.year} ${r.season}`),
+    [...rows].sort(newestMeetingFirst).map((r) => `${r.year} ${r.season}`),
     ["2027 fall", "2027 spring", "1984 fall", "1967 fall"],
   );
+  // The admin's meeting list comes from the data layer in the same order, though none of these has a start date.
+  const db = await mf.getD1Database("DB");
+  await db.batch(
+    [
+      ["ord-a", "fall-1967", "fall", 1967],
+      ["ord-b", "spring-1984", "spring", 1984],
+      ["ord-c", "fall-1984", "fall", 1984],
+    ].map(([id, slug, season, year]) =>
+      db
+        .prepare(
+          "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'archived', 1, 1)",
+        )
+        .bind(id, slug, slug, season, year),
+    ),
+  );
+  const listed = (await da.editions.list(admin)).filter((e) => e.id.startsWith("ord-"));
+  assert.deepEqual(
+    listed.map((e) => e.id),
+    ["ord-c", "ord-b", "ord-a"],
+  );
+  const all = await da.editions.list(admin);
+  assert.deepEqual(all, [...all].sort(newestMeetingFirst));
 });

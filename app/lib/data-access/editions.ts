@@ -2,7 +2,15 @@ import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { inList, isUniqueViolation } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
-import { EDITION_STATUSES, type EditionStatus, type Season } from "../vocab";
+import {
+  EDITION_STATUSES,
+  EDITION_YEAR_MAX,
+  EDITION_YEAR_MIN,
+  type EditionStatus,
+  PAYMENT_INSTRUCTIONS_MAX,
+  SEASONS,
+  type Season,
+} from "../vocab";
 import {
   type Actor,
   AlreadyExistsError,
@@ -78,19 +86,36 @@ function checkedName(input: EditionInput): string {
   if (input.season !== "spring" && input.season !== "fall") {
     throw new ValidationError("Season must be spring or fall.");
   }
-  if (!Number.isInteger(input.year) || input.year < 1941 || input.year > 2200) {
-    throw new ValidationError("Year must be a four-digit year.");
+  if (
+    !Number.isInteger(input.year) ||
+    input.year < EDITION_YEAR_MIN ||
+    input.year > EDITION_YEAR_MAX
+  ) {
+    throw new ValidationError(`Year must be from ${EDITION_YEAR_MIN} to ${EDITION_YEAR_MAX}.`);
   }
   const name = input.name.trim();
   if (!name) throw new ValidationError("Name is required.");
   return name;
 }
 
+// Meetings newest first by year and season (in one year the spring meeting comes before the fall one, so fall is listed
+// first), the order every meeting list reads in. An old meeting has no start date, so the date cannot order them.
+const newestFirst = [
+  desc(schema.edition.year),
+  sql`CASE ${schema.edition.season} ${sql.join(
+    SEASONS.map((season, i) => sql`WHEN ${season} THEN ${i}`),
+    sql` `,
+  )} END DESC`,
+];
+
 export function createEditions(db: DB) {
   return {
     async list(actor: Actor) {
       if (!isAdmin(actor)) throw new ForbiddenError();
-      return db.select().from(schema.edition).orderBy(desc(schema.edition.meetingStartsAt));
+      return db
+        .select()
+        .from(schema.edition)
+        .orderBy(...newestFirst);
     },
 
     // The meetings the actor chairs: every meeting for an admin, the granted ones for a chair. The chair landing page.
@@ -103,7 +128,7 @@ export function createEditions(db: DB) {
         .select()
         .from(schema.edition)
         .where(isAdmin(actor) ? undefined : inArray(schema.edition.id, ids))
-        .orderBy(desc(schema.edition.meetingStartsAt));
+        .orderBy(...newestFirst);
     },
 
     // Admin only. Season must be one of the two values and (season, year) must be
@@ -313,8 +338,10 @@ export function createEditions(db: DB) {
       }
       if (patch.paymentInstructions !== undefined) {
         const instructions = patch.paymentInstructions?.trim() ?? "";
-        if (instructions.length > 1500) {
-          throw new ValidationError("Keep the payment instructions under 1,500 characters.");
+        if (instructions.length > PAYMENT_INSTRUCTIONS_MAX) {
+          throw new ValidationError(
+            `Keep the payment instructions under ${PAYMENT_INSTRUCTIONS_MAX.toLocaleString("en-US")} characters.`,
+          );
         }
         set.paymentInstructions = instructions || null;
       }
@@ -333,7 +360,7 @@ export function createEditions(db: DB) {
         .select()
         .from(schema.edition)
         .where(inArray(schema.edition.status, [...PROGRAM_PUBLIC_STATUSES]))
-        .orderBy(desc(schema.edition.meetingStartsAt));
+        .orderBy(...newestFirst);
       if (rows.length === 0) return [];
       const counts = await db
         .select({

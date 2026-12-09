@@ -1,6 +1,6 @@
 import type { getDataAccess } from "./data-access";
 import { dateRange, meetingDocs, venueLine, type ProgramLink } from "./meeting-display";
-import { meetingName, type Season } from "./vocab";
+import { meetingName, newestMeetingFirst, type Season } from "./vocab";
 
 /** One past meeting as the archive lists it: on the Meetings page, and filtered on Abstract Books and Programs. */
 export interface PastMeeting {
@@ -15,9 +15,6 @@ export interface PastMeeting {
   program: ProgramLink | null;
   book: ProgramLink | null;
 }
-
-const byNewest = (a: PastMeeting, b: PastMeeting) =>
-  b.year - a.year || (a.season === b.season ? 0 : a.season === "fall" ? -1 : 1);
 
 /**
  * Every meeting the branch has a record of, newest first (in one year the fall meeting came after the spring one):
@@ -63,5 +60,5 @@ export async function pastMeetings(da: ReturnType<typeof getDataAccess>): Promis
       abstracts: m.abstractCount,
     })),
     ...fromDocs.values(),
-  ].sort(byNewest);
+  ].sort(newestMeetingFirst);
 }

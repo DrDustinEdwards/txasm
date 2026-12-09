@@ -8,7 +8,6 @@ import { data, redirect, useActionData } from "react-router";
 import { IntentForm, useResetKey } from "~/components/intent-form";
 import { AwardTextFields } from "~/components/award-fields";
 import { joinMeta } from "~/lib/format";
-import { newestMeetingFirst } from "~/lib/vocab";
 import { Panel } from "capsomer/react/panel";
 import { Link } from "capsomer/react/link";
 import { SortOrderField } from "~/components/sort-order-field";
@@ -34,7 +33,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const { award } = await da.awards.getBySlug(params.slug);
   const recipients = await da.awardRecipients.listForAward(award.id);
   const editionRows = await da.editions.list(actor);
-  const editions = editionRows.sort(newestMeetingFirst).map((e) => ({ id: e.id, name: e.name }));
+  const editions = editionRows.map((e) => ({ id: e.id, name: e.name }));
   return {
     award: {
       id: award.id,

@@ -394,6 +394,8 @@ export const SENT_EMAIL_KINDS = [
   "role",
 ] as const;
 export type SentEmailKind = (typeof SENT_EMAIL_KINDS)[number];
+/** The longest find text the Sent Email log is searched for. */
+export const SENT_EMAIL_FIND_MAX = 80;
 export const SENT_EMAIL_KIND_LABELS: Record<SentEmailKind, string> = {
   presenter_reminder: "Presenter reminders",
   reviewer_reminder: "Reviewer reminders",
@@ -429,13 +431,14 @@ export const MEETING_TIE_LABELS: Record<MeetingTie, string> = {
 export const EMAIL_CHANGE_EXPIRES_IN_SECONDS = 60 * 60;
 export const EMAIL_CHANGE_EXPIRES_IN_WORDS = "1 hour";
 
-/** Meetings newest first by year and season, the order every meeting list reads in. An old meeting has no start date, so
- * the date cannot order them. */
+/** Meetings newest first by year and season (in one year spring comes before fall), the order every meeting list reads
+ * in, for a list put together in code; data-access/editions.ts orders its lists the same way in SQL. An old meeting has
+ * no start date, so the date cannot order them. */
 export function newestMeetingFirst(
-  a: { year: number; season: string },
-  b: { year: number; season: string },
+  a: { year: number; season: Season },
+  b: { year: number; season: Season },
 ): number {
-  return b.year - a.year || (b.season === "fall" ? 1 : 0) - (a.season === "fall" ? 1 : 0);
+  return b.year - a.year || SEASONS.indexOf(b.season) - SEASONS.indexOf(a.season);
 }
 
 /** The meeting roles an admin grants (GRANTABLE_ROLES in data-access/roles.ts), as the Roles page names them. */

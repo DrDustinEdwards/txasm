@@ -15,7 +15,7 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
-import { newestMeetingFirst, REGISTRATION_KINDS } from "~/lib/vocab";
+import { REGISTRATION_KINDS } from "~/lib/vocab";
 import { IntentForm, useResetKey } from "~/components/intent-form";
 import { formatDeadline } from "~/lib/format";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
@@ -41,7 +41,6 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     fees,
     others: editions
       .filter((e) => e.id !== params.editionId)
-      .sort(newestMeetingFirst)
       .map((e) => ({ id: e.id, name: e.name })),
   };
 }
