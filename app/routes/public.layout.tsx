@@ -80,12 +80,6 @@ function PublicHeader({
   const hydrates = routeHydrates(useMatches());
   const sections: HeaderSection[] = [
     {
-      id: "officers",
-      label: "Officers",
-      href: "/branch-officers",
-      current: pathname.startsWith("/branch-officers"),
-    },
-    {
       id: "meetings",
       label: "Meetings",
       groups: MEETINGS_GROUPS,
@@ -96,6 +90,12 @@ function PublicHeader({
       label: "Awards",
       groups: AWARDS_GROUPS,
       current: isOn(pathname, AWARDS_GROUPS),
+    },
+    {
+      id: "officers",
+      label: "Officers",
+      href: "/branch-officers",
+      current: pathname.startsWith("/branch-officers"),
     },
   ];
   const rows = [

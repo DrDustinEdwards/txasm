@@ -60,11 +60,14 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
 
 // The old txasm.org home page's own words (live snapshot 2026-12-07), each part beside a CDC scanning electron micrograph: what the branch is, and the three
 // parts of a meeting.
+// Each picture is shown about 22rem wide in the grid (app/styles/home-officers.css), the phone's width less its
+// margins below that; a 480 px and a 960 px file cover one and three device pixels per CSS pixel.
+const PART_SIZES = "(min-width: 48rem) 22.5rem, calc(100vw - 2rem)";
 const MEETING_PARTS = [
   {
     name: "Research",
     line: "recent findings presented by students and faculty",
-    image: "/images/mrsa-sem.webp",
+    image: "/images/mrsa-sem",
     credit: (
       <>
         <i>S. aureus</i> (MRSA), CDC / Janice Haney Carr, public domain
@@ -75,7 +78,7 @@ const MEETING_PARTS = [
   {
     name: "Young Leaders Panel",
     line: "outreach among ASM student chapters",
-    image: "/images/pseudomonas-sem.webp",
+    image: "/images/pseudomonas-sem",
     credit: (
       <>
         <i>P. aeruginosa</i>, CDC / Janice Haney Carr, public domain
@@ -86,7 +89,7 @@ const MEETING_PARTS = [
   {
     name: "Education Workshop",
     line: "discussions on engaging students in microbiology",
-    image: "/images/tb-sem.webp",
+    image: "/images/tb-sem",
     credit: (
       <>
         <i>M. tuberculosis</i>, CDC / Ray Butler, Janice Carr, public domain
@@ -156,7 +159,16 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           {MEETING_PARTS.map((part) => (
             <li key={part.name}>
               <figure className="ho-part-picture">
-                <img src={part.image} alt="" width={960} height={720} loading="lazy" />
+                <img
+                  src={`${part.image}.webp`}
+                  srcSet={`${part.image}-480.webp 480w, ${part.image}.webp 960w`}
+                  sizes={PART_SIZES}
+                  alt=""
+                  width={960}
+                  height={720}
+                  loading="lazy"
+                  decoding="async"
+                />
                 <figcaption>
                   <a href={part.page}>{part.credit}</a>
                 </figcaption>
