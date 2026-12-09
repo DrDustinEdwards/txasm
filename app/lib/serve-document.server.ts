@@ -5,7 +5,7 @@ import { forbidden, getSessionUser, requireChair } from "./auth.server";
 import { ForbiddenError, NotFoundError, getActor, getDataAccess } from "./data-access";
 import { applyDocumentHeaders, documentCacheControl } from "./document-headers";
 import { overLimit, RATES, TOO_MANY } from "./rate-limits.server";
-import { type DocumentCategory, extensionForMime, PDF_MIME_TYPE } from "./vocab";
+import { type DocumentCategory, extensionForMime, PDF_MIME_TYPE } from "./document-vocab";
 
 // Stream a document's stored file from R2 for the inline viewer or a download.
 // Gating lives in the data-access layer (published is public, draft/generated is

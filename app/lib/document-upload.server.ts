@@ -11,7 +11,7 @@ import {
   isImageCategory,
   maxUploadBytesForKind,
   type DocumentCategory,
-} from "~/lib/vocab";
+} from "~/lib/document-vocab";
 import { concatBytes } from "@dustinedwards/site-runtime/encoding";
 import { optionalId, parseYear } from "~/lib/form.server";
 import { type MultipartPart, partText, readMultipart } from "@dustinedwards/site-runtime/body";

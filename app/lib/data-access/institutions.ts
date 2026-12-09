@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { inList, likeContains } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
+import { DEFAULT_COUNTRY } from "../vocab";
 import {
   type Actor,
   type DB,
@@ -116,7 +117,7 @@ export function createInstitutions(db: DB) {
           name,
           city: input.city?.trim() || null,
           region: input.region?.trim() || null,
-          country: input.country?.trim() || schema.DEFAULT_COUNTRY,
+          country: input.country?.trim() || DEFAULT_COUNTRY,
           normalizedName: normalized,
         })
         .onConflictDoNothing();

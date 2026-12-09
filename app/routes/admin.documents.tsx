@@ -20,16 +20,14 @@ import {
   seasonValue,
   toCategory,
 } from "~/lib/document-upload.server";
+import { SEASONS, SEASON_LABELS, newestMeetingFirst } from "~/lib/vocab";
 import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_CATEGORY_LABELS,
   IMAGE_MIME_TYPES,
   PDF_MIME_TYPE,
-  SEASONS,
-  SEASON_LABELS,
-  newestMeetingFirst,
   type DocumentCategory,
-} from "~/lib/vocab";
+} from "~/lib/document-vocab";
 import { AdminPage } from "~/components/admin-page";
 import { TabLink, TabsNav } from "capsomer/react/tabs";
 import "capsomer/tabs.css";

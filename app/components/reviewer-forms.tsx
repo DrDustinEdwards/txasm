@@ -15,7 +15,7 @@ type Assignment = {
   reviewSubmitted: boolean;
 };
 
-export const reviewerLabel = (r: Reviewer) => (r.name ? `${r.name} (${r.email})` : r.email);
+const reviewerLabel = (r: Reviewer) => (r.name ? `${r.name} (${r.email})` : r.email);
 
 /** An assignment's state, said the same way to the chair and to the reviewer. */
 export const reviewState = (submitted: boolean) => (submitted ? "Review sent" : "Review due");

@@ -4,6 +4,7 @@ import { slugify } from "@drdustinedwards/site-helpers/slug";
 import { type SQL, and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { type GeneratedRecord, mayStart } from "capsomer/behavior/generated-file";
 import * as schema from "../../db/schema";
+import { type Season } from "../vocab";
 import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_STATUSES,
@@ -11,8 +12,7 @@ import {
   type DocumentStatus,
   fileKindForMime,
   PDF_MIME_TYPE,
-  type Season,
-} from "../vocab";
+} from "../document-vocab";
 import {
   type Actor,
   AlreadyExistsError,

@@ -1,162 +1,23 @@
-import { after, before, test } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
-import { existsSync, readFileSync } from "node:fs";
-import { Miniflare } from "miniflare";
+import { readFileSync } from "node:fs";
 import { RouterContextProvider } from "react-router";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { applyMigrations } from "./d1";
-import { workerdBucket } from "./r2";
+import {
+  EDITION,
+  ORIGIN,
+  asRouteContext,
+  db,
+  refusal,
+  request,
+  setUpRouteHarness,
+  workerEnv,
+} from "./route-harness";
 
-// The route handlers themselves, called with a Request as the Worker would: the CSV exports' guards and their
-// formula escaping, the payment webhook, a refused document upload, the security headers and the private-path
-// list. Signed-in requests carry a real Better Auth session cookie over a real D1 (as session.test.ts does), and
-// the admin ones come from localhost, where ACCESS_DEV_BYPASS stands in for Cloudflare Access.
-//
-// auth.server.ts reads env from cloudflare:workers, which Node cannot load, so the test serves that module itself.
-const workerEnv: Record<string, unknown> = {};
-(globalThis as { __txasmTestEnv?: unknown }).__txasmTestEnv = workerEnv;
-// The routes import app files as ~/lib/..., an alias Vite resolves and Node does not, so the test resolves it too.
-const fromApp = (specifier: string) => {
-  const base = new URL(`../app/${specifier.slice(2)}`, import.meta.url);
-  const found = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]
-    .map((ending) => new URL(`${base.href}${ending}`))
-    .find((url) => existsSync(url) && !url.pathname.endsWith("/"));
-  return found ?? base;
-};
-registerHooks({
-  resolve: (specifier, context, next) =>
-    specifier === "cloudflare:workers"
-      ? { url: "txasm-test:cloudflare-workers", shortCircuit: true }
-      : specifier.startsWith("~/")
-        ? next(fromApp(specifier).href, context)
-        : next(specifier, context),
-  load: (url, context, next) =>
-    // A route's stylesheet imports are the bundler's; a test has no use for them.
-    url.endsWith(".css")
-      ? { format: "module", source: "export default {};", shortCircuit: true }
-      : url === "txasm-test:cloudflare-workers"
-        ? {
-            format: "module",
-            source:
-              "export const env = globalThis.__txasmTestEnv; export const waitUntil = (promise) => promise;",
-            shortCircuit: true,
-          }
-        : next(url, context),
-});
-
-const ORIGIN = "http://localhost:5173";
-const EDITION = "ed-csv";
-let mf: Miniflare;
-let db: Awaited<ReturnType<Miniflare["getD1Database"]>>;
-const cookies: Record<string, string> = {};
-
-const asRouteContext = () => {
-  const context = new RouterContextProvider();
-  context.set(cloudflareContext, { env: workerEnv as unknown as Env, ctx: {} as ExecutionContext });
-  return context;
-};
-const request = (path: string, who?: string, init: RequestInit = {}) =>
-  new Request(`${ORIGIN}${path}`, {
-    ...init,
-    headers: { ...(who ? { cookie: cookies[who] } : {}), ...(init.headers as object) },
-  });
-
-// What a loader or action threw as a Response (a redirect, a 403), or undefined when it threw something else.
-async function refusal(run: () => unknown): Promise<Response | undefined> {
-  try {
-    await run();
-  } catch (error) {
-    return error instanceof Response ? error : undefined;
-  }
-  return undefined;
-}
-
-before(async () => {
-  mf = new Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('ok') } }",
-    d1Databases: ["DB"],
-    r2Buckets: ["UPLOADS", "BOOKS"],
-  });
-  db = await mf.getD1Database("DB");
-  await applyMigrations(db);
-  Object.assign(workerEnv, {
-    DB: db,
-    UPLOADS: workerdBucket((await mf.getR2Bucket("UPLOADS")) as unknown as R2Bucket),
-    BOOKS: workerdBucket((await mf.getR2Bucket("BOOKS")) as unknown as R2Bucket),
-    BETTER_AUTH_URL: ORIGIN,
-    BETTER_AUTH_SECRET: "test-secret-for-the-route-tests-0123456789",
-    ADMIN_EMAIL: "admin@example.com",
-    ACCESS_DEV_BYPASS: "1",
-  });
-  const auth = await import("../app/lib/auth.server");
-  const ctx = await (await auth.getAuth(workerEnv as unknown as Env)).$context;
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(ctx.secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  for (const who of ["admin", "reader"]) {
-    const user = await ctx.internalAdapter.createUser(
-      { email: `${who}@example.com`, name: who, emailVerified: true },
-      { method: "magic-link" },
-    );
-    const session = await ctx.internalAdapter.createSession(user.id);
-    const signature = btoa(
-      String.fromCharCode(
-        ...new Uint8Array(
-          await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(session.token)),
-        ),
-      ),
-    );
-    cookies[who] =
-      `${ctx.authCookies.sessionToken.name}=${encodeURIComponent(`${session.token}.${signature}`)}`;
-  }
-
-  // One meeting with a paid registration and an abstract whose text opens like a spreadsheet formula.
-  const { getDataAccess } = await import("../app/lib/data-access");
-  const da = getDataAccess(workerEnv as unknown as Env);
-  const admin = { userId: "admin", grants: [{ role: "admin", editionId: null }] } as never;
-  await db
-    .prepare(
-      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES (?, 'csv-2027', 'CSV meeting', 'spring', 2027, 'registration_open', 1, 1)",
-    )
-    .bind(EDITION)
-    .run();
-  const fee = await da.registrationCategories.create(admin, EDITION, {
-    kind: "attendance",
-    label: "Student",
-    amountCents: 0,
-  });
-  const reader = (await db
-    .prepare("SELECT id FROM user WHERE email = 'reader@example.com'")
-    .first<{ id: string }>())!;
-  await da.registrations.register({ userId: reader.id, grants: [] } as never, EDITION, {
-    categoryId: fee.id,
-    firstName: '=HYPERLINK("http://evil.example")',
-    lastName: "Quillfeather",
-    email: "formula@example.com",
-    institution: "+1+1 University",
-    photoOk: true,
-    conductAgreed: true,
-    refundPolicyAgreed: true,
-  });
-  await db.prepare("UPDATE registration SET payment_status = 'paid'").run();
-  await da.memberships.rebuild(admin);
-  await db
-    .prepare(
-      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES ('a-f', ?, ?, '=cmd|calc', 'accepted', 1, 1)",
-    )
-    .bind(EDITION, reader.id)
-    .run();
-});
-
-after(async () => {
-  await mf?.dispose();
-});
+// The route handlers themselves: the CSV exports' guards and their formula escaping, the payment webhook, a refused
+// document upload, the security headers and the private-path list, the document views, the cron, the feed, the
+// payment return and the book's PDF. What the forms answer is route-forms.test.ts.
+setUpRouteHarness();
 
 // ---- The CSV exports -------------------------------------------------------------------------------------------
 
@@ -730,6 +591,22 @@ test("the payment return action is the payer's own: another account and an unkno
   );
 });
 
+test("the payment return action refuses a body over the form limit before taking any money", async () => {
+  const { route, params } = await paymentRoute();
+  const { FORM_LIMIT } = await import("../app/lib/form.server");
+  const refused = await refusal(() =>
+    route.action({
+      request: request("/meetings/csv-2027/register/payment?payment=pay-own", "reader", {
+        method: "POST",
+        body: new URLSearchParams({ intent: "x".repeat(FORM_LIMIT + 1) }),
+      }),
+      params,
+      context: asRouteContext(),
+    } as never),
+  );
+  assert.equal(refused?.status, 413);
+});
+
 test("publishing a book freezes its HTML and reports the PDF pending when Browser Rendering is not there", async () => {
   const { getDataAccess } = await import("../app/lib/data-access");
   const { publishArrangedBook } = await import("../app/lib/book-pdf.server");
@@ -749,218 +626,4 @@ test("publishing a book freezes its HTML and reports the PDF pending when Browse
     .bind(EDITION)
     .first<{ gen_status: string }>();
   assert.equal(doc?.gen_status, "failed");
-});
-
-test("Sent Email searches every logged mail, pages it, and says no match rather than none sent", async () => {
-  const { loader } = await import("../app/routes/admin.editions.$editionId.emails");
-  const insert = db.prepare(
-    "INSERT INTO sent_email (id, edition_id, kind, to_email, subject, outcome, created_at) VALUES (?, ?, 'presenter_reminder', ?, 'Reminder', 'sent', ?)",
-  );
-  await db.batch(
-    Array.from({ length: 230 }, (_, i) =>
-      insert.bind(`se-${i}`, EDITION, `person${i}@example.com`, 1_000 + i),
-    ),
-  );
-  const load = (query: string) =>
-    loader({
-      request: request(`/admin/editions/${EDITION}/emails${query}`, "admin"),
-      params: { editionId: EDITION },
-      context: asRouteContext(),
-    } as never);
-  const everything = await load("");
-  assert.equal(everything.total, 230);
-  assert.equal(everything.counts.all, 230);
-  assert.equal(everything.rows.length, 50);
-  // The earliest mail, older than the latest 200, is still found.
-  const earliest = await load("?q=person0@example.com");
-  assert.deepEqual(
-    earliest.rows.map((row) => row.toEmail),
-    ["person0@example.com"],
-  );
-  const none = await load("?q=nobody");
-  assert.equal(none.rows.length, 0);
-  assert.equal(none.logged, 230);
-});
-
-test("My Registrations answers an unknown intent with 400", async () => {
-  const { action } = await import("../app/routes/my.registrations");
-  const result = (await action({
-    request: request("/my/registrations", "reader", {
-      method: "POST",
-      body: new URLSearchParams({ intent: "drop" }),
-    }),
-    params: {},
-    context: asRouteContext(),
-  } as never)) as { init: { status: number } | null };
-  assert.equal(result.init?.status, 400);
-});
-
-test("the account page answers an unknown intent with 400 and signs no device out", async () => {
-  const { action } = await import("../app/routes/account");
-  const result = (await action({
-    request: request("/account", "reader", {
-      method: "POST",
-      body: new URLSearchParams({ intent: "rename-everything", session: "" }),
-    }),
-    params: {},
-    context: asRouteContext(),
-  } as never)) as { init: { status: number } | null };
-  assert.equal(result.init?.status, 400);
-});
-
-test("My Record answers an unknown intent with 400", async () => {
-  const { action } = await import("../app/routes/my.record");
-  const result = (await action({
-    request: request("/my/record", "reader", {
-      method: "POST",
-      body: new URLSearchParams({ intent: "drop" }),
-    }),
-    params: {},
-    context: asRouteContext(),
-  } as never)) as { init: { status: number } | null };
-  assert.equal(result.init?.status, 400);
-});
-
-test("the payment return action refuses a body over the form limit before taking any money", async () => {
-  const { route, params } = await paymentRoute();
-  const { FORM_LIMIT } = await import("../app/lib/form.server");
-  const refused = await refusal(() =>
-    route.action({
-      request: request("/meetings/csv-2027/register/payment?payment=pay-own", "reader", {
-        method: "POST",
-        body: new URLSearchParams({ intent: "x".repeat(FORM_LIMIT + 1) }),
-      }),
-      params,
-      context: asRouteContext(),
-    } as never),
-  );
-  assert.equal(refused?.status, 413);
-});
-
-test("My Abstracts says an abstract was withdrawn after the edit page withdraws it", async () => {
-  const { justDid } = await import("../app/routes/my.abstracts");
-  const mine = [{ id: "a1" }];
-  assert.equal(justDid(new URLSearchParams("withdrawn=a1"), mine), "Your abstract was withdrawn.");
-  assert.equal(justDid(new URLSearchParams("withdrawn=someone-else"), mine), null);
-});
-
-test("an award page says a recipient was added, and removes its own award", async () => {
-  await db
-    .prepare(
-      "INSERT INTO award (id, slug, name, created_at, updated_at) VALUES ('aw-route', 'route-award', 'Route Award', 1, 1)",
-    )
-    .run();
-  const { action } = await import("../app/routes/admin.awards.$slug");
-  const post = (fields: Record<string, string>) =>
-    action({
-      request: request("/admin/awards/route-award", "admin", {
-        method: "POST",
-        body: new URLSearchParams(fields),
-      }),
-      params: { slug: "route-award" },
-      context: asRouteContext(),
-    } as never);
-  const added = (await post({
-    intent: "recipient-create",
-    personName: "Ada Author",
-    year: "2027",
-  })) as { ok?: string };
-  assert.equal(added.ok, "Recipient added.");
-  const removed = (await post({ intent: "remove" })) as Response;
-  assert.equal(removed.headers.get("location"), "/admin/awards");
-  assert.equal(await db.prepare("SELECT id FROM award WHERE id = 'aw-route'").first(), null);
-});
-
-test("the documents and awards pages answer an unknown intent with 400", async () => {
-  for (const [file, path] of [
-    ["../app/routes/admin.documents", "/admin/documents"],
-    ["../app/routes/admin.awards", "/admin/awards"],
-  ] as const) {
-    const { action } = await import(file);
-    const result = (await action({
-      request: request(path, "admin", {
-        method: "POST",
-        body: new URLSearchParams({ intent: "x" }),
-      }),
-      params: {},
-      context: asRouteContext(),
-    } as never)) as { init: { status: number } | null };
-    assert.equal(result.init?.status, 400, path);
-  }
-});
-
-test("the add forms on Fees, Abstract Categories and Roles say what they added, and a stale speaker role is refused", async () => {
-  const post = async (file: string, path: string, fields: Record<string, string>) => {
-    const { action } = await import(file);
-    return action({
-      request: request(path, "admin", { method: "POST", body: new URLSearchParams(fields) }),
-      params: { editionId: EDITION },
-      context: asRouteContext(),
-    } as never);
-  };
-  const base = `/admin/editions/${EDITION}`;
-  assert.deepEqual(
-    await post("../app/routes/admin.editions.$editionId.categories", `${base}/categories`, {
-      intent: "create",
-      kind: "attendance",
-      label: "Student",
-      fee: "30",
-    }),
-    { ok: "Fee added.", added: true },
-  );
-  assert.deepEqual(
-    await post(
-      "../app/routes/admin.editions.$editionId.abstract-categories",
-      `${base}/abstract-categories`,
-      { intent: "create", name: "Virology" },
-    ),
-    { ok: "Category added.", added: true },
-  );
-  assert.deepEqual(
-    await post("../app/routes/admin.editions.$editionId.roles", `${base}/roles`, {
-      intent: "grant",
-      email: "reader@example.com",
-      role: "judge",
-    }),
-    { ok: "Judge (student awards) added.", added: true },
-  );
-  assert.deepEqual(
-    await post("../app/routes/admin.editions.$editionId.speakers", `${base}/speakers`, {
-      intent: "create",
-      name: "Dr. Rivera",
-      role: "emperor",
-    }),
-    { error: "Choose a role from the list." },
-  );
-});
-
-test("the check-in scanner names a refused camera, a missing one and any other fault apart", async () => {
-  const { cameraProblem } = await import("../app/components/code-scanner");
-  const named = (name: string) => Object.assign(new Error("x"), { name });
-  assert.match(cameraProblem(named("NotAllowedError")), /Allow camera access/);
-  assert.match(cameraProblem(named("NotFoundError")), /No camera was found/);
-  assert.match(cameraProblem(named("AbortError")), /did not start/);
-});
-
-test("Messages answers an unknown intent with 400, and an unknown person is a 404", async () => {
-  const { action } = await import("../app/routes/admin.messages");
-  const result = (await action({
-    request: request("/admin/messages", "admin", {
-      method: "POST",
-      body: new URLSearchParams({ id: "m-1" }),
-    }),
-    params: {},
-    context: asRouteContext(),
-  } as never)) as { init: { status: number } | null };
-  assert.equal(result.init?.status, 400);
-
-  const person = await import("../app/routes/admin.people.$id");
-  const missing = await refusal(() =>
-    person.loader({
-      request: request("/admin/people/nobody", "admin"),
-      params: { id: "nobody" },
-      context: asRouteContext(),
-    } as never),
-  );
-  assert.equal(missing?.status, 404);
 });
