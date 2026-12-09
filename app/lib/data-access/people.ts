@@ -13,7 +13,7 @@ import {
   ValidationError,
 } from "./core";
 import { normalizeName, splitPersonName } from "./people-names";
-import { createPeopleMatching } from "./people-match";
+import { createPeopleMatching, type LinkReport } from "./people-match";
 import { createPeopleAccount } from "./people-account";
 import { assignSlugs, createPersonProfiles } from "./people-profiles";
 import { createPersonAddresses } from "./people-addresses";
@@ -80,14 +80,36 @@ export function createPeople(db: DB) {
     (...args: A): Promise<R> =>
       run(...args).then((result) => assignSlugs(db).then(() => result));
 
+  const account = createPeopleAccount(db);
+  const imports = createPeopleImport(db);
+
   return {
     ...matching,
     linkOfficersAndAwardees: withSlugs(matching.linkOfficersAndAwardees),
     linkAuthors: withSlugs(matching.linkAuthors),
     linkAwardsToAbstracts: withSlugs(matching.linkAwardsToAbstracts),
     ...createPersonProfiles(db),
-    ...createPeopleAccount(db),
-    ...createPeopleImport(db),
+    ...account,
+    ...imports,
+
+    /**
+     * The nightly run of the People page's buttons, in their order, so the records keep up without anyone pressing them:
+     * match officers, award names and authors to people, point awards at the abstracts that won, file the addresses on
+     * record and the imported ones, then give new pages their addresses. Each step is safe to run again, and a name the
+     * matching cannot settle is left for the review page, as when a person presses the button.
+     */
+    async linkEverythingNow() {
+      const job: Actor = { userId: "scheduled-job", grants: [{ role: "admin", editionId: null }] };
+      // Counts only: a report's suggestions carry people's names, which stay out of the log.
+      const counts = ({ suggestions: _names, ...rest }: LinkReport) => rest;
+      const officers = counts(await matching.linkOfficersAndAwardees(job));
+      const authors = counts(await matching.linkAuthors(job));
+      const awards = await matching.linkAwardsToAbstracts(job);
+      const emails = await account.collectEmails(job);
+      const imported = await imports.attachImportedAddresses(job);
+      const pages = await assignSlugs(db);
+      return { officers, authors, awards, emails, imported, pages };
+    },
     ...createPersonAddresses(db),
 
     // Live people (not merged away) whose name, institution or any spelling holds the search words.
