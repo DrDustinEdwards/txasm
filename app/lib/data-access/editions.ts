@@ -1,5 +1,5 @@
 import { and, count, desc, eq, inArray, ne, sql } from "drizzle-orm";
-import { inList } from "@dustinedwards/site-runtime/d1";
+import { inList, isUniqueViolation } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { EDITION_STATUSES, type EditionStatus, type Season } from "../vocab";
 import {
@@ -11,7 +11,6 @@ import {
   isChair,
   NotFoundError,
   ValidationError,
-  isUniqueViolation,
 } from "./core";
 import { PROGRAM_PUBLIC_STATUSES } from "./program-model";
 import { registrationWindow } from "./registrations";

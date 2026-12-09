@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
+import { SIGN_IN_PATH, signInHref } from "@dustinedwards/site-runtime/sign-in-path";
 import { signInAgainIfStale } from "@dustinedwards/site-runtime/sign-in-client";
 import { Stack } from "capsomer/react/stack";
 import { Link } from "capsomer/react/link";
@@ -8,8 +8,6 @@ import { TextField } from "capsomer/react/field";
 import { FormStatus, type ActionStatus } from "capsomer/react/form-status";
 import { useHydrated } from "capsomer/react/hooks";
 import { authClient } from "~/lib/auth-client.client";
-
-export const signInHref = (next: string) => `${SIGN_IN_PATH}?next=${encodeURIComponent(next)}`;
 
 /**
  * The email form. Better Auth mails the current address to approve, then the new one to confirm (app/lib/auth.server.ts).

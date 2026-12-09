@@ -5,7 +5,8 @@ import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Banner } from "capsomer/react/banner";
 import { Panel } from "capsomer/react/panel";
 import { Check, FieldSet, TextField } from "capsomer/react/field";
-import { TypeChoice } from "~/components/registration-type-choice";
+import "capsomer/plan-choice.css";
+import { PlanChoice } from "capsomer/react/price-card";
 import { FormErrors } from "~/components/form-errors";
 import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import { Pill } from "capsomer/react/status";
@@ -271,7 +272,8 @@ export default function Register({ loaderData }: Route.ComponentProps) {
       {window === "open" && types.length > 0 ? (
         <Panel title={mine.length > 0 ? "Register another person" : "Your registration"}>
           <Stack as={Form} method="post" noValidate key={mine.length} gap={6}>
-            <TypeChoice
+            <PlanChoice
+              required
               id="categoryId"
               name="categoryId"
               legend="Registration type (required)"
