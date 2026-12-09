@@ -72,14 +72,15 @@ test("topIn follows a merge chain and stops on a loop", () => {
     "c",
   );
   assert.equal(topIn(new Map([["a", null]]), "a"), "a");
+  // a and b point at each other: the walk stops after MERGE_HOPS (20, even) steps, back where it began.
   assert.equal(
-    typeof topIn(
+    topIn(
       new Map([
         ["a", "b"],
         ["b", "a"],
       ]),
       "a",
     ),
-    "string",
+    "a",
   );
 });
