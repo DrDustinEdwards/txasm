@@ -90,7 +90,7 @@ export function parseDateTime(value: FormDataEntryValue | null): Date | null {
 
 /** An admin list's action: runs the handler its intent names, then goes back to the page. A refusal comes back as the
  * form's error (formError); an intent with no handler is "Unknown action.". */
-export async function runIntent(
+export async function runAdminIntent(
   intent: string,
   back: string,
   handlers: Record<string, () => Promise<unknown>>,

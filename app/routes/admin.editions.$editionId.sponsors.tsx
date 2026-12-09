@@ -16,7 +16,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
 import { SPONSOR_TIERS } from "~/lib/vocab";
-import { runIntent, parseSortOrder } from "~/lib/form.server";
+import { runAdminIntent, parseSortOrder } from "~/lib/form.server";
 import { ConfirmForm } from "~/components/confirm-form";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -43,7 +43,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   const back = `/admin/editions/${params.editionId}/sponsors`;
 
   const id = String(form.get("sponsorId") ?? "");
-  return runIntent(intent, back, {
+  return runAdminIntent(intent, back, {
     remove: async () => (id ? da.sponsors.remove(actor, id) : undefined),
     create: () => da.sponsors.create(actor, { editionId: params.editionId, ...readInput(form) }),
     update: () => da.sponsors.update(actor, id, readInput(form)),

@@ -20,7 +20,7 @@ import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
-import { runIntent, optionalId, FORM_LIMIT } from "~/lib/form.server";
+import { runAdminIntent, optionalId, FORM_LIMIT } from "~/lib/form.server";
 import { ValidationError } from "~/lib/data-access/core";
 import { ConfirmForm } from "~/components/confirm-form";
 import { NativeSelect } from "capsomer/react/select-native";
@@ -78,7 +78,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     "meeting-update": () => trail.updateMeeting(actor, id, readMeeting(form)),
     "meeting-remove": () => trail.removeMeeting(actor, id),
   };
-  return runIntent(intent ?? "", "/admin/trail", handlers);
+  return runAdminIntent(intent ?? "", "/admin/trail", handlers);
 }
 
 type City = Route.ComponentProps["loaderData"]["cities"][number];
