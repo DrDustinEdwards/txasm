@@ -48,6 +48,13 @@ test("Sent Email searches every logged mail, pages it, and says no match rather 
     earliest.rows.map((row) => row.toEmail),
     ["person0@example.com"],
   );
+  // The search runs over every row in SQL: part of an address finds each mail that holds it, and the filter counts
+  // stay whole.
+  const part = await load("?q=person22");
+  assert.equal(part.total, 11);
+  assert.equal(part.counts.all, 230);
+  // A LIKE wildcard typed in the box is a letter, not a pattern.
+  assert.equal((await load("?q=person_")).total, 0);
   const none = await load("?q=nobody");
   assert.equal(none.rows.length, 0);
   assert.equal(none.logged, 230);
@@ -157,6 +164,19 @@ test("the add forms on Fees, Abstract Categories and Roles say what they added, 
     }),
     { ok: "Judge (student awards) added.", added: true },
   );
+  // A role that is not one of the grantable ones is refused by the data layer on either intent, never ignored.
+  for (const intent of ["grant", "revoke"]) {
+    assert.deepEqual(
+      await post("../app/routes/admin.editions.$editionId.roles", `${base}/roles`, {
+        intent,
+        email: "reader@example.com",
+        userId: "u-reader",
+        role: "admin",
+      }),
+      { error: "Role must be chair, reviewer or judge." },
+      intent,
+    );
+  }
   assert.deepEqual(
     await post("../app/routes/admin.editions.$editionId.speakers", `${base}/speakers`, {
       intent: "create",

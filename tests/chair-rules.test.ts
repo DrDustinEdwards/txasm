@@ -58,6 +58,7 @@ test("a withdrawn abstract cannot be edited, by its author or by a chair", async
   );
   await assert.rejects(
     da.abstracts.setContributors(chair, "a-gone", { affiliations: [], authors: [] }),
+    (error) => error instanceof ValidationError && /withdrawn/.test(error.message),
   );
 });
 

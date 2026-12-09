@@ -3,16 +3,16 @@ import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import { Link, routerRenderLink } from "capsomer/react/link";
-import { Pagination } from "capsomer/react/pagination";
+import { Pagination, pageEnvelope, parsePage } from "capsomer/react/pagination";
 import { formatDate } from "capsomer/behavior/time";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { AdminPage } from "~/components/admin-page";
-import { findHref, findList, PageFind } from "~/components/page-find";
+import { findHref, PageFind } from "~/components/page-find";
 import type { Route } from "./+types/admin.editions.$editionId.emails";
 import { pageTitle } from "~/lib/site-meta";
 import { requireChairEdition } from "~/lib/auth.server";
 import { DATE_TIME } from "~/lib/format";
-import { SENT_EMAIL_KIND_LABELS, SENT_EMAIL_KINDS, type SentEmailKind } from "~/lib/vocab";
+import { SENT_EMAIL_FIND_MAX, SENT_EMAIL_KIND_LABELS, SENT_EMAIL_KINDS } from "~/lib/vocab";
 import "capsomer/pagination.css";
 import "~/styles/admin-pages.css";
 
@@ -28,27 +28,34 @@ const OUTCOME_LABELS = {
 } as const;
 
 const PER_PAGE = 50;
-// Every mail the meeting logged, not the latest 200, so a search finds an early one.
-const ALL_MAIL = 100_000;
 const SHOWS = ["all", ...SENT_EMAIL_KINDS] as const;
 
+// The find box and the filter are answered by the data layer's search, so a search reaches every mail the meeting
+// logged, not only a recent few.
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
-  const all = await da.emailLog.list(actor, edition.id, undefined, ALL_MAIL);
-  const kindIs = (kind: SentEmailKind) => (row: (typeof all)[number]) => row.kind === kind;
-  const { rows, ...list } = findList(all, new URL(request.url), {
-    shows: SHOWS,
-    keep: {
-      all: () => true,
-      ...(Object.fromEntries(SENT_EMAIL_KINDS.map((kind) => [kind, kindIs(kind)])) as Record<
-        SentEmailKind,
-        (row: (typeof all)[number]) => boolean
-      >),
-    },
-    text: (row) => `${row.toEmail} ${row.toName ?? ""} ${row.subject}`,
-    perPage: PER_PAGE,
+  const url = new URL(request.url);
+  const q = (url.searchParams.get("q") ?? "").trim().slice(0, SENT_EMAIL_FIND_MAX);
+  const show = SHOWS.find((known) => known === url.searchParams.get("show")) ?? "all";
+  const filter = { kinds: show === "all" ? undefined : [show], text: q };
+  const tally = await da.emailLog.counts(actor, edition.id, filter);
+  const paging = pageEnvelope(parsePage(url.searchParams.get("page")), PER_PAGE, tally.matching);
+  const rows = await da.emailLog.list(actor, edition.id, {
+    ...filter,
+    offset: paging.offset,
+    limit: PER_PAGE,
   });
-  return { edition, rows, logged: all.length, ...list };
+  return {
+    edition,
+    rows,
+    logged: tally.logged,
+    q,
+    show,
+    counts: { all: tally.logged, ...tally.byKind },
+    page: paging.page,
+    pageCount: paging.pageCount,
+    total: tally.matching,
+  };
 }
 
 export default function EditionEmails({ loaderData }: Route.ComponentProps) {

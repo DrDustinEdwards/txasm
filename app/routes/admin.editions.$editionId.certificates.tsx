@@ -6,7 +6,9 @@ import { RichText } from "capsomer/react/trusted-html";
 import { Banner } from "capsomer/react/banner";
 import { Empty } from "capsomer/react/empty";
 import { Check, Field, TextField } from "capsomer/react/field";
-import { Form, useActionData, useNavigation } from "react-router";
+import { NativeSelect } from "capsomer/react/select-native";
+import { IntentForm } from "~/components/intent-form";
+import { data, Form, useActionData, useNavigation } from "react-router";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { AdminPage } from "~/components/admin-page";
 import type { Route } from "./+types/admin.editions.$editionId.certificates";
@@ -15,6 +17,7 @@ import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
 import { formError } from "~/lib/form.server";
 import {
   CERTIFICATE_FIELDS,
+  CERTIFICATE_KINDS,
   certificateReady,
   signersSet,
   type CertificateKind,
@@ -28,36 +31,50 @@ export function meta({ matches }: Route.MetaArgs) {
 const KIND_TITLES: Record<CertificateKind, string> = {
   presentation: "Certificates of Presentation",
   award: "Award Certificates",
+  attendance: "Certificates of Attendance",
 };
 const KIND_EMPTY: Record<CertificateKind, string> = {
   presentation: "No abstract has been accepted yet, so there is no presenter to print one for.",
   award: "No award recipient is recorded for this meeting.",
+  attendance: "No one has been checked in at this meeting.",
 };
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
-  const { settings, presentations, awards } = await da.certificates.list(actor, edition.id);
+  const [{ settings, presentations, awards, attendance }, copySources] = await Promise.all([
+    da.certificates.list(actor, edition.id),
+    da.certificates.copySources(actor, edition.id),
+  ]);
   return {
     edition,
     settings,
     ready: {
       presentation: certificateReady(settings, "presentation"),
       award: certificateReady(settings, "award"),
+      attendance: certificateReady(settings, "attendance"),
     },
     signers: signersSet(settings),
-    recipients: { presentation: presentations, award: awards },
+    recipients: { presentation: presentations, award: awards, attendance },
+    copySources,
   };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
-  const { actor, da, form } = await requireChairForm(request, params.editionId);
+  const { actor, da, form, intent } = await requireChairForm(request, params.editionId);
   const text = (name: string) => String(form.get(name) ?? "");
   try {
+    if (intent === "copy") {
+      await da.certificates.copyFrom(actor, params.editionId, text("fromEditionId"));
+      return { ok: "Wording and signers copied." };
+    }
+    if (intent !== "save") return data({ error: "Unknown action." }, { status: 400 });
     await da.certificates.save(actor, params.editionId, {
       presentationHeading: text("presentationHeading"),
       presentationText: text("presentationText"),
       awardHeading: text("awardHeading"),
       awardText: text("awardText"),
+      attendanceHeading: text("attendanceHeading"),
+      attendanceText: text("attendanceText"),
       signer1Name: text("signer1Name"),
       signer1Title: text("signer1Title"),
       signer2Name: text("signer2Name"),
@@ -107,12 +124,12 @@ function WordingFields({
 }
 
 export default function Certificates({ loaderData }: Route.ComponentProps) {
-  const { edition, settings, ready, signers, recipients } = loaderData;
+  const { edition, settings, ready, signers, recipients, copySources } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const submitting = useNavigation().state === "submitting";
   const base = `/certificates/${edition.id}`;
-  const unset = (["presentation", "award"] as const).filter((kind) => !ready[kind]);
+  const unset = CERTIFICATE_KINDS.filter((kind) => !ready[kind]);
 
   return (
     <AdminPage title="Certificates" edition={edition}>
@@ -129,10 +146,26 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
         </Banner>
       ) : null}
 
+      {copySources.length > 0 ? (
+        <Panel title="Copy Another Meeting's Wording">
+          <IntentForm intent="copy" submit="Copy Wording" size="sm">
+            <Field label="Meeting" id="fromEditionId">
+              <NativeSelect
+                id="fromEditionId"
+                name="fromEditionId"
+                options={copySources.map((e) => ({ value: e.id, label: e.name }))}
+              />
+            </Field>
+          </IntentForm>
+        </Panel>
+      ) : null}
+
       <Panel title="Wording and Signers">
         <Stack as={Form} method="post" noValidate gap={5}>
-          <WordingFields kind="presentation" settings={settings} />
-          <WordingFields kind="award" settings={settings} />
+          <input type="hidden" name="intent" value="save" />
+          {CERTIFICATE_KINDS.map((kind) => (
+            <WordingFields key={kind} kind={kind} settings={settings} />
+          ))}
           <div className="cap-grid" data-cols="2">
             <TextField
               id="signer1Name"
@@ -167,7 +200,7 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
             id="released"
             name="released"
             defaultChecked={Boolean(settings.releasedAt)}
-            label="Let presenters and award recipients download their own certificate from their account"
+            label="Let presenters, award recipients and attendees download their own certificate from their account"
           />
           <div>
             <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
@@ -177,7 +210,7 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
         </Stack>
       </Panel>
 
-      {(["presentation", "award"] as const).map((kind) => (
+      {CERTIFICATE_KINDS.map((kind) => (
         <Panel key={kind} title={KIND_TITLES[kind]}>
           {recipients[kind].length === 0 ? (
             <Empty kind="nothing-yet" title={KIND_EMPTY[kind]} />

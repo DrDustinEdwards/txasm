@@ -32,8 +32,11 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, context }: Route.LoaderArgs) {
   await requireAdmin(request);
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const page = await da.trail.getPage({ stored: true });
-  return { meetings: page.meetings, cities: page.allCities };
+  const [page, national] = await Promise.all([
+    da.trail.getPage({ stored: true }),
+    da.trailNational.list(),
+  ]);
+  return { meetings: page.meetings, cities: page.allCities, national };
 }
 
 function number(form: FormData, key: string, label: string): number {
@@ -49,6 +52,14 @@ function readCity(form: FormData) {
     region: String(form.get("region") ?? ""),
     latitude: number(form, "latitude", "Latitude"),
     longitude: number(form, "longitude", "Longitude"),
+  };
+}
+
+function readNational(form: FormData) {
+  return {
+    year: number(form, "year", "Year"),
+    city: String(form.get("city") ?? ""),
+    name: String(form.get("name") ?? ""),
   };
 }
 
@@ -68,7 +79,8 @@ export async function action({ request, context }: Route.ActionArgs) {
   const { actor } = await requireAdmin(request);
   const form = await readForm(request, FORM_LIMIT);
   const { intent, id = "" } = Object.fromEntries(form) as Record<string, string>;
-  const trail = getDataAccess(context.get(cloudflareContext).env).trail;
+  const da = getDataAccess(context.get(cloudflareContext).env);
+  const { trail, trailNational } = da;
 
   const handlers: Record<string, () => Promise<unknown>> = {
     "city-create": () => trail.createCity(actor, readCity(form)),
@@ -77,12 +89,39 @@ export async function action({ request, context }: Route.ActionArgs) {
     "meeting-create": () => trail.createMeeting(actor, readMeeting(form)),
     "meeting-update": () => trail.updateMeeting(actor, id, readMeeting(form)),
     "meeting-remove": () => trail.removeMeeting(actor, id),
+    "national-create": () => trailNational.create(actor, readNational(form)),
+    "national-update": () => trailNational.update(actor, id, readNational(form)),
+    "national-remove": () => trailNational.remove(actor, id),
   };
   return runAdminIntent(intent ?? "", "/admin/trail", handlers);
 }
 
 type City = Route.ComponentProps["loaderData"]["cities"][number];
 type Meeting = Route.ComponentProps["loaderData"]["meetings"][number];
+type National = Route.ComponentProps["loaderData"]["national"][number];
+
+function NationalFields({ row }: { row?: National }) {
+  const p = row ? `n-${row.id}` : "new-national";
+  return (
+    <div className="cap-grid" data-cols="3">
+      <TextField
+        id={`${p}-year`}
+        name="year"
+        label="Year"
+        inputMode="numeric"
+        defaultValue={row?.year ?? ""}
+      />
+      <TextField id={`${p}-city`} name="city" label="City" defaultValue={row?.city ?? ""} />
+      <TextField
+        id={`${p}-name`}
+        name="name"
+        label="Meeting"
+        defaultValue={row?.name ?? ""}
+        placeholder="113th ASM Meeting"
+      />
+    </div>
+  );
+}
 
 function CityFields({ row }: { row?: City }) {
   const p = row ? `c-${row.id}` : "new-city";
@@ -188,7 +227,7 @@ function RemoveForm({
 }
 
 export default function AdminTrail({ loaderData }: Route.ComponentProps) {
-  const { meetings, cities } = loaderData;
+  const { meetings, cities, national } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
 
@@ -244,6 +283,54 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
             ))}
           </ul>
         ) : null}
+      </Stack>
+
+      <Stack as="section" gap={3} aria-labelledby="national-heading">
+        <Title as="h2" size={4} id="national-heading">
+          National Meetings in Texas
+        </Title>
+        <Disclosure summary="Add a national meeting" size="sm" marker="triangle">
+          <IntentForm intent="national-create" submit="Add National Meeting" busy="Adding...">
+            <NationalFields />
+          </IntentForm>
+        </Disclosure>
+        {national.length === 0 ? (
+          <Empty kind="nothing-yet" title="No national meetings listed yet." />
+        ) : (
+          <ul className="divided" aria-label="National meetings, newest first">
+            {national.map((n) => (
+              <li key={n.id} className="row-pad">
+                <Stack gap={2}>
+                  <div className="cap-spread">
+                    <span className="cap-cluster">
+                      <strong>{n.year}</strong>
+                      <Text as="span" size="small" tone="muted">
+                        {n.city}: {n.name}
+                      </Text>
+                    </span>
+                    <RemoveForm
+                      id={n.id}
+                      intent="national-remove"
+                      title={`Remove ${n.year} ${n.name}?`}
+                      what={`${n.year} ${n.name}`}
+                    />
+                  </div>
+                  <EditDisclosure label="Edit" subject={`${n.year} ${n.name}`}>
+                    <IntentForm
+                      intent="national-update"
+                      fields={{ id: n.id }}
+                      submit="Save"
+                      size="sm"
+                      gap={4}
+                    >
+                      <NationalFields row={n} />
+                    </IntentForm>
+                  </EditDisclosure>
+                </Stack>
+              </li>
+            ))}
+          </ul>
+        )}
       </Stack>
 
       <Stack as="section" gap={3} aria-labelledby="cities-heading">

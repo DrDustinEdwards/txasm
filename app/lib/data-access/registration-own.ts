@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import { EDITION_STATUSES } from "../vocab";
+import { ATTENDEE_LIMITS, EDITION_STATUSES } from "../vocab";
 import {
   type Actor,
+  clipText,
   type DB,
   DeadlinePassedError,
   ForbiddenError,
@@ -39,9 +40,6 @@ export function answersWindow(
   }
   return { until, open: until === null || !deadlinePassed(until, now) };
 }
-
-const text = (value: string | null | undefined, max = 200) =>
-  (value ?? "").trim().slice(0, max) || null;
 
 // What a person does with a registration they made, after registering: change their answers while the window is open,
 // and read their receipt. An organizer may read any.
@@ -114,11 +112,11 @@ export function createRegistrationOwn(db: DB) {
       await db
         .update(schema.registration)
         .set({
-          institution: text(input.institution),
-          badgeName: text(input.badgeName, 60),
-          dietary: text(input.dietary),
-          accessNeeds: text(input.accessNeeds, 500),
-          emergencyContact: text(input.emergencyContact),
+          institution: clipText(input.institution, ATTENDEE_LIMITS.institution),
+          badgeName: clipText(input.badgeName, ATTENDEE_LIMITS.badgeName),
+          dietary: clipText(input.dietary, ATTENDEE_LIMITS.dietary),
+          accessNeeds: clipText(input.accessNeeds, ATTENDEE_LIMITS.accessNeeds),
+          emergencyContact: clipText(input.emergencyContact, ATTENDEE_LIMITS.emergencyContact),
           photoOk: input.photoOk,
         })
         .where(eq(schema.registration.id, registrationId));

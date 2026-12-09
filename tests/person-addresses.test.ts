@@ -104,7 +104,10 @@ test("one preferred address; the sign-in address cannot be removed; removing the
   );
   const signIn = await row("ana@example.org");
   await assert.rejects(da.people.removeAddress(ana, signIn!.id), /cannot be removed/);
-  await assert.rejects(da.people.removeAddress(ana, (await row("ben.work@example.org"))!.id));
+  await assert.rejects(
+    da.people.removeAddress(ana, (await row("ben.work@example.org"))!.id),
+    (error) => error instanceof ValidationError && /not on your record/.test(error.message),
+  );
   await da.people.removeAddress(ana, home!.id);
   const after = await da.people.addressesFor(ana);
   assert.deepEqual(

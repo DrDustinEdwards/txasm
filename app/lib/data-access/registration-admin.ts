@@ -1,9 +1,10 @@
 import { and, asc, eq } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
-import { PAYMENT_METHODS, type PaymentMethod } from "../vocab";
+import { PAYMENT_METHODS, PAYMENT_REF_MAX, type PaymentMethod } from "../vocab";
 import {
   type Actor,
+  clipText,
   type DB,
   ForbiddenError,
   isAdmin,
@@ -48,9 +49,6 @@ function pastRefundDeadline(
     deadlinePassed(row.noRefundAfter, row.canceledAt)
   );
 }
-
-const text = (value: string | null | undefined, max = 200) =>
-  (value ?? "").trim().slice(0, max) || null;
 
 // Why a hand edit cannot undo a payment taken online: the registration and the payment record would disagree, and the
 // payer would be asked to pay again for what they already paid.
@@ -195,7 +193,7 @@ export function createRegistrationAdmin(
       await saveRegistration(db, row, {
         paymentStatus: "paid",
         paymentMethod: input.method,
-        paymentRef: text(input.ref),
+        paymentRef: clipText(input.ref, PAYMENT_REF_MAX),
         paidAt: new Date(),
       });
     },

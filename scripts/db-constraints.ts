@@ -3,6 +3,7 @@
 //
 //   npx tsx scripts/db-constraints.ts
 //   npx tsx scripts/db-constraints.ts --later       drizzle/0067_people_check_triggers.sql
+//   npx tsx scripts/db-constraints.ts --flows       drizzle/0073_flows_check_triggers.sql
 //   npx tsx scripts/db-constraints.ts --violations
 import {
   laterMigrationSql,
@@ -17,5 +18,7 @@ process.stdout.write(
     ? `${violationQueries().join("\n\n")}\n`
     : flag("--later")
       ? laterMigrationSql()
-      : migrationSql(),
+      : flag("--flows")
+        ? laterMigrationSql(1)
+        : migrationSql(),
 );

@@ -1,4 +1,11 @@
 import { SEASON_LABELS, type Season } from "./vocab";
+import {
+  documentOnlyMeetings,
+  meetingDocs,
+  type MeetingDocument,
+  type MeetingRef,
+} from "./meeting-display";
+import { yearRange } from "./year-range";
 
 /** How a meeting is named on the Trail: year first, so a list sorts by eye ("2008 Fall"). */
 export const meetingLabel = (m: { year: number; season: Season }) =>
@@ -8,13 +15,11 @@ const plural = (n: number) => `${n} ${n === 1 ? "meeting" : "meetings"}`;
 
 /**
  * The accessible name of a city's dot on the map: the city, its meetings and the span of years, so a button heard
- * out of context still says what it opens ("Austin, 24 meetings, 1941 to 2008"; one meeting: "Waco, 1 meeting, 1950").
+ * out of context still says what it opens ("Austin, 24 meetings, 1941–2008"; one meeting: "Waco, 1 meeting, 1950").
  */
 export function cityButtonName(label: string, years: ReadonlyArray<number>): string {
   if (years.length === 0) return `${label}, no meetings`;
-  const first = Math.min(...years);
-  const last = Math.max(...years);
-  return `${label}, ${plural(years.length)}, ${first === last ? first : `${first} to ${last}`}`;
+  return `${label}, ${plural(years.length)}, ${yearRange(Math.min(...years), Math.max(...years))}`;
 }
 
 /**
@@ -48,23 +53,25 @@ export function clusterHits(
  * no entry and shows as plain text. withProgram is the slugs that have a built program; left out, every edition counts.
  */
 export function meetingHrefs(
-  editions: ReadonlyArray<{ slug: string; abstractCount?: number }>,
-  programs: ReadonlyArray<{ slug: string }>,
-  abstractBooks: ReadonlyArray<{ slug: string }>,
+  editions: ReadonlyArray<MeetingRef & { abstractCount?: number }>,
+  documents: readonly MeetingDocument[],
   withProgram?: ReadonlySet<string>,
 ): Record<string, string> {
   const hrefs: Record<string, string> = {};
-  for (const e of editions) {
-    if ((e.abstractCount ?? 0) > 0) hrefs[e.slug] = `/meetings/${e.slug}/abstracts`;
-  }
-  for (const d of abstractBooks) {
-    hrefs[d.slug.replace(/-abstract-book$/, "")] = `/archive/abstract-books/${d.slug}`;
-  }
-  for (const d of programs) {
-    hrefs[d.slug.replace(/-program$/, "")] = `/archive/programs/${d.slug}`;
-  }
-  for (const e of editions) {
-    if (!withProgram || withProgram.has(e.slug)) hrefs[e.slug] = `/meetings/${e.slug}/program`;
+  const meetings = [...editions, ...documentOnlyMeetings(editions, documents)];
+  const docs = meetingDocs(
+    meetings,
+    withProgram ?? new Set(editions.map((e) => e.slug)),
+    documents,
+  );
+  const abstracts = new Map(editions.map((e) => [e.slug, e.abstractCount ?? 0]));
+  for (const m of meetings) {
+    const abstractCount = abstracts.get(m.slug) ?? 0;
+    const href =
+      docs[m.slug]?.program?.href ??
+      docs[m.slug]?.book?.href ??
+      (abstractCount > 0 ? `/meetings/${m.slug}/abstracts` : undefined);
+    if (href) hrefs[m.slug] = href;
   }
   return hrefs;
 }

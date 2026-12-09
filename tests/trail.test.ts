@@ -16,11 +16,23 @@ import geo from "../app/lib/trail-geo.json";
 
 const affine = geo.projection.affine;
 
+// An archive file linked to no meeting, known by its season and year.
+const archived = (
+  slug: string,
+  category: "program" | "abstract_book",
+  season: "spring" | "fall",
+  year: number,
+) => ({ slug, category, editionSlug: null, season, year });
+
 test("a meeting links to its built program, else its program PDF, else its abstract book", () => {
   const hrefs = meetingHrefs(
-    [{ slug: "fall-2024" }],
-    [{ slug: "fall-2024-program" }, { slug: "spring-2016-program" }],
-    [{ slug: "spring-2016-abstract-book" }, { slug: "fall-1999-abstract-book" }],
+    [{ slug: "fall-2024", season: "fall", year: 2024 }],
+    [
+      archived("fall-2024-program", "program", "fall", 2024),
+      archived("spring-2016-program", "program", "spring", 2016),
+      archived("spring-2016-abstract-book", "abstract_book", "spring", 2016),
+      archived("fall-1999-abstract-book", "abstract_book", "fall", 1999),
+    ],
   );
   assert.equal(hrefs["fall-2024"], "/meetings/fall-2024/program");
   assert.equal(hrefs["spring-2016"], "/archive/programs/spring-2016-program");
@@ -54,12 +66,16 @@ test("a meeting is named year first", () => {
 
 test("a meeting with no built program links to its archived PDF, else its abstracts page", () => {
   const editions = [
-    { slug: "fall-2024", abstractCount: 90 },
-    { slug: "fall-2010", abstractCount: 69 },
-    { slug: "fall-2006", abstractCount: 58 },
-    { slug: "spring-2001", abstractCount: 0 },
-  ];
-  const hrefs = meetingHrefs(editions, [{ slug: "fall-2010-program" }], [], new Set(["fall-2024"]));
+    { slug: "fall-2024", season: "fall", year: 2024, abstractCount: 90 },
+    { slug: "fall-2010", season: "fall", year: 2010, abstractCount: 69 },
+    { slug: "fall-2006", season: "fall", year: 2006, abstractCount: 58 },
+    { slug: "spring-2001", season: "spring", year: 2001, abstractCount: 0 },
+  ] as const;
+  const hrefs = meetingHrefs(
+    editions,
+    [archived("fall-2010-program", "program", "fall", 2010)],
+    new Set(["fall-2024"]),
+  );
   assert.equal(hrefs["fall-2024"], "/meetings/fall-2024/program");
   assert.equal(hrefs["fall-2010"], "/archive/programs/fall-2010-program");
   assert.equal(hrefs["fall-2006"], "/meetings/fall-2006/abstracts");

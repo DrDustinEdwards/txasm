@@ -6,6 +6,7 @@ import {
   DeadlinePassedError,
   ForbiddenError,
   NotFoundError,
+  ValidationError,
 } from "../app/lib/data-access";
 import { answersWindow } from "../app/lib/data-access/registration-own";
 import { averageTotals } from "../app/lib/data-access/decisions";
@@ -105,7 +106,7 @@ test("a registrant changes their own answers, trimmed, and nothing else", async 
 
 test("someone else's registration, a canceled one, and one past its cutoff are refused", async () => {
   await assert.rejects(da.registrationOwn.updateAnswers(stranger, "r-1", answers), NotFoundError);
-  await assert.rejects(da.registrationOwn.updateAnswers(owner, "r-3", answers));
+  await assert.rejects(da.registrationOwn.updateAnswers(owner, "r-3", answers), ValidationError);
   await assert.rejects(
     da.registrationOwn.updateAnswers(owner, "r-past", answers),
     DeadlinePassedError,

@@ -13,6 +13,8 @@ import { openTestData } from "./d1";
 
 // The database's own rules (drizzle/0061_check_triggers.sql, written by scripts/db-constraints.ts): a bad word, a negative
 // price or an out-of-scale score aborts the write; a row from before the rules is left alone and still updates.
+// A scenario: the cases run in order on one database, each starting from what the cases before it left, so run the
+// file whole (a single case run alone with --test-name-pattern or .only starts from an empty meeting).
 let mf: Miniflare;
 let db: Awaited<ReturnType<Miniflare["getD1Database"]>>;
 
@@ -38,6 +40,7 @@ const refused = (sql: string, message: RegExp) => assert.rejects(db.prepare(sql)
 test("the migration files are exactly what the generator prints", () => {
   assert.equal(readFileSync("drizzle/0061_check_triggers.sql", "utf8"), migrationSql());
   assert.equal(readFileSync("drizzle/0067_people_check_triggers.sql", "utf8"), laterMigrationSql());
+  assert.equal(readFileSync("drizzle/0073_flows_check_triggers.sql", "utf8"), laterMigrationSql(1));
   assert.ok(constraintRules().length > rulesAt0061().length, "0067 holds the rules 0061 lacks");
   assert.ok(constraintRules().length > 40, "the schema's word lists are all covered");
 });

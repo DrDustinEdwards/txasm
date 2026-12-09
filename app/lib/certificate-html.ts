@@ -5,9 +5,10 @@
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import type { CertificateSettings, CertificateKind, Recipient } from "./data-access/certificates";
 import { fillWording, printPage } from "./print-page";
+import { PAPER } from "./paper";
 
 const CSS = `
-  .certificate { break-after: page; width: 11in; height: 8.5in; padding: 0.55in; }
+  .certificate { break-after: page; width: ${PAPER.height}; height: ${PAPER.width}; padding: 0.55in; }
   .certificate:last-child { break-after: auto; }
   .frame { height: 100%; border: 3pt solid var(--brand-blue); outline: 1pt solid var(--brand-blue); outline-offset: -9pt; padding: 0.5in 0.8in; display: flex; flex-direction: column; align-items: center; text-align: center; }
   .rule { width: 2.4in; border-top: 2pt solid var(--brand-red); margin: 0.18in 0; }
@@ -26,8 +27,8 @@ function certificate(
   recipient: Recipient,
   meeting: string,
 ): string {
-  const heading = kind === "award" ? settings.awardHeading : settings.presentationHeading;
-  const text = kind === "award" ? settings.awardText : settings.presentationText;
+  const heading = settings[`${kind}Heading`];
+  const text = settings[`${kind}Text`];
   const signers = [
     [settings.signer1Name, settings.signer1Title],
     [settings.signer2Name, settings.signer2Title],
@@ -59,7 +60,7 @@ export function renderCertificates(input: {
 }): string {
   return printPage({
     title: `${input.meeting} certificates`,
-    page: "letter landscape",
+    landscape: true,
     css: CSS,
     body: input.recipients
       .map((recipient) => certificate(input.settings, input.kind, recipient, input.meeting))

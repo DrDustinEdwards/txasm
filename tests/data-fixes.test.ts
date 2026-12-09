@@ -13,6 +13,8 @@ import { applyMigrations } from "./d1";
 // The data-and-logic audit's fixes that run against a real (Miniflare) D1: a released decision sets the format, a
 // revise decision can be answered, a submitted abstract keeps its checks, bulk chair tools stay within a few D1 calls,
 // and the book says when it has drifted from the accepted abstracts.
+// A scenario: the cases run in order on one database, each starting from what the cases before it left, so run the
+// file whole (a single case run alone with --test-name-pattern or .only starts from an empty meeting).
 let mf: Miniflare;
 let raw: D1Database;
 let db: D1Database;

@@ -11,6 +11,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { pagePreviewContext } from "~/lib/preview-context";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { MeetingBand, UpcomingBand } from "~/components/meeting-band";
+import { belongsTo } from "~/lib/meeting-display";
 import homeStyles from "~/styles/home-officers.css?url";
 
 export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: homeStyles }];
@@ -33,13 +34,13 @@ export async function loader({ context }: Route.LoaderArgs) {
   if (latest) {
     const edition = await da.editions.get(latest.slug);
     // The Program page shows a built program, else sends the reader to the printed one; with neither, no button.
-    const [built, printed] = await Promise.all([
+    const [built, documents] = await Promise.all([
       da.programSessions.getPublicProgram(edition.id),
-      da.documents.getBySlug(`${latest.slug}-program`),
+      da.documents.listMeetingDocuments(),
     ]);
     latestHasProgram =
       Boolean(built && (built.days.length || built.speakers.length || built.sponsors.length)) ||
-      printed?.category === "program";
+      documents.some((d) => d.category === "program" && belongsTo(d, latest));
   }
   return {
     page: page

@@ -21,6 +21,7 @@ import { checkInQr } from "~/lib/check-in-qr.server";
 import { PAYMENT_STATUS_LABELS } from "~/lib/vocab";
 import { receiptKind } from "~/lib/receipt-html";
 import { RegistrationTickets } from "~/components/check-in-ticket";
+import { CERTIFICATE_KIND_NAMES } from "~/lib/data-access/certificates";
 import "~/styles/member.css";
 
 export const handle = { hydrate: true };
@@ -35,7 +36,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
-  const rows = await da.checkIn.mine(actor);
+  const [rows, certificates] = await Promise.all([
+    da.checkIn.mine(actor),
+    da.certificates.mine(actor),
+  ]);
+  // A certificate of attendance, once the chair released them, for each registration checked in at the meeting.
+  const attended = new Set(
+    certificates.filter((cert) => cert.kind === "attendance").map((cert) => cert.key),
+  );
   const editionIds = [...new Set(rows.map((row) => row.editionId))];
   const windows = new Map(
     await Promise.all(
@@ -63,6 +71,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       name: `${row.firstName} ${row.lastName}`,
       paid: PAYMENT_STATUS_LABELS[row.paymentStatus],
       document: receiptKind(row) === "invoice" ? "Invoice" : "Receipt",
+      certificate: attended.has(row.id),
       ticket: checkInQr(env.BETTER_AUTH_URL, row.editionId, row.checkInCode),
       editable: Boolean(win?.open),
       institution: row.institution,
@@ -81,6 +90,7 @@ interface MyRegistration extends AnswersRow {
   name: string;
   paid: string;
   document: "Invoice" | "Receipt";
+  certificate: boolean;
   ticket: Ticket;
   editable: boolean;
 }
@@ -150,6 +160,12 @@ export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
                         {row.document}
                         <span className="cap-sr-only"> for {row.name}</span>
                       </a>
+                      {row.certificate ? (
+                        <a href={`/certificates/${meeting.id}/attendance?key=${row.id}`}>
+                          {CERTIFICATE_KIND_NAMES.attendance}
+                          <span className="cap-sr-only"> for {row.name}</span>
+                        </a>
+                      ) : null}
                     </span>
                     <RegistrationTickets
                       rows={[{ id: row.id, name: row.name, ticket: row.ticket }]}

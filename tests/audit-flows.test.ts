@@ -1,0 +1,397 @@
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import type { Miniflare } from "miniflare";
+import {
+  type Actor,
+  AlreadyExistsError,
+  FieldErrors,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from "../app/lib/data-access";
+import { refundsEndAt } from "../app/lib/data-access/registrations";
+import { publicEditionSummary } from "../app/lib/data-access/public-abstracts";
+import { renderCertificates } from "../app/lib/certificate-html";
+import { printBaseStyles } from "../app/lib/cover";
+import { printPage } from "../app/lib/print-page";
+import { FIRST_CONDUCT_TEXT } from "../app/db/schema";
+import { footerLinks, sectionLinks } from "../app/lib/footer-links";
+import { yearRange, yearText } from "../app/lib/year-range";
+import { openTestData } from "./d1";
+
+// The 2026-12-09 audit's flow fixes: a judging result recorded as an award (FLO-6), copied certificate wording and the
+// certificate of attendance (FLO-7), what a reviewer sees and the meeting that hides authors (FLO-12), the registration
+// agreements as settings (FLO-21, COD-81), the abstracts list note (COD-60), the national meetings (COD-74), US Letter
+// (COD-83), the footer (PUB-15), year ranges (PUB-21) and an author deleting their own draft.
+let mf: Miniflare;
+let da: Awaited<ReturnType<typeof openTestData>>["da"];
+let db: Awaited<ReturnType<Miniflare["getD1Database"]>>;
+const admin = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
+const chair = { userId: "u-chair", grants: [{ role: "chair", editionId: "ed-a" }] } as Actor;
+const chairB = { userId: "u-chairb", grants: [{ role: "chair", editionId: "ed-b" }] } as Actor;
+const chairBoth = {
+  userId: "u-both",
+  grants: [
+    { role: "chair", editionId: "ed-a" },
+    { role: "chair", editionId: "ed-b" },
+  ],
+} as Actor;
+const reviewer = { userId: "u-rev", grants: [{ role: "reviewer", editionId: "ed-a" }] } as Actor;
+const author = { userId: "u-author", grants: [] } as Actor;
+const stranger = { userId: "u-stranger", grants: [] } as Actor;
+
+before(async () => {
+  ({ mf, da } = await openTestData());
+  db = await mf.getD1Database("DB");
+  const user = (id: string) =>
+    db
+      .prepare("INSERT INTO user (id, email, name, created_at, updated_at) VALUES (?, ?, ?, 1, 1)")
+      .bind(id, `${id}@example.com`, id);
+  await db.batch([
+    ...["u-admin", "u-chair", "u-chairb", "u-both", "u-rev", "u-author", "u-stranger"].map(user),
+    db.prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-a', 'spring-2027', 'Sample meeting', 'spring', 2027, 'complete', 1, 1), ('ed-b', 'fall-2026', 'Earlier meeting', 'fall', 2026, 'complete', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO abstract_category (id, edition_id, name, created_at) VALUES ('cat-a', 'ed-a', 'Sample topic', 1)",
+    ),
+    db.prepare(
+      "INSERT INTO abstract (id, edition_id, submitter_id, category_id, title, status, level, format, presentation_preference, in_competition, mentor_name, created_at, updated_at) VALUES ('a-win', 'ed-a', 'u-author', 'cat-a', 'Winning work', 'accepted', 'undergraduate', 'poster', 'poster', 1, 'Pat Mentor', 1, 1), ('a-plain', 'ed-a', 'u-author', 'cat-a', 'Not entered', 'accepted', 'faculty', 'oral', 'oral', 0, NULL, 1, 1), ('a-draft', 'ed-a', 'u-author', NULL, 'A draft', 'draft', NULL, NULL, 'either', 0, NULL, 1, 1), ('a-sent', 'ed-a', 'u-author', NULL, 'Sent', 'submitted', NULL, NULL, 'either', 0, NULL, 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO author (id, abstract_id, first_name, last_name, email, ordinal, is_presenting, created_at) VALUES ('au-1', 'a-win', 'Quinn', 'Student', 'quinn@example.com', 1, 1, 1), ('au-2', 'a-win', 'Pat', 'Mentor', 'pat@example.com', 2, 0, 1), ('au-3', 'a-draft', 'Quinn', 'Student', 'quinn@example.com', 1, 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO affiliation (id, abstract_id, ordinal, institution) VALUES ('af-1', 'a-win', 1, 'Sample University')",
+    ),
+    db.prepare(
+      "INSERT INTO award (id, slug, name, created_at, updated_at) VALUES ('aw-1', 'best-poster', 'Best Poster', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('ra-1', 'ed-a', 'a-win', 'u-rev', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO registration_category (id, edition_id, label, amount_cents, created_at) VALUES ('fee-a', 'ed-a', 'Member', 5000, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO registration (id, edition_id, registered_by_id, category_id, category_label, first_name, last_name, email, total_cents, checked_in_at, created_at, updated_at) VALUES ('reg-in', 'ed-a', 'u-author', 'fee-a', 'Member', 'Quinn', 'Student', 'quinn@example.com', 5000, 5, 1, 1), ('reg-away', 'ed-a', 'u-stranger', 'fee-a', 'Member', 'Sam', 'Absent', 'sam@example.com', 5000, NULL, 1, 1)",
+    ),
+  ]);
+});
+
+after(async () => {
+  await mf.dispose();
+});
+
+test("a judging result is recorded as an award from the abstract, once, by the meeting's chair only", async () => {
+  const input = { editionId: "ed-a", abstractId: "a-win", awardId: "aw-1", placement: "1st" };
+  await assert.rejects(da.awardRecords.recordFromJudging(chairB, input), ForbiddenError);
+  await assert.rejects(da.awardRecords.recordFromJudging(stranger, input), ForbiddenError);
+  await assert.rejects(da.awardRecords.forResults(chairB, "ed-a", ["a-win"]), ForbiddenError);
+  // Only an entry in the meeting's competition can be recorded from the results.
+  await assert.rejects(
+    da.awardRecords.recordFromJudging(chair, { ...input, abstractId: "a-plain" }),
+    NotFoundError,
+  );
+  await assert.rejects(
+    da.awardRecords.recordFromJudging(chair, { ...input, awardId: "no-such" }),
+    ValidationError,
+  );
+
+  const made = await da.awardRecords.recordFromJudging(chair, input);
+  assert.equal(made.awardSlug, "best-poster");
+  const row = await db
+    .prepare("SELECT * FROM award_recipient WHERE abstract_id = 'a-win'")
+    .first<Record<string, unknown>>();
+  assert.equal(row?.person_name, "Quinn Student");
+  assert.equal(row?.institution, "Sample University");
+  assert.equal(row?.mentor, "Pat Mentor");
+  assert.equal(row?.edition_id, "ed-a");
+  assert.equal(row?.year, "2027");
+  assert.equal(row?.placement, "1st");
+  assert.equal(row?.category, "Undergraduate poster");
+
+  await assert.rejects(
+    da.awardRecords.recordFromJudging(chair, { ...input, placement: "2nd" }),
+    AlreadyExistsError,
+  );
+  const { awards, recorded } = await da.awardRecords.forResults(chair, "ed-a", ["a-win"]);
+  assert.deepEqual(
+    awards.map((a) => a.name),
+    ["Best Poster"],
+  );
+  assert.deepEqual(recorded["a-win"], [
+    { awardName: "Best Poster", awardSlug: "best-poster", placement: "1st" },
+  ]);
+  // The winner's award certificate finds the recorded row.
+  const certs = await da.certificates.list(chair, "ed-a");
+  assert.deepEqual(
+    certs.awards.map((r) => r.name),
+    ["Quinn Student"],
+  );
+});
+
+test("certificate wording is copied from another meeting the chair also chairs, only into one with none", async () => {
+  const wording = {
+    presentationHeading: "Certificate of Presentation",
+    presentationText: "{name} presented {title}.",
+    awardHeading: "Award",
+    awardText: "{name} won {award}.",
+    attendanceHeading: "Certificate of Attendance",
+    attendanceText: "{name} attended {meeting}.",
+    signer1Name: "Pat President",
+    signer1Title: "President",
+    signer2Name: "",
+    signer2Title: "",
+    released: true,
+  };
+  await da.certificates.save(chairB, "ed-b", wording);
+  assert.deepEqual(await da.certificates.copySources(chair, "ed-a"), []);
+  assert.deepEqual(
+    (await da.certificates.copySources(chairBoth, "ed-a")).map((e) => e.id),
+    ["ed-b"],
+  );
+  await assert.rejects(da.certificates.copyFrom(chair, "ed-a", "ed-b"), ForbiddenError);
+  await assert.rejects(da.certificates.copyFrom(stranger, "ed-a", "ed-b"), ForbiddenError);
+  await assert.rejects(da.certificates.copyFrom(chairBoth, "ed-a", "ed-a"), ValidationError);
+  await da.certificates.copyFrom(chairBoth, "ed-a", "ed-b");
+  const copied = await da.certificates.settings(chair, "ed-a");
+  assert.equal(copied.attendanceText, "{name} attended {meeting}.");
+  assert.equal(copied.signer1Name, "Pat President");
+  // The release is each meeting's own.
+  assert.equal(copied.releasedAt, null);
+  await assert.rejects(da.certificates.copyFrom(chairBoth, "ed-a", "ed-b"), ValidationError);
+  assert.deepEqual(await da.certificates.copySources(chairBoth, "ed-a"), []);
+});
+
+test("a checked-in registrant gets a certificate of attendance; no one else gets theirs", async () => {
+  const { attendance } = await da.certificates.list(chair, "ed-a");
+  assert.deepEqual(
+    attendance.map((r) => r.key),
+    ["reg-in"],
+  );
+  const settings = await da.certificates.settings(chair, "ed-a");
+  await da.certificates.save(chair, "ed-a", { ...settings, released: false });
+  await assert.rejects(
+    da.certificates.forPrint(author, "ed-a", "attendance", "reg-in"),
+    ForbiddenError,
+  );
+  await da.certificates.save(chair, "ed-a", { ...settings, released: true });
+  const printed = await da.certificates.forPrint(author, "ed-a", "attendance", "reg-in");
+  assert.equal(printed.recipients[0].name, "Quinn Student");
+  assert.ok(
+    renderCertificates({ ...printed, kind: "attendance" }).includes(
+      "Quinn Student attended Sample meeting.",
+    ),
+  );
+  await assert.rejects(
+    da.certificates.forPrint(stranger, "ed-a", "attendance", "reg-in"),
+    NotFoundError,
+  );
+  assert.ok((await da.certificates.mine(author)).some((c) => c.kind === "attendance"));
+  assert.ok(!(await da.certificates.mine(stranger)).some((c) => c.kind === "attendance"));
+  // Without its wording, the certificate of attendance cannot be printed, like the others.
+  await da.certificates.save(chair, "ed-a", { ...settings, attendanceText: "", released: true });
+  await assert.rejects(da.certificates.forPrint(chair, "ed-a", "attendance"), ValidationError);
+  assert.ok(!(await da.certificates.mine(author)).some((c) => c.kind === "attendance"));
+});
+
+test("a reviewer sees the topic, level, preference and competition; a meeting can hide the authors", async () => {
+  await assert.rejects(da.reviewFacts.forAssignment(stranger, "ra-1"), ForbiddenError);
+  await assert.rejects(da.reviewFacts.forAssignment(chair, "ra-1"), ForbiddenError);
+  const shown = await da.reviewFacts.forAssignment(reviewer, "ra-1");
+  assert.equal(shown.topic, "Sample topic");
+  assert.equal(shown.level, "undergraduate");
+  assert.equal(shown.preference, "poster");
+  assert.equal(shown.inCompetition, true);
+  assert.deepEqual(
+    shown.people.authors.map((a) => a.lastName),
+    ["Student", "Mentor"],
+  );
+  assert.deepEqual(shown.people.institutions, ["Sample University"]);
+  assert.equal(shown.people.mentor, "Pat Mentor");
+
+  await assert.rejects(
+    da.editionOptions.save(chair, "ed-a", { hideAuthorsFromReviewers: true, listNote: "" }),
+    ForbiddenError,
+  );
+  await da.editionOptions.save(admin, "ed-a", { hideAuthorsFromReviewers: true, listNote: "" });
+  const hidden = await da.reviewFacts.forAssignment(reviewer, "ra-1");
+  assert.equal(hidden.people.hidden, true);
+  assert.deepEqual(hidden.people.authors, []);
+  assert.deepEqual(hidden.people.institutions, []);
+  assert.equal(hidden.people.mentor, null);
+  assert.equal(hidden.topic, "Sample topic");
+  // The reviewer's list carries no author, institution or mentor at all.
+  const [listed] = await da.reviews.listAssignedAll(reviewer);
+  assert.ok(listed);
+  assert.ok(!JSON.stringify(listed).includes("Student"));
+  await da.editionOptions.save(admin, "ed-a", { hideAuthorsFromReviewers: false, listNote: "" });
+});
+
+test("a meeting's abstracts list note is set on its page and shown with the list", async () => {
+  await assert.rejects(
+    da.editionOptions.save(admin, "ed-a", {
+      hideAuthorsFromReviewers: false,
+      listNote: "x".repeat(501),
+    }),
+    ValidationError,
+  );
+  await da.editionOptions.save(admin, "ed-a", {
+    hideAuthorsFromReviewers: false,
+    listNote: "  Titles only.  ",
+  });
+  const edition = await da.editions.getById(admin, "ed-a");
+  assert.equal(publicEditionSummary(edition).listNote, "Titles only.");
+  await da.editionOptions.save(admin, "ed-a", { hideAuthorsFromReviewers: false, listNote: "" });
+  assert.equal(publicEditionSummary(await da.editions.getById(admin, "ed-a")).listNote, null);
+});
+
+test("the conduct agreement and the refund rule are settings", async () => {
+  await assert.rejects(da.settings.update(chair, { conductText: "Be kind." }), ForbiddenError);
+  await assert.rejects(
+    da.settings.update(admin, { conductUrl: "javascript:alert(1)" }),
+    ValidationError,
+  );
+  // It starts as the sentence registration asked before it was a setting; an admin can clear it.
+  const first = await da.settings.get();
+  assert.equal(first.conductText, FIRST_CONDUCT_TEXT);
+  assert.equal(first.refundsEndAtEarlyDeadline, true);
+  await da.settings.update(admin, { conductText: "" });
+  assert.equal((await da.settings.get()).conductText, "");
+
+  const early = new Date(Date.UTC(2027, 0, 1));
+  const fees = [{ kind: "attendance" as const, earlyUntil: early, active: true }];
+  assert.deepEqual(refundsEndAt({ refundsEndAtEarlyDeadline: true }, fees), early);
+  assert.equal(refundsEndAt({ refundsEndAtEarlyDeadline: false }, fees), null);
+
+  await db
+    .prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-reg', 'spring-2030', 'Open meeting', 'spring', 2030, 'registration_open', 1, 1)",
+    )
+    .run();
+  const fee = await da.registrationCategories.create(admin, "ed-reg", {
+    kind: "attendance",
+    label: "Member",
+    amountCents: 6000,
+    earlyAmountCents: 4000,
+    earlyUntil: new Date(Date.now() + 86_400_000),
+  });
+  const person = (email: string, extra = {}) => ({
+    categoryId: fee.id,
+    firstName: "Rae",
+    lastName: "Sample",
+    email,
+    photoOk: true,
+    conductAgreed: false,
+    refundPolicyAgreed: false,
+    ...extra,
+  });
+
+  // With no conduct text and the refund rule off, neither agreement is asked or recorded.
+  await da.settings.update(admin, { refundsEndAtEarlyDeadline: false });
+  const free = await da.registrations.register(stranger, "ed-reg", person("one@example.com"));
+  const row = await db
+    .prepare(
+      "SELECT conduct_agreed_at, no_refund_after, refund_policy_agreed_at FROM registration WHERE id = ?",
+    )
+    .bind(free.id)
+    .first<Record<string, number | null>>();
+  assert.deepEqual(row, {
+    conduct_agreed_at: null,
+    no_refund_after: null,
+    refund_policy_agreed_at: null,
+  });
+
+  // With both set, both are required.
+  await da.settings.update(admin, {
+    conductText: "I agree to the code of conduct.",
+    refundsEndAtEarlyDeadline: true,
+  });
+  await assert.rejects(
+    da.registrations.register(stranger, "ed-reg", person("two@example.com")),
+    (error) =>
+      error instanceof FieldErrors &&
+      error.fields.map((f) => f.id).join() === "conductAgreed,refundPolicyAgreed",
+  );
+  const agreed = await da.registrations.register(
+    stranger,
+    "ed-reg",
+    person("two@example.com", { conductAgreed: true, refundPolicyAgreed: true }),
+  );
+  const kept = await db
+    .prepare("SELECT conduct_agreed_at FROM registration WHERE id = ?")
+    .bind(agreed.id)
+    .first<{ conduct_agreed_at: number | null }>();
+  assert.ok(kept?.conduct_agreed_at);
+});
+
+test("the national meetings held in Texas are rows the admin keeps", async () => {
+  const seeded = await da.trailNational.list();
+  assert.equal(seeded.length, 6);
+  assert.deepEqual(seeded[0], {
+    id: "national-2023",
+    year: 2023,
+    city: "Houston",
+    name: "ASM Microbe",
+  });
+  const input = { year: 2033, city: "Austin", name: "Sample Meeting" };
+  await assert.rejects(da.trailNational.create(chair, input), ForbiddenError);
+  await assert.rejects(da.trailNational.update(chair, "national-2023", input), ForbiddenError);
+  await assert.rejects(da.trailNational.remove(chair, "national-2023"), ForbiddenError);
+  await assert.rejects(da.trailNational.create(admin, { ...input, city: " " }), ValidationError);
+  const made = await da.trailNational.create(admin, input);
+  assert.equal((await da.trailNational.list())[0].id, made.id);
+  await da.trailNational.update(admin, made.id, { ...input, name: "Renamed" });
+  assert.equal((await da.trailNational.list())[0].name, "Renamed");
+  await da.trailNational.remove(admin, made.id);
+  assert.equal((await da.trailNational.list()).length, 6);
+});
+
+test("an author deletes only a draft of their own", async () => {
+  await assert.rejects(da.abstracts.deleteOwnDraft(stranger, "a-draft"), ForbiddenError);
+  await assert.rejects(da.abstracts.deleteOwnDraft(author, "a-sent"), ValidationError);
+  await assert.rejects(da.abstracts.deleteOwnDraft(author, "no-such"), NotFoundError);
+  await da.abstracts.deleteOwnDraft(author, "a-draft");
+  const gone = await db
+    .prepare(
+      "SELECT (SELECT count(*) FROM abstract WHERE id = 'a-draft') AS abstracts, (SELECT count(*) FROM author WHERE abstract_id = 'a-draft') AS authors",
+    )
+    .first<{ abstracts: number; authors: number }>();
+  assert.deepEqual(gone, { abstracts: 0, authors: 0 });
+  assert.ok(await db.prepare("SELECT id FROM abstract WHERE id = 'a-sent'").first());
+});
+
+test("every printed document is US Letter", () => {
+  assert.ok(printPage({ title: "t", css: "", body: "" }).includes("@page { size: letter;"));
+  assert.ok(
+    printPage({ title: "t", css: "", body: "", landscape: true }).includes(
+      "@page { size: letter landscape;",
+    ),
+  );
+  const book = printBaseStyles("Sample meeting");
+  assert.ok(book.includes("size: letter;") && book.includes("height: 11in"));
+  assert.ok(!/A4|297mm/.test(book));
+});
+
+test("the footer keeps its three standing links; the header's sections are listed apart, for no JavaScript", () => {
+  const own = [{ label: "Officers", url: "/branch-officers" }];
+  assert.deepEqual(
+    footerLinks(own).map((l) => l.url),
+    ["/branch-officers", "/contact", "/accessibility", "/privacy"],
+  );
+  assert.deepEqual(
+    sectionLinks(own).map((l) => l.url),
+    ["/meetings", "/newsletters", "/trail", "/sponsorship", "/awards"],
+  );
+});
+
+test("a span of years reads one way everywhere", () => {
+  assert.equal(yearRange(2023, 2025), "2023–2025");
+  assert.equal(yearRange("2021", "2022"), "2021–2022");
+  assert.equal(yearRange(2024, 2024), "2024");
+  assert.equal(yearRange("2011-2012", "2026-2027"), "2011–2012 to 2026–2027");
+  assert.equal(yearRange(null, "2020"), "");
+  assert.equal(yearText("2023-24"), "2023–24");
+  assert.equal(yearText("1971"), "1971");
+});

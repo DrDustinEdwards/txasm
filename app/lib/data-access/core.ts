@@ -147,6 +147,10 @@ export function isJudgeAnywhere(actor: Actor): boolean {
   return actor.grants.some((g) => g.role === "judge");
 }
 
+/** Typed text trimmed and cut to `max` characters; empty is null. */
+export const clipText = (value: string | null | undefined, max: number) =>
+  (value ?? "").trim().slice(0, max) || null;
+
 // D1 refuses a LIKE pattern over 50 bytes. likeContains wraps the term in two % and puts a backslash before %, _ and \,
 // so a term is cut to 16 UTF-16 units: at most 3 bytes each is the 48 bytes left.
 export const clampSearchTerm = (query: string) => {

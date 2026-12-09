@@ -31,9 +31,12 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
 // the next meeting's page is Registration Information.
 export async function loader({ context, params }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [meetings, upcoming] = await Promise.all([pastMeetings(da), da.editions.listUpcoming()]);
+  const [meetings, upcoming] = await Promise.all([
+    pastMeetings(da, { slug: params.slug }),
+    da.editions.listUpcoming(),
+  ]);
   if (upcoming[0]?.slug === params.slug) throw redirect("/registration");
-  const meeting = meetings.find((m) => m.slug === params.slug);
+  const [meeting] = meetings;
   if (!meeting) throw new Response("Not found", { status: 404 });
   const listing =
     meeting.abstracts > 0 ? await da.publicAbstracts.listForEdition(meeting.slug) : null;

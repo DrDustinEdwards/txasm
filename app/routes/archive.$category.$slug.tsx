@@ -5,6 +5,7 @@ import { ArchiveDocument } from "~/components/archive-document";
 import { archiveCategory, loadArchiveDocument } from "~/lib/document-nav";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { pastMeetings } from "~/lib/meeting-archive.server";
+import { belongsTo } from "~/lib/meeting-display";
 import { meetingName } from "~/lib/vocab";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import documentPage from "~/styles/document-page.css?url";
@@ -32,13 +33,15 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
   const { file, ...page } = await loadArchiveDocument(da.documents, category, params.slug);
-  const meetingSlug = params.slug.replace(/-(program|abstract-book)$/, "");
-  const [object, meetings] = await Promise.all([
+  const [object, meetings, documents] = await Promise.all([
     file ? (file.generated ? env.BOOKS : env.UPLOADS).head(file.key) : null,
     pastMeetings(da),
+    da.documents.listMeetingDocuments(),
   ]);
-  // The rest of this meeting: its abstracts and its other document, so a reader goes on from the program to them.
-  const meeting = meetings.find((m) => m.slug === meetingSlug);
+  // The rest of this meeting (the one the document is linked to, or of its season and year): its abstracts and its
+  // other document, so a reader goes on from the program to them.
+  const linked = documents.find((d) => d.slug === params.slug);
+  const meeting = linked ? meetings.find((m) => belongsTo(linked, m)) : undefined;
   const related = meeting
     ? [
         ...(meeting.abstracts > 0
@@ -65,7 +68,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
     kind,
     crumbs: [
       { label: "Meetings", href: "/meetings" },
-      ...(name ? [{ label: name, href: `/meetings/${meetingSlug}` }] : []),
+      ...(name && meeting ? [{ label: name, href: `/meetings/${meeting.slug}` }] : []),
     ],
     bytes: object?.size ?? null,
     related,

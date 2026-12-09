@@ -23,7 +23,8 @@ import { deadlinePassed } from "../format";
 export interface ReviewSubmission {
   assignmentId: string;
   recommendation: "accept" | "reject" | "revise";
-  scores: Array<{ criterionId: string; score: number }>;
+  /** Rubric scores. The review form runs no rubric and sends none; the check below holds for any that are sent. */
+  scores?: Array<{ criterionId: string; score: number }>;
   overallComment?: string;
   confidentialComment?: string;
   /** When the review the page was showing was last sent (ms), 0 for none yet; a different saved review is refused. */
@@ -140,9 +141,10 @@ export function createReviews(db: DB) {
 
     // The reviewer who owns the assignment submits the review. Scores are
     // validated against each criterion's min/max before write. This phase runs
-    // no rubric, so input.scores is normally empty; the validation still holds
+    // no rubric, so the form sends no scores; the validation still holds
     // for any score that is sent. Editing is allowed until the review deadline.
     async submit(actor: Actor, input: ReviewSubmission) {
+      const scores = input.scores ?? [];
       const assignment = await db.query.reviewAssignment.findFirst({
         where: eq(schema.reviewAssignment.id, input.assignmentId),
       });
@@ -180,7 +182,7 @@ export function createReviews(db: DB) {
         throw new ValidationError("This abstract is not open for review.");
       }
       const seen = new Set<string>();
-      for (const s of input.scores) {
+      for (const s of scores) {
         if (!Number.isInteger(s.score)) throw new ValidationError("Each score is a whole number.");
         if (seen.has(s.criterionId)) throw new ValidationError("Score each criterion once.");
         seen.add(s.criterionId);
@@ -192,11 +194,11 @@ export function createReviews(db: DB) {
         .where(
           inList(
             schema.rubricCriterion.id,
-            input.scores.map((s) => s.criterionId),
+            scores.map((s) => s.criterionId),
           ),
         );
       const byId = new Map(criteria.map((c) => [c.id, c]));
-      for (const s of input.scores) {
+      for (const s of scores) {
         const c = byId.get(s.criterionId);
         if (!c || c.editionId !== assignment.editionId) {
           throw new ForbiddenError("score for unknown criterion");
@@ -251,7 +253,7 @@ export function createReviews(db: DB) {
             }),
         db.delete(schema.reviewScore).where(eq(schema.reviewScore.reviewId, reviewId)),
         // A score row binds 4 columns (id, review_id, criterion_id, score).
-        ...chunked(input.scores, rowsPerInsert(4)).map((part) =>
+        ...chunked(scores, rowsPerInsert(4)).map((part) =>
           db
             .insert(schema.reviewScore)
             .values(part.map((s) => ({ reviewId, criterionId: s.criterionId, score: s.score }))),

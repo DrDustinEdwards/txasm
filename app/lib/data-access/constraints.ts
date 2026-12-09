@@ -7,7 +7,7 @@
 // that does not change the constrained column is let through. `--violations` prints a query that lists existing rows
 // that break a rule, to run before the deploy (docs/cutover.md).
 //
-//   npx tsx scripts/db-constraints.ts               the migration SQL (drizzle/0061_check_triggers.sql is this, exactly; --later is 0067)
+//   npx tsx scripts/db-constraints.ts               the migration SQL (drizzle/0061_check_triggers.sql is this, exactly; --later is 0067, --flows is 0073)
 //   npx tsx scripts/db-constraints.ts --violations  queries listing each rule some row breaks
 //
 // The word lists come from the Drizzle schema (every text column with an enum, every boolean), so a new value added to
@@ -126,27 +126,47 @@ export function constraintRules(): Rule[] {
   return [...schemaRules(), ...moneyAndScoreRules()];
 }
 
-// Rules the schema gained after 0061 was written: a table's triggers are fixed when its migration runs, so these come in a
-// later migration (0067) that adds a second pair of triggers, and 0061 stays exactly what it printed.
-const LATER_COLUMNS: Record<string, string[] | null> = {
-  award: ["for_students"],
-  contact_import: null,
-  person_email: ["source", "preferred"],
-};
-const isLater = (rule: Rule) => {
-  const later = LATER_COLUMNS[rule.table];
+// Rules the schema gained after 0061 was written: a table's triggers are fixed when its migration runs, so these come in
+// later migrations (0067, then 0073) that each add another pair of triggers, and the earlier files stay exactly what
+// they printed. A null list is a whole new table.
+type LaterColumns = Record<string, string[] | null>;
+const LATER: { suffix: string; columns: LaterColumns }[] = [
+  {
+    suffix: "_later",
+    columns: {
+      award: ["for_students"],
+      contact_import: null,
+      person_email: ["source", "preferred"],
+    },
+  },
+  {
+    suffix: "_flows",
+    columns: {
+      edition: ["hide_authors_from_reviewers"],
+      platform_settings: ["refunds_end_at_early_deadline"],
+    },
+  },
+];
+const inColumns = (columns: LaterColumns, rule: Rule) => {
+  const later = columns[rule.table];
   return later === null || (later !== undefined && later.some((c) => rule.columns.includes(c)));
 };
 
 /** The rules as 0061 wrote them. */
-export const rulesAt0061 = (): Rule[] => constraintRules().filter((rule) => !isLater(rule));
+export const rulesAt0061 = (): Rule[] =>
+  constraintRules().filter((rule) => !LATER.some((step) => inColumns(step.columns, rule)));
 
 /**
- * 0067: triggers for those rules, beside the ones 0061 made. A trigger is fixed when its migration runs and dropping one
- * is a contract migration, so a table whose rules grew gets a second pair, named with `_later`, and the old pair stays.
+ * 0067 (step 0) and 0073 (step 1): triggers for the rules that step gained, beside the ones already made. A trigger is
+ * fixed when its migration runs and dropping one is a contract migration, so a table whose rules grew gets another
+ * pair, named with the step's suffix, and the old pairs stay.
  */
-export function laterMigrationSql(): string {
-  return migrationSql(constraintRules().filter(isLater), "_later");
+export function laterMigrationSql(step = 0): string {
+  const { suffix, columns } = LATER[step];
+  return migrationSql(
+    constraintRules().filter((rule) => inColumns(columns, rule)),
+    suffix,
+  );
 }
 
 function byTable(rules: Rule[]): Map<string, Rule[]> {

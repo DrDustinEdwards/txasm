@@ -28,6 +28,8 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { FORM_LIMIT } from "~/lib/form.server";
 import { RichText } from "capsomer/react/trusted-html";
 import {
+  ABSTRACT_LEVEL_LABELS,
+  type AbstractLevel,
   CONFLICT_REASONS,
   CONFLICT_REASON_LABELS,
   DECISION_OUTCOME_ACTIONS,
@@ -51,8 +53,13 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const da = getDataAccess(env);
 
   try {
-    const data = await da.reviews.getAssignmentForReview(actor, params.assignmentId);
-    return data;
+    const [data, facts] = await Promise.all([
+      da.reviews.getAssignmentForReview(actor, params.assignmentId),
+      da.reviewFacts.forAssignment(actor, params.assignmentId),
+    ]);
+    // The authors as the meeting lets reviewers see them: at a meeting that hides them, none are sent.
+    const { authors: _authors, ...rest } = data;
+    return { ...rest, facts };
   } catch (error) {
     refuse(error, request, "review assignment");
   }
@@ -82,7 +89,6 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     await da.reviews.submit(actor, {
       assignmentId: params.assignmentId,
       recommendation,
-      scores: [],
       overallComment: String(form.get("overallComment") ?? ""),
       confidentialComment: String(form.get("confidentialComment") ?? ""),
       basedOn: Number(form.get("basedOn") ?? 0) || 0,
@@ -160,13 +166,14 @@ function AbstractSections({
 }
 
 export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
-  const { assignment, edition, abstract, authors, review, otherReviews } = loaderData;
+  const { assignment, edition, abstract, facts, review, otherReviews } = loaderData;
+  const { people } = facts;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
 
-  const authorLine = authors
+  const authorLine = people.authors
     .map((a) => `${a.firstName} ${a.lastName}`.trim())
     .filter(Boolean)
     .join(", ");
@@ -185,14 +192,20 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
           <>
             <span>{edition.name}</span>
             {authorLine ? <span>{authorLine}</span> : null}
-            {abstract.presentationPreference ? (
+            {people.institutions.length > 0 ? <span>{people.institutions.join("; ")}</span> : null}
+            {people.mentor ? <span>Mentor: {people.mentor}</span> : null}
+            {facts.topic ? <span>Topic: {facts.topic}</span> : null}
+            {facts.level ? (
               <span>
-                Preference:{" "}
-                {PRESENTATION_PREFERENCE_LABELS[
-                  abstract.presentationPreference as PresentationPreference
-                ] ?? abstract.presentationPreference}
+                Level: {ABSTRACT_LEVEL_LABELS[facts.level as AbstractLevel] ?? facts.level}
               </span>
             ) : null}
+            <span>
+              Preference:{" "}
+              {PRESENTATION_PREFERENCE_LABELS[facts.preference as PresentationPreference] ??
+                facts.preference}
+            </span>
+            {facts.inCompetition ? <Pill tone="info">Student award competition</Pill> : null}
             {assignment.dueAt ? <span>Due {formatDeadline(assignment.dueAt)}</span> : null}
             <Pill tone={sent ? "ok" : "warn"}>{reviewState(sent)}</Pill>
           </>

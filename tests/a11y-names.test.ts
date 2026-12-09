@@ -14,7 +14,7 @@ test("a move button's name starts with its visible label and says which row it m
 });
 
 test("a Trail dot's name says the city, the count and the span of years", () => {
-  assert.equal(cityButtonName("Austin", [1941, 2008, 1990]), "Austin, 3 meetings, 1941 to 2008");
+  assert.equal(cityButtonName("Austin", [1941, 2008, 1990]), "Austin, 3 meetings, 1941–2008");
   assert.equal(cityButtonName("Waco", [1950]), "Waco, 1 meeting, 1950");
   assert.equal(cityButtonName("Nowhere", []), "Nowhere, no meetings");
 });

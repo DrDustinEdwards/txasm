@@ -171,14 +171,14 @@ test("the export hides a chair's own staged decision", async () => {
 });
 
 test("a chair edits an abstract they wrote only by the author's rules, never past review", async () => {
-  // The submitter: under review is past the author's hands, so even the chair is refused.
+  // The submitter: the meeting has moved to review, so the abstract is past the author's hands, even the chair's.
   await assert.rejects(
     da.abstracts.update(chair, "a-sub", { title: "Changed" }),
-    (error) => error instanceof ValidationError && /can no longer be changed/.test(error.message),
+    (error) => error instanceof DeadlinePassedError,
   );
   await assert.rejects(
     da.abstracts.setContributors(chair, "a-sub", { affiliations: [], authors: [] }),
-    (error) => error instanceof ValidationError,
+    (error) => error instanceof DeadlinePassedError,
   );
   // A co-author who did not submit it is no more than a co-author: not theirs to edit or read for editing.
   for (const id of ["a-user", "a-addr", "a-second", "a-name", "a-person"]) {

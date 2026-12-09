@@ -43,6 +43,9 @@ import type {
   AwardYearGroup,
 } from "./award-types";
 
+/** The most award recipients one search returns. */
+export const AWARD_SEARCH_LIMIT = 200;
+
 // Group flat recipient rows into years, then categories within each year,
 // keeping the order they arrive in (newest year first, then the stored sortOrder). A null category
 // keeps its own bucket so uncategorized awards render as a plain list.
@@ -436,7 +439,12 @@ export function createAwardRecipients(db: DB) {
     // a query parameter, never string-interpolated, and matches as typed: its %,
     // _ and backslash are escaped (site-runtime likeContains, ESCAPE '\\'), so "50%"
     // or "E_coli" is not a wildcard, as in public-abstracts.ts.
-    async search(query: string, filters: AwardSearchFilters = {}): Promise<AwardSearchResult[]> {
+    // At most AWARD_SEARCH_LIMIT rows, newest year first; `more` says a broad search left some out, so the page can say
+    // it shows the first ones rather than all.
+    async search(
+      query: string,
+      filters: AwardSearchFilters = {},
+    ): Promise<{ results: AwardSearchResult[]; more: boolean }> {
       const term = clampSearchTerm(query);
       const conditions = [];
       const contains = (column: AnyColumn, value: string): SQL => likeContains(column, value);
@@ -464,24 +472,26 @@ export function createAwardRecipients(db: DB) {
         );
       }
 
-      return withProfiles(
-        db,
-        await db
-          .select({
-            ...recipientColumns,
-            awardSlug: schema.award.slug,
-            awardName: schema.award.name,
-          })
-          .from(schema.awardRecipient)
-          .innerJoin(schema.award, eq(schema.awardRecipient.awardId, schema.award.id))
-          .where(conditions.length ? and(...conditions) : undefined)
-          .orderBy(
-            desc(schema.awardRecipient.year),
-            schema.award.sortOrder,
-            schema.awardRecipient.sortOrder,
-          )
-          .limit(200),
-      );
+      // One row past the limit is read only to learn that there are more.
+      const rows = await db
+        .select({
+          ...recipientColumns,
+          awardSlug: schema.award.slug,
+          awardName: schema.award.name,
+        })
+        .from(schema.awardRecipient)
+        .innerJoin(schema.award, eq(schema.awardRecipient.awardId, schema.award.id))
+        .where(conditions.length ? and(...conditions) : undefined)
+        .orderBy(
+          desc(schema.awardRecipient.year),
+          schema.award.sortOrder,
+          schema.awardRecipient.sortOrder,
+        )
+        .limit(AWARD_SEARCH_LIMIT + 1);
+      return {
+        results: await withProfiles(db, rows.slice(0, AWARD_SEARCH_LIMIT)),
+        more: rows.length > AWARD_SEARCH_LIMIT,
+      };
     },
   };
 }

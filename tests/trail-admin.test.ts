@@ -6,8 +6,10 @@ import { AlreadyExistsError, ForbiddenError, ValidationError } from "../app/lib/
 import { mapPoint } from "../app/lib/trail";
 import geo from "../app/lib/trail-geo.json";
 import { openTestData } from "./d1";
+import { MIGRATED_TRAIL } from "./migrated-content";
 
-// The Trail lives in D1 (trail_city, trail_meeting; migration 0045 loads the live page's 170 meetings and 28 cities).
+// The Trail lives in D1 (trail_city, trail_meeting; migration 0045 loads the live page's meetings and cities, counted in
+// migrated-content.ts).
 let mf: Miniflare;
 let da: Awaited<ReturnType<typeof openTestData>>["da"];
 const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
@@ -19,16 +21,22 @@ before(async () => {
 
 after(() => mf.dispose());
 
-test("the migration carries over every meeting and city, newest first, with Austin hosting 24", async () => {
+test("the migration carries over every meeting and city, newest first, with Austin's count", async () => {
   const page = await da.trail.getPage();
-  assert.equal(page.meetings.length, 170);
-  assert.equal(page.cities.length, 28);
-  assert.deepEqual([page.meetings[0]!.year, page.meetings[0]!.season], [2026, "spring"]);
-  assert.equal(page.meetings.at(-1)!.year, 1941);
-  assert.equal(page.cities.find((c) => c.name === "Austin")!.meetings.length, 24);
+  assert.equal(page.meetings.length, MIGRATED_TRAIL.meetings);
+  assert.equal(page.cities.length, MIGRATED_TRAIL.cities);
+  assert.deepEqual(
+    [page.meetings[0]!.year, page.meetings[0]!.season],
+    [MIGRATED_TRAIL.newest.year, MIGRATED_TRAIL.newest.season],
+  );
+  assert.equal(page.meetings.at(-1)!.year, MIGRATED_TRAIL.oldestYear);
+  assert.equal(
+    page.cities.find((c) => c.name === "Austin")!.meetings.length,
+    MIGRATED_TRAIL.austinMeetings,
+  );
   const orleans = page.cities.find((c) => c.name === "New Orleans")!;
   assert.equal(orleans.label, "New Orleans, LA");
-  assert.equal(page.meetings.filter((m) => m.note).length, 4);
+  assert.equal(page.meetings.filter((m) => m.note).length, MIGRATED_TRAIL.notes);
 });
 
 test("every host city but New Orleans lands inside the map", async () => {
@@ -92,7 +100,7 @@ test("a city that still hosts a meeting cannot be removed, and a no-meeting year
   assert.equal(updated.cityId, null);
   await da.trail.removeCity(admin, city.id);
   await da.trail.removeMeeting(admin, meeting.id);
-  assert.equal((await da.trail.getPage()).cities.length, 28);
+  assert.equal((await da.trail.getPage()).cities.length, MIGRATED_TRAIL.cities);
 });
 
 test("a note link must be a web address that can be read, so a bad one cannot reach the page", async () => {

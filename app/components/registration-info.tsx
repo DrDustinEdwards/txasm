@@ -11,7 +11,7 @@ import { dateRange, venueLine } from "~/lib/meeting-display";
 import type { RegistrationInfo as Info } from "~/lib/registration-info.server";
 import { PAGES } from "~/lib/page-names";
 
-/** The fees, as the database has them: the early price beside the full one when any fee has one. */
+/** The fees, as the database has them: the early price and the day it ends beside the full one when any fee has one. */
 function FeeTable({ fees }: { fees: Info["meeting"]["fees"] }) {
   const early = fees.some((f) => f.early);
   return (
@@ -21,9 +21,12 @@ function FeeTable({ fees }: { fees: Info["meeting"]["fees"] }) {
         <tr>
           <th scope="col">Registration type</th>
           {early ? (
-            <th scope="col" className="ri-num">
-              Early
-            </th>
+            <>
+              <th scope="col" className="ri-num">
+                Early
+              </th>
+              <th scope="col">Early Until</th>
+            </>
           ) : null}
           <th scope="col" className="ri-num">
             Fee
@@ -34,7 +37,12 @@ function FeeTable({ fees }: { fees: Info["meeting"]["fees"] }) {
         {fees.map((fee) => (
           <tr key={fee.id}>
             <th scope="row">{fee.label}</th>
-            {early ? <td className="ri-num">{fee.early ?? fee.amount}</td> : null}
+            {early ? (
+              <>
+                <td className="ri-num">{fee.early ?? fee.amount}</td>
+                <td>{fee.early && fee.earlyUntil ? formatDeadline(fee.earlyUntil) : ""}</td>
+              </>
+            ) : null}
             <td className="ri-num">{fee.amount}</td>
           </tr>
         ))}
@@ -82,16 +90,11 @@ export function RegistrationInfo({ meeting, page }: Info) {
           <Title as="h2" id="ri-register" size={4}>
             Meeting Registration
           </Title>
-          <Dates
-            rows={[
-              ["Early deadline", dated(meeting.earlyUntil)],
-              ["Registration closes", dated(meeting.registrationClosesAt)],
-            ]}
-          />
+          <Dates rows={[["Registration closes", dated(meeting.registrationClosesAt)]]} />
           {meeting.fees.length > 0 ? <FeeTable fees={meeting.fees} /> : null}
-          {meeting.earlyUntil ? (
+          {meeting.refundsEndAt ? (
             <p className="ri-note">
-              Registration fees are not refunded after {formatDeadline(meeting.earlyUntil)}.
+              Registration fees are not refunded after {formatDeadline(meeting.refundsEndAt)}.
             </p>
           ) : null}
           {meeting.registration === "open" ? (

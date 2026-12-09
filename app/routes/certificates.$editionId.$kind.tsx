@@ -21,7 +21,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     request,
     env,
     html,
-    `${print.meeting} ${kind === "award" ? "award" : "presentation"} certificate${one ? one : "s"}`,
+    `${print.meeting} ${kind} certificate${one ? one : "s"}`,
     "The certificates",
   );
 }

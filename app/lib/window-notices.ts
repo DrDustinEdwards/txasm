@@ -51,8 +51,9 @@ export function submissionClosedLine(
 
 /**
  * Why an author cannot edit an abstract that is read-only, said in the true terms. It follows authorMayEdit
- * (data-access/abstract-rules): a draft or submitted abstract is locked by the submission window, one sent back for
- * revision by the revision window (closed once the program is set), and every other status is locked by what it is.
+ * (data-access/abstract-rules): a draft, submitted or under-review abstract is locked by the submission window, one
+ * sent back for revision by the revision window (closed once the program is set), and every other status is locked by
+ * what it is.
  */
 export function abstractLockedLine(input: {
   abstractStatus: AbstractStatus;
@@ -70,7 +71,6 @@ export function abstractLockedLine(input: {
     case "rejected":
       return "This abstract is decided, so it can no longer be edited.";
     case "under_review":
-      return "This abstract is under review, so it can no longer be edited.";
     case "draft":
     case "submitted":
       break;

@@ -6,6 +6,8 @@ import { csvFile } from "../app/lib/csv.server";
 import { openTestData } from "./d1";
 
 // Chair tools: the abstracts spreadsheet rows, one reviewer on many abstracts, many accepts at once.
+// A scenario: the cases run in order on one database, each starting from what the cases before it left, so run the
+// file whole (a single case run alone with --test-name-pattern or .only starts from an empty meeting).
 let mf: Miniflare;
 let da: Awaited<ReturnType<typeof openTestData>>["da"];
 const chair: Actor = { userId: "u-chair", grants: [{ role: "chair", editionId: "ed" }] } as Actor;

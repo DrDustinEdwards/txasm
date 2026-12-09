@@ -160,8 +160,6 @@ export default [
   route("documents/:slug/inline", "routes/documents.$slug.inline.ts"),
   route("documents/:slug/download", "routes/documents.$slug.download.ts"),
   route("api/institutions", "routes/api.institutions.ts"),
-  route("api/awards-search", "routes/api.awards-search.ts"),
-  route("api/abstracts-search", "routes/api.abstracts-search.ts"),
   route("api/auth/*", "routes/api.auth.$.ts"),
   // The payment provider's webhook: no session, let in by the provider's signature (app/lib/payments).
   route("api/payments/:provider/webhook", "routes/api.payments.$provider.webhook.ts"),

@@ -15,7 +15,7 @@ import {
 } from "~/lib/data-access";
 import { MEETING_ZONE, joinParts } from "~/lib/format";
 import { formatDate } from "capsomer/behavior/time";
-import { dateRange } from "~/lib/meeting-display";
+import { dateRange, meetingDocs } from "~/lib/meeting-display";
 import { programKindLabel, speakerRoleLabel } from "~/lib/vocab";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { Schedule, ScheduleDayNav, ScheduleSession } from "capsomer/react/schedule";
@@ -50,21 +50,11 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   const program = await da.programSessions.getPublicProgram(edition.id);
   if (!program) throw new Response("Not found", { status: 404 });
   // A meeting with no built program may still have its printed program or abstract book in the archive.
-  const [programs, books] =
+  const printed =
     program.days.length === 0
-      ? await Promise.all([
-          da.documents.listByCategory("program"),
-          da.documents.listByCategory("abstract_book"),
-        ])
-      : [[], []];
-  const archive = [
-    ...programs
-      .filter((d) => d.slug === `${edition.slug}-program`)
-      .map((d) => ({ label: "Program", href: `/archive/programs/${d.slug}` })),
-    ...books
-      .filter((d) => d.slug === `${edition.slug}-abstract-book`)
-      .map((d) => ({ label: "Abstract Book", href: `/archive/abstract-books/${d.slug}` })),
-  ];
+      ? meetingDocs([edition], new Set(), await da.documents.listMeetingDocuments())[edition.slug]
+      : undefined;
+  const archive = [printed?.program, printed?.book].filter((d) => d !== undefined);
   // Nothing built to show (no schedule, speakers or sponsors): the printed program is the program, so go to it, or with
   // none to the meeting's page.
   const empty =

@@ -1,4 +1,5 @@
 import "../styles/awards.css";
+import { yearText } from "~/lib/year-range";
 import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { routerRenderLink } from "capsomer/react/link";
@@ -103,7 +104,7 @@ export default function AwardPage({ loaderData }: Route.ComponentProps) {
             <nav aria-label="Jump to a year" className="aw-jump">
               {years.map((g) => (
                 <a key={g.year} href={`#${yearId(g.year)}`}>
-                  {g.year}
+                  {yearText(g.year)}
                 </a>
               ))}
             </nav>
@@ -113,7 +114,7 @@ export default function AwardPage({ loaderData }: Route.ComponentProps) {
             {years.map((group) => (
               <div key={group.year} className="aw-year" id={yearId(group.year)}>
                 <Title as="h2" size={4}>
-                  {group.year}
+                  {yearText(group.year)}
                 </Title>
                 <div>
                   {group.categories.map((bucket, index) => (

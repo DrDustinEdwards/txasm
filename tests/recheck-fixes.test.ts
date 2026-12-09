@@ -33,6 +33,9 @@ const blank = {
   defaultAbstractWordLimit: 250,
   profileRoles: null,
   activeMonths: 24,
+  conductText: null,
+  conductUrl: null,
+  refundsEndAtEarlyDeadline: true,
 };
 
 test("a footer Awards link saved as /awardees opens the awards index", () => {

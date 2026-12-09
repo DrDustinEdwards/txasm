@@ -1,5 +1,6 @@
 // Display helpers for the meetings list and its abstract pages. Dates are Central, the zone of every meeting.
 import { MEETING_ZONE } from "./format";
+import { meetingSlug, type Season } from "./vocab";
 
 export function venueLine(venueName: string | null, city: string | null): string {
   return [venueName, city]
@@ -45,39 +46,75 @@ export type ProgramLink = { href: string; label: string };
 /** What a meeting has to read beside its abstracts: its program and its abstract book, each when there is one. */
 export type MeetingDocs = { program?: ProgramLink; book?: ProgramLink };
 
-type DocRef = ReadonlyArray<{ slug: string }>;
+/** A meeting a program or an abstract book can belong to: one on file, or one known only from its documents. */
+export type MeetingRef = { slug: string; year: number; season: Season };
+
+/** A published program or abstract book, with the meeting the admin linked it to (its slug), if any. */
+export type MeetingDocument = {
+  slug: string;
+  category: string;
+  editionSlug: string | null;
+  year: number | null;
+  season: Season | null;
+};
 
 /**
- * Each meeting's program (the built one, else the printed PDF from the archive) and abstract book. programs and books
- * are archive documents named "<season>-<year>-program" and "<season>-<year>-abstract-book"; a meeting known only
- * from its documents has an entry too.
+ * Whether a program or abstract book is this meeting's: the meeting the admin linked it to on the Documents page, else,
+ * for an archive file linked to none, the meeting of its season and year. Never the file's own slug: an admin may name
+ * a file anything.
+ */
+export function belongsTo(doc: MeetingDocument, meeting: MeetingRef): boolean {
+  return doc.editionSlug !== null
+    ? doc.editionSlug === meeting.slug
+    : doc.year === meeting.year && doc.season === meeting.season;
+}
+
+/**
+ * The meetings known only from a printed program or abstract book: an archive file linked to no meeting, whose season
+ * and year match no meeting given. Each once, named as a meeting of that season and year is.
+ */
+export function documentOnlyMeetings(
+  meetings: readonly MeetingRef[],
+  docs: readonly MeetingDocument[],
+): MeetingRef[] {
+  const found = new Map<string, MeetingRef>();
+  for (const d of docs) {
+    if (d.editionSlug !== null || d.year === null || d.season === null) continue;
+    if (meetings.some((m) => belongsTo(d, m))) continue;
+    const slug = meetingSlug(d.season, d.year);
+    if (!found.has(slug)) found.set(slug, { slug, year: d.year, season: d.season });
+  }
+  return [...found.values()];
+}
+
+/**
+ * Each meeting's program (the built one, else the printed PDF from the archive) and abstract book, by meeting slug.
+ * withProgram holds the slugs of the meetings with a built program.
  */
 export function meetingDocs(
-  slugs: readonly string[],
+  meetings: readonly MeetingRef[],
   withProgram: ReadonlySet<string>,
-  programs: DocRef,
-  books: DocRef,
+  docs: readonly MeetingDocument[],
 ): Record<string, MeetingDocs> {
   // No inherited keys: a meeting slug is looked up in this by name, and "constructor" is no meeting.
-  const docs: Record<string, MeetingDocs> = Object.create(null);
-  const entry = (slug: string) => (docs[slug] ??= {});
-  for (const d of books) {
-    entry(d.slug.replace(/-abstract-book$/, "")).book = {
-      href: `/archive/abstract-books/${d.slug}`,
-      label: "Abstract Book",
-    };
+  const found: Record<string, MeetingDocs> = Object.create(null);
+  for (const m of meetings) {
+    const entry: MeetingDocs = {};
+    for (const d of docs) {
+      if (!belongsTo(d, m)) continue;
+      if (d.category === "abstract_book" && !entry.book) {
+        entry.book = { href: `/archive/abstract-books/${d.slug}`, label: "Abstract Book" };
+      }
+      if (d.category === "program" && !entry.program) {
+        entry.program = { href: `/archive/programs/${d.slug}`, label: "Program" };
+      }
+    }
+    if (withProgram.has(m.slug)) {
+      entry.program = { href: `/meetings/${m.slug}/program`, label: "Program" };
+    }
+    if (entry.book || entry.program) found[m.slug] = entry;
   }
-  for (const d of programs) {
-    entry(d.slug.replace(/-program$/, "")).program = {
-      href: `/archive/programs/${d.slug}`,
-      label: "Program",
-    };
-  }
-  for (const slug of slugs) {
-    if (withProgram.has(slug))
-      entry(slug).program = { href: `/meetings/${slug}/program`, label: "Program" };
-  }
-  return docs;
+  return found;
 }
 
 export const NO_TOPIC = "none";

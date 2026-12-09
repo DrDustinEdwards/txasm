@@ -68,6 +68,15 @@ test("the admin role cannot be granted or revoked through it", async () => {
     da.roles.revoke(admin, { userId: "u-reader", role: "admin" as never, editionId: "ed-a" }),
     ValidationError,
   );
+  // Any other text is refused the same way, as is a revoke that names nobody.
+  await assert.rejects(
+    da.roles.revoke(admin, { userId: "u-reader", role: "emperor", editionId: "ed-a" }),
+    ValidationError,
+  );
+  await assert.rejects(
+    da.roles.revoke(admin, { userId: "", role: "chair", editionId: "ed-a" }),
+    ValidationError,
+  );
   assert.deepEqual(await grants("u-reader"), []);
 });
 

@@ -8,6 +8,7 @@ import {
   type Actor,
   AlreadyExistsError,
   authorMayEdit,
+  ForbiddenError,
   ValidationError,
 } from "../app/lib/data-access";
 import {
@@ -35,9 +36,12 @@ import {
   questionsAsAccordion,
 } from "../app/lib/registration-info.server";
 import { openTestData } from "./d1";
+import { MIGRATED_REGISTRATION_TEXT } from "./migrated-content";
 
 // The smaller flow fixes: registration controls, the people merge, the awards and fee forms, and the sentences that
 // say why a window is closed.
+// A scenario: the cases run in order on one database, each starting from what the cases before it left, so run the
+// file whole (a single case run alone with --test-name-pattern or .only starts from an empty meeting).
 let mf: Miniflare;
 let da: Awaited<ReturnType<typeof openTestData>>["da"];
 const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
@@ -54,7 +58,6 @@ const ABSTRACT_STATUSES: AbstractStatus[] = [
 ];
 const when = (d: Date) => d.toISOString().slice(0, 10);
 let student = "";
-let regId = "";
 
 const attendee = (email: string, extra = {}) => ({
   categoryId: student,
@@ -94,7 +97,6 @@ after(() => mf.dispose());
 
 test("a registration restored over a fee's limit is refused", async () => {
   const first = await da.registrations.register(guest, "ed", attendee("one@example.com"));
-  regId = first.id;
   await da.registrations.setStatus(admin, first.id, "canceled");
   // The place is taken by someone else while it was canceled.
   await da.registrations.register(guest, "ed", attendee("two@example.com"));
@@ -128,7 +130,6 @@ test("a chair's registration list has no dietary, access or emergency details; a
   assert.equal(forChair?.emergencyContact, null);
   assert.equal(forAdmin?.dietary, "vegan");
   assert.equal(forAdmin?.emergencyContact, "Pat 555-0100");
-  assert.ok(regId);
 });
 
 test("a registration's lines add up to its total", () => {
@@ -214,7 +215,10 @@ test("a meeting can be renamed, which moves its address, and not onto another me
     da.editions.rename(admin, "ed", { name: "Fall 2027 Meeting", season: "spring", year: 2028 }),
     AlreadyExistsError,
   );
-  await assert.rejects(da.editions.rename(chair, "ed", { name: "x", season: "fall", year: 2027 }));
+  await assert.rejects(
+    da.editions.rename(chair, "ed", { name: "x", season: "fall", year: 2027 }),
+    ForbiddenError,
+  );
 });
 
 test("a new meeting starts its Registration Information as a draft copy of the last one", async () => {
@@ -223,7 +227,7 @@ test("a new meeting starts its Registration Information as a draft copy of the l
   const row = await db
     .prepare("SELECT source, published_at FROM page WHERE slug = 'registration-2028-spring'")
     .first<{ source: string; published_at: number | null }>();
-  assert.ok(row?.source.includes("Frequently Asked Questions"));
+  assert.ok(row?.source.includes(MIGRATED_REGISTRATION_TEXT));
   assert.equal(row?.published_at, null);
   assert.equal(editionSlugOfRegistration("registration-2026-spring"), "spring-2026");
   assert.equal(editionSlugOfRegistration("registration-2026-winter"), null);
@@ -355,12 +359,13 @@ test("the sentences say why a window is closed, from the stage and the dates tog
       assert.equal(/withdrawn/.test(line), abstractStatus === "withdrawn", label);
     }
   }
-  // Open submission lets a draft, a submitted abstract and one in revision be edited; the rest stay read-only.
+  // Open submission lets a draft, a submitted abstract, one under review and one in revision be edited; the rest stay
+  // read-only.
   const openEd = { ...dates, status: "submission_open" as const };
   for (const abstractStatus of ABSTRACT_STATUSES) {
     assert.equal(
       authorMayEdit(openEd, abstractStatus, now),
-      ["draft", "submitted", "revise"].includes(abstractStatus),
+      ["draft", "submitted", "under_review", "revise"].includes(abstractStatus),
       abstractStatus,
     );
   }
@@ -518,15 +523,37 @@ test("a signed-in name splits the same way on every form: the last word is the l
   assert.deepEqual(splitName(null), { firstName: "", lastName: "" });
 });
 
-test("meetings list newest first by year and season, with or without a start date", () => {
+test("meetings list newest first by year and season, with or without a start date", async () => {
   const rows = [
     { year: 1967, season: "fall" },
     { year: 2027, season: "spring" },
     { year: 1984, season: "fall" },
     { year: 2027, season: "fall" },
-  ];
+  ] as const;
   assert.deepEqual(
-    rows.sort(newestMeetingFirst).map((r) => `${r.year} ${r.season}`),
+    [...rows].sort(newestMeetingFirst).map((r) => `${r.year} ${r.season}`),
     ["2027 fall", "2027 spring", "1984 fall", "1967 fall"],
   );
+  // The admin's meeting list comes from the data layer in the same order, though none of these has a start date.
+  const db = await mf.getD1Database("DB");
+  await db.batch(
+    [
+      ["ord-a", "fall-1967", "fall", 1967],
+      ["ord-b", "spring-1984", "spring", 1984],
+      ["ord-c", "fall-1984", "fall", 1984],
+    ].map(([id, slug, season, year]) =>
+      db
+        .prepare(
+          "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'archived', 1, 1)",
+        )
+        .bind(id, slug, slug, season, year),
+    ),
+  );
+  const listed = (await da.editions.list(admin)).filter((e) => e.id.startsWith("ord-"));
+  assert.deepEqual(
+    listed.map((e) => e.id),
+    ["ord-c", "ord-b", "ord-a"],
+  );
+  const all = await da.editions.list(admin);
+  assert.deepEqual(all, [...all].sort(newestMeetingFirst));
 });
