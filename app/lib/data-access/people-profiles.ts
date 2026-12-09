@@ -7,7 +7,7 @@ import * as schema from "../../db/schema";
 import { PUBLIC_MEETING_ROLES, type ProfileRole } from "../vocab";
 import { type Actor, type DB, ForbiddenError, isAdmin, NotFoundError, runBatch } from "./core";
 import { mergedGroup } from "./people-activity";
-import { personIdForEmail } from "./people-find";
+import { personIdForEmail, topIn } from "./people-find";
 import { PROGRAM_PUBLIC_STATUSES } from "./program-model";
 import { createSettings } from "./settings";
 import { meetingRolesOf } from "./service";
@@ -83,7 +83,7 @@ async function eligiblePeople(
   const ids = [...new Set(printed.flatMap((r) => (r.id ? [r.id] : [])))];
   if (ids.length === 0) return [];
   const merged = await mergedMap(db);
-  const tops = new Set(ids.map((id) => topOf(merged, id)));
+  const tops = new Set(ids.map((id) => topIn(merged, id)));
   return db
     .select()
     .from(schema.person)
@@ -105,12 +105,6 @@ async function mergedMap(db: DB): Promise<Map<string, string>> {
   return new Map(rows.map((r) => [r.id, r.into as string]));
 }
 
-function topOf(merged: Map<string, string>, id: string): string {
-  let top = id;
-  for (let hops = 0; hops < 20 && merged.has(top); hops += 1) top = merged.get(top)!;
-  return top;
-}
-
 /** Every id that folds into a person with a page, to that page's slug: the lookup the public pages link names with. */
 export async function profileSlugs(db: DB): Promise<Map<string, string>> {
   const { profileRoles } = await createSettings(db).get();
@@ -119,7 +113,7 @@ export async function profileSlugs(db: DB): Promise<Map<string, string>> {
   const merged = await mergedMap(db);
   if (slugOf.size === 0) return slugOf;
   for (const [id] of await mergedMap(db)) {
-    const top = topOf(merged, id);
+    const top = topIn(merged, id);
     if (slugOf.has(top)) slugOf.set(id, slugOf.get(top)!);
   }
   return slugOf;

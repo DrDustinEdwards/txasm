@@ -14,6 +14,7 @@ import { chairJudgingForm } from "~/lib/judging-form.server";
 import { formError } from "~/lib/form.server";
 import "capsomer/disclosure.css";
 import { JUDGING_SECTION_LABELS, JUDGING_SECTIONS } from "~/lib/vocab";
+import { NativeSelect } from "capsomer/react/select-native";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Judging Rubric"));
@@ -80,18 +81,15 @@ function CriterionFields({
           <label htmlFor={`${id}-section`} className="cap-field-label">
             Group
           </label>
-          <select
+          <NativeSelect
             id={`${id}-section`}
             name="section"
             defaultValue={criterion?.section ?? "content"}
-            className="cap-select"
-          >
-            {JUDGING_SECTIONS.map((section) => (
-              <option key={section} value={section}>
-                {JUDGING_SECTION_LABELS[section]}
-              </option>
-            ))}
-          </select>
+            options={JUDGING_SECTIONS.map((section) => ({
+              value: section,
+              label: JUDGING_SECTION_LABELS[section],
+            }))}
+          />
         </Stack>
       </div>
       <Stack gap={2}>

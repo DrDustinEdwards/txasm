@@ -4,7 +4,7 @@ import { logEvent } from "@dustinedwards/site-runtime/log";
 import { CONTACT_MESSAGE_MAX, CONTACT_NAME_MAX } from "../contact-limits";
 import type { FieldError } from "../field-errors";
 import * as schema from "../../db/schema";
-import { type Actor, type DB, FieldErrors, ForbiddenError, isAdmin, NotFoundError } from "./core";
+import { firstOrNotFound, type Actor, type DB, FieldErrors, ForbiddenError, isAdmin } from "./core";
 
 export const MESSAGES_PER_PAGE = 25;
 
@@ -58,12 +58,13 @@ export function createContactMessages(db: DB) {
 
     async markHandled(actor: Actor, id: string) {
       if (!isAdmin(actor)) throw new ForbiddenError();
-      const [row] = await db
-        .update(schema.contactMessage)
-        .set({ handledAt: new Date(), handledById: actor.userId })
-        .where(eq(schema.contactMessage.id, id))
-        .returning({ id: schema.contactMessage.id });
-      if (!row) throw new NotFoundError();
+      await firstOrNotFound(
+        db
+          .update(schema.contactMessage)
+          .set({ handledAt: new Date(), handledById: actor.userId })
+          .where(eq(schema.contactMessage.id, id))
+          .returning({ id: schema.contactMessage.id }),
+      );
     },
   };
 }

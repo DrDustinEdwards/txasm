@@ -29,6 +29,13 @@ export class ConflictOfInterestError extends errorClass(
 ) {}
 export class NotFoundError extends errorClass("NotFoundError", "not found") {}
 
+// The one row a write or read returns, else NotFoundError: `return firstOrNotFound(db.update(t).set(v).where(...).returning())`.
+export async function firstOrNotFound<T>(rows: Promise<T[]>): Promise<T> {
+  const [row] = await rows;
+  if (!row) throw new NotFoundError();
+  return row;
+}
+
 // A public route's read: a missing row is a 404 response, anything else rethrows.
 export async function orNotFound<T>(read: Promise<T>): Promise<T> {
   try {

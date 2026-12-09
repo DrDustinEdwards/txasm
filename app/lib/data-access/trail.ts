@@ -7,7 +7,7 @@ import {
   AlreadyExistsError,
   ForbiddenError,
   isAdmin,
-  NotFoundError,
+  firstOrNotFound,
   ValidationError,
 } from "./core";
 import { heldEditionMeetings, summarizeTrail } from "../trail";
@@ -168,13 +168,13 @@ export function createTrail(db: DB) {
 
     async updateCity(actor: Actor, id: string, input: TrailCityInput) {
       if (!isAdmin(actor)) throw new ForbiddenError();
-      const [updated] = await db
-        .update(schema.trailCity)
-        .set(validateCity(input))
-        .where(eq(schema.trailCity.id, id))
-        .returning();
-      if (!updated) throw new NotFoundError();
-      return updated;
+      return firstOrNotFound(
+        db
+          .update(schema.trailCity)
+          .set(validateCity(input))
+          .where(eq(schema.trailCity.id, id))
+          .returning(),
+      );
     },
 
     // A city that still hosts a meeting stays: removing it would blank those meetings' places.
@@ -210,13 +210,13 @@ export function createTrail(db: DB) {
 
     async updateMeeting(actor: Actor, id: string, input: TrailMeetingInput) {
       if (!isAdmin(actor)) throw new ForbiddenError();
-      const [updated] = await db
-        .update(schema.trailMeeting)
-        .set(validateMeeting(input))
-        .where(eq(schema.trailMeeting.id, id))
-        .returning();
-      if (!updated) throw new NotFoundError();
-      return updated;
+      return firstOrNotFound(
+        db
+          .update(schema.trailMeeting)
+          .set(validateMeeting(input))
+          .where(eq(schema.trailMeeting.id, id))
+          .returning(),
+      );
     },
 
     async removeMeeting(actor: Actor, id: string) {

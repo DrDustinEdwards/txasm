@@ -2,12 +2,12 @@ import { asc, desc, eq, inArray } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { MEETING_ROLES, type MeetingRole } from "../vocab";
 import {
+  firstOrNotFound,
   type Actor,
   type DB,
   ForbiddenError,
   isAdmin,
   isChair,
-  NotFoundError,
   ValidationError,
 } from "./core";
 import { personIdForEmail } from "./people-find";
@@ -82,8 +82,9 @@ export function createMeetingRoles(db: DB) {
   const roles = createRoles(db);
 
   const mustManage = async (actor: Actor, id: string) => {
-    const [row] = await db.select().from(schema.meetingRole).where(eq(schema.meetingRole.id, id));
-    if (!row) throw new NotFoundError();
+    const row = await firstOrNotFound(
+      db.select().from(schema.meetingRole).where(eq(schema.meetingRole.id, id)),
+    );
     if (!isChair(actor, row.editionId)) throw new ForbiddenError();
     return row;
   };

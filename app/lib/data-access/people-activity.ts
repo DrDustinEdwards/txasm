@@ -2,6 +2,7 @@ import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { and, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { DB } from "./core";
+import { topIn } from "./people-find";
 import type { EditionStatus, MeetingTie } from "../vocab";
 
 // When a person was last active: the later of the last meeting an address of theirs was used for (person_email.last_used_at,
@@ -60,11 +61,7 @@ export async function lastActive(db: DB, only?: string): Promise<Map<string, num
       .where(sql`${schema.person.mergedIntoId} is not null`),
   ]);
   const parent = new Map(merged.map((m) => [m.id, m.into as string]));
-  const top = (id: string) => {
-    let current = id;
-    for (let hops = 0; hops < 20 && parent.has(current); hops += 1) current = parent.get(current)!;
-    return current;
-  };
+  const top = (id: string) => topIn(parent, id);
   const latest = new Map<string, number>();
   for (const row of [...addresses, ...registered, ...presented]) {
     const at = row.at ? Number(row.at instanceof Date ? row.at.getTime() : row.at) : 0;

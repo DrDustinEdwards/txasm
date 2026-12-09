@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
+import { topIn } from "./people-find";
 import type { AbstractStatus } from "../vocab";
 import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
 import {
@@ -233,11 +234,7 @@ async function matchEntries(
     .from(schema.person);
   const parent = new Map(people.map((p) => [p.id, p.mergedIntoId]));
   const institutionOf = new Map(people.map((p) => [p.id, institutionKey(p.institution)]));
-  const top = (id: string) => {
-    let current = id;
-    for (let hops = 0; hops < 20 && parent.get(current); hops += 1) current = parent.get(current)!;
-    return current;
-  };
+  const top = (id: string) => topIn(parent, id);
   const existing = await db
     .select({ personId: schema.personName.personId, normalized: schema.personName.normalized })
     .from(schema.personName);

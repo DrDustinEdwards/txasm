@@ -1,7 +1,8 @@
+import { IntentForm } from "~/components/intent-form";
 import { EditDisclosure } from "~/components/hidden-subject";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
-import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { useActionData } from "react-router";
 import { Field, TextField } from "capsomer/react/field";
 import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
@@ -19,9 +20,10 @@ import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
-import { formError, optionalId, FORM_LIMIT } from "~/lib/form.server";
+import { runIntent, optionalId, FORM_LIMIT } from "~/lib/form.server";
 import { ValidationError } from "~/lib/data-access/core";
-import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
+import { ConfirmForm } from "~/components/confirm-form";
+import { NativeSelect } from "capsomer/react/select-native";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Trail"));
@@ -76,14 +78,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     "meeting-update": () => trail.updateMeeting(actor, id, readMeeting(form)),
     "meeting-remove": () => trail.removeMeeting(actor, id),
   };
-  const handler = Object.hasOwn(handlers, intent ?? "") ? handlers[intent!] : undefined;
-  if (!handler) return { error: "Unknown action." };
-  try {
-    await handler();
-    return redirect("/admin/trail");
-  } catch (error) {
-    return formError(error);
-  }
+  return runIntent(intent ?? "", "/admin/trail", handlers);
 }
 
 type City = Route.ComponentProps["loaderData"]["cities"][number];
@@ -134,13 +129,11 @@ function MeetingFields({ row, cities }: { row?: Meeting; cities: City[] }) {
           defaultValue={row?.year ?? ""}
         />
         <Field label="Season" id={`${p}-season`}>
-          <select name="season" defaultValue={row?.season ?? "fall"} className="cap-select">
-            {SEASONS.map((s) => (
-              <option key={s} value={s}>
-                {SEASON_LABELS[s]}
-              </option>
-            ))}
-          </select>
+          <NativeSelect
+            name="season"
+            defaultValue={row?.season ?? "fall"}
+            options={SEASONS.map((s) => ({ value: s, label: SEASON_LABELS[s] }))}
+          />
         </Field>
         <Field label="City" id={`${p}-city`}>
           <select name="cityId" defaultValue={row?.cityId ?? ""} className="cap-select">
@@ -187,27 +180,15 @@ function RemoveForm({
   what: string;
 }) {
   return (
-    <Form method="post">
-      <input type="hidden" name="intent" value={intent} />
-      <input type="hidden" name="id" value={id} />
-      <button
-        type="submit"
-        onClick={(e) => confirmSubmit(e, { title, action: "Remove" })}
-        className="cap-btn"
-        data-variant="link"
-        data-size="sm"
-      >
-        Remove<span className="cap-sr-only"> {what}</span>
-      </button>
-    </Form>
+    <ConfirmForm intent={intent} fields={{ id: id }} confirm={{ title, action: "Remove" }}>
+      Remove<span className="cap-sr-only"> {what}</span>
+    </ConfirmForm>
   );
 }
 
 export default function AdminTrail({ loaderData }: Route.ComponentProps) {
   const { meetings, cities } = loaderData;
   const actionData = useActionData<typeof action>();
-  const navigation = useNavigation();
-  const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
 
   return (
@@ -219,20 +200,10 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
           Meetings
         </h2>
         <Disclosure summary="Add a meeting" size="sm" marker="triangle">
-          <Stack as={Form} method="post" noValidate>
-            <input type="hidden" name="intent" value="meeting-create" />
+          <IntentForm intent="meeting-create" submit="Add meeting" busy="Adding...">
+            {" "}
             <MeetingFields cities={cities} />
-            <div className="cap-cluster">
-              <button
-                type="submit"
-                disabled={submitting}
-                className="cap-btn"
-                data-variant="primary"
-              >
-                {submitting ? "Adding..." : "Add meeting"}
-              </button>
-            </div>
-          </Stack>
+          </IntentForm>
         </Disclosure>
         {meetings.length === 0 ? (
           <Empty kind="nothing-yet" title="No meetings on the trail yet." />
@@ -258,21 +229,16 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
                     />
                   </div>
                   <EditDisclosure label="Edit" subject={meetingLabel(m)}>
-                    <Stack as={Form} method="post" noValidate gap={4}>
-                      <input type="hidden" name="intent" value="meeting-update" />
-                      <input type="hidden" name="id" value={m.id} />
+                    <IntentForm
+                      intent="meeting-update"
+                      fields={{ id: m.id }}
+                      submit="Save"
+                      size="sm"
+                      gap={4}
+                    >
+                      {" "}
                       <MeetingFields row={m} cities={cities} />
-                      <div className="cap-cluster">
-                        <button
-                          type="submit"
-                          disabled={submitting}
-                          className="cap-btn"
-                          data-size="sm"
-                        >
-                          Save
-                        </button>
-                      </div>
-                    </Stack>
+                    </IntentForm>
                   </EditDisclosure>
                 </Stack>
               </li>
@@ -286,20 +252,10 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
           Cities
         </h2>
         <Disclosure summary="Add a city" size="sm" marker="triangle">
-          <Stack as={Form} method="post" noValidate>
-            <input type="hidden" name="intent" value="city-create" />
+          <IntentForm intent="city-create" submit="Add city" busy="Adding...">
+            {" "}
             <CityFields />
-            <div className="cap-cluster">
-              <button
-                type="submit"
-                disabled={submitting}
-                className="cap-btn"
-                data-variant="primary"
-              >
-                {submitting ? "Adding..." : "Add city"}
-              </button>
-            </div>
-          </Stack>
+          </IntentForm>
         </Disclosure>
         <Disclosure
           summary={`All cities (${cities.length})`}
@@ -326,21 +282,16 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
                     />
                   </div>
                   <EditDisclosure label="Edit" subject={c.name}>
-                    <Stack as={Form} method="post" noValidate gap={4}>
-                      <input type="hidden" name="intent" value="city-update" />
-                      <input type="hidden" name="id" value={c.id} />
+                    <IntentForm
+                      intent="city-update"
+                      fields={{ id: c.id }}
+                      submit="Save"
+                      size="sm"
+                      gap={4}
+                    >
+                      {" "}
                       <CityFields row={c} />
-                      <div className="cap-cluster">
-                        <button
-                          type="submit"
-                          disabled={submitting}
-                          className="cap-btn"
-                          data-size="sm"
-                        >
-                          Save
-                        </button>
-                      </div>
-                    </Stack>
+                    </IntentForm>
                   </EditDisclosure>
                 </Stack>
               </li>

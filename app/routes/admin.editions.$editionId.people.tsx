@@ -1,3 +1,4 @@
+import { Field } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
@@ -18,6 +19,7 @@ import { forbidden, requireChair, requireChairEdition } from "~/lib/auth.server"
 import { ForbiddenError, getDataAccess, isAdmin } from "~/lib/data-access";
 import { formError, FORM_LIMIT, parseSortOrder } from "~/lib/form.server";
 import { MEETING_ROLES, MEETING_ROLE_LABELS, type MeetingRole } from "~/lib/vocab";
+import { NativeSelect } from "capsomer/react/select-native";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Who Served"));
@@ -194,23 +196,17 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
           <input type="hidden" name="intent" value="save" />
           <input type="hidden" name="id" value={editing?.id ?? ""} />
           <div className="cap-grid" data-cols="2">
-            <Stack gap={2}>
-              <label htmlFor="role" className="cap-field-label">
-                Role
-              </label>
-              <select
+            <Field label="Role">
+              <NativeSelect
                 id="role"
                 name="role"
                 defaultValue={editing?.role ?? "organizer"}
-                className="cap-select"
-              >
-                {MEETING_ROLES.map((role) => (
-                  <option key={role} value={role}>
-                    {MEETING_ROLE_LABELS[role]}
-                  </option>
-                ))}
-              </select>
-            </Stack>
+                options={MEETING_ROLES.map((role) => ({
+                  value: role,
+                  label: MEETING_ROLE_LABELS[role],
+                }))}
+              />
+            </Field>
             <TextField
               id="name"
               label="Name, as it should be printed"

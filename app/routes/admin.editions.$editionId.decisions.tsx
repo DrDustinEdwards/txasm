@@ -8,7 +8,7 @@ import { Pagination, pageEnvelope, parsePage } from "capsomer/react/pagination";
 import { DecisionRow } from "~/components/decision-row";
 import { AdminAction } from "~/components/admin-action";
 import { AdminPage } from "~/components/admin-page";
-import { findHref, PageFind, useTicked } from "~/components/page-find";
+import { findHref, PageFind, useTicked, TickAll } from "~/components/page-find";
 import type { Route } from "./+types/admin.editions.$editionId.decisions";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -25,13 +25,13 @@ import {
 import { loggedDecisionSender } from "~/lib/outreach.server";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
-import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import "capsomer/toolbar.css";
 import "capsomer/rich-text-field.css";
 import "capsomer/disclosure.css";
 import "capsomer/pagination.css";
 import "~/styles/admin-pages.css";
+import { ConfirmForm } from "~/components/confirm-form";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Decisions"));
@@ -220,25 +220,19 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
             <Banner
               tone="info"
               actions={
-                <Form method="post">
-                  <input type="hidden" name="intent" value="release" />
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    onClick={(e) =>
-                      confirmSubmit(e, {
-                        title: `Release ${stagedLabel}?`,
-                        body: ["Each author sees the decision on My Abstracts and is emailed it."],
-                        action: "Release decisions",
-                      })
-                    }
-                    className="cap-btn"
-                    data-variant="primary"
-                    data-size="sm"
-                  >
-                    Release {stagedLabel}
-                  </button>
-                </Form>
+                <ConfirmForm
+                  intent="release"
+                  fields={{}}
+                  confirm={{
+                    title: `Release ${stagedLabel}?`,
+                    body: ["Each author sees the decision on My Abstracts and is emailed it."],
+                    action: "Release decisions",
+                  }}
+                  variant="primary"
+                  disabled={busy}
+                >
+                  Release {stagedLabel}
+                </ConfirmForm>
               }
             >
               Authors are not told until you release their decisions.
@@ -286,21 +280,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
               >
                 Accept ticked
               </button>
-              <button
-                type="button"
-                className="cap-btn"
-                data-variant="link"
-                data-size="sm"
-                onClick={() =>
-                  setPicked(
-                    pickedHere === undecidedHere.length
-                      ? new Set()
-                      : new Set(undecidedHere.map((a) => a.id)),
-                  )
-                }
-              >
-                {pickedHere === undecidedHere.length ? "Clear ticks" : "Tick all on this page"}
-              </button>
+              <TickAll ids={undecidedHere.map((a) => a.id)} picked={picked} setPicked={setPicked} />
             </Form>
           ) : null}
 

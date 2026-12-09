@@ -36,7 +36,8 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, optionalId, parseYear, FORM_LIMIT } from "~/lib/form.server";
 import { multipartBoundary } from "@dustinedwards/site-runtime/body";
-import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
+import { ConfirmForm } from "~/components/confirm-form";
+import { NativeSelect } from "capsomer/react/select-native";
 
 // Only filters the OS dialog; the per-category MIME check in the action is the gate.
 const UPLOAD_ACCEPT = [PDF_MIME_TYPE, ...IMAGE_MIME_TYPES].join(",");
@@ -133,13 +134,14 @@ function MetaFields({ doc, editions }: { doc?: Doc; editions: Edition[] }) {
         defaultValue={doc?.title ?? ""}
       />
       <Field label="Category" id={`category-${base}`}>
-        <select name="category" defaultValue={doc?.category ?? "newsletter"} className="cap-select">
-          {DOCUMENT_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {DOCUMENT_CATEGORY_LABELS[c]}
-            </option>
-          ))}
-        </select>
+        <NativeSelect
+          name="category"
+          defaultValue={doc?.category ?? "newsletter"}
+          options={DOCUMENT_CATEGORIES.map((c) => ({
+            value: c,
+            label: DOCUMENT_CATEGORY_LABELS[c],
+          }))}
+        />
       </Field>
       <TextField
         id={`year-${base}`}
@@ -150,14 +152,14 @@ function MetaFields({ doc, editions }: { doc?: Doc; editions: Edition[] }) {
         defaultValue={doc?.year ?? ""}
       />
       <Field label="Season" id={`season-${base}`}>
-        <select name="season" defaultValue={doc?.season ?? ""} className="cap-select">
-          <option value="">None</option>
-          {SEASONS.map((s) => (
-            <option key={s} value={s}>
-              {SEASON_LABELS[s]}
-            </option>
-          ))}
-        </select>
+        <NativeSelect
+          name="season"
+          defaultValue={doc?.season ?? ""}
+          options={[
+            { value: "", label: "None" },
+            ...SEASONS.map((s) => ({ value: s, label: SEASON_LABELS[s] })),
+          ]}
+        />
       </Field>
       <TextField
         id={`editor-${base}`}
@@ -167,14 +169,14 @@ function MetaFields({ doc, editions }: { doc?: Doc; editions: Edition[] }) {
         defaultValue={doc?.editor ?? ""}
       />
       <Field label="Meeting" id={`edition-${base}`}>
-        <select name="editionId" defaultValue={doc?.editionId ?? ""} className="cap-select">
-          <option value="">Not linked to a meeting</option>
-          {editions.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.name}
-            </option>
-          ))}
-        </select>
+        <NativeSelect
+          name="editionId"
+          defaultValue={doc?.editionId ?? ""}
+          options={[
+            { value: "", label: "Not linked to a meeting" },
+            ...editions.map((e) => ({ value: e.id, label: e.name })),
+          ]}
+        />
       </Field>
       <Stack gap={2} className="span-2">
         <label htmlFor={`slug-${base}`} className="cap-field-label">
@@ -256,24 +258,13 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
                         View<span className="cap-sr-only"> {doc.title} (opens in a new tab)</span>
                       </a>
                     ) : null}
-                    <Form method="post">
-                      <input type="hidden" name="intent" value="remove" />
-                      <input type="hidden" name="documentId" value={doc.id} />
-                      <button
-                        type="submit"
-                        onClick={(e) =>
-                          confirmSubmit(e, {
-                            title: `Remove ${doc.title}?`,
-                            action: "Remove document",
-                          })
-                        }
-                        className="cap-btn"
-                        data-variant="link"
-                        data-size="sm"
-                      >
-                        Remove<span className="cap-sr-only"> {doc.title}</span>
-                      </button>
-                    </Form>
+                    <ConfirmForm
+                      intent="remove"
+                      fields={{ documentId: doc.id }}
+                      confirm={{ title: `Remove ${doc.title}?`, action: "Remove document" }}
+                    >
+                      Remove<span className="cap-sr-only"> {doc.title}</span>
+                    </ConfirmForm>
                   </div>
                 </div>
 

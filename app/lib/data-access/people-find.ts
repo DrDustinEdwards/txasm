@@ -2,10 +2,21 @@ import { and, eq, ne, or } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { DB } from "./core";
 
+/** How many merges a chain may run through before it is taken for a loop. */
+export const MERGE_HOPS = 20;
+
+/** The person a merged person now is, read from a map of merged-away id to the id it went into. */
+export function topIn(parent: ReadonlyMap<string, string | null | undefined>, id: string): string {
+  let current = id;
+  for (let hops = 0; hops < MERGE_HOPS && parent.get(current); hops += 1)
+    current = parent.get(current)!;
+  return current;
+}
+
 /** The person a merged person now is: itself when it was never merged. */
 export async function topPersonId(db: DB, id: string): Promise<string> {
   let current = id;
-  for (let hops = 0; hops < 20; hops += 1) {
+  for (let hops = 0; hops < MERGE_HOPS; hops += 1) {
     const [row] = await db
       .select({ mergedIntoId: schema.person.mergedIntoId })
       .from(schema.person)

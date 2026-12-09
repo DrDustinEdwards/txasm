@@ -1,8 +1,9 @@
+import { Field } from "capsomer/react/field";
 import { Check, DateTimeField, MoneyField, TextField } from "capsomer/react/field";
 import { MEETING_ZONE } from "~/lib/format";
-import { Stack } from "capsomer/react/stack";
 import { SortOrderField } from "~/components/sort-order-field";
 import { REGISTRATION_KINDS, REGISTRATION_KIND_LABELS, type RegistrationKind } from "~/lib/vocab";
+import { NativeSelect } from "capsomer/react/select-native";
 
 interface Fee {
   kind: RegistrationKind;
@@ -21,23 +22,17 @@ export function FeeFields({ fee }: { fee?: Fee }) {
   return (
     <>
       <div className="cap-grid" data-cols="2">
-        <Stack gap={2}>
-          <label htmlFor="kind" className="cap-field-label">
-            Kind
-          </label>
-          <select
+        <Field label="Kind">
+          <NativeSelect
             id="kind"
             name="kind"
             defaultValue={fee?.kind ?? "attendance"}
-            className="cap-select"
-          >
-            {REGISTRATION_KINDS.map((kind) => (
-              <option key={kind} value={kind}>
-                {REGISTRATION_KIND_LABELS[kind]}
-              </option>
-            ))}
-          </select>
-        </Stack>
+            options={REGISTRATION_KINDS.map((kind) => ({
+              value: kind,
+              label: REGISTRATION_KIND_LABELS[kind],
+            }))}
+          />
+        </Field>
         <TextField
           id="label"
           label="Name"

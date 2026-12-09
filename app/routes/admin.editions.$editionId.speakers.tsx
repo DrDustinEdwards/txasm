@@ -1,7 +1,8 @@
+import { IntentForm } from "~/components/intent-form";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Field, TextField } from "capsomer/react/field";
-import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { useActionData } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
@@ -18,10 +19,11 @@ import type { SpeakerRole } from "~/lib/data-access";
 import { SPEAKER_ROLES, speakerRoleLabel } from "~/lib/vocab";
 import { RichTextField } from "capsomer/react/rich-text-field";
 import { BODY_TAGS } from "~/lib/richtext";
-import { formError, parseSortOrder } from "~/lib/form.server";
-import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
+import { runIntent, parseSortOrder } from "~/lib/form.server";
 import "capsomer/toolbar.css";
 import "capsomer/rich-text-field.css";
+import { ConfirmForm } from "~/components/confirm-form";
+import { NativeSelect } from "capsomer/react/select-native";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Speakers"));
@@ -54,27 +56,13 @@ export async function action({ request, params }: Route.ActionArgs) {
   const { actor, da, form, intent } = await requireChairForm(request, params.editionId);
   const back = `/admin/editions/${params.editionId}/speakers`;
 
-  try {
-    if (intent === "remove") {
-      const id = String(form.get("speakerId") ?? "");
-      if (id) await da.invitedSpeakers.remove(actor, id);
-      return redirect(back);
-    }
-
-    if (intent === "create") {
-      await da.invitedSpeakers.create(actor, { editionId: params.editionId, ...readInput(form) });
-      return redirect(back);
-    }
-
-    if (intent === "update") {
-      await da.invitedSpeakers.update(actor, String(form.get("speakerId") ?? ""), readInput(form));
-      return redirect(back);
-    }
-  } catch (error) {
-    return formError(error);
-  }
-
-  return { error: "Unknown action." };
+  const id = String(form.get("speakerId") ?? "");
+  return runIntent(intent, back, {
+    remove: async () => (id ? da.invitedSpeakers.remove(actor, id) : undefined),
+    create: () =>
+      da.invitedSpeakers.create(actor, { editionId: params.editionId, ...readInput(form) }),
+    update: () => da.invitedSpeakers.update(actor, id, readInput(form)),
+  });
 }
 
 type Speaker = Route.ComponentProps["loaderData"]["speakers"][number];
@@ -101,14 +89,14 @@ function SpeakerFields({ speaker }: { speaker?: Speaker }) {
         placeholder="University of Texas at Austin"
       />
       <Field label="Role" id={`role-${idBase}`}>
-        <select name="role" defaultValue={speaker?.role ?? ""} className="cap-select">
-          <option value="">No role set</option>
-          {SPEAKER_ROLES.map((role) => (
-            <option key={role} value={role}>
-              {speakerRoleLabel(role)}
-            </option>
-          ))}
-        </select>
+        <NativeSelect
+          name="role"
+          defaultValue={speaker?.role ?? ""}
+          options={[
+            { value: "", label: "No role set" },
+            ...SPEAKER_ROLES.map((role) => ({ value: role, label: speakerRoleLabel(role) })),
+          ]}
+        />
       </Field>
       <SortOrderField id={`sort-${idBase}`} defaultValue={speaker?.sortOrder} />
       <div className="span-2">
@@ -136,8 +124,6 @@ function SpeakerFields({ speaker }: { speaker?: Speaker }) {
 export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
   const { edition, speakers } = loaderData;
   const actionData = useActionData<typeof action>();
-  const navigation = useNavigation();
-  const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
 
   return (
@@ -170,42 +156,26 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
                       </Text>
                     ) : null}
                   </Stack>
-                  <Form method="post">
-                    <input type="hidden" name="intent" value="remove" />
-                    <input type="hidden" name="speakerId" value={speaker.id} />
-                    <button
-                      type="submit"
-                      onClick={(e) =>
-                        confirmSubmit(e, {
-                          title: `Remove ${speaker.name}?`,
-                          action: "Remove speaker",
-                        })
-                      }
-                      className="cap-btn"
-                      data-variant="link"
-                      data-size="sm"
-                    >
-                      Remove<span className="cap-sr-only"> {speaker.name}</span>
-                    </button>
-                  </Form>
+                  <ConfirmForm
+                    intent="remove"
+                    fields={{ speakerId: speaker.id }}
+                    confirm={{ title: `Remove ${speaker.name}?`, action: "Remove speaker" }}
+                  >
+                    Remove<span className="cap-sr-only"> {speaker.name}</span>
+                  </ConfirmForm>
                 </div>
 
                 <EditDisclosure label="Edit speaker" subject={speaker.name}>
-                  <Stack as={Form} method="post" noValidate gap={4}>
-                    <input type="hidden" name="intent" value="update" />
-                    <input type="hidden" name="speakerId" value={speaker.id} />
+                  <IntentForm
+                    intent="update"
+                    fields={{ speakerId: speaker.id }}
+                    submit="Save speaker"
+                    size="sm"
+                    gap={4}
+                  >
+                    {" "}
                     <SpeakerFields speaker={speaker} />
-                    <div className="cap-cluster">
-                      <button
-                        type="submit"
-                        disabled={submitting}
-                        className="cap-btn"
-                        data-size="sm"
-                      >
-                        Save speaker
-                      </button>
-                    </div>
-                  </Stack>
+                  </IntentForm>
                 </EditDisclosure>
               </Stack>
             </li>
@@ -214,15 +184,10 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
       )}
 
       <Panel title="Add a Speaker" id="add-speaker">
-        <Stack as={Form} method="post" noValidate>
-          <input type="hidden" name="intent" value="create" />
+        <IntentForm intent="create" submit="Add speaker" busy="Adding...">
+          {" "}
           <SpeakerFields />
-          <div className="cap-cluster">
-            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-              {submitting ? "Adding..." : "Add speaker"}
-            </button>
-          </div>
-        </Stack>
+        </IntentForm>
       </Panel>
     </AdminPage>
   );

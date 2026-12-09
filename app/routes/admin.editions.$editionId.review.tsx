@@ -12,7 +12,7 @@ import { ReminderPanel } from "~/components/reminder-panel";
 import { remindOpenWork } from "~/lib/outreach.server";
 import { env } from "cloudflare:workers";
 import { AdminPage } from "~/components/admin-page";
-import { findHref, PageFind, useTicked } from "~/components/page-find";
+import { findHref, PageFind, useTicked, TickAll } from "~/components/page-find";
 import type { Route } from "./+types/admin.editions.$editionId.review";
 import { pageTitle } from "~/lib/site-meta";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
@@ -319,21 +319,7 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
             >
               Assign ticked
             </button>
-            <button
-              type="button"
-              className="cap-btn"
-              data-variant="link"
-              data-size="sm"
-              onClick={() =>
-                setPicked(
-                  pickedHere === assignable.length
-                    ? new Set()
-                    : new Set(assignable.map((a) => a.id)),
-                )
-              }
-            >
-              {pickedHere === assignable.length ? "Clear ticks" : "Tick all on this page"}
-            </button>
+            <TickAll ids={assignable.map((a) => a.id)} picked={picked} setPicked={setPicked} />
           </Form>
 
           {rows.length === 0 ? (

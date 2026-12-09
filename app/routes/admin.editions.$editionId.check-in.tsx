@@ -1,3 +1,4 @@
+import { boughtLine } from "~/lib/registration-lines";
 import { useEffect, useRef } from "react";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Panel } from "capsomer/react/panel";
@@ -100,10 +101,7 @@ function PersonRow({ person }: { person: Person }) {
               .join(" · ")}
           </Text>
           <Text as="span" size="small">
-            {[
-              person.categoryLabel,
-              ...person.items.map((item) => `${item.quantity} × ${item.label}`),
-            ].join(", ")}
+            {boughtLine(person)}
           </Text>
         </Stack>
         <span className="cap-cluster" data-justify="end">

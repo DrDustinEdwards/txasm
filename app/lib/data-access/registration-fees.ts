@@ -6,7 +6,7 @@ import {
   type DB,
   ForbiddenError,
   isAdmin,
-  NotFoundError,
+  firstOrNotFound,
   runBatch,
   ValidationError,
 } from "./core";
@@ -110,13 +110,13 @@ export function createRegistrationCategories(db: DB) {
 
     async update(actor: Actor, id: string, input: FeeInput) {
       if (!isAdmin(actor)) throw new ForbiddenError();
-      const [row] = await db
-        .update(schema.registrationCategory)
-        .set(cleanFee(input))
-        .where(eq(schema.registrationCategory.id, id))
-        .returning();
-      if (!row) throw new NotFoundError();
-      return row;
+      return firstOrNotFound(
+        db
+          .update(schema.registrationCategory)
+          .set(cleanFee(input))
+          .where(eq(schema.registrationCategory.id, id))
+          .returning(),
+      );
     },
 
     /** Copies another meeting's fees into this one, so a new meeting starts from the last one's list. */

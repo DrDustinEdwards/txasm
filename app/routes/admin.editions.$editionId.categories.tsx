@@ -1,3 +1,4 @@
+import { Field } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
@@ -20,6 +21,7 @@ import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { parseFee } from "~/lib/registration-form.server";
+import { NativeSelect } from "capsomer/react/select-native";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Fees"));
@@ -137,18 +139,13 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
         <Panel title="Copy Another Meeting's Fees">
           <Stack as={Form} method="post">
             <input type="hidden" name="intent" value="copy" />
-            <Stack gap={2}>
-              <label htmlFor="fromEditionId" className="cap-field-label">
-                Meeting
-              </label>
-              <select id="fromEditionId" name="fromEditionId" className="cap-select">
-                {others.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name}
-                  </option>
-                ))}
-              </select>
-            </Stack>
+            <Field label="Meeting">
+              <NativeSelect
+                id="fromEditionId"
+                name="fromEditionId"
+                options={others.map((e) => ({ value: e.id, label: e.name }))}
+              />
+            </Field>
             <button type="submit" disabled={submitting} className="cap-btn">
               Copy fees
             </button>

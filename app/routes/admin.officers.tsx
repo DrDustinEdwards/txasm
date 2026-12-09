@@ -1,7 +1,7 @@
 import { EditDisclosure } from "~/components/hidden-subject";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
-import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { Form, useActionData, useNavigation } from "react-router";
 import { Field, TextField } from "capsomer/react/field";
 import { Panel } from "capsomer/react/panel";
 import { Text } from "capsomer/react/text";
@@ -18,8 +18,9 @@ import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
-import { formError, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
-import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
+import { runIntent, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
+import { ConfirmForm } from "~/components/confirm-form";
+import { NativeSelect } from "capsomer/react/select-native";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Branch Officers"));
@@ -62,25 +63,12 @@ export async function action({ request, context }: Route.ActionArgs) {
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "");
 
-  try {
-    if (intent === "remove") {
-      const id = String(form.get("id") ?? "");
-      if (id) await da.branchOfficers.remove(actor, id);
-      return redirect("/admin/officers");
-    }
-    if (intent === "create") {
-      await da.branchOfficers.create(actor, readInput(form));
-      return redirect("/admin/officers");
-    }
-    if (intent === "update") {
-      await da.branchOfficers.update(actor, String(form.get("id") ?? ""), readInput(form));
-      return redirect("/admin/officers");
-    }
-  } catch (error) {
-    return formError(error);
-  }
-
-  return { error: "Unknown action." };
+  const id = String(form.get("id") ?? "");
+  return runIntent(intent, "/admin/officers", {
+    remove: async () => (id ? da.branchOfficers.remove(actor, id) : undefined),
+    create: () => da.branchOfficers.create(actor, readInput(form)),
+    update: () => da.branchOfficers.update(actor, id, readInput(form)),
+  });
 }
 
 type Row = Route.ComponentProps["loaderData"]["rows"][number];
@@ -90,13 +78,11 @@ function OfficerFields({ row, section }: { row?: Row; section: OfficerSection })
   return (
     <div className="cap-grid" data-cols="2">
       <Field label="Section" id={`${p}-section`}>
-        <select name="section" defaultValue={row?.section ?? section} className="cap-select">
-          {OFFICER_SECTIONS.map((s) => (
-            <option key={s} value={s}>
-              {OFFICER_SECTION_LABELS[s]}
-            </option>
-          ))}
-        </select>
+        <NativeSelect
+          name="section"
+          defaultValue={row?.section ?? section}
+          options={OFFICER_SECTIONS.map((s) => ({ value: s, label: OFFICER_SECTION_LABELS[s] }))}
+        />
       </Field>
       <TextField id={`${p}-role`} name="role" label="Office" defaultValue={row?.role ?? ""} />
       <TextField id={`${p}-name`} name="name" label="Name" defaultValue={row?.name ?? ""} />
@@ -172,24 +158,13 @@ function OfficerRow({ row, submitting }: { row: Row; submitting: boolean }) {
             ) : null}
             <strong>{summary(row)}</strong>
           </Stack>
-          <Form method="post">
-            <input type="hidden" name="intent" value="remove" />
-            <input type="hidden" name="id" value={row.id} />
-            <button
-              type="submit"
-              onClick={(e) =>
-                confirmSubmit(e, {
-                  title: `Remove ${row.name ?? "this entry"}?`,
-                  action: "Remove entry",
-                })
-              }
-              className="cap-btn"
-              data-variant="link"
-              data-size="sm"
-            >
-              Remove<span className="cap-sr-only"> {row.name ?? "this entry"}</span>
-            </button>
-          </Form>
+          <ConfirmForm
+            intent="remove"
+            fields={{ id: row.id }}
+            confirm={{ title: `Remove ${row.name ?? "this entry"}?`, action: "Remove entry" }}
+          >
+            Remove<span className="cap-sr-only"> {row.name ?? "this entry"}</span>
+          </ConfirmForm>
         </div>
         <EditDisclosure label="Edit" subject={row.name ?? "this entry"}>
           <Stack as={Form} method="post" noValidate gap={4}>

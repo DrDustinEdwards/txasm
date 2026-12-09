@@ -1,7 +1,8 @@
+import { IntentForm } from "~/components/intent-form";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { TextField } from "capsomer/react/field";
-import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { useActionData } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
@@ -15,8 +16,8 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
 import { SPONSOR_TIERS } from "~/lib/vocab";
-import { formError, parseSortOrder } from "~/lib/form.server";
-import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
+import { runIntent, parseSortOrder } from "~/lib/form.server";
+import { ConfirmForm } from "~/components/confirm-form";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Sponsors"));
@@ -41,27 +42,12 @@ export async function action({ request, params }: Route.ActionArgs) {
   const { actor, da, form, intent } = await requireChairForm(request, params.editionId);
   const back = `/admin/editions/${params.editionId}/sponsors`;
 
-  try {
-    if (intent === "remove") {
-      const id = String(form.get("sponsorId") ?? "");
-      if (id) await da.sponsors.remove(actor, id);
-      return redirect(back);
-    }
-
-    if (intent === "create") {
-      await da.sponsors.create(actor, { editionId: params.editionId, ...readInput(form) });
-      return redirect(back);
-    }
-
-    if (intent === "update") {
-      await da.sponsors.update(actor, String(form.get("sponsorId") ?? ""), readInput(form));
-      return redirect(back);
-    }
-  } catch (error) {
-    return formError(error);
-  }
-
-  return { error: "Unknown action." };
+  const id = String(form.get("sponsorId") ?? "");
+  return runIntent(intent, back, {
+    remove: async () => (id ? da.sponsors.remove(actor, id) : undefined),
+    create: () => da.sponsors.create(actor, { editionId: params.editionId, ...readInput(form) }),
+    update: () => da.sponsors.update(actor, id, readInput(form)),
+  });
 }
 
 type Sponsor = Route.ComponentProps["loaderData"]["sponsors"][number];
@@ -118,8 +104,6 @@ function SponsorFields({ sponsor }: { sponsor?: Sponsor }) {
 export default function Sponsors({ loaderData }: Route.ComponentProps) {
   const { edition, sponsors } = loaderData;
   const actionData = useActionData<typeof action>();
-  const navigation = useNavigation();
-  const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
 
   return (
@@ -145,42 +129,26 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
                       </Text>
                     ) : null}
                   </Stack>
-                  <Form method="post">
-                    <input type="hidden" name="intent" value="remove" />
-                    <input type="hidden" name="sponsorId" value={sponsor.id} />
-                    <button
-                      type="submit"
-                      onClick={(e) =>
-                        confirmSubmit(e, {
-                          title: `Remove ${sponsor.name}?`,
-                          action: "Remove sponsor",
-                        })
-                      }
-                      className="cap-btn"
-                      data-variant="link"
-                      data-size="sm"
-                    >
-                      Remove<span className="cap-sr-only"> {sponsor.name}</span>
-                    </button>
-                  </Form>
+                  <ConfirmForm
+                    intent="remove"
+                    fields={{ sponsorId: sponsor.id }}
+                    confirm={{ title: `Remove ${sponsor.name}?`, action: "Remove sponsor" }}
+                  >
+                    Remove<span className="cap-sr-only"> {sponsor.name}</span>
+                  </ConfirmForm>
                 </div>
 
                 <EditDisclosure label="Edit sponsor" subject={sponsor.name}>
-                  <Stack as={Form} method="post" noValidate gap={4}>
-                    <input type="hidden" name="intent" value="update" />
-                    <input type="hidden" name="sponsorId" value={sponsor.id} />
+                  <IntentForm
+                    intent="update"
+                    fields={{ sponsorId: sponsor.id }}
+                    submit="Save sponsor"
+                    size="sm"
+                    gap={4}
+                  >
+                    {" "}
                     <SponsorFields sponsor={sponsor} />
-                    <div className="cap-cluster">
-                      <button
-                        type="submit"
-                        disabled={submitting}
-                        className="cap-btn"
-                        data-size="sm"
-                      >
-                        Save sponsor
-                      </button>
-                    </div>
-                  </Stack>
+                  </IntentForm>
                 </EditDisclosure>
               </Stack>
             </li>
@@ -189,15 +157,10 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
       )}
 
       <Panel title="Add a Sponsor" id="add-sponsor">
-        <Stack as={Form} method="post" noValidate>
-          <input type="hidden" name="intent" value="create" />
+        <IntentForm intent="create" submit="Add sponsor" busy="Adding...">
+          {" "}
           <SponsorFields />
-          <div className="cap-cluster">
-            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-              {submitting ? "Adding..." : "Add sponsor"}
-            </button>
-          </div>
-        </Stack>
+        </IntentForm>
       </Panel>
     </AdminPage>
   );

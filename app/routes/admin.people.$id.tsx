@@ -1,3 +1,4 @@
+import { IntentForm } from "~/components/intent-form";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Panel } from "capsomer/react/panel";
@@ -133,8 +134,8 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
 
       {mergedInto ? null : (
         <Panel title="Details" headingId="details-heading">
-          <Stack as={Form} method="post" noValidate>
-            <input type="hidden" name="intent" value="update" />
+          <IntentForm intent="update" submit="Save">
+            {" "}
             <div className="cap-grid" data-cols="2">
               <TextField
                 id="p-name"
@@ -160,17 +161,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
               <input type="checkbox" id="p-hidden" name="hidden" defaultChecked={person.hidden} />
               Hidden: no public page for this person
             </label>
-            <div className="cap-cluster">
-              <button
-                type="submit"
-                disabled={submitting}
-                className="cap-btn"
-                data-variant="primary"
-              >
-                Save
-              </button>
-            </div>
-          </Stack>
+          </IntentForm>
         </Panel>
       )}
 
@@ -197,15 +188,10 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
           </Stack>
         ))}
         {mergedInto ? null : (
-          <Stack as={Form} method="post" noValidate>
-            <input type="hidden" name="intent" value="addName" />
+          <IntentForm intent="addName" submit="Add spelling" size="sm">
+            {" "}
             <TextField id="p-addname" name="name" label="Add another spelling" />
-            <div className="cap-cluster">
-              <button type="submit" disabled={submitting} className="cap-btn" data-size="sm">
-                Add spelling
-              </button>
-            </div>
-          </Stack>
+          </IntentForm>
         )}
         {emails.length > 0 ? (
           <ul className="divided" aria-label="Email addresses">

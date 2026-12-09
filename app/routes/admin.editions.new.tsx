@@ -1,3 +1,4 @@
+import { Field } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { TextField } from "capsomer/react/field";
@@ -20,6 +21,7 @@ import {
 } from "~/lib/vocab";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
+import { NativeSelect } from "capsomer/react/select-native";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "New Meeting"));
@@ -87,18 +89,14 @@ export default function NewEdition() {
         />
 
         <div className="cap-grid" data-cols="3">
-          <Stack gap={2}>
-            <label htmlFor="season" className="cap-field-label">
-              Season
-            </label>
-            <select id="season" name="season" defaultValue="spring" className="cap-select">
-              {SEASONS.map((season) => (
-                <option key={season} value={season}>
-                  {SEASON_LABELS[season]}
-                </option>
-              ))}
-            </select>
-          </Stack>
+          <Field label="Season">
+            <NativeSelect
+              id="season"
+              name="season"
+              defaultValue="spring"
+              options={SEASONS.map((season) => ({ value: season, label: SEASON_LABELS[season] }))}
+            />
+          </Field>
           <TextField
             id="year"
             label="Year"
@@ -110,18 +108,17 @@ export default function NewEdition() {
             required
             placeholder="2027"
           />
-          <Stack gap={2}>
-            <label htmlFor="status" className="cap-field-label">
-              Stage
-            </label>
-            <select id="status" name="status" defaultValue="draft" className="cap-select">
-              {EDITION_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {EDITION_STATUS_LABELS[status]}
-                </option>
-              ))}
-            </select>
-          </Stack>
+          <Field label="Stage">
+            <NativeSelect
+              id="status"
+              name="status"
+              defaultValue="draft"
+              options={EDITION_STATUSES.map((status) => ({
+                value: status,
+                label: EDITION_STATUS_LABELS[status],
+              }))}
+            />
+          </Field>
         </div>
 
         <div className="cap-cluster">

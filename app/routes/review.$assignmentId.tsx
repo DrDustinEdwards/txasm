@@ -1,3 +1,4 @@
+import { Field } from "capsomer/react/field";
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
@@ -305,23 +306,17 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
               >
                 <input type="hidden" name="intent" value="conflict" />
                 <input type="hidden" name="abstractId" value={abstract.id} />
-                <Stack gap={2}>
-                  <label htmlFor="reason" className="cap-field-label">
-                    Reason
-                  </label>
+                <Field label="Reason">
                   <select id="reason" name="reason" defaultValue="colleague" className="cap-select">
                     <option value="author">I am an author</option>
                     <option value="coauthor">I have co-authored with an author</option>
                     <option value="colleague">An author is a close colleague</option>
                     <option value="other">Other</option>
                   </select>
-                </Stack>
-                <Stack gap={2}>
-                  <label htmlFor="note" className="cap-field-label">
-                    Note (optional)
-                  </label>
+                </Field>
+                <Field label="Note (optional)">
                   <textarea id="note" name="note" rows={2} className="cap-input" />
-                </Stack>
+                </Field>
                 <div>
                   <button
                     type="submit"
