@@ -1,8 +1,9 @@
-import { Field } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Text } from "capsomer/react/text";
-import { Stack } from "capsomer/react/stack";
-import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { data, redirect, useActionData } from "react-router";
+import { IntentForm } from "~/components/intent-form";
+import { plural } from "@drdustinedwards/site-helpers/text";
+import { AwardTextFields } from "~/components/award-fields";
 import { Panel } from "capsomer/react/panel";
 import { ButtonLink } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
@@ -46,12 +47,6 @@ export async function action({ request, context }: Route.ActionArgs) {
   const intent = String(form.get("intent") ?? "");
 
   try {
-    if (intent === "remove") {
-      const id = String(form.get("awardId") ?? "");
-      if (id) await da.awards.remove(actor, id);
-      return redirect("/admin/awards");
-    }
-
     if (intent === "create") {
       const created = await da.awards.create(actor, {
         slug: String(form.get("slug") ?? ""),
@@ -66,14 +61,12 @@ export async function action({ request, context }: Route.ActionArgs) {
     return formError(error);
   }
 
-  return { error: "Unknown action." };
+  return data({ error: "Unknown action." }, { status: 400 });
 }
 
 export default function AdminAwards({ loaderData }: Route.ComponentProps) {
   const { awards } = loaderData;
   const actionData = useActionData<typeof action>();
-  const navigation = useNavigation();
-  const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
 
   return (
@@ -90,8 +83,7 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
                 <div className="cap-shrink">
                   <Text weight="strong">{award.name}</Text>
                   <Text size="small" tone="muted">
-                    {award.slug} &middot; {award.recipientCount}{" "}
-                    {award.recipientCount === 1 ? "recipient" : "recipients"}
+                    {award.slug} · {plural(award.recipientCount, "recipient")}
                   </Text>
                 </div>
                 <div className="cap-cluster">
@@ -106,41 +98,12 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
       )}
 
       <Panel title="Add an Award" id="add-award" headingId="add-award-heading">
-        <Stack as={Form} method="post" noValidate>
-          <input type="hidden" name="intent" value="create" />
-          <div className="cap-grid" data-cols="2">
-            <Field label="Name">
-              <input id="name" name="name" type="text" required className="cap-input" />
-            </Field>
-            <Field label="Slug">
-              <input
-                id="slug"
-                name="slug"
-                type="text"
-                placeholder="s-e-sulkin-award"
-                className="cap-input"
-              />
-            </Field>
-          </div>
-          <Field label="Namesake bio">
-            <textarea id="namesakeBio" name="namesakeBio" rows={2} className="cap-input" />
-          </Field>
-          <Stack gap={2}>
-            <label htmlFor="description" className="cap-field-label">
-              Description
-            </label>
-            <textarea id="description" name="description" rows={2} className="cap-input" />
-            <Text size="tiny" tone="muted">
-              Bio and description support italics, superscript, and subscript.
-            </Text>
-          </Stack>
+        <IntentForm intent="create" submit="Add award" busy="Adding...">
+          <AwardTextFields />
           <div className="short-field">
             <SortOrderField id="sortOrder" />
           </div>
-          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-            {submitting ? "Adding..." : "Add award"}
-          </button>
-        </Stack>
+        </IntentForm>
       </Panel>
     </AdminPage>
   );

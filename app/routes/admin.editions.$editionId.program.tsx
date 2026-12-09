@@ -336,12 +336,7 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
           kind="nothing-yet"
           title="No days yet."
           action={
-            <AdminAction
-              to={`/admin/editions/${edition.id}`}
-              ownerNote="Ask the site owner to set the meeting dates."
-            >
-              Set the meeting dates
-            </AdminAction>
+            <AdminAction to={`/admin/editions/${edition.id}`}>Set the meeting dates</AdminAction>
           }
         />
       ) : (

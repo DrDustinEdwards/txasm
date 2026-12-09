@@ -12,6 +12,18 @@ type DetectorConstructor = new (options: { formats: string[] }) => Detector;
 
 const SAME_CODE_MS = 4000;
 const POLL_MS = 250;
+const MAX_DETECT_FAILURES = 5;
+
+/** What the desk is told when the camera does not start, by the browser's error name: a refusal, no camera, or another
+ * fault, so a working camera with a different problem is not reported as a permission. */
+export function cameraProblem(error: unknown): string {
+  const name = error instanceof Error ? error.name : "";
+  if (name === "NotAllowedError" || name === "SecurityError")
+    return "The camera could not be opened. Allow camera access, or search by name.";
+  if (name === "NotFoundError" || name === "OverconstrainedError")
+    return "No camera was found. Search by name or type the code below.";
+  return "The camera did not start. Search by name or type the code below.";
+}
 
 function detectorConstructor(): DetectorConstructor | null {
   return (globalThis as { BarcodeDetector?: DetectorConstructor }).BarcodeDetector ?? null;
@@ -42,6 +54,7 @@ export function CodeScanner({ onCode }: { onCode: (text: string) => void }) {
     let stream: MediaStream | null = null;
     let timer: ReturnType<typeof setInterval> | undefined;
     let stopped = false;
+    let failures = 0;
     const detector = new Detector({ formats: ["qr_code"] });
     const seen = new Map<string, number>();
     void navigator.mediaDevices
@@ -57,18 +70,28 @@ export function CodeScanner({ onCode }: { onCode: (text: string) => void }) {
         timer = setInterval(() => {
           const element = video.current;
           if (!element || element.readyState < 2) return;
-          void detector.detect(element).then((found) => {
-            const now = Date.now();
-            for (const { rawValue } of found) {
-              if (now - (seen.get(rawValue) ?? 0) < SAME_CODE_MS) continue;
-              seen.set(rawValue, now);
-              handler.current(rawValue);
-            }
-          });
+          detector
+            .detect(element)
+            .then((found) => {
+              failures = 0;
+              const now = Date.now();
+              for (const { rawValue } of found) {
+                if (now - (seen.get(rawValue) ?? 0) < SAME_CODE_MS) continue;
+                seen.set(rawValue, now);
+                handler.current(rawValue);
+              }
+            })
+            .catch(() => {
+              // One missed frame is nothing; several in a row means the detector is gone, so stop and say so.
+              failures += 1;
+              if (failures < MAX_DETECT_FAILURES) return;
+              setProblem("Scanning stopped. Search by name or type the code below.");
+              setOn(false);
+            });
         }, POLL_MS);
       })
-      .catch(() => {
-        setProblem("The camera could not be opened. Allow camera access, or search by name.");
+      .catch((error: unknown) => {
+        setProblem(cameraProblem(error));
         setOn(false);
       });
     return () => {

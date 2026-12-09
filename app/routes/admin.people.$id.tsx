@@ -9,18 +9,18 @@ import { Pill } from "capsomer/react/status";
 import { isActive } from "~/lib/data-access/people-activity";
 import "capsomer/disclosure.css";
 import "~/styles/admin-pages.css";
-import { TextField } from "capsomer/react/field";
-import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { Check, TextField } from "capsomer/react/field";
+import { Form, redirect, useActionData } from "react-router";
+import { ConfirmForm, RowAction } from "~/components/confirm-form";
 import type { Route } from "./+types/admin.people.$id";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin } from "~/lib/auth.server";
+import { refuse, requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
-import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import { termLabel } from "~/lib/data-access/officers";
 import { formatDate } from "capsomer/behavior/time";
 import { DATE_MEDIUM } from "~/lib/format";
@@ -34,12 +34,9 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, params, context }: Route.LoaderArgs) {
   const { actor } = await requireAdmin(request);
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const detail = await da.people.get(actor, params.id).catch((error) => {
-    if (error instanceof Error && error.name === "NotFoundError") {
-      throw new Response("Not found", { status: 404 });
-    }
-    throw error;
-  });
+  const detail = await da.people
+    .get(actor, params.id)
+    .catch((error) => refuse(error, request, "person"));
   const q = new URL(request.url).searchParams.get("find") ?? "";
   const candidates = q
     ? (await da.people.list(actor, q, 20)).filter((p) => p.id !== params.id)
@@ -94,7 +91,6 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
     loaderData;
   const { active, activeMonths } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
-  const submitting = useNavigation().state === "submitting";
 
   return (
     <AdminPage title={person.displayName} crumbs={[{ label: "People", href: "/admin/people" }]}>
@@ -104,12 +100,14 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
         <Banner
           tone="ok"
           actions={
-            <Form method="post" action={`/admin/people/${justMerged.id}`}>
-              <input type="hidden" name="intent" value="split" />
-              <button type="submit" disabled={submitting} className="cap-btn" data-size="sm">
-                Undo the merge
-              </button>
-            </Form>
+            <RowAction
+              intent="split"
+              fields={{}}
+              variant="default"
+              action={`/admin/people/${justMerged.id}`}
+            >
+              Undo the merge
+            </RowAction>
           }
         >
           Merged {justMerged.displayName} into {person.displayName}.
@@ -120,12 +118,9 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
         <Banner
           tone="warn"
           actions={
-            <Form method="post">
-              <input type="hidden" name="intent" value="split" />
-              <button type="submit" disabled={submitting} className="cap-btn" data-size="sm">
-                Undo the merge
-              </button>
-            </Form>
+            <RowAction intent="split" fields={{}} variant="default">
+              Undo the merge
+            </RowAction>
           }
         >
           Merged into <Link to={`/admin/people/${mergedInto.id}`}>{mergedInto.displayName}</Link>.
@@ -135,7 +130,6 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
       {mergedInto ? null : (
         <Panel title="Details" headingId="details-heading">
           <IntentForm intent="update" submit="Save">
-            {" "}
             <div className="cap-grid" data-cols="2">
               <TextField
                 id="p-name"
@@ -157,10 +151,12 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
                 help="Like 0000-0002-1825-0097."
               />
             </div>
-            <label className="cap-check">
-              <input type="checkbox" id="p-hidden" name="hidden" defaultChecked={person.hidden} />
-              Hidden: no public page for this person
-            </label>
+            <Check
+              id="p-hidden"
+              name="hidden"
+              defaultChecked={person.hidden}
+              label="Hidden: no public page for this person"
+            />
           </IntentForm>
         </Panel>
       )}
@@ -189,7 +185,6 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
         ))}
         {mergedInto ? null : (
           <IntentForm intent="addName" submit="Add spelling" size="sm">
-            {" "}
             <TextField id="p-addname" name="name" label="Add another spelling" />
           </IntentForm>
         )}
@@ -299,23 +294,19 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
               </div>
             </Stack>
             {candidates.map((c) => (
-              <Form key={c.id} method="post">
-                <input type="hidden" name="intent" value="merge" />
-                <input type="hidden" name="winnerId" value={c.id} />
-                <button
-                  type="submit"
-                  className="cap-btn"
-                  onClick={(e) =>
-                    confirmSubmit(e, {
-                      title: `Merge ${person.displayName} into ${c.displayName}?`,
-                      action: "Merge",
-                    })
-                  }
-                >
-                  Merge into {c.displayName}
-                  {c.institution ? ` (${c.institution})` : ""}
-                </button>
-              </Form>
+              <ConfirmForm
+                key={c.id}
+                intent="merge"
+                fields={{ winnerId: c.id }}
+                variant="default"
+                confirm={{
+                  title: `Merge ${person.displayName} into ${c.displayName}?`,
+                  action: "Merge",
+                }}
+              >
+                Merge into {c.displayName}
+                {c.institution ? ` (${c.institution})` : ""}
+              </ConfirmForm>
             ))}
           </Stack>
         </Panel>

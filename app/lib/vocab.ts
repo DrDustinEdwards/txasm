@@ -35,6 +35,37 @@ export const EDITION_STATUS_LABELS: Record<EditionStatus, string> = {
   complete: "Complete",
   archived: "Archived",
 };
+/** What each stage opens and closes, as registrationWindow, submissionWindow, revisionOpen and abstractsArePublic decide
+ * it: the line under the Stage select. */
+export const EDITION_STATUS_HELP: Record<EditionStatus, string> = {
+  draft: "Only organizers see the meeting.",
+  registration_open: "Registration is open. Abstracts are not open yet.",
+  submission_open: "Registration and abstract submission are open.",
+  review: "Registration stays open. No new abstracts are taken.",
+  decisions:
+    "Registration stays open. No new abstracts are taken; abstracts sent back for revision can be resubmitted.",
+  scheduled: "Registration stays open. Abstracts are public from the Abstracts public date.",
+  complete: "Registration is closed. The abstracts are public.",
+  archived: "Registration is closed. The abstracts are public.",
+};
+/** The years a meeting may have: from the branch's founding to well past any meeting planned. */
+export const EDITION_YEAR_MIN = 1941;
+export const EDITION_YEAR_MAX = 2200;
+/** The year typed on a meeting form, or null when it is not a year a meeting may have. */
+export function meetingYear(raw: string): number | null {
+  const year = Number(raw.trim());
+  return raw.trim() &&
+    Number.isInteger(year) &&
+    year >= EDITION_YEAR_MIN &&
+    year <= EDITION_YEAR_MAX
+    ? year
+    : null;
+}
+/** The name a new meeting gets: the one typed, or the site's pattern ("2027 Spring Meeting") when left blank. */
+export const newMeetingName = (typed: string, season: Season, year: number) =>
+  typed.trim() || meetingName(season, year);
+/** The longest payment instructions a meeting may carry. */
+export const PAYMENT_INSTRUCTIONS_MAX = 1500;
 
 const ABSTRACT_STATUSES = [
   "draft",
@@ -246,6 +277,12 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 export const REVIEW_RECOMMENDATIONS = ["accept", "reject", "revise"] as const;
 export const CONFLICT_REASONS = ["author", "coauthor", "colleague", "other"] as const;
 export type ConflictReason = (typeof CONFLICT_REASONS)[number];
+export const CONFLICT_REASON_LABELS: Record<ConflictReason, string> = {
+  author: "I am an author",
+  coauthor: "I have co-authored with an author",
+  colleague: "An author is a close colleague",
+  other: "Other",
+};
 export const DECISION_OUTCOMES = ["accept", "reject", "revise"] as const;
 export type DecisionOutcome = (typeof DECISION_OUTCOMES)[number];
 // One set of words for the three choices, whoever is looking: a reviewer recommends, a chair decides and an author reads the
@@ -445,3 +482,41 @@ export const MEETING_TIE_LABELS: Record<MeetingTie, string> = {
   listed_coauthor: "Co-author in Oxford Abstracts",
   submitted: "Submitted in Oxford Abstracts",
 };
+
+/** How long each email-change link works: an hour, Better Auth's default, said in the mail and on the account page. */
+export const EMAIL_CHANGE_EXPIRES_IN_SECONDS = 60 * 60;
+export const EMAIL_CHANGE_EXPIRES_IN_WORDS = "1 hour";
+
+/** Meetings newest first by year and season, the order every meeting list reads in. An old meeting has no start date, so
+ * the date cannot order them. */
+export function newestMeetingFirst(
+  a: { year: number; season: string },
+  b: { year: number; season: string },
+): number {
+  return b.year - a.year || (b.season === "fall" ? 1 : 0) - (a.season === "fall" ? 1 : 0);
+}
+
+/** The meeting roles an admin grants (GRANTABLE_ROLES in data-access/roles.ts), as the Roles page names them. */
+export const GRANTABLE_ROLE_LABELS: Record<
+  "chair" | "reviewer" | "judge",
+  { one: string; many: string }
+> = {
+  chair: { one: "Chair", many: "Chairs" },
+  reviewer: { one: "Reviewer", many: "Reviewers" },
+  judge: { one: "Judge (student awards)", many: "Judges" },
+};
+
+/** The most add-ons of one kind a registrant may order (registrations.ts refuses more). */
+export const MAX_ADDON_QUANTITY = 20;
+
+/** The longest answer each attendee field keeps (registrations.ts cuts to these), as the forms' maxLength. */
+export const ATTENDEE_LIMITS = {
+  firstName: 80,
+  lastName: 80,
+  email: 200,
+  institution: 200,
+  badgeName: 60,
+  dietary: 200,
+  accessNeeds: 500,
+  emergencyContact: 200,
+} as const;

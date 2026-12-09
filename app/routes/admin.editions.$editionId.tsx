@@ -1,8 +1,9 @@
 import { Field } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { MEETING_ZONE } from "~/lib/format";
+import { MEETING_ZONE, joinMeta } from "~/lib/format";
 import { Stack } from "capsomer/react/stack";
-import { Form, useActionData, useNavigation } from "react-router";
+import { useState } from "react";
+import { Form, useActionData } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { ButtonLink } from "capsomer/react/link";
 import { Text } from "capsomer/react/text";
@@ -18,12 +19,19 @@ import { requireAdmin, requireAdminEdition } from "~/lib/auth.server";
 import { ValidationError, getDataAccess, type EditionPatch } from "~/lib/data-access";
 import {
   EDITION_STATUSES,
+  EDITION_STATUS_HELP,
   EDITION_STATUS_LABELS,
+  EDITION_YEAR_MAX,
+  EDITION_YEAR_MIN,
+  PAYMENT_INSTRUCTIONS_MAX,
+  SEASONS,
   SEASON_LABELS,
+  meetingName,
   type EditionStatus,
   type Season,
 } from "~/lib/vocab";
-import { DateTimeField, TextField } from "capsomer/react/field";
+import { CharacterCount, DateTimeField, TextField } from "capsomer/react/field";
+import { useSending } from "~/components/intent-form";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT, parseDateTime } from "~/lib/form.server";
 import { NativeSelect } from "capsomer/react/select-native";
@@ -105,9 +113,11 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 export default function EditEdition({ loaderData }: Route.ComponentProps) {
   const { edition, answersUntil } = loaderData;
   const actionData = useActionData<typeof action>();
-  const navigation = useNavigation();
-  const submitting = navigation.state === "submitting";
+  const renaming = useSending("rename");
+  const saving = useSending("save");
   const status = useActionStatus(actionData);
+  const [stage, setStage] = useState(edition.status);
+  const [instructions, setInstructions] = useState(edition.paymentInstructions ?? "");
   const when = dateRange(edition.meetingStartsAt, edition.meetingEndsAt);
   const where = [edition.venueName, edition.city].filter(Boolean).join(", ");
 
@@ -120,9 +130,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
       narrow
     >
       <Text tone="muted">
-        {[`${SEASON_LABELS[edition.season as Season]} ${edition.year}`, when, where]
-          .filter(Boolean)
-          .join(" \u00b7 ")}
+        {joinMeta([`${edition.year} ${SEASON_LABELS[edition.season as Season]}`, when, where])}
       </Text>
 
       <FormStatus status={status} />
@@ -137,27 +145,25 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
             type="text"
             required
             defaultValue={edition.name}
+            placeholder={meetingName(edition.season as Season, edition.year)}
           />
           <div className="cap-grid" data-cols="2">
             <Field label="Season">
-              <select
+              <NativeSelect
                 id="season"
                 name="season"
                 defaultValue={edition.season}
-                className="cap-select"
-              >
-                {Object.entries(SEASON_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+                options={SEASONS.map((value) => ({ value, label: SEASON_LABELS[value] }))}
+              />
             </Field>
             <TextField
               id="year"
               name="year"
               label="Year"
               type="number"
+              inputMode="numeric"
+              min={EDITION_YEAR_MIN}
+              max={EDITION_YEAR_MAX}
               required
               defaultValue={edition.year}
             />
@@ -167,7 +173,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
             working.
           </Text>
           <div>
-            <button type="submit" disabled={submitting} className="cap-btn">
+            <button type="submit" disabled={renaming} className="cap-btn">
               Save name
             </button>
           </div>
@@ -175,14 +181,16 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
       </Panel>
 
       <Stack as={Form} method="post" noValidate>
+        <input type="hidden" name="intent" value="save" />
         <Panel title="Stage and Place" level={2}>
           <Stack>
             <div className="cap-grid" data-cols="2">
-              <Field label="Stage">
+              <Field label="Stage" help={EDITION_STATUS_HELP[stage]}>
                 <NativeSelect
                   id="status"
                   name="status"
-                  defaultValue={edition.status}
+                  value={stage}
+                  onChange={(e) => setStage(e.target.value as EditionStatus)}
                   options={EDITION_STATUSES.map((status) => ({
                     value: status,
                     label: EDITION_STATUS_LABELS[status],
@@ -302,24 +310,21 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
         </Panel>
 
         <Panel title="Payment Instructions" level={2}>
-          <div className="cap-field">
-            <label htmlFor="paymentInstructions" className="cap-sr-only">
-              Payment instructions
-            </label>
-            <textarea
-              id="paymentInstructions"
-              name="paymentInstructions"
-              rows={4}
-              maxLength={1500}
-              defaultValue={edition.paymentInstructions ?? ""}
-              className="cap-input"
-            />
-          </div>
+          <CharacterCount
+            id="paymentInstructions"
+            name="paymentInstructions"
+            label="Payment instructions"
+            help="Shown to registrants on the registration page and the invoice. The Pay button appears there when online payment is set up."
+            rows={4}
+            limit={PAYMENT_INSTRUCTIONS_MAX}
+            value={instructions}
+            onChange={(e) => setInstructions(e.target.value)}
+          />
         </Panel>
 
         <div className="cap-cluster">
-          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-            {submitting ? "Saving..." : "Save changes"}
+          <button type="submit" disabled={saving} className="cap-btn" data-variant="primary">
+            {saving ? "Saving..." : "Save changes"}
           </button>
           <ButtonLink to="/admin" variant="link">
             Cancel

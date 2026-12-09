@@ -61,7 +61,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       ...abstract,
       decision: decisions.get(abstract.id) ?? null,
     })),
-    // What the author just did: the edit page redirects here with ?sent=<id> or ?saved=<id>.
+    // What the author just did: the edit page redirects here with ?sent=, ?saved= or ?withdrawn=<id>.
     notice: justDid(new URL(request.url).searchParams, abstracts),
     // Meetings taking abstracts now, so a member can start one from here.
     open: upcoming
@@ -70,16 +70,24 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         slug: meeting.slug,
         name: meeting.name,
         deadline: meeting.submissionDeadline,
+        // A second abstract is allowed; the banner says the author already has one there.
+        hasOne: abstracts.some((a) => a.editionSlug === meeting.slug && a.status !== "withdrawn"),
       })),
   };
 }
 
-function justDid(params: URLSearchParams, abstracts: Array<{ id: string }>): string | null {
-  const sent = params.get("sent");
-  const saved = params.get("saved");
-  const id = sent ?? saved;
-  if (!id || !abstracts.some((a) => a.id === id)) return null;
-  return sent ? "Your abstract was submitted." : "Your changes were saved.";
+const JUST_DID = {
+  sent: "Your abstract was submitted.",
+  saved: "Your changes were saved.",
+  withdrawn: "Your abstract was withdrawn.",
+} as const;
+
+export function justDid(params: URLSearchParams, abstracts: Array<{ id: string }>): string | null {
+  for (const [key, message] of Object.entries(JUST_DID)) {
+    const id = params.get(key);
+    if (id && abstracts.some((a) => a.id === id)) return message;
+  }
+  return null;
 }
 
 const DECISION_TONE: Record<DecisionOutcome, "ok" | "warn" | "crit"> = {
@@ -117,11 +125,16 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
           title={`${meeting.name} is taking abstracts`}
           actions={
             <ButtonLink to={`/submit/${meeting.slug}`} variant="primary">
-              Submit an abstract
+              {meeting.hasOne ? "Submit another abstract" : "Submit an abstract"}
             </ButtonLink>
           }
         >
-          {meeting.deadline ? `Deadline ${formatDeadline(meeting.deadline)}.` : null}
+          {[
+            meeting.hasOne ? "You have an abstract for this meeting." : null,
+            meeting.deadline ? `Deadline ${formatDeadline(meeting.deadline)}.` : null,
+          ]
+            .filter(Boolean)
+            .join(" ")}
         </Banner>
       ))}
 

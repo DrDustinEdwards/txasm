@@ -57,6 +57,14 @@ export function joinParts(parts: Array<string | null>): string {
     .join(", ");
 }
 
+/** A row's secondary line: its facts joined by the middle dot every list uses, the empty ones left out. */
+export function joinMeta(parts: Array<string | null | undefined | false>): string {
+  return parts
+    .map((p) => (p ? p.trim() : ""))
+    .filter((p) => p.length > 0)
+    .join(" · ");
+}
+
 // Escape a string for use inside a CSS string literal (a running header).
 export function escapeCssString(value: string): string {
   return value
@@ -65,4 +73,15 @@ export function escapeCssString(value: string): string {
     .replace(/</g, "\\3c ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** A signed-in name split for a form that asks for first and last name: the last word is the last name, the rest the
+ * first ("Mary Ann Smith" is Mary Ann, Smith). One word is a first name only. The person corrects it on the form. */
+export function splitName(name: string | null | undefined): {
+  firstName: string;
+  lastName: string;
+} {
+  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (words.length < 2) return { firstName: words[0] ?? "", lastName: "" };
+  return { firstName: words.slice(0, -1).join(" "), lastName: words.at(-1)! };
 }

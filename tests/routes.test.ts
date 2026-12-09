@@ -217,6 +217,17 @@ for (const entry of EXPORTS) {
   });
 }
 
+test("the registrations file names its currency and writes statuses as the page does", async () => {
+  const [head, row] = (await (await exported(EXPORTS[1]!, "admin")).text()).split("\r\n");
+  const columns = head!.split(",");
+  const cells = row!.split(",");
+  const cell = (name: string) => cells[columns.indexOf(name)];
+  assert.equal(cell("Total"), "0.00");
+  assert.equal(cell("Currency"), "USD");
+  assert.equal(cell("Status"), "Active");
+  assert.equal(cell("Payment"), "Paid");
+});
+
 test("a cell that opens like a formula is written with a leading apostrophe in every export that holds one", async () => {
   const registrations = await (await exported(EXPORTS[1]!, "admin")).text();
   assert.match(registrations, /'=HYPERLINK/);
@@ -738,4 +749,218 @@ test("publishing a book freezes its HTML and reports the PDF pending when Browse
     .bind(EDITION)
     .first<{ gen_status: string }>();
   assert.equal(doc?.gen_status, "failed");
+});
+
+test("Sent Email searches every logged mail, pages it, and says no match rather than none sent", async () => {
+  const { loader } = await import("../app/routes/admin.editions.$editionId.emails");
+  const insert = db.prepare(
+    "INSERT INTO sent_email (id, edition_id, kind, to_email, subject, outcome, created_at) VALUES (?, ?, 'presenter_reminder', ?, 'Reminder', 'sent', ?)",
+  );
+  await db.batch(
+    Array.from({ length: 230 }, (_, i) =>
+      insert.bind(`se-${i}`, EDITION, `person${i}@example.com`, 1_000 + i),
+    ),
+  );
+  const load = (query: string) =>
+    loader({
+      request: request(`/admin/editions/${EDITION}/emails${query}`, "admin"),
+      params: { editionId: EDITION },
+      context: asRouteContext(),
+    } as never);
+  const everything = await load("");
+  assert.equal(everything.total, 230);
+  assert.equal(everything.counts.all, 230);
+  assert.equal(everything.rows.length, 50);
+  // The earliest mail, older than the latest 200, is still found.
+  const earliest = await load("?q=person0@example.com");
+  assert.deepEqual(
+    earliest.rows.map((row) => row.toEmail),
+    ["person0@example.com"],
+  );
+  const none = await load("?q=nobody");
+  assert.equal(none.rows.length, 0);
+  assert.equal(none.logged, 230);
+});
+
+test("My Registrations answers an unknown intent with 400", async () => {
+  const { action } = await import("../app/routes/my.registrations");
+  const result = (await action({
+    request: request("/my/registrations", "reader", {
+      method: "POST",
+      body: new URLSearchParams({ intent: "drop" }),
+    }),
+    params: {},
+    context: asRouteContext(),
+  } as never)) as { init: { status: number } | null };
+  assert.equal(result.init?.status, 400);
+});
+
+test("the account page answers an unknown intent with 400 and signs no device out", async () => {
+  const { action } = await import("../app/routes/account");
+  const result = (await action({
+    request: request("/account", "reader", {
+      method: "POST",
+      body: new URLSearchParams({ intent: "rename-everything", session: "" }),
+    }),
+    params: {},
+    context: asRouteContext(),
+  } as never)) as { init: { status: number } | null };
+  assert.equal(result.init?.status, 400);
+});
+
+test("My Record answers an unknown intent with 400", async () => {
+  const { action } = await import("../app/routes/my.record");
+  const result = (await action({
+    request: request("/my/record", "reader", {
+      method: "POST",
+      body: new URLSearchParams({ intent: "drop" }),
+    }),
+    params: {},
+    context: asRouteContext(),
+  } as never)) as { init: { status: number } | null };
+  assert.equal(result.init?.status, 400);
+});
+
+test("the payment return action refuses a body over the form limit before taking any money", async () => {
+  const { route, params } = await paymentRoute();
+  const { FORM_LIMIT } = await import("../app/lib/form.server");
+  const refused = await refusal(() =>
+    route.action({
+      request: request("/meetings/csv-2027/register/payment?payment=pay-own", "reader", {
+        method: "POST",
+        body: new URLSearchParams({ intent: "x".repeat(FORM_LIMIT + 1) }),
+      }),
+      params,
+      context: asRouteContext(),
+    } as never),
+  );
+  assert.equal(refused?.status, 413);
+});
+
+test("My Abstracts says an abstract was withdrawn after the edit page withdraws it", async () => {
+  const { justDid } = await import("../app/routes/my.abstracts");
+  const mine = [{ id: "a1" }];
+  assert.equal(justDid(new URLSearchParams("withdrawn=a1"), mine), "Your abstract was withdrawn.");
+  assert.equal(justDid(new URLSearchParams("withdrawn=someone-else"), mine), null);
+});
+
+test("an award page says a recipient was added, and removes its own award", async () => {
+  await db
+    .prepare(
+      "INSERT INTO award (id, slug, name, created_at, updated_at) VALUES ('aw-route', 'route-award', 'Route Award', 1, 1)",
+    )
+    .run();
+  const { action } = await import("../app/routes/admin.awards.$slug");
+  const post = (fields: Record<string, string>) =>
+    action({
+      request: request("/admin/awards/route-award", "admin", {
+        method: "POST",
+        body: new URLSearchParams(fields),
+      }),
+      params: { slug: "route-award" },
+      context: asRouteContext(),
+    } as never);
+  const added = (await post({
+    intent: "recipient-create",
+    personName: "Ada Author",
+    year: "2027",
+  })) as { ok?: string };
+  assert.equal(added.ok, "Recipient added.");
+  const removed = (await post({ intent: "remove" })) as Response;
+  assert.equal(removed.headers.get("location"), "/admin/awards");
+  assert.equal(await db.prepare("SELECT id FROM award WHERE id = 'aw-route'").first(), null);
+});
+
+test("the documents and awards pages answer an unknown intent with 400", async () => {
+  for (const [file, path] of [
+    ["../app/routes/admin.documents", "/admin/documents"],
+    ["../app/routes/admin.awards", "/admin/awards"],
+  ] as const) {
+    const { action } = await import(file);
+    const result = (await action({
+      request: request(path, "admin", {
+        method: "POST",
+        body: new URLSearchParams({ intent: "x" }),
+      }),
+      params: {},
+      context: asRouteContext(),
+    } as never)) as { init: { status: number } | null };
+    assert.equal(result.init?.status, 400, path);
+  }
+});
+
+test("the add forms on Fees, Abstract Categories and Roles say what they added, and a stale speaker role is refused", async () => {
+  const post = async (file: string, path: string, fields: Record<string, string>) => {
+    const { action } = await import(file);
+    return action({
+      request: request(path, "admin", { method: "POST", body: new URLSearchParams(fields) }),
+      params: { editionId: EDITION },
+      context: asRouteContext(),
+    } as never);
+  };
+  const base = `/admin/editions/${EDITION}`;
+  assert.deepEqual(
+    await post("../app/routes/admin.editions.$editionId.categories", `${base}/categories`, {
+      intent: "create",
+      kind: "attendance",
+      label: "Student",
+      fee: "30",
+    }),
+    { ok: "Fee added.", added: true },
+  );
+  assert.deepEqual(
+    await post(
+      "../app/routes/admin.editions.$editionId.abstract-categories",
+      `${base}/abstract-categories`,
+      { intent: "create", name: "Virology" },
+    ),
+    { ok: "Category added.", added: true },
+  );
+  assert.deepEqual(
+    await post("../app/routes/admin.editions.$editionId.roles", `${base}/roles`, {
+      intent: "grant",
+      email: "reader@example.com",
+      role: "judge",
+    }),
+    { ok: "Judge (student awards) added.", added: true },
+  );
+  assert.deepEqual(
+    await post("../app/routes/admin.editions.$editionId.speakers", `${base}/speakers`, {
+      intent: "create",
+      name: "Dr. Rivera",
+      role: "emperor",
+    }),
+    { error: "Choose a role from the list." },
+  );
+});
+
+test("the check-in scanner names a refused camera, a missing one and any other fault apart", async () => {
+  const { cameraProblem } = await import("../app/components/code-scanner");
+  const named = (name: string) => Object.assign(new Error("x"), { name });
+  assert.match(cameraProblem(named("NotAllowedError")), /Allow camera access/);
+  assert.match(cameraProblem(named("NotFoundError")), /No camera was found/);
+  assert.match(cameraProblem(named("AbortError")), /did not start/);
+});
+
+test("Messages answers an unknown intent with 400, and an unknown person is a 404", async () => {
+  const { action } = await import("../app/routes/admin.messages");
+  const result = (await action({
+    request: request("/admin/messages", "admin", {
+      method: "POST",
+      body: new URLSearchParams({ id: "m-1" }),
+    }),
+    params: {},
+    context: asRouteContext(),
+  } as never)) as { init: { status: number } | null };
+  assert.equal(result.init?.status, 400);
+
+  const person = await import("../app/routes/admin.people.$id");
+  const missing = await refusal(() =>
+    person.loader({
+      request: request("/admin/people/nobody", "admin"),
+      params: { id: "nobody" },
+      context: asRouteContext(),
+    } as never),
+  );
+  assert.equal(missing?.status, 404);
 });

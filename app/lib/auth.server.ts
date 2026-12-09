@@ -28,6 +28,7 @@ import { EMAIL_CONFIRM_PATH } from "./site-meta";
 import { adminAccessOk } from "./access.server";
 import { FORM_LIMIT } from "./form.server";
 import { memberNext } from "./sign-in-next";
+import { EMAIL_CHANGE_EXPIRES_IN_SECONDS, EMAIL_CHANGE_EXPIRES_IN_WORDS } from "./vocab";
 
 // Better Auth on D1/Drizzle, with the family's one sign-in (site-runtime ./sign-in): a passkey first, an emailed link
 // before one exists, Turnstile on the link (fails closed without its keys), no passwords, no Google or Apple. Sessions
@@ -195,10 +196,6 @@ async function buildAuth(env: Env) {
     }),
   });
 }
-
-// How long each email-change link works: an hour, Better Auth's default, said in the mail.
-const EMAIL_CHANGE_EXPIRES_IN_SECONDS = 60 * 60;
-const EMAIL_CHANGE_EXPIRES_IN_WORDS = "1 hour";
 
 type AuthInstance = Awaited<ReturnType<typeof buildAuth>>;
 

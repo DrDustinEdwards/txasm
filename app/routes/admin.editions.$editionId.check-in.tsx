@@ -8,7 +8,8 @@ import { Banner } from "capsomer/react/banner";
 import { Empty } from "capsomer/react/empty";
 import { Link } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
-import { Form, useActionData, useFetcher, useNavigation } from "react-router";
+import { TextField } from "capsomer/react/field";
+import { Form, useActionData, useFetcher } from "react-router";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { formatDate } from "capsomer/behavior/time";
 import { AdminPage } from "~/components/admin-page";
@@ -20,7 +21,8 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { NotFoundError, getDataAccess } from "~/lib/data-access";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { readForm } from "@dustinedwards/site-runtime/body";
-import { DATE_TIME } from "~/lib/format";
+import { DATE_TIME, joinMeta } from "~/lib/format";
+import { RowAction } from "~/components/confirm-form";
 import "~/styles/admin-pages.css";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -68,9 +70,9 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       };
     }
     const id = String(form.get("registrationId") ?? "");
-    if (intent === "arrive" || intent === "undo") {
-      await da.registrations.checkIn(actor, params.editionId, id, intent === "arrive");
-      return { ok: intent === "arrive" ? "Checked in." : "Check-in undone." };
+    if (intent === "checkin" || intent === "checkout") {
+      await da.registrations.checkIn(actor, params.editionId, id, intent === "checkin");
+      return { ok: intent === "checkin" ? "Checked in." : "Check-in undone." };
     }
   } catch (error) {
     if (error instanceof NotFoundError) {
@@ -84,7 +86,6 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 type Person = Route.ComponentProps["loaderData"]["results"][number];
 
 function PersonRow({ person }: { person: Person }) {
-  const busy = useNavigation().state === "submitting";
   const canceled = person.status === "canceled";
   return (
     <li className="row-pad">
@@ -92,13 +93,11 @@ function PersonRow({ person }: { person: Person }) {
         <Stack gap={1}>
           <strong>{person.name}</strong>
           <Text as="span" size="small" tone="muted">
-            {[
+            {joinMeta([
               person.badgeName ? `Badge: ${person.badgeName}` : null,
               person.institution,
               person.email,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            ])}
           </Text>
           <Text as="span" size="small">
             {boughtLine(person)}
@@ -113,21 +112,14 @@ function PersonRow({ person }: { person: Person }) {
             <Pill tone="ok">Checked in {formatDate(person.checkedInAt, DATE_TIME)}</Pill>
           ) : null}
           {canceled ? null : (
-            <Form method="post">
-              <input type="hidden" name="registrationId" value={person.id} />
-              <button
-                type="submit"
-                name="intent"
-                value={person.checkedInAt ? "undo" : "arrive"}
-                disabled={busy}
-                className="cap-btn"
-                data-variant={person.checkedInAt ? "link" : "primary"}
-                data-size="sm"
-              >
-                {person.checkedInAt ? "Undo check-in" : "Check in"}
-                <span className="cap-sr-only"> {person.name}</span>
-              </button>
-            </Form>
+            <RowAction
+              intent={person.checkedInAt ? "checkout" : "checkin"}
+              fields={{ registrationId: person.id }}
+              variant={person.checkedInAt ? "link" : "primary"}
+            >
+              {person.checkedInAt ? "Undo check-in" : "Check in"}
+              <span className="cap-sr-only"> {person.name}</span>
+            </RowAction>
           )}
         </span>
       </div>
@@ -197,17 +189,15 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
           />
           <typed.Form method="post" className="cap-cluster">
             <input type="hidden" name="intent" value="scan" />
-            <label htmlFor="typed-code" className="cap-sr-only">
-              Check-in code
-            </label>
-            <input
+            <TextField
               id="typed-code"
               name="code"
+              label="Check-in code"
+              labelHidden
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
               placeholder="Type a check-in code"
-              className="cap-input find"
             />
             <button type="submit" className="cap-btn" data-size="sm">
               Check in

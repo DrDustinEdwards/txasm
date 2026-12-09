@@ -1,4 +1,4 @@
-import { redirect } from "react-router";
+import { data, redirect } from "react-router";
 // The form body ceiling (read with site-runtime's readForm), and the field parsers the admin actions share. Each
 // parser throws ValidationError, in words for the admin, when a field does not parse.
 import { fromDateTimeLocal, toDateTimeLocal } from "capsomer/behavior/field";
@@ -96,7 +96,7 @@ export async function runIntent(
   handlers: Record<string, () => Promise<unknown>>,
 ) {
   const handler = Object.hasOwn(handlers, intent) ? handlers[intent] : undefined;
-  if (!handler) return { error: "Unknown action." };
+  if (!handler) return data({ error: "Unknown action." }, { status: 400 });
   try {
     await handler();
   } catch (error) {

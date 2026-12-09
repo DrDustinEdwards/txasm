@@ -4,7 +4,7 @@ import { Stack } from "capsomer/react/stack";
 import { Form, useActionData, useNavigation } from "react-router";
 import { Field, TextField } from "capsomer/react/field";
 import { Panel } from "capsomer/react/panel";
-import { Text } from "capsomer/react/text";
+import { Text, Title } from "capsomer/react/text";
 import { Disclosure } from "capsomer/react/disclosure";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.officers";
@@ -109,7 +109,7 @@ function OfficerFields({ row, section }: { row?: Row; section: OfficerSection })
       <TextField
         id={`${p}-term`}
         name="term"
-        label="Term, as written on the old page"
+        label="Term, as printed"
         defaultValue={row?.term ?? ""}
       />
       <TextField
@@ -225,9 +225,9 @@ export default function AdminOfficers({ loaderData }: Route.ComponentProps) {
         const sectionRows = rows.filter((r) => r.section === section);
         return (
           <Stack as="section" key={section} aria-labelledby={`${section}-heading`}>
-            <h2 id={`${section}-heading`} className="subsection-title">
+            <Title as="h2" size={4} id={`${section}-heading`}>
               {OFFICER_SECTION_LABELS[section]}
-            </h2>
+            </Title>
             {sectionRows.length === 0 ? (
               <Text tone="muted">None yet.</Text>
             ) : section === "past" ? (

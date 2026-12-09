@@ -156,6 +156,11 @@ test("the page fills the wording, escapes it, and leaves off a blank signer", as
     fillWording("Hi {name} {nope}", { name: "<i>A</i>" }),
     "Hi &lt;i&gt;A&lt;/i&gt; {nope}",
   );
+  assert.equal(
+    fillWording("{constructor} {toString}", {}),
+    "{constructor} {toString}",
+    "an object's inherited names are not placeholders",
+  );
   const { settings, recipients } = await da.certificates.forPrint(chair, "ed-c", "presentation");
   const none = renderCertificates({
     settings,

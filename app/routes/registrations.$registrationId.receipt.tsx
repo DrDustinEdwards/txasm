@@ -3,10 +3,10 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireActor } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { dateRange } from "~/lib/meeting-display";
-import { renderReceipt } from "~/lib/receipt-html";
+import { receiptKind, renderReceipt } from "~/lib/receipt-html";
 import { printResponse } from "~/lib/print-pdf.server";
 
-// A registration's receipt, or its invoice while it is unpaid: the person who registered, or the meeting's chair.
+// A registration's receipt, or its invoice while it is active and unpaid: the person who registered, or the meeting's chair.
 export async function loader({ request, context, params }: Route.LoaderArgs) {
   const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
@@ -21,7 +21,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     paymentInstructions: edition.paymentInstructions,
     registration,
   });
-  const kind = registration.paymentStatus === "unpaid" ? "invoice" : "receipt";
+  const kind = receiptKind(registration) === "invoice" ? "invoice" : "receipt";
   return printResponse(
     request,
     env,

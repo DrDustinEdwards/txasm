@@ -4,15 +4,18 @@ export function SortOrderField({
   id,
   defaultValue = 0,
   label = "Sort order",
+  labelHidden = false,
 }: {
   id: string;
   defaultValue?: number;
   label?: string;
+  labelHidden?: boolean;
 }) {
   return (
     <TextField
       id={id}
       label={label}
+      labelHidden={labelHidden}
       name="sortOrder"
       type="number"
       step="1"
