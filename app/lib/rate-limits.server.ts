@@ -10,6 +10,11 @@ export const RATES = {
   pay: [{ limit: 15, windowSeconds: 60 * 60 }],
   /** Abstract drafts created by one account. */
   draft: [{ limit: 20, windowSeconds: 60 * 60 }],
+  /** Addresses added to a record on /account by one account: each mails a link to a stranger's inbox if mistyped. */
+  address: [
+    { limit: 5, windowSeconds: 60 * 60 },
+    { limit: 20, windowSeconds: 24 * 60 * 60 },
+  ],
   /** Document views and downloads from one address: a PDF viewer asks for a file in many ranges, so a page is a handful. */
   document: [{ limit: 300, windowSeconds: 60 }],
   /** Deliveries to the payment webhook from one address. */

@@ -3,7 +3,7 @@ import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import type { Route } from "./+types/registration";
 import { getDataAccess } from "~/lib/data-access";
 import { pagePreviewContext } from "~/lib/preview-context";
-import { pageHead } from "~/lib/site-meta";
+import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { registrationInfo } from "~/lib/registration-info.server";
 import { NoMeetingYet, RegistrationInfo } from "~/components/registration-info";
 
@@ -25,7 +25,7 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
     name: loaderData ? `${loaderData.meeting.name} Registration` : "Registration Information",
     description:
       loaderData?.page?.description ||
-      "Registration fees, deadlines and abstract submission for the next Texas Branch ASM meeting.",
+      `Registration fees, deadlines and abstract submission for the next ${siteNameOf(matches)} meeting.`,
     search: loaderData?.page?.searchFields,
   });
 }

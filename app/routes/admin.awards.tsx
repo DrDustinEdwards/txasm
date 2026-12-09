@@ -104,7 +104,7 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
         </ul>
       )}
 
-      <Panel title="Add an award" id="add-award" headingId="add-award-heading">
+      <Panel title="Add an Award" id="add-award" headingId="add-award-heading">
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="create" />
           <div className="cap-grid" data-cols="2">

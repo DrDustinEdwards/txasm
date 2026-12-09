@@ -3,7 +3,7 @@
 import { rssDocument } from "@drdustinedwards/site-helpers/feeds";
 import { getDataAccess } from "~/lib/data-access";
 import { categoryPath, documentSubtitle } from "~/lib/document-nav";
-import { FEED_PATH, SITE_ORIGIN } from "~/lib/site-meta";
+import { FEED_PATH, SITE_ORIGIN, siteLabelsOf } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import type { Route } from "./+types/rss";
 
@@ -39,11 +39,11 @@ export async function loader({ context }: Route.LoaderArgs) {
       tags: section ? [section.title] : [],
     };
   });
+  const labels = siteLabelsOf(settings);
   const body = rssDocument({
-    title: settings.orgName || "Texas Branch of the American Society for Microbiology",
+    title: labels.name,
     link: `${SITE_ORIGIN}/`,
-    description:
-      "New newsletters, abstract books and programs from the Texas Branch of the American Society for Microbiology.",
+    description: `New newsletters, abstract books and programs from the ${labels.full}.`,
     selfUrl: `${SITE_ORIGIN}${FEED_PATH}`,
     posts,
     origin: SITE_ORIGIN,

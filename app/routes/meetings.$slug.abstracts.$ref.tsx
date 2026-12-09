@@ -9,10 +9,11 @@ import { getDataAccess } from "~/lib/data-access";
 import { joinParts } from "~/lib/format";
 import { dateRange, groupByTopic, venueLine } from "~/lib/meeting-display";
 import { ABSTRACT_FORMAT_LABELS, ABSTRACT_LEVEL_LABELS, SEASON_LABELS } from "~/lib/vocab";
-import { abstractHead, pageHead } from "~/lib/site-meta";
+import { abstractHead, pageHead, siteNameOf } from "~/lib/site-meta";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
+import { PersonLink } from "~/components/person-link";
 
 export const headers = () => publicPageHeaders();
 
@@ -21,7 +22,7 @@ export function meta({ params, matches, location, loaderData }: Route.MetaArgs) 
     return pageHead(matches, {
       path: location.pathname,
       name: `Abstract ${params.ref}`,
-      description: "An abstract from a Texas Branch ASM meeting.",
+      description: `An abstract from a ${siteNameOf(matches)} meeting.`,
     });
   }
   return abstractHead(matches, location.pathname, loaderData);
@@ -101,7 +102,9 @@ export default function AbstractPage({ loaderData }: Route.ComponentProps) {
                 ].filter((p) => p.length > 0);
                 return (
                   <li key={`${author.name}-${i}`}>
-                    <strong>{author.name}</strong>
+                    <strong>
+                      <PersonLink name={author.name} profile={author.profile} />
+                    </strong>
                     {author.affiliationOrdinals.length > 0 ? (
                       <sup>{author.affiliationOrdinals.join(",")}</sup>
                     ) : null}

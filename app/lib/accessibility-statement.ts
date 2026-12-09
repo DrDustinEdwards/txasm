@@ -4,9 +4,10 @@ import { escapeHtml } from "@dustinedwards/site-runtime/html";
 // The statement is the network's shared text (Prelum); only the name, the contact page, the date and what is open
 // are this site's. Two of its fixed sentences say more than has been done here, so they are replaced with what is
 // true (the unit test fails if a Prelum update rewords them, so a stale claim cannot come back unnoticed).
-const SITE = "txasm.org";
-const SCREEN_READER_CLAIM = `${SITE} is built to be accessible and is tested with screen-reader and keyboard tools.`;
-const TESTED = `${SITE} is built to be accessible. Its pages are checked with automated tools and by keyboard, but no one has yet tested them with a screen reader.`;
+const screenReaderClaim = (site: string) =>
+  `${site} is built to be accessible and is tested with screen-reader and keyboard tools.`;
+const tested = (site: string) =>
+  `${site} is built to be accessible. Its pages are checked with automated tools and by keyboard, but no one has yet tested them with a screen reader.`;
 const LIVE_CHECK_CLAIM =
   "A live accessibility check loads this site's public pages in a real browser and reports what it finds.";
 
@@ -27,14 +28,14 @@ const MEASURES = [
 ];
 
 /** The statement as HTML, with the two over-claims replaced. */
-export function statementHtml(): {
+export function statementHtml(site: string): {
   title: string;
   description: string;
   html: string;
   body: string;
 } {
   const s = accessibilityStatement({
-    siteName: SITE,
+    siteName: site,
     contact: { href: "/contact", label: "the contact page" },
     date: DATE,
     // Built from Capsomer; links in running text are semibold in the link color (no link.css marks), WCAG 1.4.1 by weight.
@@ -46,7 +47,7 @@ export function statementHtml(): {
   const fix = (text: string, escape: boolean) => {
     const h = (v: string) => (escape ? escapeHtml(v) : v);
     return text
-      .replace(h(SCREEN_READER_CLAIM), h(TESTED))
+      .replace(h(screenReaderClaim(site)), h(tested(site)))
       .replace(escape ? `<li>${h(LIVE_CHECK_CLAIM)}</li>` : `- ${LIVE_CHECK_CLAIM}\n`, "");
   };
   return { ...s, html: fix(s.html, true), body: fix(s.body, false) };

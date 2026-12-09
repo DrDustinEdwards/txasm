@@ -22,7 +22,7 @@ import {
   type DecisionOutcome,
   type PresentationType,
 } from "~/lib/vocab";
-import { decisionEmail, sendEmail } from "~/lib/email.server";
+import { loggedDecisionSender } from "~/lib/outreach.server";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
@@ -80,8 +80,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const da = getDataAccess(env);
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "");
-  const sendDecision = (payload: Parameters<typeof decisionEmail>[0] & { to: string }) =>
-    sendEmail(env, { to: payload.to, ...decisionEmail(payload) });
+  const sendDecision = loggedDecisionSender(env, da, actor, params.editionId);
   const abstractId = String(form.get("abstractId") ?? "");
 
   try {
@@ -108,7 +107,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         presentationType: type as PresentationType,
       });
       return {
-        ok: `Staged ${r.decided} decision${r.decided === 1 ? "" : "s"}.`,
+        ok: `Saved ${r.decided} decision${r.decided === 1 ? "" : "s"}, not released yet.`,
         skipped: r.skipped,
       };
     }
@@ -143,7 +142,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         presentationType,
         decisionMessage: String(form.get("decisionMessage") ?? ""),
       });
-      return { ok: "Decision staged.", abstractId };
+      return { ok: "Decision saved, not released yet.", abstractId };
     }
   } catch (error) {
     return formError(error, { abstractId });
@@ -169,7 +168,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
   const base = `/admin/editions/${edition.id}/decisions`;
   const undecidedHere = abstracts.filter((a) => !a.decision && !a.own && a.status !== "withdrawn");
   const pickedHere = undecidedHere.filter((a) => picked.has(a.id)).length;
-  const stagedLabel = `${counts.staged} staged decision${counts.staged === 1 ? "" : "s"}`;
+  const stagedLabel = `${counts.staged} unreleased decision${counts.staged === 1 ? "" : "s"}`;
   const hrefFor = findHref(base, q, show);
 
   return (
@@ -229,6 +228,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
                     onClick={(e) =>
                       confirmSubmit(e, {
                         title: `Release ${stagedLabel}?`,
+                        body: ["Each author sees the decision on My Abstracts and is emailed it."],
                         action: "Release decisions",
                       })
                     }

@@ -5,11 +5,13 @@ import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Banner } from "capsomer/react/banner";
 import { Panel } from "capsomer/react/panel";
 import { Check, FieldSet, TextField } from "capsomer/react/field";
+import { checkInQr } from "~/lib/check-in-qr.server";
+import { RegistrationTickets } from "~/components/check-in-ticket";
+import { RegistrationRow } from "~/components/registration-row";
 import "capsomer/plan-choice.css";
 import { PlanChoice } from "capsomer/react/price-card";
 import { FormErrors } from "~/components/form-errors";
 import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
-import { Pill } from "capsomer/react/status";
 import { Empty } from "capsomer/react/empty";
 import type { Route } from "./+types/meetings.$slug.register";
 import { pageTitle } from "~/lib/site-meta";
@@ -20,21 +22,17 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { requireActor } from "~/lib/auth.server";
 import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
 import { orNotFound, getDataAccess, refundDeadline, registrationWindow } from "~/lib/data-access";
-import { DATE_MEDIUM, DATE_TIME } from "~/lib/format";
+import { DATE_MEDIUM, formatDeadline } from "~/lib/format";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
-import { lineItems } from "~/lib/registration-lines";
 import { parseRegistration } from "~/lib/registration-form.server";
 import { formatDate } from "capsomer/behavior/time";
-import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import "~/styles/member.css";
-import { PAYMENT_STATUS_LABELS } from "~/lib/vocab";
+
 import { PAYMENT_NOTICES } from "~/lib/payments/notices";
 import { registrationClosedLine, registrationDateLine } from "~/lib/window-notices";
 import { PAYMENT_OUTCOMES, paymentProvider, startCheckout } from "~/lib/payments/checkout.server";
 
 export const handle = { hydrate: true };
-
-const PAYMENT_TONES = { unpaid: "warn", paid: "ok", refunded: "info", waived: "ok" } as const;
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Register"));
@@ -46,9 +44,10 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const da = getDataAccess(env);
   const edition = await orNotFound(da.editions.getForMember(actor, params.slug));
   const outcome = new URL(request.url).searchParams.get("payment");
-  const [openFees, mine] = await Promise.all([
+  const [openFees, mine, codes] = await Promise.all([
     da.registrationCategories.listOpen(edition.id),
     da.registrations.listMine(actor, edition.id),
+    da.checkIn.mine(actor, edition.id),
   ]);
   // A fee with no places left stays listed, marked full, so nobody picks it and meets the error.
   const fees = await Promise.all(
@@ -73,6 +72,11 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     fees,
     noRefundAfter: refundDeadline(openFees),
     mine: mine.filter((row) => row.status === "active"),
+    tickets: codes.map((row) => ({
+      id: row.id,
+      name: `${row.firstName} ${row.lastName}`,
+      ticket: checkInQr(env.BETTER_AUTH_URL, row.editionId, row.checkInCode),
+    })),
     me: { firstName, lastName: rest.join(" "), email: user.email },
     // The provider's name while online payment is set up, else null and organizers record payments by hand.
     payWith: paymentProvider(env)?.label ?? null,
@@ -121,7 +125,8 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function Register({ loaderData }: Route.ComponentProps) {
-  const { edition, window, fees, noRefundAfter, mine, me, payWith, paymentNotice } = loaderData;
+  const { edition, window, fees, noRefundAfter, mine, tickets, me, payWith, paymentNotice } =
+    loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const errors = fieldErrorsOf(actionData);
@@ -137,7 +142,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
   const dueCents = due.reduce((sum, row) => sum + row.totalCents, 0);
 
   const day = DATE_MEDIUM;
-  const when = (date: Date) => formatDate(date, DATE_TIME) ?? "";
+  const when = (date: Date) => formatDeadline(date) ?? "";
   const place = [edition.venueName, edition.city].filter(Boolean).join(", ");
 
   return (
@@ -173,57 +178,11 @@ export default function Register({ loaderData }: Route.ComponentProps) {
       ) : null}
 
       {mine.length > 0 ? (
-        <Panel title="Your registrations">
+        <Panel title="Your Registrations">
           <Stack gap={4}>
             <ul className="divided">
               {mine.map((row) => (
-                <li key={row.id} className="cap-spread row-pad">
-                  <Stack gap={1}>
-                    <strong>
-                      {row.firstName} {row.lastName}
-                    </strong>
-                    <ul
-                      className="plain-lines"
-                      aria-label={`What ${row.firstName} ${row.lastName} is paying for`}
-                    >
-                      {lineItems(row).map((line) => (
-                        <li key={line.label}>
-                          <Text as="span" size="small" tone="muted">
-                            {line.label}{" "}
-                            <span className="tabular">{formatMoney(line.cents, row.currency)}</span>
-                          </Text>
-                        </li>
-                      ))}
-                    </ul>
-                  </Stack>
-                  <span className="cap-cluster">
-                    <span className="tabular">{formatMoney(row.totalCents, row.currency)}</span>
-                    <Pill tone={PAYMENT_TONES[row.paymentStatus]}>
-                      {PAYMENT_STATUS_LABELS[row.paymentStatus]}
-                    </Pill>
-                    {row.paymentStatus === "paid" ? null : (
-                      <Form method="post">
-                        <input type="hidden" name="intent" value="cancel" />
-                        <input type="hidden" name="registrationId" value={row.id} />
-                        <button
-                          type="submit"
-                          className="cap-btn"
-                          data-variant="link"
-                          data-size="sm"
-                          aria-label={`Cancel the registration of ${row.firstName} ${row.lastName}`}
-                          onClick={(e) =>
-                            confirmSubmit(e, {
-                              title: `Cancel the registration of ${row.firstName} ${row.lastName}?`,
-                              action: "Cancel registration",
-                            })
-                          }
-                        >
-                          Cancel
-                        </button>
-                      </Form>
-                    )}
-                  </span>
-                </li>
+                <RegistrationRow key={row.id} row={row} />
               ))}
             </ul>
             {due.length > 0 ? (
@@ -235,9 +194,8 @@ export default function Register({ loaderData }: Route.ComponentProps) {
             {due.some((row) => row.noRefundAfter) ? (
               <p>
                 Registration fees are not refunded after{" "}
-                {formatDate(
+                {formatDeadline(
                   new Date(Math.max(...due.map((row) => row.noRefundAfter?.getTime() ?? 0))),
-                  day,
                 )}
                 .
               </p>
@@ -269,8 +227,14 @@ export default function Register({ loaderData }: Route.ComponentProps) {
         </Panel>
       ) : null}
 
+      {tickets.length > 0 ? (
+        <Panel title="Check-In Codes">
+          <RegistrationTickets rows={tickets} />
+        </Panel>
+      ) : null}
+
       {window === "open" && types.length > 0 ? (
-        <Panel title={mine.length > 0 ? "Register another person" : "Your registration"}>
+        <Panel title={mine.length > 0 ? "Register Another Person" : "Your registration"}>
           <Stack as={Form} method="post" noValidate key={mine.length} gap={6}>
             <PlanChoice
               required
@@ -291,7 +255,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                     [
                       fee.full ? "No places are left for this type." : null,
                       early && fee.earlyUntil
-                        ? `Early price until ${formatDate(fee.earlyUntil, day)}, then ${formatMoney(fee.amountCents, fee.currency)}.`
+                        ? `Early price until ${formatDeadline(fee.earlyUntil)}, then ${formatMoney(fee.amountCents, fee.currency)}.`
                         : null,
                       fee.description,
                     ]
@@ -344,7 +308,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
               </FieldSet>
             ) : null}
 
-            <FieldSet legend="Who is attending">
+            <FieldSet legend="Who Is Attending">
               <Stack gap={4}>
                 <div className="cap-grid" data-cols="2">
                   <TextField
@@ -452,7 +416,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                       error("refundPolicyAgreed") ? "refundPolicyAgreed-error" : undefined
                     }
                     defaultChecked={typed?.refundPolicyAgreed ?? false}
-                    label={`I understand registration fees are not refunded after ${formatDate(noRefundAfter, day)}. (Required)`}
+                    label={`I understand registration fees are not refunded after ${formatDeadline(noRefundAfter)}. (Required)`}
                   />
                   <p
                     className="cap-field-error"

@@ -43,6 +43,16 @@ async function statusWithoutDecision(db: DB, abs: { id: string; status: Abstract
   return assigned ? ("under_review" as const) : ("submitted" as const);
 }
 
+/** The mean of each abstract's review totals. A review with no scores does not count as a zero. */
+export function averageTotals(rows: Array<{ abstractId: string; total: number }>) {
+  const sums = new Map<string, { sum: number; n: number }>();
+  for (const { abstractId, total } of rows) {
+    const at = sums.get(abstractId) ?? { sum: 0, n: 0 };
+    sums.set(abstractId, { sum: at.sum + total, n: at.n + 1 });
+  }
+  return new Map([...sums].map(([id, { sum, n }]) => [id, sum / n]));
+}
+
 export function createDecisions(db: DB) {
   return {
     ...createDecisionRelease(db),
@@ -109,11 +119,34 @@ export function createDecisions(db: DB) {
 
       const submittedReviews = await db
         .select({
+          id: schema.review.id,
           abstractId: schema.review.abstractId,
           recommendation: schema.review.recommendation,
         })
         .from(schema.review)
         .where(and(inList(schema.review.abstractId, ids), eq(schema.review.status, "submitted")));
+      const scores = submittedReviews.length
+        ? await db
+            .select({ reviewId: schema.reviewScore.reviewId, score: schema.reviewScore.score })
+            .from(schema.reviewScore)
+            .where(
+              inList(
+                schema.reviewScore.reviewId,
+                submittedReviews.map((r) => r.id),
+              ),
+            )
+        : [];
+      const totalByReview = new Map<string, number>();
+      for (const s of scores) {
+        totalByReview.set(s.reviewId, (totalByReview.get(s.reviewId) ?? 0) + s.score);
+      }
+      const averageByAbstract = averageTotals(
+        submittedReviews.flatMap((r) =>
+          totalByReview.has(r.id)
+            ? [{ abstractId: r.abstractId, total: totalByReview.get(r.id)! }]
+            : [],
+        ),
+      );
       const decisionRows = await db
         .select({
           decision: schema.decision,
@@ -158,6 +191,8 @@ export function createDecisions(db: DB) {
           // A chair's own abstract: another chair or an admin decides it.
           own: isOwn,
           reviewCount: summary.total,
+          // The mean of its reviews' total scores (each review's criterion scores added); null with none scored.
+          averageScore: isOwn ? null : (averageByAbstract.get(r.id) ?? null),
           recommendationSummary: {
             accept: summary.accept,
             reject: summary.reject,

@@ -3,7 +3,8 @@ import { Stack } from "capsomer/react/stack";
 import { Link } from "capsomer/react/link";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import type { Route } from "./+types/privacy";
-import { pageHead } from "~/lib/site-meta";
+import { SITE_HOST, pageHead } from "~/lib/site-meta";
+import { useSiteLabels } from "~/lib/use-site-labels";
 
 export const headers = () => publicPageHeaders();
 
@@ -11,11 +12,12 @@ export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
     path: "/privacy",
     name: "Privacy",
-    description: "What txasm.org stores and which outside services it uses.",
+    description: `What ${SITE_HOST} stores and which outside services it uses.`,
   });
 }
 
 export default function Privacy() {
+  const labels = useSiteLabels();
   return (
     <Stack gap={7}>
       <Title as="h1" size={2}>
@@ -31,7 +33,7 @@ export default function Privacy() {
         </p>
       </Stack>
       <Stack gap={4}>
-        <Title size={4}>Signed-in accounts</Title>
+        <Title size={4}>Signed-In Accounts</Title>
         <Stack gap={3}>
           <p className="cap-measure">
             Your email address, and any passkey you add (its public half only).
@@ -68,7 +70,7 @@ export default function Privacy() {
         </p>
       </Stack>
       <Stack gap={4}>
-        <Title size={4}>Paying online</Title>
+        <Title size={4}>Paying Online</Title>
         <Stack gap={3}>
           <p className="cap-measure">
             When online payment is switched on, you pay through PayPal. This site sends PayPal the
@@ -85,7 +87,7 @@ export default function Privacy() {
         </Stack>
       </Stack>
       <Stack gap={4}>
-        <Title size={4}>Membership and people records</Title>
+        <Title size={4}>Membership and People Records</Title>
         <Stack gap={3}>
           <p className="cap-measure">
             A paid or no-charge registration makes you a member of the branch for a year past the
@@ -102,7 +104,7 @@ export default function Privacy() {
         </Stack>
       </Stack>
       <Stack gap={4}>
-        <Title size={4}>Reviewers and judges</Title>
+        <Title size={4}>Reviewers and Judges</Title>
         <p className="cap-measure">
           Reviewers and judges are recorded by name with their assignments, scores and comments, and
           any conflicts they declare. A meeting's chairs and the site's administrators see these.
@@ -110,7 +112,7 @@ export default function Privacy() {
         </p>
       </Stack>
       <Stack gap={4}>
-        <Title size={4}>Contact form</Title>
+        <Title size={4}>Contact Form</Title>
         <p className="cap-measure">
           The contact form stores your name, email address and message for the branch's
           administrators. Messages are deleted after 12 months. Cloudflare Turnstile checks the form
@@ -118,13 +120,14 @@ export default function Privacy() {
         </p>
       </Stack>
       <Stack gap={4}>
-        <Title size={4}>How long things are kept</Title>
+        <Title size={4}>How Long Things Are Kept</Title>
         <p className="cap-measure">
           Sign-in sessions last 30 days and the sign-in history a year. Dietary needs, access needs
           and emergency contacts are cleared 90 days after the meeting ends, and contact messages
-          are deleted after 12 months. Abstracts, attendance and payment records, and the service
-          and award records on public pages stay as the branch's archive. The branch also keeps a
-          nightly backup of the site's data, and a deletion does not change backups already made.
+          and the log of mail the site sent to presenters, reviewers and judges are deleted after 12
+          months. Abstracts, attendance and payment records, and the service and award records on
+          public pages stay as the branch's archive. The branch also keeps a nightly backup of the
+          site's data, and a deletion does not change backups already made.
         </p>
       </Stack>
       <Stack gap={4}>
@@ -135,7 +138,7 @@ export default function Privacy() {
         </p>
       </Stack>
       <p className="cap-measure">
-        TXASM does not sell this information or show ads. Questions go through the{" "}
+        {labels.short} does not sell this information or show ads. Questions go through the{" "}
         <Link to="/contact">contact page</Link>.
       </p>
     </Stack>

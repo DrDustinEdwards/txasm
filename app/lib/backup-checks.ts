@@ -19,6 +19,9 @@ export const EXCLUDED_TABLES = [
   // Carrel's preview links (site-api's store): the hash of each link's token. Restoring an older copy would bring
   // back a link revoked since; a lost link is made again in Carrel.
   "preview_links",
+  // The hash of each one-time link that confirms an alternate address. Restoring an older copy would bring back a link
+  // already used or expired; the person asks for another.
+  "person_email_token",
 ] as const;
 
 // Columns named like a credential that the dump keeps, each with why (d1-dump's

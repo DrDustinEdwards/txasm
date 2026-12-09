@@ -1,0 +1,158 @@
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import type { Miniflare } from "miniflare";
+import { type Actor, ForbiddenError, NotFoundError, ValidationError } from "../app/lib/data-access";
+import { certificateReady, signersSet } from "../app/lib/data-access/certificates";
+import { renderCertificates } from "../app/lib/certificate-html";
+import { fillWording } from "../app/lib/print-page";
+import { openTestData } from "./d1";
+
+// Certificates: the chair writes the wording and prints any; a person prints only their own, once the chair released them.
+let mf: Miniflare;
+let da: Awaited<ReturnType<typeof openTestData>>["da"];
+const chair: Actor = { userId: "u-chair", grants: [{ role: "chair", editionId: "ed-c" }] } as Actor;
+const other: Actor = { userId: "u-other", grants: [{ role: "chair", editionId: "ed-d" }] } as Actor;
+const ann: Actor = { userId: "u-ann", grants: [] } as Actor;
+const bea: Actor = { userId: "u-bea", grants: [] } as Actor;
+const wording = {
+  presentationHeading: "Certificate of Presentation",
+  presentationText: "{name} presented {title} at {meeting}.",
+  awardHeading: "Award",
+  awardText: "{name} won {award}, {placement}.",
+  signer1Name: "",
+  signer1Title: "",
+  signer2Name: "",
+  signer2Title: "",
+  released: false,
+};
+
+before(async () => {
+  ({ mf, da } = await openTestData());
+  const db = await mf.getD1Database("DB");
+  const user = (id: string, email: string) =>
+    db
+      .prepare("INSERT INTO user (id, email, name, created_at, updated_at) VALUES (?, ?, ?, 1, 1)")
+      .bind(id, email, id);
+  await db.batch([
+    user("u-chair", "chair@example.com"),
+    user("u-other", "other@example.com"),
+    user("u-ann", "ann@example.com"),
+    user("u-bea", "bea@example.com"),
+    db.prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-c', 'spring-2027', 'Sample meeting', 'spring', 2027, 'complete', 1, 1), ('ed-d', 'fall-2027', 'Other meeting', 'fall', 2027, 'complete', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, code, created_at, updated_at) VALUES ('a1', 'ed-c', 'u-ann', 'Ann <b>work</b>', 'accepted', 'A1', 1, 1), ('a2', 'ed-c', 'u-bea', 'Bea work', 'accepted', 'A2', 1, 1), ('a3', 'ed-c', 'u-bea', 'Turned down', 'rejected', 'A3', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO author (id, abstract_id, first_name, last_name, email, ordinal, is_presenting, created_at) VALUES ('au1', 'a1', 'Ann', 'Alder', 'ann@example.com', 1, 1, 1), ('au2', 'a2', 'Bea', 'Bell', 'bea@example.com', 1, 1, 1), ('au3', 'a3', 'Rex', 'Reject', 'rex@example.com', 1, 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO award (id, slug, name, created_at, updated_at) VALUES ('aw', 'best', 'Best Poster', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO award_recipient (id, award_id, edition_id, year, placement, person_name, abstract_id, sort_order, created_at, updated_at) VALUES ('ar1', 'aw', 'ed-c', '2027', '1st', 'Bea Bell', 'a2', 1, 1, 1)",
+    ),
+  ]);
+});
+
+after(async () => {
+  await mf.dispose();
+});
+
+test("settings and printing belong to the meeting's chair", async () => {
+  await assert.rejects(da.certificates.save(other, "ed-c", wording), ForbiddenError);
+  await assert.rejects(da.certificates.settings(ann, "ed-c"), ForbiddenError);
+  await assert.rejects(da.certificates.list(other, "ed-c"), ForbiddenError);
+  await assert.rejects(da.certificates.forPrint(ann, "ed-c", "presentation"), ForbiddenError);
+});
+
+test("nothing prints until the wording is set, and an empty signer is allowed", async () => {
+  const blank = await da.certificates.settings(chair, "ed-c");
+  assert.equal(certificateReady(blank, "presentation"), false);
+  assert.equal(signersSet(blank), false);
+  await assert.rejects(da.certificates.forPrint(chair, "ed-c", "presentation"), ValidationError);
+  await da.certificates.save(chair, "ed-c", wording);
+  const saved = await da.certificates.settings(chair, "ed-c");
+  assert.equal(certificateReady(saved, "presentation"), true);
+  assert.equal(signersSet(saved), false);
+});
+
+test("a field over its limit is refused", async () => {
+  await assert.rejects(
+    da.certificates.save(chair, "ed-c", { ...wording, signer1Name: "x".repeat(101) }),
+    ValidationError,
+  );
+});
+
+test("the chair prints one certificate for each presenter of an accepted abstract", async () => {
+  const all = await da.certificates.forPrint(chair, "ed-c", "presentation");
+  assert.deepEqual(all.recipients.map((r) => r.name).sort(), ["Ann Alder", "Bea Bell"]);
+  const awards = await da.certificates.forPrint(chair, "ed-c", "award");
+  assert.deepEqual(
+    awards.recipients.map((r) => r.name),
+    ["Bea Bell"],
+  );
+  await assert.rejects(
+    da.certificates.forPrint(chair, "ed-c", "presentation", "nobody"),
+    NotFoundError,
+  );
+});
+
+test("a person gets only their own, and only after release", async () => {
+  const [annCert] = (await da.certificates.list(chair, "ed-c")).presentations.filter(
+    (r) => r.name === "Ann Alder",
+  );
+  assert.deepEqual(await da.certificates.mine(ann), []);
+  await assert.rejects(
+    da.certificates.forPrint(ann, "ed-c", "presentation", annCert.key),
+    ForbiddenError,
+  );
+  await da.certificates.save(chair, "ed-c", { ...wording, released: true });
+  const printed = await da.certificates.forPrint(ann, "ed-c", "presentation", annCert.key);
+  assert.equal(printed.recipients[0].name, "Ann Alder");
+  await assert.rejects(da.certificates.forPrint(ann, "ed-c", "presentation"), ForbiddenError);
+  await assert.rejects(
+    da.certificates.forPrint(bea, "ed-c", "presentation", annCert.key),
+    NotFoundError,
+  );
+  assert.deepEqual(
+    (await da.certificates.mine(ann)).map((c) => c.kind),
+    ["presentation"],
+  );
+});
+
+test("the winner of an award gets the award certificate and their presentation", async () => {
+  const mine = await da.certificates.mine(bea);
+  assert.deepEqual(mine.map((c) => c.kind).sort(), ["award", "presentation"]);
+  assert.equal((await da.certificates.mine(chair)).length, 0);
+});
+
+test("unreleasing takes the person's access back", async () => {
+  await da.certificates.save(chair, "ed-c", { ...wording, released: false });
+  assert.deepEqual(await da.certificates.mine(ann), []);
+  await da.certificates.save(chair, "ed-c", { ...wording, released: true });
+});
+
+test("the page fills the wording, escapes it, and leaves off a blank signer", async () => {
+  assert.equal(
+    fillWording("Hi {name} {nope}", { name: "<i>A</i>" }),
+    "Hi &lt;i&gt;A&lt;/i&gt; {nope}",
+  );
+  const { settings, recipients } = await da.certificates.forPrint(chair, "ed-c", "presentation");
+  const none = renderCertificates({
+    settings,
+    kind: "presentation",
+    meeting: "Sample meeting",
+    recipients,
+  });
+  assert.ok(none.includes("Ann Alder") && none.includes("presented Ann &lt;b&gt;work&lt;/b&gt;"));
+  assert.ok(!none.includes('class="signers"'));
+  const signed = renderCertificates({
+    settings: { ...settings, signer1Name: "Pat President", signer1Title: "President" },
+    kind: "presentation",
+    meeting: "Sample meeting",
+    recipients,
+  });
+  assert.ok(signed.includes("Pat President") && signed.includes("President</div>"));
+});

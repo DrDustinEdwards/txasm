@@ -31,6 +31,8 @@ const blank = {
   facebookUrl: null,
   footerLinks: null,
   defaultAbstractWordLimit: 250,
+  profileRoles: null,
+  activeMonths: 24,
 };
 
 test("a footer Awards link saved as /awardees opens the awards index", () => {

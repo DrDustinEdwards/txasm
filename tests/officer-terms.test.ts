@@ -6,7 +6,7 @@ import { ValidationError } from "../app/lib/data-access/core";
 import { openTestData } from "./d1";
 
 // A president's term runs June to June, so a two-year term spans three calendar years: it is stored as a start
-// year and an end year (migration 0046) and shown as "2024-2026"; a row with no start year keeps the old page's text.
+// year and an end year (migration 0046) and shown as "2024–2026"; a row with no start year keeps the old page's text.
 let mf: Miniflare;
 let da: Awaited<ReturnType<typeof openTestData>>["da"];
 const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
@@ -34,7 +34,7 @@ test("a term with years shows as start-end, one without keeps the old text", asy
   await da.branchOfficers.create(admin, past({ name: "Older", term: "1976" }));
   await da.branchOfficers.create(admin, past({ name: "Brief", termStart: 1965, termEnd: 1965 }));
   const terms = (await entries()).map((e) => e.term);
-  assert.deepEqual(terms.sort(), ["1965", "1976", "2024-2026"]);
+  assert.deepEqual(terms.sort(), ["1965", "1976", "2024–2026"]);
 });
 
 test("a term needs both years, in order, from 1941", async () => {

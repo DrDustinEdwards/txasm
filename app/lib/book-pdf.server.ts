@@ -57,7 +57,15 @@ export async function publishArrangedBook(
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     const r2Key = `editions/${editionId}/abstract-book-${stamp}.pdf`;
     const season = data.edition.season;
-    const fileName = `TXASM ${capitalize(season)} ${data.edition.year} Abstract Book.pdf`;
+    const { shortName, orgName } = await da.settings.get();
+    const fileName = [
+      shortName || orgName,
+      capitalize(season),
+      data.edition.year,
+      "Abstract Book.pdf",
+    ]
+      .filter(Boolean)
+      .join(" ");
     await env.BOOKS.put(r2Key, bytes, {
       httpMetadata: { contentType: PDF_MIME_TYPE },
     });

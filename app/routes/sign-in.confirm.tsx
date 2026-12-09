@@ -13,6 +13,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getAuth, getSessionUser } from "~/lib/auth.server";
+import { useSiteLabels } from "~/lib/use-site-labels";
 
 // Where the emailed sign-in link opens (site-runtime ./sign-in, confirmPath). Its GET only shows
 // this page, so a mail scanner that opens every link spends nothing; the button's POST signs in
@@ -49,6 +50,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function SignInConfirm({ loaderData, actionData }: Route.ComponentProps) {
   const { problem } = loaderData;
+  const labels = useSiteLabels();
 
   if (problem) {
     const words = SIGN_IN_LINK_WORDS[problem];
@@ -73,7 +75,7 @@ export default function SignInConfirm({ loaderData, actionData }: Route.Componen
 
   return (
     <ConfirmLinkForm
-      title="Sign in to TXASM"
+      title={`Sign in to ${labels.short}`}
       button="Sign in"
       limited={Boolean(actionData?.limited)}
     />

@@ -27,12 +27,13 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT, parseDateTime } from "~/lib/form.server";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Edit meeting"));
+  return privateMeta(pageTitle(matches, "Edit Meeting"));
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const { edition } = await requireAdminEdition(request, params.editionId);
-  return { edition };
+  const { edition, da } = await requireAdminEdition(request, params.editionId);
+  const { setting } = await da.registrationOwn.answersWindow(edition.id);
+  return { edition, answersUntil: setting };
 }
 
 // An empty field uses the platform default word limit (null); anything else must be a whole number.
@@ -84,7 +85,13 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       paymentInstructions: String(form.get("paymentInstructions") ?? ""),
     };
     const { env } = context.get(cloudflareContext);
-    await getDataAccess(env).editions.update(actor, params.editionId, patch);
+    const da = getDataAccess(env);
+    await da.editions.update(actor, params.editionId, patch);
+    await da.registrationOwn.setEditsUntil(
+      actor,
+      params.editionId,
+      parseDateTime(form.get("registrantEditsUntil")),
+    );
   } catch (error) {
     return formError(error);
   }
@@ -93,7 +100,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function EditEdition({ loaderData }: Route.ComponentProps) {
-  const { edition } = loaderData;
+  const { edition, answersUntil } = loaderData;
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
@@ -117,7 +124,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
 
       <FormStatus status={status} />
 
-      <Panel title="Name and web address" level={2}>
+      <Panel title="Name and Web Address" level={2}>
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="rename" />
           <TextField
@@ -168,7 +175,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
       </Panel>
 
       <Stack as={Form} method="post" noValidate>
-        <Panel title="Stage and place" level={2}>
+        <Panel title="Stage and Place" level={2}>
           <Stack>
             <div className="cap-grid" data-cols="2">
               <Stack gap={2}>
@@ -235,7 +242,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
           </Stack>
         </Panel>
 
-        <Panel title="Registration and abstract dates" level={2}>
+        <Panel title="Registration and Abstract Dates" level={2}>
           <Stack>
             <div className="cap-grid" data-cols="2">
               <DateTimeField
@@ -251,6 +258,13 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
                 name="registrationClosesAt"
                 label="Registration closes"
                 defaultDate={edition.registrationClosesAt}
+              />
+              <DateTimeField
+                timeZone={MEETING_ZONE}
+                id="registrantEditsUntil"
+                name="registrantEditsUntil"
+                label="Registrants can change answers until"
+                defaultDate={answersUntil}
               />
               <DateTimeField
                 timeZone={MEETING_ZONE}
@@ -286,7 +300,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
           </Stack>
         </Panel>
 
-        <Panel title="Payment instructions" level={2}>
+        <Panel title="Payment Instructions" level={2}>
           <div className="cap-field">
             <label htmlFor="paymentInstructions" className="cap-sr-only">
               Payment instructions

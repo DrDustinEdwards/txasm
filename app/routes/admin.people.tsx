@@ -34,8 +34,21 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const q = url.searchParams.get("q") ?? "";
   const total = await da.people.count(actor, q);
   const paging = pageEnvelope(parsePage(url.searchParams.get("page")), PER_PAGE, total);
+  // The staged contact addresses that could not be attached, a page at a time (?problems=2).
+  const staged = await da.people.stagedCount(actor);
+  const problemPaging = pageEnvelope(
+    parsePage(url.searchParams.get("problems")),
+    PER_PAGE,
+    staged ? (await da.people.importProblems(actor, 1, 1)).total : 0,
+  );
   return {
     q,
+    staged,
+    problems: staged
+      ? await da.people.importProblems(actor, problemPaging.page, PER_PAGE)
+      : { total: 0, problems: [] },
+    problemPage: problemPaging.page,
+    problemPageCount: problemPaging.pageCount,
     total,
     page: paging.page,
     pageCount: paging.pageCount,
@@ -52,6 +65,9 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (intent === "match") return { report: await da.people.linkOfficersAndAwardees(actor) };
     if (intent === "matchAuthors") return { report: await da.people.linkAuthors(actor) };
     if (intent === "matchAwards") return { awards: await da.people.linkAwardsToAbstracts(actor) };
+    if (intent === "attachImported")
+      return { imported: await da.people.attachImportedAddresses(actor) };
+    if (intent === "assignSlugs") return { pages: await da.people.assignProfileSlugs(actor) };
     if (intent === "collectEmails") return { emails: await da.people.collectEmails(actor) };
   } catch (error) {
     return formError(error);
@@ -61,6 +77,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function AdminPeople({ loaderData }: Route.ComponentProps) {
   const { q, people, total, page, pageCount } = loaderData;
+  const { staged, problems, problemPage, problemPageCount } = loaderData;
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
@@ -68,6 +85,8 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
   const report = actionData && "report" in actionData ? actionData.report : null;
   const awards = actionData && "awards" in actionData ? actionData.awards : null;
   const emails = actionData && "emails" in actionData ? actionData.emails : null;
+  const imported = actionData && "imported" in actionData ? actionData.imported : null;
+  const pages = actionData && "pages" in actionData ? actionData.pages : null;
 
   return (
     <AdminPage
@@ -138,12 +157,14 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
         summary="Match names and link records"
         size="sm"
         marker="triangle"
-        defaultOpen={Boolean(report || awards || emails)}
+        defaultOpen={Boolean(
+          report || awards || emails || imported || pages !== null || problems.total,
+        )}
       >
         <Stack gap={6}>
           <Stack as="section" gap={3} aria-labelledby="match-heading">
             <Title as="h3" size={5} id="match-heading">
-              Match officers, awardees and mentors
+              Match Officers, Awardees and Mentors
             </Title>
             <Stack as={Form} method="post" gap={4}>
               <input type="hidden" name="intent" value="match" />
@@ -177,7 +198,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
 
           <Stack as="section" gap={3} aria-labelledby="authors-heading">
             <Title as="h3" size={5} id="authors-heading">
-              Match abstract authors and awards
+              Match Abstract Authors and Awards
             </Title>
             <Stack as={Form} method="post" gap={4}>
               <div className="cap-cluster">
@@ -208,14 +229,85 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                 >
                   Collect emails for sign-in
                 </button>
+                <button
+                  type="submit"
+                  name="intent"
+                  value="assignSlugs"
+                  disabled={submitting}
+                  className="cap-btn"
+                >
+                  Assign profile pages
+                </button>
               </div>
             </Stack>
             {emails ? <p>{emails.onFile} addresses on file for sign-in.</p> : null}
+            {pages !== null ? <p>{pages} profile pages given an address.</p> : null}
             {awards ? (
               <p>
                 {awards.linked} awards linked to their abstract, {awards.ambiguous} matched more
                 than one, {awards.unmatched} matched none.
               </p>
+            ) : null}
+          </Stack>
+
+          <Stack as="section" gap={3} aria-labelledby="imported-heading">
+            <Title as="h3" size={5} id="imported-heading">
+              Imported Addresses
+            </Title>
+            {staged === 0 ? (
+              <Text tone="muted">No addresses are staged in contact_import.</Text>
+            ) : (
+              <Stack as={Form} method="post" gap={4}>
+                <input type="hidden" name="intent" value="attachImported" />
+                <div>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="cap-btn"
+                    data-variant="primary"
+                  >
+                    {submitting ? "Attaching..." : "Attach Imported Addresses"}
+                  </button>
+                </div>
+              </Stack>
+            )}
+            {imported ? (
+              <p>
+                {imported.attached} attached, {imported.updated} updated, {imported.unchanged}{" "}
+                already on file, {imported.unmatched} unmatched, {imported.conflicts} conflicts.
+              </p>
+            ) : null}
+            {problems.total > 0 ? (
+              <>
+                <ul className="divided" aria-label="Addresses not attached">
+                  {problems.problems.map(({ row, kind, reason }) => (
+                    <li key={row.id} className="row-pad">
+                      <strong>
+                        {row.givenName} {row.familyName}
+                      </strong>{" "}
+                      {row.email}{" "}
+                      <Pill tone={kind === "conflict" ? "warn" : "muted"}>
+                        {kind === "conflict" ? "Conflict" : "Unmatched"}
+                      </Pill>{" "}
+                      <Text as="span" size="small" tone="muted">
+                        {reason} {row.eventLabel}, {row.abstractTitle}
+                      </Text>
+                    </li>
+                  ))}
+                </ul>
+                <Pagination
+                  page={problemPage}
+                  pageCount={problemPageCount}
+                  total={problems.total}
+                  perPage={PER_PAGE}
+                  noun="addresses"
+                  hrefFor={(n) =>
+                    pageHref("/admin/people", { q: q || undefined }, n, { param: "problems" })
+                  }
+                  label="Addresses not attached pages"
+                  renderLink={routerRenderLink}
+                />
+              </>
             ) : null}
           </Stack>
         </Stack>

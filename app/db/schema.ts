@@ -611,24 +611,6 @@ export const institution = sqliteTable(
   (t) => [unique("uq_institution_normalized").on(t.normalizedName)],
 );
 
-// Platform settings: one row, id 'default', with the org identity and defaults the shell reads. footerLinks is
-// a JSON array of {label,url}; the currency and word-limit defaults mirror app/lib/vocab.ts.
-
-export const platformSettings = sqliteTable("platform_settings", {
-  id: text("id").primaryKey(), // always 'default'; one row enforced in the data layer
-  orgName: text("org_name"), // display name, e.g. "Texas Branch ASM"
-  shortName: text("short_name"), // wordmark, e.g. "TXASM"
-  orgFullName: text("org_full_name"),
-  tagline: text("tagline"),
-  foundingYear: integer("founding_year"),
-  contactEmail: text("contact_email"),
-  facebookUrl: text("facebook_url"),
-  footerLinks: text("footer_links"), // JSON array of { label, url }
-  defaultAbstractWordLimit: integer("default_abstract_word_limit").notNull().default(250),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
-
 // Site pages Carrel edits through the site API (app/lib/carrel). Each row backs
 // a route that already exists (home, award-nominations), so the set is fixed by
 // the site: Carrel edits and publishes, never creates or takes one down. source
@@ -781,4 +763,5 @@ export {
 export { decision, decisionRelease } from "./decisions";
 export * from "./trail-schema";
 export * from "./people-schema";
+export * from "./settings-schema";
 export * from "./registration-schema";

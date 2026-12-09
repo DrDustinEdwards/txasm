@@ -28,7 +28,7 @@ import "~/styles/member.css";
 import "capsomer/segmented.css";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Score a presentation"));
+  return privateMeta(pageTitle(matches, "Score a Presentation"));
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
@@ -87,7 +87,7 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
     // Keyed by sheet, so "save and next" starts the next presentation with a fresh form.
     <div className="member-page" key={sheet.assignmentId}>
       <MemberHead
-        crumbs={[{ label: "Judging", href: "/judging" }, { label: "This presentation" }]}
+        crumbs={[{ label: "My Judging", href: "/judging" }, { label: "Presentation" }]}
         title="Score this presentation"
         facts={
           <span>

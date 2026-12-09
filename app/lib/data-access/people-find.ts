@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, ne, or } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { DB } from "./core";
 
@@ -16,6 +16,16 @@ export async function topPersonId(db: DB, id: string): Promise<string> {
   return current;
 }
 
+/**
+ * An address that may prove who someone is: every address but one imported from an outside list that nobody has
+ * verified. Anything that reads person_email to find a person by what they signed in or registered with uses this, so an
+ * imported address, which is only a contact, never gives anyone a record, an abstract or a membership.
+ */
+export const provesIdentity = or(
+  ne(schema.personEmail.source, "imported"),
+  eq(schema.personEmail.verified, true),
+);
+
 /** The person an address is on file for, or null. Nothing is guessed from a name. */
 export async function personIdForEmail(db: DB, email: string): Promise<string | null> {
   const address = email.trim().toLowerCase();
@@ -23,6 +33,6 @@ export async function personIdForEmail(db: DB, email: string): Promise<string | 
   const [match] = await db
     .select({ personId: schema.personEmail.personId })
     .from(schema.personEmail)
-    .where(eq(schema.personEmail.email, address));
+    .where(and(eq(schema.personEmail.email, address), provesIdentity));
   return match ? topPersonId(db, match.personId) : null;
 }

@@ -197,7 +197,7 @@ before(async () => {
     PUBLIC_ORIGIN: BASE,
   } as unknown as Env;
   api = createSiteApi({
-    adapter: createCarrelAdapter(env),
+    adapter: createCarrelAdapter(env, { siteName: "Test Branch" }),
     key: KEY,
     limiter: memoryLimiter(),
     store: d1SiteApiStore(db),

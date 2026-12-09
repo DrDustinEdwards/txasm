@@ -116,6 +116,7 @@ export function createReviewReads(db: DB) {
           title: schema.abstract.title,
           editionId: schema.edition.id,
           editionName: schema.edition.name,
+          reviewDeadline: schema.edition.reviewDeadline,
           reviewStatus: schema.review.status,
         })
         .from(schema.reviewAssignment)
@@ -141,6 +142,7 @@ export function createReviewReads(db: DB) {
           title: r.title,
           editionId: r.editionId,
           editionName: r.editionName,
+          reviewDeadline: r.reviewDeadline,
           reviewSubmitted: r.reviewStatus === "submitted",
         }));
     },

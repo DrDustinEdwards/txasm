@@ -8,11 +8,12 @@ import { Empty } from "capsomer/react/empty";
 import type { Route } from "./+types/awards.$slug";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { NotFoundError, getDataAccess } from "~/lib/data-access";
-import { SITE_NAME, pageHead } from "~/lib/site-meta";
+import { pageHead, siteLabels, siteNameOf } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { goneResponse, renameRedirect } from "@dustinedwards/site-runtime/url";
 import { GONE } from "~/lib/site-meta";
 import { RichText } from "capsomer/react/trusted-html";
+import { PersonLink } from "~/components/person-link";
 
 export const headers = () => publicPageHeaders();
 
@@ -23,13 +24,13 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
     path: location.pathname,
     name,
     breadcrumbs: [
-      { name: SITE_NAME, path: "/" },
+      { name: siteNameOf(matches), path: "/" },
       { name: "Awards", path: "/awards" },
       { name, path: location.pathname },
     ],
     description: award?.description
-      ? `${htmlToText(award.description)} ${name} recipients from the Texas Branch ASM, by year.`
-      : `The ${name} of the Texas Branch of the American Society for Microbiology and its recipients, by year.`,
+      ? `${htmlToText(award.description)} ${name} recipients from the ${siteNameOf(matches)}, by year.`
+      : `The ${name} of the ${siteLabels(matches).full} and its recipients, by year.`,
   });
 }
 
@@ -121,9 +122,19 @@ export default function AwardPage({ loaderData }: Route.ComponentProps) {
                         {bucket.recipients.map((r) => (
                           <li key={r.id}>
                             {plain ? null : <span className="aw-place">{r.placement}</span>}
-                            <span className="aw-who">{r.personName}</span>
+                            <span className="aw-who">
+                              <PersonLink name={r.personName} profile={r.profile} />
+                            </span>
                             <span className="aw-where">{r.institution}</span>
-                            <span className="aw-with">{r.mentor ? `Mentor: ${r.mentor}` : ""}</span>
+                            <span className="aw-with">
+                              {r.mentor ? (
+                                <>
+                                  Mentor: <PersonLink name={r.mentor} profile={r.mentorProfile} />
+                                </>
+                              ) : (
+                                ""
+                              )}
+                            </span>
                           </li>
                         ))}
                       </ul>

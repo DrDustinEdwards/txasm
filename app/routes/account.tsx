@@ -17,6 +17,8 @@ import { Panel } from "capsomer/react/panel";
 import "~/styles/member.css";
 import { ActivityRows, DeviceRows, PasskeyRows } from "~/components/account-lists";
 import { DeletePanel, NamePanel } from "~/components/account-forms";
+import { AddressesPanel } from "~/components/account-addresses";
+import { addressAction } from "~/lib/account-addresses.server";
 import { EmailPanel } from "~/components/account-email";
 import { FormErrors } from "~/components/form-errors";
 import { fieldErrorsOf } from "~/lib/field-errors";
@@ -89,6 +91,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     deletionBlockers: welcome
       ? []
       : await getDataAccess(env).account.deletionBlockers(current.user.id),
+    // The addresses on the person's record; null before they have one.
+    addresses: welcome
+      ? null
+      : await getDataAccess(env).people.addressesFor({
+          id: current.user.id,
+          email: current.user.email,
+          name: current.user.name ?? null,
+        }),
     // The relying party the passkeys belong to, for telling the password manager one is gone.
     rpId: new URL(env.BETTER_AUTH_URL).hostname,
     passkeys: rows,
@@ -105,6 +115,15 @@ export async function action({ request, context }: Route.ActionArgs) {
   const form = await readForm(request, 4 * 1024);
   if (form.get("intent") === "delete") return deleteThroughAuth(auth, request);
   if (form.get("intent") === "name") return saveName(auth, request, String(form.get("name") ?? ""));
+  if (String(form.get("intent")).startsWith("address-")) {
+    const current = await auth.api.getSession(sessionLookup(request));
+    if (!current) throw redirect(SIGN_IN_PATH);
+    return addressAction(
+      env,
+      { id: current.user.id, email: current.user.email, name: current.user.name ?? null },
+      form,
+    );
+  }
   if (form.get("intent") === "not-now") {
     const current = await auth.api.getSession(sessionLookup(request));
     if (current) await dismissPasskeyOffer(env.DB, current.user.id, { request });
@@ -127,6 +146,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     name,
     fresh,
     deletionBlockers,
+    addresses,
     rpId,
     passkeys,
     sessions,
@@ -248,7 +268,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
       <div className="member-card-page">
         <Stack gap={3}>
           <Title as="h1" size={2}>
-            You are signed in
+            You Are Signed In
           </Title>
         </Stack>
         <FormStatus status={passkeyStatus} />
@@ -276,7 +296,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     <div className="member-page">
       <div className="member-head">
         <Title as="h1" size={2}>
-          Your account
+          Your Account
         </Title>
         <p>
           Signed in as <strong>{email}</strong>
@@ -292,6 +312,12 @@ export default function Account({ loaderData }: Route.ComponentProps) {
       />
 
       <EmailPanel email={email} fresh={fresh} />
+
+      <AddressesPanel
+        addresses={addresses?.addresses ?? []}
+        result={result && "addressResult" in result ? result.addressResult : null}
+        busy={navigation.formData?.get("intent")?.toString().startsWith("address-") ?? false}
+      />
 
       <Panel title="Passkeys" count={passkeys.length || undefined}>
         <Stack gap={4}>
@@ -312,7 +338,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
         </Stack>
       </Panel>
 
-      <Panel title="Signed-in devices" count={sessions?.length}>
+      <Panel title="Signed-In Devices" count={sessions?.length}>
         <Stack gap={4}>
           {sessions === null ? (
             <p>
@@ -342,7 +368,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
         </Stack>
       </Panel>
 
-      <Panel title="Recent security activity">
+      <Panel title="Recent Security Activity">
         <Stack gap={4}>
           {history.length === 0 ? (
             <p>Nothing yet.</p>

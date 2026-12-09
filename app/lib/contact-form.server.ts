@@ -10,6 +10,7 @@ import { checkContactMessage } from "./data-access/contact";
 import { FieldErrors, ValidationError } from "./data-access/core";
 import type { FieldError } from "./field-errors";
 import { contactMessageEmail, sendEmail } from "./email.server";
+import { siteNames } from "./site-names.server";
 
 export const CONTACT_FORM_BYTES = 32 * 1024;
 // A bot that fills the honeypot gets the same thanks and nothing is kept. Per network (an IPv6 one by its /64): five
@@ -108,7 +109,13 @@ export async function submitContactForm(
   // The message is kept: telling the branch is best effort, and a failure here must not turn it into an error page.
   try {
     const to = (await da.settings.get()).contactEmail;
-    if (to) await sendEmail(env, { to, replyTo: fields.email, ...contactMessageEmail(fields) });
+    if (to) {
+      await sendEmail(
+        env,
+        { to, replyTo: fields.email, ...contactMessageEmail(fields) },
+        { names: await siteNames(env) },
+      );
+    }
   } catch {
     logEvent("contact_notify_failed", {}, { level: "error" });
   }

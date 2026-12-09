@@ -21,8 +21,7 @@ import {
   type PresentationPreference,
 } from "~/lib/vocab";
 import { MemberHead } from "~/components/member-parts";
-import { formatDate } from "capsomer/behavior/time";
-import { DATE_TIME } from "~/lib/format";
+import { formatDeadline } from "~/lib/format";
 import { abstractLockedLine } from "~/lib/window-notices";
 import "~/styles/member.css";
 
@@ -58,7 +57,7 @@ export function DecisionPanel({
       {decision.decisionMessage ? (
         <Stack gap={2}>
           <Title as="h3" size={6}>
-            Message from the organizers
+            Message from the Organizers
           </Title>
           <RichText className="cap-text" data-size="small" html={decision.decisionMessage} />
         </Stack>
@@ -157,7 +156,7 @@ export function AbstractReadOnlyPage({
   return (
     <div className="member-page">
       <MemberHead
-        crumbs={[{ label: "My abstracts", href: "/my/abstracts" }, { label: "Abstract" }]}
+        crumbs={[{ label: "My Abstracts", href: "/my/abstracts" }, { label: "Abstract" }]}
         title={<RichText as="span" html={abstract.title} fallback="Untitled abstract" />}
         facts={
           <>
@@ -180,7 +179,7 @@ export function AbstractReadOnlyPage({
         {abstractLockedLine({
           abstractStatus: abstract.status,
           edition: { ...edition, submissionOpensAt: null },
-          when: (date) => formatDate(date, DATE_TIME) ?? "",
+          when: (date) => formatDeadline(date) ?? "",
         })}{" "}
         To ask for a change, <Link to="/contact">contact the branch</Link>.
       </Banner>

@@ -4,7 +4,7 @@ import type { DB } from "./core";
 
 /** Dietary, access and emergency-contact details are kept this long after the meeting ends (app/routes/privacy.tsx). */
 const SENSITIVE_DAYS_AFTER_MEETING = 90;
-/** Contact messages are kept this long (app/routes/privacy.tsx). */
+/** Contact messages and the log of mail sent are kept this long (app/routes/privacy.tsx). */
 const CONTACT_MESSAGE_MONTHS = 12;
 
 const DAY = 86_400_000;
@@ -41,9 +41,14 @@ export function createRetention(db: DB) {
         .delete(schema.contactMessage)
         .where(lt(schema.contactMessage.createdAt, messagesBefore))
         .returning({ id: schema.contactMessage.id });
+      const mail = await db
+        .delete(schema.sentEmail)
+        .where(lt(schema.sentEmail.createdAt, messagesBefore))
+        .returning({ id: schema.sentEmail.id });
       return {
         registrations: registrations.length,
         messages: messages.length,
+        mail: mail.length,
         // Which meetings were cleared, so a prune that reaches one it should not shows in the log.
         editions: [...new Set(registrations.map((r) => r.editionId))],
       };

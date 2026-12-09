@@ -16,6 +16,7 @@ import { DATE_TIME } from "~/lib/format";
 import { FORM_LIMIT, formError } from "~/lib/form.server";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
+import { useSiteLabels } from "~/lib/use-site-labels";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Messages"));
@@ -48,6 +49,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function Messages({ loaderData }: Route.ComponentProps) {
+  const labels = useSiteLabels();
   const { rows, more, page } = loaderData;
   const submitting = useNavigation().state === "submitting";
 
@@ -78,7 +80,7 @@ export default function Messages({ loaderData }: Route.ComponentProps) {
                 <p className="pre-wrap">{row.message}</p>
                 <div className="cap-cluster">
                   <a
-                    href={`mailto:${row.email}?subject=${encodeURIComponent("Your message to the Texas Branch ASM")}`}
+                    href={`mailto:${row.email}?subject=${encodeURIComponent(`Your message to the ${labels.name}`)}`}
                     className="cap-btn"
                     data-size="sm"
                   >

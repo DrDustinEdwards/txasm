@@ -17,7 +17,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { SEASON_LABELS, type AbstractFormat, type AbstractLevel } from "~/lib/vocab";
 import { dateRange, programLinks, venueLine } from "~/lib/meeting-display";
-import { pageHead } from "~/lib/site-meta";
+import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
 import { SearchCount, SearchPager, searchPaging } from "~/components/search-paging";
@@ -29,8 +29,7 @@ export function meta({ matches }: Route.MetaArgs) {
     path: "/meetings",
     pageType: "CollectionPage",
     name: "Meetings",
-    description:
-      "Past meetings of the Texas Branch ASM, their programs, and their abstract archives. Search accepted abstracts by author, title, or topic.",
+    description: `Past meetings of the ${siteNameOf(matches)}, their programs, and their abstract archives. Search accepted abstracts by author, title, or topic.`,
   });
 }
 
@@ -112,7 +111,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
   const searchSection = (
     <Stack as="section" gap={4} aria-labelledby="search-heading">
       <Title as="h2" id="search-heading" size={4}>
-        Search abstracts
+        Search Abstracts
       </Title>
       <Stack
         as={Form}
@@ -227,7 +226,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
 
       <Stack as="section" gap={4} aria-labelledby="past-heading">
         <Title as="h2" id="past-heading" size={3}>
-          Past meetings
+          Past Meetings
         </Title>
         {archive.length === 0 ? (
           <Empty

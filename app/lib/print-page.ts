@@ -1,0 +1,44 @@
+// The shell of every single-purpose printed page the site makes (certificates, receipts, name badges): one HTML document
+// laid out by Paged.js, with the site's fonts and brand colors, that Browser Rendering turns into a PDF (print-pdf.server.ts).
+// The abstract book and the program have their own shells (book.ts, program-book.ts) because they paginate a whole book.
+
+import { escapeHtml } from "@dustinedwards/site-runtime/html";
+import { pagedContent } from "@dustinedwards/site-runtime/print-pdf";
+import { coverFontFaces } from "./cover";
+import { PAGED_JS_SCRIPTS } from "./paged";
+
+/** US Letter, the size the meeting prints on: `page` is the @page size ("letter landscape" for a certificate). */
+export function printPage(input: {
+  title: string;
+  page: string;
+  css: string;
+  body: string;
+}): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>${escapeHtml(input.title)}</title>
+<style>
+${coverFontFaces()}
+:root { --brand-blue: #002868; --brand-red: #a30e28; --text: #1a1a1a; --text-muted: #595959; color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Source Serif 4", Georgia, serif; color: var(--text); }
+@page { size: ${input.page}; margin: 0; }
+${input.css}
+</style>
+</head>
+<body>
+${pagedContent(input.body)}
+${PAGED_JS_SCRIPTS}
+</body>
+</html>`;
+}
+
+/** A line of text as HTML: escaped, with the recipient's words put where the wording has {braces}. */
+export function fillWording(text: string, values: Record<string, string>): string {
+  return escapeHtml(text).replace(/\{(\w+)\}/g, (whole, key: string) =>
+    key in values ? escapeHtml(values[key] ?? "") : whole,
+  );
+}

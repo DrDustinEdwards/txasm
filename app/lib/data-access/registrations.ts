@@ -1,5 +1,6 @@
 import { and, asc, count, eq, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
+import { provesIdentity } from "./people-find";
 import * as schema from "../../db/schema";
 import { EDITION_STATUSES } from "../vocab";
 import {
@@ -240,7 +241,7 @@ export function createRegistrations(db: DB) {
         ? await db
             .select({ personId: schema.personEmail.personId })
             .from(schema.personEmail)
-            .where(eq(schema.personEmail.email, email))
+            .where(and(eq(schema.personEmail.email, email), provesIdentity))
         : [];
 
       const lines = addons.map(({ addon, quantity }) => ({

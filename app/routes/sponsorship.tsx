@@ -3,7 +3,7 @@ import { Stack } from "capsomer/react/stack";
 import { ButtonLink } from "capsomer/react/link";
 import { DataTable } from "capsomer/react/table";
 import type { Route } from "./+types/sponsorship";
-import { pageHead } from "~/lib/site-meta";
+import { pageHead, siteNameOf } from "~/lib/site-meta";
 import homeStyles from "~/styles/home-officers.css?url";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 
@@ -15,7 +15,7 @@ export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
     path: "/sponsorship",
     name: "Sponsorship",
-    description: "Sponsorship levels and benefits for Texas Branch ASM meetings.",
+    description: `Sponsorship levels and benefits for ${siteNameOf(matches)} meetings.`,
   });
 }
 
@@ -109,7 +109,7 @@ export default function Sponsorship() {
 
       <Stack as="section" aria-labelledby="every-heading" gap={3}>
         <Title id="every-heading" size={4}>
-          Every level includes
+          Every Level Includes
         </Title>
         <Text as="ul" className="bullets">
           {EVERY_LEVEL.map((b) => (

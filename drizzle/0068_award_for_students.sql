@@ -1,0 +1,1 @@
+ALTER TABLE `award` ADD `for_students` integer DEFAULT false NOT NULL;

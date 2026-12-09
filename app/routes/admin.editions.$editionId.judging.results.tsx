@@ -16,7 +16,7 @@ import { competitionGroupLabel } from "~/lib/vocab";
 import "capsomer/disclosure.css";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Judging results"));
+  return privateMeta(pageTitle(matches, "Judging Results"));
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -30,7 +30,7 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
 
   return (
     <AdminPage
-      title="Judging results"
+      title="Judging Results"
       edition={edition}
       parent={{ label: "Judging", href: `/admin/editions/${edition.id}/judging` }}
       actions={

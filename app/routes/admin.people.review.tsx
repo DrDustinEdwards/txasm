@@ -14,7 +14,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Names to review"));
+  return privateMeta(pageTitle(matches, "Names to Review"));
 }
 
 const PER_PAGE = 40;
@@ -44,7 +44,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 export default function NamesToReview({ loaderData }: Route.ComponentProps) {
   const { rows, total, page, pageCount } = loaderData;
   return (
-    <AdminPage title="Names to review" crumbs={[{ label: "People", href: "/admin/people" }]}>
+    <AdminPage title="Names to Review" crumbs={[{ label: "People", href: "/admin/people" }]}>
       {rows.length === 0 ? (
         <Empty kind="nothing-yet" title="Nothing to review." />
       ) : (

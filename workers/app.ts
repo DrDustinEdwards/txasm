@@ -22,13 +22,8 @@ import { earlyRedirect } from "../app/lib/legacy-redirects";
 import { FONT_PRELOADS } from "../app/lib/preloads";
 import { cacheLlmsFull, withProgramCopies } from "../app/lib/program-copies";
 import { getDataAccess } from "../app/lib/data-access";
-import {
-  INDEXNOW_KEY,
-  ROBOTS_DISALLOW,
-  SITE_NAME,
-  SITE_ORIGIN,
-  isPrivatePath,
-} from "../app/lib/site-meta";
+import { siteLabelsOf } from "../app/lib/site-meta";
+import { INDEXNOW_KEY, ROBOTS_DISALLOW, SITE_ORIGIN, isPrivatePath } from "../app/lib/site-meta";
 
 /**
  * Carrel's site API under /api/carrel/v1 and its preview links (/preview/<token>, no key): the page's current source in
@@ -75,15 +70,19 @@ const site = defineSite<Env>({
       ai: async () => {
         const settings = await getDataAccess(env).settings.get();
         return {
-          name: settings.orgName || "Texas Branch of the American Society for Microbiology",
+          name: siteLabelsOf(settings).name,
           contact: settings.contactEmail ?? `${SITE_ORIGIN}/contact`,
         };
       },
-      manifest: {
-        name: "Texas Branch of the American Society for Microbiology",
-        shortName: SITE_NAME,
-        themeColor: "#002868",
-        backgroundColor: "#ffffff",
+      // The names are the platform settings', read when the manifest is asked for.
+      manifest: async () => {
+        const labels = siteLabelsOf(await getDataAccess(env).settings.get());
+        return {
+          name: labels.full,
+          shortName: labels.name,
+          themeColor: "#002868",
+          backgroundColor: "#ffffff",
+        };
       },
     })(request),
   // What the hover prefetch never fetches: every private path that is a plain prefix (robots.txt's Disallow list), and
@@ -104,8 +103,8 @@ const site = defineSite<Env>({
       files: ["uploads"],
     }),
   steps: [carrel],
-  // Writes that change what the public pages show: the admin's, an author's edit or withdrawal, and an account's removal.
-  purgeAfter: ["/admin", "/abstracts", "/account"],
+  // Writes that change what the public pages show: the admin's, an author's edit or withdrawal, an account's removal, and a person hiding or showing their own page (/my/record).
+  purgeAfter: ["/admin", "/abstracts", "/account", "/my"],
   // Never stored: private paths (robots.txt's Disallow list), the media library, documents, and any path with a file
   // extension but .data (robots.txt, sitemap.xml, the feed: their own hour of Cache-Control, which the Workers cache
   // would honor without a purge). A cookie (a session or the chosen theme) already means a live render.

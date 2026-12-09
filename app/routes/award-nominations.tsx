@@ -2,7 +2,7 @@ import "../styles/awards.css";
 import { Stack } from "capsomer/react/stack";
 import type { Route } from "./+types/award-nominations";
 import { getDataAccess } from "~/lib/data-access";
-import { pageHead } from "~/lib/site-meta";
+import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { pagePreviewContext } from "~/lib/preview-context";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
@@ -36,7 +36,7 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
     path: "/award-nominations",
     name: "Award Nominations",
     description:
-      loaderData?.description || "How to nominate a member for a Texas Branch ASM award.",
+      loaderData?.description || `How to nominate a member for a ${siteNameOf(matches)} award.`,
     search: loaderData?.searchFields,
   });
 }

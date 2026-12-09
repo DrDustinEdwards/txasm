@@ -1,6 +1,8 @@
 // Display helpers shared by routes and the print renderers. No data or server
 // imports, so this is safe on both sides of the server/client boundary.
 
+import { formatDate } from "capsomer/behavior/time";
+
 // The one time zone of every meeting: Texas. Organizers type Central wall-clock time, D1 holds the UTC instant, and
 // every page, book, export and email shows Central. An IANA name, so daylight saving is handled by Intl. Nothing else
 // in the site names a zone: pass this to Capsomer's DateTimeField (timeZone), fromDateTimeLocal, formatDate (zone),
@@ -15,6 +17,14 @@ export const DATE_TIME = {
   zoneName: true,
   zone: MEETING_ZONE,
 } as const;
+
+// How txasm shows a deadline, a close or a cutoff: "March 1, 2027, 11:59 PM CST", the month spelled out and the zone
+// named, so nobody reads a date as the end of the day in their own zone. Every deadline on a page uses this.
+export function formatDeadline(at: Date | number | string | null | undefined): string | null {
+  const day = formatDate(at, { style: "long", zone: MEETING_ZONE });
+  const time = formatDate(at, { style: "time", zone: MEETING_ZONE, zoneName: true });
+  return day && time ? `${day}, ${time}` : null;
+}
 
 // A calendar day in Central, no time ("Nov 3, 2026"): a membership end, an early-price cutoff, a count of days.
 export const DATE_MEDIUM = { style: "medium", zone: MEETING_ZONE } as const;

@@ -22,7 +22,7 @@ import { formError, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Branch officers"));
+  return privateMeta(pageTitle(matches, "Branch Officers"));
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
@@ -243,7 +243,7 @@ export default function AdminOfficers({ loaderData }: Route.ComponentProps) {
   const status = useActionStatus(actionData);
 
   return (
-    <AdminPage title="Branch officers" narrow>
+    <AdminPage title="Branch Officers" narrow>
       <FormStatus status={status} />
 
       {OFFICER_SECTIONS.map((section) => {
@@ -268,7 +268,7 @@ export default function AdminOfficers({ loaderData }: Route.ComponentProps) {
         );
       })}
 
-      <Panel title="Add a person" headingId="add-officer-heading">
+      <Panel title="Add a Person" headingId="add-officer-heading">
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="create" />
           <OfficerFields section="officer" />

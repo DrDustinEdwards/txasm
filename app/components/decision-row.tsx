@@ -34,7 +34,10 @@ const OUTCOME_OPTIONS = (["accept", "revise", "reject"] as const).map((value) =>
 }));
 
 function reviewFigure(abstract: AbstractRow): string {
-  return reviewSummary(abstract.reviewCount, abstract.recommendationSummary);
+  const figure = reviewSummary(abstract.reviewCount, abstract.recommendationSummary);
+  return abstract.averageScore === null
+    ? figure
+    : `${figure}. Average score ${abstract.averageScore.toFixed(1)}`;
 }
 
 export function DecisionRow({

@@ -16,16 +16,15 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireActor } from "~/lib/auth.server";
 import { orNotFound, getDataAccess, submissionWindow } from "~/lib/data-access";
-import { DATE_TIME } from "~/lib/format";
+import { formatDeadline } from "~/lib/format";
 import { formError } from "~/lib/form.server";
-import { formatDate } from "capsomer/behavior/time";
 import { ABSTRACT_STATUS_LABELS, ABSTRACT_STATUS_TONE } from "~/lib/vocab";
 import { submissionClosedLine } from "~/lib/window-notices";
 
 export const handle = { hydrate: true };
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Submit an abstract"));
+  return privateMeta(pageTitle(matches, "Submit an Abstract"));
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
@@ -84,18 +83,18 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
-  const when = (date: Date) => formatDate(date, DATE_TIME) ?? "";
+  const when = (date: Date) => formatDeadline(date) ?? "";
 
   return (
     <div className="member-page">
       <div className="member-head">
         <Title as="h1" size={2}>
-          Submit an abstract
+          Submit an Abstract
         </Title>
         <p>
           <strong>{edition.name}</strong>
           {open && edition.submissionDeadline
-            ? `. Deadline ${formatDate(edition.submissionDeadline, DATE_TIME)}`
+            ? `. Deadline ${formatDeadline(edition.submissionDeadline)}`
             : null}
         </p>
       </div>
@@ -110,7 +109,7 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
         <section aria-labelledby="mine-h" className="member-section">
           <header>
             <Title as="h2" size={4} id="mine-h">
-              Your abstracts for this meeting
+              Your Abstracts for This Meeting
             </Title>
           </header>
           <ul className="member-rows">

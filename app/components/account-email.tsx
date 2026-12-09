@@ -50,7 +50,7 @@ export function EmailPanel({ email, fresh }: { email: string; fresh: boolean }) 
   }
 
   return (
-    <Panel title="Email address">
+    <Panel title="Email Address">
       <Stack gap={4}>
         {!fresh ? (
           <p>

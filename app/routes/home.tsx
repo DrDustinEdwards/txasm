@@ -3,7 +3,7 @@ import { Stack } from "capsomer/react/stack";
 import { ButtonLink } from "capsomer/react/link";
 import { useRouteLoaderData } from "react-router";
 import { jsonLd } from "@drdustinedwards/site-helpers/schema";
-import { pageHead, siteLd } from "~/lib/site-meta";
+import { pageHead, siteLabels, siteLabelsOf, siteLd, siteNameOf } from "~/lib/site-meta";
 import type { Route } from "./+types/home";
 import type { loader as rootLoader } from "~/root";
 import { getDataAccess } from "~/lib/data-access";
@@ -47,14 +47,14 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
   return [
     ...pageHead(matches, {
       path: "/",
-      name: loaderData?.page?.title ?? "Texas Branch ASM",
+      name: loaderData?.page?.title ?? siteNameOf(matches),
       description:
         loaderData?.page?.description ||
-        "The Texas Branch of the American Society for Microbiology: meetings, abstracts, awards and newsletters.",
+        `The ${siteLabels(matches).full}: meetings, abstracts, awards and newsletters.`,
       fullTitle: true,
       search: loaderData?.page?.searchFields,
     }),
-    jsonLd(siteLd()),
+    jsonLd(siteLd(matches)),
   ];
 }
 
@@ -99,12 +99,9 @@ const MEETING_PARTS = [
 export default function Home({ loaderData }: Route.ComponentProps) {
   const rootData = useRouteLoaderData<typeof rootLoader>("root");
   const settings = rootData?.settings;
+  const labels = siteLabelsOf(settings);
   const { next, latest } = loaderData;
-  const lead = (
-    <h1 className="mb-lead">
-      {settings?.orgFullName ?? "Texas Branch of the American Society for Microbiology"}
-    </h1>
-  );
+  const lead = <h1 className="mb-lead">{labels.full}</h1>;
 
   return (
     <Stack gap={8}>
@@ -140,18 +137,18 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <Stack as="section" gap={5} aria-labelledby="about-heading">
         <div className="ho-about">
           <Title as="h2" size={3} id="about-heading">
-            About Texas Branch ASM
+            About {labels.name}
           </Title>
           <div className="ho-about-text">
             <p>
-              The Texas Branch of the American Society for Microbiology promotes the science of
-              microbiology across the state through meetings, discussions, and education.
+              The {labels.full} promotes the science of microbiology across the state through
+              meetings, discussions, and education.
             </p>
             <p>
-              Founded in 1941, the Texas Branch of the American Society for Microbiology hosts two
-              annual meetings. The spring meeting promotes undergraduate and graduate research and
-              education. Participants include students from colleges, universities, and community
-              colleges throughout the state.
+              {settings?.foundingYear ? `Founded in ${settings.foundingYear}, the` : "The"}{" "}
+              {labels.full} hosts two annual meetings. The spring meeting promotes undergraduate and
+              graduate research and education. Participants include students from colleges,
+              universities, and community colleges throughout the state.
             </p>
           </div>
         </div>

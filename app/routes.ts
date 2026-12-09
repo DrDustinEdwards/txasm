@@ -1,6 +1,6 @@
 import { type RouteConfig, index, layout, route } from "@react-router/dev/routes";
 import { CONFIRM_PATH, SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
-import { EMAIL_CONFIRM_PATH, FEED_PATH } from "./lib/site-meta";
+import { ADDRESS_CONFIRM_PATH, EMAIL_CONFIRM_PATH, FEED_PATH } from "./lib/site-meta";
 
 export default [
   route("sitemap.xml", "routes/sitemap.ts"),
@@ -9,6 +9,7 @@ export default [
   layout("routes/public.layout.tsx", [
     index("routes/home.tsx"),
     route("branch-officers", "routes/branch-officers.tsx"),
+    route("people/:slug", "routes/people.$slug.tsx"),
     route("awards", "routes/awards.tsx"),
     route("awards/:slug", "routes/awards.$slug.tsx"),
     route("award-nominations", "routes/award-nominations.tsx"),
@@ -33,7 +34,14 @@ export default [
       route("signout", "routes/signout.tsx"),
       route("account", "routes/account.tsx"),
       route(EMAIL_CONFIRM_PATH.slice(1), "routes/account.email.tsx"),
+      route(ADDRESS_CONFIRM_PATH.slice(1), "routes/account.address.tsx"),
       route("my/abstracts", "routes/my.abstracts.tsx"),
+      route("certificates/:editionId/:kind", "routes/certificates.$editionId.$kind.tsx"),
+      route(
+        "registrations/:registrationId/receipt",
+        "routes/registrations.$registrationId.receipt.tsx",
+      ),
+      route("my/registrations", "routes/my.registrations.tsx"),
       route("my/record", "routes/my.record.tsx"),
       route("submit/:slug", "routes/submit.$slug.tsx"),
       route("meetings/:slug/register", "routes/meetings.$slug.register.tsx"),
@@ -89,6 +97,12 @@ export default [
       "routes/admin.editions.$editionId.review.$abstractId.tsx",
     ),
     route("admin/editions/:editionId/decisions", "routes/admin.editions.$editionId.decisions.tsx"),
+    route(
+      "admin/editions/:editionId/presenters",
+      "routes/admin.editions.$editionId.presenters.tsx",
+    ),
+    route("admin/editions/:editionId/emails", "routes/admin.editions.$editionId.emails.tsx"),
+    route("admin/editions/:editionId/check-in", "routes/admin.editions.$editionId.check-in.tsx"),
     route("admin/editions/:editionId/judging", "routes/admin.editions.$editionId.judging.tsx"),
     route(
       "admin/editions/:editionId/judging/rubric",
@@ -99,6 +113,11 @@ export default [
       "routes/admin.editions.$editionId.judging.results.tsx",
     ),
     route("admin/editions/:editionId/book", "routes/admin.editions.$editionId.book.tsx"),
+    route(
+      "admin/editions/:editionId/certificates",
+      "routes/admin.editions.$editionId.certificates.tsx",
+    ),
+    route("admin/editions/:editionId/badges", "routes/admin.editions.$editionId.badges.tsx"),
     route("admin/editions/:editionId/program", "routes/admin.editions.$editionId.program.tsx"),
     route("admin/editions/:editionId/speakers", "routes/admin.editions.$editionId.speakers.tsx"),
     route("admin/editions/:editionId/sponsors", "routes/admin.editions.$editionId.sponsors.tsx"),

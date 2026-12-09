@@ -213,7 +213,7 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
         </ul>
       )}
 
-      <Panel title="Add a speaker" id="add-speaker">
+      <Panel title="Add a Speaker" id="add-speaker">
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="create" />
           <SpeakerFields />

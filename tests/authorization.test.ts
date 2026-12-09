@@ -430,7 +430,7 @@ test("the daily prune clears details 90 days after a meeting and deletes old con
 
   const { getRetention } = await import("../app/lib/data-access");
   const done = await getRetention({ DB: d1 } as unknown as Env).prune(now);
-  assert.deepEqual(done, { registrations: 1, messages: 1, editions: ["ed-old"] });
+  assert.deepEqual(done, { registrations: 1, messages: 1, mail: 0, editions: ["ed-old"] });
   const old = await d1
     .prepare(
       "SELECT dietary, access_needs, emergency_contact, first_name FROM registration WHERE id = 'pr-old'",

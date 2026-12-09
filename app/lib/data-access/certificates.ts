@@ -1,0 +1,307 @@
+import { eq, inArray, isNotNull } from "drizzle-orm";
+import * as schema from "../../db/schema";
+import { dateRange } from "../meeting-display";
+import {
+  type Actor,
+  type DB,
+  ForbiddenError,
+  isChair,
+  NotFoundError,
+  ValidationError,
+} from "./core";
+import { identityOf } from "./own-abstract";
+import { loadPresenters } from "./presenters";
+
+export const CERTIFICATE_KINDS = ["presentation", "award"] as const;
+export type CertificateKind = (typeof CERTIFICATE_KINDS)[number];
+
+/** What a meeting's certificates say and who signs them; every field may be empty. */
+export interface CertificateSettings {
+  presentationHeading: string;
+  presentationText: string;
+  awardHeading: string;
+  awardText: string;
+  signer1Name: string;
+  signer1Title: string;
+  signer2Name: string;
+  signer2Title: string;
+  /** When presenters and winners were let download their own; null while only the chair can. */
+  releasedAt: Date | null;
+}
+
+export type CertificateInput = Omit<CertificateSettings, "releasedAt"> & { released: boolean };
+
+const LIMITS = {
+  presentationHeading: 120,
+  presentationText: 800,
+  awardHeading: 120,
+  awardText: 800,
+  signer1Name: 100,
+  signer1Title: 120,
+  signer2Name: 100,
+  signer2Title: 120,
+} as const;
+
+/** The words a certificate's text may carry in braces, replaced with the recipient's own. */
+export const CERTIFICATE_FIELDS: Record<CertificateKind, readonly string[]> = {
+  presentation: ["name", "title", "meeting", "dates"],
+  award: ["name", "award", "placement", "category", "meeting", "dates"],
+};
+
+/** A certificate is not offered until its heading and text are set. */
+export const certificateReady = (settings: CertificateSettings, kind: CertificateKind) =>
+  Boolean(settings[`${kind}Heading`].trim() && settings[`${kind}Text`].trim());
+
+/** Signers are optional: those left blank are left off the page. */
+export const signersSet = (settings: CertificateSettings) =>
+  Boolean(settings.signer1Name.trim() || settings.signer2Name.trim());
+
+export interface Recipient {
+  key: string;
+  kind: CertificateKind;
+  /** The person's name as it prints. */
+  name: string;
+  /** What this certificate is for: the abstract's title, or the award and its placement. */
+  detail: string;
+  values: Record<string, string>;
+}
+
+// Who a certificate is for, kept for the check that it is the signed-in person's.
+type Owned = Recipient & {
+  userId: string | null;
+  email: string | null;
+  personId: string | null;
+  abstractId: string | null;
+};
+
+const strip = ({ key, kind, name, detail, values }: Owned): Recipient => ({
+  key,
+  kind,
+  name,
+  detail,
+  values,
+});
+
+const blank: CertificateSettings = {
+  presentationHeading: "",
+  presentationText: "",
+  awardHeading: "",
+  awardText: "",
+  signer1Name: "",
+  signer1Title: "",
+  signer2Name: "",
+  signer2Title: "",
+  releasedAt: null,
+};
+
+// Certificates of presentation (one per presenter of an accepted abstract) and of an award (one per recipient the meeting
+// names). The chair writes the wording and the signers per meeting; the chair downloads any of them, and a person
+// downloads their own once the chair has released them.
+export function createCertificates(db: DB) {
+  const readSettings = async (editionId: string): Promise<CertificateSettings> => {
+    const row = await db.query.editionCertificate.findFirst({
+      where: eq(schema.editionCertificate.editionId, editionId),
+    });
+    if (!row) return blank;
+    return {
+      presentationHeading: row.presentationHeading ?? "",
+      presentationText: row.presentationText ?? "",
+      awardHeading: row.awardHeading ?? "",
+      awardText: row.awardText ?? "",
+      signer1Name: row.signer1Name ?? "",
+      signer1Title: row.signer1Title ?? "",
+      signer2Name: row.signer2Name ?? "",
+      signer2Title: row.signer2Title ?? "",
+      releasedAt: row.releasedAt,
+    };
+  };
+
+  const editionOf = async (editionId: string) => {
+    const ed = await db.query.edition.findFirst({ where: eq(schema.edition.id, editionId) });
+    if (!ed) throw new NotFoundError();
+    return ed;
+  };
+
+  const ownedOf = async (
+    edition: typeof schema.edition.$inferSelect,
+    kind: CertificateKind,
+  ): Promise<Owned[]> => {
+    const meeting = edition.name;
+    const dates = dateRange(edition.meetingStartsAt, edition.meetingEndsAt);
+    if (kind === "presentation") {
+      return (await loadPresenters(db, edition.id)).flatMap((abs) =>
+        abs.presenters.map((p) => ({
+          key: p.key,
+          kind,
+          name: p.name,
+          detail: abs.title,
+          values: { name: p.name, title: abs.title, meeting, dates },
+          userId: p.userId,
+          email: p.email,
+          personId: p.personId,
+          abstractId: abs.abstractId,
+        })),
+      );
+    }
+    const rows = await db
+      .select({
+        id: schema.awardRecipient.id,
+        personName: schema.awardRecipient.personName,
+        placement: schema.awardRecipient.placement,
+        category: schema.awardRecipient.category,
+        personId: schema.awardRecipient.personId,
+        abstractId: schema.awardRecipient.abstractId,
+        award: schema.award.name,
+      })
+      .from(schema.awardRecipient)
+      .innerJoin(schema.award, eq(schema.award.id, schema.awardRecipient.awardId))
+      .where(eq(schema.awardRecipient.editionId, edition.id))
+      .orderBy(schema.award.sortOrder, schema.awardRecipient.sortOrder);
+    return rows.map((r) => ({
+      key: r.id,
+      kind,
+      name: r.personName,
+      detail: [r.award, r.placement].filter(Boolean).join(", "),
+      values: {
+        name: r.personName,
+        award: r.award,
+        placement: r.placement ?? "",
+        category: r.category ?? "",
+        meeting,
+        dates,
+      },
+      userId: null,
+      email: null,
+      personId: r.personId,
+      abstractId: r.abstractId,
+    }));
+  };
+
+  /** Whether a certificate is the signed-in person's: their account or address, or a person record they are. */
+  const theirs = async (actor: Actor, edition: typeof schema.edition.$inferSelect) => {
+    const who = await identityOf(db, actor);
+    const presenting = new Set(
+      (await ownedOf(edition, "presentation"))
+        .filter(
+          (r) =>
+            r.userId === actor.userId ||
+            (r.email && who.emails.has(r.email)) ||
+            (r.personId && who.personIds.has(r.personId)),
+        )
+        .map((r) => r.abstractId),
+    );
+    return (r: Owned) =>
+      r.kind === "presentation"
+        ? r.abstractId !== null && presenting.has(r.abstractId) && ownsKey(r)
+        : (r.personId !== null && who.personIds.has(r.personId)) ||
+          (r.abstractId !== null && presenting.has(r.abstractId));
+    // A presentation certificate is the presenter's own: the one whose line names them, not a co-presenter's.
+    function ownsKey(r: Owned) {
+      return (
+        r.userId === actor.userId ||
+        (r.email !== null && who.emails.has(r.email)) ||
+        (r.personId !== null && who.personIds.has(r.personId))
+      );
+    }
+  };
+
+  return {
+    async settings(actor: Actor, editionId: string) {
+      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      return readSettings(editionId);
+    },
+
+    async save(actor: Actor, editionId: string, input: CertificateInput) {
+      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      await editionOf(editionId);
+      const set: Record<string, string | Date | null> = {};
+      for (const [field, max] of Object.entries(LIMITS)) {
+        const value = String(input[field as keyof typeof LIMITS] ?? "").trim();
+        if (value.length > max) {
+          throw new ValidationError(`Keep each certificate field to ${max} characters or fewer.`);
+        }
+        set[field] = value || null;
+      }
+      const before = await readSettings(editionId);
+      set.releasedAt = input.released ? (before.releasedAt ?? new Date()) : null;
+      await db
+        .insert(schema.editionCertificate)
+        .values({ editionId, ...set })
+        .onConflictDoUpdate({ target: schema.editionCertificate.editionId, set });
+    },
+
+    /** Every certificate the meeting can print, for the chair. */
+    async list(actor: Actor, editionId: string) {
+      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      const edition = await editionOf(editionId);
+      return {
+        settings: await readSettings(editionId),
+        presentations: (await ownedOf(edition, "presentation")).map(strip),
+        awards: (await ownedOf(edition, "award")).map(strip),
+      };
+    },
+
+    /**
+     * The certificates to print: all of a kind, or the one with this key. The chair gets any; a person gets only their
+     * own, and only after the chair released them.
+     */
+    async forPrint(actor: Actor, editionId: string, kind: CertificateKind, key?: string) {
+      const edition = await editionOf(editionId);
+      const settings = await readSettings(editionId);
+      let chosen = await ownedOf(edition, kind);
+      if (key) chosen = chosen.filter((r) => r.key === key);
+      if (!isChair(actor, editionId)) {
+        if (!key || !settings.releasedAt) throw new ForbiddenError();
+        const mine = await theirs(actor, edition);
+        chosen = chosen.filter(mine);
+      }
+      if (chosen.length === 0) throw new NotFoundError();
+      if (!certificateReady(settings, kind)) {
+        throw new ValidationError("The wording for this certificate is not set yet.");
+      }
+      return { settings, meeting: edition.name, recipients: chosen.map(strip) };
+    },
+
+    /** The certificates a person may download now: their own, at meetings whose chair released them. */
+    async mine(actor: Actor) {
+      const released = await db
+        .select({ editionId: schema.editionCertificate.editionId })
+        .from(schema.editionCertificate)
+        .where(isNotNull(schema.editionCertificate.releasedAt));
+      if (released.length === 0) return [];
+      const editions = await db
+        .select()
+        .from(schema.edition)
+        .where(
+          inArray(
+            schema.edition.id,
+            released.map((r) => r.editionId),
+          ),
+        );
+      const found: Array<{
+        editionId: string;
+        editionName: string;
+        kind: CertificateKind;
+        key: string;
+        detail: string;
+      }> = [];
+      for (const edition of editions) {
+        const settings = await readSettings(edition.id);
+        const mine = await theirs(actor, edition);
+        for (const kind of CERTIFICATE_KINDS) {
+          if (!certificateReady(settings, kind)) continue;
+          for (const r of (await ownedOf(edition, kind)).filter(mine)) {
+            found.push({
+              editionId: edition.id,
+              editionName: edition.name,
+              kind,
+              key: r.key,
+              detail: r.detail,
+            });
+          }
+        }
+      }
+      return found;
+    },
+  };
+}

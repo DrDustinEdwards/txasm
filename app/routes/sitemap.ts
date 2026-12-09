@@ -1,5 +1,5 @@
 // /sitemap.xml: the public pages, every public meeting's program and abstract listing, each award,
-// every accepted abstract, each award, and each newsletter and archive document, each with the date it last changed
+// every accepted abstract, each award, each person with a public page, and each newsletter and archive document, each with the date it last changed
 // where the data holds one (da.sitemap.lastModified); an index page takes the newest of what it lists, and a page no row
 // dates takes the day its text last changed (page-dates.server.ts).
 import { sitemapDocument } from "@drdustinedwards/site-helpers/sitemap";
@@ -18,12 +18,13 @@ const newest = (dates: Array<Date | null | undefined>) =>
 export async function loader({ context, request }: Route.LoaderArgs) {
   const env = context.get(cloudflareContext).env;
   const da = getDataAccess(env);
-  const [noindex, meetings, withProgram, awards, changed, tracked, ...documents] =
+  const [noindex, meetings, withProgram, awards, profiles, changed, tracked, ...documents] =
     await Promise.all([
       da.pages.noindexPaths(),
       da.editions.listPublic(),
       da.programSessions.listSlugsWithProgram(),
       da.awards.listAll(),
+      da.people.listProfiles(),
       da.sitemap.lastModified(),
       pageRecordStore(env).load(),
       ...(["newsletter", "abstract_book", "program"] as const).map(async (category) => {
@@ -65,6 +66,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     }),
     ...abstractPages.flat(),
     ...awards.map((a) => ({ path: `/awards/${a.slug}`, lastmod: changed.award.get(a.id) })),
+    ...profiles.map((p) => ({ path: `/people/${p.slug}`, lastmod: p.updatedAt })),
     ...documents.flatMap((c) => c.docs),
   ];
   const body = sitemapDocument(

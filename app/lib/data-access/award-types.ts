@@ -16,6 +16,7 @@ export interface AwardPatch {
   namesakeBio?: string | null;
   description?: string | null;
   sortOrder?: number;
+  forStudents?: boolean;
 }
 
 export interface AwardRecipientInput {
@@ -59,6 +60,9 @@ export interface AwardRecipientView {
   mentor: string | null;
   editionId: string | null;
   sortOrder: number;
+  /** The slugs of the recipient's and the mentor's profile pages, for those who have one (public pages link them). */
+  profile: string | null;
+  mentorProfile: string | null;
 }
 
 export type AwardWithStats = typeof schema.award.$inferSelect & {

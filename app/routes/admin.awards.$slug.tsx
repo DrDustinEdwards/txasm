@@ -18,7 +18,7 @@ import { formError, optionalId, parseSortOrder, FORM_LIMIT } from "~/lib/form.se
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Manage award"));
+  return privateMeta(pageTitle(matches, "Manage Award"));
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
@@ -36,6 +36,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       namesakeBio: award.namesakeBio,
       description: award.description,
       sortOrder: award.sortOrder,
+      forStudents: award.forStudents,
     },
     recipients,
     editions,
@@ -72,6 +73,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         namesakeBio: String(form.get("namesakeBio") ?? ""),
         description: String(form.get("description") ?? ""),
         sortOrder: parseSortOrder(form.get("sortOrder")),
+        forStudents: form.get("forStudents") === "on",
       });
       return redirect(`/admin/awards/${updated?.slug ?? params.slug}`);
     }
@@ -192,7 +194,7 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
     >
       <FormStatus status={status} />
 
-      <Panel title="Award definition" headingId="definition-heading">
+      <Panel title="Award Definition" headingId="definition-heading">
         <Stack as={Form} method="post" noValidate>
           <input type="hidden" name="intent" value="award-update" />
           <div className="cap-grid" data-cols="2">
@@ -236,6 +238,10 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
           <div className="short-field">
             <SortOrderField id="sortOrder" defaultValue={award.sortOrder} />
           </div>
+          <label className="cap-check">
+            <input type="checkbox" name="forStudents" defaultChecked={award.forStudents} />
+            Student award (winners get no profile page)
+          </label>
           <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
             Save definition
           </button>
@@ -304,7 +310,7 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
           </ul>
         )}
 
-        <Panel title="Add a recipient" level={3} headingId="add-recipient-heading">
+        <Panel title="Add a Recipient" level={3} headingId="add-recipient-heading">
           <Stack as={Form} method="post" noValidate>
             <input type="hidden" name="intent" value="recipient-create" />
             <RecipientFields editions={editions} />
@@ -315,7 +321,7 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
         </Panel>
       </Stack>
 
-      <Panel title="Remove this award" headingId="remove-heading">
+      <Panel title="Remove This Award" headingId="remove-heading">
         <Stack as={Form} method="post" action="/admin/awards">
           <input type="hidden" name="intent" value="remove" />
           <input type="hidden" name="awardId" value={award.id} />

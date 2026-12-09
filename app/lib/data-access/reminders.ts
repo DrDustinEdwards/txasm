@@ -1,0 +1,125 @@
+import { and, asc, eq, isNull, ne, or } from "drizzle-orm";
+import * as schema from "../../db/schema";
+import { type Actor, type DB, ForbiddenError, isChair } from "./core";
+import { ownAbstractIds } from "./own-abstract";
+
+export type ReminderRole = "reviewer" | "judge";
+
+export interface OpenWork {
+  userId: string;
+  name: string | null;
+  email: string;
+  /** The abstracts this person has still to review or score. */
+  open: { assignmentId: string; abstractId: string; title: string }[];
+}
+
+// Who has not finished: each reviewer's reviews that are not sent, each judge's score sheets that are not submitted, so
+// the chair can email them what is left. A chair's own abstracts are left out, as everywhere the chair reads who judges
+// or reviews them.
+export function createReminders(db: DB) {
+  return {
+    async openWork(actor: Actor, editionId: string, role: ReminderRole): Promise<OpenWork[]> {
+      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      const rows =
+        role === "reviewer"
+          ? await db
+              .select({
+                assignmentId: schema.reviewAssignment.id,
+                abstractId: schema.abstract.id,
+                title: schema.abstract.title,
+                userId: schema.user.id,
+                name: schema.user.name,
+                email: schema.user.email,
+              })
+              .from(schema.reviewAssignment)
+              .innerJoin(
+                schema.abstract,
+                eq(schema.abstract.id, schema.reviewAssignment.abstractId),
+              )
+              .innerJoin(schema.user, eq(schema.user.id, schema.reviewAssignment.reviewerId))
+              // The reviewer still holds the role: an assignment outlives a revoked grant.
+              .innerJoin(
+                schema.roleGrant,
+                and(
+                  eq(schema.roleGrant.userId, schema.reviewAssignment.reviewerId),
+                  eq(schema.roleGrant.editionId, schema.reviewAssignment.editionId),
+                  eq(schema.roleGrant.role, "reviewer"),
+                  eq(schema.roleGrant.status, "active"),
+                ),
+              )
+              .leftJoin(schema.review, eq(schema.review.assignmentId, schema.reviewAssignment.id))
+              .where(
+                and(
+                  eq(schema.reviewAssignment.editionId, editionId),
+                  ne(schema.abstract.status, "withdrawn"),
+                  // Not yet sent: no review row, or one still a draft.
+                  or(isNull(schema.review.status), ne(schema.review.status, "submitted")),
+                ),
+              )
+              .orderBy(asc(schema.user.email), asc(schema.abstract.title))
+          : await db
+              .select({
+                assignmentId: schema.judgeAssignment.id,
+                abstractId: schema.abstract.id,
+                title: schema.abstract.title,
+                userId: schema.user.id,
+                name: schema.user.name,
+                email: schema.user.email,
+              })
+              .from(schema.judgeAssignment)
+              .innerJoin(schema.abstract, eq(schema.abstract.id, schema.judgeAssignment.abstractId))
+              .innerJoin(schema.user, eq(schema.user.id, schema.judgeAssignment.judgeId))
+              .innerJoin(
+                schema.roleGrant,
+                and(
+                  eq(schema.roleGrant.userId, schema.judgeAssignment.judgeId),
+                  eq(schema.roleGrant.editionId, schema.judgeAssignment.editionId),
+                  eq(schema.roleGrant.role, "judge"),
+                  eq(schema.roleGrant.status, "active"),
+                ),
+              )
+              .where(
+                and(
+                  eq(schema.judgeAssignment.editionId, editionId),
+                  ne(schema.abstract.status, "withdrawn"),
+                  isNull(schema.judgeAssignment.submittedAt),
+                ),
+              )
+              .orderBy(asc(schema.user.email), asc(schema.abstract.title));
+      return group(
+        rows,
+        await ownAbstractIds(db, actor, [...new Set(rows.map((r) => r.abstractId))]),
+      );
+    },
+  };
+}
+
+function group(
+  rows: {
+    assignmentId: string;
+    abstractId: string;
+    title: string;
+    userId: string;
+    name: string | null;
+    email: string;
+  }[],
+  own: Set<string>,
+): OpenWork[] {
+  const byUser = new Map<string, OpenWork>();
+  for (const row of rows) {
+    if (own.has(row.abstractId)) continue;
+    const entry = byUser.get(row.userId) ?? {
+      userId: row.userId,
+      name: row.name,
+      email: row.email,
+      open: [],
+    };
+    entry.open.push({
+      assignmentId: row.assignmentId,
+      abstractId: row.abstractId,
+      title: row.title,
+    });
+    byUser.set(row.userId, entry);
+  }
+  return [...byUser.values()];
+}

@@ -14,7 +14,7 @@ import { pageTitle } from "~/lib/site-meta";
 // a prefetch or a crawler cannot spend or cancel anything; the button's POST takes the money for the payer's own
 // attempt (anyone else's is a 404), then shows the result on the registration page.
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Finish payment"));
+  return privateMeta(pageTitle(matches, "Finish Payment"));
 }
 
 export const headers = () => ({ ...PRIVATE_PAGE_HEADERS, "X-Robots-Tag": "noindex" });

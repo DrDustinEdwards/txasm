@@ -5,13 +5,10 @@ import { Title } from "capsomer/react/text";
 import { ButtonLink } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { RichText } from "capsomer/react/trusted-html";
-import { formatDate } from "capsomer/behavior/time";
 import { wrapRendered } from "@drdustinedwards/site-helpers/stored-render";
-import { DATE_MEDIUM } from "~/lib/format";
+import { formatDeadline } from "~/lib/format";
 import { dateRange, venueLine } from "~/lib/meeting-display";
 import type { RegistrationInfo as Info } from "~/lib/registration-info.server";
-
-const day = DATE_MEDIUM;
 
 /** The fees, as the database has them: the early price beside the full one when any fee has one. */
 function FeeTable({ fees }: { fees: Info["meeting"]["fees"] }) {
@@ -66,7 +63,7 @@ const Dates = ({ rows }: { rows: [string, string | null][] }) => (
 export function RegistrationInfo({ meeting, page, past }: Info & { past: boolean }) {
   const when = dateRange(meeting.meetingStartsAt, meeting.meetingEndsAt);
   const where = venueLine(meeting.venueName, meeting.city);
-  const dated = (d: Date | null) => (d ? formatDate(d, day) : null);
+  const dated = (d: Date | null) => (d ? formatDeadline(d) : null);
   const showParts = !past || meeting.fees.length > 0;
   return (
     <Stack gap={7}>
@@ -96,7 +93,7 @@ export function RegistrationInfo({ meeting, page, past }: Info & { past: boolean
             {meeting.fees.length > 0 ? <FeeTable fees={meeting.fees} /> : null}
             {meeting.earlyUntil ? (
               <p className="ri-note">
-                Registration fees are not refunded after {formatDate(meeting.earlyUntil, day)}.
+                Registration fees are not refunded after {formatDeadline(meeting.earlyUntil)}.
               </p>
             ) : null}
             {past ? null : meeting.registration === "open" ? (

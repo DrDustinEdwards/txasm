@@ -37,7 +37,7 @@ export function AbstractPanel({
 }) {
   const over = bodyWords - wordLimit;
   return (
-    <Panel title="The abstract" id="panel-abstract">
+    <Panel title="The Abstract" id="panel-abstract">
       <div className="member-fields">
         <div id="title">
           <RichTextField
@@ -109,7 +109,7 @@ export function PresentationPanel({
 }) {
   const student = isStudentLevel(level);
   return (
-    <Panel title="The presentation" id="panel-presentation">
+    <Panel title="The Presentation" id="panel-presentation">
       <div className="member-fields">
         <div className="member-pair">
           <Field label="Your level" id="level" error={errorFor(errors, "level")} required>

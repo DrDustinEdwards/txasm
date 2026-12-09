@@ -11,7 +11,7 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireActor } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
-import { DATE_TIME } from "~/lib/format";
+import { DATE_TIME, formatDeadline } from "~/lib/format";
 import {
   ABSTRACT_STATUS_LABELS,
   ABSTRACT_STATUS_TONE,
@@ -20,13 +20,13 @@ import {
   type DecisionOutcome,
   type PresentationType,
 } from "~/lib/vocab";
-import { RowTitle } from "~/components/member-parts";
+import { MyCertificates, MyPagesNav, RowTitle } from "~/components/member-parts";
 import "~/styles/member.css";
 
 export const handle = { hydrate: true };
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "My abstracts"));
+  return privateMeta(pageTitle(matches, "My Abstracts"));
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
@@ -34,12 +34,29 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
   // Three reads for any number of abstracts; the data layer limits the first two to the actor's own.
-  const [abstracts, decisions, upcoming] = await Promise.all([
+  const [abstracts, decisions, upcoming, certificates, registered] = await Promise.all([
     da.abstracts.listMineAll(actor),
     da.decisions.listForMine(actor),
     da.editions.listUpcoming(),
+    da.certificates.mine(actor),
+    da.checkIn.mine(actor),
   ]);
+  const registeredIn = new Set(registered.map((row) => row.editionId));
+  // The next step after an acceptance: registering for the meeting, while registration is open and the author has not.
+  const accepted = new Set(
+    abstracts
+      .filter((a) => a.status === "accepted" && !registeredIn.has(a.editionId))
+      .map((a) => a.editionSlug),
+  );
   return {
+    certificates,
+    register: upcoming
+      .filter((meeting) => meeting.registration === "open" && accepted.has(meeting.slug))
+      .map((meeting) => ({
+        slug: meeting.slug,
+        name: meeting.name,
+        closes: meeting.registrationClosesAt,
+      })),
     abstracts: abstracts.map((abstract) => ({
       ...abstract,
       decision: decisions.get(abstract.id) ?? null,
@@ -72,7 +89,7 @@ const DECISION_TONE: Record<DecisionOutcome, "ok" | "warn" | "crit"> = {
 };
 
 export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
-  const { abstracts, open, notice } = loaderData;
+  const { abstracts, open, register, notice, certificates } = loaderData;
 
   // Newest meeting first; the data layer already orders by last edit.
   const meetings = new Map<string, { name: string; items: typeof abstracts }>();
@@ -86,11 +103,9 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
     <div className="member-page">
       <div className="member-head">
         <Title as="h1" size={2}>
-          My abstracts
+          My Abstracts
         </Title>
-        <p>
-          <Link to="/my/record">My record</Link>
-        </p>
+        <MyPagesNav current="/my/abstracts" />
       </div>
 
       {notice ? <Banner tone="ok">{notice}</Banner> : null}
@@ -106,7 +121,26 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
             </ButtonLink>
           }
         >
-          {meeting.deadline ? `Deadline ${formatDate(meeting.deadline, DATE_TIME)}.` : null}
+          {meeting.deadline ? `Deadline ${formatDeadline(meeting.deadline)}.` : null}
+        </Banner>
+      ))}
+
+      {register.map((meeting) => (
+        <Banner
+          key={meeting.slug}
+          tone="ok"
+          title={`Your abstract is accepted for the ${meeting.name}`}
+          actions={
+            <ButtonLink
+              to={`/meetings/${meeting.slug}/register`}
+              variant="primary"
+              data-no-prefetch
+            >
+              Register
+            </ButtonLink>
+          }
+        >
+          {meeting.closes ? `Registration closes ${formatDeadline(meeting.closes)}.` : null}
         </Banner>
       ))}
 
@@ -179,6 +213,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
           </section>
         ))
       )}
+      <MyCertificates certificates={certificates} />
     </div>
   );
 }

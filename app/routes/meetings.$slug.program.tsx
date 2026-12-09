@@ -152,7 +152,7 @@ function SpeakerList({ speakers }: { speakers: SpeakerPublic[] }) {
   return (
     <section className="pt-section" aria-labelledby="speakers-h">
       <Title as="h2" id="speakers-h" size={3}>
-        Invited speakers
+        Invited Speakers
       </Title>
       <ul className="pt-speakers">
         {speakers.map((speaker) => {
@@ -226,12 +226,12 @@ export default function PublicProgram({ loaderData }: Route.ComponentProps) {
         items={[
           { label: "Home", href: "/" },
           { label: "Meetings", href: "/meetings" },
-          { label: `${edition.name} program` },
+          { label: `${edition.name} Program` },
         ]}
       />
       <Stack as="header" gap={3}>
         <Title as="h1" size={2}>
-          {edition.name} program
+          {edition.name} Program
         </Title>
         <p className="cap-muted">{[dateLine, venueLine].filter(Boolean).join(" · ")}</p>
         {hasProgram ? (

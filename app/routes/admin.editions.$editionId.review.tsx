@@ -8,6 +8,9 @@ import { Form, useActionData, useNavigation } from "react-router";
 import { reviewerLabel } from "~/components/reviewer-forms";
 import { AssignRow } from "~/components/assign-row";
 import { AdminAction } from "~/components/admin-action";
+import { ReminderPanel } from "~/components/reminder-panel";
+import { remindOpenWork } from "~/lib/outreach.server";
+import { env } from "cloudflare:workers";
 import { AdminPage } from "~/components/admin-page";
 import { findHref, PageFind, useTicked } from "~/components/page-find";
 import type { Route } from "./+types/admin.editions.$editionId.review";
@@ -41,6 +44,10 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const abstracts = await da.abstracts.listForEdition(actor, params.editionId);
   const reviewers = await da.roles.listReviewersForEdition(actor, params.editionId);
   const assignments = await da.reviews.listAssignmentsForEdition(actor, params.editionId);
+  const [owing, lastRun] = await Promise.all([
+    da.reminders.openWork(actor, params.editionId, "reviewer"),
+    da.emailLog.lastRun(actor, params.editionId, "reviewer_reminder"),
+  ]);
 
   const url = new URL(request.url);
   const q = (url.searchParams.get("q") ?? "").trim().slice(0, 80);
@@ -72,6 +79,13 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     page: env2.page,
     pageCount: env2.pageCount,
     total: matching.length,
+    owing: owing.map((p) => ({
+      userId: p.userId,
+      name: p.name,
+      email: p.email,
+      open: p.open.length,
+    })),
+    lastRun,
     assignedTotal: assignments.length,
     submittedTotal: assignments.filter((a) => a.reviewSubmitted).length,
   };
@@ -82,6 +96,18 @@ export async function action({ request, params }: Route.ActionArgs) {
   const abstractId = String(form.get("abstractId") ?? "");
 
   try {
+    if (intent === "remind") {
+      const edition = await da.editions.getById(actor, params.editionId);
+      const sent = await remindOpenWork(
+        env,
+        da,
+        actor,
+        edition,
+        "reviewer",
+        String(form.get("note") ?? ""),
+      );
+      return { ok: sent.summary };
+    }
     if (intent === "unassign") {
       const assignmentId = String(form.get("assignmentId") ?? "");
       if (assignmentId) await da.reviews.unassign(actor, { assignmentId });
@@ -147,8 +173,20 @@ const SHOW_LABELS: Record<(typeof SHOWS)[number], string> = {
 };
 
 export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
-  const { edition, rows, reviewers, assignments, q, show, counts, page, pageCount, total } =
-    loaderData;
+  const {
+    edition,
+    rows,
+    reviewers,
+    assignments,
+    q,
+    show,
+    counts,
+    page,
+    pageCount,
+    total,
+    owing,
+    lastRun,
+  } = loaderData;
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const busy = navigation.state === "submitting";
@@ -182,6 +220,10 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
       }
     >
       <FormStatus status={status} />
+
+      {assignments.length > 0 || owing.length > 0 ? (
+        <ReminderPanel noun="reviewers" people={owing} lastRun={lastRun} />
+      ) : null}
 
       {reviewers.length === 0 ? (
         <Banner tone="info">

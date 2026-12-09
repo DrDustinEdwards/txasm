@@ -13,18 +13,13 @@ import { BrandWordmark } from "~/components/brand-wordmark";
 import type { PlatformSettings } from "~/lib/data-access";
 import { routeHydrates } from "@dustinedwards/site-runtime/deferred-scripts";
 import { THEME_COOKIE, THEME_PREF_KEY, type Theme } from "~/lib/theme";
-import { FEED_PATH, SITE_NAME } from "~/lib/site-meta";
-import { ErrorPage, errorTitle } from "capsomer/react/error-page";
+import { errorPageTitle, siteLabelsOf } from "~/lib/site-meta";
+import { ErrorPage } from "capsomer/react/error-page";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { user, isAdmin, isReviewer, isJudge, isChair } = await getUserContext(request);
   return { email: user?.email ?? null, isAdmin, isReviewer, isJudge, isChair };
 }
-
-// The site's RSS feed (app/routes/rss.ts), on every public page so a reader finds it from any.
-export const links: Route.LinksFunction = () => [
-  { rel: "alternate", type: "application/rss+xml", title: "Texas Branch ASM", href: FEED_PATH },
-];
 
 const link = (label: string, href: string) => ({ id: `${href}-${label}`, label, href });
 
@@ -104,11 +99,12 @@ function PublicHeader({
     },
   ];
   const rows = [
-    { label: "My abstracts", href: "/my/abstracts" },
-    ...(isReviewer ? [{ label: "Review", href: "/review" }] : []),
-    ...(isJudge ? [{ label: "Judging", href: "/judging" }] : []),
+    { label: "My Abstracts", href: "/my/abstracts" },
+    { label: "My Registrations", href: "/my/registrations" },
+    ...(isReviewer ? [{ label: "My Reviews", href: "/review" }] : []),
+    ...(isJudge ? [{ label: "My Judging", href: "/judging" }] : []),
     // An admin chairs every meeting, so the Admin entry covers them; a chair gets their own.
-    ...(isChair && !isAdmin ? [{ label: "Chair tools", href: "/chair" }] : []),
+    ...(isChair && !isAdmin ? [{ label: "Chair Tools", href: "/chair" }] : []),
     ...(isAdmin ? [{ label: "Admin", href: "/admin" }] : []),
     { label: "Account", href: "/account" },
   ].map((r) => ({ ...r, current: pathname.startsWith(r.href) }));
@@ -116,7 +112,7 @@ function PublicHeader({
     <SiteHeader
       logo={{
         href: "/",
-        label: wordmark || "TXASM",
+        label: wordmark ?? "",
         wordmark: <BrandWordmark className="txasm-wordmark" />,
       }}
       sections={sections}
@@ -209,7 +205,11 @@ function Frame({
 
   return (
     <div className="txasm-page">
-      <PublicHeader {...user} wordmark={settings?.shortName} theme={rootData?.theme ?? null} />
+      <PublicHeader
+        {...user}
+        wordmark={siteLabelsOf(settings).short}
+        theme={rootData?.theme ?? null}
+      />
       <main id="main" tabIndex={-1} className="cap-page txasm-main">
         {children}
       </main>
@@ -229,9 +229,10 @@ export default function PublicLayout({ loaderData }: Route.ComponentProps) {
 // Capsomer's error page inside the frame. The frame's main wraps it, so the page is a div: one main. React puts the
 // title in head (WCAG 2.4.2).
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const settings = useRouteLoaderData<{ settings?: PlatformSettings }>("root")?.settings;
   return (
     <Frame>
-      <title>{errorTitle(error, SITE_NAME)}</title>
+      <title>{errorPageTitle(error, settings)}</title>
       <ErrorPage error={error} home="/" as="div" />
     </Frame>
   );

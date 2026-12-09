@@ -22,7 +22,7 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "New meeting"));
+  return privateMeta(pageTitle(matches, "New Meeting"));
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -73,7 +73,7 @@ export default function NewEdition() {
   const status = useActionStatus(actionData);
 
   return (
-    <AdminPage title="New meeting" crumbs={[{ label: "Meetings", href: "/admin" }]} narrow>
+    <AdminPage title="New Meeting" crumbs={[{ label: "Meetings", href: "/admin" }]} narrow>
       <FormStatus status={status} />
 
       <Stack as={Form} method="post" noValidate>

@@ -15,8 +15,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { REGISTRATION_KINDS } from "~/lib/vocab";
-import { DATE_TIME } from "~/lib/format";
-import { formatDate } from "capsomer/behavior/time";
+import { formatDeadline } from "~/lib/format";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
@@ -80,7 +79,7 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
           if (list.length === 0) return null;
           return (
             <Stack as="section" gap={2} key={kind}>
-              <Title size={5}>{kind === "attendance" ? "Registration types" : "Add-ons"}</Title>
+              <Title size={5}>{kind === "attendance" ? "Registration Types" : "Add-Ons"}</Title>
               <ul className="divided">
                 {list.map((fee) => (
                   <li key={fee.id} className="addon-row row-pad">
@@ -97,7 +96,7 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
                       {fee.earlyAmountCents !== null && fee.earlyUntil ? (
                         <Text as="span" size="small" tone="muted">
                           {formatMoney(fee.earlyAmountCents, fee.currency)} until{" "}
-                          {formatDate(fee.earlyUntil, DATE_TIME)}
+                          {formatDeadline(fee.earlyUntil)}
                         </Text>
                       ) : null}
                       {fee.capacity === null ? null : (
@@ -125,7 +124,7 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
         })
       )}
 
-      <Panel title="Add a fee">
+      <Panel title="Add a Fee">
         <Stack as={Form} method="post" noValidate>
           <FeeFields />
           <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
@@ -135,7 +134,7 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
       </Panel>
 
       {fees.length === 0 && others.length > 0 ? (
-        <Panel title="Copy another meeting's fees">
+        <Panel title="Copy Another Meeting's Fees">
           <Stack as={Form} method="post">
             <input type="hidden" name="intent" value="copy" />
             <Stack gap={2}>

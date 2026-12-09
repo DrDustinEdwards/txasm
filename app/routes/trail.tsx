@@ -5,7 +5,8 @@ import { Link } from "capsomer/react/link";
 import type { Route } from "./+types/trail";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
-import { pageHead } from "~/lib/site-meta";
+import { pageHead, siteNameOf } from "~/lib/site-meta";
+import { useSiteLabels } from "~/lib/use-site-labels";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { meetingHrefs, meetingLabel } from "~/lib/trail";
 import { TrailMap } from "~/components/trail-map";
@@ -19,8 +20,7 @@ export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
     path: "/trail",
     name: "Trail",
-    description:
-      "Every host city of the Texas Branch ASM meetings since the branch's founding in 1941, and the national meetings held in Texas.",
+    description: `Every host city of the ${siteNameOf(matches)} meetings since the branch's founding in 1941, and the national meetings held in Texas.`,
   });
 }
 
@@ -79,6 +79,7 @@ function PlaceCell({ place }: { place: string | null }) {
 }
 
 export default function Trail({ loaderData }: Route.ComponentProps) {
+  const labels = useSiteLabels();
   const { hrefs, cities, meetings } = loaderData;
   // Footnotes count up from the oldest meeting, so a new meeting never renumbers the ones before it. The list of
   // meetings runs newest first; the notes run in number order.
@@ -99,7 +100,7 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
     <Stack gap={7}>
       <Stack as="header" gap={3}>
         <Title as="h1" size={2}>
-          Host Cities of the Texas Branch of the American Society for Microbiology
+          Host Cities of the {labels.full}
         </Title>
         <p className="trail-jump">
           <a href="#meetings-heading">Branch Meetings</a>
