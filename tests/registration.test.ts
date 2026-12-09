@@ -405,3 +405,53 @@ test("the refund policy is agreed at registration, and a paid fee canceled after
     null,
   );
 });
+
+test("an address held as an unverified imported contact never breaks a paid registration", async () => {
+  const db = await mf.getD1Database("DB");
+  await db.batch([
+    db.prepare(
+      "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-owner', 'owner@example.com', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO person (id, display_name, created_at, updated_at) VALUES ('p-imp', 'Ivy Imported', 1, 1), ('p-own', 'Owen Owner', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO person_email (id, person_id, email, source, verified, created_at) VALUES ('pe-imp', 'p-imp', 'imported@example.com', 'imported', 0, 1), ('pe-own', 'p-own', 'owner@example.com', 'imported', 0, 1)",
+    ),
+  ]);
+  const reg = da.registrations;
+  const membersOf = async (personId: string) =>
+    (
+      await db
+        .prepare("SELECT COUNT(*) AS n FROM membership WHERE person_id = ?")
+        .bind(personId)
+        .first<{ n: number }>()
+    )?.n;
+
+  // Someone else types the imported address: the payment records, and the contact's person gains nothing from it.
+  const typed = await reg.register(
+    mentor,
+    "ed-open",
+    attendee("imported@example.com", student),
+    NOW,
+  );
+  await reg.markPaid(admin, typed.id, { method: "check" });
+  const row = (await reg.listForEdition(admin, "ed-open")).find((r) => r.id === typed.id);
+  assert.equal(row?.paymentStatus, "paid");
+  assert.equal(await membersOf("p-imp"), 0);
+
+  // The account that signs in with the address registers itself: it joins that person, and the address is proved.
+  const owner: Actor = { userId: "u-owner", grants: [] } as Actor;
+  const own = await reg.register(owner, "ed-open", attendee("owner@example.com", student), NOW);
+  await reg.markPaid(admin, own.id, { method: "check" });
+  assert.equal(await membersOf("p-own"), 1);
+  const proved = await db
+    .prepare("SELECT source, verified FROM person_email WHERE id = 'pe-own'")
+    .first<{ source: string; verified: number }>();
+  assert.deepEqual(proved, { source: "account", verified: 1 });
+
+  // The rebuild follows the same rule as the write.
+  await da.memberships.rebuild(admin);
+  assert.equal(await membersOf("p-imp"), 0);
+  assert.equal(await membersOf("p-own"), 1);
+});

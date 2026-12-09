@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isChair } from "./core";
@@ -84,7 +84,7 @@ export async function loadPresenters(db: DB, editionId: string) {
     ? await db
         .select({ personId: schema.personEmail.personId, email: schema.personEmail.email })
         .from(schema.personEmail)
-        .where(inArray(schema.personEmail.personId, people))
+        .where(inList(schema.personEmail.personId, people))
     : [];
   const addressesOf = (personId: string | null) =>
     new Set(onFile.filter((row) => row.personId === personId).map((row) => row.email));

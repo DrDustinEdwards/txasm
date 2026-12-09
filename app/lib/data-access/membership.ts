@@ -1,8 +1,8 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull, ne } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
-import { personIdForEmail, provesIdentity, topIn, topPersonId } from "./people-find";
+import { holderOfEmail, topIn, topPersonId } from "./people-find";
 import { lastActive } from "./people-activity";
 import { normalizeName, splitPersonName } from "./people-names";
 
@@ -97,20 +97,75 @@ export async function membershipWrites(
   reg: MembershipSource,
 ): Promise<BatchItem<"sqlite">[]> {
   if (!earns(reg)) return plan(db, reg, { personId: null, meetingEndsAt: null }).statements;
-  const onFile = reg.personId
-    ? await topPersonId(db, reg.personId)
-    : await personIdForEmail(db, reg.email);
-  // An address on file for a person is theirs: a registration typed with it by someone else, who has not proved it,
-  // does not join that person's record or give them a membership. The registering account's own address is proved.
-  if (onFile && !reg.personId && !(await registrantOwnsEmail(db, reg.registeredById, reg.email))) {
-    return plan(db, reg, { personId: null, meetingEndsAt: null }, true).statements;
-  }
+  const held = reg.personId ? null : await holderOfEmail(db, reg.email);
+  const to = attachTo(
+    reg,
+    held,
+    held !== null &&
+      ((await registrantOwnsEmail(db, reg.registeredById, reg.email)) ||
+        (await registrantFiledEmail(db, reg))),
+  );
+  if (to.withhold) return plan(db, reg, { personId: null, meetingEndsAt: null }, true).statements;
   const [meeting] = await db
     .select({ meetingEndsAt: schema.edition.meetingEndsAt })
     .from(schema.edition)
     .where(eq(schema.edition.id, reg.editionId));
-  return plan(db, reg, { personId: onFile, meetingEndsAt: meeting?.meetingEndsAt ?? null })
-    .statements;
+  return [
+    ...(to.proves ? [proveAddress(db, reg.email)] : []),
+    ...plan(db, reg, {
+      personId: to.personId ? await topPersonId(db, to.personId) : null,
+      meetingEndsAt: meeting?.meetingEndsAt ?? null,
+    }).statements,
+  ];
+}
+
+/**
+ * The person a registration's membership goes to, for the write and the rebuild alike. An address on file for a
+ * person is theirs, proved or only imported: a registration typed with it by someone else, who has not proved it, does
+ * not join that person's record or give them a membership, and cannot file a second person under it. The registering
+ * account's own address is proved by its sign-in, which also proves an imported row for it; and an account that
+ * registered the person under this address before (so filed them) registers them again.
+ */
+function attachTo(
+  reg: Pick<Registration, "personId">,
+  held: { personId: string; proved: boolean } | null,
+  ownsEmail: boolean,
+): { personId: string | null; withhold: boolean; proves: boolean } {
+  if (reg.personId) return { personId: reg.personId, withhold: false, proves: false };
+  if (!held) return { personId: null, withhold: false, proves: false };
+  if (!ownsEmail) return { personId: null, withhold: true, proves: false };
+  return { personId: held.personId, withhold: false, proves: !held.proved };
+}
+
+/** Whether this account already has a registration under this address that is on a person's record: it filed them. */
+async function registrantFiledEmail(db: DB, reg: MembershipSource): Promise<boolean> {
+  const [earlier] = await db
+    .select({ id: schema.registration.id })
+    .from(schema.registration)
+    .where(
+      and(
+        eq(schema.registration.registeredById, reg.registeredById),
+        eq(schema.registration.email, reg.email),
+        isNotNull(schema.registration.personId),
+        ne(schema.registration.id, reg.id),
+      ),
+    )
+    .limit(1);
+  return Boolean(earlier);
+}
+
+/** Marks an imported contact row for this address as proved by its owner's sign-in. */
+function proveAddress(db: DB, email: string) {
+  return db
+    .update(schema.personEmail)
+    .set({ verified: true, source: "account" })
+    .where(
+      and(
+        eq(schema.personEmail.email, email.trim().toLowerCase()),
+        eq(schema.personEmail.source, "imported"),
+        eq(schema.personEmail.verified, false),
+      ),
+    );
 }
 
 /** Whether this address is the sign-in address of the account that made the registration: proved by signing in. */
@@ -183,12 +238,17 @@ export function createMemberships(db: DB) {
      */
     async rebuild(actor: Actor): Promise<{ written: number; peopleCreated: number }> {
       if (!isAdmin(actor)) throw new ForbiddenError();
-      const [registrations, emails, people, meetings] = await Promise.all([
+      const [registrations, emails, accounts, people, meetings] = await Promise.all([
         db.select().from(schema.registration),
         db
-          .select({ email: schema.personEmail.email, personId: schema.personEmail.personId })
-          .from(schema.personEmail)
-          .where(provesIdentity),
+          .select({
+            email: schema.personEmail.email,
+            personId: schema.personEmail.personId,
+            source: schema.personEmail.source,
+            verified: schema.personEmail.verified,
+          })
+          .from(schema.personEmail),
+        db.select({ id: schema.user.id, email: schema.user.email }).from(schema.user),
         db
           .select({ id: schema.person.id, mergedIntoId: schema.person.mergedIntoId })
           .from(schema.person),
@@ -198,23 +258,46 @@ export function createMemberships(db: DB) {
       ]);
       const parent = new Map(people.map((p) => [p.id, p.mergedIntoId]));
       const top = (id: string) => topIn(parent, id);
-      const byEmail = new Map(emails.map((e) => [e.email, e.personId]));
+      const byEmail = new Map(
+        emails.map((e) => [
+          e.email,
+          { personId: e.personId, proved: e.source !== "imported" || e.verified },
+        ]),
+      );
+      const accountEmail = new Map(accounts.map((a) => [a.id, a.email.trim().toLowerCase()]));
+      // address and account of every registration already on a person's record: that account filed the person.
+      const filed = new Set(
+        registrations.filter((r) => r.personId).map((r) => `${r.email} ${r.registeredById}`),
+      );
       const endsAt = new Map(meetings.map((m) => [m.id, m.meetingEndsAt]));
       const statements: BatchItem<"sqlite">[] = [];
       let written = 0;
       let peopleCreated = 0;
       for (const reg of registrations) {
-        const onFile = reg.personId ?? byEmail.get(reg.email) ?? null;
-        const made = plan(db, reg, {
-          personId: onFile ? top(onFile) : null,
-          meetingEndsAt: endsAt.get(reg.editionId) ?? null,
-        });
+        const address = reg.email.trim().toLowerCase();
+        const to = attachTo(
+          reg,
+          byEmail.get(address) ?? null,
+          accountEmail.get(reg.registeredById) === address ||
+            filed.has(`${reg.email} ${reg.registeredById}`),
+        );
+        const made = plan(
+          db,
+          reg,
+          {
+            personId: to.personId ? top(to.personId) : null,
+            meetingEndsAt: endsAt.get(reg.editionId) ?? null,
+          },
+          to.withhold,
+        );
+        if (to.proves && earns(reg)) statements.push(proveAddress(db, address));
         statements.push(...made.statements);
-        if (!earns(reg) || !made.personId) continue;
+        if (to.withhold || !earns(reg) || !made.personId) continue;
         written += 1;
-        if (!onFile) peopleCreated += 1;
-        // A second registration under the same new address joins the person just planned.
-        byEmail.set(reg.email, made.personId);
+        if (!to.personId) peopleCreated += 1;
+        // A second registration under the same new address finds the person just planned.
+        byEmail.set(address, { personId: made.personId, proved: true });
+        filed.add(`${reg.email} ${reg.registeredById}`);
       }
       for (let i = 0; i < statements.length; i += 60) {
         await runBatch(db, statements.slice(i, i + 60));
