@@ -177,7 +177,7 @@ test("an abstract's authors and affiliations are replaced together or not at all
 // Deleting an account (/account): the person goes, what they put into a Meeting stays, handed to a
 // "Deleted account" user. The list must name every reference to user.id that does not cascade, or the
 // delete would fail on a foreign key after Better Auth had already ended the sessions.
-test("an author edits an abstract only while it is a draft or submitted; a chair always may", async () => {
+test("an author edits an abstract only while it is a draft, submitted or under review; a chair always may", async () => {
   await d1
     .prepare(
       "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-dec', 'fall-2028', 'Open meeting', 'fall', 2028, 'submission_open', 1, 1)",
@@ -213,11 +213,12 @@ test("an author edits an abstract only while it is a draft or submitted; a chair
   const setStatus = (status: string) =>
     d1.prepare("UPDATE abstract SET status = ? WHERE id = ?").bind(status, id).run();
 
-  for (const status of ["draft", "submitted", "revise"]) {
+  // A reviewer assigned while submission is open does not lock the author out: the window does.
+  for (const status of ["draft", "submitted", "under_review", "revise"]) {
     await setStatus(status);
     await dataAccess.abstracts.update(submitter, id, { title: `Edit ${status}` });
   }
-  for (const status of ["under_review", "accepted", "rejected", "withdrawn"]) {
+  for (const status of ["accepted", "rejected", "withdrawn"]) {
     await setStatus(status);
     await assert.rejects(
       dataAccess.abstracts.update(submitter, id, { title: "Late change" }),
@@ -242,8 +243,8 @@ test("an author edits an abstract only while it is a draft or submitted; a chair
       await dataAccess.abstracts.update(chair, id, { title: `Chair ${status}` });
     }
   }
-  // The page and the data layer agree: an author may change a draft or submitted abstract while submission is open, and
-  // one sent back for revision until the program is set; accepted, rejected and withdrawn stay read-only.
+  // The page and the data layer agree: an author may change a draft, submitted or under-review abstract while submission
+  // is open, and one sent back for revision until the program is set; accepted, rejected and withdrawn stay read-only.
   const open = {
     status: "submission_open",
     submissionOpensAt: null,
@@ -254,10 +255,13 @@ test("an author edits an abstract only while it is a draft or submitted; a chair
   assert.equal(authorMayEdit(open, "draft"), true);
   assert.equal(authorMayEdit(open, "submitted"), true);
   assert.equal(authorMayEdit(open, "revise"), true);
-  for (const status of ["accepted", "rejected", "withdrawn", "under_review"] as const) {
+  assert.equal(authorMayEdit(open, "under_review"), true);
+  for (const status of ["accepted", "rejected", "withdrawn"] as const) {
     assert.equal(authorMayEdit(open, status), false, status);
   }
   assert.equal(authorMayEdit(afterDeadline, "submitted"), false);
+  assert.equal(authorMayEdit(afterDeadline, "under_review"), false);
+  assert.equal(authorMayEdit({ ...open, status: "review" }, "under_review"), false);
   assert.equal(authorMayEdit(afterDeadline, "revise"), true);
   assert.equal(authorMayEdit(scheduled, "revise"), false);
 });

@@ -355,12 +355,13 @@ test("the sentences say why a window is closed, from the stage and the dates tog
       assert.equal(/withdrawn/.test(line), abstractStatus === "withdrawn", label);
     }
   }
-  // Open submission lets a draft, a submitted abstract and one in revision be edited; the rest stay read-only.
+  // Open submission lets a draft, a submitted abstract, one under review and one in revision be edited; the rest stay
+  // read-only.
   const openEd = { ...dates, status: "submission_open" as const };
   for (const abstractStatus of ABSTRACT_STATUSES) {
     assert.equal(
       authorMayEdit(openEd, abstractStatus, now),
-      ["draft", "submitted", "revise"].includes(abstractStatus),
+      ["draft", "submitted", "under_review", "revise"].includes(abstractStatus),
       abstractStatus,
     );
   }
