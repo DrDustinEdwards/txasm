@@ -229,3 +229,61 @@ test("authors link when one line prints the department and city and another does
     .first<{ institution: string }>();
   assert.equal(person?.institution, "Baylor University");
 });
+
+// An abbreviation on the admin's list is the school beside it, alone on the line or after a department.
+test("authors link across a school's abbreviation and its full name", async () => {
+  const fall33 = await meeting("fall", 2033);
+  const fall34 = await meeting("fall", 2034);
+  const full = await abstract(
+    fall33,
+    "Eight",
+    [
+      ["Sorrel", "Brackenridge"],
+      ["Tansy", "Holloway"],
+    ],
+    "Department of Biology, University of Texas at San Antonio, San Antonio, TX",
+  );
+  const short = await abstract(fall34, "Nine", [["Sorrel", "Brackenridge"]], "UTSA");
+  const afterUnit = await abstract(
+    fall34,
+    "Ten",
+    [["Tansy", "Holloway"]],
+    "Department of Microbiology, UTMB, Galveston, TX",
+  );
+
+  await da.people.linkAuthors(admin);
+  const [sorrelFull, tansyFull] = await personOf(full);
+  const [sorrelShort] = await personOf(short);
+  assert.ok(sorrelFull.person_id);
+  assert.equal(sorrelFull.person_id, sorrelShort.person_id);
+  // UTMB is a different school from UTSA, so the same name there is left for a person to look at.
+  assert.equal(tansyFull.person_id, null);
+  assert.equal((await personOf(afterUnit))[0].person_id, null);
+  const person = await env.DB.prepare("SELECT institution FROM person WHERE id = ?")
+    .bind(sorrelFull.person_id)
+    .first<{ institution: string }>();
+  assert.equal(person?.institution, "University of Texas at San Antonio");
+
+  // The list is the admin's: a new spelling is added once, and never for a name that is itself another spelling.
+  const added = await da.institutionAliases.create(admin, {
+    alias: "  Example  Tech ",
+    name: "Example Institute of Technology",
+  });
+  assert.equal(added.alias, "Example Tech");
+  await assert.rejects(
+    da.institutionAliases.create(admin, { alias: "example-tech", name: "Elsewhere University" }),
+    /already listed/,
+  );
+  await assert.rejects(
+    da.institutionAliases.create(admin, { alias: "ETU", name: "Example Tech" }),
+    /itself listed/,
+  );
+  await assert.rejects(
+    da.institutionAliases.create(admin, { alias: "Rice University", name: "The Rice University" }),
+    /same name/,
+  );
+  await da.institutionAliases.remove(admin, added.id);
+  const left = await da.institutionAliases.list(admin);
+  assert.ok(!left.some((a) => a.alias === "Example Tech"));
+  assert.ok(left.some((a) => a.alias === "UTSA"));
+});

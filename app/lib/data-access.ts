@@ -51,6 +51,7 @@ import { createAwardRecords } from "./data-access/award-records";
 import { createReviewFacts } from "./data-access/review-facts";
 import { createEditionOptions } from "./data-access/edition-options";
 import { createTrailNational } from "./data-access/trail-national";
+import { createInstitutionAliases } from "./data-access/people-institutions";
 
 export {
   ForbiddenError,
@@ -144,6 +145,7 @@ function createDataAccess(db: DB) {
     reviewFacts: createReviewFacts(db),
     editionOptions: createEditionOptions(db),
     trailNational: createTrailNational(db),
+    institutionAliases: createInstitutionAliases(db),
   };
 }
 

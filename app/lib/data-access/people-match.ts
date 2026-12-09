@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { topIn } from "./people-find";
+import { createInstitutionAliases, institutionReader } from "./people-institutions";
 import type { AbstractStatus } from "../vocab";
 import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
 import {
@@ -248,19 +249,14 @@ async function matchEntries(
     })
     .from(schema.person);
   const parent = new Map(people.map((p) => [p.id, p.mergedIntoId]));
-  // Each printed line is read down to the institution it names; `named` is what tells a campus from a city.
-  const named = new Set([
-    ...all.map((e) => e.institution),
-    ...people.map((p) => institutionKey(namedInstitution(p.institution))),
-  ]);
-  const isNamed = (key: string) => named.has(key);
-  for (const e of all) {
-    e.printedInstitution = namedInstitution(e.printedInstitution, isNamed);
-    e.institution = institutionKey(e.printedInstitution);
-  }
-  const institutionOf = new Map(
-    people.map((p) => [p.id, institutionKey(namedInstitution(p.institution, isNamed))]),
+  // Each printed line is read down to the institution it names, by its full name where the admin's list has one.
+  const read = institutionReader(
+    [...all.map((e) => e.printedInstitution), ...people.map((p) => p.institution)],
+    await createInstitutionAliases(db).all(),
   );
+  for (const e of all)
+    ({ printed: e.printedInstitution, key: e.institution } = read(e.printedInstitution));
+  const institutionOf = new Map(people.map((p) => [p.id, read(p.institution).key]));
   const top = (id: string) => topIn(parent, id);
   const existing = await db
     .select({ personId: schema.personName.personId, normalized: schema.personName.normalized })
