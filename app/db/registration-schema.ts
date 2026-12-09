@@ -82,6 +82,9 @@ export const registration = sqliteTable(
     // When it was last canceled; null while active. Decides whether a paid fee is owed back (noRefundAfter).
     canceledAt: tsMs("canceled_at"),
     adminNote: text("admin_note"),
+    // When the person's account was deleted (data-access/account.ts). The daily prune blanks the name and email of a
+    // registration that has it, once the meeting is the platform's deleted_record_years old.
+    accountDeletedAt: tsMs("account_deleted_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
