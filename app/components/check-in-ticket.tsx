@@ -29,12 +29,18 @@ export interface TicketRow {
 }
 
 /** The check-in codes of the registrations an account made, one QR each, for the page that confirms them. */
-export function RegistrationTickets({ rows }: { rows: TicketRow[] }) {
+export function RegistrationTickets({
+  rows,
+  headings = true,
+}: {
+  rows: TicketRow[];
+  headings?: boolean;
+}) {
   return (
     <ul className="ticket-list">
       {rows.map((row) => (
         <li key={row.id}>
-          <strong>{row.name}</strong>
+          {headings ? <strong>{row.name}</strong> : null}
           {row.note}
           <CheckInTicket ticket={row.ticket} name={row.name} />
         </li>
