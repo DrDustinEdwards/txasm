@@ -1,0 +1,220 @@
+import { eq, inArray, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
+import * as schema from "../../db/schema";
+import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
+import { topPersonId } from "./people-find";
+import { normalizeName } from "./people-names";
+
+// Attaching imported contact addresses (migration 0065). An operator stages rows from an outside list in contact_import with
+// SQL; this finds each row's person and files the address under them as a contact: source "imported", never verified, so
+// it never signs anyone in (people-find provesIdentity). A person is found only two ways, never by a name alone and
+// never by making one: the abstract of that meeting with the same title and an author of the same name, or an address
+// already on file. Anything else is reported and left for a person to look at.
+
+type Staged = typeof schema.contactImport.$inferSelect;
+
+export type ImportOutcome =
+  | { kind: "attach"; personId: string; at: Date | null }
+  | { kind: "update"; personId: string; at: Date | null }
+  | { kind: "unchanged"; personId: string }
+  | { kind: "unmatched"; reason: string }
+  | { kind: "conflict"; reason: string };
+
+export interface ImportProblem {
+  row: Staged;
+  kind: "unmatched" | "conflict";
+  reason: string;
+}
+
+export interface ImportReport {
+  attached: number;
+  updated: number;
+  unchanged: number;
+  unmatched: number;
+  conflicts: number;
+}
+
+/** A title as compared: no markup, accents, case or punctuation. */
+export function normalizeTitle(title: string): string {
+  return title
+    .replace(/<[^>]*>/g, " ")
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+const address = (email: string) => email.trim().toLowerCase();
+
+async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome }>> {
+  const rows = await db.select().from(schema.contactImport).orderBy(schema.contactImport.createdAt);
+  if (rows.length === 0) return [];
+  const editionIds = [...new Set(rows.flatMap((r) => (r.editionId ? [r.editionId] : [])))];
+  const [editions, abstracts, emails] = await Promise.all([
+    db
+      .select({ id: schema.edition.id, startsAt: schema.edition.meetingStartsAt })
+      .from(schema.edition)
+      .where(inArray(schema.edition.id, editionIds.length ? editionIds : [""])),
+    db
+      .select({
+        id: schema.abstract.id,
+        editionId: schema.abstract.editionId,
+        title: schema.abstract.title,
+      })
+      .from(schema.abstract)
+      .where(inArray(schema.abstract.editionId, editionIds.length ? editionIds : [""])),
+    db.select().from(schema.personEmail),
+  ]);
+  const authors = await db
+    .select({
+      abstractId: schema.author.abstractId,
+      first: schema.author.firstName,
+      last: schema.author.lastName,
+      personId: schema.author.personId,
+    })
+    .from(schema.author)
+    .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
+    .where(inArray(schema.abstract.editionId, editionIds.length ? editionIds : [""]));
+
+  const startOf = new Map(editions.map((e) => [e.id, e.startsAt]));
+  const byTitle = new Map<string, string[]>(); // edition + title -> abstract ids
+  for (const a of abstracts) {
+    const key = `${a.editionId}|${normalizeTitle(a.title)}`;
+    byTitle.set(key, [...(byTitle.get(key) ?? []), a.id]);
+  }
+  const byAbstract = new Map<string, typeof authors>();
+  for (const a of authors)
+    byAbstract.set(a.abstractId, [...(byAbstract.get(a.abstractId) ?? []), a]);
+  // The addresses as they will stand while this runs, so two staged rows for one address agree.
+  const filed = new Map(emails.map((e) => [e.email, { personId: e.personId, at: e.lastUsedAt }]));
+  const tops = new Map<string, string>();
+  const top = async (id: string) => {
+    if (!tops.has(id)) tops.set(id, await topPersonId(db, id));
+    return tops.get(id)!;
+  };
+
+  const planned: Array<{ row: Staged; outcome: ImportOutcome }> = [];
+  for (const row of rows) {
+    const email = address(row.email);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      planned.push({ row, outcome: { kind: "unmatched", reason: "Not an email address." } });
+      continue;
+    }
+    const at = (row.editionId ? startOf.get(row.editionId) : null) ?? null;
+    // (a) the author of that meeting's abstract with this title and this name
+    const name = normalizeName(`${row.givenName} ${row.familyName}`);
+    const found = new Set<string>();
+    for (const id of byTitle.get(`${row.editionId}|${normalizeTitle(row.abstractTitle)}`) ?? []) {
+      for (const a of byAbstract.get(id) ?? []) {
+        if (a.personId && normalizeName(`${a.first} ${a.last}`) === name)
+          found.add(await top(a.personId));
+      }
+    }
+    let personId: string | null = null;
+    if (found.size > 1) {
+      planned.push({ row, outcome: { kind: "unmatched", reason: "More than one person fits." } });
+      continue;
+    }
+    if (found.size === 1) personId = [...found][0];
+    // (b) an address already on file
+    const onFile = filed.get(email);
+    if (!personId && onFile) personId = await top(onFile.personId);
+    if (!personId) {
+      planned.push({
+        row,
+        outcome: {
+          kind: "unmatched",
+          reason: row.editionId
+            ? "No author of that abstract has this name."
+            : "No meeting is named.",
+        },
+      });
+      continue;
+    }
+    if (!onFile) {
+      filed.set(email, { personId, at });
+      planned.push({ row, outcome: { kind: "attach", personId, at } });
+    } else if ((await top(onFile.personId)) !== personId) {
+      planned.push({
+        row,
+        outcome: { kind: "conflict", reason: "The address belongs to another person." },
+      });
+    } else if (at && (!onFile.at || at > onFile.at)) {
+      filed.set(email, { personId: onFile.personId, at });
+      planned.push({ row, outcome: { kind: "update", personId: onFile.personId, at } });
+    } else {
+      planned.push({ row, outcome: { kind: "unchanged", personId } });
+    }
+  }
+  return planned;
+}
+
+export function createPeopleImport(db: DB) {
+  return {
+    /** Files each staged address under its person. Safe to run again: a second run changes nothing. */
+    async attachImportedAddresses(actor: Actor): Promise<ImportReport> {
+      if (!isAdmin(actor)) throw new ForbiddenError();
+      const planned = await plan(db);
+      const statements: BatchItem<"sqlite">[] = [];
+      const report: ImportReport = {
+        attached: 0,
+        updated: 0,
+        unchanged: 0,
+        unmatched: 0,
+        conflicts: 0,
+      };
+      for (const { row, outcome } of planned) {
+        const email = address(row.email);
+        if (outcome.kind === "attach") {
+          report.attached += 1;
+          statements.push(
+            db
+              .insert(schema.personEmail)
+              .values({
+                personId: outcome.personId,
+                email,
+                source: "imported",
+                verified: false,
+                lastUsedAt: outcome.at,
+              })
+              .onConflictDoNothing(),
+          );
+        } else if (outcome.kind === "update") {
+          report.updated += 1;
+          statements.push(
+            db
+              .update(schema.personEmail)
+              .set({ lastUsedAt: outcome.at })
+              .where(eq(schema.personEmail.email, email)),
+          );
+        } else if (outcome.kind === "unchanged") report.unchanged += 1;
+        else if (outcome.kind === "unmatched") report.unmatched += 1;
+        else report.conflicts += 1;
+      }
+      for (let i = 0; i < statements.length; i += 60)
+        await runBatch(db, statements.slice(i, i + 60));
+      return report;
+    },
+
+    /** How many rows are staged, so the page can say there is nothing to attach. */
+    async stagedCount(actor: Actor): Promise<number> {
+      if (!isAdmin(actor)) throw new ForbiddenError();
+      const [row] = await db.select({ n: sql<number>`count(*)` }).from(schema.contactImport);
+      return row?.n ?? 0;
+    },
+
+    /** The staged rows that cannot be attached as they stand, a page of them: unmatched, then conflicts. */
+    async importProblems(actor: Actor, page: number, perPage: number) {
+      if (!isAdmin(actor)) throw new ForbiddenError();
+      const problems: ImportProblem[] = (await plan(db)).flatMap(({ row, outcome }) =>
+        outcome.kind === "unmatched" || outcome.kind === "conflict"
+          ? [{ row, kind: outcome.kind, reason: outcome.reason }]
+          : [],
+      );
+      problems.sort((a, b) => Number(a.kind === "conflict") - Number(b.kind === "conflict"));
+      const total = problems.length;
+      return { total, problems: problems.slice((page - 1) * perPage, page * perPage) };
+    },
+  };
+}

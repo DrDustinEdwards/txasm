@@ -187,6 +187,12 @@ export const MEETING_ROLE_LABELS: Record<MeetingRole, string> = {
   moderator: "Moderator",
   speaker: "Speaker",
 };
+// Where an email address on a person's record came from (person_email.source).
+export const EMAIL_SOURCE_LABELS = {
+  record: "From a record",
+  account: "Proved by the person",
+  imported: "Imported contact",
+} as const;
 export type MembershipKind = "registration" | "dues";
 export const MEMBERSHIP_KIND_LABELS: Record<MembershipKind, string> = {
   registration: "Registered for a meeting",

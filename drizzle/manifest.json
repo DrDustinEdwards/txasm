@@ -66,6 +66,7 @@
     "0061_check_triggers.sql": "bb7ebe8f9c09d9b43b51d5c21f7c05fe29589ac7eff5108621dbeb3d34315d85",
     "0062_registration_refund_policy.sql": "14d9f95eb6b1ae0b798785d3a3554fa112c81c61f0f0891828dce68239308bf7",
     "0063_registration_page.sql": "2ac1030f2f8088ee67fddc5f4066bd5d6d8362c5e24a318131b62d31b4ba3802",
-    "0064_registration_pages_by_meeting.sql": "9230bbfa3e9fdb2ab2bff0069801ec0976e885fec7da0e5c13e1cfe8ed0ead9d"
+    "0064_registration_pages_by_meeting.sql": "9230bbfa3e9fdb2ab2bff0069801ec0976e885fec7da0e5c13e1cfe8ed0ead9d",
+    "0065_person_email_sources.sql": "e5c369bac7bbcc5d7637211bb2ed864f52f6568d0b1fc192bb0825d22753167c"
   }
 }

@@ -3,7 +3,7 @@ import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, isAdmin, isChair, ValidationError } from "./core";
 import { normalizeName } from "./people-names";
-import { personIdForEmail } from "./people-find";
+import { personIdForEmail, provesIdentity } from "./people-find";
 
 // A chair does not run the review of an abstract they wrote or submitted: another chair, or an admin, assigns its
 // reviewers, reads its reviews and decides it. A chair who is an author of it gets the author's view of it and nothing
@@ -28,7 +28,7 @@ async function identityOf(db: DB, actor: Actor) {
     const addresses = await db
       .select({ email: schema.personEmail.email })
       .from(schema.personEmail)
-      .where(inArray(schema.personEmail.personId, ids));
+      .where(and(inArray(schema.personEmail.personId, ids), provesIdentity));
     for (const a of addresses) emails.add(a.email.trim().toLowerCase());
     const spellings = await db
       .select({ normalized: schema.personName.normalized })

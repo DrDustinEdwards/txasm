@@ -19,6 +19,9 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
 import { termLabel } from "~/lib/data-access/officers";
+import { formatDate } from "capsomer/behavior/time";
+import { DATE_MEDIUM } from "~/lib/format";
+import { EMAIL_SOURCE_LABELS } from "~/lib/vocab";
 import { MembershipLine, ServedList } from "~/components/person-service";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -81,7 +84,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
 export default function AdminPerson({ loaderData }: Route.ComponentProps) {
   const { person, names, emails, officers, awards, mentored, find, candidates } = loaderData;
-  const { roles, membership, mergedInto, mergedFrom, justMerged } = loaderData;
+  const { roles, membership, mergedInto, mergedFrom, justMerged, lastActive } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const submitting = useNavigation().state === "submitting";
 
@@ -198,15 +201,32 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
           </Stack>
         )}
         {emails.length > 0 ? (
-          <Text size="small" tone="muted">
-            Emails on file: {emails.map((e) => e.email).join(", ")}
-          </Text>
+          <ul className="divided" aria-label="Email addresses">
+            {emails.map((e) => (
+              <li key={e.id} className="row-pad">
+                {e.email}{" "}
+                <Text as="span" size="small" tone="muted">
+                  {EMAIL_SOURCE_LABELS[e.source]}
+                  {e.verified ? ", verified" : ""}
+                  {e.preferred ? ", preferred" : ""}
+                  {e.lastUsedAt
+                    ? `, used for the meeting of ${formatDate(e.lastUsedAt, DATE_MEDIUM)}`
+                    : ""}
+                </Text>
+              </li>
+            ))}
+          </ul>
         ) : null}
       </Panel>
 
       <Panel title="Membership and meetings" headingId="service-heading">
         <p>
           <MembershipLine membership={membership} />
+        </p>
+        <p>
+          {lastActive
+            ? `Last active: the meeting of ${formatDate(lastActive, DATE_MEDIUM)}.`
+            : "Last active: no meeting or address date on record."}
         </p>
         {roles.length === 0 ? (
           <Text tone="muted">No service at a meeting is linked yet.</Text>
