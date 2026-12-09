@@ -13,6 +13,9 @@ export function pk() {
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID());
 }
+/** The country an institution is filed under when none is given. */
+export const DEFAULT_COUNTRY = "USA";
+
 export function createdAt() {
   return integer("created_at", { mode: "timestamp_ms" })
     .notNull()
@@ -189,6 +192,8 @@ export const roleGrant = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [
+    // A platform-wide grant (no meeting) would not be held to this: SQLite treats NULL meetings as distinct. Only
+    // meeting grants are written today (data-access/roles.ts requires one).
     unique("uq_role_grant").on(t.userId, t.role, t.editionId),
     index("ix_role_grant_edition").on(t.editionId),
   ],
@@ -374,7 +379,8 @@ export const reviewScore = sqliteTable(
 );
 
 // Documents: every branch PDF, generated or uploaded, optionally tied to a meeting. A generated one tracks its
-// run in genStatus, one row per category per edition; an uploaded one has no genStatus. status gates public
+// run in genStatus, one row per category per edition (kept by data-access/documents.ts, not by an index); an uploaded
+// one has no genStatus. status gates public
 // visibility. category and status mirror app/lib/vocab.ts. Files live in R2 under r2Key.
 
 export const document = sqliteTable(
@@ -484,8 +490,8 @@ export const bookEntry = sqliteTable(
   ],
 );
 
-// Invited speakers (keynotes and award lectures a program item can point to) and sponsors, per edition. r2Key
-// (headshot, logo) is nullable: there is no upload yet. Bios are sanitized to em/sup/sub.
+// Invited speakers (keynotes and award lectures a program item can point to) and sponsors, per edition. Bios are
+// sanitized to em/sup/sub.
 
 export const invitedSpeaker = sqliteTable(
   "invited_speaker",
@@ -605,7 +611,7 @@ export const institution = sqliteTable(
     name: text("name").notNull(),
     city: text("city"),
     region: text("region"), // state or province
-    country: text("country").default("USA"),
+    country: text("country").default(DEFAULT_COUNTRY),
     normalizedName: text("normalized_name").notNull(), // lowercased, trimmed
     createdAt: createdAt(),
     updatedAt: updatedAt(),

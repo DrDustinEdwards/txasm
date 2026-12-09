@@ -1,7 +1,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
-import { type Actor, ForbiddenError } from "../app/lib/data-access";
+import { type Actor, ForbiddenError, ValidationError } from "../app/lib/data-access";
 import { csvFile } from "../app/lib/csv.server";
 import { openTestData } from "./d1";
 
@@ -159,4 +159,31 @@ test("withdrawing a scheduled abstract frees its program slot", async () => {
   await da.abstracts.withdraw({ userId: "u-sub", grants: [] } as Actor, "a9");
   const left = await db.prepare("SELECT id FROM program_item WHERE abstract_id = 'a9'").all();
   assert.equal(left.results.length, 0);
+});
+
+test("an author cannot withdraw an abstract printed in a published book; a chair can", async () => {
+  const db = await mf.getD1Database("DB");
+  await db.batch([
+    db.prepare(
+      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, submitted_at, created_at, updated_at) VALUES ('a-pub', 'ed', 'u-sub', 'Printed', 'accepted', 1, 1, 1), ('a-draftbook', 'ed', 'u-sub', 'Not yet printed', 'accepted', 1, 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO abstract_book (id, edition_id, status, created_at, updated_at) VALUES ('bk', 'ed', 'published', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO book_section (id, book_id, title, sort_order, created_at, updated_at) VALUES ('bs', 'bk', 'Posters', 0, 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO book_entry (id, book_id, section_id, abstract_id, sort_order, created_at, updated_at) VALUES ('be', 'bk', 'bs', 'a-pub', 0, 1, 1)",
+    ),
+  ]);
+  await assert.rejects(
+    da.abstracts.withdraw(stranger, "a-pub"),
+    (error) => error instanceof ValidationError && /published abstract book/.test(error.message),
+  );
+  assert.equal((await da.abstracts.get(chair, "a-pub")).status, "accepted");
+  // An abstract the book does not hold is the author's to withdraw, and a chair may withdraw the printed one.
+  await da.abstracts.withdraw(stranger, "a-draftbook");
+  await da.abstracts.withdraw(chair, "a-pub");
+  assert.equal((await da.abstracts.get(chair, "a-pub")).status, "withdrawn");
 });

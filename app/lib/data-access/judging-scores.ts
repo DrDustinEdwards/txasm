@@ -177,6 +177,17 @@ export function createJudgeScores(db: DB) {
     async declareConflict(actor: Actor, input: { assignmentId: string; note?: string }) {
       const assignment = await ownAssignment(actor, input.assignmentId);
       await assertJudgingOpen(db, assignment.editionId);
+      // A conflict removes the assignment and with it every score: a judge who has scored the entry cannot step away.
+      const [scored] = await db
+        .select({ criterionId: schema.judgeScore.criterionId })
+        .from(schema.judgeScore)
+        .where(eq(schema.judgeScore.assignmentId, assignment.id))
+        .limit(1);
+      if (scored || assignment.submittedAt) {
+        throw new ValidationError(
+          "You have already scored this presentation, so a conflict can no longer be declared.",
+        );
+      }
       await db.batch([
         db
           .insert(schema.judgeConflict)

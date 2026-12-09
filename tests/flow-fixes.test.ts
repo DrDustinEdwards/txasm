@@ -363,3 +363,97 @@ test("the sentences say why a window is closed, from the stage and the dates tog
   );
   assert.equal(registrationClosedLine(reg, "closed", when, now), "Registration closed 2026-10-01.");
 });
+
+test("renaming a meeting moves its generated documents and Registration Information page with it", async () => {
+  const db = await mf.getD1Database("DB");
+  const made = await da.editions.create(admin, { name: "Fall 2031", season: "fall", year: 2031 });
+  const doc = await da.documents.recordGenerating(admin, {
+    editionId: made.id,
+    category: "abstract_book",
+  });
+  assert.equal(
+    (
+      await db
+        .prepare("SELECT slug FROM document WHERE id = ?")
+        .bind(doc.id)
+        .first<{ slug: string }>()
+    )?.slug,
+    "fall-2031-abstract-book",
+  );
+  await da.editions.rename(admin, made.id, { name: "Spring 2032", season: "spring", year: 2032 });
+  const moved = await db
+    .prepare("SELECT slug, title, year, season FROM document WHERE id = ?")
+    .bind(doc.id)
+    .first<{ slug: string; title: string; year: number; season: string }>();
+  assert.deepEqual(moved, {
+    slug: "spring-2032-abstract-book",
+    title: "Spring 2032 Abstract Book",
+    year: 2032,
+    season: "spring",
+  });
+  const pages = await db
+    .prepare(
+      "SELECT slug FROM page WHERE slug IN ('registration-2031-fall', 'registration-2032-spring')",
+    )
+    .all<{ slug: string }>();
+  assert.deepEqual(
+    pages.results.map((p: { slug: string }) => p.slug),
+    ["registration-2032-spring"],
+  );
+});
+
+test("a year outside the meetings' range is refused when a meeting is made", async () => {
+  for (const year of [1800, 2500, 2027.5]) {
+    await assert.rejects(
+      da.editions.create(admin, { name: "Odd", season: "spring", year }),
+      ValidationError,
+    );
+  }
+});
+
+test("of the upcoming meetings, a dated one comes before one with no date", async () => {
+  const dated = await da.editions.create(admin, { name: "Dated", season: "spring", year: 2040 });
+  const undated = await da.editions.create(admin, { name: "Undated", season: "fall", year: 2040 });
+  for (const id of [undated.id, dated.id]) {
+    await da.editions.update(admin, id, { status: "registration_open" });
+  }
+  await da.editions.update(admin, dated.id, { meetingStartsAt: new Date(Date.UTC(2040, 3, 1)) });
+  const names = (await da.editions.listUpcoming()).map((e) => e.name);
+  assert.ok(names.indexOf("Dated") < names.indexOf("Undated"));
+});
+
+test("two chairs who start a document together: one gets it", async () => {
+  const made = await da.editions.create(admin, { name: "Fall 2041", season: "fall", year: 2041 });
+  const input = { editionId: made.id, category: "program" as const };
+  const first = await da.documents.recordGenerating(admin, input);
+  await da.documents.recordFailed(admin, first.id);
+  const results = await Promise.allSettled([
+    da.documents.recordGenerating(admin, input),
+    da.documents.recordGenerating(admin, input),
+  ]);
+  assert.deepEqual(results.map((r) => r.status).sort(), ["fulfilled", "rejected"]);
+});
+
+test("a file kept from an earlier run keeps the time it was generated", async () => {
+  const made = await da.editions.create(admin, { name: "Fall 2042", season: "fall", year: 2042 });
+  const doc = await da.documents.recordGenerating(admin, {
+    editionId: made.id,
+    category: "program",
+  });
+  await da.documents.recordReady(admin, doc.id, { r2Key: "k/old.pdf", fileName: "old.pdf" });
+  const db = await mf.getD1Database("DB");
+  await db.prepare("UPDATE document SET generated_at = 1000 WHERE id = ?").bind(doc.id).run();
+  // A failed run reports the old file again: the same key, so the time stays.
+  await da.documents.recordReady(admin, doc.id, { r2Key: "k/old.pdf", fileName: "old.pdf" });
+  const row = await db
+    .prepare("SELECT generated_at FROM document WHERE id = ?")
+    .bind(doc.id)
+    .first<{ generated_at: number }>();
+  assert.equal(row?.generated_at, 1000);
+  await da.documents.recordReady(admin, doc.id, { r2Key: "k/new.pdf", fileName: "new.pdf" });
+  const next = await db
+    .prepare("SELECT generated_at FROM document WHERE id = ?")
+    .bind(doc.id)
+    .first<{ generated_at: number }>();
+  assert.ok((next?.generated_at ?? 0) > 1000);
+});

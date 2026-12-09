@@ -522,7 +522,7 @@ test("an author edits an abstract only while it is a draft or submitted; a chair
     submissionOpensAt: null,
     submissionDeadline: null,
   } as const;
-  const afterDeadline = { ...open, submissionDeadline: new Date(Date.now() - 1000) };
+  const afterDeadline = { ...open, submissionDeadline: new Date(Date.now() - 61_000) };
   const scheduled = { ...open, status: "scheduled" } as const;
   assert.equal(authorMayEdit(open, "draft"), true);
   assert.equal(authorMayEdit(open, "submitted"), true);
@@ -733,7 +733,7 @@ test("public abstract numbers agree across the listing, the page, the search and
   assert.equal(await dataAccess.publicAbstracts.getOne("summer-2026", "missing"), null);
 });
 
-test("the prune only touches a meeting that is complete or archived and 90 days past, whatever its date says", async () => {
+test("the prune only touches a meeting whose program is out or that is done, and 90 days past its end", async () => {
   const DAY = 86_400_000;
   const now = new Date("2027-06-01T00:00:00Z");
   const ended = now.getTime() - 120 * DAY;
@@ -761,7 +761,7 @@ test("the prune only touches a meeting that is complete or archived and 90 days 
   ]);
   const { getRetention } = await import("../app/lib/data-access");
   const done = await getRetention({ DB: d1 } as unknown as Env).prune(now);
-  assert.deepEqual([...done.editions].sort(), ["pe-archived", "pe-complete"]);
+  assert.deepEqual([...done.editions].sort(), ["pe-archived", "pe-complete", "pe-scheduled"]);
   const left = await d1
     .prepare(
       "SELECT id FROM registration WHERE id LIKE 'prr-%' AND dietary IS NOT NULL ORDER BY id",
@@ -769,6 +769,52 @@ test("the prune only touches a meeting that is complete or archived and 90 days 
     .all<{ id: string }>();
   assert.deepEqual(
     left.results.map((r) => r.id),
-    ["prr-draft", "prr-registration_open", "prr-scheduled"],
+    ["prr-draft", "prr-registration_open"],
+  );
+});
+
+test("the prune dates a meeting by its start when it has no end, by its creation when it has no dates, and by the day it crosses 90", async () => {
+  const DAY = 86_400_000;
+  const now = new Date("2028-06-01T00:00:00Z");
+  const cases = [
+    // id, status, starts (days before now), ends (days before now), whether it is pruned
+    ["start-only-91", "scheduled", 91, null, true],
+    ["start-only-89", "scheduled", 89, null, false],
+    ["ended-91", "scheduled", 120, 91, true],
+    ["ended-89", "complete", 120, 89, false],
+    ["undated-done", "complete", null, null, true],
+    ["undated-draft", "draft", null, null, false],
+  ] as const;
+  await d1.batch(
+    cases.map(([id, status, starts, ends], i) =>
+      d1
+        .prepare(
+          `INSERT INTO edition (id, slug, name, season, year, status, meeting_starts_at, meeting_ends_at, created_at, updated_at) VALUES ('pd-${id}', 'pd-${id}', 'Prune ${id}', 'fall', ${2060 + i}, '${status}', ${starts === null ? "NULL" : now.getTime() - starts * DAY}, ${ends === null ? "NULL" : now.getTime() - ends * DAY}, 1, 1)`,
+        )
+        .bind(),
+    ),
+  );
+  await d1.batch([
+    ...cases.map(([id]) =>
+      d1.prepare(
+        `INSERT INTO registration_category (id, edition_id, kind, label, amount_cents, created_at) VALUES ('pdc-${id}', 'pd-${id}', 'attendance', 'Student', 0, 1)`,
+      ),
+    ),
+    ...cases.map(([id]) =>
+      d1.prepare(
+        `INSERT INTO registration (id, edition_id, registered_by_id, category_id, category_label, first_name, last_name, email, dietary, total_cents, created_at, updated_at) VALUES ('pdr-${id}', 'pd-${id}', 'u-stranger', 'pdc-${id}', 'Student', 'Zed', 'Q', 'pdr-${id}@example.com', 'vegan', 0, 1, 1)`,
+      ),
+    ),
+  ]);
+  const { getRetention } = await import("../app/lib/data-access");
+  await getRetention({ DB: d1 } as unknown as Env).prune(now);
+  const left = await d1
+    .prepare(
+      "SELECT id FROM registration WHERE id LIKE 'pdr-%' AND dietary IS NOT NULL ORDER BY id",
+    )
+    .all<{ id: string }>();
+  assert.deepEqual(
+    left.results.map((r) => r.id),
+    ["pdr-ended-89", "pdr-start-only-89", "pdr-undated-draft"],
   );
 });
