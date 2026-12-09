@@ -389,7 +389,7 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
       )}
 
       <GeneratedFile
-        title="Program document"
+        title="Program Document"
         record={document?.record}
         downloadHref={`/admin/editions/${edition.id}/program-document/download`}
         generateLabel="Generate program PDF"

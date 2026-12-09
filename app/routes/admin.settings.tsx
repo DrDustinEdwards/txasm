@@ -189,7 +189,7 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
         <Panel title="People">
           <Stack gap={4}>
             <fieldset className="member-checks">
-              <legend>Groups with a public page</legend>
+              <legend>Groups with a Public Page</legend>
               {PROFILE_ROLES.map((role) => (
                 <label key={role} className="cap-check">
                   <input

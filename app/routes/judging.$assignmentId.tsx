@@ -87,7 +87,7 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
     // Keyed by sheet, so "save and next" starts the next presentation with a fresh form.
     <div className="member-page" key={sheet.assignmentId}>
       <MemberHead
-        crumbs={[{ label: "Judging", href: "/judging" }, { label: "This presentation" }]}
+        crumbs={[{ label: "My Judging", href: "/judging" }, { label: "Presentation" }]}
         title="Score this presentation"
         facts={
           <span>

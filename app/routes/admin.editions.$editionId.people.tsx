@@ -188,7 +188,7 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
         </ul>
       )}
 
-      <Panel title={editing ? `Edit ${editing.name}` : "Add a person"}>
+      <Panel title={editing ? `Edit ${editing.name}` : "Add a Person"}>
         {/* The key empties the fields when the page moves between adding and editing. */}
         <Stack as={Form} method="post" noValidate key={editing?.id ?? "new"}>
           <input type="hidden" name="intent" value="save" />

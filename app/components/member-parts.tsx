@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
+import { Panel } from "capsomer/react/panel";
 import { Link, routerRenderLink } from "capsomer/react/link";
 import { Text, Title } from "capsomer/react/text";
 import { RichText } from "capsomer/react/trusted-html";
@@ -71,7 +72,10 @@ export function MyPagesNav({ current }: { current: (typeof MY_PAGES)[number]["to
 /** A member's downloadable certificates (released by the chair), on My Abstracts and My Record alike. */
 export function MyCertificates({
   certificates,
+  panel = false,
 }: {
+  /** In a panel, as on My Record beside the other record panels; bare, as the meeting sections of My Abstracts. */
+  panel?: boolean;
   certificates: Array<{
     key: string;
     kind: string;
@@ -81,6 +85,34 @@ export function MyCertificates({
   }>;
 }) {
   if (certificates.length === 0) return null;
+  const list = (
+    <ul className="member-rows">
+      {certificates.map((cert) => (
+        <li key={`${cert.kind}-${cert.key}`}>
+          <div className="member-row-main">
+            <strong>
+              {cert.kind === "award" ? "Award certificate" : "Certificate of presentation"}
+            </strong>
+            <Text size="small" tone="muted">
+              {cert.editionName}. <RichText as="span" html={cert.detail} />
+            </Text>
+          </div>
+          <div className="member-row-side">
+            <a href={`/certificates/${cert.editionId}/${cert.kind}?key=${cert.key}`}>
+              Download
+              <span className="cap-sr-only"> the certificate, {plainTitle(cert.detail, "")}</span>
+            </a>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+  if (panel)
+    return (
+      <Panel title="Certificates" count={certificates.length}>
+        {list}
+      </Panel>
+    );
   return (
     <section aria-labelledby="my-certificates" className="member-section">
       <header>
@@ -88,26 +120,7 @@ export function MyCertificates({
           Certificates
         </Title>
       </header>
-      <ul className="member-rows">
-        {certificates.map((cert) => (
-          <li key={`${cert.kind}-${cert.key}`}>
-            <div className="member-row-main">
-              <strong>
-                {cert.kind === "award" ? "Award certificate" : "Certificate of presentation"}
-              </strong>
-              <Text size="small" tone="muted">
-                {cert.editionName}. <RichText as="span" html={cert.detail} />
-              </Text>
-            </div>
-            <div className="member-row-side">
-              <a href={`/certificates/${cert.editionId}/${cert.kind}?key=${cert.key}`}>
-                Download
-                <span className="cap-sr-only"> the certificate, {plainTitle(cert.detail, "")}</span>
-              </a>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {list}
     </section>
   );
 }

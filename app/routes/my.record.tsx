@@ -138,7 +138,7 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
         abstracts={abstracts}
       />
 
-      <MyCertificates certificates={certificates} />
+      <MyCertificates certificates={certificates} panel />
 
       <Text size="small" tone="muted">
         Your email addresses are on your <Link to="/account">account page</Link>. Something missing

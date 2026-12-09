@@ -53,7 +53,7 @@ export function PersonRecordPanels({
             {officers.map((o) => (
               <li key={o.id}>
                 <span className="when">{termLabel(o) || "Term not recorded"}</span>
-                <span>{o.role ?? "Advisory board"}</span>
+                <Link to="/branch-officers">{o.role ?? "Advisory Board"}</Link>
               </li>
             ))}
           </ul>

@@ -163,7 +163,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
   return (
     <div className="member-page member-wide">
       <MemberHead
-        crumbs={[{ label: "Review", href: "/review" }, { label: "This abstract" }]}
+        crumbs={[{ label: "My Reviews", href: "/review" }, { label: "Abstract" }]}
         title={<RichText as="span" html={abstract.title} fallback="Untitled abstract" />}
         facts={
           <>
@@ -236,7 +236,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
                   >
                     {sent ? "Update review" : "Submit review"}
                   </button>
-                  <Link to="/review">Back to review</Link>
+                  <Link to="/review">Back to My Reviews</Link>
                 </div>
               </Stack>
             </Panel>
@@ -265,7 +265,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
                   </Stack>
                 </Panel>
               ) : null}
-              <Link to="/review">Back to review</Link>
+              <Link to="/review">Back to My Reviews</Link>
             </Stack>
           )}
 

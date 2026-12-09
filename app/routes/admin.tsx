@@ -84,7 +84,7 @@ export default function AdminIndex({ loaderData }: Route.ComponentProps) {
         />
       ) : (
         <>
-          {current.length > 0 ? <MeetingList label="Being planned or run" rows={current} /> : null}
+          {current.length > 0 ? <MeetingList label="Being Planned or Run" rows={current} /> : null}
           {past.length > 0 ? <MeetingList label="Finished" rows={past} /> : null}
         </>
       )}

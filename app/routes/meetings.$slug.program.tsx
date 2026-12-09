@@ -226,12 +226,12 @@ export default function PublicProgram({ loaderData }: Route.ComponentProps) {
         items={[
           { label: "Home", href: "/" },
           { label: "Meetings", href: "/meetings" },
-          { label: `${edition.name} program` },
+          { label: `${edition.name} Program` },
         ]}
       />
       <Stack as="header" gap={3}>
         <Title as="h1" size={2}>
-          {edition.name} program
+          {edition.name} Program
         </Title>
         <p className="cap-muted">{[dateLine, venueLine].filter(Boolean).join(" · ")}</p>
         {hasProgram ? (

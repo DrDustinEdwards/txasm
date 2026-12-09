@@ -21,7 +21,7 @@ export function ReminderPanel({
   const open = people.reduce((sum, person) => sum + person.open, 0);
   const work = noun === "judges" ? "score sheets" : "reviews";
   return (
-    <Panel title={`Remind ${noun}`} level={2}>
+    <Panel title={`Remind ${noun.replace(/^./, (c) => c.toUpperCase())}`} level={2}>
       <Stack gap={3}>
         <Text as="p" size="small" tone="muted" role="status">
           {people.length === 0
