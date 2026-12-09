@@ -6,6 +6,7 @@ import { Miniflare } from "miniflare";
 import { RouterContextProvider } from "react-router";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { applyMigrations } from "./d1";
+import { workerdBucket } from "./r2";
 
 // The route handlers themselves, called with a Request as the Worker would: the CSV exports' guards and their
 // formula escaping, the payment webhook, a refused document upload, the security headers and the private-path
@@ -82,8 +83,8 @@ before(async () => {
   await applyMigrations(db);
   Object.assign(workerEnv, {
     DB: db,
-    UPLOADS: await mf.getR2Bucket("UPLOADS"),
-    BOOKS: await mf.getR2Bucket("BOOKS"),
+    UPLOADS: workerdBucket((await mf.getR2Bucket("UPLOADS")) as unknown as R2Bucket),
+    BOOKS: workerdBucket((await mf.getR2Bucket("BOOKS")) as unknown as R2Bucket),
     BETTER_AUTH_URL: ORIGIN,
     BETTER_AUTH_SECRET: "test-secret-for-the-route-tests-0123456789",
     ADMIN_EMAIL: "admin@example.com",
@@ -539,6 +540,52 @@ test("a document view is rate limited per address and a published one is cached 
   const third = await view();
   assert.equal(third.status, 429);
   assert.equal(third.headers.get("retry-after"), "60");
+});
+
+// A PDF viewer reads the pages it shows and a browser asks again with the ETag it holds, so a document answers a byte
+// range with 206 and a held ETag with 304 (site-runtime's r2ObjectResponse), keeping the document's own headers.
+test("a document answers a byte range and an ETag the browser already holds", async () => {
+  const { serveDocument } = await import("../app/lib/serve-document.server");
+  await (workerEnv.UPLOADS as R2Bucket).put("range.pdf", "%PDF-1.7 0123456789");
+  await db
+    .prepare(
+      "INSERT INTO document (id, category, status, source, title, r2_key, file_name, slug, created_at, updated_at) VALUES ('d-range', 'other', 'published', 'uploaded', 'Range', 'range.pdf', 'range.pdf', 'range-doc', 1, 1)",
+    )
+    .run();
+  const open = {
+    ...workerEnv,
+    RATE_LIMITER: {
+      idFromName: (name: string) => name,
+      get: () => ({
+        hit: async () => ({ ok: true, used: 1, limit: 99, retryAfterSeconds: 60, window: 60 }),
+      }),
+    },
+  } as unknown as Env;
+  const view = (headers: Record<string, string> = {}) =>
+    serveDocument(
+      new Request("https://txasm.test/documents/range-doc/inline", { headers }),
+      open,
+      "range-doc",
+      "inline",
+    );
+  const whole = await view();
+  assert.equal(whole.status, 200);
+  const etag = whole.headers.get("etag");
+  assert.ok(etag, "the file carries its ETag");
+  await whole.arrayBuffer();
+
+  const part = await view({ range: "bytes=0-3" });
+  assert.equal(part.status, 206);
+  assert.equal(await part.text(), "%PDF");
+  assert.equal(part.headers.get("content-range"), "bytes 0-3/19");
+  assert.equal(part.headers.get("cache-control"), "public, max-age=300");
+
+  const held = await view({ "if-none-match": etag });
+  assert.equal(held.status, 304);
+
+  // A row whose file the bucket no longer holds is a 404.
+  await (workerEnv.UPLOADS as R2Bucket).delete("range.pdf");
+  assert.equal((await view()).status, 404);
 });
 
 // ---- Cron, the feed, the payment return and the book's PDF ----------------------------------------------------------

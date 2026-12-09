@@ -90,8 +90,13 @@ test("versioned static files are cached for a year and the viewer's folder exist
     )?.[1];
   assert.equal(rule("/pdfjs-*"), "public, max-age=31536000, immutable");
   assert.equal(rule("/pagedjs/*"), "public, max-age=31536000, immutable");
-  assert.equal(rule("/fonts/*"), "public, max-age=604800");
-  assert.equal(rule("/icon*"), "public, max-age=86400");
+  // Names that stay the same when the file changes are asked for again after five minutes.
+  assert.equal(rule("/fonts/*"), "public, max-age=300, must-revalidate");
+  assert.equal(rule("/icon*"), "public, max-age=300, must-revalidate");
+  // The committed file is what the build writes (scripts/write-headers.ts), never an older copy.
+  const { execFileSync } = await import("node:child_process");
+  execFileSync("npx", ["tsx", "scripts/write-headers.ts"]);
+  assert.equal(readFileSync("public/_headers", "utf8"), headers, "run npm run headers and commit");
   // The folder is named for the version, so a file under it never changes: the worker and the script are there.
   assert.ok(existsSync(`public${PDFJS_PATH}pdf.min.mjs`));
   assert.ok(existsSync(`public${PDFJS_PATH}pdf.worker.min.mjs`));

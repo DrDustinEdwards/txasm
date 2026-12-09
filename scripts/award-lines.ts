@@ -134,8 +134,8 @@ export const recipientKey = (
   name: string,
 ) => [year, category ?? "", placement ?? "", name.trim().toLowerCase()].join("|");
 
-// The four recipients the old mentor pattern cut at "pi" (scripts/fix-award-recipients-2026-12-08.sql repairs them in the
-// live database): award slug, year, the wrong name and mentor text as stored, and the name it should be.
+// The four recipients the old mentor pattern cut at "pi" (repaired in the live database on 2026-12-08; a dump from
+// before that day still holds them): award slug, year, the wrong name and mentor text as stored, and the name it should be.
 const CORRUPTED_RECIPIENTS = [
   [
     "sarah-a-mcintire-award",

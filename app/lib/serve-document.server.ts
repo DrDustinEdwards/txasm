@@ -1,10 +1,9 @@
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { ipKey } from "@dustinedwards/site-runtime/rate-limit";
-import { attachmentResponse } from "@dustinedwards/site-runtime/r2-object";
+import { r2ObjectResponse } from "@dustinedwards/site-runtime/r2-object";
 import { forbidden, getSessionUser, requireChair } from "./auth.server";
 import { ForbiddenError, NotFoundError, getActor, getDataAccess } from "./data-access";
 import { applyDocumentHeaders, documentCacheControl } from "./document-headers";
-import { readDocumentObject, withRange } from "./document-range";
 import { overLimit, RATES, TOO_MANY } from "./rate-limits.server";
 import { type DocumentCategory, extensionForMime, PDF_MIME_TYPE } from "./vocab";
 
@@ -46,53 +45,45 @@ export async function serveDocument(
     throw new Response("No file for this document.", { status: 404 });
   }
 
-  const bucket = doc.source === "generated" ? env.BOOKS : env.UPLOADS;
-  const r2Key = doc.r2Key;
-  const object = await readDocumentObject(bucket, r2Key, request);
-  if (!object) {
-    // A row names a file that is not in the bucket: the one 404 here that is a fault, not a bad address.
-    logEvent("r2_object_missing", { key: r2Key, bucket: doc.source }, { level: "warn" });
-    throw new Response("The document file is missing.", { status: 404 });
-  }
-  if (object instanceof Response) return object; // 416: the range is past the end
-
   const contentType = doc.mimeType || PDF_MIME_TYPE;
-  // The fallback filename's extension matches the stored type.
-  const defaultFileName = `${slug}.${extensionForMime(contentType)}`;
   // A published file is the same for everyone, so a browser keeps it for five minutes; a draft, a generated book
   // and anything else a chair opens stays no-store. workers/app.ts's cacheable() leaves /documents out of the edge
   // cache, so unpublishing needs no purge: the longest a copy lives is the browser's five minutes.
-  const response = withRange(
-    fileResponse(object, doc.fileName, defaultFileName, disposition, contentType, {
-      cacheControl: documentCacheControl(doc),
-    }),
-    object,
-    request,
-  );
-
+  const response = await storedFile(request, doc.source === "generated" ? env.BOOKS : env.UPLOADS, {
+    key: doc.r2Key,
+    source: doc.source,
+    // The fallback filename's extension matches the stored type.
+    filename: doc.fileName?.trim() || `${slug}.${extensionForMime(contentType)}`,
+    contentType,
+    disposition,
+    cacheControl: documentCacheControl(doc) ?? "no-store",
+    notFound: "The document file is missing.",
+  });
   applyDocumentHeaders(response.headers, doc.fileKind);
-
   return response;
 }
 
-// A stored R2 object as a file (a PDF download unless told otherwise), with site-runtime's Content-Disposition
-// (an ASCII filename, and filename* for the rest) that falls back to defaultFileName.
-function fileResponse(
-  object: R2ObjectBody,
-  fileName: string | null,
-  defaultFileName: string,
-  disposition: "inline" | "attachment" = "attachment",
-  contentType: string = PDF_MIME_TYPE,
-  { cacheControl }: { cacheControl?: string } = {},
-): Response {
-  const response = attachmentResponse(object.body, {
-    filename: fileName?.trim() || defaultFileName,
-    type: contentType,
-    disposition,
-    ...(cacheControl ? { cacheControl } : {}),
-  });
-  if (typeof object.size === "number") response.headers.set("Content-Length", String(object.size));
-  if (object.httpEtag) response.headers.set("ETag", object.httpEtag);
+// A stored R2 object as the answer to the request, by site-runtime's r2ObjectResponse: HEAD, 304 for an ETag the
+// caller holds, 206 for a byte range (a PDF viewer reads the pages it shows), 416 past the end. A row that names a
+// file the bucket does not hold is the one 404 here that is a fault, so it is logged.
+async function storedFile(
+  request: Request,
+  bucket: R2Bucket,
+  file: {
+    key: string;
+    source: string;
+    filename: string;
+    contentType: string;
+    disposition: "inline" | "attachment";
+    cacheControl: string;
+    notFound: string;
+  },
+): Promise<Response> {
+  const { key, source, ...options } = file;
+  const response = await r2ObjectResponse(request, bucket, key, options);
+  if (response.status === 404) {
+    logEvent("r2_object_missing", { key, bucket: source }, { level: "warn" });
+  }
   return response;
 }
 
@@ -111,10 +102,13 @@ export async function generatedPdfResponse(
   if (!doc || doc.genStatus !== "ready" || !doc.r2Key) {
     throw new Response(`No ${what} is ready for this meeting.`, { status: 404 });
   }
-  const object = await env.BOOKS.get(doc.r2Key);
-  if (!object) {
-    logEvent("r2_object_missing", { key: doc.r2Key, bucket: "generated" }, { level: "warn" });
-    throw new Response(`The ${what} file is missing.`, { status: 404 });
-  }
-  return fileResponse(object, doc.fileName, defaultFileName);
+  return storedFile(request, env.BOOKS, {
+    key: doc.r2Key,
+    source: "generated",
+    filename: doc.fileName?.trim() || defaultFileName,
+    contentType: PDF_MIME_TYPE,
+    disposition: "attachment",
+    cacheControl: "no-store",
+    notFound: `The ${what} file is missing.`,
+  });
 }

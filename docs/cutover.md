@@ -18,7 +18,7 @@ lives and how to check it. Production changes (DNS, secrets, dashboard) are made
    security notice) is sent. Check: sign in by email on the new address and receive the mail.
 3. **Turnstile.** The widget's hostname list in the Cloudflare dashboard must include `txasm.org`. The server checks the
    token's hostname against `turnstileHostnames`, which defaults to the hostname of `BETTER_AUTH_URL`
-   (site-runtime `./sign-in`), so step 4 changes it too. `/contact` and `/login` load React only when
+   (site-runtime `./sign-in`), so step 4 changes it too. `/login` always loads React; `/contact` loads it only when
    `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are both set (they are, in production). Check: submit the contact
    form on the new host.
 4. **`BETTER_AUTH_URL` (Worker secret, not in the repo).** Set it to `https://txasm.org` with
@@ -30,8 +30,9 @@ lives and how to check it. Production changes (DNS, secrets, dashboard) are made
    same application so `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` stay valid. If a second application is made instead, both
    secrets change. Check: `/admin` on the new host redirects to the Access login, and the daily `access-drift` run is green.
 6. **PayPal.** Change the webhook URL in the PayPal app to `https://txasm.org/api/payments/paypal/webhook`
-   (`docs/payments.md`). The return and cancel URLs are built from the request's own origin
-   (`app/lib/payments/checkout.server.ts`), so they need no change. The webhook ID changes only if a new webhook is made;
+   (`docs/payments.md`). The return and cancel URLs are built from `BETTER_AUTH_URL`
+   (`app/routes/meetings.$slug.register.tsx` passes it to `startCheckout`), so they move with step 4 and a payer is sent
+   back to the workers.dev address until then. The webhook ID changes only if a new webhook is made;
    then set `PAYPAL_WEBHOOK_ID`.
 
 ## The switch
@@ -63,6 +64,13 @@ lives and how to check it. Production changes (DNS, secrets, dashboard) are made
     `/robots.txt` answer 200 on `txasm.org`; one old WordPress URL answers a redirect to its new page; a document
     `Range` request answers 206.
 
+## Going back
+
+Keep the WordPress host running until step 13 passes. To go back: take the `routes` entry out of `wrangler.jsonc` and
+deploy, point the `txasm.org` DNS record at the WordPress host again, set `BETTER_AUTH_URL` and the `SITE_URL` variable
+back to the workers.dev address (steps 4 and 9), and put the PayPal webhook URL back (step 6). Passkeys made on
+`txasm.org` in between stop working, as in step 4.
+
 ## Version affinity and the gradual rollout (after step 11)
 
 `.github/workflows/ci.yml` deploys at once (`gradual-percent: 0`) because, at a 10% split, a page one version served can
@@ -89,44 +97,12 @@ Worker is on `txasm.org` (step 7):
 The D1 database, the R2 buckets, the Durable Objects, the cron triggers, the backups (including the off-account copy, which
 is keyed by the site name, not its address) and the secrets other than `BETTER_AUTH_URL`.
 
-## One-off data fixes (Dustin runs these, once, in this order)
+## One-off data fixes
 
-Three reviewed scripts in `scripts/` fix data the older code wrote. None is a migration (devkit-migrations refuses a
-migration that updates rows), none runs by itself, and a merge never runs them. Run them on the live database only when
-Dustin says to, with `wrangler d1 execute txasm --remote --file scripts/<name>.sql`; try each first with `--local` against
-a restored copy.
-
-**Before any of them.** Take a `d1-dump` backup (the repo's rule: back up D1 only with d1-dump) and note its name. Tell the
-organizers not to save any meeting date, deadline, early price or program time until step 1 has run: a time saved after
-the Central-time deploy is already correct and the script must leave it alone (it does, by the row's `updated_at`, and lists
-it, but a person then has to read each listed row).
-
-1. **`fix-times-to-central-2026-12-08.sql`.** Times were typed and stored as UTC before the Central-time change (merged
-   2026-12-08 10:04 UTC, `1796724240000` ms) and are read as Central now, so each one shows 5 or 6 hours early until moved.
-   Check before: `SELECT count(*) FROM edition WHERE updated_at > 1796724240000;` and the same for `program_session` and
-   `program_item` (`registration_category` has no `updated_at`; use `created_at`). Each count is a row the script will skip, not
-   move. Run it. Checks after:
-   - `SELECT tbl, count(*) FROM time_fix_2026_12_08 GROUP BY tbl;` is what moved (one row per moved value).
-   - `SELECT * FROM time_fix_2026_12_08_skipped;` is what it skipped. Open each row in the admin screen: a time that still
-     reads as the old UTC value is retyped as the Central time meant; one that already reads right was saved after the
-     deploy and stays. Check every early price by hand either way (no `updated_at` to tell them apart).
-   - Open `/meetings` and one meeting's page: a meeting that starts on a date shows that date, not the evening before; a
-     deadline shows the time it was typed as, with "CST" or "CDT".
-     Undo (only if something is wrong, and before anyone saves a time): `fix-times-to-central-2026-12-08-undo.sql`.
-     The live database had 23 meetings with every date at midnight UTC, no sessions, no items and no early prices when this was
-     written, and nothing saved since the deploy, so the skipped list is expected to be empty.
-2. **`fix-award-recipients-2026-12-08.sql`.** Four award recipients were cut at "pi" by the old mentor pattern (Luke
-   Pickerill, Brittany Shapiro, Sara Ping, John Pinard). Check before:
-   `SELECT person_name, mentor FROM award_recipient WHERE person_name IN ('Luke', 'Brittany Sha', 'Sara', 'John');` is the
-   four wrong rows. Run it; the same query then returns nothing, and
-   `SELECT person_name, institution, mentor FROM award_recipient WHERE id IN (SELECT recipient_id FROM award_fix_2026_12_08);`
-   shows the corrected rows. Then, in the admin, People: run the name match again so the right people are made, and hide or
-   merge the leftover people named only "Luke", "John", "Sara" or "Brittany Sha". Do this **before** `npm run import:awards`
-   is ever run against this database: the seed now counts a row still holding the corrupt values as the corrected recipient
-   (so it adds no second copy), but only the script repairs it. Undo: `fix-award-recipients-2026-12-08-undo.sql`.
-3. **`backfill-abstract-format-2026-12-08.sql`.** Gives an accepted abstract with a released accept decision its oral or
-   poster, where `format` is still empty (releasing did not set it before). Save the output of the `SELECT` in its header
-   first (that list is its undo). Run it; the `SELECT` then returns no rows.
+There are none to run. The 2026-12-08 fixes (times moved to Central, the content corrections, the four award names) ran
+on the live database that day and their scripts are out of the repo; the format backfill found nothing to change. A fix
+to live rows is never a migration (devkit-migrations refuses a migration that updates rows): it is a reviewed script that
+keeps before-images, runs only when Dustin says to after a `d1-dump` backup, and is deleted once it has run.
 
 ## Database rules, foreign keys and indexes
 

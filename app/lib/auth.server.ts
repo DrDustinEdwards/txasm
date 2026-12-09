@@ -209,6 +209,8 @@ export function getAuth(env: Env): Promise<AuthInstance> {
   if (existing) return existing;
   const auth = buildAuth(env);
   cache.set(env, auth);
+  // A build that failed (a database read at a cold start) is not kept: the next call builds again.
+  auth.catch(() => cache.delete(env));
   return auth;
 }
 
@@ -236,22 +238,23 @@ export interface ChairContext {
   actor: Actor;
 }
 
-// Non-throwing session read. Returns null when signed out, and also when auth is
-// not configured yet (no secret) so public pages still render before cutover.
+// The session's user, or null when signed out, and also when auth is not configured yet (no secret) so public pages
+// still render before cutover. A fault reading the session is thrown, not read as signed out: an outage must look
+// like one (an error page and a report), never like a sign-out that sends a signed-in person to the login page.
 export async function getSessionUser(request: Request): Promise<SessionUser | null> {
   if (!env.BETTER_AUTH_SECRET) return null;
-  try {
-    // site-runtime sessionLookup: the request on a GET, so the session's last use and place move with it
-    // (sessionDetails above), and always asResponse: false, without which Better Auth answers with a
-    // Response that has no user.
-    const session = await (await getAuth(env)).api.getSession(sessionLookup(request));
-    if (!session?.user) return null;
-    const { id, email, name } = session.user;
-    return { id, email, name: name ?? null };
-  } catch (error) {
-    console.error("[auth] getSession failed", error);
-    return null;
-  }
+  // site-runtime sessionLookup: the request on a GET, so the session's last use and place move with it
+  // (sessionDetails above), and always asResponse: false, without which Better Auth answers with a
+  // Response that has no user.
+  const auth = await getAuth(env);
+  const session = await auth.api.getSession(sessionLookup(request)).catch((error: unknown) => {
+    // Better Auth wraps the fault ("Failed to get session"); the cause is thrown so a database outage is answered
+    // as one (503 and Retry-After) by the code that knows a D1 error.
+    throw error instanceof Error && error.cause instanceof Error ? error.cause : error;
+  });
+  if (!session?.user) return null;
+  const { id, email, name } = session.user;
+  return { id, email, name: name ?? null };
 }
 
 // The 403 for a signed-in user without the grant a page needs, logged as OWASP `authz_fail` with what was missing
