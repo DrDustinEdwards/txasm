@@ -10,7 +10,7 @@ import {
 import { answersWindow } from "../app/lib/data-access/registration-own";
 import { averageTotals } from "../app/lib/data-access/decisions";
 import { renderBadges } from "../app/lib/badge-html";
-import { renderReceipt } from "../app/lib/receipt-html";
+import { receiptKind, renderReceipt } from "../app/lib/receipt-html";
 import { openTestData } from "./d1";
 
 // After registering: a registrant changes their answers until the cutoff, reads their receipt; the chair prints badges.
@@ -168,6 +168,42 @@ test("a receipt page says Invoice while unpaid and Receipt once paid", async () 
     }),
     /Receipt/,
   );
+});
+
+test("a refunded, canceled or waived registration gets a receipt that never asks for payment", async () => {
+  const { registration, edition } = await da.registrationOwn.receipt(owner, "r-1");
+  const base = {
+    organization: "The Branch",
+    contactEmail: null,
+    meeting: edition.name,
+    meetingDates: null,
+    paymentInstructions: "Mail a check to the treasurer.",
+  };
+  const reg = { ...registration, totalCents: 15000, currency: "usd" };
+  const page = (over: Partial<typeof reg>) =>
+    renderReceipt({ ...base, registration: { ...reg, ...over } });
+
+  const invoice = page({ paymentStatus: "unpaid", status: "active" });
+  assert.match(invoice, /<h1>Invoice<\/h1>/);
+  assert.match(invoice, /Total due/);
+  assert.match(invoice, /Mail a check/);
+
+  const refunded = page({ paymentStatus: "refunded", status: "canceled" });
+  assert.match(refunded, /<h1>Receipt<\/h1>/);
+  assert.match(refunded, /<td>Refunded<\/td><td class="amount">\$150\.00<\/td>/);
+  assert.doesNotMatch(refunded, /Total due|Mail a check/);
+
+  const canceled = page({ paymentStatus: "unpaid", status: "canceled" });
+  assert.match(canceled, /<h1>Receipt<\/h1>/);
+  assert.match(canceled, /<td>Total due<\/td><td class="amount">\$0\.00<\/td>/);
+  assert.doesNotMatch(canceled, /Mail a check/);
+
+  const waived = page({ paymentStatus: "waived" });
+  assert.match(waived, /<td>No charge<\/td><td class="amount">\$0\.00<\/td>/);
+  assert.doesNotMatch(waived, /Total paid|\$150\.00<\/td><\/tr><\/tfoot>/);
+
+  assert.equal(receiptKind({ status: "active", paymentStatus: "unpaid" }), "invoice");
+  assert.equal(receiptKind({ status: "canceled", paymentStatus: "refunded" }), "refunded");
 });
 
 test("an abstract's average score is the mean of its review totals", () => {
