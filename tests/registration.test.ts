@@ -49,6 +49,8 @@ before(async () => {
       "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-open', 'spring-2027', 'Sample meeting', 'spring', 2027, 'registration_open', 1, 1), ('ed-draft', 'fall-2027', 'Later meeting', 'fall', 2027, 'draft', 1, 1), ('ed-done', 'fall-2026', 'Past meeting', 'fall', 2026, 'archived', 1, 1)",
     ),
   ]);
+  // The code of conduct agreement is asked only while Settings words one.
+  await da.settings.update(admin, { conductText: "I agree to the meeting code of conduct." });
   const fees = da.registrationCategories;
   student = (
     await fees.create(admin, "ed-open", {

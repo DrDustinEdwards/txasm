@@ -13,6 +13,9 @@ import { isHttpUrl } from "@dustinedwards/site-runtime/url";
 
 export const PLATFORM_SETTINGS_ID = "default";
 
+/** The longest code of conduct agreement the settings take. */
+export const CONDUCT_TEXT_MAX = 500;
+
 export interface FooterLink {
   label: string;
   url: string;
@@ -29,6 +32,12 @@ export interface PlatformSettings {
   defaultAbstractWordLimit: number;
   profileRoles: ProfileRole[];
   activeMonths: number;
+  /** The agreement a registrant ticks; empty asks none. */
+  conductText: string;
+  /** The code of conduct the agreement names, or null. */
+  conductUrl: string | null;
+  /** No registration fee is refunded after the meeting's early registration deadline. */
+  refundsEndAtEarlyDeadline: boolean;
 }
 
 export interface PlatformSettingsPatch {
@@ -42,6 +51,9 @@ export interface PlatformSettingsPatch {
   defaultAbstractWordLimit?: number;
   profileRoles?: string[];
   activeMonths?: number;
+  conductText?: string;
+  conductUrl?: string | null;
+  refundsEndAtEarlyDeadline?: boolean;
 }
 
 function parseProfileRoles(raw: string | null): ProfileRole[] {
@@ -110,6 +122,9 @@ export function resolveSettings(
     defaultAbstractWordLimit: row.defaultAbstractWordLimit,
     profileRoles: parseProfileRoles(row.profileRoles),
     activeMonths: row.activeMonths,
+    conductText: row.conductText ?? "",
+    conductUrl: row.conductUrl,
+    refundsEndAtEarlyDeadline: row.refundsEndAtEarlyDeadline,
   };
 }
 
@@ -133,6 +148,9 @@ export function createSettings(db: DB) {
           defaultAbstractWordLimit: DEFAULT_WORD_LIMIT,
           profileRoles: null,
           activeMonths: DEFAULT_ACTIVE_MONTHS,
+          conductText: null,
+          conductUrl: null,
+          refundsEndAtEarlyDeadline: true,
         },
       );
     },
@@ -202,6 +220,25 @@ export function createSettings(db: DB) {
           throw new ValidationError("Active months must be a whole number of one or more.");
         }
         set.activeMonths = patch.activeMonths;
+      }
+      if (patch.conductText !== undefined) {
+        const text = patch.conductText.trim();
+        if (text.length > CONDUCT_TEXT_MAX) {
+          throw new ValidationError(
+            `Keep the code of conduct agreement to ${CONDUCT_TEXT_MAX} characters or fewer.`,
+          );
+        }
+        set.conductText = text || null;
+      }
+      if (patch.conductUrl !== undefined) {
+        const url = patch.conductUrl?.trim() ?? "";
+        if (url && !isSafeLink(url)) {
+          throw new ValidationError("The code of conduct link must start with http, https or /.");
+        }
+        set.conductUrl = url || null;
+      }
+      if (patch.refundsEndAtEarlyDeadline !== undefined) {
+        set.refundsEndAtEarlyDeadline = patch.refundsEndAtEarlyDeadline;
       }
 
       if (Object.keys(set).length > 0) {

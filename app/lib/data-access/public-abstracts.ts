@@ -63,6 +63,8 @@ export interface PublicEditionSummary {
   city: string | null;
   meetingStartsAt: Date | null;
   meetingEndsAt: Date | null;
+  /** The meeting page's note on its abstracts list, such as what its printed book left out. */
+  listNote: string | null;
 }
 
 export interface PublicAbstractListing {
@@ -245,6 +247,7 @@ export function publicEditionSummary(ed: typeof schema.edition.$inferSelect): Pu
     city: ed.city,
     meetingStartsAt: ed.meetingStartsAt,
     meetingEndsAt: ed.meetingEndsAt,
+    listNote: ed.listNote,
   };
 }
 

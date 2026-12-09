@@ -1,5 +1,5 @@
 import { Link } from "capsomer/react/link";
-import { yearRange } from "~/lib/award-format";
+import { yearRange } from "~/lib/year-range";
 
 interface AwardIndexItem {
   slug: string;

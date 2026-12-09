@@ -25,7 +25,7 @@ import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
 import {
   orNotFound,
   getDataAccess,
-  refundDeadline,
+  refundsEndAt,
   registrationWindow,
   type PlatformSettings,
 } from "~/lib/data-access";
@@ -54,7 +54,8 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const da = getDataAccess(env);
   const edition = await orNotFound(da.editions.getForMember(actor, params.slug));
   const outcome = new URL(request.url).searchParams.get("payment");
-  const [openFees, mine, codes] = await Promise.all([
+  const [settings, openFees, mine, codes] = await Promise.all([
+    da.settings.get(),
     da.registrationCategories.listOpen(edition.id),
     da.registrations.listMine(actor, edition.id),
     da.checkIn.mine(actor, edition.id),
@@ -81,7 +82,9 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     },
     window: registrationWindow(edition),
     fees,
-    noRefundAfter: refundDeadline(openFees),
+    noRefundAfter: refundsEndAt(settings, openFees),
+    // The code of conduct agreement, as Settings words it; none asked while it is empty.
+    conduct: settings.conductText ? { text: settings.conductText, url: settings.conductUrl } : null,
     mine: mine.filter((row) => row.status === "active"),
     tickets: codes.map((row) => ({
       id: row.id,
@@ -139,8 +142,18 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function Register({ loaderData }: Route.ComponentProps) {
-  const { edition, window, fees, noRefundAfter, mine, tickets, me, payWith, paymentNotice } =
-    loaderData;
+  const {
+    edition,
+    window,
+    fees,
+    noRefundAfter,
+    conduct,
+    mine,
+    tickets,
+    me,
+    payWith,
+    paymentNotice,
+  } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const errors = fieldErrorsOf(actionData);
@@ -368,15 +381,26 @@ export default function Register({ loaderData }: Route.ComponentProps) {
             </FieldSet>
 
             <Stack gap={3}>
-              <Check
-                id="conductAgreed"
-                name="conductAgreed"
-                required
-                {...errorProps("conductAgreed", error("conductAgreed"))}
-                defaultChecked={typed?.conductAgreed ?? false}
-                label="I will treat everyone at the meeting with respect, and I understand organizers may ask anyone who does not to leave. (Required)"
-              />
-              <FieldError id="conductAgreed" error={error("conductAgreed")} />
+              {conduct ? (
+                <>
+                  <Check
+                    id="conductAgreed"
+                    name="conductAgreed"
+                    required
+                    {...errorProps("conductAgreed", error("conductAgreed"))}
+                    defaultChecked={typed?.conductAgreed ?? false}
+                    label={`${conduct.text} (Required)`}
+                  />
+                  {conduct.url ? (
+                    <p>
+                      <Link to={conduct.url} reloadDocument>
+                        Code of Conduct
+                      </Link>
+                    </p>
+                  ) : null}
+                  <FieldError id="conductAgreed" error={error("conductAgreed")} />
+                </>
+              ) : null}
               {noRefundAfter ? (
                 <>
                   <Check

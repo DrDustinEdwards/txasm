@@ -4,8 +4,17 @@
 import puppeteer from "@cloudflare/puppeteer";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { pagedPdf } from "@dustinedwards/site-runtime/print-pdf";
+import { PAPER } from "./paper";
 
 const safeName = (name: string) => name.replace(/[^\w .,()-]+/g, "").trim() || "document";
+
+/** A Paged.js document as a PDF on the site's paper: every printed document (this file's, the book, the program) renders here. */
+export function paperPdf(env: Env, html: string, options: { origin: string; what: string }) {
+  return pagedPdf(puppeteer, env.BROWSER, html, {
+    ...options,
+    pdfOptions: { format: PAPER.pdfFormat },
+  });
+}
 
 export async function printResponse(
   request: Request,
@@ -22,7 +31,7 @@ export async function printResponse(
   }
   let bytes: Uint8Array;
   try {
-    bytes = await pagedPdf(puppeteer, env.BROWSER, html, { origin: url.origin, what });
+    bytes = await paperPdf(env, html, { origin: url.origin, what });
   } catch (error) {
     // The detail can name internal addresses, so it goes to the log and the person gets a fixed message.
     logEvent("print_pdf_failed", { what, error: String(error) }, { level: "error" });

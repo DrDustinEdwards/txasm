@@ -6,11 +6,12 @@ import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { pagedContent } from "@dustinedwards/site-runtime/print-pdf";
 import { coverFontFaces } from "./cover";
 import { PAGED_JS_SCRIPTS } from "./paged";
+import { pageSize } from "./paper";
 
-/** US Letter, the size the meeting prints on: `page` is the @page size ("letter landscape" for a certificate). */
+/** One document on the site's paper (paper.ts), `landscape` for a certificate. */
 export function printPage(input: {
   title: string;
-  page: string;
+  landscape?: boolean;
   css: string;
   body: string;
 }): string {
@@ -25,7 +26,7 @@ ${coverFontFaces()}
 :root { --brand-blue: #002868; --brand-red: #a30e28; --text: #1a1a1a; --text-muted: #595959; color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: "Source Serif 4", Georgia, serif; color: var(--text); }
-@page { size: ${input.page}; margin: 0; }
+@page { size: ${pageSize(input.landscape)}; margin: 0; }
 ${input.css}
 </style>
 </head>

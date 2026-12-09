@@ -1,4 +1,5 @@
 import { Link } from "capsomer/react/link";
+import { yearText } from "~/lib/year-range";
 import { Panel } from "capsomer/react/panel";
 import { Text } from "capsomer/react/text";
 import { RichText } from "capsomer/react/trusted-html";
@@ -86,13 +87,13 @@ export function PersonRecordPanels({
           <ul className="member-timeline">
             {awards.map((a) => (
               <li key={a.id}>
-                <span className="when">{a.year}</span>
+                <span className="when">{yearText(a.year)}</span>
                 <Link to={`/awards/${a.awardSlug}`}>{a.award}</Link>
               </li>
             ))}
             {mentored.map((a) => (
               <li key={a.id}>
-                <span className="when">{a.year}</span>
+                <span className="when">{yearText(a.year)}</span>
                 <span>
                   Mentor of <PersonLink name={a.student} profile={a.studentProfile} />, {a.award}
                 </span>

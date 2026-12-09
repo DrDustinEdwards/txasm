@@ -30,7 +30,8 @@ import {
   type EditionStatus,
   type Season,
 } from "~/lib/vocab";
-import { CharacterCount, DateTimeField, TextField } from "capsomer/react/field";
+import { CharacterCount, Check, DateTimeField, TextField } from "capsomer/react/field";
+import { LIST_NOTE_MAX } from "~/lib/data-access/edition-options";
 import { useSending } from "~/components/intent-form";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT, parseDateTime } from "~/lib/form.server";
@@ -103,6 +104,10 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       params.editionId,
       parseDateTime(form.get("registrantEditsUntil")),
     );
+    await da.editionOptions.save(actor, params.editionId, {
+      hideAuthorsFromReviewers: form.get("hideAuthorsFromReviewers") !== null,
+      listNote: String(form.get("listNote") ?? ""),
+    });
   } catch (error) {
     return formError(error);
   }
@@ -118,6 +123,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
   const status = useActionStatus(actionData);
   const [stage, setStage] = useState(edition.status);
   const [instructions, setInstructions] = useState(edition.paymentInstructions ?? "");
+  const [listNote, setListNote] = useState(edition.listNote ?? "");
   const when = dateRange(edition.meetingStartsAt, edition.meetingEndsAt);
   const where = [edition.venueName, edition.city].filter(Boolean).join(", ");
 
@@ -319,6 +325,28 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
             limit={PAYMENT_INSTRUCTIONS_MAX}
             value={instructions}
             onChange={(e) => setInstructions(e.target.value)}
+          />
+        </Panel>
+
+        <Panel title="Reviews" level={2}>
+          <Check
+            id="hideAuthorsFromReviewers"
+            name="hideAuthorsFromReviewers"
+            defaultChecked={edition.hideAuthorsFromReviewers}
+            label="Hide Author Names From Reviewers"
+          />
+        </Panel>
+
+        <Panel title="Public Abstracts List" level={2}>
+          <CharacterCount
+            id="listNote"
+            name="listNote"
+            label="Note"
+            help="Shown under the heading of this meeting's abstracts list."
+            rows={2}
+            limit={LIST_NOTE_MAX}
+            value={listNote}
+            onChange={(e) => setListNote(e.target.value)}
           />
         </Panel>
 

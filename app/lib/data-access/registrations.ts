@@ -20,6 +20,7 @@ import type { FieldError } from "../field-errors";
 import { membershipWrites, registrantOwnsEmail } from "./membership";
 import { moneyBehind } from "./payment-flags";
 import { createRegistrationAdmin, saveRegistration } from "./registration-admin";
+import { createSettings, type PlatformSettings } from "./settings";
 
 type Edition = typeof schema.edition.$inferSelect;
 type Category = typeof schema.registrationCategory.$inferSelect;
@@ -77,6 +78,17 @@ export function refundDeadline(
     .filter((fee) => fee.kind === "attendance" && fee.active && fee.earlyUntil)
     .map((fee) => (fee.earlyUntil as Date).getTime());
   return dates.length > 0 ? new Date(Math.max(...dates)) : null;
+}
+
+/**
+ * The date after which a meeting's registration fees are not refunded: its early deadline (refundDeadline) while the
+ * branch's refund rule in Settings is on, else none, and then no refund agreement is asked.
+ */
+export function refundsEndAt(
+  settings: Pick<PlatformSettings, "refundsEndAtEarlyDeadline">,
+  fees: Pick<Category, "kind" | "earlyUntil" | "active">[],
+): Date | null {
+  return settings.refundsEndAtEarlyDeadline ? refundDeadline(fees) : null;
 }
 
 const text = (value: string | null | undefined, max = 200) =>
@@ -176,13 +188,16 @@ export function createRegistrations(db: DB) {
       if (badAddon) {
         errors.push({ id: `addon-${badAddon[0]}`, text: "Choose a quantity from 0 to 20." });
       }
-      if (!input.conductAgreed) {
+      // The agreements are the ones Settings names: no code of conduct text, no conduct agreement asked.
+      const policy = await createSettings(db).get();
+      const conductAsked = policy.conductText !== "";
+      if (conductAsked && !input.conductAgreed) {
         errors.push({
           id: "conductAgreed",
           text: "Agree to the meeting code of conduct to register.",
         });
       }
-      const noRefundAfter = refundDeadline(fees);
+      const noRefundAfter = refundsEndAt(policy, fees);
       if (noRefundAfter && !input.refundPolicyAgreed) {
         errors.push({
           id: "refundPolicyAgreed",
@@ -271,7 +286,7 @@ export function createRegistrations(db: DB) {
         accessNeeds: text(input.accessNeeds, 500),
         emergencyContact: text(input.emergencyContact),
         photoOk: input.photoOk,
-        conductAgreedAt: new Date(now),
+        conductAgreedAt: conductAsked ? new Date(now) : null,
         noRefundAfter,
         refundPolicyAgreedAt: noRefundAfter ? new Date(now) : null,
         status: "active" as const,

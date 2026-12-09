@@ -7,6 +7,7 @@ import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { formatDate } from "capsomer/behavior/time";
 import { DATE_MEDIUM } from "./format";
 import { printPage } from "./print-page";
+import { PAPER } from "./paper";
 import { lineItems } from "./registration-lines";
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, type PaymentMethod } from "./vocab";
 
@@ -66,7 +67,7 @@ function totals(kind: ReceiptKind, totalCents: number): Array<[string, number]> 
 }
 
 const CSS = `
-  .receipt { width: 8.5in; padding: 0.9in 1in; font-family: Inter, Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; }
+  .receipt { width: ${PAPER.width}; padding: 0.9in 1in; font-family: Inter, Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; }
   h1 { margin: 0 0 4pt; font-family: "Source Serif 4", Georgia, serif; font-size: 26pt; font-weight: 600; color: var(--brand-blue); }
   .muted { color: var(--text-muted); }
   .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2pt solid var(--brand-blue); padding-bottom: 10pt; margin-bottom: 14pt; }
@@ -130,7 +131,6 @@ export function renderReceipt(data: ReceiptData): string {
 </section>`;
   return printPage({
     title: `${heading} ${data.meeting}`,
-    page: "letter",
     css: CSS,
     body,
   });

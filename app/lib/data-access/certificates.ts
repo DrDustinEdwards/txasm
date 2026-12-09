@@ -1,8 +1,9 @@
 import { normalizeName } from "./people-names";
-import { eq, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import * as schema from "../../db/schema";
 import { dateRange } from "../meeting-display";
+import { newestMeetingFirst } from "../vocab";
 import {
   type Actor,
   type DB,
@@ -14,8 +15,15 @@ import {
 import { identityOf } from "./own-abstract";
 import { loadPresenters } from "./presenters";
 
-export const CERTIFICATE_KINDS = ["presentation", "award"] as const;
+export const CERTIFICATE_KINDS = ["presentation", "award", "attendance"] as const;
 export type CertificateKind = (typeof CERTIFICATE_KINDS)[number];
+
+/** What each certificate is called on the pages that list one. */
+export const CERTIFICATE_KIND_NAMES: Record<CertificateKind, string> = {
+  presentation: "Certificate of presentation",
+  award: "Award certificate",
+  attendance: "Certificate of attendance",
+};
 
 /** What a meeting's certificates say and who signs them; every field may be empty. */
 export interface CertificateSettings {
@@ -23,6 +31,8 @@ export interface CertificateSettings {
   presentationText: string;
   awardHeading: string;
   awardText: string;
+  attendanceHeading: string;
+  attendanceText: string;
   signer1Name: string;
   signer1Title: string;
   signer2Name: string;
@@ -38,6 +48,8 @@ const LIMITS = {
   presentationText: 800,
   awardHeading: 120,
   awardText: 800,
+  attendanceHeading: 120,
+  attendanceText: 800,
   signer1Name: 100,
   signer1Title: 120,
   signer2Name: 100,
@@ -48,7 +60,11 @@ const LIMITS = {
 export const CERTIFICATE_FIELDS: Record<CertificateKind, readonly string[]> = {
   presentation: ["name", "title", "meeting", "dates"],
   award: ["name", "award", "placement", "category", "meeting", "dates"],
+  attendance: ["name", "meeting", "dates"],
 };
+
+/** The wording and signers, the fields one meeting's certificates copy from another's. */
+const WORDING_FIELDS = Object.keys(LIMITS) as Array<keyof typeof LIMITS>;
 
 /** A certificate is not offered until its heading and text are set. */
 export const certificateReady = (settings: CertificateSettings, kind: CertificateKind) =>
@@ -89,6 +105,8 @@ const blank: CertificateSettings = {
   presentationText: "",
   awardHeading: "",
   awardText: "",
+  attendanceHeading: "",
+  attendanceText: "",
   signer1Name: "",
   signer1Title: "",
   signer2Name: "",
@@ -110,6 +128,8 @@ export function createCertificates(db: DB) {
       presentationText: row.presentationText ?? "",
       awardHeading: row.awardHeading ?? "",
       awardText: row.awardText ?? "",
+      attendanceHeading: row.attendanceHeading ?? "",
+      attendanceText: row.attendanceText ?? "",
       signer1Name: row.signer1Name ?? "",
       signer1Title: row.signer1Title ?? "",
       signer2Name: row.signer2Name ?? "",
@@ -144,6 +164,42 @@ export function createCertificates(db: DB) {
           abstractId: abs.abstractId,
         })),
       );
+    }
+    if (kind === "attendance") {
+      // A certificate of attendance is for a registrant the desk checked in at the meeting.
+      const rows = await db
+        .select({
+          id: schema.registration.id,
+          firstName: schema.registration.firstName,
+          lastName: schema.registration.lastName,
+          institution: schema.registration.institution,
+          registeredById: schema.registration.registeredById,
+          email: schema.registration.email,
+          personId: schema.registration.personId,
+        })
+        .from(schema.registration)
+        .where(
+          and(
+            eq(schema.registration.editionId, edition.id),
+            eq(schema.registration.status, "active"),
+            isNotNull(schema.registration.checkedInAt),
+          ),
+        )
+        .orderBy(schema.registration.lastName, schema.registration.firstName);
+      return rows.map((r) => {
+        const name = `${r.firstName} ${r.lastName}`.trim();
+        return {
+          key: r.id,
+          kind,
+          name,
+          detail: r.institution ?? "",
+          values: { name, meeting, dates },
+          userId: r.registeredById,
+          email: r.email,
+          personId: r.personId,
+          abstractId: null,
+        };
+      });
     }
     const rows = await db
       .select({
@@ -192,12 +248,15 @@ export function createCertificates(db: DB) {
     // The names this person presents under, per abstract: an award not yet linked to a person is theirs by its name.
     const presentedAs = new Set(mine.map((r) => `${r.abstractId}|${normalizeName(r.name)}`));
     return (r: Owned) =>
-      r.kind === "presentation"
-        ? r.abstractId !== null && presenting.has(r.abstractId) && ownsKey(r)
-        : // An award is the winner's: their person record, or, for a winner not yet linked to one, their own name on the
-          // winning abstract. A co-presenter of the same abstract is not the winner.
-          (r.personId !== null && who.personIds.has(r.personId)) ||
-          (r.personId === null && presentedAs.has(`${r.abstractId}|${normalizeName(r.name)}`));
+      r.kind === "attendance"
+        ? // The registrant, or the account that registered them.
+          r.userId === actor.userId || (r.email !== null && who.emails.has(r.email))
+        : r.kind === "presentation"
+          ? r.abstractId !== null && presenting.has(r.abstractId) && ownsKey(r)
+          : // An award is the winner's: their person record, or, for a winner not yet linked to one, their own name on the
+            // winning abstract. A co-presenter of the same abstract is not the winner.
+            (r.personId !== null && who.personIds.has(r.personId)) ||
+            (r.personId === null && presentedAs.has(`${r.abstractId}|${normalizeName(r.name)}`));
     // A presentation certificate is the presenter's own: the one whose line names them, not a co-presenter's.
     function ownsKey(r: Owned) {
       return (
@@ -241,7 +300,65 @@ export function createCertificates(db: DB) {
         settings: await readSettings(editionId),
         presentations: (await ownedOf(edition, "presentation")).map(strip),
         awards: (await ownedOf(edition, "award")).map(strip),
+        attendance: (await ownedOf(edition, "attendance")).map(strip),
       };
+    },
+
+    /**
+     * The other meetings a chair may copy wording and signers from: ones they chair whose certificates have any set.
+     * None while this meeting has its own (copyFrom would refuse), as the Fees page offers a copy only to a meeting with none.
+     */
+    async copySources(actor: Actor, editionId: string) {
+      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      const here = await readSettings(editionId);
+      if (WORDING_FIELDS.some((f) => here[f].trim())) return [];
+      const rows = await db
+        .select({
+          id: schema.edition.id,
+          name: schema.edition.name,
+          year: schema.edition.year,
+          season: schema.edition.season,
+          settings: schema.editionCertificate,
+        })
+        .from(schema.editionCertificate)
+        .innerJoin(schema.edition, eq(schema.edition.id, schema.editionCertificate.editionId))
+        .where(ne(schema.edition.id, editionId));
+      return rows
+        .sort(newestMeetingFirst)
+        .filter((row) => isChair(actor, row.id) && WORDING_FIELDS.some((f) => row.settings[f]))
+        .map(({ id, name }) => ({ id, name }));
+    },
+
+    /**
+     * Copies another meeting's headings, wording and signers into this one, so a new meeting starts from the last one's.
+     * The chair must chair both. Only into a meeting with none set yet, so nothing typed here is overwritten; the release
+     * is not copied: each meeting's chair lets people download their own.
+     */
+    async copyFrom(actor: Actor, editionId: string, fromEditionId: string) {
+      if (!isChair(actor, editionId) || !isChair(actor, fromEditionId)) {
+        throw new ForbiddenError();
+      }
+      if (fromEditionId === editionId) {
+        throw new ValidationError("Choose another meeting to copy the wording from.");
+      }
+      await editionOf(editionId);
+      const here = await readSettings(editionId);
+      if (WORDING_FIELDS.some((f) => here[f].trim())) {
+        throw new ValidationError(
+          "This meeting already has certificate wording or signers. Change them here instead.",
+        );
+      }
+      const from = await db.query.editionCertificate.findFirst({
+        where: eq(schema.editionCertificate.editionId, fromEditionId),
+      });
+      if (!from || !WORDING_FIELDS.some((f) => from[f])) {
+        throw new ValidationError("That meeting has no certificate wording to copy.");
+      }
+      const set = Object.fromEntries(WORDING_FIELDS.map((f) => [f, from[f]]));
+      await db
+        .insert(schema.editionCertificate)
+        .values({ editionId, ...set })
+        .onConflictDoUpdate({ target: schema.editionCertificate.editionId, set });
     },
 
     /**

@@ -12,6 +12,7 @@ import {
   ValidationError,
 } from "./core";
 import { OFFICER_SECTIONS, type OfficerSection } from "../vocab";
+import { yearRange, yearText } from "../year-range";
 
 export interface Officer {
   role: string;
@@ -76,10 +77,8 @@ export function termLabel(r: {
   termStart: number | null;
   termEnd: number | null;
 }) {
-  if (r.termStart === null) return optional(r.term)?.replace(/(\d{4})\s*-\s*(\d{2,4})/g, "$1–$2");
-  return !r.termEnd || r.termEnd === r.termStart
-    ? String(r.termStart)
-    : `${r.termStart}–${r.termEnd}`;
+  if (r.termStart === null) return optional(r.term)?.replace(/\d{4}\s*-\s*\d{2,4}/g, yearText);
+  return yearRange(r.termStart, r.termEnd ?? r.termStart);
 }
 
 function tabId(label: string): string {

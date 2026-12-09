@@ -19,6 +19,14 @@ export const platformSettings = sqliteTable("platform_settings", {
   // is the default list. active_months is how recent a last-active date counts as an active member (admin wording).
   profileRoles: text("profile_roles"),
   activeMonths: integer("active_months").notNull().default(24),
+  // The agreement a registrant ticks (meetings.$slug.register.tsx) and the address of the code of conduct it names; with
+  // no text, none is asked.
+  conductText: text("conduct_text"),
+  conductUrl: text("conduct_url"),
+  // The refund rule: no registration fee is refunded after the meeting's early registration deadline.
+  refundsEndAtEarlyDeadline: integer("refunds_end_at_early_deadline", { mode: "boolean" })
+    .notNull()
+    .default(true),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

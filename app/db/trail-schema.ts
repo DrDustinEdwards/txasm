@@ -33,3 +33,13 @@ export const trailMeeting = sqliteTable(
     index("ix_trail_meeting_city").on(t.cityId),
   ],
 );
+
+// The national meetings of the society held in Texas, listed under the branch's own on the Trail page.
+export const trailNationalMeeting = sqliteTable("trail_national_meeting", {
+  id: pk(),
+  year: integer("year").notNull(),
+  city: text("city").notNull(),
+  name: text("name").notNull(), // as the society numbered it, e.g. "113th ASM Meeting"
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});

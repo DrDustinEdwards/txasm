@@ -47,6 +47,11 @@ import { createCertificates } from "./data-access/certificates";
 import { createRegistrationOwn } from "./data-access/registration-own";
 import { createPresenters } from "./data-access/presenters";
 import { createReminders } from "./data-access/reminders";
+import { createAwardRecords } from "./data-access/award-records";
+import { createReviewFacts } from "./data-access/review-facts";
+import { createEditionOptions } from "./data-access/edition-options";
+import { createTrailNational } from "./data-access/trail-national";
+import { createOwnDrafts } from "./data-access/own-drafts";
 
 export {
   ForbiddenError,
@@ -65,7 +70,7 @@ export {
 } from "./data-access/core";
 export type { Actor } from "./data-access/core";
 export { authorMayEdit, submissionWindow } from "./data-access/abstract-rules";
-export { refundDeadline, registrationWindow } from "./data-access/registrations";
+export { refundsEndAt, registrationWindow } from "./data-access/registrations";
 export type { SettleOutcome } from "./data-access/payments";
 export type { AuthorInput, AffiliationInput } from "./data-access/abstracts";
 export { GRANTABLE_ROLES } from "./data-access/roles";
@@ -137,6 +142,11 @@ function createDataAccess(db: DB) {
     registrationOwn: createRegistrationOwn(db),
     presenters: createPresenters(db),
     reminders: createReminders(db),
+    awardRecords: createAwardRecords(db),
+    reviewFacts: createReviewFacts(db),
+    editionOptions: createEditionOptions(db),
+    trailNational: createTrailNational(db),
+    ownDrafts: createOwnDrafts(db),
   };
 }
 

@@ -1,4 +1,5 @@
 import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
+import { footerLinks } from "~/lib/footer-links";
 import { Stack } from "capsomer/react/stack";
 import { routerRenderLink } from "capsomer/react/link";
 import { Outlet, useLocation, useMatches, useRouteLoaderData } from "react-router";
@@ -177,22 +178,14 @@ function FooterLink({ label, url }: { label: string; url: string }) {
 function PublicFooter({ settings }: { settings: PlatformSettings | undefined }) {
   const orgFullName = settings?.orgFullName ?? "";
   const copyrightName = settings?.orgName || orgFullName;
-  const footerLinks = settings?.footerLinks ?? [];
-  // Contact, the accessibility statement (devkit-a11y S6) and privacy are always offered; an admin's own link to the
-  // same path stands in for each.
-  const standing = [PAGES.contact, PAGES.accessibility, PAGES.privacy]
-    .map((page) => ({ label: page.name, url: page.path }))
-    .filter((link) => !footerLinks.some((own) => own.url === link.url));
+  const links = footerLinks(settings?.footerLinks ?? []);
 
   return (
     <footer className="cap-site-footer" data-tone="raised">
       <div className="cap-page cap-stack" data-gap="6">
         <nav className="cap-site-footer-links" aria-label="Footer">
-          {footerLinks.map((link) => (
+          {links.map((link) => (
             <FooterLink key={`${link.label}-${link.url}`} label={link.label} url={link.url} />
-          ))}
-          {standing.map((link) => (
-            <FooterLink key={link.url} label={link.label} url={link.url} />
           ))}
           {settings?.facebookUrl ? (
             <FooterLink label="Facebook group" url={settings.facebookUrl} />

@@ -1,4 +1,5 @@
 import { SEASON_LABELS, type Season } from "./vocab";
+import { yearRange } from "./year-range";
 
 /** How a meeting is named on the Trail: year first, so a list sorts by eye ("2008 Fall"). */
 export const meetingLabel = (m: { year: number; season: Season }) =>
@@ -8,13 +9,11 @@ const plural = (n: number) => `${n} ${n === 1 ? "meeting" : "meetings"}`;
 
 /**
  * The accessible name of a city's dot on the map: the city, its meetings and the span of years, so a button heard
- * out of context still says what it opens ("Austin, 24 meetings, 1941 to 2008"; one meeting: "Waco, 1 meeting, 1950").
+ * out of context still says what it opens ("Austin, 24 meetings, 1941–2008"; one meeting: "Waco, 1 meeting, 1950").
  */
 export function cityButtonName(label: string, years: ReadonlyArray<number>): string {
   if (years.length === 0) return `${label}, no meetings`;
-  const first = Math.min(...years);
-  const last = Math.max(...years);
-  return `${label}, ${plural(years.length)}, ${first === last ? first : `${first} to ${last}`}`;
+  return `${label}, ${plural(years.length)}, ${yearRange(Math.min(...years), Math.max(...years))}`;
 }
 
 /**

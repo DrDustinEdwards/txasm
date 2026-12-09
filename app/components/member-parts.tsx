@@ -5,6 +5,7 @@ import { Link, routerRenderLink } from "capsomer/react/link";
 import { Text, Title } from "capsomer/react/text";
 import { RichText } from "capsomer/react/trusted-html";
 import { plainTitle } from "~/lib/a11y-names";
+import { CERTIFICATE_KIND_NAMES, type CertificateKind } from "~/lib/data-access/certificates";
 import "capsomer/breadcrumb.css";
 import "~/styles/member.css";
 
@@ -78,7 +79,7 @@ export function MyCertificates({
   panel?: boolean;
   certificates: Array<{
     key: string;
-    kind: string;
+    kind: CertificateKind;
     editionId: string;
     editionName: string;
     detail: string;
@@ -90,9 +91,7 @@ export function MyCertificates({
       {certificates.map((cert) => (
         <li key={`${cert.kind}-${cert.key}`}>
           <div className="member-row-main">
-            <strong>
-              {cert.kind === "award" ? "Award certificate" : "Certificate of presentation"}
-            </strong>
+            <strong>{CERTIFICATE_KIND_NAMES[cert.kind]}</strong>
             <Text size="small" tone="muted">
               {cert.editionName}. <RichText as="span" html={cert.detail} />
             </Text>

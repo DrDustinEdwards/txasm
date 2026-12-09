@@ -11,7 +11,6 @@ import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { meetingHrefs, meetingLabel } from "~/lib/trail";
 import { TrailMap } from "~/components/trail-map";
 import trailMap from "~/styles/trail-map.css?url";
-import trail from "~/lib/trail-data.json";
 
 export const headers = () => publicPageHeaders();
 export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: trailMap }];
@@ -31,18 +30,23 @@ const mark = (n: number) =>
     .map((d) => SUPERSCRIPT[Number(d)])
     .join("");
 
-// The meetings, cities and coordinates are in the database (admin/trail). What changes with the archive is which
+// The meetings, cities, coordinates and the national meetings are in the database (admin/trail). What changes with the archive is which
 // meetings have something to read: a built program, else a program PDF, else the abstract book.
 export async function loader({ context }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [page, editions, programs, books, withProgram] = await Promise.all([
+  const [page, national, editions, programs, books, withProgram] = await Promise.all([
     da.trail.getPage(),
+    da.trailNational.list(),
     da.editions.listPublic(),
     da.documents.listByCategory("program"),
     da.documents.listByCategory("abstract_book"),
     da.programSessions.listSlugsWithProgram(),
   ]);
-  return { ...page, hrefs: meetingHrefs(editions, programs, books, new Set(withProgram)) };
+  return {
+    ...page,
+    national,
+    hrefs: meetingHrefs(editions, programs, books, new Set(withProgram)),
+  };
 }
 
 // The site a note links to, or null for a stored value that is not a usable web address, so one bad row cannot take
@@ -79,7 +83,7 @@ function PlaceCell({ place }: { place: string | null }) {
 }
 
 export default function Trail({ loaderData }: Route.ComponentProps) {
-  const { hrefs, cities, meetings } = loaderData;
+  const { hrefs, cities, meetings, national } = loaderData;
   // Footnotes count up from the oldest meeting, so a new meeting never renumbers the ones before it. The list of
   // meetings runs newest first; the notes run in number order.
   const footnotes = meetings
@@ -154,11 +158,11 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
           National Meetings in Texas
         </Title>
         <ul className="trail-meetings trail-national">
-          {trail.national.map((n) => (
-            <li key={n.year}>
+          {national.map((n) => (
+            <li key={n.id}>
               <span className="trail-meeting-name">{n.year}</span>
               <span className="trail-meeting-place">
-                {n.city}: {n.meeting}
+                {n.city}: {n.name}
               </span>
             </li>
           ))}
