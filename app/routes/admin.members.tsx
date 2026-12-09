@@ -4,7 +4,8 @@ import { Disclosure } from "capsomer/react/disclosure";
 import { ButtonLink, Link, routerRenderLink } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
-import { Text } from "capsomer/react/text";
+import { Text, Title } from "capsomer/react/text";
+import { plural } from "@drdustinedwards/site-helpers/text";
 import { formatDate } from "capsomer/behavior/time";
 import { DATE_MEDIUM } from "~/lib/format";
 import { Form, useActionData, useNavigation } from "react-router";
@@ -70,10 +71,9 @@ export default function AdminMembers({ loaderData }: Route.ComponentProps) {
       <FormStatus status={status} />
 
       <Stack as="section" gap={2} aria-labelledby="members-heading">
-        <h2 id="members-heading" className="subsection-title">
-          {members.length} {lapsed ? "lapsed" : "current"}{" "}
-          {members.length === 1 ? "member" : "members"}
-        </h2>
+        <Title as="h2" size={4} id="members-heading">
+          {plural(members.length, lapsed ? "Lapsed Member" : "Current Member")}
+        </Title>
         {members.length === 0 ? (
           <Empty
             kind="nothing-yet"

@@ -4,7 +4,7 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { useActionData } from "react-router";
 import { Check, Field, TextField } from "capsomer/react/field";
-import { Text } from "capsomer/react/text";
+import { Text, Title } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import "capsomer/disclosure.css";
@@ -197,9 +197,9 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
       <FormStatus status={status} />
 
       <Stack as="section" gap={3} aria-labelledby="meetings-heading">
-        <h2 id="meetings-heading" className="subsection-title">
+        <Title as="h2" size={4} id="meetings-heading">
           Meetings
-        </h2>
+        </Title>
         <Disclosure summary="Add a meeting" size="sm" marker="triangle">
           <IntentForm intent="meeting-create" submit="Add meeting" busy="Adding...">
             <MeetingFields cities={cities} />
@@ -247,9 +247,9 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
       </Stack>
 
       <Stack as="section" gap={3} aria-labelledby="cities-heading">
-        <h2 id="cities-heading" className="subsection-title">
+        <Title as="h2" size={4} id="cities-heading">
           Cities
-        </h2>
+        </Title>
         <Disclosure summary="Add a city" size="sm" marker="triangle">
           <IntentForm intent="city-create" submit="Add city" busy="Adding...">
             <CityFields />
