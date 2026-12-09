@@ -1,6 +1,7 @@
 import geo from "~/lib/trail-geo.json";
 import type { Season } from "~/lib/vocab";
-import { cityButtonName, dotRadius, MAP_SIZE, mapPoint, meetingLabel } from "~/lib/trail";
+import type { CSSProperties } from "react";
+import { cityButtonName, dotRadius, dotWidth, MAP_SIZE, mapPoint, meetingLabel } from "~/lib/trail";
 
 export type MapCity = {
   id: string;
@@ -36,7 +37,7 @@ const MAJOR = new Set(["Austin", "San Antonio", "Galveston", "Dallas"]);
 
 /**
  * Texas with a dot per host city, drawn on the server so it reads without scripts. Dot area grows with the number
- * of meetings hosted. The drawing is a picture (aria-hidden): the Cities table beside it is its text alternative.
+ * of meetings hosted. The drawing is a picture (aria-hidden): the list of branch meetings after it, which names each city, is its text alternative.
  * Over each dot sits a real button (24 px or more, invisible, so the dot itself stays small) that opens the city's
  * card: its meetings, each linking to its program or abstract book (hrefs, by "<season>-<year>"). Each button is
  * followed in the DOM by its own card, so Tab goes from the button into the card's links. The buttons are hidden
@@ -48,11 +49,11 @@ export function TrailMap({ cities, hrefs }: { cities: MapCity[]; hrefs: Record<s
   return (
     <figure className="trail-map" data-island="trail-map" aria-describedby="trail-map-alt">
       <p id="trail-map-alt" className="cap-sr-only">
-        This map is a picture of the table of host cities after it, which lists every city with its
-        number of meetings and years. Each dot is a button that opens the same meetings.
+        This map is a picture of the list of branch meetings after it, which names every meeting's
+        city. Each dot is a button that opens that city's meetings.
       </p>
-      <a className="cap-sr-only-focusable" href="#cities-heading">
-        Skip the map to the table of host cities
+      <a className="cap-sr-only-focusable" href="#meetings-heading">
+        Skip the map to the list of branch meetings
       </a>
       <div className="trail-map-controls" />
       <div className="trail-map-stage">
@@ -96,7 +97,14 @@ export function TrailMap({ cities, hrefs }: { cities: MapCity[]; hrefs: Record<s
                 <button
                   type="button"
                   className="trail-map-hit"
-                  style={{ left: x, top: y }}
+                  style={
+                    {
+                      left: x,
+                      top: y,
+                      "--dot": dotWidth(dotRadius(years.length)),
+                      zIndex: 100 - years.length,
+                    } as CSSProperties
+                  }
                   aria-expanded="false"
                   aria-controls={`trail-card-${c.id}`}
                   aria-label={cityButtonName(c.label, years)}
