@@ -10,6 +10,7 @@ import {
   isAdmin,
   type Actor,
 } from "../app/lib/data-access";
+import { AWARD_SEARCH_LIMIT } from "../app/lib/data-access/awards";
 import { IN_A, author, chairOfA, d1, dataAccess, stranger, setUpTwoMeetings } from "./two-meetings";
 
 // The data-access layer is the security boundary; the meetings it is tested against are two-meetings.ts. Account
@@ -343,17 +344,41 @@ test("award search matches %, _ and backslash as typed, in the term and the inst
     );
   }
   const ids = async (query: string, institution?: string) =>
-    (await dataAccess.awardRecipients.search(query, { institution })).map((r) => r.id).sort();
+    (await dataAccess.awardRecipients.search(query, { institution })).results
+      .map((r) => r.id)
+      .sort();
   assert.deepEqual(await ids("50%"), ["ar-1"]);
   assert.deepEqual(await ids("", "Sample_Lab"), ["ar-1"]);
   assert.deepEqual(await ids("50"), ["ar-1", "ar-2"]);
+});
+
+test("an award search returns at most its limit and says when there are more", async () => {
+  await d1
+    .prepare(
+      "INSERT INTO award (id, slug, name, created_at, updated_at) VALUES ('aw-many', 'many-award', 'Many Award', 1, 1)",
+    )
+    .run();
+  const insert = (n: number) =>
+    d1
+      .prepare(
+        "INSERT INTO award_recipient (id, award_id, year, person_name, created_at, updated_at) VALUES (?, 'aw-many', '2019', ?, 1, 1)",
+      )
+      .bind(`ar-many-${n}`, `Manyfold Person ${n}`);
+  await d1.batch(Array.from({ length: AWARD_SEARCH_LIMIT }, (_, n) => insert(n)));
+  const full = await dataAccess.awardRecipients.search("", { awardSlug: "many-award" });
+  assert.equal(full.results.length, AWARD_SEARCH_LIMIT);
+  assert.equal(full.more, false);
+  await insert(AWARD_SEARCH_LIMIT).run();
+  const over = await dataAccess.awardRecipients.search("Manyfold");
+  assert.equal(over.results.length, AWARD_SEARCH_LIMIT);
+  assert.equal(over.more, true);
 });
 
 test("a very long search term returns no results instead of failing the query", async () => {
   for (const char of ["x", "%", "é", "細"]) {
     const long = char.repeat(200);
     assert.deepEqual((await dataAccess.publicAbstracts.search(long)).results, []);
-    assert.deepEqual(await dataAccess.awardRecipients.search(long), []);
+    assert.deepEqual(await dataAccess.awardRecipients.search(long), { results: [], more: false });
   }
 });
 

@@ -209,7 +209,10 @@ export function createRegistrations(db: DB) {
         errors.push({ id: "email", text: "Enter a valid email address." });
       }
       if (badAddon) {
-        errors.push({ id: `addon-${badAddon[0]}`, text: `Choose a quantity from 0 to ${MAX_ADDON_QUANTITY}.` });
+        errors.push({
+          id: `addon-${badAddon[0]}`,
+          text: `Choose a quantity from 0 to ${MAX_ADDON_QUANTITY}.`,
+        });
       }
       if (!input.conductAgreed) {
         errors.push({
