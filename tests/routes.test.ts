@@ -692,3 +692,47 @@ test("publishing a book freezes its HTML and reports the PDF pending when Browse
     .first<{ gen_status: string }>();
   assert.equal(doc?.gen_status, "failed");
 });
+
+test("Sent Email searches every logged mail, pages it, and says no match rather than none sent", async () => {
+  const { loader } = await import("../app/routes/admin.editions.$editionId.emails");
+  const insert = db.prepare(
+    "INSERT INTO sent_email (id, edition_id, kind, to_email, subject, outcome, created_at) VALUES (?, ?, 'presenter_reminder', ?, 'Reminder', 'sent', ?)",
+  );
+  await db.batch(
+    Array.from({ length: 230 }, (_, i) =>
+      insert.bind(`se-${i}`, EDITION, `person${i}@example.com`, 1_000 + i),
+    ),
+  );
+  const load = (query: string) =>
+    loader({
+      request: request(`/admin/editions/${EDITION}/emails${query}`, "admin"),
+      params: { editionId: EDITION },
+      context: asRouteContext(),
+    } as never);
+  const everything = await load("");
+  assert.equal(everything.total, 230);
+  assert.equal(everything.counts.all, 230);
+  assert.equal(everything.rows.length, 50);
+  // The earliest mail, older than the latest 200, is still found.
+  const earliest = await load("?q=person0@example.com");
+  assert.deepEqual(
+    earliest.rows.map((row) => row.toEmail),
+    ["person0@example.com"],
+  );
+  const none = await load("?q=nobody");
+  assert.equal(none.rows.length, 0);
+  assert.equal(none.logged, 230);
+});
+
+test("My Registrations answers an unknown intent with 400", async () => {
+  const { action } = await import("../app/routes/my.registrations");
+  const result = (await action({
+    request: request("/my/registrations", "reader", {
+      method: "POST",
+      body: new URLSearchParams({ intent: "drop" }),
+    }),
+    params: {},
+    context: asRouteContext(),
+  } as never)) as { init: { status: number } | null };
+  assert.equal(result.init?.status, 400);
+});
