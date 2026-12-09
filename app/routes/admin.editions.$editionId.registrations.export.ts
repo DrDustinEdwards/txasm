@@ -2,6 +2,8 @@ import type { Route } from "./+types/admin.editions.$editionId.registrations.exp
 import { requireChairEdition } from "~/lib/auth.server";
 import { csvFile } from "~/lib/csv.server";
 import { isAdmin } from "~/lib/data-access";
+import { moneyInputValue } from "@dustinedwards/site-runtime/money";
+import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "~/lib/vocab";
 
 /** The meeting's registrations as a CSV file, one row per attendee. */
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -19,6 +21,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       "Type",
       "Add-ons",
       "Total",
+      "Currency",
       "Status",
       "Payment",
       "Method",
@@ -35,10 +38,11 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       row.institution,
       row.categoryLabel,
       row.items.map((item) => `${item.quantity} x ${item.label}`).join("; "),
-      (row.totalCents / 100).toFixed(2),
-      row.status,
-      row.paymentStatus,
-      row.paymentMethod,
+      moneyInputValue(row.totalCents, row.currency),
+      row.currency.toUpperCase(),
+      row.status === "canceled" ? "Canceled" : "Active",
+      PAYMENT_STATUS_LABELS[row.paymentStatus],
+      row.paymentMethod ? PAYMENT_METHOD_LABELS[row.paymentMethod] : "",
       row.paymentRef,
       ...(sensitive ? [row.dietary, row.accessNeeds, row.emergencyContact] : []),
       row.photoOk ? "yes" : "no",

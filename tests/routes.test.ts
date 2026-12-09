@@ -216,6 +216,17 @@ for (const entry of EXPORTS) {
   });
 }
 
+test("the registrations file names its currency and writes statuses as the page does", async () => {
+  const [head, row] = (await (await exported(EXPORTS[1]!, "admin")).text()).split("\r\n");
+  const columns = head!.split(",");
+  const cells = row!.split(",");
+  const cell = (name: string) => cells[columns.indexOf(name)];
+  assert.equal(cell("Total"), "0.00");
+  assert.equal(cell("Currency"), "USD");
+  assert.equal(cell("Status"), "Active");
+  assert.equal(cell("Payment"), "Paid");
+});
+
 test("a cell that opens like a formula is written with a leading apostrophe in every export that holds one", async () => {
   const registrations = await (await exported(EXPORTS[1]!, "admin")).text();
   assert.match(registrations, /'=HYPERLINK/);

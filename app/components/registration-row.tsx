@@ -53,6 +53,7 @@ export function RegistrationRow({ row }: { row: RegistrationRowData }) {
             confirm={{
               title: `Cancel the registration of ${row.firstName} ${row.lastName}?`,
               action: "Cancel registration",
+              cancelLabel: "Keep registration",
             }}
             label={`Cancel the registration of ${row.firstName} ${row.lastName}`}
           >

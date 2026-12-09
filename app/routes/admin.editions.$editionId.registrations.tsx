@@ -2,26 +2,32 @@ import { boughtLine } from "~/lib/registration-lines";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
-import { Form, useActionData } from "react-router";
+import { useActionData } from "react-router";
 import { Disclosure } from "capsomer/react/disclosure";
 import { Empty } from "capsomer/react/empty";
 import { ButtonLink } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
+import { TextField } from "capsomer/react/field";
+import { NativeSelect } from "capsomer/react/select-native";
 import { AdminAction } from "~/components/admin-action";
-import { PageFind } from "~/components/page-find";
+import { ConfirmForm, RowAction } from "~/components/confirm-form";
+import { IntentForm } from "~/components/intent-form";
+import { findList, PageFind } from "~/components/page-find";
 import { AdminPage } from "~/components/admin-page";
 import type { Route } from "./+types/admin.editions.$editionId.registrations";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
+import { plural } from "@drdustinedwards/site-helpers/text";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { formatDate } from "capsomer/behavior/time";
-import { DATE_TIME, formatDeadline } from "~/lib/format";
+import { DATE_TIME, formatDeadline, joinMeta } from "~/lib/format";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { requireChair, requireChairEdition } from "~/lib/auth.server";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import {
+  DEFAULT_CURRENCY,
   PAYMENT_METHODS,
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
@@ -33,14 +39,6 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Registrations"));
 }
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const { actor, da, edition } = await requireChairEdition(request, params.editionId);
-  const url = new URL(request.url);
-  const q = (url.searchParams.get("q") ?? "").trim().slice(0, 80);
-  const show = SHOWS.find((known) => known === url.searchParams.get("show")) ?? "all";
-  return { edition, rows: await da.registrations.listForEdition(actor, edition.id), q, show };
-}
-
 const SHOWS = ["all", "unpaid", "arriving", "canceled"] as const;
 const SHOW_LABELS: Record<(typeof SHOWS)[number], string> = {
   all: "Everyone",
@@ -49,6 +47,42 @@ const SHOW_LABELS: Record<(typeof SHOWS)[number], string> = {
   canceled: "Canceled",
 };
 const PAYMENT_TONES = { unpaid: "warn", paid: "ok", refunded: "info", waived: "ok" } as const;
+
+// The filter, search, counts and totals are worked out here, so the page gets only the rows it shows.
+export async function loader({ request, params }: Route.LoaderArgs) {
+  const { actor, da, edition } = await requireChairEdition(request, params.editionId);
+  const all = await da.registrations.listForEdition(actor, edition.id);
+  const active = all.filter((row) => row.status === "active");
+  const sum = (list: typeof all) => list.reduce((total, row) => total + row.totalCents, 0);
+  const owing = active.filter((row) => row.paymentStatus === "unpaid");
+  const { rows, ...list } = findList(all, new URL(request.url), {
+    shows: SHOWS,
+    keep: {
+      all: () => true,
+      unpaid: (row) => row.status === "active" && row.paymentStatus === "unpaid",
+      arriving: (row) => row.status === "active" && !row.checkedInAt,
+      canceled: (row) => row.status === "canceled",
+    },
+    text: (row) => `${row.firstName} ${row.lastName} ${row.email} ${row.institution ?? ""}`,
+    perPage: Math.max(all.length, 1),
+  });
+  return {
+    edition,
+    rows,
+    ...list,
+    registered: all.length,
+    summary: {
+      currency: all[0]?.currency ?? DEFAULT_CURRENCY,
+      active: active.length,
+      received: sum(active.filter((row) => row.paymentStatus === "paid")),
+      billed: sum(active),
+      owing: owing.length,
+      owed: sum(owing),
+      arrived: active.filter((row) => row.checkedInAt).length,
+      refundsDue: all.filter((row) => row.refundDue || row.paidTwice).length,
+    },
+  };
+}
 
 export async function action({ request, context, params }: Route.ActionArgs) {
   const { actor } = await requireChair(request, params.editionId);
@@ -77,58 +111,11 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   return { ok: "Saved." };
 }
 
-function RowButton({
-  id,
-  intent,
-  label,
-  primary = false,
-  subject,
-}: {
-  id: string;
-  intent: string;
-  label: string;
-  primary?: boolean;
-  subject?: string;
-}) {
-  return (
-    <Form method="post">
-      <input type="hidden" name="registrationId" value={id} />
-      <button
-        type="submit"
-        name="intent"
-        value={intent}
-        className="cap-btn"
-        data-variant={primary ? undefined : "link"}
-        data-size="sm"
-      >
-        {label}
-        {subject ? <span className="cap-sr-only"> {subject}</span> : null}
-      </button>
-    </Form>
-  );
-}
-
 export default function EditionRegistrations({ loaderData }: Route.ComponentProps) {
-  const { edition, rows, q, show } = loaderData;
+  const { edition, rows, q, show, counts, registered, summary } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
-  const active = rows.filter((row) => row.status === "active");
-  const paid = active.filter((row) => row.paymentStatus === "paid");
-  const owing = active.filter((row) => row.paymentStatus === "unpaid");
-  const arrived = active.filter((row) => row.checkedInAt);
-  const sum = (list: typeof rows) => list.reduce((total, row) => total + row.totalCents, 0);
+  const money = (cents: number) => formatMoney(cents, summary.currency);
   const base = `/admin/editions/${edition.id}/registrations`;
-  const needle = q.toLowerCase();
-  const shown = rows.filter((row) => {
-    if (show === "canceled" ? row.status !== "canceled" : row.status === "canceled") return false;
-    if (show === "unpaid" && row.paymentStatus !== "unpaid") return false;
-    if (show === "arriving" && row.checkedInAt) return false;
-    return (
-      !needle ||
-      [`${row.firstName} ${row.lastName}`, row.email, row.institution ?? ""].some((text) =>
-        text.toLowerCase().includes(needle),
-      )
-    );
-  });
 
   return (
     <AdminPage
@@ -146,7 +133,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
     >
       <FormStatus status={status} />
 
-      {rows.length === 0 ? (
+      {registered === 0 ? (
         <Empty
           kind="nothing-yet"
           title="Nobody has registered yet."
@@ -159,18 +146,17 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
       ) : (
         <>
           <Text size="small" tone="muted">
-            {active.length} registered. Received {formatMoney(sum(paid), "usd")} of{" "}
-            {formatMoney(sum(active), "usd")}
-            {owing.length > 0
-              ? `; ${owing.length} not paid (${formatMoney(sum(owing), "usd")})`
-              : ""}
-            . Checked in {arrived.length} of {active.length}.
+            {summary.active} registered. Received {money(summary.received)} of{" "}
+            {money(summary.billed)}
+            {summary.owing > 0 ? `; ${summary.owing} not paid (${money(summary.owed)})` : ""}
+            {summary.refundsDue > 0 ? `; ${plural(summary.refundsDue, "refund")} due` : ""}. Checked
+            in {summary.arrived} of {summary.active}.
           </Text>
-          <div>
-            <ButtonLink to={`${base}/check-in`}>Open the check-in desk</ButtonLink>{" "}
-            <a className="cap-btn" href={`${base}/badges`}>
+          <div className="cap-cluster">
+            <ButtonLink to={`${base}/check-in`}>Open the check-in desk</ButtonLink>
+            <ButtonLink to={`${base}/badges`} reloadDocument>
               Download name badges
-            </a>
+            </ButtonLink>
           </div>
 
           <PageFind
@@ -179,16 +165,18 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
             show={show}
             labelFor="Find a name, email or institution"
             placeholder="Find a name, email or institution"
-            shows={SHOWS.map((key) => ({ key, label: SHOW_LABELS[key] }))}
+            shows={SHOWS.map((key) => ({ key, label: SHOW_LABELS[key], count: counts[key] }))}
           />
 
-          {shown.length === 0 ? (
+          {rows.length === 0 ? (
             <Empty kind="no-match" title="No registration matches." />
           ) : (
             <ul className="divided" aria-label="Registrations">
-              {shown.map((row) => {
+              {rows.map((row) => {
                 const name = `${row.firstName} ${row.lastName}`;
                 const canceled = row.status === "canceled";
+                const fields = { registrationId: row.id };
+                const sr = <span className="cap-sr-only"> {name}</span>;
                 return (
                   <li key={row.id} className="row-pad">
                     <Stack gap={2}>
@@ -198,7 +186,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                             {row.lastName}, {row.firstName}
                           </strong>
                           <Text as="span" size="small" tone="muted">
-                            {[row.institution, row.email].filter(Boolean).join(" \u00b7 ")}
+                            {joinMeta([row.institution, row.email])}
                           </Text>
                           <Text as="span" size="small">
                             {boughtLine(row)}
@@ -246,17 +234,15 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                         </span>
                       </div>
                       {canceled ? (
-                        <RowButton subject={name} id={row.id} intent="restore" label="Restore" />
+                        <RowAction intent="restore" fields={fields}>
+                          Restore{sr}
+                        </RowAction>
                       ) : (
                         <div className="cap-cluster">
                           {row.checkedInAt ? null : (
-                            <RowButton
-                              subject={name}
-                              id={row.id}
-                              intent="checkin"
-                              label="Check in"
-                              primary
-                            />
+                            <RowAction intent="checkin" fields={fields} variant="default">
+                              Check in{sr}
+                            </RowAction>
                           )}
                           <Disclosure
                             summary={row.paymentStatus === "unpaid" ? "Record payment" : "Change"}
@@ -265,75 +251,78 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                           >
                             <Stack gap={3}>
                               {row.paymentStatus === "unpaid" ? (
-                                <Form method="post" className="cap-cluster">
-                                  <input type="hidden" name="registrationId" value={row.id} />
-                                  <select
+                                <IntentForm
+                                  intent="paid"
+                                  fields={fields}
+                                  submit="Mark paid"
+                                  size="sm"
+                                  inline
+                                >
+                                  <NativeSelect
                                     name="method"
                                     aria-label={`How ${name} paid`}
+                                    size="sm"
                                     defaultValue="check"
-                                    className="cap-select method"
-                                  >
-                                    {PAYMENT_METHODS.map((method) => (
-                                      <option key={method} value={method}>
-                                        {PAYMENT_METHOD_LABELS[method]}
-                                      </option>
-                                    ))}
-                                  </select>
-                                  <input
-                                    name="ref"
-                                    aria-label="Check or invoice number"
-                                    placeholder="Check or invoice number"
-                                    className="cap-input find"
+                                    options={PAYMENT_METHODS.map((method) => ({
+                                      value: method,
+                                      label: PAYMENT_METHOD_LABELS[method],
+                                    }))}
                                   />
-                                  <button
-                                    type="submit"
-                                    name="intent"
-                                    value="paid"
-                                    className="cap-btn"
-                                    data-size="sm"
-                                  >
-                                    Mark paid<span className="cap-sr-only"> {name}</span>
-                                  </button>
-                                </Form>
+                                  <TextField
+                                    name="ref"
+                                    label="Check or invoice number"
+                                    labelHidden
+                                    placeholder="Check or invoice number"
+                                  />
+                                </IntentForm>
                               ) : null}
                               <div className="cap-cluster">
                                 {row.paymentStatus === "unpaid" ? (
-                                  <RowButton
-                                    subject={name}
-                                    id={row.id}
-                                    intent="waived"
-                                    label="No charge"
-                                  />
+                                  <RowAction intent="waived" fields={fields}>
+                                    No charge{sr}
+                                  </RowAction>
                                 ) : (
-                                  <RowButton
-                                    subject={name}
-                                    id={row.id}
+                                  <ConfirmForm
                                     intent="unpaid"
-                                    label="Mark not paid"
-                                  />
+                                    fields={fields}
+                                    confirm={{
+                                      title: `Mark ${name} not paid?`,
+                                      lead: "The payment method and reference are cleared.",
+                                      action: "Mark not paid",
+                                    }}
+                                  >
+                                    Mark not paid{sr}
+                                  </ConfirmForm>
                                 )}
                                 {row.paymentStatus === "paid" ? (
-                                  <RowButton
-                                    subject={name}
-                                    id={row.id}
+                                  <ConfirmForm
                                     intent="refunded"
-                                    label="Mark refunded"
-                                  />
+                                    fields={fields}
+                                    confirm={{
+                                      title: `Mark ${name} refunded?`,
+                                      action: "Mark refunded",
+                                    }}
+                                  >
+                                    Mark refunded{sr}
+                                  </ConfirmForm>
                                 ) : null}
                                 {row.checkedInAt ? (
-                                  <RowButton
-                                    subject={name}
-                                    id={row.id}
-                                    intent="checkout"
-                                    label="Undo check-in"
-                                  />
+                                  <RowAction intent="checkout" fields={fields}>
+                                    Undo check-in{sr}
+                                  </RowAction>
                                 ) : null}
-                                <RowButton
-                                  subject={name}
-                                  id={row.id}
+                                <ConfirmForm
                                   intent="cancel"
-                                  label="Cancel registration"
-                                />
+                                  fields={fields}
+                                  variant="danger"
+                                  confirm={{
+                                    title: `Cancel the registration for ${name}?`,
+                                    action: "Cancel registration",
+                                    cancelLabel: "Keep registration",
+                                  }}
+                                >
+                                  Cancel registration{sr}
+                                </ConfirmForm>
                               </div>
                             </Stack>
                           </Disclosure>
