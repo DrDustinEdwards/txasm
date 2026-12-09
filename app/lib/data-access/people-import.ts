@@ -89,6 +89,9 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
     const key = `${a.editionId}|${normalizeTitle(a.title)}`;
     byTitle.set(key, [...(byTitle.get(key) ?? []), a.id]);
   }
+  const byMeeting = new Map<string, string[]>(); // edition -> abstract ids
+  for (const a of abstracts)
+    byMeeting.set(a.editionId, [...(byMeeting.get(a.editionId) ?? []), a.id]);
   const byAbstract = new Map<string, typeof authors>();
   for (const a of authors)
     byAbstract.set(a.abstractId, [...(byAbstract.get(a.abstractId) ?? []), a]);
@@ -115,6 +118,16 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
       for (const a of byAbstract.get(id) ?? []) {
         if (a.personId && normalizeName(`${a.first} ${a.last}`) === name)
           found.add(await top(a.personId));
+      }
+    }
+    // (a2) the title is spelled another way in the outside list: the one person who is an author under this name at
+    // that meeting, on any of its abstracts
+    if (found.size === 0) {
+      for (const id of byMeeting.get(row.editionId ?? "") ?? []) {
+        for (const a of byAbstract.get(id) ?? []) {
+          if (a.personId && normalizeName(`${a.first} ${a.last}`) === name)
+            found.add(await top(a.personId));
+        }
       }
     }
     let personId: string | null = null;
