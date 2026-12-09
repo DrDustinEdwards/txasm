@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull, or } from "drizzle-orm";
-import { inList, likeContains } from "@dustinedwards/site-runtime/d1";
+import { inList, isUniqueViolation, likeContains } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import {
   type Actor,
@@ -7,7 +7,6 @@ import {
   clampSearchTerm,
   ForbiddenError,
   isChair,
-  isUniqueViolation,
   NotFoundError,
 } from "./core";
 
