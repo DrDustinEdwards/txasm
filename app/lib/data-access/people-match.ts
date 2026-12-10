@@ -3,16 +3,17 @@ import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { topIn } from "./people-find";
 import { createInstitutionAliases, institutionReader } from "./people-institutions";
-import type { AbstractStatus } from "../vocab";
 import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
+import { type Coauthors, LINKABLE_STATUSES, loadCoauthors } from "./people-coauthors";
 import {
   compatible,
-  distance,
+  initialOnly,
   institutionKey,
   namedInstitution,
   normalizeName,
   splitPersonName,
 } from "./people-names";
+import { mostCommon, type NameSuggestion, suggestionsFor } from "./people-suggestions";
 
 // Matching printed names to people. Cautious by design (the design doc, "Matching old names to people"): the same full
 // name with a compatible institution links by itself; a name at institutions that do not fit, a middle name or initial,
@@ -29,18 +30,6 @@ interface Entry {
   printedInstitution: string; // as printed, for the person's institution
   /** A mentor field that names several people ("A/B", "A and B"): never matched, only reported. */
   several?: boolean;
-}
-
-interface NameSuggestion {
-  /** Why these are offered together. */
-  reason:
-    | "different institutions"
-    | "no institution"
-    | "middle name or initial"
-    | "near spelling"
-    | "several names in one field";
-  names: string[];
-  institutions: string[];
 }
 
 export interface LinkReport {
@@ -123,9 +112,6 @@ async function officerEntries(db: DB): Promise<Entry[]> {
   return out.filter((e): e is Entry => e !== null);
 }
 
-// Only an abstract that is in play makes a person: a draft, a withdrawn or a rejected abstract does not.
-const LINKABLE_STATUSES: AbstractStatus[] = ["submitted", "under_review", "revise", "accepted"];
-
 // An author's institution is the first affiliation printed for them.
 async function authorEntries(db: DB): Promise<Entry[]> {
   const authors = await db
@@ -159,78 +145,13 @@ async function authorEntries(db: DB): Promise<Entry[]> {
     .filter((e): e is Entry => e !== null);
 }
 
-const mostCommon = (values: string[]) => {
-  const counts = new Map<string, number>();
-  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
-  return (
-    [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? ""
-  );
-};
-
-// The groups the rule could not decide, then (for the small officer and award pool only) pairs of names that differ by
-// a middle name or one letter. The pair scan is quadratic, so the author pass leaves it out.
-function suggestionsFor(
-  groups: Map<string, Entry[]>,
-  blocked: Set<string>,
-  pairs: boolean,
-): NameSuggestion[] {
-  const out: NameSuggestion[] = [];
-  for (const key of blocked) {
-    const rows = groups.get(key)!;
-    out.push({
-      reason: rows.some((r) => !r.institution) ? "no institution" : "different institutions",
-      names: [mostCommon(rows.map((r) => r.name))],
-      institutions: [...new Set(rows.map((r) => r.institution).filter(Boolean))],
-    });
-  }
-  if (!pairs) return out;
-  const keys = [...groups.keys()].sort();
-  const parts = new Map(keys.map((k) => [k, k.split(" ")]));
-  for (let i = 0; i < keys.length; i += 1) {
-    for (let j = i + 1; j < keys.length; j += 1) {
-      const [a, b] = [keys[i], keys[j]];
-      const pa = parts.get(a)!;
-      const pb = parts.get(b)!;
-      let reason: NameSuggestion["reason"] | null = null;
-      if (
-        pa.length > 1 &&
-        pb.length > 1 &&
-        pa[0] === pb[0] &&
-        pa[pa.length - 1] === pb[pb.length - 1] &&
-        (pa.length !== pb.length || pa.slice(1, -1).join(" ")[0] === pb.slice(1, -1).join(" ")[0])
-      ) {
-        reason = "middle name or initial";
-      } else if (a.length >= 8 && distance(a, b) === 1) {
-        reason = "near spelling";
-      }
-      if (!reason) continue;
-      const rows = [...groups.get(a)!, ...groups.get(b)!];
-      out.push({
-        reason,
-        names: [
-          mostCommon(groups.get(a)!.map((r) => r.name)),
-          mostCommon(groups.get(b)!.map((r) => r.name)),
-        ],
-        institutions: [...new Set(rows.map((r) => r.institution).filter(Boolean))],
-      });
-    }
-  }
-  return out;
-}
-
-// "A Torres" is an initial and a surname: far too many people to treat as one.
-const initialOnly = (key: string) => {
-  const parts = key.split(" ");
-  return parts.length === 2 && parts[0].length === 1;
-};
-
 // `dryRun` reads the same matches and writes nothing, so the names that still need a person's eye can be listed at any
 // time, not only in the answer to the run that found them; `keep` is how many suggestions the report carries.
 async function matchEntries(
   db: DB,
   all: Entry[],
   pairs: boolean,
-  { dryRun = false, keep = 200 } = {},
+  { dryRun = false, keep = 200, coauthors = null as Coauthors | null } = {},
 ): Promise<LinkReport> {
   // A field naming several people is not one person: it is left unlinked and listed for review.
   const several = all.filter((e) => e.several);
@@ -295,7 +216,9 @@ async function matchEntries(
     // The institutions printed for these rows must fit each other and, when a person already exists, that person.
     const against = personId ? [institutionOf.get(personId)!] : [];
     const all2 = [...institutions, ...against];
-    if (!all2.every((a) => all2.every((b) => compatible(a, b)))) {
+    // Institutions that do not fit are still one person when shared co-authors tie them together (someone who moved).
+    const fits = all2.every((a) => all2.every((b) => compatible(a, b)));
+    if (!fits && !coauthors?.joins(key, (line) => read(line).key, against[0])) {
       blocked.add(key);
       continue;
     }
@@ -413,14 +336,19 @@ export function createPeopleMatching(db: DB) {
       const options = { dryRun: true, keep: Number.MAX_SAFE_INTEGER };
       return {
         officers: await matchEntries(db, await officerEntries(db), true, options),
-        authors: await matchEntries(db, await authorEntries(db), false, options),
+        authors: await matchEntries(db, await authorEntries(db), false, {
+          ...options,
+          coauthors: await loadCoauthors(db),
+        }),
       };
     },
 
     /** The same for abstract authors, whose institution is the first affiliation printed for them. */
     async linkAuthors(actor: Actor): Promise<LinkReport> {
       if (!isAdmin(actor)) throw new ForbiddenError();
-      return matchEntries(db, await authorEntries(db), false);
+      return matchEntries(db, await authorEntries(db), false, {
+        coauthors: await loadCoauthors(db),
+      });
     },
 
     /**
