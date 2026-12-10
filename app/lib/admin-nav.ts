@@ -2,7 +2,7 @@
 // in, the icon it wears, who may see it and how early it belongs on a phone's bottom bar. The layout reads this and
 // nothing else, so a new page is one line here. Pure (no data or server imports): tests/admin-nav.test.ts runs it for
 // every kind of person.
-import { OFFICER_AREAS, type OfficerArea } from "./data-access/core";
+import { OFFICER_AREAS, type OfficerArea } from "./officer-areas";
 import { MEETING, MEETING_GROUP } from "./admin-nav-meeting";
 
 /** The keys of the icon table in routes/admin.layout.tsx; no two entries in this file share one. */
