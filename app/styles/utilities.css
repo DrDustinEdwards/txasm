@@ -53,7 +53,10 @@
 }
 
 /* The header's sections, listed in the footer for a reader without JavaScript (public.layout.tsx): they sit in the
-   row with the other footer links. */
-.cap-site-footer-links noscript {
-  display: contents;
+   row with the other footer links. Only without scripting: with it, a browser keeps the links inside noscript as
+   plain text and hides the element, and showing it prints the markup. */
+@media (scripting: none) {
+  .cap-site-footer-links noscript {
+    display: contents;
+  }
 }
