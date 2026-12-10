@@ -7,7 +7,7 @@ import {
   type DB,
   DeadlinePassedError,
   ForbiddenError,
-  isChair,
+  runsRegistrations,
   NotFoundError,
   ValidationError,
 } from "./core";
@@ -61,7 +61,7 @@ export function createRegistrationOwn(db: DB) {
     const row = await db.query.registration.findFirst({
       where: eq(schema.registration.id, registrationId),
     });
-    if (!row || (row.registeredById !== actor.userId && !isChair(actor, row.editionId))) {
+    if (!row || (row.registeredById !== actor.userId && !runsRegistrations(actor, row.editionId))) {
       throw new NotFoundError();
     }
     return row;
@@ -76,7 +76,7 @@ export function createRegistrationOwn(db: DB) {
 
     /** A chair sets the date after which registrants cannot change their answers; null goes back to the meeting's start. */
     async setEditsUntil(actor: Actor, editionId: string, until: Date | null) {
-      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      if (!runsRegistrations(actor, editionId)) throw new ForbiddenError();
       await editionOf(editionId);
       await db
         .insert(schema.registrationSetting)

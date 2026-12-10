@@ -1,5 +1,5 @@
 import type { Route } from "./+types/admin.editions.$editionId.registrations.export";
-import { requireChairEdition } from "~/lib/auth.server";
+import { requireRegistrationsEdition } from "~/lib/auth.server";
 import { csvFile } from "~/lib/csv.server";
 import { isAdmin } from "~/lib/data-access";
 import { moneyInputValue } from "@dustinedwards/site-runtime/money";
@@ -7,7 +7,7 @@ import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "~/lib/vocab";
 
 /** The meeting's registrations as a CSV file, one row per attendee. */
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const { actor, da, edition } = await requireChairEdition(request, params.editionId);
+  const { actor, da, edition } = await requireRegistrationsEdition(request, params.editionId);
   const rows = await da.registrations.listForEdition(actor, edition.id);
   // Dietary, access and emergency-contact details are the admin's; a chair's file has no such columns.
   const sensitive = isAdmin(actor);

@@ -198,7 +198,7 @@ export function createDecisionRelease(db: DB) {
       if (!isChair(actor, abs.editionId)) throw new ForbiddenError();
       if (!(await chairsAbstract(db, actor, abs))) {
         throw new ValidationError(
-          "This is your own abstract. Another chair or an admin has to notify its author.",
+          "This is your own abstract or your student's. Another chair or an admin has to notify its author.",
         );
       }
 

@@ -18,7 +18,7 @@ import {
   AlreadyExistsError,
   type DB,
   ForbiddenError,
-  isAdmin,
+  can,
   isChair,
   NotFoundError,
   ValidationError,
@@ -35,7 +35,7 @@ function assertDocumentCategory(value: string): DocumentCategory {
 // meeting the document belongs to. A document with no meeting (a newsletter) is
 // admin-only.
 function assertDocumentWrite(actor: Actor, editionId: string | null): void {
-  if (isAdmin(actor)) return;
+  if (can(actor, "content")) return;
   if (editionId && isChair(actor, editionId)) return;
   throw new ForbiddenError();
 }
@@ -189,7 +189,7 @@ export function createDocuments(db: DB) {
     },
 
     async listAll(actor: Actor, category?: DocumentCategory) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "content")) throw new ForbiddenError();
       const where = category
         ? eq(schema.document.category, assertDocumentCategory(category))
         : undefined;

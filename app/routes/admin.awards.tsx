@@ -10,7 +10,7 @@ import { Empty } from "capsomer/react/empty";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.awards";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin } from "~/lib/auth.server";
+import { requireArea } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
@@ -23,7 +23,7 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireArea(request, "awards");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const list = await da.awards.listAll();
   const counts = await Promise.all(
@@ -41,7 +41,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "awards");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "");

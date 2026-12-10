@@ -12,7 +12,7 @@ import "~/styles/admin-pages.css";
 import { Disclosure } from "capsomer/react/disclosure";
 import type { Route } from "./+types/admin.trail";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin } from "~/lib/auth.server";
+import { requireArea } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { SEASON_LABELS, SEASONS, type Season } from "~/lib/vocab";
 import { meetingLabel } from "~/lib/trail";
@@ -30,7 +30,7 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  await requireAdmin(request);
+  await requireArea(request, "content");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const [page, national] = await Promise.all([
     da.trail.getPage({ stored: true }),
@@ -76,7 +76,7 @@ function readMeeting(form: FormData) {
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "content");
   const form = await readForm(request, FORM_LIMIT);
   const { intent, id = "" } = Object.fromEntries(form) as Record<string, string>;
   const da = getDataAccess(context.get(cloudflareContext).env);

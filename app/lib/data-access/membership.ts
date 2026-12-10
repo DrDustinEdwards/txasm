@@ -1,7 +1,7 @@
 import { and, desc, eq, isNotNull, ne } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
-import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
+import { type Actor, type DB, ForbiddenError, can, runBatch } from "./core";
 import { holderOfEmail, provedRow, topIn, topPersonId } from "./people-find";
 import { lastActive } from "./people-activity";
 import { normalizeName, splitPersonName } from "./people-names";
@@ -217,7 +217,7 @@ export function createMemberships(db: DB) {
   return {
     /** Members, one line per person from the membership that ends last: current ones, or those that have lapsed. */
     async list(actor: Actor, options: { lapsed?: boolean } = {}, now = Date.now()) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       const rows = await db
         .select({
           personId: schema.membership.personId,
@@ -256,7 +256,7 @@ export function createMemberships(db: DB) {
      * times. It also picks up a meeting whose end date changed after people registered.
      */
     async rebuild(actor: Actor): Promise<{ written: number; peopleCreated: number }> {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       const [registrations, emails, accounts, people, meetings] = await Promise.all([
         db.select().from(schema.registration),
         db

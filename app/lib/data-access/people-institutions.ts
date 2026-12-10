@@ -2,7 +2,7 @@
 // other ways an institution is written (an abbreviation, an older name, another spelling).
 import { asc, eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import { type Actor, type DB, ForbiddenError, isAdmin, ValidationError } from "./core";
+import { type Actor, type DB, ForbiddenError, can, ValidationError } from "./core";
 import { institutionKey, namedInstitution } from "./people-names";
 
 export interface InstitutionAlias {
@@ -62,12 +62,12 @@ export function createInstitutionAliases(db: DB) {
     all,
 
     async list(actor: Actor) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       return all();
     },
 
     async create(actor: Actor, input: InstitutionAlias) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       const values = validate(input);
       const key = institutionKey(values.alias);
       const existing = await all();
@@ -85,7 +85,7 @@ export function createInstitutionAliases(db: DB) {
     },
 
     async remove(actor: Actor, id: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       await db.delete(schema.institutionAlias).where(eq(schema.institutionAlias.id, id));
       return { id };
     },

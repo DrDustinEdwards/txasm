@@ -17,6 +17,8 @@ import {
   AlreadyExistsError,
   type DB,
   ForbiddenError,
+  can,
+  readsMeeting,
   isAdmin,
   isChair,
   NotFoundError,
@@ -111,8 +113,9 @@ const newestFirst = [
 
 export function createEditions(db: DB) {
   return {
+    // Every meeting, for whoever picks one to work on: an admin, and an officer given Meetings or Registrations.
     async list(actor: Actor) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "meetings") && !can(actor, "registrations")) throw new ForbiddenError();
       return db
         .select()
         .from(schema.edition)
@@ -135,7 +138,7 @@ export function createEditions(db: DB) {
     // Admin only. Season must be one of the two values and (season, year) must be
     // unique. The slug is derived from both, e.g. "spring-2027".
     async create(actor: Actor, input: EditionInput) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "meetings")) throw new ForbiddenError();
       const name = checkedName(input);
 
       const existing = await db.query.edition.findFirst({
@@ -176,7 +179,7 @@ export function createEditions(db: DB) {
     // Admin only: fixes a meeting's name, season or year after it was made. The web address follows season and year,
     // so changing either moves the meeting's pages; the same season and year as another meeting is refused.
     async rename(actor: Actor, editionId: string, input: EditionInput) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "meetings")) throw new ForbiddenError();
       const row = await db.query.edition.findFirst({ where: eq(schema.edition.id, editionId) });
       if (!row) throw new NotFoundError();
       const name = checkedName(input);
@@ -233,9 +236,9 @@ export function createEditions(db: DB) {
     },
 
     // Chair-readable: chair-gated pages (program, speakers, book) load their
-    // edition through this. isChair already includes platform admins.
+    // edition through this, and so do the pages an officer's Meetings or Registrations area opens (readsMeeting).
     async getById(actor: Actor, editionId: string) {
-      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      if (!readsMeeting(actor, editionId)) throw new ForbiddenError();
       const row = await db.query.edition.findFirst({
         where: eq(schema.edition.id, editionId),
       });
@@ -246,7 +249,7 @@ export function createEditions(db: DB) {
     // Admin edit of status and the registration and submission windows. A
     // deadline cannot fall before its matching opens-at when both are set.
     async update(actor: Actor, editionId: string, patch: EditionPatch) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "meetings")) throw new ForbiddenError();
       const row = await db.query.edition.findFirst({
         where: eq(schema.edition.id, editionId),
       });

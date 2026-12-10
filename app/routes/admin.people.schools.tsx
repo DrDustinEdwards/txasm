@@ -9,7 +9,7 @@ import { Empty } from "capsomer/react/empty";
 import "~/styles/admin-pages.css";
 import type { Route } from "./+types/admin.people.schools";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin } from "~/lib/auth.server";
+import { requireArea } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
@@ -24,13 +24,13 @@ export function meta({ matches }: Route.MetaArgs) {
 // Other ways a school is printed (an abbreviation, an older name, another spelling). Matching names to people reads
 // each as the school beside it.
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "people");
   const da = getDataAccess(context.get(cloudflareContext).env);
   return { aliases: await da.institutionAliases.list(actor) };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "people");
   const { institutionAliases } = getDataAccess(context.get(cloudflareContext).env);
   const form = await readForm(request, FORM_LIMIT);
   const text = (name: string) => String(form.get(name) ?? "");

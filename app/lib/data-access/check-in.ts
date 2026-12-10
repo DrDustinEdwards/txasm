@@ -6,7 +6,7 @@ import {
   type DB,
   clampSearchTerm,
   ForbiddenError,
-  isChair,
+  runsRegistrations,
   NotFoundError,
 } from "./core";
 
@@ -141,7 +141,7 @@ export function createCheckIn(db: DB) {
 
     /** How many of the meeting's active registrations have checked in. */
     async counts(actor: Actor, editionId: string) {
-      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      if (!runsRegistrations(actor, editionId)) throw new ForbiddenError();
       const rows = await db
         .select({ checkedInAt: schema.registration.checkedInAt })
         .from(schema.registration)
@@ -156,7 +156,7 @@ export function createCheckIn(db: DB) {
 
     /** The registration behind a scanned or typed code, for this meeting's desk. */
     async byCode(actor: Actor, editionId: string, input: string) {
-      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      if (!runsRegistrations(actor, editionId)) throw new ForbiddenError();
       const code = codeFrom(input);
       if (!code) throw new NotFoundError();
       const row = await db.query.registration.findFirst({
@@ -171,7 +171,7 @@ export function createCheckIn(db: DB) {
 
     /** The meeting's active registrations as name badges, in surname order, for the chair to print. */
     async badges(actor: Actor, editionId: string) {
-      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      if (!runsRegistrations(actor, editionId)) throw new ForbiddenError();
       const rows = await db
         .select()
         .from(schema.registration)
@@ -191,7 +191,7 @@ export function createCheckIn(db: DB) {
 
     /** People whose name, address or institution holds the typed text, active registrations first. */
     async search(actor: Actor, editionId: string, query: string) {
-      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      if (!runsRegistrations(actor, editionId)) throw new ForbiddenError();
       const term = clampSearchTerm(query);
       if (term.length < 2) return [];
       const rows = await db

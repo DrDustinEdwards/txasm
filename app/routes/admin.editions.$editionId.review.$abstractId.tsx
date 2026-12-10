@@ -65,7 +65,8 @@ export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
     >
       {withheld ? (
         <Banner tone="info">
-          This is your own abstract. Another chair or an admin reads its reviews and decides it.
+          This is your own abstract or your student's. Another chair or an admin reads its reviews
+          and decides it.
         </Banner>
       ) : reviews.length === 0 ? (
         <Empty

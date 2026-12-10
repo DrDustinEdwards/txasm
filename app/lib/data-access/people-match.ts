@@ -3,7 +3,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { topIn } from "./people-find";
 import { createInstitutionAliases, institutionReader } from "./people-institutions";
-import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
+import { type Actor, type DB, ForbiddenError, can, runBatch } from "./core";
 import { type Coauthors, LINKABLE_STATUSES, loadCoauthors } from "./people-coauthors";
 import {
   compatible,
@@ -323,7 +323,7 @@ export function createPeopleMatching(db: DB) {
      * creating a person where none exists.
      */
     async linkOfficersAndAwardees(actor: Actor): Promise<LinkReport> {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       return matchEntries(db, await officerEntries(db), true);
     },
 
@@ -332,7 +332,7 @@ export function createPeopleMatching(db: DB) {
      * mentor names, then the author names. The page behind the "to review" counts.
      */
     async listToReview(actor: Actor) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       const options = { dryRun: true, keep: Number.MAX_SAFE_INTEGER };
       return {
         officers: await matchEntries(db, await officerEntries(db), true, options),
@@ -345,7 +345,7 @@ export function createPeopleMatching(db: DB) {
 
     /** The same for abstract authors, whose institution is the first affiliation printed for them. */
     async linkAuthors(actor: Actor): Promise<LinkReport> {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       return matchEntries(db, await authorEntries(db), false, {
         coauthors: await loadCoauthors(db),
       });
@@ -356,7 +356,7 @@ export function createPeopleMatching(db: DB) {
      * in a meeting of the award's year. Two or none leaves the row unlinked.
      */
     async linkAwardsToAbstracts(actor: Actor): Promise<AwardLinkReport> {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       const recipients = await db
         .select({
           id: schema.awardRecipient.id,

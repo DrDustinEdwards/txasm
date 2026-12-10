@@ -32,6 +32,7 @@ import { getUserContext } from "~/lib/auth.server";
 import { BrandMark } from "~/components/brand-mark";
 import { initials } from "capsomer/behavior/avatar";
 import { chairSteps } from "~/lib/chair-pages";
+import type { OfficerArea } from "~/lib/data-access";
 import { THEME_COOKIE, THEME_PREF_KEY } from "~/lib/theme";
 
 // The admin and chair areas are apps: every route under this layout hydrates (root.tsx, the `hydrate` handle).
@@ -47,8 +48,8 @@ export const headers = () => PRIVATE_PAGE_HEADERS;
 // the existing user context to decide which menu entries to show, and the
 // active meeting name for the page.
 export async function loader({ request }: Route.LoaderArgs) {
-  const { user, isAdmin, isReviewer, isJudge, isChair } = await getUserContext(request);
-  return { email: user?.email ?? null, isAdmin, isReviewer, isJudge, isChair };
+  const { user, isAdmin, isReviewer, isJudge, isChair, areas } = await getUserContext(request);
+  return { email: user?.email ?? null, isAdmin, isReviewer, isJudge, isChair, areas };
 }
 
 type Entry = AdminEntry & { end?: boolean };
@@ -77,7 +78,7 @@ const ICONS = {
 // "up to five ... and no More, because the menu button opens the full list").
 const TAB_LABELS: Record<string, string> = {
   "All Meetings": "Meetings",
-  "Chair Tools": "Chair",
+  "Chair Portal": "Chair",
   "Branch Officers": "Officers",
   "My Reviews": "Reviews",
 };
@@ -93,6 +94,10 @@ function phoneTabs(nav: AdminEntry[], editionId?: string): AdminEntry[] {
     .map(({ group: _group, ...n }) => ({ ...n, label: TAB_LABELS[n.label] ?? n.label }));
 }
 
+// The chair pages an officer given Registrations may open without chairing the meeting (auth.server.ts
+// requireRegistrations guards the same two).
+const REGISTRATION_STEPS = new Set(["Registrations", "Check-In"]);
+
 // The menu, grouped. Entries are shown by what the user already has: admins see
 // meeting config, a selected meeting shows its chair tools, reviewers see their
 // queue.
@@ -102,9 +107,19 @@ function adminNav(
     isReviewer,
     isJudge,
     isChair,
-  }: { isAdmin: boolean; isReviewer: boolean; isJudge: boolean; isChair: boolean },
+    areas,
+  }: {
+    isAdmin: boolean;
+    isReviewer: boolean;
+    isJudge: boolean;
+    isChair: boolean;
+    areas: OfficerArea[];
+  },
   editionId?: string,
 ): Entry[] {
+  // An admin opens every page; an officer the pages of the areas an admin ticked for them.
+  const can = (area: OfficerArea) => isAdmin || areas.includes(area);
+  const when = (show: boolean, ...entries: Entry[]) => (show ? entries : []);
   const e = (
     group: string,
     label: string,
@@ -121,35 +136,53 @@ function adminNav(
   });
   const meeting = `/admin/editions/${editionId}`;
   return [
-    ...(isChair && !isAdmin ? [e("Meetings", "Chair Tools", "/chair", "meetings", true)] : []),
-    ...(isAdmin
-      ? [
-          e("Meetings", "All Meetings", "/admin", "meetings", true),
-          e("Meetings", "New Meeting", "/admin/editions/new", "add"),
-          e("Platform", "Awards", "/admin/awards", "award"),
-          e("Platform", "Branch Officers", "/admin/officers", "people"),
-          e("Platform", "People", "/admin/people", "people"),
-          e("Platform", "Members", "/admin/members", "people"),
-          e("Platform", "Trail", "/admin/trail", "meetings"),
-          e("Platform", "Documents", "/admin/documents", "document"),
-          e("Platform", "Messages", "/admin/messages", "queue"),
-          e("Platform", "Email Forwards", "/admin/mail", "queue"),
-          e("Platform", "Settings", "/admin/settings", "settings"),
-        ]
-      : []),
+    ...when(isChair && !isAdmin, e("Meetings", "Chair Portal", "/chair", "meetings", true)),
+    ...when(
+      can("meetings") || can("registrations"),
+      e("Meetings", "All Meetings", "/admin", "meetings", true),
+    ),
+    ...when(can("meetings"), e("Meetings", "New Meeting", "/admin/editions/new", "add")),
+    ...when(can("awards"), e("Platform", "Awards", "/admin/awards", "award")),
+    ...when(can("content"), e("Platform", "Branch Officers", "/admin/officers", "people")),
+    ...when(
+      can("people"),
+      e("Platform", "People", "/admin/people", "people"),
+      e("Platform", "Members", "/admin/members", "people"),
+    ),
+    ...when(
+      can("content"),
+      e("Platform", "Trail", "/admin/trail", "meetings"),
+      e("Platform", "Documents", "/admin/documents", "document"),
+    ),
+    ...when(can("messages"), e("Platform", "Messages", "/admin/messages", "queue")),
+    ...when(
+      isAdmin,
+      e("Platform", "Email Forwards", "/admin/mail", "queue"),
+      e("Platform", "Settings", "/admin/settings", "settings"),
+    ),
     ...(editionId
       ? [
-          // The meeting's settings are the admin's; a chair gets the pages they may open (lib/chair-pages.ts, the one list).
-          ...(isAdmin
-            ? [
-                e("This meeting", "Overview", meeting, "overview", true),
-                e("This meeting", "Fees", `${meeting}/categories`, "ticket"),
-                e("This meeting", "Abstract Categories", `${meeting}/abstract-categories`, "tag"),
-                e("This meeting", "Roles", `${meeting}/roles`, "roles"),
-              ]
-            : []),
+          // A meeting's setup follows the areas; its roles are the admin's. A chair gets the pages they may open
+          // (lib/chair-pages.ts, the one list); an officer who is not a chair gets the registration pages alone.
+          ...when(can("meetings"), e("This meeting", "Overview", meeting, "overview", true)),
+          ...when(
+            can("registrations"),
+            e("This meeting", "Fees", `${meeting}/categories`, "ticket"),
+          ),
+          ...when(
+            can("meetings"),
+            e("This meeting", "Abstract Categories", `${meeting}/abstract-categories`, "tag"),
+          ),
+          ...when(isAdmin, e("This meeting", "Roles", `${meeting}/roles`, "roles")),
           ...chairSteps(editionId).flatMap((group) =>
-            group.steps.map((step) => e("This meeting", step.label, step.to, step.icon)),
+            group.steps
+              .filter(
+                (step) =>
+                  isAdmin ||
+                  isChair ||
+                  (can("registrations") && REGISTRATION_STEPS.has(step.label)),
+              )
+              .map((step) => e("This meeting", step.label, step.to, step.icon)),
           ),
         ]
       : []),
@@ -164,13 +197,15 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
   const { isAdmin, isChair, isReviewer, isJudge } = loaderData;
   const area = isAdmin
     ? "Admin"
-    : isChair
-      ? "Chair"
-      : isReviewer
-        ? "Review"
-        : isJudge
-          ? "Judging"
-          : "Admin";
+    : loaderData.areas.length > 0
+      ? "Officer"
+      : isChair
+        ? "Chair"
+        : isReviewer
+          ? "Review"
+          : isJudge
+            ? "Judging"
+            : "Admin";
   const { editionId } = useParams();
   const { pathname } = useLocation();
   const rootData = useRouteLoaderData<typeof rootLoader>("root");

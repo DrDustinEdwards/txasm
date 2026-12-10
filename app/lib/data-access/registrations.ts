@@ -11,7 +11,7 @@ import {
   type DB,
   DeadlinePassedError,
   FieldErrors,
-  isChair,
+  runsRegistrations,
   NotFoundError,
   runBatch,
   ValidationError,
@@ -272,7 +272,7 @@ export function createRegistrations(db: DB) {
             "That registration was paid and then canceled. Ask an organizer to help.",
           );
         }
-        if (existing.registeredById !== actor.userId && !isChair(actor, editionId)) {
+        if (existing.registeredById !== actor.userId && !runsRegistrations(actor, editionId)) {
           throw new AlreadyExistsError(
             "Someone is already registered with that email. Ask an organizer if you need to change it.",
           );

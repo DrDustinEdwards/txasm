@@ -190,7 +190,7 @@ export function createChairTools(db: DB) {
           skipped.push({
             abstractId,
             reason:
-              "This is your own abstract. Another chair or an admin has to assign reviewers to it.",
+              "This is your own abstract or your student's. Another chair or an admin has to assign reviewers to it.",
           });
         } else if (!reviewer) {
           skipped.push({ abstractId, reason: new NotFoundError("reviewer not found").message });
@@ -276,7 +276,8 @@ export function createChairTools(db: DB) {
         } else if (own.has(abstractId)) {
           skipped.push({
             abstractId,
-            reason: "This is your own abstract. Another chair or an admin has to decide it.",
+            reason:
+              "This is your own abstract or your student's. Another chair or an admin has to decide it.",
           });
         } else if (decidedIds.has(abstractId)) {
           skipped.push({ abstractId, reason: "Already has a decision." });

@@ -13,7 +13,7 @@ import { Link } from "capsomer/react/link";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.awards.$slug";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin } from "~/lib/auth.server";
+import { requireArea } from "~/lib/auth.server";
 import { getDataAccess, type AwardRecipientView } from "~/lib/data-access";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
@@ -28,7 +28,7 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "awards");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const { award } = await da.awards.getBySlug(params.slug);
   const recipients = await da.awardRecipients.listForAward(award.id);
@@ -63,7 +63,7 @@ function readInput(form: FormData) {
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "awards");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "");

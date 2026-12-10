@@ -11,7 +11,7 @@ import type { Route } from "./+types/admin.messages";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
-import { requireAdmin } from "~/lib/auth.server";
+import { requireArea } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { MESSAGES_PER_PAGE } from "~/lib/data-access/contact";
 import { DATE_TIME, joinMeta } from "~/lib/format";
@@ -25,7 +25,7 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "messages");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const page = Math.min(
     Math.max(Number(new URL(request.url).searchParams.get("page")) || 1, 1),
@@ -39,7 +39,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "messages");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const form = await readForm(request, FORM_LIMIT);
   if (form.get("intent") !== "handled") return data({ error: "Unknown action." }, { status: 400 });

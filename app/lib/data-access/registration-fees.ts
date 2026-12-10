@@ -5,7 +5,7 @@ import {
   type Actor,
   type DB,
   ForbiddenError,
-  isAdmin,
+  can,
   firstOrNotFound,
   runBatch,
   ValidationError,
@@ -89,7 +89,7 @@ export function createRegistrationCategories(db: DB) {
 
   return {
     async listForEdition(actor: Actor, editionId: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "registrations")) throw new ForbiddenError();
       return byEdition(editionId);
     },
 
@@ -108,7 +108,7 @@ export function createRegistrationCategories(db: DB) {
     },
 
     async create(actor: Actor, editionId: string, input: FeeInput) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "registrations")) throw new ForbiddenError();
       const [created] = await db
         .insert(schema.registrationCategory)
         .values({ editionId, ...cleanFee(input) })
@@ -117,7 +117,7 @@ export function createRegistrationCategories(db: DB) {
     },
 
     async update(actor: Actor, id: string, input: FeeInput) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "registrations")) throw new ForbiddenError();
       return firstOrNotFound(
         db
           .update(schema.registrationCategory)
@@ -129,7 +129,7 @@ export function createRegistrationCategories(db: DB) {
 
     /** Copies another meeting's fees into this one, so a new meeting starts from the last one's list. */
     async copyFrom(actor: Actor, editionId: string, fromEditionId: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "registrations")) throw new ForbiddenError();
       if (fromEditionId === editionId) {
         throw new ValidationError("Choose another meeting to copy the fees from.");
       }

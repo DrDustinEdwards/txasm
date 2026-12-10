@@ -4,7 +4,7 @@ import { logEvent } from "@dustinedwards/site-runtime/log";
 import { CONTACT_MESSAGE_MAX, CONTACT_NAME_MAX } from "../contact-limits";
 import type { FieldError } from "../field-errors";
 import * as schema from "../../db/schema";
-import { firstOrNotFound, type Actor, type DB, FieldErrors, ForbiddenError, isAdmin } from "./core";
+import { firstOrNotFound, type Actor, type DB, FieldErrors, ForbiddenError, can } from "./core";
 
 export const MESSAGES_PER_PAGE = 25;
 
@@ -45,7 +45,7 @@ export function createContactMessages(db: DB) {
 
     /** One page, newest first. Asks for one more than `limit` so the caller knows whether an older page exists. */
     async list(actor: Actor, { limit = MESSAGES_PER_PAGE, offset = 0 } = {}) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "messages")) throw new ForbiddenError();
       const size = Math.min(Math.max(Math.trunc(limit) || MESSAGES_PER_PAGE, 1), 100);
       const rows = await db
         .select()
@@ -57,7 +57,7 @@ export function createContactMessages(db: DB) {
     },
 
     async markHandled(actor: Actor, id: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "messages")) throw new ForbiddenError();
       await firstOrNotFound(
         db
           .update(schema.contactMessage)

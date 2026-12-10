@@ -14,7 +14,7 @@ import { Form, redirect, useActionData } from "react-router";
 import { ConfirmForm, RowAction } from "~/components/confirm-form";
 import type { Route } from "./+types/admin.people.$id";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { refuse, requireAdmin } from "~/lib/auth.server";
+import { refuse, requireArea } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
@@ -32,7 +32,7 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "people");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const detail = await da.people
     .get(actor, params.id)
@@ -54,7 +54,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 }
 
 export async function action({ request, params, context }: Route.ActionArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "people");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const form = await readForm(request, FORM_LIMIT);
   const text = (key: string) => String(form.get(key) ?? "");

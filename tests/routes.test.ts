@@ -202,7 +202,8 @@ test("every route whose loader or action needs a signed-in user is on the privat
   };
   walk(routes as unknown as Entry[], "");
   assert.ok(found.length > 40);
-  const GUARD = /\b(requireUser|requireActor|requireAdmin|requireChair|requireChairEdition)\(/;
+  const GUARD =
+    /\b(requireUser|requireActor|requireAdmin|requireArea|requireAreaEdition|requireRegistrations|requireRegistrationsEdition|requireChair|requireChairEdition)\(/;
   const guarded = found.filter(({ file }) => GUARD.test(readFileSync(`app/${file}`, "utf8")));
   assert.ok(guarded.length > 40);
   const missing = guarded

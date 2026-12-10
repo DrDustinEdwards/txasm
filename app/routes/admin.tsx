@@ -10,7 +10,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireActor, requireAdmin } from "~/lib/auth.server";
-import { getDataAccess, isAdmin, isChairAnywhere } from "~/lib/data-access";
+import { can, getDataAccess, isAdmin, isChairAnywhere, isOfficer } from "~/lib/data-access";
 import { EditionStatusPill } from "~/components/edition-status-pill";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -18,18 +18,32 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  // A chair who is not an admin has their own front door, not a 403.
+  // An officer lands here with the pages an admin gave them; a chair who is neither has their own front door, not a 403.
   const asked = await requireActor(request);
-  if (!isAdmin(asked.actor) && isChairAnywhere(asked.actor)) throw redirect("/chair");
-  const { actor } = await requireAdmin(request);
+  if (!isAdmin(asked.actor) && !isOfficer(asked.actor) && isChairAnywhere(asked.actor)) {
+    throw redirect("/chair");
+  }
+  const { actor } = isOfficer(asked.actor) ? asked : await requireAdmin(request);
   const { env } = context.get(cloudflareContext);
-  const editions = await getDataAccess(env).editions.list(actor);
-  return { editions };
+  const canMeetings = can(actor, "meetings");
+  const seesMeetings = canMeetings || can(actor, "registrations");
+  const editions = seesMeetings ? await getDataAccess(env).editions.list(actor) : [];
+  return { editions, canMeetings, seesMeetings };
 }
 
 type EditionRow = Route.ComponentProps["loaderData"]["editions"][number];
 
-function MeetingList({ label, rows }: { label: string; rows: EditionRow[] }) {
+// `to` is where a meeting's name leads: its overview for whoever sets meetings up, its registrations for an officer
+// who only runs those.
+function MeetingList({
+  label,
+  rows,
+  to,
+}: {
+  label: string;
+  rows: EditionRow[];
+  to: (id: string) => string;
+}) {
   return (
     <Stack as="section" gap={3} aria-label={label}>
       <Title as="h2" size={4}>
@@ -43,7 +57,7 @@ function MeetingList({ label, rows }: { label: string; rows: EditionRow[] }) {
             <li key={edition.id} className="row-pad">
               <div className="cap-spread">
                 <Stack gap={1}>
-                  <Text as={Link} to={`/admin/editions/${edition.id}`} weight="strong">
+                  <Text as={Link} to={to(edition.id)} weight="strong">
                     {edition.name}
                   </Text>
                   {where ? (
@@ -63,7 +77,9 @@ function MeetingList({ label, rows }: { label: string; rows: EditionRow[] }) {
 }
 
 export default function AdminIndex({ loaderData }: Route.ComponentProps) {
-  const { editions } = loaderData;
+  const { editions, canMeetings, seesMeetings } = loaderData;
+  const to = (id: string) =>
+    canMeetings ? `/admin/editions/${id}` : `/admin/editions/${id}/registrations`;
   const past = editions.filter((e) => e.status === "complete" || e.status === "archived");
   const current = editions.filter((e) => !past.includes(e));
 
@@ -71,21 +87,31 @@ export default function AdminIndex({ loaderData }: Route.ComponentProps) {
     <AdminPage
       title="Meetings"
       actions={
-        <ButtonLink to="/admin/editions/new" variant="primary">
-          New meeting
-        </ButtonLink>
+        canMeetings ? (
+          <ButtonLink to="/admin/editions/new" variant="primary">
+            New meeting
+          </ButtonLink>
+        ) : undefined
       }
     >
-      {editions.length === 0 ? (
+      {!seesMeetings ? (
+        <Empty kind="nothing-yet" title="Your pages are in the menu." />
+      ) : editions.length === 0 ? (
         <Empty
           kind="nothing-yet"
           title="No meetings yet."
-          action={<ButtonLink to="/admin/editions/new">Create the first meeting</ButtonLink>}
+          action={
+            canMeetings ? (
+              <ButtonLink to="/admin/editions/new">Create the first meeting</ButtonLink>
+            ) : undefined
+          }
         />
       ) : (
         <>
-          {current.length > 0 ? <MeetingList label="Being Planned or Run" rows={current} /> : null}
-          {past.length > 0 ? <MeetingList label="Finished" rows={past} /> : null}
+          {current.length > 0 ? (
+            <MeetingList label="Being Planned or Run" rows={current} to={to} />
+          ) : null}
+          {past.length > 0 ? <MeetingList label="Finished" rows={past} to={to} /> : null}
         </>
       )}
     </AdminPage>

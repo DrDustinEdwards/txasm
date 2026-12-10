@@ -8,7 +8,7 @@ import {
   type DB,
   ForbiddenError,
   isAdmin,
-  isChair,
+  runsRegistrations,
   NotFoundError,
   runBatch,
   ValidationError,
@@ -83,13 +83,13 @@ export function createRegistrationAdmin(
       where: eq(schema.registration.id, registrationId),
     });
     if (!row) throw new NotFoundError();
-    if (!isChair(actor, row.editionId)) throw new ForbiddenError();
+    if (!runsRegistrations(actor, row.editionId)) throw new ForbiddenError();
     return row;
   };
 
   return {
     async listForEdition(actor: Actor, editionId: string) {
-      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      if (!runsRegistrations(actor, editionId)) throw new ForbiddenError();
       const rows = await db
         .select()
         .from(schema.registration)

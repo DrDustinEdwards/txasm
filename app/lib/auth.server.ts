@@ -13,6 +13,7 @@ import { getDb } from "../db/index.server";
 import {
   ForbiddenError,
   NotFoundError,
+  can,
   getActor,
   getDataAccess,
   isAdmin,
@@ -20,7 +21,9 @@ import {
   isChairAnywhere,
   isJudgeAnywhere,
   isReviewerAnywhere,
+  runsRegistrations,
   type Actor,
+  type OfficerArea,
 } from "./data-access";
 import { emailChangeEmail, magicLinkEmail, securityNoticeEmail, sendEmail } from "./email.server";
 import { siteNames } from "./site-names.server";
@@ -228,6 +231,8 @@ export interface UserContext {
   isReviewer: boolean;
   isJudge: boolean;
   isChair: boolean;
+  /** The parts of the admin area a current officer may open; empty for everyone else, an admin included. */
+  areas: OfficerArea[];
 }
 
 export interface ChairContext {
@@ -305,6 +310,15 @@ export async function requireAdmin(request: Request): Promise<AdminContext> {
   return { user, actor };
 }
 
+// Require one part of the admin area: an admin, or a current officer an admin gave that area to (the Branch Officers
+// admin page). An officer signs in like anyone else; an admin still comes through Access.
+export async function requireArea(request: Request, area: OfficerArea): Promise<AdminContext> {
+  const { user, actor } = await requireActor(request);
+  if (!can(actor, area)) throw forbidden(request, "admin");
+  if (isAdmin(actor)) await requireAdminAccess(request);
+  return { user, actor };
+}
+
 async function requireAdminAccess(request: Request) {
   if (!(await adminAccessOk(env, request))) throw redirect(accessSignInUrl(request));
 }
@@ -336,6 +350,32 @@ export async function requireAdminEdition(request: Request, editionId: string) {
   return { actor, da, edition: await da.editions.getById(actor, editionId) };
 }
 
+// requireArea for an edition page's loader: also the data access and the edition.
+export async function requireAreaEdition(request: Request, area: OfficerArea, editionId: string) {
+  const { actor } = await requireArea(request, area);
+  const da = getDataAccess(env);
+  return { actor, da, edition: await da.editions.getById(actor, editionId) };
+}
+
+// Require someone who runs the meeting's registrations: a chair of it, an officer given Registrations, or an admin.
+export async function requireRegistrations(
+  request: Request,
+  editionId: string,
+): Promise<AdminContext> {
+  const { user, actor } = await requireActor(request);
+  if (!runsRegistrations(actor, editionId)) throw forbidden(request, "chair");
+  if (isAdmin(actor)) await requireAdminAccess(request);
+  return { user, actor };
+}
+
+// requireRegistrations for an edition page's loader: also the data access and the edition's id and name.
+export async function requireRegistrationsEdition(request: Request, editionId: string) {
+  const { actor } = await requireRegistrations(request, editionId);
+  const da = getDataAccess(env);
+  const { id, name } = await da.editions.getById(actor, editionId);
+  return { actor, da, edition: { id, name } };
+}
+
 // requireChair for an edition page's action: also the data access, the posted form and its intent.
 export async function requireChairForm(request: Request, editionId: string) {
   const { actor } = await requireChair(request, editionId);
@@ -347,7 +387,14 @@ export async function requireChairForm(request: Request, editionId: string) {
 export async function getUserContext(request: Request): Promise<UserContext> {
   const user = await getSessionUser(request);
   if (!user)
-    return { user: null, isAdmin: false, isReviewer: false, isJudge: false, isChair: false };
+    return {
+      user: null,
+      isAdmin: false,
+      isReviewer: false,
+      isJudge: false,
+      isChair: false,
+      areas: [],
+    };
   const actor = await getActor(env, user);
   return {
     user,
@@ -355,5 +402,6 @@ export async function getUserContext(request: Request): Promise<UserContext> {
     isReviewer: isReviewerAnywhere(actor),
     isJudge: isJudgeAnywhere(actor),
     isChair: isChairAnywhere(actor),
+    areas: actor.areas ?? [],
   };
 }

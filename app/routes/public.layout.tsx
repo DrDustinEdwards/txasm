@@ -52,7 +52,7 @@ function menuMeeting(m: {
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [{ user, isAdmin, isReviewer, isJudge, isChair }, upcoming] = await Promise.all([
+  const [{ user, isAdmin, isReviewer, isJudge, isChair, areas }, upcoming] = await Promise.all([
     getUserContext(request),
     da.editions.listUpcoming(),
   ]);
@@ -62,6 +62,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     isReviewer,
     isJudge,
     isChair,
+    isOfficer: areas.length > 0,
     // The Meetings menu leads with the next meeting.
     next: upcoming[0] ? menuMeeting(upcoming[0]) : null,
   };
@@ -82,6 +83,7 @@ function PublicHeader({
   isReviewer,
   isJudge,
   isChair,
+  isOfficer,
   next = null,
   wordmark,
   theme,
@@ -91,6 +93,7 @@ function PublicHeader({
   isReviewer?: boolean;
   isJudge?: boolean;
   isChair?: boolean;
+  isOfficer?: boolean;
   next?: MenuMeeting | null;
   wordmark?: string;
   theme: Theme | null;
@@ -127,9 +130,15 @@ function PublicHeader({
     ...(isReviewer ? [{ label: "My Reviews", href: "/review" }] : []),
     ...(isJudge ? [{ label: "My Judging", href: "/judging" }] : []),
     { label: "Account", href: "/account" },
-    // Below Account. An admin chairs every meeting, so the Admin entry covers them; a chair gets their own.
-    ...(isChair && !isAdmin ? [{ label: "Chair Tools", href: "/chair" }] : []),
-    ...(isAdmin ? [{ label: "Admin", href: "/admin" }] : []),
+    // Below Account, one entry, named for the person's senior role: an admin's covers the rest, an officer's covers
+    // a meeting they also chair (its pages are in the same menu), and a chair who is neither gets their own.
+    ...(isAdmin
+      ? [{ label: "Admin", href: "/admin" }]
+      : isOfficer
+        ? [{ label: "Officer Portal", href: "/admin" }]
+        : isChair
+          ? [{ label: "Chair Portal", href: "/chair" }]
+          : []),
   ].map((r) => ({ ...r, current: pathname.startsWith(r.href) }));
   return (
     <SiteHeader
@@ -222,6 +231,7 @@ function Frame({
     isReviewer: boolean;
     isJudge: boolean;
     isChair: boolean;
+    isOfficer: boolean;
     next: MenuMeeting | null;
   };
   children: React.ReactNode;

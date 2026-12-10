@@ -12,7 +12,7 @@ import { Text } from "capsomer/react/text";
 import "~/styles/admin-pages.css";
 import type { Route } from "./+types/admin.documents";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin } from "~/lib/auth.server";
+import { requireArea } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import {
   createDocument,
@@ -47,7 +47,7 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "content");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const filter = toCategory(new URL(request.url).searchParams.get("category"));
   const rows = await da.documents.listAll(actor, filter);
@@ -75,7 +75,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "content");
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
 

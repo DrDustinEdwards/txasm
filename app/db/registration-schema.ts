@@ -132,3 +132,4 @@ export const registrationSetting = sqliteTable("registration_setting", {
   editsUntil: tsMs("edits_until"),
   updatedAt: updatedAt(),
 });
+export * from "./officer-access-schema";
