@@ -1,6 +1,6 @@
 // What the treasurer's payments list says about a payment, in one place for the page and the spreadsheet.
 import { formatMoney, moneyInputValue } from "@dustinedwards/site-runtime/money";
-import { PAYMENT_ATTEMPT_LABELS, words } from "./vocab";
+import { PAYMENT_ATTEMPT_LABELS, outcomeWords } from "./vocab";
 import type { createPaymentList } from "./data-access/payment-list";
 
 type Row = Awaited<ReturnType<ReturnType<typeof createPaymentList>["list"]>>[number];
@@ -20,7 +20,7 @@ export function flagLines(row: Row): string[] {
     d?.kind === "dispute" && d.open ? "Dispute open" : "",
     flags.unreported ? "Dispute resolved for the payer, no amount reported: check PayPal" : "",
     d?.kind === "dispute" && !d.open && d.attention && !flags.unreported
-      ? `Dispute resolved: ${words(d.outcome) || "no outcome given"}`
+      ? `Dispute resolved: ${outcomeWords(d.outcome) || "no outcome given"}`
       : "",
   ].filter(Boolean);
 }

@@ -1,3 +1,4 @@
+import { BUYER_FAVOR, SELLER_FAVOR } from "../app/lib/vocab";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { admin, db, da, EDITION, paymentWorld, paypal, payment } from "./payment-world";
@@ -54,7 +55,7 @@ test("a dispute lost for the whole payment returns it through the refund path: t
   const resolved = dispute("RESOLVED", taken.captureId, {
     dispute_amount: { currency_code: "USD", value: "91.00" },
     dispute_outcome: {
-      outcome_code: "RESOLVED_BUYER_FAVOUR",
+      outcome_code: BUYER_FAVOR,
       amount_refunded: { currency_code: "USD", value: "91.00" },
     },
   });
@@ -70,7 +71,7 @@ test("a dispute lost for the whole payment returns it through the refund path: t
     assert.equal(reg.balanceCents, 0);
     assert.deepEqual(await refunds(reg.id), [4550]);
     assert.equal(reg.dispute?.open, false);
-    assert.equal(reg.dispute?.outcome, "RESOLVED_BUYER_FAVOUR");
+    assert.equal(reg.dispute?.outcome, BUYER_FAVOR);
   }
   const [row] = (await disputeRows(taken.paymentId)).results;
   assert.equal(row.returned_cents, 9100);
@@ -97,7 +98,7 @@ test("a dispute resolved for part of the payment waits for an organizer to say w
   await hook(
     dispute("RESOLVED", taken.captureId, {
       dispute_outcome: {
-        outcome_code: "RESOLVED_BUYER_FAVOUR",
+        outcome_code: BUYER_FAVOR,
         amount_refunded: { currency_code: "USD", value: "45.50" },
       },
     }),
@@ -118,11 +119,11 @@ test("a dispute won by the seller records its outcome and returns nothing", asyn
   const taken = await paid();
   await hook(
     dispute("RESOLVED", taken.captureId, {
-      dispute_outcome: { outcome_code: "RESOLVED_SELLER_FAVOUR" },
+      dispute_outcome: { outcome_code: SELLER_FAVOR },
     }),
   );
   const [row] = (await disputeRows(taken.paymentId)).results;
-  assert.equal(row.outcome, "RESOLVED_SELLER_FAVOUR");
+  assert.equal(row.outcome, SELLER_FAVOR);
   assert.equal(row.returned_cents, 0);
   assert.equal((await payment(taken.paymentId))?.status, "completed");
   assert.equal((await payment(taken.paymentId))?.refunded_cents, 0);

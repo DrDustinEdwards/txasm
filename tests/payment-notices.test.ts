@@ -1,3 +1,4 @@
+import { BUYER_FAVOR, SELLER_FAVOR } from "../app/lib/vocab";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handlePaymentWebhook, reconcileOpenPayments } from "../app/lib/payments/checkout.server";
@@ -100,16 +101,16 @@ test("the organizers' notice names the case, its reason, when PayPal needs the a
   assert.match(opened.text, /payments\b/);
   const resolved = organizerNotice("dispute_resolved", {
     ...base,
-    outcome: "RESOLVED_BUYER_FAVOUR",
+    outcome: BUYER_FAVOR,
     returnedCents: 4550,
   });
-  assert.match(resolved.text, /resolved buyer favour/);
+  assert.match(resolved.text, /decided for the payer/);
   assert.match(resolved.text, /\$45\.50 went back to the payer/);
   assert.match(organizerNotice("reversed", { ...base, returnedCents: 4550 }).text, /reversed/);
   // Decided for the payer with no amount: it says so, and does not claim no money moved.
   const unreported = organizerNotice("dispute_resolved", {
     ...base,
-    outcome: "RESOLVED_BUYER_FAVOUR",
+    outcome: BUYER_FAVOR,
     returnedCents: 0,
   });
   assert.match(unreported.text, /gave no amount returned[\s\S]*Check the dispute in PayPal/);
@@ -229,7 +230,7 @@ test("the mailer writes the payer's notice to the sent-mail log, and the organiz
   // A second case on the same payment, newer and resolved: the notice for the first still describes the first.
   await db
     .prepare(
-      "INSERT INTO payment_dispute (id, payment_id, edition_id, kind, provider_dispute_id, status, outcome, amount_cents, currency, returned_cents, resolved_at, created_at, updated_at) VALUES ('d2', ?, ?, 'dispute', 'PP-D-LATER', 'RESOLVED', 'RESOLVED_SELLER_FAVOUR', 1000, 'usd', 0, 5, 5, 5)",
+      `INSERT INTO payment_dispute (id, payment_id, edition_id, kind, provider_dispute_id, status, outcome, amount_cents, currency, returned_cents, resolved_at, created_at, updated_at) VALUES ('d2', ?, ?, 'dispute', 'PP-D-LATER', 'RESOLVED', '${SELLER_FAVOR}', 1000, 'usd', 0, 5, 5, 5)`,
     )
     .bind(taken.paymentId, EDITION.id)
     .run();

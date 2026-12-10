@@ -1,3 +1,4 @@
+import { SELLER_FAVOR } from "../app/lib/vocab";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { finishCheckout, fillMissingFees } from "../app/lib/payments/checkout.server";
@@ -287,7 +288,7 @@ test("a resolved dispute leaves Needs Attention once an organizer of the meeting
   const resolved = (id: string, at: number) =>
     db
       .prepare(
-        "INSERT INTO payment_dispute (id, payment_id, edition_id, kind, provider_dispute_id, status, outcome, amount_cents, currency, returned_cents, resolved_at, created_at, updated_at) VALUES (?, ?, ?, 'dispute', ?, 'RESOLVED', 'RESOLVED_SELLER_FAVOUR', 4550, 'usd', 0, ?, ?, ?)",
+        `INSERT INTO payment_dispute (id, payment_id, edition_id, kind, provider_dispute_id, status, outcome, amount_cents, currency, returned_cents, resolved_at, created_at, updated_at) VALUES (?, ?, ?, 'dispute', ?, 'RESOLVED', '${SELLER_FAVOR}', 4550, 'usd', 0, ?, ?, ?)`,
       )
       .bind(id, taken.paymentId, EDITION.id, `PP-${id}`, at, at, at);
   const open = db

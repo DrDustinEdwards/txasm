@@ -4,7 +4,7 @@ import { logEvent } from "@dustinedwards/site-runtime/log";
 import type { Payment } from "../data-access";
 import { disputeMoneyKey, reversalKey } from "../data-access/payment-records";
 import type { DisputeEvent, ReversalEvent } from "../data-access/payment-records";
-import { BUYER_FAVOUR } from "../vocab";
+import { BUYER_FAVOR } from "../vocab";
 import { type PaymentProvider, type WebhookDelivery, WebhookRefusedError } from "./provider";
 import {
   type PaymentEvents,
@@ -186,7 +186,7 @@ export async function handlePaymentWebhook(
       // is told and the payment stays flagged until an organizer marks the case handled.
       if (
         (event.step === "resolved" || event.status === "RESOLVED") &&
-        event.outcome === BUYER_FAVOUR &&
+        event.outcome === BUYER_FAVOR &&
         !event.returnedCents
       ) {
         unplaced = "resolved for the payer, but PayPal gave no amount returned: check PayPal";

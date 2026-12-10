@@ -1,3 +1,4 @@
+import { BUYER_FAVOR } from "../app/lib/vocab";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getPaymentEvents } from "../app/lib/data-access";
@@ -25,7 +26,7 @@ const lost = (captureId: string, value: string | null, disputeId = `PP-D-${captu
   dispute("RESOLVED", captureId, {
     dispute_id: disputeId,
     dispute_outcome: {
-      outcome_code: "RESOLVED_BUYER_FAVOUR",
+      outcome_code: BUYER_FAVOR,
       ...(value ? { amount_refunded: { currency_code: "USD", value } } : {}),
     },
   });
@@ -214,7 +215,7 @@ test("an event in another currency than its payment is kept for an admin and app
   const foreign = dispute("RESOLVED", taken.captureId, {
     dispute_amount: { currency_code: "EUR", value: "45.50" },
     dispute_outcome: {
-      outcome_code: "RESOLVED_BUYER_FAVOUR",
+      outcome_code: BUYER_FAVOR,
       amount_refunded: { currency_code: "EUR", value: "20.00" },
     },
   });

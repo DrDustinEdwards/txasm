@@ -5,7 +5,7 @@ import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { formatDate } from "capsomer/behavior/time";
 import { DATE_MEDIUM } from "./format";
 import { type EmailContent, plainMail } from "./email.server";
-import { BUYER_FAVOUR, words } from "./vocab";
+import { BUYER_FAVOR, outcomeWords, words } from "./vocab";
 
 /** The kinds that go to the person who paid. */
 export type PayerProblem = "duplicate" | "mismatch" | "orphan" | "denied";
@@ -120,10 +120,10 @@ export function organizerNotice(
     `Payment dispute resolved for ${input.meetingName}`,
     [
       `The dispute on ${what} for ${input.meetingName}${capture} is resolved.`,
-      `Outcome: ${words(input.outcome) || "not given"}.`,
+      `Outcome: ${outcomeWords(input.outcome) || "not given"}.`,
       input.returnedCents > 0
         ? `${money(input.returnedCents)} went back to the payer and is recorded as a refund.`
-        : input.outcome === BUYER_FAVOUR
+        : input.outcome === BUYER_FAVOR
           ? "PayPal decided for the payer but gave no amount returned, so none is recorded. Check the dispute in PayPal."
           : "No money is recorded as returned to the payer.",
     ],

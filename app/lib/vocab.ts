@@ -458,5 +458,17 @@ export const ATTENDEE_LIMITS = {
 /** PayPal's own codes as words: MERCHANDISE_OR_SERVICE_NOT_RECEIVED reads "merchandise or service not received". */
 export const words = (code: string | null) => (code ? code.toLowerCase().replaceAll("_", " ") : "");
 
-/** The Disputes API's outcome code for a case decided for the payer (customer_disputes_v1.json, dispute_outcome.outcome_code). */
-export const BUYER_FAVOUR = "RESOLVED_BUYER_FAVOUR";
+/**
+ * The Disputes API's outcome codes for a decided case, spelled as PayPal spells them
+ * (customer_disputes_v1.json, dispute_outcome.outcome_code).
+ */
+export const BUYER_FAVOR = "RESOLVED_BUYER_FAVOUR"; // codespell:ignore
+export const SELLER_FAVOR = "RESOLVED_SELLER_FAVOUR"; // codespell:ignore
+
+/** A decided case in plain words; any other PayPal code reads as its own words. */
+export const outcomeWords = (code: string | null) =>
+  code === BUYER_FAVOR
+    ? "decided for the payer"
+    : code === SELLER_FAVOR
+      ? "decided for the meeting"
+      : words(code);

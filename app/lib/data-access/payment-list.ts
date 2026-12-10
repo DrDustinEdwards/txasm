@@ -1,6 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import { BUYER_FAVOUR, type PaymentAttemptStatus } from "../vocab";
+import { BUYER_FAVOR, type PaymentAttemptStatus } from "../vocab";
 import { needsAttention, pickCase } from "./payment-flags";
 import { refundEntriesByPayment } from "./registration-save";
 import {
@@ -129,7 +129,7 @@ export function createPaymentList(db: DB) {
             p.status === "completed" ? Math.max(0, p.refundedCents - (assigned.get(p.id) ?? 0)) : 0,
           unreported: (cases.get(p.id) ?? []).some(
             (d) =>
-              d.outcome === BUYER_FAVOUR &&
+              d.outcome === BUYER_FAVOR &&
               d.returnedCents === 0 &&
               d.resolvedAt !== null &&
               d.handledAt === null,

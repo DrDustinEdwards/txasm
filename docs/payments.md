@@ -235,7 +235,7 @@ delivery changes nothing; an update moves an open dispute only, and a resolved o
   reversal repeats a dispute) the capture is recorded and an admin gets an unplaced event naming both figures. A whole return
   marks the payment and its registrations refunded; a part return shows "Refund received, not assigned" until an
   organizer records it.
-- A seller-favour outcome records the outcome and returns nothing. A buyer-favour outcome that carries no refunded amount
+- A seller-favor outcome records the outcome and returns nothing. A buyer-favor outcome that carries no refunded amount
   records zero returned (the site does not guess an amount), keeps an unplaced event for an admin, and flags the payment
   "Dispute resolved for the payer, no amount reported: check PayPal" until the payment's cases are marked handled; a later
   reversal does not clear it.
