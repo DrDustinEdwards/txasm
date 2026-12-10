@@ -322,7 +322,8 @@ export function createRegistrationAdmin(
     ) {
       const row = await mustManage(actor, registrationId);
       const ledger = summarize(await ledgerOf(db, row));
-      if (paymentStatus === "unpaid" && row.paymentStatus === "paid") {
+      // Paid online, the refund is made in PayPal and then recorded by amount (recordRefund), or arrives by its webhook.
+      if (row.paymentStatus === "paid") {
         const money = (await moneyBehind(db, [row.id])).get(row.id);
         if (money?.status === "completed") throw new ValidationError(PAID_ONLINE);
       }
