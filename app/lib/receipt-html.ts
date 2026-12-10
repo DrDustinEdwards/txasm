@@ -9,6 +9,7 @@ import { DATE_MEDIUM, formatDeadline } from "./format";
 import { PRINT_LOGO, printPage } from "./print-page";
 import { PAPER } from "./paper";
 import { lineItems } from "./registration-lines";
+import { dueCentsOf, owedBackCentsOf } from "./registration-money";
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, type PaymentMethod } from "./vocab";
 
 export interface ReceiptData {
@@ -26,6 +27,12 @@ export interface ReceiptData {
     categoryLabel: string;
     items: Array<{ label: string; quantity: number; amountCents: number }>;
     totalCents: number;
+    /** What is owed (above zero) or owed back (below), from its ledger; null on one from before the ledger. */
+    balanceCents: number | null;
+    /** Money held: payments taken less refunds made. */
+    receivedCents: number;
+    /** Paid money kept after the refund date when a change lowered the total. */
+    keptCents: number;
     currency: string;
     status: "active" | "canceled";
     paymentStatus: "unpaid" | "paid" | "refunded" | "waived";
@@ -40,22 +47,51 @@ export interface ReceiptData {
 
 /** What a registration's document is: an invoice only while the registration is active and unpaid. Every other state is
  * a receipt that says what was paid, waived or refunded; the page and its file name both follow this one rule. */
-export type ReceiptKind = "invoice" | "paid" | "waived" | "refunded" | "canceled";
+export type ReceiptKind = "invoice" | "balance" | "paid" | "waived" | "refunded" | "canceled";
 
-export function receiptKind(
-  reg: Pick<ReceiptData["registration"], "status" | "paymentStatus">,
-): ReceiptKind {
+type Money = Pick<
+  ReceiptData["registration"],
+  "status" | "paymentStatus" | "totalCents" | "balanceCents"
+>;
+
+// "balance" is the invoice of a paid registration a change made dearer: what was paid, and what is left to pay.
+export function receiptKind(reg: Money): ReceiptKind {
   if (reg.paymentStatus === "unpaid") return reg.status === "canceled" ? "canceled" : "invoice";
+  if (reg.paymentStatus === "paid" && reg.status === "active" && dueCentsOf(reg) > 0) {
+    return "balance";
+  }
   return reg.paymentStatus;
 }
 
-/** The lines at the foot of the document: what is due, what was paid, or what was paid and returned. */
-function totals(kind: ReceiptKind, totalCents: number): Array<[string, number]> {
+/** The lines at the foot of the document: what is due, what was paid, what is left, or what was paid and returned. */
+function totals(
+  kind: ReceiptKind,
+  reg: Money & { receivedCents: number; keptCents: number },
+): Array<[string, number]> {
+  const totalCents = reg.totalCents;
   switch (kind) {
     case "invoice":
       return [["Total due", totalCents]];
-    case "paid":
-      return [["Total paid", totalCents]];
+    case "balance":
+      return [
+        ["Total", totalCents],
+        ["Paid so far", reg.receivedCents],
+        ["Balance due", dueCentsOf(reg)],
+      ];
+    case "paid": {
+      const back = owedBackCentsOf(reg);
+      if (reg.receivedCents === totalCents && back === 0 && reg.keptCents === 0) {
+        return [["Total paid", totalCents]];
+      }
+      // A change lowered the total after payment: what was paid, and what is returned or kept.
+      const lines: Array<[string, number]> = [
+        ["Total", totalCents],
+        ["Paid so far", reg.receivedCents],
+      ];
+      if (back > 0) lines.push(["Owed back to you", back]);
+      if (reg.keptCents > 0) lines.push(["Paid, not refunded", reg.keptCents]);
+      return lines;
+    }
     case "waived":
       return [["No charge", 0]];
     case "refunded":
@@ -87,7 +123,7 @@ const CSS = `
 export function renderReceipt(data: ReceiptData): string {
   const reg = data.registration;
   const kind = receiptKind(reg);
-  const heading = kind === "invoice" ? "Invoice" : "Receipt";
+  const heading = kind === "invoice" || kind === "balance" ? "Invoice" : "Receipt";
   const money = (cents: number) => escapeHtml(formatMoney(cents, reg.currency));
   const rows = lineItems(reg)
     .map(
@@ -107,7 +143,7 @@ export function renderReceipt(data: ReceiptData): string {
     ["Paid by", reg.paymentMethod ? PAYMENT_METHOD_LABELS[reg.paymentMethod] : null],
     ["Reference", reg.paymentRef],
   ];
-  const foot = totals(kind, reg.totalCents)
+  const foot = totals(kind, reg)
     .map(
       ([label, cents]) =>
         `<tr><td>${escapeHtml(label)}</td><td class="amount">${money(cents)}</td></tr>`,
@@ -127,7 +163,7 @@ export function renderReceipt(data: ReceiptData): string {
     <tfoot>${foot}</tfoot>
   </table>
   ${
-    kind === "invoice" && data.paymentInstructions
+    (kind === "invoice" || kind === "balance") && data.paymentInstructions
       ? `<p class="instructions">${escapeHtml(data.paymentInstructions)}</p>`
       : ""
   }

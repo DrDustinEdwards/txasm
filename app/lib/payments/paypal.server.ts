@@ -291,9 +291,20 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
         const up = str(list(resource.links).find((link) => link.rel === "up")?.href);
         const captureId = up.split("/").pop() ?? "";
         const total = obj(obj(resource.seller_payable_breakdown).total_refunded_amount).value;
-        const refundedCents = decimalToCents(total ?? obj(resource.amount).value);
-        if (captureId && Number.isFinite(refundedCents))
-          return { kind: "refunded", captureId, refundedCents };
+        const refundAmountCents = decimalToCents(obj(resource.amount).value);
+        const refundedCents = total === undefined ? refundAmountCents : decimalToCents(total);
+        if (captureId && Number.isFinite(refundedCents)) {
+          return {
+            kind: "refunded",
+            captureId,
+            refundedCents,
+            refundId: str(resource.id),
+            refundAmountCents: Number.isFinite(refundAmountCents)
+              ? refundAmountCents
+              : refundedCents,
+            cumulative: total !== undefined,
+          };
+        }
       }
       return { kind: "ignored", type };
     },

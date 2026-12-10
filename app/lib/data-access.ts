@@ -48,6 +48,7 @@ import { createCheckIn } from "./data-access/check-in";
 import { createEmailLog } from "./data-access/email-log";
 import { createCertificates } from "./data-access/certificates";
 import { createRegistrationOwn } from "./data-access/registration-own";
+import { createRegistrationChanges } from "./data-access/registration-change";
 import { createPresenters } from "./data-access/presenters";
 import { createReminders } from "./data-access/reminders";
 import { createAwardRecords } from "./data-access/award-records";
@@ -79,6 +80,7 @@ export { authorMayEdit, submissionWindow } from "./data-access/abstract-rules";
 export { refundsEndAt, registrationWindow } from "./data-access/registrations";
 export type { Payment, SettleOutcome } from "./data-access/payments";
 export { STILL_CONFIRMING } from "./data-access/payments";
+export { PaymentBusyError } from "./data-access/payment-flags";
 export type { AuthorInput, AffiliationInput } from "./data-access/abstracts";
 export { GRANTABLE_ROLES } from "./data-access/roles";
 export type {
@@ -148,6 +150,7 @@ function createDataAccess(db: DB) {
     checkIn: createCheckIn(db),
     certificates: createCertificates(db),
     registrationOwn: createRegistrationOwn(db),
+    registrationChanges: createRegistrationChanges(db),
     presenters: createPresenters(db),
     reminders: createReminders(db),
     awardRecords: createAwardRecords(db),

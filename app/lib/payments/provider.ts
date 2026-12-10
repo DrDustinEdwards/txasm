@@ -51,7 +51,16 @@ export type PaymentEvent =
   | { kind: "approved"; orderId: string }
   // A capture is waiting on the provider (a review); a later event reports the end.
   | { kind: "pending"; orderId: string }
-  | { kind: "refunded"; captureId: string; refundedCents: number }
+  // refundedCents is what the provider says is refunded of the capture in all, when it says; when it does not
+  // (`cumulative` false) it is this refund alone, and refundId says which refund it is so repeats and sums are exact.
+  | {
+      kind: "refunded";
+      captureId: string;
+      refundedCents: number;
+      refundId: string;
+      refundAmountCents: number;
+      cumulative: boolean;
+    }
   | { kind: "ignored"; type: string };
 
 export interface PaymentProvider {

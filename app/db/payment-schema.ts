@@ -23,6 +23,9 @@ export const payment = sqliteTable(
     currency: text("currency").notNull().default("usd"),
     // What the provider actually took, set when it differs from amount_cents (status "mismatch").
     capturedCents: integer("captured_cents"),
+    // How much of the capture the provider reports refunded so far (the larger of the amounts its refund events carried).
+    // The part of it no registration's ledger holds yet is a refund received that an organizer has not assigned.
+    refundedCents: integer("refunded_cents").notNull().default(0),
     // "pending": a capture was tried and its answer is not known, so the money may have moved. "duplicate": captured
     // after the registrations it covered were already paid, so the payer was charged twice and a refund is due.
     // "mismatch": captured for an amount (captured_cents) other than the one owed; an organizer settles it in the
@@ -58,4 +61,19 @@ export const paymentRegistration = sqliteTable(
     primaryKey({ columns: [t.paymentId, t.registrationId] }),
     index("ix_payment_registration").on(t.registrationId),
   ],
+);
+
+// What the provider reported refunded on a payment, one row per refund it issued (its own id for it), so a repeated
+// delivery counts once and part refunds can be summed. The payment's refunded_cents is the total they come to.
+export const paymentRefund = sqliteTable(
+  "payment_refund",
+  {
+    paymentId: text("payment_id")
+      .notNull()
+      .references(() => payment.id, { onDelete: "cascade" }),
+    providerRefundId: text("provider_refund_id").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.paymentId, t.providerRefundId] })],
 );

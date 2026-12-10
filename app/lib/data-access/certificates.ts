@@ -175,6 +175,7 @@ export function createCertificates(db: DB) {
           lastName: schema.registration.lastName,
           institution: schema.registration.institution,
           registeredById: schema.registration.registeredById,
+          held: schema.registration.heldByAttendee,
           email: schema.registration.email,
           personId: schema.registration.personId,
         })
@@ -195,7 +196,9 @@ export function createCertificates(db: DB) {
           name,
           detail: r.institution ?? "",
           values: { name, meeting, dates },
-          userId: r.registeredById,
+          // Whoever controls it: the account that made it, unless it was handed to the person it is for, whose own
+          // address then claims it.
+          userId: r.held ? null : r.registeredById,
           email: r.email,
           personId: r.personId,
           abstractId: null,
@@ -242,7 +245,7 @@ export function createCertificates(db: DB) {
     const mine = (await ownedOf(edition, "presentation")).filter(
       (r) =>
         r.userId === actor.userId ||
-        (r.email && who.emails.has(r.email)) ||
+        (r.email && who.emails.has(r.email.toLowerCase())) ||
         (r.personId && who.personIds.has(r.personId)),
     );
     const presenting = new Set(mine.map((r) => r.abstractId));
@@ -251,7 +254,7 @@ export function createCertificates(db: DB) {
     return (r: Owned) =>
       r.kind === "attendance"
         ? // The registrant, or the account that registered them.
-          r.userId === actor.userId || (r.email !== null && who.emails.has(r.email))
+          r.userId === actor.userId || (r.email !== null && who.emails.has(r.email.toLowerCase()))
         : r.kind === "presentation"
           ? r.abstractId !== null && presenting.has(r.abstractId) && ownsKey(r)
           : // An award is the winner's: their person record, or, for a winner not yet linked to one, their own name on the
@@ -262,7 +265,7 @@ export function createCertificates(db: DB) {
     function ownsKey(r: Owned) {
       return (
         r.userId === actor.userId ||
-        (r.email !== null && who.emails.has(r.email)) ||
+        (r.email !== null && who.emails.has(r.email.toLowerCase())) ||
         (r.personId !== null && who.personIds.has(r.personId))
       );
     }

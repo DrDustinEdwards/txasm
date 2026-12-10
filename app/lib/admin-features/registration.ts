@@ -52,7 +52,7 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Who Has Paid",
-        text: "See who has paid and who owes, with the totals. Filter, search by name, email or institution, and download a spreadsheet.",
+        text: "See who has paid and who owes, with the totals. Filter (including Balance due), search by name, email or institution, and download a spreadsheet.",
         tag: "Officers",
         ...MEETINGS,
       },
@@ -76,8 +76,32 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
       },
       {
         name: "PayPal Refunds",
-        text: "The treasurer makes refunds in PayPal, not on this site. A registration paid online shows Refunded here once PayPal reports it.",
+        text: "The treasurer makes refunds in PayPal, not on this site. A registration paid online shows Refunded here once PayPal reports the whole payment refunded.",
         tag: "Officers",
+      },
+      {
+        name: "Record a Refund",
+        text: "Record a refund of any amount once it is sent, also for a canceled paid registration. A part refund PayPal reports shows Refund received, not assigned until you say whose it was.",
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Change a Registration",
+        text: "While registration is open, a person can choose another type or add-ons and sees the new price first. A paid one that costs more pays only the difference; one that costs less shows the amount owed back. Organizers can change any registration until the meeting is complete.",
+        tag: "Signed In",
+        ...MY_REGISTRATIONS,
+      },
+      {
+        name: "Hand Over a Registration",
+        text: "Give a registration to another person. The name and email change, their private answers are cleared and no money moves. If they registered themself, the new person takes control of it once signed in with that email; the earlier person keeps only their receipt, with no answers, ticket or check-in code.",
+        tag: "Signed In",
+        ...MY_REGISTRATIONS,
+      },
+      {
+        name: "Registered For You",
+        text: "A person registered by someone else sees it with their own check-in code once their email is confirmed. They can add their own details, but cannot pay for, change or cancel it.",
+        tag: "Signed In",
+        ...MY_REGISTRATIONS,
       },
       {
         name: "Refund Deadline",

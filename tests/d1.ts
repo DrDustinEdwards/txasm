@@ -28,3 +28,22 @@ export async function openTestData() {
   await applyMigrations(db);
   return { mf, da: getDataAccess({ DB: db } as unknown as Env) };
 }
+
+type TestDb = Awaited<ReturnType<Awaited<ReturnType<typeof openTestData>>["mf"]["getD1Database"]>>;
+
+/** A statement that inserts a user; its address and name default from its id. */
+export const insertUser = (db: TestDb, id: string, email = `${id}@example.com`, name = id) =>
+  db
+    .prepare("INSERT INTO user (id, email, name, created_at, updated_at) VALUES (?, ?, ?, 1, 1)")
+    .bind(id, email, name);
+
+/** A registration's stored row, as the database holds it. */
+export const registrationRow = (db: TestDb, id: string) =>
+  db.prepare("SELECT * FROM registration WHERE id = ?").bind(id).first<Record<string, unknown>>();
+
+/** A checkout opener that calls no provider: the order id it is given, and an approval address. */
+export const stubCheckout = (orderId: string) => async () => ({
+  provider: "paypal" as const,
+  orderId,
+  approveUrl: `https://pay.example/${orderId}`,
+});

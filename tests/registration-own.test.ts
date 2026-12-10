@@ -210,8 +210,19 @@ test("a refunded, canceled or waived registration gets a receipt that never asks
   assert.match(waived, /<td>No charge<\/td><td class="amount">\$0\.00<\/td>/);
   assert.doesNotMatch(waived, /Total paid|\$150\.00<\/td><\/tr><\/tfoot>/);
 
-  assert.equal(receiptKind({ status: "active", paymentStatus: "unpaid" }), "invoice");
-  assert.equal(receiptKind({ status: "canceled", paymentStatus: "refunded" }), "refunded");
+  assert.equal(
+    receiptKind({ status: "active", paymentStatus: "unpaid", totalCents: 5, balanceCents: null }),
+    "invoice",
+  );
+  assert.equal(
+    receiptKind({
+      status: "canceled",
+      paymentStatus: "refunded",
+      totalCents: 5,
+      balanceCents: null,
+    }),
+    "refunded",
+  );
 });
 
 test("an abstract's average score is the mean of its review totals", () => {

@@ -10,7 +10,8 @@ import {
   runBatch,
   ValidationError,
 } from "./core";
-import { placesTaken, priceNow } from "./registrations";
+import { placesTaken } from "./registrations";
+import { priceNow } from "./registration-pricing";
 
 // The fee list of a meeting: registration types and add-ons, each with a price, an optional early price and a limit.
 export interface FeeInput {

@@ -8,7 +8,7 @@ import { formatDeadline } from "~/lib/format";
 import { EditDisclosure } from "~/components/hidden-subject";
 import { RegistrationAnswersForm, type AnswersRow } from "~/components/registration-answers-form";
 import { Empty } from "capsomer/react/empty";
-import { Link } from "capsomer/react/link";
+import { ButtonLink, Link } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
 import type { Route } from "./+types/my.registrations";
 import { pageTitle } from "~/lib/site-meta";
@@ -36,10 +36,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
-  const [rows, certificates] = await Promise.all([
+  const [made, forMe, certificates, handed] = await Promise.all([
     da.checkIn.mine(actor),
+    da.checkIn.forMe(actor),
     da.certificates.mine(actor),
+    da.registrationOwn.handedOver(actor),
   ]);
+  const rows = [...made.map((row) => ({ ...row, registrantName: null })), ...forMe];
+  const forMeIds = new Set(forMe.map((row) => row.id));
   // A certificate of attendance, once the chair released them, for each registration checked in at the meeting.
   const attended = new Set(
     certificates.filter((cert) => cert.kind === "attendance").map((cert) => cert.key),
@@ -70,7 +74,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       id: row.id,
       name: `${row.firstName} ${row.lastName}`,
       paid: PAYMENT_STATUS_LABELS[row.paymentStatus],
-      document: receiptKind(row) === "invoice" ? "Invoice" : "Receipt",
+      document: ["invoice", "balance"].includes(receiptKind(row)) ? "Invoice" : "Receipt",
+      forMe: forMeIds.has(row.id),
+      registeredBy: row.registrantName,
+      changeable: !forMeIds.has(row.id) && win?.registration === "open",
       certificate: attended.has(row.id),
       ticket: checkInQr(env.BETTER_AUTH_URL, row.editionId, row.checkInCode),
       editable: Boolean(win?.open),
@@ -83,7 +90,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     });
     meetings.set(row.editionId, group);
   }
-  return { meetings: [...meetings.entries()].map(([id, group]) => ({ id, ...group })) };
+  return {
+    meetings: [...meetings.entries()].map(([id, group]) => ({ id, ...group })),
+    handed: handed.map((row) => ({
+      id: row.id,
+      meeting: row.edition?.name ?? "A meeting",
+      paid: PAYMENT_STATUS_LABELS[row.paymentStatus],
+    })),
+  };
 }
 
 interface MyRegistration extends AnswersRow {
@@ -93,6 +107,11 @@ interface MyRegistration extends AnswersRow {
   certificate: boolean;
   ticket: Ticket;
   editable: boolean;
+  /** Another account made it for this person's address: read-only but for their own answers, and no receipt. */
+  forMe: boolean;
+  registeredBy: string | null;
+  /** Registration is open and this account made it: it may change the type, add-ons or the person. */
+  changeable: boolean;
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -119,7 +138,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
-  const { meetings } = loaderData;
+  const { meetings, handed } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   return (
@@ -131,7 +150,7 @@ export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
         <MyPagesNav current="/my/registrations" />
       </div>
       <FormStatus status={status} />
-      {meetings.length === 0 ? (
+      {meetings.length === 0 && handed.length === 0 ? (
         <Empty kind="nothing-yet" title="You have not registered for a meeting yet." />
       ) : (
         meetings.map((meeting) => (
@@ -156,10 +175,12 @@ export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
                     <span className="cap-cluster">
                       <strong>{row.name}</strong>
                       <Pill>{row.paid}</Pill>
-                      <a href={`/registrations/${row.id}/receipt`}>
-                        {row.document}
-                        <span className="cap-sr-only"> for {row.name}</span>
-                      </a>
+                      {row.forMe ? null : (
+                        <a href={`/registrations/${row.id}/receipt`}>
+                          {row.document}
+                          <span className="cap-sr-only"> for {row.name}</span>
+                        </a>
+                      )}
                       {row.certificate ? (
                         <a href={`/certificates/${meeting.id}/attendance?key=${row.id}`}>
                           {CERTIFICATE_KIND_NAMES.attendance}
@@ -167,9 +188,21 @@ export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
                         </a>
                       ) : null}
                     </span>
+                    {row.forMe ? (
+                      <Text size="small" tone="muted">
+                        Registered for you by {row.registeredBy ?? "another account"}. They pay for
+                        it and can change or cancel it.
+                      </Text>
+                    ) : null}
                     <RegistrationTickets
                       rows={[{ id: row.id, name: row.name, ticket: row.ticket }]}
                     />
+                    {row.changeable ? (
+                      <ButtonLink to={`/my/registrations/${row.id}/change`} size="sm">
+                        Change Registration
+                        <span className="cap-sr-only"> for {row.name}</span>
+                      </ButtonLink>
+                    ) : null}
                     {row.editable ? (
                       <EditDisclosure label="Change answers" subject={row.name}>
                         <RegistrationAnswersForm row={row} />
@@ -182,6 +215,28 @@ export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
           </section>
         ))
       )}
+      {handed.length > 0 ? (
+        <section aria-labelledby="handed-over" className="member-section">
+          <Title as="h2" size={4} id="handed-over">
+            Handed Over
+          </Title>
+          <Text size="small" tone="muted">
+            You handed these to the person they are for. They manage them now. You keep the receipt
+            for what you paid.
+          </Text>
+          <ul className="member-rows">
+            {handed.map((row) => (
+              <li key={row.id}>
+                <span className="cap-cluster">
+                  <strong>{row.meeting}</strong>
+                  <Pill>{row.paid}</Pill>
+                  <a href={`/registrations/${row.id}/receipt`}>Receipt</a>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

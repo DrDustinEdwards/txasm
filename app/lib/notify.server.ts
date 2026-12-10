@@ -9,6 +9,7 @@ import { logEvent } from "@dustinedwards/site-runtime/log";
 import { getDataAccess, getNotices } from "./data-access";
 import { formatDeadline } from "./format";
 import { type EmailContent, plainMail, sendEmail } from "./email.server";
+import type { EntryKind } from "./registration-money";
 import type { SentEmailKind } from "./vocab";
 
 type Meeting = { editionId: string; meetingName: string; meetingSlug: string };
@@ -29,15 +30,27 @@ function abstractNotice(
 }
 
 /** A registration was made, marked paid or canceled: who it is for, what it costs, and where it is. */
-function registrationNotice(
-  event: "registered" | "paid" | "canceled",
+export function registrationNotice(
+  event: "registered" | "paid" | "canceled" | "changed",
   input: {
     firstName: string;
     lastName: string;
     categoryLabel: string;
     totalCents: number;
     currency: string;
-    paymentStatus: string;
+    paymentStatus: "unpaid" | "paid" | "refunded" | "waived";
+    /** What is owed (above zero) or owed back (below), from its ledger. */
+    balanceCents: number;
+    /** It was handed to the person it is for, who now manages it. */
+    heldByAttendee?: boolean;
+    /** Paid money kept after the refund date when a change lowered the total. */
+    keptCents: number;
+    /** The latest change made to it, for a "changed" notice. */
+    change?: {
+      kind: EntryKind;
+      fromText: string | null;
+      toText: string | null;
+    } | null;
     noRefundAfter: Date | null;
     meetingName: string;
     meetingSlug: string;
@@ -52,6 +65,50 @@ function registrationNotice(
       `Registration canceled for ${input.meetingName}`,
       [`The registration of ${who} for ${input.meetingName} was canceled.`],
       mine,
+    );
+  }
+  if (event === "changed") {
+    const pay = {
+      label: "Pay or Change the Registration",
+      url: `${input.origin}/meetings/${input.meetingSlug}/register`,
+    };
+    const balance = Math.max(0, input.balanceCents);
+    const owedBack = Math.max(0, -input.balanceCents);
+    const kept = input.keptCents;
+    const money = [
+      `New total: ${total}.`,
+      ...(balance > 0 ? [`Balance due: ${formatMoney(balance, input.currency)}.`] : []),
+      ...(owedBack > 0
+        ? [
+            `Amount owed back to you: ${formatMoney(owedBack, input.currency)}. An organizer will refund it.`,
+          ]
+        : []),
+      ...(kept > 0 && input.noRefundAfter
+        ? [
+            `Nothing is refunded for the difference of ${formatMoney(kept, input.currency)}: registration fees are not refunded after ${formatDeadline(input.noRefundAfter)}.`,
+          ]
+        : []),
+    ];
+    if (input.change?.kind === "transfer") {
+      return plainMail(
+        `Registration handed over for ${input.meetingName}`,
+        [
+          `The registration for ${input.meetingName} was handed over: ${input.change.fromText} is now ${input.change.toText}.`,
+          `Total: ${total}. No money moved.`,
+          input.heldByAttendee
+            ? "The new person now manages this registration once signed in with that email: they can change it, cancel it and pay for it. You no longer see its answers or ticket, and your receipt for what you paid stays on My Registrations."
+            : "You still manage this registration and its payment.",
+        ],
+        mine,
+      );
+    }
+    return plainMail(
+      `Registration changed for ${input.meetingName}`,
+      [
+        `The registration of ${who} for ${input.meetingName} was changed to ${input.change?.toText ?? input.categoryLabel}.`,
+        ...money,
+      ],
+      balance > 0 ? pay : mine,
     );
   }
   if (event === "paid") {
@@ -181,7 +238,7 @@ export function notifyAbstract(env: Env, abstractId: string, event: "submitted" 
 export function notifyRegistration(
   env: Env,
   registrationId: string,
-  event: "registered" | "paid" | "canceled",
+  event: "registered" | "paid" | "canceled" | "changed",
 ) {
   return deliver(env, "registration", `registration_${event}`, async (origin) => {
     const row = await getNotices(env).registration(registrationId);

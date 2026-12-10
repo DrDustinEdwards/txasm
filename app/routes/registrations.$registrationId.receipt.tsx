@@ -21,7 +21,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     paymentInstructions: edition.paymentInstructions,
     registration,
   });
-  const kind = receiptKind(registration) === "invoice" ? "invoice" : "receipt";
+  const kind = ["invoice", "balance"].includes(receiptKind(registration)) ? "invoice" : "receipt";
   return printResponse(
     request,
     env,

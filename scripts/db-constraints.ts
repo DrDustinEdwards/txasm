@@ -4,6 +4,9 @@
 //   npx tsx scripts/db-constraints.ts
 //   npx tsx scripts/db-constraints.ts --later       drizzle/0067_people_check_triggers.sql
 //   npx tsx scripts/db-constraints.ts --flows       drizzle/0073_flows_check_triggers.sql
+//   npx tsx scripts/db-constraints.ts --change      drizzle/0080_entry_check_triggers.sql
+//   npx tsx scripts/db-constraints.ts --refunds     drizzle/0082_refund_check_triggers.sql
+//   npx tsx scripts/db-constraints.ts --held        drizzle/0084_held_check_triggers.sql
 //   npx tsx scripts/db-constraints.ts --violations
 import {
   laterMigrationSql,
@@ -20,5 +23,11 @@ process.stdout.write(
       ? laterMigrationSql()
       : flag("--flows")
         ? laterMigrationSql(1)
-        : migrationSql(),
+        : flag("--change")
+          ? laterMigrationSql(2)
+          : flag("--refunds")
+            ? laterMigrationSql(3)
+            : flag("--held")
+              ? laterMigrationSql(4)
+              : migrationSql(),
 );

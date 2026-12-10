@@ -98,12 +98,19 @@ export function createAccount(db: DB) {
             accountDeletedAt: new Date(),
           })
           .where(
+            // One handed to the person it is for is theirs, not the one who registered it: it goes with their own account.
             account
               ? or(
-                  eq(schema.registration.registeredById, userId),
+                  and(
+                    eq(schema.registration.registeredById, userId),
+                    eq(schema.registration.heldByAttendee, false),
+                  ),
                   eq(schema.registration.email, account.email.toLowerCase()),
                 )
-              : eq(schema.registration.registeredById, userId),
+              : and(
+                  eq(schema.registration.registeredById, userId),
+                  eq(schema.registration.heldByAttendee, false),
+                ),
           ),
         ...(account
           ? [

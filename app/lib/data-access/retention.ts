@@ -1,4 +1,5 @@
 import { and, inArray, isNotNull, lt, notLike, or, sql } from "drizzle-orm";
+import { chunked, inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import type { DB } from "./core";
 import {
@@ -78,6 +79,16 @@ export function createRetention(db: DB) {
           ),
         )
         .returning({ id: schema.registration.id });
+      // The ledger's words name people too (a hand-over's from and to, an organizer's note): they go in the same prune.
+      for (const part of chunked(
+        blanked.map((r) => r.id),
+        80,
+      )) {
+        await db
+          .update(schema.registrationEntry)
+          .set({ fromText: null, toText: null, note: null })
+          .where(inList(schema.registrationEntry.registrationId, part));
+      }
       const messages = await db
         .delete(schema.contactMessage)
         .where(lt(schema.contactMessage.createdAt, messagesBefore))

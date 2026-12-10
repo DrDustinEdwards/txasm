@@ -29,6 +29,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       ...(sensitive ? ["Dietary", "Access needs", "Emergency contact"] : []),
       "Photos OK",
       "Checked in",
+      "Paid",
+      "Balance due",
+      "Refund owed",
     ],
     ...rows.map((row) => [
       row.lastName,
@@ -47,6 +50,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       ...(sensitive ? [row.dietary, row.accessNeeds, row.emergencyContact] : []),
       row.photoOk ? "yes" : "no",
       row.checkedInAt ? "yes" : "no",
+      moneyInputValue(row.paidCents, row.currency),
+      moneyInputValue(row.balanceCents, row.currency),
+      moneyInputValue(row.refundOwedCents, row.currency),
     ]),
   ];
   return csvFile("registrations.csv", lines);
