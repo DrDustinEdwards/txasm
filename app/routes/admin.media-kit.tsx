@@ -97,9 +97,9 @@ function LogoCard({ version }: { version: LogoVersion }) {
 export default function AdminMediaKit() {
   const names = useRouteLoaderData<typeof rootLoader>("root")?.settings;
   const nameFacts = [
-    { label: "Full name", value: names?.orgFullName },
-    { label: "Short form", value: names?.shortName },
-    { label: "Display name", value: names?.orgName },
+    { label: "Full Name", value: names?.orgFullName },
+    { label: "Short Form", value: names?.shortName },
+    { label: "Display Name", value: names?.orgName },
   ].filter((fact): fact is { label: string; value: string } => Boolean(fact.value));
   const zip = file(manifest.zip.name);
 

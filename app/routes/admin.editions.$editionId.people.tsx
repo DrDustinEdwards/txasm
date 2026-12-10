@@ -116,7 +116,7 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
       {rows.length === 0 ? (
         <Empty kind="nothing-yet" title="Nobody listed yet." />
       ) : (
-        <ul className="divided" aria-label="Who served">
+        <ul className="divided" aria-label="Who Served">
           {rows.map((row) => (
             <li key={row.id} className="row-pad">
               <Stack gap={2}>
@@ -136,10 +136,10 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
                   <span className="cap-cluster" data-justify="end">
                     {row.personId ? (
                       <Pill tone="ok" href={admin ? `/admin/people/${row.personId}` : undefined}>
-                        Linked to a person
+                        Linked to a Person
                       </Pill>
                     ) : (
-                      <Pill tone="muted">Not linked</Pill>
+                      <Pill tone="muted">Not Linked</Pill>
                     )}
                     {admin && row.access.state === "on" ? (
                       <Pill tone="info">Has {row.access.grant} access</Pill>
@@ -157,7 +157,10 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
                     label={`Remove ${row.name}`}
                     confirm={{
                       title: `Remove ${row.name} from Who Served?`,
-                      action: "Remove",
+                      body: [
+                        `${row.name} no longer shows as having served at this meeting, and the service comes off their record.`,
+                      ],
+                      action: "Remove Entry",
                     }}
                   >
                     Remove
@@ -188,7 +191,7 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
             </Field>
             <TextField
               id="name"
-              label="Name, as it should be printed"
+              label="Name as Printed"
               name="name"
               required
               defaultValue={editing?.name ?? ""}
@@ -215,7 +218,7 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
             <SortOrderField
               id="sortOrder"
               defaultValue={editing?.sortOrder ?? 0}
-              label="Sort order"
+              label="Sort Order"
             />
           </div>
           <div className="cap-cluster">

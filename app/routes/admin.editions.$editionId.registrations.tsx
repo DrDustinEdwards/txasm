@@ -1,400 +1,305 @@
-import { boughtLine } from "~/lib/registration-lines";
-import { owesRefund, summarizeRegistrations } from "~/lib/registration-summary";
-import { notifyRegistration } from "~/lib/notify.server";
+import { useActionData } from "react-router";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
-import { Text } from "capsomer/react/text";
-import { useActionData } from "react-router";
-import { Disclosure } from "capsomer/react/disclosure";
 import { Empty } from "capsomer/react/empty";
-import { ButtonLink } from "capsomer/react/link";
+import { ButtonLink, Link, routerRenderLink } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
-import { TextField } from "capsomer/react/field";
-import { NativeSelect } from "capsomer/react/select-native";
-import { AdminAction } from "~/components/admin-action";
-import { ConfirmForm, RowAction } from "~/components/confirm-form";
-import { IntentForm } from "~/components/intent-form";
-import { findList, PageFind } from "~/components/page-find";
-import { AdminPage } from "~/components/admin-page";
-import type { Route } from "./+types/admin.editions.$editionId.registrations";
-import { pageTitle } from "~/lib/site-meta";
+import { StatTile, StatTiles } from "capsomer/react/stat-tile";
+import "capsomer/stat-tile.css";
+import "~/styles/admin-home.css";
+import { formatDate } from "capsomer/behavior/time";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { plural } from "@drdustinedwards/site-helpers/text";
-import { formatMoney, moneyInputValue } from "@dustinedwards/site-runtime/money";
-import { formatDate } from "capsomer/behavior/time";
-import { DATE_TIME, formatDeadline, joinMeta } from "~/lib/format";
-import { readForm } from "@dustinedwards/site-runtime/body";
-import { requireRegistrations, requireRegistrationsEdition } from "~/lib/auth.server";
-import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { getDataAccess } from "~/lib/data-access";
-import { formError, FORM_LIMIT } from "~/lib/form.server";
-import { parseRefundAmount } from "~/lib/registration-form.server";
-import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
-import {
-  PAYMENT_METHODS,
-  PAYMENT_METHOD_LABELS,
-  PAYMENT_STATUS_LABELS,
-  type PaymentMethod,
-  words,
-} from "~/lib/vocab";
-import "capsomer/disclosure.css";
+import { formatMoney } from "@dustinedwards/site-runtime/money";
+import type { Route } from "./+types/admin.editions.$editionId.registrations";
+import { AdminAction } from "~/components/admin-action";
+import { AdminPage } from "~/components/admin-page";
+import { BalancedTiles } from "~/components/balanced-tiles";
+import { AdminList, type ListColumn } from "~/components/list-view";
+import { PageMenu } from "~/components/page-menu";
+import { RowAction } from "~/components/confirm-form";
+import { requireRegistrationsEdition } from "~/lib/auth.server";
+import type { getDataAccess } from "~/lib/data-access";
+import { DATE_MEDIUM } from "~/lib/format";
+import { queryList, type ListSpec } from "~/lib/list-query";
+import { registrationStatus } from "~/lib/registration-status";
+import { owesRefund, summarizeRegistrations } from "~/lib/registration-summary";
+import { registrationAction } from "~/lib/registration-actions.server";
+import { pageTitle } from "~/lib/site-meta";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Registrations"));
 }
 
-const SHOWS = ["all", "unpaid", "refund", "arriving", "canceled"] as const;
-const SHOW_LABELS: Record<(typeof SHOWS)[number], string> = {
-  all: "Everyone",
-  unpaid: "Balance due",
-  refund: "Refund due",
-  arriving: "Not checked in",
-  canceled: "Canceled",
-};
-const PAYMENT_TONES = { unpaid: "warn", paid: "ok", refunded: "info", waived: "ok" } as const;
+type Row = Awaited<
+  ReturnType<ReturnType<typeof getDataAccess>["registrations"]["listForEdition"]>
+>[number];
 
-// The filter, search, counts and totals are worked out here, so the page gets only the rows it shows.
+type ShownRow = Row & { totalText: string; balanceText: string };
+
+/** The list's search, filter and sorts: the address holds all of it (?q=&show=&sort=&dir=&page=). */
+const spec: ListSpec<Row> = {
+  search: (row) =>
+    `${row.firstName} ${row.lastName} ${row.email} ${row.institution ?? ""} ${row.categoryLabel}`,
+  filters: [
+    {
+      key: "show",
+      label: "Show",
+      options: [
+        { value: "all", label: "Everyone", test: () => true },
+        { value: "unpaid", label: "Balance Due", test: (row) => row.balanceCents > 0 },
+        { value: "refund", label: "Refund Due", test: owesRefund },
+        {
+          value: "arriving",
+          label: "Not Checked In",
+          test: (row) => row.status === "active" && !row.checkedInAt,
+        },
+        {
+          value: "arrived",
+          label: "Checked In",
+          test: (row) => row.status === "active" && !!row.checkedInAt,
+        },
+        { value: "canceled", label: "Canceled", test: (row) => row.status === "canceled" },
+      ],
+    },
+  ],
+  sorts: {
+    name: (row) => `${row.lastName} ${row.firstName}`,
+    type: (row) => row.categoryLabel,
+    total: (row) => row.totalCents,
+    balance: (row) => (row.status === "active" ? row.balanceCents : null),
+    status: (row) => registrationStatus(row).rank,
+    checkedIn: (row) => row.checkedInAt?.getTime() ?? null,
+    registered: (row) => row.createdAt.getTime(),
+  },
+  sort: { key: "name", dir: "asc" },
+  perPage: 50,
+};
+
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireRegistrationsEdition(request, params.editionId);
   const all = await da.registrations.listForEdition(actor, edition.id);
-  const { rows, ...list } = findList(all, new URL(request.url), {
-    shows: SHOWS,
-    keep: {
-      all: () => true,
-      unpaid: (row) => row.balanceCents > 0,
-      refund: owesRefund,
-      arriving: (row) => row.status === "active" && !row.checkedInAt,
-      canceled: (row) => row.status === "canceled",
-    },
-    text: (row) => `${row.firstName} ${row.lastName} ${row.email} ${row.institution ?? ""}`,
-    perPage: Math.max(all.length, 1),
-  });
+  const view = queryList(all, new URL(request.url), spec);
+  const { matching: _matching, rows, ...rest } = view;
+  const summary = summarizeRegistrations(all);
+  // Amounts arrive as text: formatting here keeps the shared money module out of this route's browser chunk, so it
+  // stays in the one chunk the public registration pages load.
+  const money = (cents: number) => formatMoney(cents, summary.currency);
+  const shown = rows.map((row) => ({
+    ...row,
+    totalText: money(row.totalCents),
+    balanceText: money(row.balanceCents),
+  }));
   return {
     edition,
-    rows,
-    ...list,
-    registered: all.length,
-    summary: summarizeRegistrations(all),
+    list: { ...rest, rows: shown },
+    summary: {
+      ...summary,
+      receivedText: money(summary.received),
+      billedText: money(summary.billed),
+      owedText: money(summary.owed),
+    },
   };
 }
 
-export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireRegistrations(request, params.editionId);
-  const { env } = context.get(cloudflareContext);
-  const { registrations } = getDataAccess(env);
-  const form = await readForm(request, FORM_LIMIT);
-  const id = String(form.get("registrationId") ?? "");
-  const intent = String(form.get("intent") ?? "");
-  try {
-    if (intent === "paid") {
-      await registrations.markPaid(actor, id, {
-        method: String(form.get("method") ?? "") as PaymentMethod,
-        ref: String(form.get("ref") ?? ""),
-      });
-      await notifyRegistration(env, id, "paid");
-    } else if (intent === "unpaid" || intent === "refunded" || intent === "waived") {
-      await registrations.setPayment(actor, id, intent);
-    } else if (intent === "cancel" || intent === "restore") {
-      await registrations.setStatus(actor, id, intent === "cancel" ? "canceled" : "active");
-      if (intent === "cancel") await notifyRegistration(env, id, "canceled");
-    } else if (intent === "refundReturned") {
-      if (await overLimit(env, `register:${actor.userId}`, RATES.register))
-        return { error: TOO_MANY };
-      await registrations.recordRefund(actor, id, parseRefundAmount(form));
-    } else if (intent === "checkin" || intent === "checkout") {
-      await registrations.checkIn(actor, params.editionId, id, intent === "checkin");
-    } else {
-      return { error: "Unknown action." };
-    }
-  } catch (error) {
-    return formError(error);
-  }
-  return { ok: "Saved." };
+export async function action(args: Route.ActionArgs) {
+  return registrationAction(args);
 }
 
 export default function EditionRegistrations({ loaderData }: Route.ComponentProps) {
-  const { edition, rows, q, show, counts, registered, summary } = loaderData;
+  const { edition, list, summary } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
-  const money = (cents: number) => formatMoney(cents, summary.currency);
   const base = `/admin/editions/${edition.id}/registrations`;
+
+  const columns: ListColumn<ShownRow>[] = [
+    {
+      key: "name",
+      header: "Name",
+      sortable: true,
+      cell: (row) => (
+        <>
+          <Link to={`${base}/${row.id}`}>
+            {row.lastName}, {row.firstName}
+          </Link>
+          <span className="sub">{row.institution ?? row.email}</span>
+        </>
+      ),
+    },
+    {
+      key: "type",
+      header: "Registration",
+      sortable: true,
+      drop: 1,
+      cell: (row) => row.categoryLabel,
+    },
+    {
+      key: "total",
+      header: "Total",
+      sortable: true,
+      num: true,
+      phone: "key",
+      cell: (row) => <span className="money">{row.totalText}</span>,
+    },
+    {
+      key: "balance",
+      header: "Balance",
+      sortable: true,
+      num: true,
+      drop: 2,
+      cell: (row) =>
+        row.status === "active" && row.balanceCents > 0 ? (
+          <span className="money">{row.balanceText}</span>
+        ) : (
+          "–"
+        ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      sortable: true,
+      phone: "status",
+      cell: (row) => {
+        const state = registrationStatus(row);
+        return <Pill tone={state.tone}>{state.label}</Pill>;
+      },
+    },
+    {
+      key: "checkedIn",
+      header: "Checked In",
+      sortable: true,
+      drop: 1,
+      cell: (row) => (row.checkedInAt ? formatDate(row.checkedInAt, DATE_MEDIUM) : "–"),
+    },
+  ];
+
+  // One visible action per row: what most likely needs doing to this registration. The rest is on its page.
+  const rowAction = (row: Row) => {
+    const name = `${row.firstName} ${row.lastName}`;
+    if (row.status === "canceled") {
+      return row.refundDue ? (
+        <ButtonLink to={`${base}/${row.id}#refund`} size="sm">
+          Record Refund<span className="cap-sr-only"> for {name}</span>
+        </ButtonLink>
+      ) : null;
+    }
+    if (owesRefund(row)) {
+      return (
+        <ButtonLink to={`${base}/${row.id}#refund`} size="sm">
+          Record Refund<span className="cap-sr-only"> for {name}</span>
+        </ButtonLink>
+      );
+    }
+    if (row.balanceCents > 0) {
+      return (
+        <ButtonLink to={`${base}/${row.id}#payment`} size="sm">
+          Record Payment<span className="cap-sr-only"> for {name}</span>
+        </ButtonLink>
+      );
+    }
+    if (!row.checkedInAt) {
+      return (
+        <RowAction intent="checkin" fields={{ registrationId: row.id }} variant="default">
+          Check In<span className="cap-sr-only"> {name}</span>
+        </RowAction>
+      );
+    }
+    return null;
+  };
+
+  const tile = (
+    label: string,
+    figure: string | number,
+    to: string,
+    extra: { detail?: string; warn?: boolean } = {},
+  ) => (
+    <StatTile
+      href={to}
+      renderLink={routerRenderLink}
+      figure={figure}
+      label={label}
+      detail={extra.detail}
+      tone={extra.warn ? "warn" : undefined}
+    />
+  );
 
   return (
     <AdminPage
       title="Registrations"
       edition={edition}
       actions={
-        <ButtonLink
-          to={`/admin/editions/${edition.id}/registrations/export`}
-          size="sm"
-          reloadDocument
-        >
-          Download spreadsheet
-        </ButtonLink>
+        <>
+          <ButtonLink to={`${base}/check-in`}>Open Check-In Desk</ButtonLink>
+          <PageMenu
+            items={[
+              { label: "Download Spreadsheet", href: `${base}/export` },
+              { label: "Download Name Badges", href: `${base}/badges` },
+              { label: "Payments", href: `/admin/editions/${edition.id}/payments` },
+            ]}
+          />
+        </>
       }
     >
       <FormStatus status={status} />
-
-      {registered === 0 ? (
-        <Empty
-          kind="nothing-yet"
-          title="Nobody has registered yet."
-          action={
-            <AdminAction to={`/admin/editions/${edition.id}/categories`} button>
-              Set the fees
-            </AdminAction>
+      {list.all > 0 ? (
+        <BalancedTiles count={6}>
+          <StatTiles label="Registration figures" layout="grid">
+            {tile("Registered", summary.active, base)}
+            {tile("Canceled", summary.registered - summary.active, `${base}?show=canceled`)}
+            {tile("Received", summary.receivedText, base, {
+              detail: `of ${summary.billedText}`,
+            })}
+            {tile("Balance Due", summary.owedText, `${base}?show=unpaid`, {
+              detail: plural(summary.owing, "registration"),
+              warn: summary.owing > 0,
+            })}
+            {tile("Refunds Due", summary.refundsDue, `${base}?show=refund`, {
+              warn: summary.refundsDue > 0,
+            })}
+            {tile("Checked In", summary.arrived, `${base}?show=arrived`, {
+              detail: `of ${summary.active}`,
+            })}
+          </StatTiles>
+        </BalancedTiles>
+      ) : null}
+      <Stack gap={3}>
+        <AdminList
+          base={base}
+          spec={spec}
+          view={list}
+          columns={columns}
+          caption="Registrations"
+          noun="registrations"
+          searchLabel="Search Registrations"
+          rowName={(row) => `${row.firstName} ${row.lastName}`}
+          rowAction={rowAction}
+          empty={
+            <Empty
+              kind="nothing-yet"
+              title="Nobody has registered yet."
+              action={
+                <AdminAction to={`/admin/editions/${edition.id}/categories`} button>
+                  Set The Fees
+                </AdminAction>
+              }
+            />
           }
+          bulk={{
+            id: "registration-bulk",
+            action: base,
+            actions: [
+              { id: "bulkCheckin", label: "Check In", submit: true },
+              {
+                id: "export",
+                label: "Export Selected",
+                handOff: (items) =>
+                  window.location.assign(
+                    `${base}/export?${new URLSearchParams(items.map((item) => ["ids", item.id]))}`,
+                  ),
+              },
+            ],
+          }}
         />
-      ) : (
-        <>
-          <Text size="small" tone="muted">
-            {summary.active} registered. Received {money(summary.received)} of{" "}
-            {money(summary.billed)}
-            {summary.owing > 0 ? `; ${summary.owing} not paid (${money(summary.owed)})` : ""}
-            {summary.refundsDue > 0 ? `; ${plural(summary.refundsDue, "refund")} due` : ""}. Checked
-            in {summary.arrived} of {summary.active}.
-          </Text>
-          <div className="cap-cluster">
-            <ButtonLink to={`${base}/payments`}>Open the payments list</ButtonLink>
-            <ButtonLink to={`${base}/check-in`}>Open the check-in desk</ButtonLink>
-            <ButtonLink to={`/admin/editions/${edition.id}/badges`}>Name Badges</ButtonLink>
-          </div>
-
-          <PageFind
-            base={base}
-            q={q}
-            show={show}
-            labelFor="Find a name, email or institution"
-            placeholder="Find a name, email or institution"
-            shows={SHOWS.map((key) => ({ key, label: SHOW_LABELS[key], count: counts[key] }))}
-          />
-
-          {rows.length === 0 ? (
-            <Empty kind="no-match" title="No registration matches." />
-          ) : (
-            <ul className="divided" aria-label="Registrations">
-              {rows.map((row) => {
-                const name = `${row.firstName} ${row.lastName}`;
-                const canceled = row.status === "canceled";
-                const fields = { registrationId: row.id };
-                const sr = <span className="cap-sr-only"> {name}</span>;
-                return (
-                  <li key={row.id} className="row-pad">
-                    <Stack gap={2}>
-                      <div className="cap-spread">
-                        <Stack gap={1}>
-                          <strong>
-                            {row.lastName}, {row.firstName}
-                          </strong>
-                          <Text as="span" size="small" tone="muted">
-                            {joinMeta([row.institution, row.email])}
-                          </Text>
-                          <Text as="span" size="small">
-                            {boughtLine(row)}
-                          </Text>
-                          {row.noRefundAfter ? (
-                            <Text as="span" size="small" tone="muted">
-                              No refund after {formatDeadline(row.noRefundAfter)}
-                              {row.canceledAt
-                                ? `; canceled ${formatDate(row.canceledAt, DATE_TIME)}`
-                                : ""}
-                            </Text>
-                          ) : null}
-                        </Stack>
-                        <span className="cap-cluster" data-justify="end">
-                          <strong className="tabular">
-                            {formatMoney(row.totalCents, row.currency)}
-                          </strong>
-                          {canceled ? (
-                            <Pill tone={row.refundDue ? "crit" : "muted"}>
-                              {row.refundDue
-                                ? "Paid, registration canceled: refund due"
-                                : row.feeKept
-                                  ? "Canceled after the refund deadline: fee kept"
-                                  : "Canceled"}
-                            </Pill>
-                          ) : (
-                            <Pill tone={PAYMENT_TONES[row.paymentStatus]}>
-                              {PAYMENT_STATUS_LABELS[row.paymentStatus]}
-                              {row.paymentMethod
-                                ? `, ${PAYMENT_METHOD_LABELS[row.paymentMethod].toLowerCase()}`
-                                : ""}
-                              {row.paymentRef ? ` ${row.paymentRef}` : ""}
-                            </Pill>
-                          )}
-                          {row.paidTwice ? <Pill tone="crit">Paid twice: refund due</Pill> : null}
-                          {row.dispute ? (
-                            <Pill tone="crit">
-                              {row.dispute.kind === "reversal"
-                                ? "Payment reversed by PayPal"
-                                : row.dispute.open
-                                  ? "Payment disputed"
-                                  : `Dispute resolved: ${words(row.dispute.outcome) || "no outcome given"}`}
-                            </Pill>
-                          ) : null}
-                          {!canceled && row.balanceCents > 0 && row.paymentStatus === "paid" ? (
-                            <Pill tone="warn">
-                              Balance due {formatMoney(row.balanceCents, row.currency)}
-                            </Pill>
-                          ) : null}
-                          {row.refundOwedCents > 0 ? (
-                            <Pill tone="crit">
-                              Refund due: {formatMoney(row.refundOwedCents, row.currency)}
-                            </Pill>
-                          ) : null}
-                          {row.refundNotAssignedCents > 0 ? (
-                            <Pill tone="warn">
-                              Refund received, not assigned:{" "}
-                              {formatMoney(row.refundNotAssignedCents, row.currency)}
-                            </Pill>
-                          ) : null}
-                          {row.refundWaivedCents > 0 ? (
-                            <Pill tone="warn">
-                              Price forgiven by a refund:{" "}
-                              {formatMoney(row.refundWaivedCents, row.currency)}
-                            </Pill>
-                          ) : null}
-                          {row.paymentReceived ? (
-                            <Pill tone="crit">
-                              {row.paymentReceived.owedCents !== null
-                                ? `Payment taken, amount differs: ${formatMoney(row.paymentReceived.amountCents, row.currency)} taken, ${formatMoney(row.paymentReceived.owedCents, row.currency)} owed. Check PayPal`
-                                : `Payment received, check this registration: ${formatMoney(row.paymentReceived.amountCents, row.currency)}`}
-                            </Pill>
-                          ) : null}
-                          {row.checkedInAt && !canceled ? <Pill tone="ok">Checked in</Pill> : null}
-                        </span>
-                      </div>
-                      {row.refundOwedCents > 0 || row.refundNotAssignedCents > 0 ? (
-                        <IntentForm
-                          intent="refundReturned"
-                          fields={fields}
-                          submit="Record Refund"
-                          size="sm"
-                          inline
-                        >
-                          <TextField
-                            name="amount"
-                            label={`Amount refunded to ${name}`}
-                            labelHidden
-                            placeholder="Amount refunded"
-                            defaultValue={
-                              row.refundOwedCents > 0
-                                ? moneyInputValue(row.refundOwedCents, row.currency)
-                                : ""
-                            }
-                            inputMode="decimal"
-                          />
-                        </IntentForm>
-                      ) : null}
-                      {canceled ? (
-                        <RowAction intent="restore" fields={fields}>
-                          Restore{sr}
-                        </RowAction>
-                      ) : (
-                        <div className="cap-cluster">
-                          {row.checkedInAt ? null : (
-                            <RowAction intent="checkin" fields={fields} variant="default">
-                              Check in{sr}
-                            </RowAction>
-                          )}
-                          <ButtonLink to={`${base}/${row.id}/change`} size="sm">
-                            Change Registration{sr}
-                          </ButtonLink>
-                          <Disclosure
-                            summary={
-                              row.paymentStatus === "unpaid" || row.balanceCents > 0
-                                ? "Record payment"
-                                : "Change"
-                            }
-                            size="sm"
-                            marker="triangle"
-                          >
-                            <Stack gap={3}>
-                              {row.paymentStatus === "unpaid" || row.balanceCents > 0 ? (
-                                <IntentForm
-                                  intent="paid"
-                                  fields={fields}
-                                  submit="Mark paid"
-                                  size="sm"
-                                  inline
-                                >
-                                  <NativeSelect
-                                    name="method"
-                                    aria-label={`How ${name} paid`}
-                                    size="sm"
-                                    defaultValue="check"
-                                    options={PAYMENT_METHODS.map((method) => ({
-                                      value: method,
-                                      label: PAYMENT_METHOD_LABELS[method],
-                                    }))}
-                                  />
-                                  <TextField
-                                    name="ref"
-                                    label="Check or invoice number"
-                                    labelHidden
-                                    placeholder="Check or invoice number"
-                                  />
-                                </IntentForm>
-                              ) : null}
-                              <div className="cap-cluster">
-                                {row.paymentStatus === "unpaid" ? (
-                                  <RowAction intent="waived" fields={fields}>
-                                    No charge{sr}
-                                  </RowAction>
-                                ) : (
-                                  <ConfirmForm
-                                    intent="unpaid"
-                                    fields={fields}
-                                    confirm={{
-                                      title: `Mark ${name} not paid?`,
-                                      lead: "The payment method and reference are cleared.",
-                                      action: "Mark not paid",
-                                    }}
-                                  >
-                                    Mark not paid{sr}
-                                  </ConfirmForm>
-                                )}
-                                {row.paymentStatus === "paid" ? (
-                                  <ConfirmForm
-                                    intent="refunded"
-                                    fields={fields}
-                                    confirm={{
-                                      title: `Mark ${name} refunded?`,
-                                      action: "Mark refunded",
-                                    }}
-                                  >
-                                    Mark refunded{sr}
-                                  </ConfirmForm>
-                                ) : null}
-                                {row.checkedInAt ? (
-                                  <RowAction intent="checkout" fields={fields}>
-                                    Undo check-in{sr}
-                                  </RowAction>
-                                ) : null}
-                                <ConfirmForm
-                                  intent="cancel"
-                                  fields={fields}
-                                  variant="danger"
-                                  confirm={{
-                                    title: `Cancel the registration for ${name}?`,
-                                    action: "Cancel registration",
-                                    cancelLabel: "Keep registration",
-                                  }}
-                                >
-                                  Cancel registration{sr}
-                                </ConfirmForm>
-                              </div>
-                            </Stack>
-                          </Disclosure>
-                        </div>
-                      )}
-                    </Stack>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </>
-      )}
+      </Stack>
     </AdminPage>
   );
 }

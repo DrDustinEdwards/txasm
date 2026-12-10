@@ -87,8 +87,8 @@ test("the chair's review line uses the same words as the buttons and correct plu
     reviewSummary(3, { accept: 2, revise: 0, reject: 1 }),
     "3 reviews: 2 accept, 1 declines",
   );
-  assert.equal(DECISION_OUTCOME_ACTIONS.revise, "Ask for changes");
-  assert.equal(DECISION_OUTCOME_LABELS.revise, "Changes requested");
+  assert.equal(DECISION_OUTCOME_ACTIONS.revise, "Ask for Changes");
+  assert.equal(DECISION_OUTCOME_LABELS.revise, "Changes Requested");
 });
 
 test("versioned static files are cached for a year and the viewer's folder exists", async () => {
