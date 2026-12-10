@@ -114,37 +114,31 @@ beforeEach(async () => {
 
 after(() => mf.dispose());
 
-// 1
-test("a whole refund of a capture that landed after the cancel clears what is owed back, and a second refund is refused", async () => {
+// A registration canceled while its checkout was open, whose capture lands afterwards.
+const landedAfterCancel = async () => {
   const { actor, make } = await account();
   const { id } = await make();
   const orderId = `F-${++order}`;
   await da.payments.start(actor, ED, stubCheckout(orderId));
   await da.registrations.setStatus(admin, id, "canceled");
-  await events.completed("paypal", orderId, {
-    captureId: `CAP-${orderId}`,
-    amountCents: 5000,
-    currency: "usd",
-  });
+  const captureId = `CAP-${orderId}`;
+  await events.completed("paypal", orderId, { captureId, amountCents: 5000, currency: "usd" });
+  return { id, captureId };
+};
+
+// 1
+test("a whole refund of a capture that landed after the cancel clears what is owed back, and a second refund is refused", async () => {
+  const { id, captureId } = await landedAfterCancel();
   assert.equal((await listed(id))?.refundOwedCents, 5000);
-  assert.equal(await events.refunded("paypal", `CAP-${orderId}`, 5000), "refunded");
+  assert.equal(await events.refunded("paypal", captureId, 5000), "refunded");
   assert.equal((await listed(id))?.refundOwedCents, 0);
   assert.deepEqual(await kinds(id, "refund"), [5000]);
   await assert.rejects(da.registrations.recordRefund(chair, id, 5000), /more than/);
 });
 
 test("a part refund of a capture that landed after the cancel is assigned to it by amount", async () => {
-  const { actor, make } = await account();
-  const { id } = await make();
-  const orderId = `F-${++order}`;
-  await da.payments.start(actor, ED, stubCheckout(orderId));
-  await da.registrations.setStatus(admin, id, "canceled");
-  await events.completed("paypal", orderId, {
-    captureId: `CAP-${orderId}`,
-    amountCents: 5000,
-    currency: "usd",
-  });
-  await events.refunded("paypal", `CAP-${orderId}`, 2000);
+  const { id, captureId } = await landedAfterCancel();
+  await events.refunded("paypal", captureId, 2000);
   assert.equal((await listed(id))?.refundNotAssignedCents, 2000);
   await da.registrations.recordRefund(chair, id, 2000);
   const shown = await listed(id);
