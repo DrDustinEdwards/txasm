@@ -1,14 +1,15 @@
-import { IntentForm } from "~/components/intent-form";
+import { AdminForm } from "~/components/admin-form";
+import { AddPanel, FormSection, useAddPanel, useEditPanels } from "~/components/form-layout";
+import { fieldErrorsOf, errorFor, type FieldError } from "~/lib/field-errors";
+import { requireFields } from "~/lib/admin-form.server";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Field, TextField } from "capsomer/react/field";
 import { useActionData } from "react-router";
-import { Panel } from "capsomer/react/panel";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
-import { ButtonLink } from "capsomer/react/link";
 import { AdminList, type ListColumn } from "~/components/list-view";
-import { EditToggle, useOpenRows } from "~/components/row-edit";
+import { EditToggle } from "~/components/row-edit";
 import { queryList, type ListSpec } from "~/lib/list-query";
 import { AdminPage } from "~/components/admin-page";
 import { SortOrderField } from "~/components/sort-order-field";
@@ -97,24 +98,30 @@ export async function action({ request, params }: Route.ActionArgs) {
   const id = String(form.get("speakerId") ?? "");
   return runAdminIntent(intent, back, {
     remove: async () => (id ? da.invitedSpeakers.remove(actor, id) : undefined),
-    create: () =>
-      da.invitedSpeakers.create(actor, { editionId: params.editionId, ...readInput(form) }),
-    update: () => da.invitedSpeakers.update(actor, id, readInput(form)),
+    create: () => {
+      requireFields(form, { name: "the speaker's name" }, "-new");
+      return da.invitedSpeakers.create(actor, { editionId: params.editionId, ...readInput(form) });
+    },
+    update: () => {
+      requireFields(form, { name: "the speaker's name" }, `-${id}`);
+      return da.invitedSpeakers.update(actor, id, readInput(form));
+    },
   });
 }
 
-function SpeakerFields({ speaker }: { speaker?: Speaker }) {
+function SpeakerFields({ speaker, errors }: { speaker?: Speaker; errors: FieldError[] }) {
   const idBase = speaker ? speaker.id : "new";
+  const nameId = `name-${idBase}`;
   return (
-    <div className="cap-grid" data-cols="2">
+    <FormSection title="Speaker">
       <TextField
-        id={`name-${idBase}`}
+        id={nameId}
         label="Name"
         name="name"
         type="text"
         required
         defaultValue={speaker?.name ?? ""}
-        placeholder="Dr. Jane Rivera"
+        error={errorFor(errors, nameId)}
       />
       <TextField
         id={`affiliation-${idBase}`}
@@ -122,7 +129,6 @@ function SpeakerFields({ speaker }: { speaker?: Speaker }) {
         name="affiliation"
         type="text"
         defaultValue={speaker?.affiliation ?? ""}
-        placeholder="University of Texas at Austin"
       />
       <Field label="Role" id={`role-${idBase}`}>
         <NativeSelect
@@ -134,26 +140,26 @@ function SpeakerFields({ speaker }: { speaker?: Speaker }) {
           ]}
         />
       </Field>
-      <SortOrderField id={`sort-${idBase}`} defaultValue={speaker?.sortOrder} />
-      <div className="span-2">
-        <TextField
-          id={`talk-${idBase}`}
-          label="Talk Title"
-          name="talkTitle"
-          type="text"
-          defaultValue={speaker?.talkTitle ?? ""}
-        />
-      </div>
-      <div className="span-2">
-        <RichTextField
-          name="bio"
-          label="Bio"
-          tags={BODY_TAGS}
-          lines="multi"
-          initialHTML={speaker?.bio ?? ""}
-        />
-      </div>
-    </div>
+      <TextField
+        id={`talk-${idBase}`}
+        label="Talk Title"
+        name="talkTitle"
+        type="text"
+        defaultValue={speaker?.talkTitle ?? ""}
+      />
+      <RichTextField
+        name="bio"
+        label="Bio"
+        tags={BODY_TAGS}
+        lines="multi"
+        initialHTML={speaker?.bio ?? ""}
+      />
+      <SortOrderField
+        id={`sort-${idBase}`}
+        defaultValue={speaker?.sortOrder}
+        help="Speakers are listed lowest number first."
+      />
+    </FormSection>
   );
 }
 
@@ -161,7 +167,9 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
   const { edition, list } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
-  const { open, toggle } = useOpenRows();
+  const { open, toggle } = useEditPanels(actionData);
+  const add = useAddPanel(actionData);
+  const errors = fieldErrorsOf(actionData);
   const base = `/admin/editions/${edition.id}/speakers`;
 
   const columns: ListColumn<Speaker>[] = [
@@ -204,12 +212,26 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
       title="Speakers"
       edition={edition}
       actions={
-        <ButtonLink to="#add-speaker" variant="primary">
-          Add a Speaker
-        </ButtonLink>
+        <button type="button" className="cap-btn" data-variant="primary" onClick={add.show}>
+          Add Speaker
+        </button>
       }
     >
       <FormStatus status={status} />
+
+      <AddPanel open={add.open} title="Add Speaker" id="add-speaker">
+        <AdminForm
+          intent="create"
+          submit="Add Speaker"
+          busy="Adding..."
+          onCancel={add.hide}
+          errors={errors}
+          scope="-new"
+          post={actionData}
+        >
+          <SpeakerFields errors={errors} />
+        </AdminForm>
+      </AddPanel>
 
       <AdminList
         base={base}
@@ -229,22 +251,31 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
         )}
         rowDetail={(speaker) =>
           open.has(speaker.id) ? (
-            <Stack gap={4}>
-              <IntentForm
+            <Stack gap={6}>
+              <AdminForm
                 intent="update"
                 fields={{ speakerId: speaker.id }}
                 submit="Save Speaker"
-                size="sm"
-                gap={4}
+                busy="Saving..."
+                onCancel={() => toggle(speaker.id)}
+                errors={errors}
+                scope={`-${speaker.id}`}
+                post={actionData}
               >
-                <SpeakerFields speaker={speaker} />
-              </IntentForm>
+                <SpeakerFields speaker={speaker} errors={errors} />
+              </AdminForm>
               <div>
                 <ConfirmForm
                   intent="remove"
                   fields={{ speakerId: speaker.id }}
                   variant="default"
-                  confirm={{ title: `Remove ${speaker.name}?`, action: "Remove Speaker" }}
+                  confirm={{
+                    title: `Remove ${speaker.name}?`,
+                    body: [
+                      "The speaker comes off this meeting's program and speaker list. Nothing else is changed.",
+                    ],
+                    action: "Remove Speaker",
+                  }}
                 >
                   Remove<span className="cap-sr-only"> {speaker.name}</span>
                 </ConfirmForm>
@@ -254,12 +285,6 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
         }
         empty={<Empty kind="nothing-yet" title="No invited speakers yet." />}
       />
-
-      <Panel title="Add a Speaker" id="add-speaker">
-        <IntentForm intent="create" submit="Add Speaker" busy="Adding...">
-          <SpeakerFields />
-        </IntentForm>
-      </Panel>
     </AdminPage>
   );
 }

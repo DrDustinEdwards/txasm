@@ -207,6 +207,7 @@ export function AdminList<T extends { id: string }>({
   rowAction,
   rowDetail,
   selectable,
+  foot,
   bulk,
 }: {
   base: string;
@@ -228,6 +229,8 @@ export function AdminList<T extends { id: string }>({
   rowDetail?: (row: T) => ReactNode;
   /** Whether a row can be ticked; a row that cannot has no box. */
   selectable?: (row: T) => boolean;
+  /** Rows of a table foot (totals), each as many cells as the columns. */
+  foot?: ReactNode;
   bulk?: {
     id: string;
     action: string;
@@ -366,6 +369,7 @@ export function AdminList<T extends { id: string }>({
               </Fragment>
             ))}
           </tbody>
+          {foot ? <tfoot>{foot}</tfoot> : null}
         </Table>
       )}
       <Pagination
