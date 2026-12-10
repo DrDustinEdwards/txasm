@@ -15,7 +15,7 @@ import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin, requireAdminEdition } from "~/lib/auth.server";
+import { requireArea, requireAreaEdition } from "~/lib/auth.server";
 import { ValidationError, getDataAccess, type EditionPatch } from "~/lib/data-access";
 import {
   EDITION_STATUSES,
@@ -42,7 +42,7 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const { edition, da } = await requireAdminEdition(request, params.editionId);
+  const { edition, da } = await requireAreaEdition(request, "meetings", params.editionId);
   const { setting } = await da.registrationOwn.answersWindow(edition.id);
   return { edition, answersUntil: setting };
 }
@@ -57,7 +57,7 @@ function parseWordLimit(value: FormDataEntryValue | null): number | null {
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "meetings");
   const form = await readForm(request, FORM_LIMIT);
   if (form.get("intent") === "rename") {
     try {

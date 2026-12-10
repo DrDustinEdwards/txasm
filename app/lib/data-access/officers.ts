@@ -2,14 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import { normalizeName } from "./people-names";
 import * as schema from "../../db/schema";
-import {
-  type Actor,
-  type DB,
-  ForbiddenError,
-  isAdmin,
-  firstOrNotFound,
-  ValidationError,
-} from "./core";
+import { type Actor, type DB, ForbiddenError, can, firstOrNotFound, ValidationError } from "./core";
 import { OFFICER_SECTIONS, type OfficerSection } from "../vocab";
 import { yearRange, yearText } from "../year-range";
 
@@ -190,18 +183,18 @@ export function createBranchOfficers(db: DB) {
     },
 
     async listAll(actor: Actor) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "content")) throw new ForbiddenError();
       return listRows();
     },
 
     async create(actor: Actor, input: BranchOfficerInput) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "content")) throw new ForbiddenError();
       const [created] = await db.insert(schema.branchOfficer).values(validate(input)).returning();
       return created;
     },
 
     async update(actor: Actor, id: string, input: BranchOfficerInput) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "content")) throw new ForbiddenError();
       const values = validate(input);
       const row = await firstOrNotFound(
         db
@@ -222,7 +215,7 @@ export function createBranchOfficers(db: DB) {
     },
 
     async remove(actor: Actor, id: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "content")) throw new ForbiddenError();
       await db.delete(schema.branchOfficer).where(eq(schema.branchOfficer.id, id));
       return { id };
     },

@@ -90,9 +90,38 @@ interface Grant {
   editionId: string | null; // null = platform-wide
 }
 
+// The parts of the admin area an admin can open to a current officer, one tick each (the Branch Officers admin page).
+// Settings, email forwards, a meeting's roles and this list itself are the admins' alone; a meeting's reviews, decisions
+// and judging are its chairs'.
+export const OFFICER_AREAS = [
+  "meetings",
+  "registrations",
+  "people",
+  "awards",
+  "content",
+  "messages",
+] as const;
+export type OfficerArea = (typeof OFFICER_AREAS)[number];
+
+export const OFFICER_AREA_NAMES: Record<OfficerArea, string> = {
+  meetings: "Meetings",
+  registrations: "Registrations and Payments",
+  people: "Members and People",
+  awards: "Awards",
+  content: "Site Content",
+  messages: "Messages",
+};
+
+/** The areas in a stored or posted list, in OFFICER_AREAS order; a word that is not an area is dropped. */
+export function officerAreas(words: readonly string[]): OfficerArea[] {
+  return OFFICER_AREAS.filter((area) => words.includes(area));
+}
+
 export interface Actor {
   userId: string;
   grants: Grant[];
+  /** What a current officer may open; absent or empty for everyone else. An admin needs none. */
+  areas?: OfficerArea[];
 }
 
 // `admin` comes from the env's admin list (getActor in ../data-access.ts), never
@@ -113,11 +142,41 @@ export async function loadActor(
       ),
     );
   const grants = rows as Grant[];
-  return { userId, grants: admin ? [{ role: "admin", editionId: null }, ...grants] : grants };
+  if (admin) return { userId, grants: [{ role: "admin", editionId: null }, ...grants] };
+  // An officer's areas count only while their line is a current officer's: a line moved to the past officers, or
+  // deleted, ends them with no one switching anything off.
+  const access = await db
+    .select({ areas: schema.officerAccess.areas })
+    .from(schema.officerAccess)
+    .innerJoin(schema.branchOfficer, eq(schema.officerAccess.officerId, schema.branchOfficer.id))
+    .where(
+      and(eq(schema.officerAccess.userId, userId), eq(schema.branchOfficer.section, "officer")),
+    );
+  return { userId, grants, areas: officerAreas(access.flatMap((row) => row.areas.split(","))) };
 }
 
 export function isAdmin(actor: Actor): boolean {
   return actor.grants.some((g) => g.role === "admin" && g.editionId === null);
+}
+
+/** An admin, or a current officer an admin gave this area to. */
+export function can(actor: Actor, area: OfficerArea): boolean {
+  return isAdmin(actor) || (actor.areas ?? []).includes(area);
+}
+
+/** A current officer with at least one area (an admin is not counted: they are an admin). */
+export function isOfficer(actor: Actor): boolean {
+  return !isAdmin(actor) && (actor.areas ?? []).length > 0;
+}
+
+/** A meeting's registrations, payments, check-in and badges: its chairs, and an officer given Registrations. */
+export function runsRegistrations(actor: Actor, editionId: string): boolean {
+  return isChair(actor, editionId) || can(actor, "registrations");
+}
+
+/** May read a meeting's own row (name, dates, status): its chairs, and an officer who sets up meetings or runs their registrations. */
+export function readsMeeting(actor: Actor, editionId: string): boolean {
+  return isChair(actor, editionId) || can(actor, "meetings") || can(actor, "registrations");
 }
 
 export function isChair(actor: Actor, editionId: string): boolean {

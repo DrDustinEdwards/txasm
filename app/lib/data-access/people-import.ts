@@ -2,7 +2,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
-import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
+import { type Actor, type DB, ForbiddenError, can, runBatch } from "./core";
 import { topPersonId } from "./people-find";
 import { normalizeName } from "./people-names";
 
@@ -185,7 +185,7 @@ export function createPeopleImport(db: DB) {
   return {
     /** Files each staged address under its person. Safe to run again: a second run changes nothing. */
     async attachImportedAddresses(actor: Actor): Promise<ImportReport> {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       const planned = await plan(db);
       const statements: BatchItem<"sqlite">[] = [];
       const report: ImportReport = {
@@ -252,14 +252,14 @@ export function createPeopleImport(db: DB) {
 
     /** How many rows are staged, so the page can say there is nothing to attach. */
     async stagedCount(actor: Actor): Promise<number> {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       const [row] = await db.select({ n: sql<number>`count(*)` }).from(schema.contactImport);
       return row?.n ?? 0;
     },
 
     /** The staged rows that cannot be attached as they stand, a page of them: unmatched, then conflicts. */
     async importProblems(actor: Actor, page: number, perPage: number) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       const problems: ImportProblem[] = (await plan(db)).flatMap(({ row, outcome }) =>
         outcome.kind === "unmatched" || outcome.kind === "conflict"
           ? [{ row, kind: outcome.kind, reason: outcome.reason }]

@@ -16,7 +16,7 @@ import { AdminPage } from "~/components/admin-page";
 import { CodeScanner } from "~/components/code-scanner";
 import type { Route } from "./+types/admin.editions.$editionId.check-in";
 import { pageTitle } from "~/lib/site-meta";
-import { requireChair, requireChairEdition } from "~/lib/auth.server";
+import { requireRegistrations, requireRegistrationsEdition } from "~/lib/auth.server";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { NotFoundError, getDataAccess } from "~/lib/data-access";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
@@ -30,7 +30,7 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const { actor, da, edition } = await requireChairEdition(request, params.editionId);
+  const { actor, da, edition } = await requireRegistrationsEdition(request, params.editionId);
   const url = new URL(request.url);
   const q = (url.searchParams.get("q") ?? "").trim().slice(0, 80);
   const code = (url.searchParams.get("code") ?? "").trim().slice(0, 200);
@@ -51,7 +51,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireChair(request, params.editionId);
+  const { actor } = await requireRegistrations(request, params.editionId);
   const da = getDataAccess(context.get(cloudflareContext).env);
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "");

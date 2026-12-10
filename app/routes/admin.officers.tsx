@@ -9,7 +9,7 @@ import { Disclosure } from "capsomer/react/disclosure";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.officers";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin } from "~/lib/auth.server";
+import { requireArea } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { OFFICER_SECTION_LABELS, OFFICER_SECTIONS, type OfficerSection } from "~/lib/vocab";
 import { ValidationError } from "~/lib/data-access/core";
@@ -27,7 +27,7 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "content");
   const da = getDataAccess(context.get(cloudflareContext).env);
   return { rows: await da.branchOfficers.listAll(actor) };
 }
@@ -58,7 +58,7 @@ function readInput(form: FormData) {
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "content");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "");

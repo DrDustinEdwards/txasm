@@ -24,7 +24,7 @@ import {
   clampSearchTerm,
   type DB,
   ForbiddenError,
-  isAdmin,
+  can,
   isChair,
   NotFoundError,
   ValidationError,
@@ -78,7 +78,7 @@ function sanitizeAwardHtml(value: string | null | undefined): string | null {
 // A recipient write is allowed for a platform admin, or for a chair of the
 // edition the recipient is tied to. A recipient with no edition is admin-only.
 function requireRecipientWriter(actor: Actor, editionId: string | null): void {
-  if (isAdmin(actor)) return;
+  if (can(actor, "awards")) return;
   if (editionId && isChair(actor, editionId)) return;
   throw new ForbiddenError();
 }
@@ -181,7 +181,7 @@ export function createAwards(db: DB) {
     },
 
     async create(actor: Actor, input: AwardInput) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "awards")) throw new ForbiddenError();
       const slug = slugify(input.slug || input.name || "");
       if (!slug) throw new ValidationError("Award slug is required.");
       const name = input.name.trim();
@@ -209,7 +209,7 @@ export function createAwards(db: DB) {
     },
 
     async update(actor: Actor, id: string, patch: AwardPatch) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "awards")) throw new ForbiddenError();
       const row = await db.query.award.findFirst({
         where: eq(schema.award.id, id),
       });
@@ -269,7 +269,7 @@ export function createAwards(db: DB) {
     },
 
     async remove(actor: Actor, id: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "awards")) throw new ForbiddenError();
       const row = await db.query.award.findFirst({
         where: eq(schema.award.id, id),
       });

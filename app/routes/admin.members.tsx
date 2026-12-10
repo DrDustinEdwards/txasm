@@ -11,7 +11,7 @@ import { DATE_MEDIUM } from "~/lib/format";
 import { Form, useActionData, useNavigation } from "react-router";
 import type { Route } from "./+types/admin.members";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin } from "~/lib/auth.server";
+import { requireArea } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { AdminPage } from "~/components/admin-page";
 import { TabLink, TabsNav } from "capsomer/react/tabs";
@@ -27,14 +27,14 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "people");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const lapsed = new URL(request.url).searchParams.get("show") === "lapsed";
   return { lapsed, members: await da.memberships.list(actor, { lapsed }) };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "people");
   const da = getDataAccess(context.get(cloudflareContext).env);
   try {
     const { written, peopleCreated } = await da.memberships.rebuild(actor);

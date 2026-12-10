@@ -2,14 +2,7 @@
 // on its public abstracts list. The admin sets them on the meeting's page.
 import { eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import {
-  type Actor,
-  type DB,
-  firstOrNotFound,
-  ForbiddenError,
-  isAdmin,
-  ValidationError,
-} from "./core";
+import { type Actor, type DB, firstOrNotFound, ForbiddenError, can, ValidationError } from "./core";
 
 /** The longest abstracts-list note the meeting page takes. */
 export const LIST_NOTE_MAX = 500;
@@ -21,7 +14,7 @@ export function createEditionOptions(db: DB) {
       editionId: string,
       input: { hideAuthorsFromReviewers: boolean; listNote: string },
     ) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "meetings")) throw new ForbiddenError();
       const listNote = input.listNote.trim();
       if (listNote.length > LIST_NOTE_MAX) {
         throw new ValidationError(

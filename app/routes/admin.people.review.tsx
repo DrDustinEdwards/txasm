@@ -7,7 +7,7 @@ import "capsomer/pagination.css";
 import "~/styles/admin-pages.css";
 import type { Route } from "./+types/admin.people.review";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin } from "~/lib/auth.server";
+import { requireArea } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
@@ -21,7 +21,7 @@ const PER_PAGE = 40;
 
 // The names the matching left alone, listed whenever an admin asks, not only in the answer to the run that found them.
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "people");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const { officers, authors } = await da.people.listToReview(actor);
   const all = [

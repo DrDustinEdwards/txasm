@@ -5,7 +5,7 @@ import {
   AlreadyExistsError,
   type DB,
   ForbiddenError,
-  isAdmin,
+  can,
   NotFoundError,
   ValidationError,
 } from "./core";
@@ -15,7 +15,7 @@ import {
 export function createAbstractCategories(db: DB) {
   return {
     async listForEdition(actor: Actor, editionId: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "meetings")) throw new ForbiddenError();
       return db
         .select()
         .from(schema.abstractCategory)
@@ -34,7 +34,7 @@ export function createAbstractCategories(db: DB) {
     },
 
     async create(actor: Actor, input: { editionId: string; name: string; sortOrder?: number }) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "meetings")) throw new ForbiddenError();
       const name = input.name.trim();
       if (!name) throw new ValidationError("Name is required.");
 
@@ -67,7 +67,7 @@ export function createAbstractCategories(db: DB) {
     },
 
     async update(actor: Actor, id: string, patch: { name?: string; sortOrder?: number }) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "meetings")) throw new ForbiddenError();
       const row = await db.query.abstractCategory.findFirst({
         where: eq(schema.abstractCategory.id, id),
       });
@@ -104,7 +104,7 @@ export function createAbstractCategories(db: DB) {
     },
 
     async remove(actor: Actor, id: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "meetings")) throw new ForbiddenError();
       const row = await db.query.abstractCategory.findFirst({
         where: eq(schema.abstractCategory.id, id),
       });

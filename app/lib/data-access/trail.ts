@@ -6,7 +6,7 @@ import {
   type DB,
   AlreadyExistsError,
   ForbiddenError,
-  isAdmin,
+  can,
   firstOrNotFound,
   ValidationError,
 } from "./core";
@@ -155,7 +155,7 @@ export function createTrail(db: DB) {
     },
 
     async createCity(actor: Actor, input: TrailCityInput) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "content")) throw new ForbiddenError();
       const values = validateCity(input);
       const [existing] = await db
         .select({ id: schema.trailCity.id })
@@ -167,7 +167,7 @@ export function createTrail(db: DB) {
     },
 
     async updateCity(actor: Actor, id: string, input: TrailCityInput) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "content")) throw new ForbiddenError();
       const values = validateCity(input);
       const [taken] = await db
         .select({ id: schema.trailCity.id })
@@ -181,7 +181,7 @@ export function createTrail(db: DB) {
 
     // A city that still hosts a meeting stays: removing it would blank those meetings' places.
     async removeCity(actor: Actor, id: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "content")) throw new ForbiddenError();
       const [used] = await db
         .select({ id: schema.trailMeeting.id })
         .from(schema.trailMeeting)
@@ -194,7 +194,7 @@ export function createTrail(db: DB) {
     },
 
     async createMeeting(actor: Actor, input: TrailMeetingInput) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "content")) throw new ForbiddenError();
       const values = validateMeeting(input);
       const [existing] = await db
         .select({ id: schema.trailMeeting.id })
@@ -211,7 +211,7 @@ export function createTrail(db: DB) {
     },
 
     async updateMeeting(actor: Actor, id: string, input: TrailMeetingInput) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "content")) throw new ForbiddenError();
       const values = validateMeeting(input);
       const [taken] = await db
         .select({ id: schema.trailMeeting.id })
@@ -234,7 +234,7 @@ export function createTrail(db: DB) {
     },
 
     async removeMeeting(actor: Actor, id: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "content")) throw new ForbiddenError();
       await db.delete(schema.trailMeeting).where(eq(schema.trailMeeting.id, id));
       return { id };
     },
