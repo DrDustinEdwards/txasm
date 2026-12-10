@@ -28,6 +28,18 @@ const covered = (db: DB, paymentId: string) =>
     .from(schema.paymentRegistration)
     .where(eq(schema.paymentRegistration.paymentId, paymentId));
 
+// What a payment took for each registration it covers, by registration.
+async function linesOf(db: DB, paymentId: string) {
+  const rows = await db
+    .select({
+      id: schema.paymentRegistration.registrationId,
+      cents: schema.paymentRegistration.amountCents,
+    })
+    .from(schema.paymentRegistration)
+    .where(eq(schema.paymentRegistration.paymentId, paymentId));
+  return new Map(rows.map((line) => [line.id, line.cents]));
+}
+
 // Brings each covered registration's membership in line with what the payment just did to it. Safe to repeat.
 async function followMemberships(db: DB, paymentId: string) {
   const rows = await db
@@ -110,14 +122,7 @@ async function settle(db: DB, row: Payment, capture: Capture): Promise<SettleOut
   // What each registration owed when the checkout began is what this payment took for it. When a registration was changed
   // since, so that it now owes another amount, the payment no longer matches what is owed: it is recorded as taken for a
   // different amount, for an organizer to settle, and nothing is marked paid.
-  const lines = await db
-    .select({
-      id: schema.paymentRegistration.registrationId,
-      cents: schema.paymentRegistration.amountCents,
-    })
-    .from(schema.paymentRegistration)
-    .where(eq(schema.paymentRegistration.paymentId, row.id));
-  const owed = new Map(lines.map((line) => [line.id, line.cents]));
+  const owed = await linesOf(db, row.id);
   const owing = coming.filter((reg) => dueCentsOf(reg) > 0);
   if (owing.some((reg) => dueCentsOf(reg) !== owed.get(reg.id))) {
     return markMismatch(db, row, capture);
@@ -322,16 +327,9 @@ export function createPayments(db: DB) {
             ),
           )
       ).filter((reg) => dueCentsOf(reg) > 0);
-      const lines = await db
-        .select({
-          id: schema.paymentRegistration.registrationId,
-          cents: schema.paymentRegistration.amountCents,
-        })
-        .from(schema.paymentRegistration)
-        .where(eq(schema.paymentRegistration.paymentId, row.id));
-      const asked = new Map(lines.map((line) => [line.id, line.cents]));
+      const asked = await linesOf(db, row.id);
       if (
-        owing.length !== lines.length ||
+        owing.length !== asked.size ||
         owing.some((reg) => dueCentsOf(reg) !== asked.get(reg.id))
       ) {
         await giveUp(db, eq(schema.payment.id, row.id));
@@ -445,14 +443,7 @@ export function createPaymentEvents(db: DB) {
             eq(schema.registration.paymentStatus, "paid"),
           ),
         );
-      const lines = await db
-        .select({
-          id: schema.paymentRegistration.registrationId,
-          cents: schema.paymentRegistration.amountCents,
-        })
-        .from(schema.paymentRegistration)
-        .where(eq(schema.paymentRegistration.paymentId, row.id));
-      const shares = new Map(lines.map((line) => [line.id, line.cents]));
+      const shares = await linesOf(db, row.id);
       const statements: BatchItem<"sqlite">[] = [];
       for (const reg of covering) {
         const ledger = await ledgerOf(db, reg);
