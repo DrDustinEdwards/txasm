@@ -58,6 +58,13 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const back = `/admin/awards/${params.slug}`;
   try {
     const { award } = await da.awards.getBySlug(params.slug);
+    // The recipient must be one of this award's: an id from another award is not found here.
+    if (params.recipientId !== "new") {
+      const own = (await da.awardRecipients.listForAward(award.id)).some(
+        (row) => row.id === params.recipientId,
+      );
+      if (!own) throw new NotFoundError("Not found");
+    }
     if (intent === "remove") {
       await da.awardRecipients.remove(actor, params.recipientId);
       return redirect(back);

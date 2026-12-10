@@ -10,7 +10,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea, requireAreaEdition } from "~/lib/auth.server";
-import { getDataAccess } from "~/lib/data-access";
+import { getDataAccess, NotFoundError } from "~/lib/data-access";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { parseFee } from "~/lib/registration-form.server";
@@ -41,6 +41,9 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     if (params.categoryId === "new") {
       await da.registrationCategories.create(actor, params.editionId, parseFee(form));
     } else {
+      // The fee must be one of this meeting's: an id from another meeting is not found here.
+      const fees = await da.registrationCategories.listForEdition(actor, params.editionId);
+      if (!fees.some((row) => row.id === params.categoryId)) throw new NotFoundError("Not found");
       await da.registrationCategories.update(actor, params.categoryId, parseFee(form));
     }
   } catch (error) {
