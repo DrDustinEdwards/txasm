@@ -1,4 +1,13 @@
 import { PAGES } from "./page-names";
+import { REGISTRATION_SECTION } from "./admin-features-registration";
+import {
+  ADMINS,
+  AREA_NAMES,
+  EVERYONE,
+  type FeatureSection,
+  MEETINGS,
+  officersWith,
+} from "./admin-features-shared";
 import {
   CONTACT_MESSAGE_MONTHS,
   DEFAULT_DELETED_RECORD_YEARS,
@@ -24,34 +33,8 @@ import {
 // itself. A page that belongs to one meeting cannot be linked without a meeting, so its item links All Meetings and its
 // text says which page of the meeting to open.
 
-type FeatureItem = {
-  text: string;
-  who?: string;
-} & ({ to: string; label: string } | { to?: undefined; label?: undefined });
-
-export type FeatureSection = {
-  id: string;
-  title: string;
-  who?: string;
-  items: FeatureItem[];
-};
-
-// The names of the parts of the admin area an admin can open to an officer (Branch Officers page). tests/admin-features
-// checks these against OFFICER_AREA_NAMES in the data access.
-export const AREA_NAMES = {
-  meetings: "Meetings",
-  registrations: "Registrations and Payments",
-  people: "Members and People",
-  awards: "Awards",
-  content: "Site Content",
-  messages: "Messages",
-} as const;
-
-const officersWith = (area: keyof typeof AREA_NAMES) =>
-  `Officers with the ${AREA_NAMES[area]} area, and admins`;
+export { AREA_NAMES };
 const CHAIRS = "Chairs of the meeting, and admins";
-const ADMINS = "Admins";
-const EVERYONE = "Anyone with an account";
 const stages = EDITION_STATUSES.map((stage) => EDITION_STATUS_LABELS[stage]).join(", ");
 const stage = (name: (typeof EDITION_STATUSES)[number]) => EDITION_STATUS_LABELS[name];
 const scoreRange = `${JUDGING_SCORES[0]} (${JUDGING_SCORE_LABELS[0].toLowerCase()}) to ${
@@ -60,8 +43,6 @@ const scoreRange = `${JUDGING_SCORES[0]} (${JUDGING_SCORE_LABELS[0].toLowerCase(
 const mailKinds = SENT_EMAIL_KINDS.map((kind) => SENT_EMAIL_KIND_LABELS[kind].toLowerCase()).join(
   ", ",
 );
-
-const MEETINGS = { to: "/admin", label: "All Meetings" } as const;
 
 export const FEATURE_SECTIONS: FeatureSection[] = [
   {
@@ -205,88 +186,7 @@ export const FEATURE_SECTIONS: FeatureSection[] = [
       },
     ],
   },
-  {
-    id: "registration",
-    title: "Registration and Payments",
-    who: `${officersWith("registrations")}; chairs of the meeting for the lists`,
-    items: [
-      {
-        text: "People register on the meeting's registration page after signing in. They choose a registration type and any add-ons, and one account can register several people and pay once.",
-        who: EVERYONE,
-        to: "/meetings",
-        label: PAGES.meetings.name,
-      },
-      {
-        text: "Set a meeting's fees on its Fees page: registration types and add-ons, each with a price, a note, an early price that ends on a date, and a limit on places. A fee marked not offered is left off the form. A fee that is full cannot be chosen.",
-        who: officersWith("registrations"),
-        ...MEETINGS,
-      },
-      {
-        text: "A registration that costs nothing is marked No charge as soon as it is made.",
-        who: EVERYONE,
-      },
-      {
-        text: "People pay for all their unpaid registrations for a meeting at once, online with PayPal. When the payment goes through, each registration it covers is marked paid and the payer is emailed.",
-        who: EVERYONE,
-        to: "/my/registrations",
-        label: "My Registrations",
-      },
-      {
-        text: "On the meeting's Registrations page you can record a check or another payment by hand, with the check or invoice number, or mark a registration No charge.",
-        ...MEETINGS,
-      },
-      {
-        text: "The Registrations page shows who has paid and who owes, the total received and the total owed. You can show everyone, those not paid, those not checked in, or those canceled, and search by name, email or institution. You can download it as a spreadsheet.",
-        ...MEETINGS,
-      },
-      {
-        text: "You can cancel a registration, and bring a canceled one back. A person can cancel their own registration while registration is open and it is not paid; a paid one is canceled by an organizer. A paid registration that is canceled is flagged as a refund due.",
-        ...MEETINGS,
-      },
-      {
-        text: "An invoice for what is owed, or a receipt once it is paid, can be downloaded as a PDF by the person who registered.",
-        who: EVERYONE,
-        to: "/my/registrations",
-        label: "My Registrations",
-      },
-      {
-        text: "Refunds are made in PayPal by the treasurer, not on this site. A registration paid online shows Refunded here once PayPal reports the whole payment refunded.",
-        who: "The treasurer",
-      },
-      {
-        text: "On the meeting's Registrations page you can record a refund of any amount against a registration once it has been sent, including a paid registration that was canceled. When PayPal reports a refund of only part of a payment, each registration it covered shows Refund received, not assigned until you record whose it was.",
-        ...MEETINGS,
-      },
-      {
-        text: "A person can change their registration while registration is open: a different registration type, or different add-ons. They see the new price and what changes before they confirm. If they had paid and it costs more, they pay only the difference. If it costs less, the amount owed back is flagged for the organizers, unless it is after the refund date, and the page says so before they confirm. They are emailed the new total.",
-        who: EVERYONE,
-        to: "/my/registrations",
-        label: "My Registrations",
-      },
-      {
-        text: "On the meeting's Registrations page you can change any registration the same way until the meeting is complete, with the same prices and the same rules about money.",
-        ...MEETINGS,
-      },
-      {
-        text: "A registration can be handed to another person, by the person who made it while registration is open or by an organizer. The name and email change, the badge name, diet, access needs and emergency contact are cleared, and no money moves.",
-        who: EVERYONE,
-        to: "/my/registrations",
-        label: "My Registrations",
-      },
-      {
-        text: "A person registered by someone else (a student registered by a professor) sees that registration with their own check-in code, marked as registered for them by that person, once their email is confirmed on the site. They can add their own details, such as dietary needs, but they cannot pay for it, change it or cancel it.",
-        who: EVERYONE,
-        to: "/my/registrations",
-        label: "My Registrations",
-      },
-      {
-        text: "An admin can turn on a rule in Settings that no registration fee is refunded after a meeting's early registration deadline. The registration form, the invoice and the registration email then state the date.",
-        who: ADMINS,
-        to: "/admin/settings",
-        label: "Settings",
-      },
-    ],
-  },
+  REGISTRATION_SECTION,
   {
     id: "check-in",
     title: "Check-In and Certificates",
