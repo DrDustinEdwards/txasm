@@ -33,7 +33,11 @@ export function RegistrationChangeView({
 }: {
   actionData: ChangeActionData | undefined;
   blocked: string | null;
-  options: { registration: ChangeRegistration; fees: ChangeFee[] } | null;
+  options: {
+    registration: ChangeRegistration;
+    fees: ChangeFee[];
+    by: "organizer" | "registrant";
+  } | null;
   history: ChangeRecord[];
   backTo: string;
   controlPasses: boolean;
@@ -55,6 +59,7 @@ export function RegistrationChangeView({
           history={history}
           backTo={backTo}
           controlPasses={controlPasses}
+          canAdjust={options.by === "organizer"}
         />
       ) : null}
     </>

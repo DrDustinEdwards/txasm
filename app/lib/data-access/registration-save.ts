@@ -57,6 +57,22 @@ export function pastRefundDeadline(
 export const PAID_ONLINE =
   "This registration was paid online. Refund it in PayPal first; it is marked refunded here when PayPal reports the refund.";
 
+/** The refund entries written to a meeting's ledgers, summed by the payment each one answers (null: none named). */
+export const refundEntriesByPayment = (db: DB, editionId: string) =>
+  db
+    .select({
+      paymentId: schema.registrationEntry.paymentId,
+      cents: sql<number>`coalesce(sum(${schema.registrationEntry.amountCents}), 0)`,
+    })
+    .from(schema.registrationEntry)
+    .where(
+      and(
+        eq(schema.registrationEntry.editionId, editionId),
+        eq(schema.registrationEntry.kind, "refund"),
+      ),
+    )
+    .groupBy(schema.registrationEntry.paymentId);
+
 // For each registration, the part of its payments' refunds that no ledger holds: what the provider reports refunded on a
 // payment (refunded_cents) less the refund entries written against it, shared out by the lines the payment took.
 export async function unassignedRefunds(db: DB, editionId: string): Promise<Map<string, number>> {
@@ -72,19 +88,7 @@ export async function unassignedRefunds(db: DB, editionId: string): Promise<Map<
     );
   const found = new Map<string, number>();
   if (refunded.length === 0) return found;
-  const assigned = await db
-    .select({
-      paymentId: schema.registrationEntry.paymentId,
-      cents: sql<number>`coalesce(sum(${schema.registrationEntry.amountCents}), 0)`,
-    })
-    .from(schema.registrationEntry)
-    .where(
-      and(
-        eq(schema.registrationEntry.editionId, editionId),
-        eq(schema.registrationEntry.kind, "refund"),
-      ),
-    )
-    .groupBy(schema.registrationEntry.paymentId);
+  const assigned = await refundEntriesByPayment(db, editionId);
   const lines = await db
     .select({
       paymentId: schema.paymentRegistration.paymentId,

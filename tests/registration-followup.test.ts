@@ -329,7 +329,7 @@ test("an implied entry is never written to a row that already has a ledger of it
 });
 
 // 6
-test("a whole-capture refund never lowers what the payment holds as refunded", async () => {
+test("a whole-capture refund leaves the payment holding what was captured, even over a larger figure written earlier", async () => {
   const { make, actor } = await account();
   await make();
   const { captureId } = await pay(actor);
@@ -338,7 +338,8 @@ test("a whole-capture refund never lowers what the payment holds as refunded", a
     .bind(captureId)
     .run();
   assert.equal(await events.refunded("paypal", captureId, 5000), "refunded");
-  assert.equal((await payment(captureId))?.refunded_cents, 5500);
+  // Nothing refunded is held above the capture.
+  assert.equal((await payment(captureId))?.refunded_cents, 5000);
 });
 
 test("refund totals delivered at the same moment leave the largest", async () => {

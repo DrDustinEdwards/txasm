@@ -51,6 +51,9 @@ export const paypal = {
       // What PayPal says of the capture once made (COMPLETED unless set), and VOIDED for a voided order.
       captureStatus?: string;
       voided?: boolean;
+      // What PayPal says it kept and what the account received (the capture's seller_receivable_breakdown); none when unset.
+      fee?: string;
+      net?: string;
     }
   >(),
   // Orders PayPal no longer holds (expired): reading one is a 404.
@@ -62,7 +65,10 @@ export const paypal = {
   },
 };
 
-const order = (id: string, held: { value: string; captureId: string; captureStatus?: string }) => ({
+const order = (
+  id: string,
+  held: { value: string; captureId: string; captureStatus?: string; fee?: string; net?: string },
+) => ({
   id,
   status: "COMPLETED",
   purchase_units: [
@@ -73,6 +79,15 @@ const order = (id: string, held: { value: string; captureId: string; captureStat
             id: held.captureId,
             status: held.captureStatus ?? "COMPLETED",
             amount: { currency_code: "USD", value: held.value },
+            ...(held.fee
+              ? {
+                  seller_receivable_breakdown: {
+                    gross_amount: { currency_code: "USD", value: held.value },
+                    paypal_fee: { currency_code: "USD", value: held.fee },
+                    net_amount: { currency_code: "USD", value: held.net },
+                  },
+                }
+              : {}),
           },
         ],
       },
@@ -117,7 +132,21 @@ export const fakeFetch = (async (input: RequestInfo | URL, init?: RequestInit) =
   if (call.path.startsWith("/v2/payments/captures/")) {
     const owner = [...paypal.orders].find(([, entry]) => entry.captureId === id);
     if (!owner) return Response.json({ name: "RESOURCE_NOT_FOUND" }, { status: 404 });
-    return Response.json({ id, supplementary_data: { related_ids: { order_id: owner[0] } } });
+    const [, held] = owner;
+    return Response.json({
+      id,
+      status: held.captureStatus ?? "COMPLETED",
+      supplementary_data: { related_ids: { order_id: owner[0] } },
+      ...(held.fee
+        ? {
+            seller_receivable_breakdown: {
+              gross_amount: { currency_code: "USD", value: held.value },
+              paypal_fee: { currency_code: "USD", value: held.fee },
+              net_amount: { currency_code: "USD", value: held.net },
+            },
+          }
+        : {}),
+    });
   }
   const held = paypal.orders.get(id);
   if (call.path.endsWith("/capture") && held) {
@@ -174,8 +203,13 @@ export const webhook = (event: unknown, headers: Record<string, string> = SIGNED
       body: JSON.stringify(event),
     }),
   );
-export const captureCompleted = (orderId: string, value: string, captureId = "CAP-HOOK") => ({
-  id: "WH-EVENT",
+export const captureCompleted = (
+  orderId: string,
+  value: string,
+  captureId = "CAP-HOOK",
+  eventId = "WH-EVENT",
+) => ({
+  id: eventId,
   event_type: "PAYMENT.CAPTURE.COMPLETED",
   resource: {
     id: captureId,

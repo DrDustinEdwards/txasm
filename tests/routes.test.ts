@@ -35,6 +35,12 @@ const EXPORTS = [
     params: { editionId: EDITION },
   },
   {
+    name: "payments",
+    file: "../app/routes/admin.editions.$editionId.payments.export",
+    path: `/admin/editions/${EDITION}/payments/export`,
+    params: { editionId: EDITION },
+  },
+  {
     name: "abstracts",
     file: "../app/routes/admin.editions.$editionId.abstracts.export",
     path: `/admin/editions/${EDITION}/abstracts/export`,
@@ -99,7 +105,12 @@ test("a cell that opens like a formula is written with a leading apostrophe in e
   assert.match(members, /'=HYPERLINK|'\+1\+1 University/);
   assert.doesNotMatch(members, /(^|,)[=+]/m);
 
-  const abstracts = await (await exported(EXPORTS[2]!, "admin")).text();
+  const abstracts = await (
+    await exported(
+      EXPORTS.find((e) => e.name === "abstracts")!,
+      "admin",
+    )
+  ).text();
   assert.match(abstracts, /'=cmd\|calc/);
 });
 

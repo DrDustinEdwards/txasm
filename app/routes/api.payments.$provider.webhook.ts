@@ -1,5 +1,5 @@
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { notifyPayment } from "~/lib/notify.server";
+import { paymentMailer } from "~/lib/notify.server";
 import type { Route } from "./+types/api.payments.$provider.webhook";
 import { getPaymentEvents } from "~/lib/data-access";
 import { ipKey } from "@dustinedwards/site-runtime/rate-limit";
@@ -23,6 +23,6 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     paymentProvider(env),
     params.provider,
     request,
-    (paymentId) => notifyPayment(env, paymentId),
+    paymentMailer(env),
   );
 }

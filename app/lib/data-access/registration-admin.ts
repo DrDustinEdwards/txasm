@@ -12,7 +12,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "./core";
-import { moneyBehind, PROVIDER_METHOD } from "./payment-flags";
+import { disputedRegistrations, moneyBehind, PROVIDER_METHOD } from "./payment-flags";
 import {
   dueCentsOf,
   owedBackCentsOf,
@@ -98,6 +98,8 @@ export function createRegistrationAdmin(
           and(eq(schema.payment.editionId, editionId), eq(schema.payment.status, "duplicate")),
         );
       const paidTwice = new Set(twice.map((o) => o.id));
+      // A dispute or reversal PayPal reported on a payment that covered it.
+      const disputed = await disputedRegistrations(db, editionId);
       // Money taken for a registration that is not shown as paid: a completed payment behind an unpaid row (a canceled
       // one is the refund-due case above), or a capture for an amount other than the one owed.
       // A paid one is accounted for by its completed payments: only a capture for another amount (a balance paid for the
@@ -141,6 +143,7 @@ export function createRegistrationAdmin(
           ...row,
           ...withheld,
           paidTwice: paidTwice.has(row.id),
+          dispute: disputed.get(row.id) ?? null,
           // What the ledger holds: money taken less refunds, and what is kept after the refund date.
           paidCents: money_.get(row.id)?.receivedCents ?? 0,
           keptCents: money_.get(row.id)?.keptCents ?? 0,

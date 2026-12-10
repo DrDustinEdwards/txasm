@@ -26,6 +26,11 @@ export const payment = sqliteTable(
     // How much of the capture the provider reports refunded so far (the larger of the amounts its refund events carried).
     // The part of it no registration's ledger holds yet is a refund received that an organizer has not assigned.
     refundedCents: integer("refunded_cents").notNull().default(0),
+    // What the provider kept of the capture and what the society received, from the capture's
+    // seller_receivable_breakdown (paypal_fee, net_amount). Null until a capture or a check with the provider reports
+    // them: a payment from before they were stored shows a dash.
+    feeCents: integer("fee_cents"),
+    netCents: integer("net_cents"),
     // "pending": a capture was tried and its answer is not known, so the money may have moved. "duplicate": captured
     // after the registrations it covered were already paid, so the payer was charged twice and a refund is due.
     // "mismatch": captured for an amount (captured_cents) other than the one owed; an organizer settles it in the
@@ -77,3 +82,61 @@ export const paymentRefund = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.paymentId, t.providerRefundId] })],
 );
+
+// A dispute the provider opened on a captured payment (PayPal CUSTOMER.DISPUTE.*), or a capture it reversed
+// (PAYMENT.CAPTURE.REVERSED, kind "reversal"). One row per dispute id, kept up to date by each event. returned_cents is
+// the money the provider gave back to the payer under it; the same amount is written to the payment's refunds
+// (payment_refund, key "chargeback:<capture id>") so balances come out the same as for any refund.
+export const paymentDispute = sqliteTable(
+  "payment_dispute",
+  {
+    id: pk(),
+    paymentId: text("payment_id")
+      .notNull()
+      .references(() => payment.id, { onDelete: "cascade" }),
+    editionId: text("edition_id")
+      .notNull()
+      .references(() => edition.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["dispute", "reversal"] }).notNull(),
+    providerDisputeId: text("provider_dispute_id").notNull().unique("uq_payment_dispute_ref"),
+    // The provider's own words: PayPal's status (OPEN, WAITING_FOR_SELLER_RESPONSE, UNDER_REVIEW, RESOLVED), lifecycle
+    // stage (INQUIRY, CHARGEBACK...), reason and outcome code. "REVERSED" for a reversal.
+    status: text("status").notNull(),
+    stage: text("stage"),
+    reason: text("reason"),
+    outcome: text("outcome"),
+    amountCents: integer("amount_cents"),
+    currency: text("currency").notNull().default("usd"),
+    returnedCents: integer("returned_cents").notNull().default(0),
+    // When the merchant must answer by, as the provider says.
+    respondBy: tsMs("respond_by"),
+    resolvedAt: tsMs("resolved_at"),
+    // An organizer's mark that a resolved case was dealt with, so it stops needing attention on the payments list.
+    handledAt: tsMs("handled_at"),
+    handledById: text("handled_by_id"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("ix_payment_dispute_payment").on(t.paymentId),
+    index("ix_payment_dispute_edition").on(t.editionId),
+  ],
+);
+
+// A verified provider event that matched no payment here: money the site cannot place. Stored by the provider's event id
+// (a redelivery is one row), with a summary the site wrote from the event's type, ids and amount, never the payload, so
+// no payer name or email is kept. An admin marks it handled once it is looked into.
+export const unmatchedPaymentEvent = sqliteTable("unmatched_payment_event", {
+  id: pk(),
+  provider: text("provider", { enum: ["paypal", "stripe"] }).notNull(),
+  providerEventId: text("provider_event_id").notNull().unique("uq_unmatched_event"),
+  eventType: text("event_type").notNull(),
+  resourceId: text("resource_id").notNull(),
+  amountCents: integer("amount_cents"),
+  currency: text("currency"),
+  summary: text("summary").notNull(),
+  receivedAt: tsMs("received_at").notNull(),
+  handledAt: tsMs("handled_at"),
+  // Plain text, not a foreign key: the record outlives the account.
+  handledById: text("handled_by_id"),
+});

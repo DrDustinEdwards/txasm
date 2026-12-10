@@ -32,7 +32,7 @@ export interface FeeInput {
 const MAX_FEE_CENTS = 1_000_000;
 const MAX_FEE_CAPACITY = 100_000;
 
-function assertCents(value: number, what: string) {
+export function assertCents(value: number, what: string) {
   if (!Number.isInteger(value) || value < 0) {
     throw new ValidationError(`${what} must be zero or more.`);
   }

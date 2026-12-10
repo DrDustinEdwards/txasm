@@ -1,5 +1,5 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { notifyPayment, notifyRegistration } from "~/lib/notify.server";
+import { notifyRegistration, paymentMailer } from "~/lib/notify.server";
 import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation, useRouteLoaderData } from "react-router";
@@ -131,7 +131,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         actor,
         edition,
         env.BETTER_AUTH_URL,
-        (paymentId) => notifyPayment(env, paymentId),
+        paymentMailer(env),
       );
       if ("settled" in started)
         return redirect(`${registerPath(edition.slug)}?payment=${started.settled}`);

@@ -17,11 +17,18 @@ import {
 } from "./core";
 import { deadlinePassed } from "../format";
 import { boughtLine } from "../registration-lines";
-import { dueCentsOf, REFUND_WAIVER_NOTE, statusOf, summarize } from "../registration-money";
+import {
+  dueCentsOf,
+  REFUND_WAIVER_NOTE,
+  statusOf,
+  summarize,
+  unreceivedOwedBackCents,
+} from "../registration-money";
 import { type EntryInput, entryWrites, guardedUpdate, ledgerOf } from "./registration-ledger";
 import { membershipWrites, personOnFile } from "./membership";
 import { provedAddressesOf } from "./people-find";
-import { closeAttempts, moneyBehind, pendingPayment } from "./payment-flags";
+import { closeAttempts } from "./payment-flags";
+import { guardMoney } from "./registration-adjust";
 import {
   activeFees,
   type Category,
@@ -153,7 +160,7 @@ export function createRegistrationChanges(db: DB) {
     ];
     // Owed back is only ever money actually received: a waived registration made cheaper has its waiver come down with the
     // price, so no one is told they are owed what they never paid.
-    const excess = -summarize([...ledger, ...entries]).balanceCents - before.receivedCents;
+    const excess = unreceivedOwedBackCents(ledger, entries);
     if (excess > 0) {
       entries.push({
         kind: "waiver",
@@ -215,21 +222,6 @@ export function createRegistrationChanges(db: DB) {
           (address) => address.toLowerCase() === row.email.toLowerCase(),
         )
       : false;
-  };
-
-  // Money behind a registration that it does not show, or a payment still being confirmed, holds the change back.
-  const guardMoney = async (row: Registration, refundedOk = false) => {
-    if (row.paymentStatus === "refunded" && !refundedOk) {
-      throw new ValidationError(MESSAGES.refunded);
-    }
-    const behind =
-      row.paymentStatus === "unpaid"
-        ? await moneyBehind(db, [row.id])
-        : await moneyBehind(db, [row.id], ["mismatch"]);
-    if (behind.has(row.id)) throw new ValidationError(MESSAGES.taken);
-    if (await pendingPayment(db, [row.id])) {
-      throw new ValidationError(MESSAGES.waiting);
-    }
   };
 
   return {
@@ -298,7 +290,7 @@ export function createRegistrationChanges(db: DB) {
     /** What a change would do, said before it is made. Writes nothing. */
     async quote(actor: Actor, registrationId: string, input: ChangeInput, now = Date.now()) {
       const { row, items } = await load(actor, registrationId, now);
-      await guardMoney(row);
+      await guardMoney(db, row);
       return (await plan(row, items, input, now)).quote;
     },
 
@@ -315,7 +307,7 @@ export function createRegistrationChanges(db: DB) {
       reviewedTotalCents?: number,
     ) {
       const { row, items, by } = await load(actor, registrationId, now);
-      await guardMoney(row);
+      await guardMoney(db, row);
       const { fees, priced, next, quote, entries } = await plan(row, items, input, now);
       // The person confirms the price they were shown: when it has moved since (an early price ended, a fee changed), the
       // fresh quote goes back to them and nothing is written.
@@ -378,7 +370,7 @@ export function createRegistrationChanges(db: DB) {
      */
     async handOver(actor: Actor, registrationId: string, input: PersonInput, now = Date.now()) {
       const { row, by } = await load(actor, registrationId, now);
-      await guardMoney(row, true);
+      await guardMoney(db, row, true);
       const person = cleanAttendee(input);
       if (person.errors.length > 0) throw new FieldErrors(person.errors);
       if (row.checkedInAt) {

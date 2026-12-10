@@ -6,6 +6,8 @@ import { ipKey, limit } from "@dustinedwards/site-runtime/rate-limit";
 export const RATES = {
   /** Registrations and cancelations by one account. */
   register: [{ limit: 60, windowSeconds: 60 * 60 }],
+  /** Payment events and disputes marked handled by one account, apart from registrations so one cannot starve the other. */
+  handled: [{ limit: 60, windowSeconds: 60 * 60 }],
   /** Online payments started by one account. */
   pay: [{ limit: 15, windowSeconds: 60 * 60 }],
   /** Abstract drafts created by one account. */

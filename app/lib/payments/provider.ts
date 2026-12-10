@@ -25,6 +25,9 @@ export interface Capture {
   captureId: string;
   amountCents: number;
   currency: string;
+  /** What the provider kept and what the society received, when it says (PayPal's seller_receivable_breakdown). */
+  feeCents?: number | null;
+  netCents?: number | null;
 }
 
 export type CaptureResult =
@@ -59,9 +62,50 @@ export type PaymentEvent =
       refundedCents: number;
       refundId: string;
       refundAmountCents: number;
+      /** The refund's currency as the provider names it, lower case; empty when it does not say. */
+      currency: string;
       cumulative: boolean;
     }
-  | { kind: "ignored"; type: string };
+  // A dispute or chargeback case on a capture. `captureId` is the provider's id for the transaction as the merchant
+  // sees it; `invoiceId` is the invoice number the checkout carried (the site's payment id), a second way to find it.
+  | {
+      kind: "dispute";
+      step: "created" | "updated" | "resolved";
+      disputeId: string;
+      captureId: string;
+      invoiceId: string;
+      status: string;
+      stage: string | null;
+      reason: string | null;
+      amountCents: number | null;
+      currency: string;
+      outcome: string | null;
+      /** Money the provider says went back to the payer under it, when it says. */
+      returnedCents: number | null;
+      respondBy: Date | null;
+    }
+  // The provider reversed a capture: the money left the account.
+  | {
+      kind: "reversed";
+      captureId: string;
+      reversalId: string;
+      amountCents: number;
+      currency: string;
+    }
+  | { kind: "ignored"; type: string }
+  // An event about money whose payload could not be read as documented: kept for an admin, never dropped.
+  | { kind: "unreadable"; type: string };
+
+/** One verified webhook delivery: the provider's own id for the event, what it was about, and what the site makes of it. */
+export interface WebhookDelivery {
+  eventId: string;
+  type: string;
+  /** The id of the thing the event is about (a capture, a dispute, an order). */
+  resourceId: string;
+  amountCents: number | null;
+  currency: string | null;
+  event: PaymentEvent;
+}
 
 export interface PaymentProvider {
   readonly id: PaymentProviderId;
@@ -74,8 +118,15 @@ export interface PaymentProvider {
   readOrder(orderId: string): Promise<OrderState>;
   /** The checkout a capture belongs to, or null when the provider does not know the capture. */
   orderOfCapture(captureId: string): Promise<string | null>;
+  /**
+   * What the provider kept of a capture and what the account received, from its own record of the capture (whatever
+   * state it is in, a refunded one included). Null for a capture it does not know; null figures when it reports none.
+   */
+  feesOfCapture(
+    captureId: string,
+  ): Promise<{ feeCents: number | null; netCents: number | null } | null>;
   /** Reads one webhook delivery. Throws WebhookRefusedError unless the provider's signature on it holds. */
-  readWebhook(request: Request): Promise<PaymentEvent>;
+  readWebhook(request: Request): Promise<WebhookDelivery>;
 }
 
 /** The provider did not answer, or answered with something that cannot be acted on. Never carries a secret. */

@@ -25,6 +25,12 @@ function money(form: FormData, name: string, what: string, required: boolean): n
 export const parseRefundAmount = (form: FormData): number =>
   money(form, "amount", "the amount refunded", true) ?? 0;
 
+/** The total an organizer sets for a registration, in cents, and the reason they give. */
+export const parseTotalAdjustment = (form: FormData) => ({
+  totalCents: money(form, "total", "the new total", true) ?? 0,
+  note: field(form, "note"),
+});
+
 export function parseFee(form: FormData): FeeInput {
   const kind = field(form, "kind") as RegistrationKind;
   if (!REGISTRATION_KINDS.includes(kind)) throw new ValidationError("Choose a kind.");

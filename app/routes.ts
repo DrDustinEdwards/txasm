@@ -100,6 +100,7 @@ export default [
       "admin/editions/:editionId/registrations",
       "routes/admin.editions.$editionId.registrations.tsx",
     ),
+    route("admin/editions/:editionId/payments", "routes/admin.editions.$editionId.payments.tsx"),
     route(
       "admin/editions/:editionId/registrations/:registrationId/change",
       "routes/admin.editions.$editionId.registrations.$registrationId.change.tsx",
@@ -156,6 +157,10 @@ export default [
   route(
     "admin/editions/:editionId/registrations/export",
     "routes/admin.editions.$editionId.registrations.export.ts",
+  ),
+  route(
+    "admin/editions/:editionId/payments/export",
+    "routes/admin.editions.$editionId.payments.export.ts",
   ),
   route("admin/members/export", "routes/admin.members.export.ts"),
   route(
