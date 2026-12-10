@@ -1,0 +1,160 @@
+import {
+  DEFAULT_WORD_LIMIT,
+  EDITION_STATUSES,
+  EDITION_STATUS_LABELS,
+  type EditionStatus,
+} from "../vocab";
+import { AREA_NAMES, MEETINGS, type FeatureSection } from "./types";
+
+const stage = (name: EditionStatus) => EDITION_STATUS_LABELS[name];
+const stages = EDITION_STATUSES.map(stage).join(", ");
+
+export const MEETING_SECTIONS: FeatureSection[] = [
+  {
+    id: "meetings",
+    title: "Meetings",
+    intro: `How a meeting is set up and what each stage opens to the public; officers need the ${AREA_NAMES.meetings} area.`,
+    items: [
+      {
+        name: "New Meeting",
+        text: "Choose spring or fall and a year. The name fills in, for example 2027 Spring Meeting, unless you type another.",
+        tag: "Officers",
+        to: "/admin/editions/new",
+        label: "New Meeting",
+      },
+      {
+        name: "Eight Stages",
+        text: `A meeting is at one stage: ${stages}. You change the stage on the meeting's own page.`,
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Draft Meetings",
+        text: `A ${stage("draft")} meeting is not shown to the public and cannot be registered for.`,
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Registration Dates",
+        text: `Registration is open from ${stage("registration_open")} until ${stage("complete")}. Opening and closing dates you set narrow that.`,
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Submission Dates",
+        text: `New abstracts are taken only in ${stage("submission_open")}, between any dates you set.`,
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Late Revisions",
+        text: `An abstract sent back for changes can be revised until the meeting is ${stage("scheduled")}, even after the deadline.`,
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Public Program",
+        text: `The program is public from ${stage("scheduled")}.`,
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Public Abstracts",
+        text: `Abstracts go public on the Abstracts public date once ${stage("scheduled")}. They are always public once ${stage("complete")} or ${stage("archived")}.`,
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Venue and Dates",
+        text: "Set the venue, address, city, start and end. Every date and time is Central time.",
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Payment Instructions",
+        text: "Say where to mail a check. People who still owe see it on the registration page.",
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Word Limit",
+        text: `A meeting can set its own abstract word limit. Without one, the default is ${DEFAULT_WORD_LIMIT} words.`,
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Abstract Categories",
+        text: "Authors must choose one to submit. Add, rename, reorder and remove them on the meeting's Abstract Categories page.",
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Hide Author Names",
+        text: "A meeting can hide author names from its reviewers.",
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Abstracts List Note",
+        text: "Add a note above a meeting's public list of abstracts.",
+        tag: "Officers",
+        ...MEETINGS,
+      },
+    ],
+  },
+  {
+    id: "program",
+    title: "Program and Abstract Book",
+    intro: "The program, the abstract book, and the speaker and sponsor lists for each meeting.",
+    items: [
+      {
+        name: "Build the Program",
+        text: "Add days and sessions, including sessions at the same time. Place accepted abstracts, speakers or your own items in them.",
+        tag: "Chairs",
+        ...MEETINGS,
+      },
+      {
+        name: "Unplaced Abstracts",
+        text: "The Program page says how many accepted abstracts are not placed yet.",
+        tag: "Chairs",
+        ...MEETINGS,
+      },
+      {
+        name: "Program PDF",
+        text: "Generate the program as a PDF. It is public once you publish it.",
+        tag: "Chairs",
+        ...MEETINGS,
+      },
+      {
+        name: "Draft Abstract Book",
+        text: "Generate a draft from the accepted abstracts, then arrange its sections and entries and preview it.",
+        tag: "Chairs",
+        ...MEETINGS,
+      },
+      {
+        name: "Publish the Book",
+        text: "Publishing freezes the abstract codes and makes the PDF. The book is in the public archive only once its PDF exists.",
+        tag: "Chairs",
+        ...MEETINGS,
+      },
+      {
+        name: "Invited Speakers",
+        text: "Add an affiliation, a role, a talk title and a bio. Speakers appear on the public program.",
+        tag: "Chairs",
+        ...MEETINGS,
+      },
+      {
+        name: "Sponsors",
+        text: "Add a tier and a website. Sponsors appear on the public program.",
+        tag: "Chairs",
+        ...MEETINGS,
+      },
+      {
+        name: "Who Served",
+        text: "Record the organizers, local hosts, program chairs, reviewers, judges, moderators and speakers.",
+        tag: "Chairs",
+        ...MEETINGS,
+      },
+    ],
+  },
+];

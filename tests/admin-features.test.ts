@@ -29,17 +29,34 @@ async function routePatterns(): Promise<string[]> {
   return [...found, "/"];
 }
 
-test("every section has items, and every link names a page that exists", async () => {
-  const { FEATURE_SECTIONS } = await import("../app/lib/admin-features");
+const SMALL_WORDS = new Set(["a", "an", "and", "of", "the", "in", "to", "for", "with", "on", "or"]);
+
+test("every section has an intro and cards, every card has a short Title Case name and a known tag, and every link names a page that exists", async () => {
+  const { FEATURE_SECTIONS, FEATURE_TAGS } = await import("../app/lib/admin-features");
   const patterns = await routePatterns();
   assert.ok(FEATURE_SECTIONS.length >= 8);
   const ids = FEATURE_SECTIONS.map((s) => s.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const section of FEATURE_SECTIONS) {
     assert.ok(section.title.trim(), "a section has a title");
+    assert.ok(section.intro.trim(), `${section.title} has an intro`);
     assert.ok(section.items.length > 0, `${section.title} has items`);
+    const names = section.items.map((item) => item.name);
+    assert.equal(new Set(names).size, names.length, `${section.title} repeats a name`);
     for (const item of section.items) {
-      assert.ok(item.text.trim(), `an item of ${section.title} has text`);
+      const words = item.name.trim().split(/\s+/);
+      assert.ok(words.length >= 1 && words.length <= 5, `${item.name} is at most 5 words`);
+      words.forEach((word, i) =>
+        assert.ok(
+          /^[A-Z0-9]/.test(word) || (i > 0 && SMALL_WORDS.has(word)),
+          `${item.name} is Title Case`,
+        ),
+      );
+      assert.ok(item.text.trim(), `${item.name} has text`);
+      assert.ok(
+        (FEATURE_TAGS as readonly string[]).includes(item.tag),
+        `${item.name} has a known tag`,
+      );
       if (item.to === undefined) continue;
       assert.ok(item.label?.trim(), `${item.to} has a label`);
       assert.ok(patterns.includes(item.to), `${item.to} is a route in app/routes.ts`);

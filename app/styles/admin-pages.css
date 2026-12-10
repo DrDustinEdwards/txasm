@@ -97,3 +97,28 @@
   border-radius: var(--radius-m);
   background: #000;
 }
+
+/* The Features page: a section list beside the cards where the column is wide, and cards two to a row. */
+.features-layout {
+  display: grid;
+  gap: var(--space-6);
+}
+.features-aside {
+  display: none;
+}
+@media (width >= 60rem) {
+  .features-layout {
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+  .features-aside {
+    display: block;
+  }
+}
+.features-band {
+  scroll-margin-top: var(--space-8);
+  --cap-feature-card-min: 22rem;
+}
+.features-link {
+  display: block;
+  margin-block-start: var(--space-2);
+}
