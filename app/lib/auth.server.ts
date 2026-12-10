@@ -301,12 +301,12 @@ export async function requireAdmin(request: Request): Promise<AdminContext> {
   if (!isAdmin(actor)) {
     throw forbidden(request, "admin");
   }
-  await requireAdminAccess(request, user);
+  await requireAdminAccess(request);
   return { user, actor };
 }
 
-async function requireAdminAccess(request: Request, user: SessionUser) {
-  if (!(await adminAccessOk(env, request, user.email))) throw redirect(accessSignInUrl(request));
+async function requireAdminAccess(request: Request) {
+  if (!(await adminAccessOk(env, request))) throw redirect(accessSignInUrl(request));
 }
 
 // Require a chair of the meeting (or an admin, who chairs every meeting). Signed-out users go to sign-in;
@@ -317,7 +317,7 @@ export async function requireChair(request: Request, editionId: string): Promise
     throw forbidden(request, "chair");
   }
   // An admin always comes through Access.
-  if (isAdmin(actor)) await requireAdminAccess(request, user);
+  if (isAdmin(actor)) await requireAdminAccess(request);
   return { user, actor };
 }
 
