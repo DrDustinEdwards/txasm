@@ -163,7 +163,7 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
       key: "paid",
       header: "Paid On",
       sortable: true,
-      cell: (row) => row.paidOn,
+      cell: (row) => <span className="nowrap">{row.paidOn}</span>,
     },
     {
       key: "payer",
