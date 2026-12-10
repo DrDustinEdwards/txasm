@@ -2,6 +2,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import { getMeetingImporter, type Actor } from "../app/lib/data-access";
+import { institutionReader } from "../app/lib/data-access/people-institutions";
 import { openTestData } from "./d1";
 
 // Linking abstract authors to people (migration 0048): the same name at a compatible institution is one person across
@@ -228,6 +229,88 @@ test("authors link when one line prints the department and city and another does
     .bind(wrenLong.person_id)
     .first<{ institution: string }>();
   assert.equal(person?.institution, "Baylor University");
+});
+
+// Someone who moves keeps publishing with the people they worked with: the same name at two schools that do not fit
+// is one person when the two share a co-author, and stays apart when they do not.
+test("the same name at two schools is one person only when a co-author is printed at both", async () => {
+  const fall35 = await meeting("fall", 2035);
+  const fall36 = await meeting("fall", 2036);
+  const before = await abstract(
+    fall35,
+    "Eleven",
+    [
+      ["Juniper", "Ashcombe"],
+      ["Rowan", "Thistlewood"],
+      ["Linden", "Marchbanks"],
+    ],
+    "Department of Biology, Baylor University, Waco, TX",
+  );
+  const moved = await abstract(
+    fall36,
+    "Twelve",
+    [
+      ["Juniper", "Ashcombe"],
+      ["Rowan", "Thistlewood"],
+    ],
+    "Rice University",
+  );
+  // Linden Marchbanks at Rice has no one from the Baylor abstract beside them; an initial beside both ties nothing.
+  const alone = await abstract(
+    fall36,
+    "Thirteen",
+    [
+      ["Linden", "Marchbanks"],
+      ["Q", "Vane"],
+    ],
+    "Rice University",
+  );
+  const initialBefore = await abstract(
+    fall35,
+    "Fourteen",
+    [
+      ["Hazel", "Quillfeather"],
+      ["Q", "Vane"],
+    ],
+    "Baylor University",
+  );
+  const initialAfter = await abstract(
+    fall36,
+    "Fifteen",
+    [
+      ["Hazel", "Quillfeather"],
+      ["Q", "Vane"],
+    ],
+    "Rice University",
+  );
+
+  await da.people.linkAuthors(admin);
+  const [juniperBefore, rowanBefore, lindenBefore] = await personOf(before);
+  const [juniperMoved, rowanMoved] = await personOf(moved);
+  assert.ok(juniperBefore.person_id);
+  assert.equal(juniperBefore.person_id, juniperMoved.person_id);
+  assert.ok(rowanBefore.person_id);
+  assert.equal(rowanBefore.person_id, rowanMoved.person_id);
+  assert.notEqual(juniperBefore.person_id, rowanBefore.person_id);
+  assert.equal(lindenBefore.person_id, null);
+  assert.equal((await personOf(alone))[0].person_id, null);
+  assert.equal((await personOf(initialBefore))[0].person_id, null);
+  assert.equal((await personOf(initialAfter))[0].person_id, null);
+});
+
+// A line that prints the home city with no comma makes the city look like a campus on every other line; the list
+// says the two are one school (migration 0076).
+test("a home city printed as a campus reads as the school", async () => {
+  const lines = [
+    "Texas A&M University College Station",
+    "Department of Biology, Texas A&M University, College Station, TX",
+    "Department of BioSciences, Rice Universiy, Houston, TX",
+  ];
+  const read = institutionReader(lines, await da.institutionAliases.all());
+  assert.deepEqual(
+    lines.map((line) => read(line).printed),
+    ["Texas A&M University", "Texas A&M University", "Rice University"],
+  );
 });
 
 // An abbreviation on the admin's list is the school beside it, alone on the line or after a department.
