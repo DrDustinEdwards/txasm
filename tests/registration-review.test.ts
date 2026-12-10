@@ -48,7 +48,10 @@ const entries = async (id: string, kind: string) => {
 };
 const register = (fee: string, email = `pat${++serial}@example.com`, addons = {}) =>
   da.registrations.register(prof, ED, {
-    ...{ firstName: "Pat", lastName: "Lee", badgeName: "Dr. Pat", dietary: "Vegetarian" },
+    firstName: "Pat",
+    lastName: "Lee",
+    badgeName: "Dr. Pat",
+    dietary: "Vegetarian",
     categoryId: fee,
     email,
     photoOk: true,
