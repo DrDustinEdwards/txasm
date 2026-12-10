@@ -167,7 +167,7 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Name Badges",
-        text: "Download all name badges as one PDF, eight to a sheet.",
+        text: "Print name badges on Avery 5390 inserts at true size: choose who, start on a partly used sheet, adjust for your printer, and print a test sheet first.",
         tag: "Officers",
         ...MEETINGS,
       },

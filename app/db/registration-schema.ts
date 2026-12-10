@@ -90,6 +90,9 @@ export const registration = sqliteTable(
     // wrote it is refused even if both wrote in the same millisecond, which updated_at alone cannot tell apart.
     revision: text("revision").notNull().default(""),
     checkedInAt: tsMs("checked_in_at"),
+    // When this registration's name badge was last put in a downloaded print (data-access/badges.ts); null until then.
+    // It only drives the badge tool's "not yet printed" choice and changes no other rule.
+    badgePrintedAt: tsMs("badge_printed_at"),
     // What the QR code on the registration holds, made the first time it is shown (data-access/check-in.ts). Unique, and
     // not guessable: the desk trusts a scanned code as the person's arrival.
     checkInCode: text("check_in_code"),

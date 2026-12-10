@@ -10,7 +10,9 @@ import {
 } from "../app/lib/data-access";
 import { answersWindow } from "../app/lib/data-access/registration-own";
 import { averageTotals } from "../app/lib/data-access/decisions";
-import { renderBadges } from "../app/lib/badge-html";
+import { renderBadgeSheets } from "../app/lib/badge-html";
+import { displayName } from "../app/lib/badge-select";
+import { badgeSheetById } from "../app/lib/badge-sheets";
 import { receiptKind, renderReceipt } from "../app/lib/receipt-html";
 import { openTestData } from "./d1";
 
@@ -142,13 +144,17 @@ test("a receipt is for the person who registered or the meeting's chair", async 
 });
 
 test("badges list active registrations by surname, the badge name first, and are the chair's", async () => {
-  const badges = await da.checkIn.badges(chair, "ed-r");
-  assert.deepEqual(
-    badges.map((b) => b.name),
-    ["Dr. Pat", "Pat Zed"],
-  );
-  await assert.rejects(da.checkIn.badges(stranger, "ed-r"), ForbiddenError);
-  const html = renderBadges({ meeting: "Meeting", badges: [{ ...badges[0], name: "<b>Pat</b>" }] });
+  const badges = await da.badges.list(chair, "ed-r");
+  assert.deepEqual(badges.map(displayName), ["Dr. Pat", "Pat Zed"]);
+  await assert.rejects(da.badges.list(stranger, "ed-r"), ForbiddenError);
+  const html = renderBadgeSheets({
+    meeting: "Meeting",
+    sheet: badgeSheetById("avery-5390"),
+    offset: { x: 0, y: 0 },
+    startSlot: 1,
+    cutLines: false,
+    badges: [{ ...badges[0], firstName: "<b>Pat</b>", badgeName: null, qr: null }],
+  });
   assert.ok(html.includes("&lt;b&gt;Pat&lt;/b&gt;") && !html.includes("<b>Pat</b>"));
 });
 

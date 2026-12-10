@@ -40,32 +40,35 @@ export function codeFrom(input: string): string | null {
 
 type Registration = typeof schema.registration.$inferSelect;
 
+/** The code a registration's QR holds, made now if it has none: only while it has none, so two first looks at once leave one. */
+export async function ensureCheckInCode(
+  db: DB,
+  row: Pick<Registration, "id" | "checkInCode">,
+): Promise<string> {
+  if (row.checkInCode) return row.checkInCode;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const code = newCheckInCode();
+    try {
+      await db
+        .update(schema.registration)
+        .set({ checkInCode: code })
+        .where(and(eq(schema.registration.id, row.id), isNull(schema.registration.checkInCode)));
+    } catch (error) {
+      if (isUniqueViolation(error)) continue;
+      throw error;
+    }
+    const current = await db.query.registration.findFirst({
+      columns: { checkInCode: true },
+      where: eq(schema.registration.id, row.id),
+    });
+    if (current?.checkInCode) return current.checkInCode;
+  }
+  throw new Error("could not make a check-in code");
+}
+
 // The desk side of a registration: the code its QR holds, and finding a person to check in. Checking in is the
 // registration admin's checkIn (registration-admin.ts); this only finds who.
 export function createCheckIn(db: DB) {
-  const ensureCode = async (row: Registration): Promise<string> => {
-    if (row.checkInCode) return row.checkInCode;
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      const code = newCheckInCode();
-      try {
-        // Only while it has none: two first looks at once leave one code, never two.
-        await db
-          .update(schema.registration)
-          .set({ checkInCode: code })
-          .where(and(eq(schema.registration.id, row.id), isNull(schema.registration.checkInCode)));
-      } catch (error) {
-        if (isUniqueViolation(error)) continue;
-        throw error;
-      }
-      const current = await db.query.registration.findFirst({
-        columns: { checkInCode: true },
-        where: eq(schema.registration.id, row.id),
-      });
-      if (current?.checkInCode) return current.checkInCode;
-    }
-    throw new Error("could not make a check-in code");
-  };
-
   const view = (row: Registration, items: { label: string; quantity: number }[]) => ({
     id: row.id,
     editionId: row.editionId,
@@ -111,7 +114,7 @@ export function createCheckIn(db: DB) {
     return Promise.all(
       rows.map(async (row) => ({
         ...row,
-        checkInCode: await ensureCode(row),
+        checkInCode: await ensureCheckInCode(db, row),
         edition: editions.find((e) => e.id === row.editionId) ?? null,
       })),
     );
@@ -176,26 +179,6 @@ export function createCheckIn(db: DB) {
       });
       if (!row) throw new NotFoundError();
       return view(row, (await itemsOf([row]))(row));
-    },
-
-    /** The meeting's active registrations as name badges, in surname order, for the chair to print. */
-    async badges(actor: Actor, editionId: string) {
-      if (!runsRegistrations(actor, editionId)) throw new ForbiddenError();
-      const rows = await db
-        .select()
-        .from(schema.registration)
-        .where(
-          and(
-            eq(schema.registration.editionId, editionId),
-            eq(schema.registration.status, "active"),
-          ),
-        )
-        .orderBy(asc(schema.registration.lastName), asc(schema.registration.firstName));
-      return rows.map((row) => ({
-        name: row.badgeName?.trim() || `${row.firstName} ${row.lastName}`.trim(),
-        institution: row.institution,
-        category: row.categoryLabel,
-      }));
     },
 
     /** People whose name, address or institution holds the typed text, active registrations first. */
