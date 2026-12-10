@@ -21,6 +21,7 @@ const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: n
 const mentor: Actor = { userId: "u-mentor", grants: [] } as Actor;
 const ED = "ed-open";
 let fee = "";
+let dear = "";
 let serial = 0;
 
 const register = (actor: Actor, email = `attendee${++serial}@example.com`) =>
@@ -66,6 +67,13 @@ before(async () => {
       amountCents: 4550,
     })
   ).id;
+  dear = (
+    await da.registrationCategories.create(admin, ED, {
+      kind: "attendance",
+      label: "Professor",
+      amountCents: 9000,
+    })
+  ).id;
 });
 
 beforeEach(async () => {
@@ -98,24 +106,52 @@ test("a payment that completes after a cancel is not lost: a retake is refused, 
   await assert.rejects(da.payments.start(mentor, ED, open("O-AGAIN")), /nothing to pay/i);
 });
 
-test("a restored registration a payment covered while it was canceled is credited with it and owes only the difference", async () => {
+test("a restored registration a payment covered while it was canceled is credited with it, and a change owes only the difference", async () => {
   const { id } = await register(mentor);
   await da.payments.start(mentor, ED, open("O-SHORT"));
   await da.registrations.setStatus(admin, id, "canceled");
   await capture("O-SHORT");
   // The money is on its ledger even though it was canceled, so the whole of it shows as owed back.
   assert.equal((await listed(id))?.refundOwedCents, 4550);
-  // The price went up since: the payment no longer covers it.
-  await db
-    .prepare("UPDATE registration SET total_cents = 9000, balance_cents = 4450 WHERE id = ?")
-    .bind(id)
-    .run();
   await da.registrations.setStatus(admin, id, "active");
-  const shown = await listed(id);
-  assert.equal(shown?.refundOwedCents, 0);
+  assert.equal((await row(id))?.payment_status, "paid");
+  assert.equal((await listed(id))?.refundOwedCents, 0);
+  // The price goes up the way the app does it, so the ledger and its cached balance agree.
+  await da.registrationChanges.change(mentor, id, { categoryId: dear, addons: {} });
+  const sum = await db
+    .prepare("SELECT sum(amount_cents) AS n FROM registration_entry WHERE registration_id = ?")
+    .bind(id)
+    .first<{ n: number }>();
+  assert.equal((await row(id))?.balance_cents, 4450);
+  assert.equal(sum?.n, 4450);
   // Paying asks for the difference only, never the whole price again.
   const started = await da.payments.start(mentor, ED, open("O-DIFF"));
   assert.equal(started.amountCents, 4450);
+});
+
+test("a restored registration from before the ledger that a payment does not cover shows 'payment received' and cannot start a checkout", async () => {
+  const { id } = await register(mentor);
+  await da.payments.start(mentor, ED, open("O-OLD"));
+  await da.registrations.setStatus(admin, id, "canceled");
+  await capture("O-OLD");
+  // As it stood before the ledger: no entries, no cached balance, and the price has gone up since.
+  await db.batch([
+    db.prepare("DELETE FROM registration_entry WHERE registration_id = ?").bind(id),
+    db
+      .prepare("UPDATE registration SET balance_cents = NULL, total_cents = 9000 WHERE id = ?")
+      .bind(id),
+  ]);
+  await da.registrations.setStatus(admin, id, "active");
+  const shown = await listed(id);
+  assert.equal(shown?.paymentStatus, "unpaid");
+  assert.deepEqual(shown?.paymentReceived, { amountCents: 4550, owedCents: null });
+  await assert.rejects(
+    da.payments.start(mentor, ED, open("O-REFUSED")),
+    (error) => error instanceof ValidationError && /already received/.test(error.message),
+  );
+  // The organizer resolves it by hand, and the flag goes.
+  await da.registrations.markPaid(admin, id, { method: "check", ref: "77" });
+  assert.equal((await listed(id))?.paymentReceived, null);
 });
 
 test("a payer with 150 unpaid registrations can start a checkout", async () => {

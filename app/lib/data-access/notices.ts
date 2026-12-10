@@ -46,6 +46,7 @@ export function createNotices(db: DB) {
           paymentStatus: schema.registration.paymentStatus,
           noRefundAfter: schema.registration.noRefundAfter,
           heldByAttendee: schema.registration.heldByAttendee,
+          attendeeEmail: schema.registration.email,
           email: schema.user.email,
           name: schema.user.name,
         })
@@ -74,8 +75,13 @@ export function createNotices(db: DB) {
         where: eq(schema.registration.id, registrationId),
       });
       const money = reg ? await summaryOf(db, reg) : null;
+      // Mail about a registration goes to whoever controls it: the account that made it, or, once handed over to the
+      // person it is for, that person. (Mail about money someone paid goes to the payer: notices.payment.)
+      const { attendeeEmail, ...rest } = row;
       return {
-        ...row,
+        ...rest,
+        email: row.heldByAttendee ? attendeeEmail : row.email,
+        name: row.heldByAttendee ? `${row.firstName} ${row.lastName}`.trim() : row.name,
         change: change ?? null,
         // Owed back is never more than was received: a refund is owed only for money that was paid.
         balanceCents: Math.max(money?.balanceCents ?? 0, -(money?.receivedCents ?? 0)),

@@ -174,7 +174,9 @@ export function createRegistrations(db: DB) {
             "That registration was paid and then canceled. Ask an organizer to help.",
           );
         }
-        if (existing.registeredById !== actor.userId && !runsRegistrations(actor, editionId)) {
+        // Whoever controls it (the maker, or the person it was handed to) or a chair; once handed over the one who made
+        // it no longer does, so cannot overwrite it.
+        if (!runsRegistrations(actor, editionId) && !(await controls(db, actor, existing))) {
           throw new AlreadyExistsError(
             "Someone is already registered with that email. Ask an organizer if you need to change it.",
           );
@@ -204,6 +206,8 @@ export function createRegistrations(db: DB) {
       const values = {
         editionId,
         registeredById: actor.userId,
+        // A row taken over is the taker's, not held by the person it names.
+        heldByAttendee: false,
         personId,
         categoryId: fee.id,
         categoryLabel: fee.label,

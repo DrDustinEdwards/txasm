@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt } from "drizzle-orm";
+import { and, asc, desc, eq, gt, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { PAYMENT_METHODS, PAYMENT_REF_MAX, type PaymentMethod } from "../vocab";
@@ -13,7 +13,13 @@ import {
   ValidationError,
 } from "./core";
 import { moneyBehind, PROVIDER_METHOD } from "./payment-flags";
-import { dueCentsOf, owedBackCentsOf, statusOf, summarize } from "../registration-money";
+import {
+  dueCentsOf,
+  owedBackCentsOf,
+  REFUND_WAIVER_NOTE,
+  statusOf,
+  summarize,
+} from "../registration-money";
 import { type EntryInput, ledgerOf, summariesForEdition } from "./registration-ledger";
 import {
   PAID_ONLINE,
@@ -106,6 +112,24 @@ export function createRegistrationAdmin(
       // A refund the provider reports for part of a capture, which no registration's ledger holds yet: shown on the
       // registrations the payment covered until an organizer assigns it.
       const unassigned = await unassignedRefunds(db, editionId);
+      const forgiven = new Map(
+        (
+          await db
+            .select({
+              id: schema.registrationEntry.registrationId,
+              cents: sql<number>`coalesce(-sum(${schema.registrationEntry.amountCents}), 0)`,
+            })
+            .from(schema.registrationEntry)
+            .where(
+              and(
+                eq(schema.registrationEntry.editionId, editionId),
+                eq(schema.registrationEntry.kind, "waiver"),
+                eq(schema.registrationEntry.note, REFUND_WAIVER_NOTE),
+              ),
+            )
+            .groupBy(schema.registrationEntry.registrationId)
+        ).map((r) => [r.id, Number(r.cents)]),
+      );
       // Dietary, access and emergency-contact details are for the people who run the meeting: an admin. A chair
       // plans the program and the badges, and does not need them.
       const withheld = isAdmin(actor)
@@ -131,6 +155,8 @@ export function createRegistrationAdmin(
                 : 0,
           // A refund PayPal reports that is not assigned to a registration yet.
           refundNotAssignedCents: unassigned.get(row.id) ?? 0,
+          // Price forgiven by a refund recorded for money that was not owed back, so the organizer sees it plainly.
+          refundWaivedCents: forgiven.get(row.id) ?? 0,
           // Paid and then canceled by the refund deadline, or canceled before a payment finished: money is owed back.
           refundDue:
             row.status === "canceled" &&
@@ -361,7 +387,7 @@ export function createRegistrationAdmin(
               {
                 kind: "waiver" as const,
                 amountCents: -excess,
-                note: "Refunded without a change of price",
+                note: REFUND_WAIVER_NOTE,
                 actorId: actor.userId,
                 actorRole: "organizer" as const,
               },

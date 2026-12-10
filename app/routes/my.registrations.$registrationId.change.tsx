@@ -22,8 +22,8 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
   try {
     const options = await da.registrationChanges.options(actor, params.registrationId);
-    // An organizer who does not control it uses the meeting's registrations page.
-    if (options.by === "organizer") {
+    // An organizer who does not control it uses the meeting's registrations page; whoever controls it uses this one.
+    if (options.by === "organizer" && !options.mine) {
       return redirect(
         `/admin/editions/${options.registration.editionId}/registrations/${params.registrationId}/change`,
       );

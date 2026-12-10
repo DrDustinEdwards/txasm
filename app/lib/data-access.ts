@@ -80,6 +80,7 @@ export { authorMayEdit, submissionWindow } from "./data-access/abstract-rules";
 export { refundsEndAt, registrationWindow } from "./data-access/registrations";
 export type { Payment, SettleOutcome } from "./data-access/payments";
 export { STILL_CONFIRMING } from "./data-access/payments";
+export { PaymentBusyError } from "./data-access/payment-flags";
 export type { AuthorInput, AffiliationInput } from "./data-access/abstracts";
 export { GRANTABLE_ROLES } from "./data-access/roles";
 export type {

@@ -4,7 +4,7 @@
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import type { Actor, DataAccess, Payment, SettleOutcome } from "../data-access";
 import type { getPaymentEvents } from "../data-access";
-import { STILL_CONFIRMING } from "../data-access";
+import { PaymentBusyError, STILL_CONFIRMING } from "../data-access";
 import { createPayPal } from "./paypal.server";
 import { type PaymentProvider, PaymentProviderError, WebhookRefusedError } from "./provider";
 
@@ -251,7 +251,15 @@ export async function finishCheckout(
     await da.payments.markRefused(actor, paymentId);
     return "failed";
   }
-  return settled(await da.payments.complete(actor, paymentId, result), paymentId, receipt);
+  try {
+    return await settled(await da.payments.complete(actor, paymentId, result), paymentId, receipt);
+  } catch (error) {
+    if (!(error instanceof PaymentBusyError)) throw error;
+    // The payer was charged and the registrations kept changing under the record: say it is being confirmed (the
+    // webhook and the scheduled check record it), never a raw error.
+    await da.payments.markPending(actor, paymentId);
+    return "pending";
+  }
 }
 
 /**

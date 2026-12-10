@@ -6,7 +6,13 @@ import * as schema from "../../db/schema";
 import type { Capture, Checkout, PaymentProviderId } from "../payments/provider";
 import { type Actor, type DB, NotFoundError, runBatch, ValidationError } from "./core";
 import { membershipWrites } from "./membership";
-import { markMismatch, moneyBehind, OPEN, PROVIDER_METHOD } from "./payment-flags";
+import {
+  markMismatch,
+  moneyBehind,
+  OPEN,
+  PaymentBusyError,
+  PROVIDER_METHOD,
+} from "./payment-flags";
 import { dueCentsOf, statusOf, summarize } from "../registration-money";
 import { controlsWhere } from "./registration-attendee";
 import { entryWrites, guardedUpdate, ledgerOf } from "./registration-ledger";
@@ -110,7 +116,8 @@ export async function settle(db: DB, row: Payment, capture: Capture): Promise<Se
     try {
       return await settleOnce(db, current, capture);
     } catch (error) {
-      if (!refusedByBatch(error) || pass >= 4) throw error;
+      if (!refusedByBatch(error)) throw error;
+      if (pass >= 4) throw new PaymentBusyError(row.id);
       // Whatever got in first may have settled it: read the payment again.
       current = (await db.query.payment.findFirst({ where: eq(schema.payment.id, row.id) })) ?? row;
     }

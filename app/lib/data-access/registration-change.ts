@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { isUniqueViolation } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
@@ -17,8 +17,8 @@ import {
 } from "./core";
 import { deadlinePassed } from "../format";
 import { boughtLine } from "../registration-lines";
-import { dueCentsOf, statusOf, summarize } from "../registration-money";
-import { type EntryInput, entryWrites, ledgerOf } from "./registration-ledger";
+import { dueCentsOf, REFUND_WAIVER_NOTE, statusOf, summarize } from "../registration-money";
+import { type EntryInput, entryWrites, guardedUpdate, ledgerOf } from "./registration-ledger";
 import { membershipWrites, personOnFile } from "./membership";
 import { provedAddressesOf } from "./people-find";
 import { closeAttempts, moneyBehind, pendingPayment } from "./payment-flags";
@@ -62,7 +62,8 @@ export function createRegistrationChanges(db: DB) {
       where: eq(schema.registration.id, registrationId),
     });
     const organizer = row ? runsRegistrations(actor, row.editionId) : false;
-    if (!row || (!organizer && !(await controls(db, actor, row)))) throw new NotFoundError();
+    const mine = row ? await controls(db, actor, row) : false;
+    if (!row || (!organizer && !mine)) throw new NotFoundError();
     const edition = await db.query.edition.findFirst({
       where: eq(schema.edition.id, row.editionId),
     });
@@ -87,6 +88,8 @@ export function createRegistrationChanges(db: DB) {
       items,
       edition,
       by: organizer ? ("organizer" as const) : ("registrant" as const),
+      // The actor controls it themself (whatever else they run).
+      mine,
     };
   };
 
@@ -188,30 +191,10 @@ export function createRegistrationChanges(db: DB) {
     entries: EntryInput[],
     extra: { statements: BatchItem<"sqlite">[]; limited?: Pick<Category, "id" | "kind">[] },
   ) => {
-    const stamp = new Date();
     const next = { ...row, ...patch } as Registration;
     await runBatch(db, [
-      db
-        .update(schema.registration)
-        .set({ ...patch, updatedAt: stamp })
-        .where(
-          and(
-            eq(schema.registration.id, row.id),
-            eq(schema.registration.status, "active"),
-            eq(schema.registration.updatedAt, row.updatedAt),
-          ),
-        ),
-      // Straight after it, before any other write bumps the row's time: the update did not run, because something else
-      // wrote to the row since it was read.
-      db
-        .update(schema.registration)
-        .set({ status: sql`NULL` })
-        .where(
-          and(
-            eq(schema.registration.id, row.id),
-            sql`${schema.registration.updatedAt} != ${stamp.getTime()}`,
-          ),
-        ),
+      // Only if no one else wrote to the row since it was read (the second statement refuses the whole batch if so).
+      ...guardedUpdate(db, row, patch),
       ...extra.statements,
       ...entryWrites(db, row, entries),
       ...(await membershipWrites(db, next)),
@@ -227,7 +210,11 @@ export function createRegistrationChanges(db: DB) {
       columns: { email: true },
       where: eq(schema.user.id, row.registeredById),
     });
-    return registrant ? (await provedAddressesOf(db, registrant.email)).includes(row.email) : false;
+    return registrant
+      ? (await provedAddressesOf(db, registrant.email)).some(
+          (address) => address.toLowerCase() === row.email.toLowerCase(),
+        )
+      : false;
   };
 
   // Money behind a registration that it does not show, or a payment still being confirmed, holds the change back.
@@ -251,7 +238,7 @@ export function createRegistrationChanges(db: DB) {
      * price it (what it already holds at the price it was bought at, the rest at today's) and marked full when no place is left.
      */
     async options(actor: Actor, registrationId: string, now = Date.now()) {
-      const { row, items, edition, by } = await load(actor, registrationId, now);
+      const { row, items, edition, by, mine } = await load(actor, registrationId, now);
       const [fees, counts] = await Promise.all([
         feesFor(row, items),
         placesTaken(db, row.editionId),
@@ -291,6 +278,7 @@ export function createRegistrationChanges(db: DB) {
         },
         edition: { id: edition.id, name: edition.name, slug: edition.slug },
         by,
+        mine,
         fees: lines.map((fee) => ({
           id: fee.id,
           kind: fee.kind,
@@ -375,7 +363,7 @@ export function createRegistrationChanges(db: DB) {
           ...wanted.map((line) => taken(line.fee)),
         ]);
         const full = wanted.find((line, i) => counts[i] > (line.fee.capacity ?? 0));
-        if (full && again?.updatedAt.getTime() === row.updatedAt.getTime()) {
+        if (full && again?.revision === row.revision) {
           throw new ValidationError(`${full.fee.label} is full.`);
         }
         throw new ValidationError(MESSAGES.moved);
@@ -475,7 +463,14 @@ export function createRegistrationChanges(db: DB) {
         .where(
           and(
             eq(schema.registrationEntry.registrationId, registrationId),
-            inArray(schema.registrationEntry.kind, ["adjustment", "transfer", "refund"]),
+            or(
+              inArray(schema.registrationEntry.kind, ["adjustment", "transfer", "refund"]),
+              // A refund recorded for money that was not owed back forgives the price by that much: shown with the rest.
+              and(
+                eq(schema.registrationEntry.kind, "waiver"),
+                eq(schema.registrationEntry.note, REFUND_WAIVER_NOTE),
+              ),
+            ),
           ),
         );
       return rows.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());

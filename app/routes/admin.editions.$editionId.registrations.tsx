@@ -251,6 +251,12 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                               {formatMoney(row.refundNotAssignedCents, row.currency)}
                             </Pill>
                           ) : null}
+                          {row.refundWaivedCents > 0 ? (
+                            <Pill tone="warn">
+                              Price forgiven by a refund:{" "}
+                              {formatMoney(row.refundWaivedCents, row.currency)}
+                            </Pill>
+                          ) : null}
                           {row.paymentReceived ? (
                             <Pill tone="crit">
                               {row.paymentReceived.owedCents !== null

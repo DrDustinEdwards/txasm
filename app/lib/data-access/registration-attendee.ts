@@ -1,4 +1,4 @@
-import { and, eq, ne, or } from "drizzle-orm";
+import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { chunked, inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import type { Actor, DB } from "./core";
@@ -10,6 +10,18 @@ import { provedAddressesOf } from "./people-find";
 // imported address nobody confirmed is a claim and shows them nothing.
 
 type Registration = typeof schema.registration.$inferSelect;
+
+/**
+ * Whether a registration's address is one of these (at most 80, D1 binds 100 values a statement). The comparison ignores
+ * case, in SQL as well as in code, so a row an organizer or an import stored as "Pat@Example.org" still belongs to its owner.
+ */
+const emailIn = (addresses: string[]) =>
+  inArray(
+    sql<string>`lower(${schema.registration.email})`,
+    addresses.map((a) => a.toLowerCase()),
+  );
+const holds = (addresses: string[], email: string) =>
+  addresses.some((address) => address.toLowerCase() === email.toLowerCase());
 
 async function accountEmail(db: DB, actor: Actor): Promise<string | null> {
   const account = await db.query.user.findFirst({
@@ -37,7 +49,7 @@ export async function registeredForMe(
       .innerJoin(schema.user, eq(schema.user.id, schema.registration.registeredById))
       .where(
         and(
-          inList(schema.registration.email, part),
+          emailIn(part),
           eq(schema.registration.status, "active"),
           ne(schema.registration.registeredById, actor.userId),
           // One handed to the person it is for is theirs to control, not only to see (controlsWhere).
@@ -57,7 +69,7 @@ export async function isAttendee(db: DB, actor: Actor, row: Registration): Promi
   }
   const email = await accountEmail(db, actor);
   if (!email) return false;
-  return (await provedAddressesOf(db, email)).includes(row.email);
+  return holds(await provedAddressesOf(db, email), row.email);
 }
 
 /** The account's own proved addresses (sign-in and confirmed), for matching registrations that are for them. */
@@ -72,26 +84,30 @@ async function provedOf(db: DB, actor: Actor): Promise<string[]> {
  * registration keeps only its receipt (handedOver).
  */
 export async function controlsWhere(db: DB, actor: Actor) {
-  // D1 allows 100 bound values a statement.
-  const addresses = (await provedOf(db, actor)).slice(0, 80);
+  // The registrations handed to the person, found a chunk of their addresses at a time (an account with many proved
+  // addresses would not fit one statement), so none is left out.
+  const heldIds: string[] = [];
+  const addresses = [...new Set((await provedOf(db, actor)).map((a) => a.toLowerCase()))];
+  for (const part of chunked(addresses, 80)) {
+    const found = await db
+      .select({ id: schema.registration.id })
+      .from(schema.registration)
+      .where(and(eq(schema.registration.heldByAttendee, true), emailIn(part)));
+    heldIds.push(...found.map((r) => r.id));
+  }
   return or(
     and(
       eq(schema.registration.registeredById, actor.userId),
       eq(schema.registration.heldByAttendee, false),
     ),
-    addresses.length > 0
-      ? and(
-          eq(schema.registration.heldByAttendee, true),
-          inList(schema.registration.email, addresses),
-        )
-      : undefined,
+    ...chunked(heldIds, 80).map((part) => inArray(schema.registration.id, part)),
   );
 }
 
 /** Whether the account controls this registration. */
 export async function controls(db: DB, actor: Actor, row: Registration): Promise<boolean> {
   if (!row.heldByAttendee) return row.registeredById === actor.userId;
-  return (await provedOf(db, actor)).includes(row.email);
+  return holds(await provedOf(db, actor), row.email);
 }
 
 /** What the account made and handed over to the person it was for, for the receipt it keeps. No answers, ticket or name. */
@@ -106,8 +122,8 @@ export async function handedOver(db: DB, actor: Actor) {
         eq(schema.registration.status, "active"),
       ),
     );
-  const mine = new Set(await provedOf(db, actor));
-  const kept = rows.filter((row) => !mine.has(row.email));
+  const mine = await provedOf(db, actor);
+  const kept = rows.filter((row) => !holds(mine, row.email));
   const editions = kept.length
     ? await db
         .select({ id: schema.edition.id, name: schema.edition.name, slug: schema.edition.slug })

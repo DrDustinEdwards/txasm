@@ -86,6 +86,9 @@ export const registration = sqliteTable(
     // The person it is for holds it: they registered themself and handed it to someone else, so that person changes,
     // cancels and pays it once signed in with its address, and the one who registered it no longer sees it (a receipt apart).
     heldByAttendee: integer("held_by_attendee", { mode: "boolean" }).notNull().default(false),
+    // Changed to a new random value by every guarded write (guardedUpdate), so a writer that read the row before another
+    // wrote it is refused even if both wrote in the same millisecond, which updated_at alone cannot tell apart.
+    revision: text("revision").notNull().default(""),
     checkedInAt: tsMs("checked_in_at"),
     // What the QR code on the registration holds, made the first time it is shown (data-access/check-in.ts). Unique, and
     // not guessable: the desk trusts a scanned code as the person's arrival.

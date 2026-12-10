@@ -179,16 +179,21 @@ export function entryWrites(
  */
 export function guardedUpdate(
   db: DB,
-  row: Pick<Registration, "id" | "updatedAt">,
+  row: Pick<Registration, "id" | "updatedAt" | "revision">,
   patch: Partial<typeof schema.registration.$inferInsert>,
 ): BatchItem<"sqlite">[] {
-  const stamp = new Date();
+  // A value no other write can share, so the check below cannot be fooled by two writes in one millisecond.
+  const revision = crypto.randomUUID();
   return [
     db
       .update(schema.registration)
-      .set({ ...patch, updatedAt: stamp })
+      .set({ ...patch, revision, updatedAt: new Date() })
       .where(
-        and(eq(schema.registration.id, row.id), eq(schema.registration.updatedAt, row.updatedAt)),
+        and(
+          eq(schema.registration.id, row.id),
+          eq(schema.registration.updatedAt, row.updatedAt),
+          eq(schema.registration.revision, row.revision),
+        ),
       ),
     db
       .update(schema.registration)
@@ -196,7 +201,7 @@ export function guardedUpdate(
       .where(
         and(
           eq(schema.registration.id, row.id),
-          sql`${schema.registration.updatedAt} != ${stamp.getTime()}`,
+          sql`${schema.registration.revision} != ${revision}`,
         ),
       ),
   ];

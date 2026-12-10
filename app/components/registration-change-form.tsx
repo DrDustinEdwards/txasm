@@ -246,7 +246,9 @@ export function RegistrationChangeForm({
                   {change.actorRole === "organizer" ? "an organizer" : "the registrant"}:{" "}
                   {change.kind === "refund"
                     ? `refund of ${money(change.amountCents)} recorded`
-                    : `${change.fromText ?? ""} to ${change.toText ?? ""}`}
+                    : change.kind === "waiver"
+                      ? `${money(Math.abs(change.amountCents))} of the price forgiven, because that refund was not owed back`
+                      : `${change.fromText ?? ""} to ${change.toText ?? ""}`}
                   {change.kind === "adjustment" &&
                   change.fromTotalCents !== null &&
                   change.toTotalCents !== null

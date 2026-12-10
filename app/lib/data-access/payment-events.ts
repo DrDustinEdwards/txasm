@@ -1,9 +1,9 @@
-import { and, asc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, lt, or, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import type { Capture, PaymentProviderId } from "../payments/provider";
 import { type DB, runBatch } from "./core";
-import { PROVIDER_METHOD } from "./payment-flags";
+import { PaymentBusyError, PROVIDER_METHOD } from "./payment-flags";
 import { statusOf, summarize } from "../registration-money";
 import { entryWrites, guardedUpdate, ledgerOf } from "./registration-ledger";
 import { refusedByBatch } from "./registration-pricing";
@@ -50,7 +50,11 @@ export function createPaymentEvents(db: DB) {
     });
     if (!row) return "unknown" as const;
     let total = refundedCents;
+    // What the payment holds as refunded afterwards, worked out by the database in the same statement that writes it, so
+    // two deliveries at once never lower it: the larger running total, or, for a refund with no id, one more refund.
+    let refundedNow = sql`max(${schema.payment.refundedCents}, ${refundedCents})`;
     if (refund && !refund.cumulative && !refund.id) {
+      refundedNow = sql`${schema.payment.refundedCents} + ${refund.amountCents}`;
       // A refund with no id of its own cannot be told from a repeat, but it is still money returned: it adds to what is
       // held, never replaces it.
       total = row.refundedCents + refund.amountCents;
@@ -70,6 +74,9 @@ export function createPaymentEvents(db: DB) {
           .from(schema.paymentRefund)
           .where(eq(schema.paymentRefund.paymentId, row.id));
         total = sum?.cents ?? refund.amountCents;
+        refundedNow = sql`max(${schema.payment.refundedCents}, ${total})`;
+      } else {
+        refundedNow = sql`max(${schema.payment.refundedCents}, ${refundedCents})`;
       }
     }
     if (row.status === "duplicate") {
@@ -95,7 +102,7 @@ export function createPaymentEvents(db: DB) {
       await db
         .update(schema.payment)
         // A delivery that arrives late carries an older, smaller total: what is held never goes down.
-        .set({ refundedCents: Math.max(row.refundedCents, total) })
+        .set({ refundedCents: refundedNow })
         .where(and(eq(schema.payment.id, row.id), eq(schema.payment.status, "completed")));
       return "partial" as const;
     }
@@ -126,11 +133,17 @@ export function createPaymentEvents(db: DB) {
         .where(
           and(
             inArray(schema.registration.id, covered(db, row.id)),
-            eq(schema.registration.paymentStatus, "paid"),
+            or(
+              eq(schema.registration.paymentStatus, "paid"),
+              // A registration canceled before this capture landed is not marked paid, but its ledger holds the payment.
+              eq(schema.registration.status, "canceled"),
+            ),
           ),
         )
     ).filter((reg) =>
-      reg.balanceCents === null ? reg.paymentRef === captureId : paidByThis.has(reg.id),
+      reg.balanceCents === null
+        ? reg.paymentStatus === "paid" && reg.paymentRef === captureId
+        : paidByThis.has(reg.id),
     );
     const lines = await db
       .select({
@@ -165,7 +178,7 @@ export function createPaymentEvents(db: DB) {
         .set({
           status: "refunded",
           refundedAt: new Date(),
-          refundedCents: Math.max(row.refundedCents, total),
+          refundedCents: refundedNow,
         })
         .where(paid),
     );
@@ -264,7 +277,17 @@ export function createPaymentEvents(db: DB) {
         try {
           return await refundedOnce(provider, captureId, refundedCents, refund);
         } catch (error) {
-          if (!refusedByBatch(error) || pass >= 2) throw error;
+          if (!refusedByBatch(error)) throw error;
+          if (pass >= 2) {
+            const known = await db.query.payment.findFirst({
+              columns: { id: true },
+              where: and(
+                eq(schema.payment.provider, provider),
+                eq(schema.payment.providerCaptureId, captureId),
+              ),
+            });
+            throw new PaymentBusyError(known?.id ?? captureId);
+          }
         }
       }
     },

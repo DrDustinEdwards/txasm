@@ -50,6 +50,9 @@ export interface Summary {
   waivedCents: number;
 }
 
+/** The note on the waiver written beside a refund that was not owed back: the price is forgiven by that much. */
+export const REFUND_WAIVER_NOTE = "Refunded without a change of price";
+
 const sum = (entries: Money[], kind: EntryKind) =>
   entries.filter((e) => e.kind === kind).reduce((total, e) => total + e.amountCents, 0);
 

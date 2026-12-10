@@ -144,3 +144,16 @@ export const closeAttempts = (db: DB, registrationId: string) =>
         ),
       ),
     );
+
+/**
+ * A payment could not be recorded because the registrations it covers kept being written to by someone else, through
+ * every pass allowed. Nothing was saved and the payer may have been charged, so it is logged as an error with the
+ * payment's id, and the caller shows "being confirmed" (the webhook and the scheduled check record it on their next try).
+ */
+export class PaymentBusyError extends Error {
+  constructor(readonly paymentId: string) {
+    super("The payment could not be recorded yet because its registrations were changing.");
+    this.name = "PaymentBusyError";
+    logEvent("payment_record_busy", { payment: paymentId }, { level: "error" });
+  }
+}
