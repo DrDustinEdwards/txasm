@@ -188,6 +188,13 @@ test("a refunded, canceled or waived registration gets a receipt that never asks
   assert.match(invoice, /<h1>Invoice<\/h1>/);
   assert.match(invoice, /Total due/);
   assert.match(invoice, /Mail a check/);
+  // The branch's logo heads it, and the refund date is on it only when the registration has one.
+  assert.match(invoice, /txasm-logo\.svg/);
+  assert.doesNotMatch(invoice, /not refunded/);
+  assert.match(
+    page({ noRefundAfter: new Date(Date.UTC(2027, 2, 6, 18)) }),
+    /Registration fees are not refunded after March 6, 2027/,
+  );
 
   const refunded = page({ paymentStatus: "refunded", status: "canceled" });
   assert.match(refunded, /<h1>Receipt<\/h1>/);

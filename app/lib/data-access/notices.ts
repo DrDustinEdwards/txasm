@@ -43,6 +43,7 @@ export function createNotices(db: DB) {
           totalCents: schema.registration.totalCents,
           currency: schema.registration.currency,
           paymentStatus: schema.registration.paymentStatus,
+          noRefundAfter: schema.registration.noRefundAfter,
           email: schema.user.email,
           name: schema.user.name,
         })

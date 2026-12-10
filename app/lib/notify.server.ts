@@ -8,6 +8,7 @@ import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { getDataAccess, getNotices } from "./data-access";
+import { formatDeadline } from "./format";
 import { type EmailContent, sendEmail } from "./email.server";
 import type { SentEmailKind } from "./vocab";
 
@@ -45,6 +46,7 @@ function registrationNotice(
     totalCents: number;
     currency: string;
     paymentStatus: string;
+    noRefundAfter: Date | null;
     meetingName: string;
     meetingSlug: string;
     origin: string;
@@ -72,6 +74,9 @@ function registrationNotice(
     owes
       ? `Pay or change the registration: ${input.origin}/meetings/${input.meetingSlug}/register`
       : mine,
+    ...(input.noRefundAfter
+      ? [`Registration fees are not refunded after ${formatDeadline(input.noRefundAfter)}.`]
+      : []),
   ]);
 }
 

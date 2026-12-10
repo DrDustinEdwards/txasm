@@ -5,8 +5,8 @@ import { DEFAULT_DELETED_RECORD_YEARS } from "../lib/retention-periods";
 // Platform settings: one row, id 'default', with the org identity and defaults the shell reads. footerLinks is
 // a JSON array of {label,url}; the currency and word-limit defaults mirror app/lib/vocab.ts.
 
-/** The agreement registration asked before it became a setting: what the setting holds until an admin changes it. */
-export const FIRST_CONDUCT_TEXT =
+// The default of conduct_text, a column nothing reads now; kept so the schema still matches the migrations.
+const FIRST_CONDUCT_TEXT =
   "I will treat everyone at the meeting with respect, and I understand organizers may ask anyone who does not to leave.";
 
 export const platformSettings = sqliteTable("platform_settings", {
@@ -24,8 +24,8 @@ export const platformSettings = sqliteTable("platform_settings", {
   // pages for individuals), so nothing reads it; it goes at the next rebuild of this table. active_months is how recent a last-active date counts as an active member (admin wording).
   profileRoles: text("profile_roles"),
   activeMonths: integer("active_months").notNull().default(24),
-  // The agreement a registrant ticks (meetings.$slug.register.tsx) and the address of the code of conduct it names; with
-  // no text, none is asked. It starts as the sentence registration asked before it was a setting.
+  // Registration once asked for a ticked code of conduct agreement, worded here. It asks for none now (Dustin, 2026-12-10),
+  // so nothing reads these two; they go at the next rebuild of this table.
   conductText: text("conduct_text").default(FIRST_CONDUCT_TEXT),
   conductUrl: text("conduct_url"),
   // The refund rule: no registration fee is refunded after the meeting's early registration deadline.
