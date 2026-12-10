@@ -5,7 +5,7 @@ import type { Actor, DataAccess } from "./data-access";
 import type { FieldError } from "./field-errors";
 import { formError } from "./form.server";
 import { overLimit, RATES, TOO_MANY } from "./rate-limits.server";
-import { parseChange, parsePerson } from "./registration-form.server";
+import { parseChange, parsePerson, parseTotalAdjustment } from "./registration-form.server";
 import { PriceMovedError, type ChangeQuote } from "./data-access/registration-change-types";
 
 export type ChangeResult =
@@ -52,6 +52,11 @@ export async function runChange(
       }
       await notifyRegistration(env, registrationId, "changed");
       return { ok: "The registration is changed.", changed: true };
+    }
+    if (intent === "adjust") {
+      await da.registrationAdjust.adjustTotal(actor, registrationId, parseTotalAdjustment(form));
+      await notifyRegistration(env, registrationId, "changed");
+      return { ok: "The total is changed.", changed: true };
     }
     if (intent === "handover") {
       try {

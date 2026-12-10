@@ -207,6 +207,19 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   refunded: "Refunded",
   waived: "No charge",
 };
+// A payment attempt's own status (the payment table), in the words the treasurer's list uses.
+export const PAYMENT_ATTEMPT_LABELS = {
+  created: "Started",
+  pending: "Waiting on PayPal",
+  completed: "Paid",
+  failed: "Closed",
+  refunded: "Refunded",
+  duplicate: "Paid twice",
+  mismatch: "Amount differs",
+} as const;
+export type PaymentAttemptStatus = keyof typeof PAYMENT_ATTEMPT_LABELS;
+// The longest note an organizer's change of a total takes.
+export const ADJUST_NOTE_MAX = 300;
 // Who served at a meeting (app/db/service-schema.ts, meeting_role), in the order the page lists them.
 export const MEETING_ROLES = [
   "organizer",
@@ -364,6 +377,7 @@ export const SENT_EMAIL_KINDS = [
   "judge_reminder",
   "decision",
   "registration",
+  "payment",
   "abstract",
   "role",
 ] as const;
@@ -376,6 +390,7 @@ export const SENT_EMAIL_KIND_LABELS: Record<SentEmailKind, string> = {
   judge_reminder: "Judge reminders",
   decision: "Decisions",
   registration: "Registration",
+  payment: "Payments",
   abstract: "Abstracts",
   role: "Roles",
 };
@@ -439,3 +454,21 @@ export const ATTENDEE_LIMITS = {
   accessNeeds: 500,
   emergencyContact: 200,
 } as const;
+
+/** PayPal's own codes as words: MERCHANDISE_OR_SERVICE_NOT_RECEIVED reads "merchandise or service not received". */
+export const words = (code: string | null) => (code ? code.toLowerCase().replaceAll("_", " ") : "");
+
+/**
+ * The Disputes API's outcome codes for a decided case, spelled as PayPal spells them
+ * (customer_disputes_v1.json, dispute_outcome.outcome_code).
+ */
+export const BUYER_FAVOR = "RESOLVED_BUYER_FAVOUR"; // codespell:ignore
+export const SELLER_FAVOR = "RESOLVED_SELLER_FAVOUR"; // codespell:ignore
+
+/** A decided case in plain words; any other PayPal code reads as its own words. */
+export const outcomeWords = (code: string | null) =>
+  code === BUYER_FAVOR
+    ? "decided for the payer"
+    : code === SELLER_FAVOR
+      ? "decided for the meeting"
+      : words(code);
