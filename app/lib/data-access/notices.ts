@@ -45,6 +45,7 @@ export function createNotices(db: DB) {
           currency: schema.registration.currency,
           paymentStatus: schema.registration.paymentStatus,
           noRefundAfter: schema.registration.noRefundAfter,
+          heldByAttendee: schema.registration.heldByAttendee,
           email: schema.user.email,
           name: schema.user.name,
         })
@@ -76,7 +77,8 @@ export function createNotices(db: DB) {
       return {
         ...row,
         change: change ?? null,
-        balanceCents: money?.balanceCents ?? 0,
+        // Owed back is never more than was received: a refund is owed only for money that was paid.
+        balanceCents: Math.max(money?.balanceCents ?? 0, -(money?.receivedCents ?? 0)),
         keptCents: money?.keptCents ?? 0,
       };
     },

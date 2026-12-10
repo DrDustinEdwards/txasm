@@ -41,6 +41,8 @@ export function registrationNotice(
     paymentStatus: "unpaid" | "paid" | "refunded" | "waived";
     /** What is owed (above zero) or owed back (below), from its ledger. */
     balanceCents: number;
+    /** It was handed to the person it is for, who now manages it. */
+    heldByAttendee?: boolean;
     /** Paid money kept after the refund date when a change lowered the total. */
     keptCents: number;
     /** The latest change made to it, for a "changed" notice. */
@@ -93,6 +95,9 @@ export function registrationNotice(
         [
           `The registration for ${input.meetingName} was handed over: ${input.change.fromText} is now ${input.change.toText}.`,
           `Total: ${total}. No money moved.`,
+          input.heldByAttendee
+            ? "The new person now manages this registration once signed in with that email: they can change it, cancel it and pay for it. You no longer see its answers or ticket, and your receipt for what you paid stays on My Registrations."
+            : "You still manage this registration and its payment.",
         ],
         mine,
       );

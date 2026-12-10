@@ -36,12 +36,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
-  const [made, forMe, certificates] = await Promise.all([
+  const [made, forMe, certificates, handed] = await Promise.all([
     da.checkIn.mine(actor),
     da.checkIn.forMe(actor),
     da.certificates.mine(actor),
+    da.registrationOwn.handedOver(actor),
   ]);
   const rows = [...made.map((row) => ({ ...row, registrantName: null })), ...forMe];
+  const forMeIds = new Set(forMe.map((row) => row.id));
   // A certificate of attendance, once the chair released them, for each registration checked in at the meeting.
   const attended = new Set(
     certificates.filter((cert) => cert.kind === "attendance").map((cert) => cert.key),
@@ -73,9 +75,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       name: `${row.firstName} ${row.lastName}`,
       paid: PAYMENT_STATUS_LABELS[row.paymentStatus],
       document: ["invoice", "balance"].includes(receiptKind(row)) ? "Invoice" : "Receipt",
-      forMe: row.registeredById !== actor.userId,
+      forMe: forMeIds.has(row.id),
       registeredBy: row.registrantName,
-      changeable: row.registeredById === actor.userId && win?.registration === "open",
+      changeable: !forMeIds.has(row.id) && win?.registration === "open",
       certificate: attended.has(row.id),
       ticket: checkInQr(env.BETTER_AUTH_URL, row.editionId, row.checkInCode),
       editable: Boolean(win?.open),
@@ -88,7 +90,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     });
     meetings.set(row.editionId, group);
   }
-  return { meetings: [...meetings.entries()].map(([id, group]) => ({ id, ...group })) };
+  return {
+    meetings: [...meetings.entries()].map(([id, group]) => ({ id, ...group })),
+    handed: handed.map((row) => ({
+      id: row.id,
+      meeting: row.edition?.name ?? "A meeting",
+      paid: PAYMENT_STATUS_LABELS[row.paymentStatus],
+    })),
+  };
 }
 
 interface MyRegistration extends AnswersRow {
@@ -129,7 +138,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
-  const { meetings } = loaderData;
+  const { meetings, handed } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   return (
@@ -141,7 +150,7 @@ export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
         <MyPagesNav current="/my/registrations" />
       </div>
       <FormStatus status={status} />
-      {meetings.length === 0 ? (
+      {meetings.length === 0 && handed.length === 0 ? (
         <Empty kind="nothing-yet" title="You have not registered for a meeting yet." />
       ) : (
         meetings.map((meeting) => (
@@ -206,6 +215,28 @@ export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
           </section>
         ))
       )}
+      {handed.length > 0 ? (
+        <section aria-labelledby="handed-over" className="member-section">
+          <Title as="h2" size={4} id="handed-over">
+            Handed Over
+          </Title>
+          <Text size="small" tone="muted">
+            You handed these to the person they are for. They manage them now. You keep the receipt
+            for what you paid.
+          </Text>
+          <ul className="member-rows">
+            {handed.map((row) => (
+              <li key={row.id}>
+                <span className="cap-cluster">
+                  <strong>{row.meeting}</strong>
+                  <Pill>{row.paid}</Pill>
+                  <a href={`/registrations/${row.id}/receipt`}>Receipt</a>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

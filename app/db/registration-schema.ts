@@ -83,6 +83,9 @@ export const registration = sqliteTable(
     // registration from before the ledger, which has no entries yet: its payment status says what is owed (balanceOf in
     // registration-money.ts), and its first change writes the entries it implies.
     balanceCents: integer("balance_cents"),
+    // The person it is for holds it: they registered themself and handed it to someone else, so that person changes,
+    // cancels and pays it once signed in with its address, and the one who registered it no longer sees it (a receipt apart).
+    heldByAttendee: integer("held_by_attendee", { mode: "boolean" }).notNull().default(false),
     checkedInAt: tsMs("checked_in_at"),
     // What the QR code on the registration holds, made the first time it is shown (data-access/check-in.ts). Unique, and
     // not guessable: the desk trusts a scanned code as the person's arrival.

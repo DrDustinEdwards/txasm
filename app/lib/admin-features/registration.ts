@@ -93,12 +93,12 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Hand Over a Registration",
-        text: "Give a registration to another person. The name and email change, their private answers are cleared and no money moves. If they registered themself, the new person takes control of it once signed in with that email; the earlier person keeps their receipt.",
+        text: "Give a registration to another person. The name and email change, their private answers are cleared and no money moves. If they registered themself, the new person takes control of it once signed in with that email; the earlier person keeps only their receipt, with no answers, ticket or check-in code.",
         tag: "Signed In",
         ...MY_REGISTRATIONS,
       },
       {
-        name: "Registered by Someone Else",
+        name: "Registered For You",
         text: "A person registered by someone else sees it with their own check-in code once their email is confirmed. They can add their own details, but cannot pay for, change or cancel it.",
         tag: "Signed In",
         ...MY_REGISTRATIONS,

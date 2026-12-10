@@ -68,6 +68,7 @@ export default function ChangeRegistration({ loaderData }: Route.ComponentProps)
         options={options}
         history={history}
         backTo={base}
+        controlPasses={options?.controlPasses ?? false}
       />
     </AdminPage>
   );

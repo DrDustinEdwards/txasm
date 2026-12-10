@@ -1,0 +1,1 @@
+ALTER TABLE `registration` ADD `held_by_attendee` integer DEFAULT false NOT NULL;

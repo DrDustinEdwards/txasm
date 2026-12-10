@@ -110,8 +110,8 @@ test("a refund PayPal reports for part of a group payment is held unassigned unt
   assert.equal((await listed(b.id))?.refundNotAssignedCents, 0);
   assert.equal((await listed(b.id))?.paidCents, 9000);
   assert.equal((await row(a.id))?.payment_status, "paid");
-  // The refund of the registration it was for leaves what is held for it, and its balance owes the difference.
-  assert.equal((await row(a.id))?.balance_cents, 2000);
+  // Nothing was owed back to it, so the refund is not a debt: what is held for it drops and its balance stays settled.
+  assert.equal((await row(a.id))?.balance_cents, 0);
 });
 
 test("a refund of the whole capture clears every registration it paid for, once", async () => {

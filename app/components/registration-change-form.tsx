@@ -85,6 +85,7 @@ export function RegistrationChangeForm({
   typed,
   history,
   backTo,
+  controlPasses,
 }: {
   registration: ChangeRegistration;
   fees: ChangeFee[];
@@ -101,6 +102,8 @@ export function RegistrationChangeForm({
   } | null;
   history: ChangeRecord[];
   backTo: string;
+  /** Handing it over passes control of it to the new person. */
+  controlPasses: boolean;
 }) {
   const submitting = useNavigation().state === "submitting";
   const error = (id: string) => errorFor(errors, id);
@@ -163,6 +166,7 @@ export function RegistrationChangeForm({
             <Form method="post" className="cap-cluster">
               <input type="hidden" name="intent" value="confirm" />
               <input type="hidden" name="categoryId" value={review.input.categoryId} />
+              <input type="hidden" name="reviewedTotal" value={review.quote.toTotalCents} />
               {Object.entries(review.input.addons ?? {}).map(([id, quantity]) => (
                 <input key={id} type="hidden" name={`addon:${id}`} value={quantity} />
               ))}
@@ -183,7 +187,10 @@ export function RegistrationChangeForm({
         <IntentForm intent="handover" submit="Hand Over Registration" gap={4}>
           <Text>
             {name} is replaced by someone else. Their badge name, diet, access needs and emergency
-            contact are cleared, and photo permission starts off. No money moves.
+            contact are cleared, and photo permission starts off. No money moves.{" "}
+            {controlPasses
+              ? "The new person takes control of this registration: once signed in with their email they can change it, cancel it and pay for it. You will no longer see its answers or ticket, and you keep the receipt for what you paid."
+              : "You keep control of this registration and its payment. The new person sees it once their email is confirmed on the site."}
           </Text>
           <div className="cap-grid" data-cols="2">
             <TextField

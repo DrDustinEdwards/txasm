@@ -2,7 +2,7 @@ import { and, asc, eq, isNull, or } from "drizzle-orm";
 import { inList, isUniqueViolation, likeContains } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { dueCentsOf } from "../registration-money";
-import { registeredForMe } from "./registration-attendee";
+import { controlsWhere, registeredForMe } from "./registration-attendee";
 import {
   type Actor,
   type DB,
@@ -125,7 +125,7 @@ export function createCheckIn(db: DB) {
         .from(schema.registration)
         .where(
           and(
-            eq(schema.registration.registeredById, actor.userId),
+            await controlsWhere(db, actor),
             eq(schema.registration.status, "active"),
             editionId ? eq(schema.registration.editionId, editionId) : undefined,
           ),
@@ -144,12 +144,7 @@ export function createCheckIn(db: DB) {
       const rows = await db
         .selectDistinct({ editionId: schema.registration.editionId })
         .from(schema.registration)
-        .where(
-          and(
-            eq(schema.registration.registeredById, actor.userId),
-            eq(schema.registration.status, "active"),
-          ),
-        );
+        .where(and(await controlsWhere(db, actor), eq(schema.registration.status, "active")));
       return rows.map((row) => row.editionId);
     },
 

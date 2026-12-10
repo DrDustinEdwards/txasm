@@ -1,7 +1,8 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
-import type { DB } from "./core";
+import { type DB, runBatch, ValidationError } from "./core";
+import { refusedByBatch } from "./registration-pricing";
 import { impliedEntries, type Money, summarize, type Summary } from "../registration-money";
 
 // A registration's ledger (registration_entry): the one place money moves are written. Every write is a statement for
@@ -113,17 +114,54 @@ export function entryWrites(
           note: "Written from the registration's payment status",
         }))
       : [];
+  const values = (entry: EntryInput) => ({
+    ...entry,
+    registrationId: row.id,
+    editionId: row.editionId,
+    currency: row.currency,
+  });
   return [
-    ...[...implied, ...entries].map((entry) =>
+    // The entries a legacy row implies are written only while the row still has no balance cached, decided in SQL at the
+    // moment the batch runs: two writers that both read the row as legacy write them once between them, and so does a
+    // backfill running alongside.
+    ...implied.map((entry) =>
       db
         .insert(schema.registrationEntry)
-        .values({
-          ...entry,
-          registrationId: row.id,
-          editionId: row.editionId,
-          currency: row.currency,
-        })
+        .select(
+          db
+            .select({
+              id: sql<string>`lower(hex(randomblob(16)))`.as("id"),
+              registrationId: sql<string>`${row.id}`.as("registration_id"),
+              editionId: sql<string>`${row.editionId}`.as("edition_id"),
+              kind: sql<string>`${entry.kind}`.as("kind"),
+              amountCents: sql<number>`${entry.amountCents}`.as("amount_cents"),
+              currency: sql<string>`${row.currency}`.as("currency"),
+              method: sql<string | null>`${entry.method ?? null}`.as("method"),
+              paymentId: sql<string | null>`NULL`.as("payment_id"),
+              providerRef: sql<string | null>`${entry.providerRef ?? null}`.as("provider_ref"),
+              note: sql<string | null>`${entry.note ?? null}`.as("note"),
+              fromText: sql<string | null>`NULL`.as("from_text"),
+              toText: sql<string | null>`NULL`.as("to_text"),
+              fromTotalCents: sql<number | null>`NULL`.as("from_total_cents"),
+              toTotalCents: sql<number | null>`NULL`.as("to_total_cents"),
+              actorId: sql<string | null>`NULL`.as("actor_id"),
+              actorRole: sql<string | null>`NULL`.as("actor_role"),
+              createdAt: sql<number>`${(entry.createdAt ?? new Date()).getTime()}`.as("created_at"),
+            })
+            .from(schema.registration)
+            .where(
+              and(
+                eq(schema.registration.id, row.id),
+                sql`${schema.registration.balanceCents} IS NULL`,
+                // Nor when a backfill running alongside has already written this kind of entry for it.
+                sql`NOT EXISTS (SELECT 1 FROM registration_entry e WHERE e.registration_id = ${row.id} AND e.kind = ${entry.kind})`,
+              ),
+            ),
+        )
         .onConflictDoNothing(),
+    ),
+    ...entries.map((entry) =>
+      db.insert(schema.registrationEntry).values(values(entry)).onConflictDoNothing(),
     ),
     db
       .update(schema.registration)
@@ -132,4 +170,47 @@ export function entryWrites(
       })
       .where(eq(schema.registration.id, row.id)),
   ];
+}
+
+/**
+ * The statements that update a registration only if no one else has since the caller read it, for a batch: the update
+ * runs on the row's updated_at as read, and the second statement sets the status to null (the column refuses it, so D1
+ * rolls the whole batch back) when the row no longer carries the stamp this write gave it. Put them first in the batch.
+ */
+export function guardedUpdate(
+  db: DB,
+  row: Pick<Registration, "id" | "updatedAt">,
+  patch: Partial<typeof schema.registration.$inferInsert>,
+): BatchItem<"sqlite">[] {
+  const stamp = new Date();
+  return [
+    db
+      .update(schema.registration)
+      .set({ ...patch, updatedAt: stamp })
+      .where(
+        and(eq(schema.registration.id, row.id), eq(schema.registration.updatedAt, row.updatedAt)),
+      ),
+    db
+      .update(schema.registration)
+      .set({ status: sql`NULL` })
+      .where(
+        and(
+          eq(schema.registration.id, row.id),
+          sql`${schema.registration.updatedAt} != ${stamp.getTime()}`,
+        ),
+      ),
+  ];
+}
+
+const CHANGED_MEANWHILE =
+  "This registration changed while you were saving. Look at it again and repeat the change.";
+
+/** Runs a batch that starts with guardedUpdate; a registration written to meanwhile refuses it, and nothing is saved. */
+export async function runGuarded(db: DB, statements: BatchItem<"sqlite">[]) {
+  try {
+    await runBatch(db, statements);
+  } catch (error) {
+    if (refusedByBatch(error)) throw new ValidationError(CHANGED_MEANWHILE);
+    throw error;
+  }
 }

@@ -98,24 +98,24 @@ test("a payment that completes after a cancel is not lost: a retake is refused, 
   await assert.rejects(da.payments.start(mentor, ED, open("O-AGAIN")), /nothing to pay/i);
 });
 
-test("a restored registration a payment does not cover shows 'payment received' and cannot start a checkout", async () => {
+test("a restored registration a payment covered while it was canceled is credited with it and owes only the difference", async () => {
   const { id } = await register(mentor);
   await da.payments.start(mentor, ED, open("O-SHORT"));
   await da.registrations.setStatus(admin, id, "canceled");
   await capture("O-SHORT");
+  // The money is on its ledger even though it was canceled, so the whole of it shows as owed back.
+  assert.equal((await listed(id))?.refundOwedCents, 4550);
   // The price went up since: the payment no longer covers it.
-  await db.prepare("UPDATE registration SET total_cents = 9000 WHERE id = ?").bind(id).run();
+  await db
+    .prepare("UPDATE registration SET total_cents = 9000, balance_cents = 4450 WHERE id = ?")
+    .bind(id)
+    .run();
   await da.registrations.setStatus(admin, id, "active");
   const shown = await listed(id);
-  assert.equal(shown?.paymentStatus, "unpaid");
-  assert.deepEqual(shown?.paymentReceived, { amountCents: 4550, owedCents: null });
-  await assert.rejects(
-    da.payments.start(mentor, ED, open("O-REFUSED")),
-    (error) => error instanceof ValidationError && /already received/.test(error.message),
-  );
-  // The organizer resolves it by hand, and the flag goes.
-  await da.registrations.markPaid(admin, id, { method: "check", ref: "77" });
-  assert.equal((await listed(id))?.paymentReceived, null);
+  assert.equal(shown?.refundOwedCents, 0);
+  // Paying asks for the difference only, never the whole price again.
+  const started = await da.payments.start(mentor, ED, open("O-DIFF"));
+  assert.equal(started.amountCents, 4450);
 });
 
 test("a payer with 150 unpaid registrations can start a checkout", async () => {

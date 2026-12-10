@@ -19,6 +19,7 @@ import { boughtLine } from "../registration-lines";
 import type { FieldError } from "../field-errors";
 import { membershipWrites, personOnFile } from "./membership";
 import { moneyBehind } from "./payment-flags";
+import { controls, controlsWhere } from "./registration-attendee";
 import { createRegistrationAdmin, saveRegistration } from "./registration-admin";
 import {
   activeFees,
@@ -291,11 +292,8 @@ export function createRegistrations(db: DB) {
         .from(schema.registration)
         .where(
           editionId
-            ? and(
-                eq(schema.registration.registeredById, actor.userId),
-                eq(schema.registration.editionId, editionId),
-              )
-            : eq(schema.registration.registeredById, actor.userId),
+            ? and(await controlsWhere(db, actor), eq(schema.registration.editionId, editionId))
+            : await controlsWhere(db, actor),
         )
         .orderBy(asc(schema.registration.createdAt));
       const editions = rows.length
@@ -327,7 +325,7 @@ export function createRegistrations(db: DB) {
       const row = await db.query.registration.findFirst({
         where: eq(schema.registration.id, registrationId),
       });
-      if (!row || row.registeredById !== actor.userId) throw new NotFoundError();
+      if (!row || !(await controls(db, actor, row))) throw new NotFoundError();
       if (row.paymentStatus === "paid") {
         throw new ValidationError("This registration is paid. Ask an organizer to cancel it.");
       }

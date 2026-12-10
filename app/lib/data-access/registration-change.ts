@@ -20,6 +20,7 @@ import { boughtLine } from "../registration-lines";
 import { dueCentsOf, statusOf, summarize } from "../registration-money";
 import { type EntryInput, entryWrites, ledgerOf } from "./registration-ledger";
 import { membershipWrites, personOnFile } from "./membership";
+import { provedAddressesOf } from "./people-find";
 import { moneyBehind, pendingPayment } from "./payment-flags";
 import {
   activeFees,
@@ -32,6 +33,7 @@ import {
   refuseOverLimit,
   refusedByBatch,
 } from "./registration-pricing";
+import { controls } from "./registration-attendee";
 import { placesTaken, registrationWindow } from "./registrations";
 
 type Registration = typeof schema.registration.$inferSelect;
@@ -69,6 +71,13 @@ export interface ChangeQuote {
   noRefundAfter: Date | null;
 }
 
+/** The price moved between the review and the confirmation; the new quote is to be shown again. */
+export class PriceMovedError extends ValidationError {
+  constructor(readonly quote: ChangeQuote) {
+    super("The price changed since you reviewed it. Check the new price, then confirm again.");
+  }
+}
+
 const MESSAGES = {
   canceled: "A canceled registration cannot be changed.",
   refunded:
@@ -78,6 +87,9 @@ const MESSAGES = {
   waiting:
     "A payment for this registration is still being confirmed. Try again in a few minutes, so nothing is charged twice.",
   nothing: "Nothing was changed.",
+  // The same words whether the address is on an active registration, a canceled one, or taken in the meantime.
+  addressTaken:
+    "That email cannot be used for this registration. Ask an organizer if you need help.",
   moved: "This registration changed while you were making the change. Open it again and retry.",
   currency: "That type is priced in another currency, so an organizer has to make this change.",
 };
@@ -97,7 +109,7 @@ export function createRegistrationChanges(db: DB) {
       where: eq(schema.registration.id, registrationId),
     });
     const organizer = row ? runsRegistrations(actor, row.editionId) : false;
-    if (!row || (!organizer && row.registeredById !== actor.userId)) throw new NotFoundError();
+    if (!row || (!organizer && !(await controls(db, actor, row)))) throw new NotFoundError();
     const edition = await db.query.edition.findFirst({
       where: eq(schema.edition.id, row.editionId),
     });
@@ -125,9 +137,23 @@ export function createRegistrationChanges(db: DB) {
     };
   };
 
+  // Units by fee: a fee bought at two prices is two lines.
+  const wantedUnits = (lines: Array<{ categoryId: string; quantity: number }>) => {
+    const by = new Map<string, number>();
+    for (const line of lines)
+      by.set(line.categoryId, (by.get(line.categoryId) ?? 0) + line.quantity);
+    return by;
+  };
+
   // What the registration holds, so what stays the same keeps its price.
   const heldOf = (row: Registration, items: Item[]): Held => {
-    const addons = new Map(items.map((item) => [item.categoryId, item.amountCents]));
+    const addons = new Map<string, Array<{ quantity: number; amountCents: number }>>();
+    for (const item of items) {
+      addons.set(item.categoryId, [
+        ...(addons.get(item.categoryId) ?? []),
+        { quantity: item.quantity, amountCents: item.amountCents },
+      ]);
+    }
     const addonCents = items.reduce((sum, item) => sum + item.amountCents * item.quantity, 0);
     return { categoryId: row.categoryId, attendanceCents: row.totalCents - addonCents, addons };
   };
@@ -154,14 +180,11 @@ export function createRegistrationChanges(db: DB) {
       throw new FieldErrors([priced.typeError, priced.addonError].filter((e) => e !== null));
     }
     if (fee.currency !== row.currency) throw new ValidationError(MESSAGES.currency);
+    const [was, now_] = [wantedUnits(items), wantedUnits(priced.lines)];
     const same =
       fee.id === row.categoryId &&
-      priced.lines.length === items.length &&
-      priced.lines.every((line) =>
-        items.some(
-          (item) => item.categoryId === line.categoryId && item.quantity === line.quantity,
-        ),
-      );
+      was.size === now_.size &&
+      [...now_].every(([id, quantity]) => was.get(id) === quantity);
     if (same) throw new ValidationError(MESSAGES.nothing);
 
     const totalCents = priced.totalCents;
@@ -193,6 +216,16 @@ export function createRegistrationChanges(db: DB) {
           ]
         : []),
     ];
+    // Owed back is only ever money actually received: a waived registration made cheaper has its waiver come down with the
+    // price, so no one is told they are owed what they never paid.
+    const excess = -summarize([...ledger, ...entries]).balanceCents - before.receivedCents;
+    if (excess > 0) {
+      entries.push({
+        kind: "waiver",
+        amountCents: excess,
+        note: "A waived fee comes down with the price",
+      });
+    }
     const after = summarize([...ledger, ...entries]);
     const next = {
       categoryId: fee.id,
@@ -208,7 +241,7 @@ export function createRegistrationChanges(db: DB) {
       currency: row.currency,
       paidCents: after.receivedCents,
       balanceCents: Math.max(0, after.balanceCents),
-      refundDueCents: Math.max(0, -after.balanceCents),
+      refundDueCents: Math.min(Math.max(0, -after.balanceCents), after.receivedCents),
       keptCents,
       noRefundAfter: row.noRefundAfter,
     };
@@ -256,9 +289,38 @@ export function createRegistrationChanges(db: DB) {
     ]);
   };
 
+  // A checkout started for the old total or the old person can no longer be taken: it is closed, and a late capture is caught.
+  const closeAttempts = (registrationId: string) =>
+    db
+      .update(schema.payment)
+      .set({ status: "failed" })
+      .where(
+        and(
+          inArray(schema.payment.status, ["created", "pending"]),
+          inArray(
+            schema.payment.id,
+            db
+              .select({ id: schema.paymentRegistration.paymentId })
+              .from(schema.paymentRegistration)
+              .where(eq(schema.paymentRegistration.registrationId, registrationId)),
+          ),
+        ),
+      );
+
+  // Whether the person who registered it is the person it is for (their own address is the one on it).
+  const registeredForSelf = async (row: Registration) => {
+    const registrant = await db.query.user.findFirst({
+      columns: { email: true },
+      where: eq(schema.user.id, row.registeredById),
+    });
+    return registrant ? (await provedAddressesOf(db, registrant.email)).includes(row.email) : false;
+  };
+
   // Money behind a registration that it does not show, or a payment still being confirmed, holds the change back.
-  const guardMoney = async (row: Registration) => {
-    if (row.paymentStatus === "refunded") throw new ValidationError(MESSAGES.refunded);
+  const guardMoney = async (row: Registration, refundedOk = false) => {
+    if (row.paymentStatus === "refunded" && !refundedOk) {
+      throw new ValidationError(MESSAGES.refunded);
+    }
     const behind =
       row.paymentStatus === "unpaid"
         ? await moneyBehind(db, [row.id])
@@ -293,12 +355,41 @@ export function createRegistrationChanges(db: DB) {
           full: own === 0 && fee.capacity !== null && (counts.get(fee.id) ?? 0) >= fee.capacity,
         };
       });
+      // Only what the form shows: never the organizer's note, the person on file, the check-in code or the dietary,
+      // access and emergency-contact answers, whoever asks.
+      const units = [...wantedUnits(items)].map(([categoryId, quantity]) => ({
+        categoryId,
+        quantity,
+      }));
       return {
-        registration: { ...row, items },
-        edition,
+        registration: {
+          id: row.id,
+          editionId: row.editionId,
+          firstName: row.firstName,
+          lastName: row.lastName,
+          email: row.email,
+          institution: row.institution,
+          categoryId: row.categoryId,
+          categoryLabel: row.categoryLabel,
+          currency: row.currency,
+          totalCents: row.totalCents,
+          items: units,
+        },
+        edition: { id: edition.id, name: edition.name, slug: edition.slug },
         by,
-        fees: lines,
+        fees: lines.map((fee) => ({
+          id: fee.id,
+          kind: fee.kind,
+          label: fee.label,
+          description: fee.description,
+          currency: fee.currency,
+          priceCents: fee.priceCents,
+          full: fee.full,
+        })),
         balanceCents: dueCentsOf(row),
+        // Handing it over passes control to the new person (they change, cancel and pay it); otherwise the one who
+        // registered it keeps it.
+        controlPasses: row.heldByAttendee || (await registeredForSelf(row)),
       };
     },
 
@@ -314,19 +405,30 @@ export function createRegistrationChanges(db: DB) {
      * paid: a higher total leaves a balance due, a lower one flags the difference as owed back (unless the refund date
      * has passed). Unpaid, it is just priced again. Refused while a payment for it is unconfirmed.
      */
-    async change(actor: Actor, registrationId: string, input: ChangeInput, now = Date.now()) {
+    async change(
+      actor: Actor,
+      registrationId: string,
+      input: ChangeInput,
+      now = Date.now(),
+      reviewedTotalCents?: number,
+    ) {
       const { row, items, by } = await load(actor, registrationId, now);
       await guardMoney(row);
       const { fees, priced, next, quote, entries } = await plan(row, items, input, now);
+      // The person confirms the price they were shown: when it has moved since (an early price ended, a fee changed), the
+      // fresh quote goes back to them and nothing is written.
+      if (reviewedTotalCents !== undefined && reviewedTotalCents !== quote.toTotalCents) {
+        throw new PriceMovedError(quote);
+      }
       // Places: only what the registration newly takes, so keeping a full type or add-on is never refused.
       const wanted = [
         ...(priced.fee && priced.fee.id !== row.categoryId
           ? [{ fee: priced.fee, quantity: 1 }]
           : []),
-        ...priced.lines.flatMap((line) => {
-          const fee = fees.find((f) => f.id === line.categoryId);
-          const had = items.find((item) => item.categoryId === line.categoryId)?.quantity ?? 0;
-          return fee && line.quantity > had ? [{ fee, quantity: line.quantity - had }] : [];
+        ...[...wantedUnits(priced.lines)].flatMap(([id, quantity]) => {
+          const fee = fees.find((f) => f.id === id);
+          const had = wantedUnits(items).get(id) ?? 0;
+          return fee && quantity > had ? [{ fee, quantity: quantity - had }] : [];
         }),
       ].filter((line) => line.fee.capacity !== null);
       for (const { fee, quantity } of wanted) {
@@ -347,22 +449,7 @@ export function createRegistrationChanges(db: DB) {
               ...priced.lines.map((line) =>
                 db.insert(schema.registrationItem).values({ registrationId: row.id, ...line }),
               ),
-              // A checkout started for the old total can no longer be taken: it is closed, and a late capture is caught.
-              db
-                .update(schema.payment)
-                .set({ status: "failed" })
-                .where(
-                  and(
-                    inArray(schema.payment.status, ["created", "pending"]),
-                    inArray(
-                      schema.payment.id,
-                      db
-                        .select({ id: schema.paymentRegistration.paymentId })
-                        .from(schema.paymentRegistration)
-                        .where(eq(schema.paymentRegistration.registrationId, row.id)),
-                    ),
-                  ),
-                ),
+              closeAttempts(row.id),
             ],
             limited: wanted.map((line) => line.fee),
           },
@@ -389,6 +476,7 @@ export function createRegistrationChanges(db: DB) {
      */
     async handOver(actor: Actor, registrationId: string, input: PersonInput, now = Date.now()) {
       const { row, by } = await load(actor, registrationId, now);
+      await guardMoney(row, true);
       const person = cleanAttendee(input);
       if (person.errors.length > 0) throw new FieldErrors(person.errors);
       if (row.checkedInAt) {
@@ -409,14 +497,10 @@ export function createRegistrationChanges(db: DB) {
           eq(schema.registration.email, person.email),
         ),
       });
-      if (holder && holder.id !== row.id) {
-        // Does not say whose registration it is, so the form cannot be used to look addresses up.
-        throw new AlreadyExistsError(
-          holder.status === "active"
-            ? "Someone is already registered with that email. Ask an organizer if you need to change it."
-            : "A canceled registration already uses that email for this meeting. Ask an organizer for help.",
-        );
-      }
+      if (holder && holder.id !== row.id) throw new AlreadyExistsError(MESSAGES.addressTaken);
+      // Whoever registered themself hands control to the person it goes to; a group's organizer who registered someone
+      // else keeps it. Decided on the address as it was, before it changes.
+      const registeredThemself = await registeredForSelf(row);
       const patch = {
         firstName: person.firstName as string,
         lastName: person.lastName as string,
@@ -430,6 +514,10 @@ export function createRegistrationChanges(db: DB) {
         photoOk: false,
         // The code on the first person's ticket stops working; a new one is made when the new person's is shown.
         checkInCode: null,
+        // The organizers' note was about the first person, and so is a pending removal of their account's records.
+        adminNote: null,
+        accountDeletedAt: null,
+        heldByAttendee: row.heldByAttendee || registeredThemself,
         personId: await personOnFile(db, row.registeredById, person.email),
       };
       const name = (r: Pick<Registration, "firstName" | "lastName" | "email">) =>
@@ -450,14 +538,10 @@ export function createRegistrationChanges(db: DB) {
               actorRole: by,
             },
           ],
-          { statements: [] },
+          { statements: [closeAttempts(row.id)] },
         );
       } catch (error) {
-        if (isUniqueViolation(error)) {
-          throw new AlreadyExistsError(
-            "Someone is already registered with that email. Ask an organizer if you need to change it.",
-          );
-        }
+        if (isUniqueViolation(error)) throw new AlreadyExistsError(MESSAGES.addressTaken);
         if (refusedByBatch(error)) throw new ValidationError(MESSAGES.moved);
         throw error;
       }
@@ -468,10 +552,7 @@ export function createRegistrationChanges(db: DB) {
       const row = await db.query.registration.findFirst({
         where: eq(schema.registration.id, registrationId),
       });
-      if (
-        !row ||
-        (row.registeredById !== actor.userId && !runsRegistrations(actor, row.editionId))
-      ) {
+      if (!row || (!runsRegistrations(actor, row.editionId) && !(await controls(db, actor, row)))) {
         throw new NotFoundError();
       }
       const rows = await db

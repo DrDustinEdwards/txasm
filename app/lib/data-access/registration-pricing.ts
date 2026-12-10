@@ -21,14 +21,14 @@ export function priceNow(
   return early ? (fee.earlyAmountCents as number) : fee.amountCents;
 }
 
-/** What a fee costs this registration: the price it was bought at when it already holds the fee, else the price now. */
+/** What a fee costs this registration for a unit it does not hold yet: the price now. A type it holds keeps its own price. */
 export function feePrice(
   fee: Pick<Category, "id" | "amountCents" | "earlyAmountCents" | "earlyUntil">,
   now: number,
   held?: Held,
 ): number {
   if (held?.categoryId === fee.id) return held.attendanceCents;
-  return held?.addons.get(fee.id) ?? priceNow(fee, now);
+  return priceNow(fee, now);
 }
 
 /** The fees of a meeting a person may choose now. */
@@ -58,8 +58,8 @@ export interface Held {
   categoryId: string;
   /** The price of the registration type: its total less the add-ons. */
   attendanceCents: number;
-  /** Add-on id to the price each. */
-  addons: Map<string, number>;
+  /** Add-on id to the units bought and the price each was bought at (more than one when bought at different times). */
+  addons: Map<string, Array<{ quantity: number; amountCents: number }>>;
 }
 
 interface PricedLine {
@@ -94,17 +94,37 @@ export function priceSelection(
     ([id, quantity]) =>
       !addonFee(id) || !Number.isInteger(quantity) || quantity > MAX_ADDON_QUANTITY,
   );
+  // The units already bought keep the price they were bought at (the cheapest first, when there are several); only units
+  // added now pay today's price, so an early price is never given to a unit bought after its date.
   const lines: PricedLine[] = wanted.flatMap(([id, quantity]) => {
     const addon = addonFee(id);
     if (!addon) return [];
-    return [
-      {
+    const own: PricedLine[] = [];
+    let left = quantity;
+    for (const bought of [...(held?.addons.get(id) ?? [])].sort(
+      (a, b) => a.amountCents - b.amountCents,
+    )) {
+      const units = Math.min(left, bought.quantity);
+      if (units <= 0) continue;
+      own.push({
         categoryId: addon.id,
         label: addon.label,
-        quantity,
-        amountCents: feePrice(addon, now, held),
-      },
-    ];
+        quantity: units,
+        amountCents: bought.amountCents,
+      });
+      left -= units;
+    }
+    return left > 0
+      ? [
+          ...own,
+          {
+            categoryId: addon.id,
+            label: addon.label,
+            quantity: left,
+            amountCents: priceNow(addon, now),
+          },
+        ]
+      : own;
   });
   const attendanceCents = fee ? feePrice(fee, now, held) : 0;
   return {

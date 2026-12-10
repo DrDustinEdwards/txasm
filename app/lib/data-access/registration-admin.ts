@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { PAYMENT_METHODS, PAYMENT_REF_MAX, type PaymentMethod } from "../vocab";
@@ -10,14 +10,20 @@ import {
   isAdmin,
   runsRegistrations,
   NotFoundError,
-  runBatch,
   ValidationError,
 } from "./core";
 import { deadlinePassed } from "../format";
 import { membershipWrites } from "./membership";
 import { moneyBehind, PROVIDER_METHOD } from "./payment-flags";
 import { dueCentsOf, owedBackCentsOf, statusOf, summarize } from "../registration-money";
-import { type EntryInput, entryWrites, ledgerOf, summariesForEdition } from "./registration-ledger";
+import {
+  type EntryInput,
+  entryWrites,
+  guardedUpdate,
+  ledgerOf,
+  runGuarded,
+  summariesForEdition,
+} from "./registration-ledger";
 
 type Registration = typeof schema.registration.$inferSelect;
 type Category = typeof schema.registrationCategory.$inferSelect;
@@ -40,8 +46,9 @@ export async function saveRegistration(
     patch = { ...patch, paymentStatus: statusOf(ledger, patch.totalCents ?? row.totalCents) };
   }
   const next = { ...row, ...patch } as Registration;
-  await runBatch(db, [
-    db.update(schema.registration).set(patch).where(eq(schema.registration.id, row.id)),
+  // Written only if no one else wrote to the registration since it was read (a refusal says so and saves nothing).
+  await runGuarded(db, [
+    ...guardedUpdate(db, row, patch),
     ...(entries.length > 0 ? entryWrites(db, row, entries) : []),
     ...(await membershipWrites(db, next)),
   ]);
@@ -211,8 +218,8 @@ export function createRegistrationAdmin(
           // Owed back: paid money past the total after a change or a check recorded twice; a canceled one's whole payment.
           refundOwedCents:
             row.status === "active"
-              ? owedBackCentsOf(row)
-              : row.paymentStatus === "paid" && !pastRefundDeadline(row)
+              ? Math.min(owedBackCentsOf(row), money_.get(row.id)?.receivedCents ?? 0)
+              : !pastRefundDeadline(row)
                 ? (money_.get(row.id)?.receivedCents ?? 0)
                 : 0,
           // A refund PayPal reports that is not assigned to a registration yet.
@@ -339,6 +346,12 @@ export function createRegistrationAdmin(
           ...by,
         });
       } else if (paymentStatus === "waived") {
+        // The status is what the ledger says: payments in it make a registration paid, not waived. Take them out first.
+        if (ledger.paymentsCents > 0) {
+          throw new ValidationError(
+            "Payments are recorded for this registration, so it cannot be marked No charge. Mark it not paid first.",
+          );
+        }
         if (ledger.balanceCents > 0) {
           entries.push({
             kind: "waiver",
@@ -378,7 +391,11 @@ export function createRegistrationAdmin(
         db,
         row,
         {
-          paymentStatus,
+          // Worked out from the ledger the entries leave, which is the requested status in every case that is allowed.
+          paymentStatus: statusOf(
+            summarize([...(await ledgerOf(db, row)), ...entries]),
+            row.totalCents,
+          ),
           // Marked not paid again: how and when it was paid goes with it, so no old check number is left on the row.
           ...(paymentStatus === "unpaid"
             ? { paidAt: null, paymentMethod: null, paymentRef: null }
@@ -402,20 +419,27 @@ export function createRegistrationAdmin(
       if (amountCents > ledger.receivedCents) {
         throw new ValidationError("That is more than this registration has paid.");
       }
-      // The payment it was refunded against, when PayPal reported a refund for it that nothing has taken up.
-      const [against] = (
-        await db
-          .select({ id: schema.payment.id, provider: schema.payment.provider })
-          .from(schema.paymentRegistration)
-          .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
-          .where(
-            and(
-              eq(schema.paymentRegistration.registrationId, row.id),
-              eq(schema.payment.status, "completed"),
-              gt(schema.payment.refundedCents, 0),
-            ),
-          )
-      ).slice(0, 1);
+      // The payment it was refunded against, when PayPal reported a refund for one that covers this registration and
+      // nothing has taken up: the most recently completed, then by id, so the same record always names the same one.
+      const [against] = await db
+        .select({ id: schema.payment.id, provider: schema.payment.provider })
+        .from(schema.paymentRegistration)
+        .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
+        .where(
+          and(
+            eq(schema.paymentRegistration.registrationId, row.id),
+            eq(schema.payment.status, "completed"),
+            gt(schema.payment.refundedCents, 0),
+          ),
+        )
+        .orderBy(desc(schema.payment.completedAt), asc(schema.payment.id))
+        .limit(1);
+      // A refund the registration is not owed back leaves it held for less than its price, and it would bill the person
+      // again for what was returned: the part not owed back comes off what it owes instead (a waiver), so its balance stays
+      // as it was. A canceled registration is not billed, so it records the refund as it is.
+      const owedBack = Math.min(owedBackCentsOf(row), ledger.receivedCents);
+      const excess = row.status === "active" ? Math.max(0, amountCents - owedBack) : 0;
+      const stillHeld = ledger.receivedCents - amountCents > 0;
       await saveRegistration(db, row, {}, [
         {
           kind: "refund",
@@ -425,6 +449,17 @@ export function createRegistrationAdmin(
           actorId: actor.userId,
           actorRole: "organizer",
         },
+        ...(excess > 0 && stillHeld
+          ? [
+              {
+                kind: "waiver" as const,
+                amountCents: -excess,
+                note: "Refunded without a change of price",
+                actorId: actor.userId,
+                actorRole: "organizer" as const,
+              },
+            ]
+          : []),
       ]);
     },
 
@@ -459,23 +494,45 @@ export function createRegistrationAdmin(
         // It was canceled after a payment for it completed: it comes back paid when that payment covers it, so the
         // payer is not asked to pay again. When it does not cover it, the organizer's list shows the payment received.
         const money = (await moneyBehind(db, [row.id])).get(row.id);
-        if (
-          row.paymentStatus === "unpaid" &&
-          money?.status === "completed" &&
-          money.lineCents >= row.totalCents
-        ) {
-          Object.assign(patch, {
-            paymentMethod: PROVIDER_METHOD[money.provider],
-            paymentRef: money.captureId,
-            paidAt: money.completedAt ?? new Date(),
-          });
-          adopted.push({
-            kind: "payment",
-            amountCents: -money.lineCents,
-            method: PROVIDER_METHOD[money.provider],
-            paymentId: money.paymentId,
-            providerRef: money.captureId,
-          });
+        if (row.paymentStatus === "unpaid" && money?.status === "completed") {
+          // A payment that completed after the cancel is already on its ledger (settle writes it), so it is not added
+          // twice; the status is then worked out from the ledger. An older row with no entry for it adopts it here.
+          const credited =
+            row.balanceCents !== null &&
+            (await ledgerOf(db, row)).length > 0 &&
+            (
+              await db
+                .select({ id: schema.registrationEntry.id })
+                .from(schema.registrationEntry)
+                .where(
+                  and(
+                    eq(schema.registrationEntry.registrationId, row.id),
+                    eq(schema.registrationEntry.kind, "payment"),
+                    eq(schema.registrationEntry.providerRef, money.captureId ?? ""),
+                  ),
+                )
+                .limit(1)
+            ).length > 0;
+          if (credited || money.lineCents >= row.totalCents) {
+            if (!credited) {
+              adopted.push({
+                kind: "payment",
+                amountCents: -money.lineCents,
+                method: PROVIDER_METHOD[money.provider],
+                paymentId: money.paymentId,
+                providerRef: money.captureId,
+              });
+            }
+            Object.assign(patch, {
+              paymentStatus: statusOf(
+                summarize([...(await ledgerOf(db, row)), ...adopted]),
+                row.totalCents,
+              ),
+              paymentMethod: PROVIDER_METHOD[money.provider],
+              paymentRef: money.captureId,
+              paidAt: money.completedAt ?? new Date(),
+            });
+          }
         }
       }
       await saveRegistration(db, row, patch, adopted);

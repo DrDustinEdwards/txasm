@@ -28,6 +28,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { parseRefundAmount } from "~/lib/registration-form.server";
+import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
 import {
   DEFAULT_CURRENCY,
   PAYMENT_METHODS,
@@ -109,6 +110,8 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       await registrations.setStatus(actor, id, intent === "cancel" ? "canceled" : "active");
       if (intent === "cancel") await notifyRegistration(env, id, "canceled");
     } else if (intent === "refundReturned") {
+      if (await overLimit(env, `register:${actor.userId}`, RATES.register))
+        return { error: TOO_MANY };
       await registrations.recordRefund(actor, id, parseRefundAmount(form));
     } else if (intent === "checkin" || intent === "checkout") {
       await registrations.checkIn(actor, params.editionId, id, intent === "checkin");

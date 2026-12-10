@@ -10,7 +10,16 @@
 --
 -- Only a registration with no balance cached and no entries is touched, so running it twice, or after the app wrote
 -- some registrations' entries itself, does nothing more. Dated at the registration's creation, and a payment at its
--- paid_at. Back up first with d1-dump. Apply with:
+-- paid_at. Back up first with d1-dump.
+--
+-- Safe to run alongside traffic, statement by statement (D1 may run them as separate statements): each statement is
+-- idempotent and touches only a registration with no balance cached. The app, meanwhile, writes a legacy registration's
+-- implied entries in SQL only while its balance is still null and only for a kind that has no entry yet (entryWrites in
+-- app/lib/data-access/registration-ledger.ts), and caches the balance in the same batch. So an entry of each kind is
+-- written once, by whichever gets there first, and the balance is the sum of what exists
+-- (tests/registration-backfill.test.ts runs an app write between the statements).
+--
+-- Apply with:
 --   wrangler d1 execute txasm --file scripts/backfill-registration-entries.sql
 --   (add --local for the local DB, --remote for production; run it only when Dustin says to).
 

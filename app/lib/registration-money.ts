@@ -53,13 +53,16 @@ export interface Summary {
 const sum = (entries: Money[], kind: EntryKind) =>
   entries.filter((e) => e.kind === kind).reduce((total, e) => total + e.amountCents, 0);
 
+// 0 - n, not -n: no sum of nothing is ever negative zero.
+const negate = (n: number) => 0 - n;
+
 export function summarize(entries: Money[]): Summary {
   return {
     balanceCents: entries.reduce((total, e) => total + e.amountCents, 0),
-    receivedCents: -(sum(entries, "payment") + sum(entries, "refund")),
+    receivedCents: negate(sum(entries, "payment") + sum(entries, "refund")),
     keptCents: sum(entries, "kept"),
-    paymentsCents: -sum(entries, "payment"),
-    waivedCents: -sum(entries, "waiver"),
+    paymentsCents: negate(sum(entries, "payment")),
+    waivedCents: negate(sum(entries, "waiver")),
   };
 }
 

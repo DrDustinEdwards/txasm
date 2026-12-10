@@ -13,7 +13,7 @@ import {
 } from "./core";
 import { deadlinePassed } from "../format";
 import { summaryOf } from "./registration-ledger";
-import { isAttendee } from "./registration-attendee";
+import { controls, handedOver, isAttendee } from "./registration-attendee";
 import { registrationWindow } from "./registrations";
 
 type Edition = typeof schema.edition.$inferSelect;
@@ -64,7 +64,14 @@ export function createRegistrationOwn(db: DB) {
     const row = await db.query.registration.findFirst({
       where: eq(schema.registration.id, registrationId),
     });
-    if (!row || (row.registeredById !== actor.userId && !runsRegistrations(actor, row.editionId))) {
+    // The account that made it keeps its receipt even once the registration is handed to the person it is for; so does
+    // that person, and the meeting's organizers.
+    if (
+      !row ||
+      (row.registeredById !== actor.userId &&
+        !runsRegistrations(actor, row.editionId) &&
+        !(await controls(db, actor, row)))
+    ) {
       throw new NotFoundError();
     }
     return row;
@@ -108,7 +115,7 @@ export function createRegistrationOwn(db: DB) {
       const row = await db.query.registration.findFirst({
         where: eq(schema.registration.id, registrationId),
       });
-      if (!row || (row.registeredById !== actor.userId && !(await isAttendee(db, actor, row)))) {
+      if (!row || (!(await controls(db, actor, row)) && !(await isAttendee(db, actor, row)))) {
         throw new NotFoundError();
       }
       if (row.status !== "active") {
@@ -134,6 +141,9 @@ export function createRegistrationOwn(db: DB) {
         })
         .where(eq(schema.registration.id, registrationId));
     },
+
+    /** What the account registered and handed over to the person it was for: only what its receipt needs. */
+    handedOver: (actor: Actor) => handedOver(db, actor),
 
     /** A registration with its lines and meeting, for its receipt: the person who made it, or a chair of its meeting. */
     async receipt(actor: Actor, registrationId: string) {

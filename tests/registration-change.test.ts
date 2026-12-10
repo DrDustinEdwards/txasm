@@ -598,7 +598,7 @@ test("a hand-over to an address the account owns links the person on file, and r
       lastName: "B",
       email: "u-prof@example.com",
     }),
-    /canceled registration already uses/,
+    /That email cannot be used for this registration/,
   );
   // Someone checked in is not handed over until the check-in is undone.
   await da.registrations.checkIn(admin, ED, other.id, true);

@@ -29,12 +29,14 @@ export function RegistrationChangeView({
   options,
   history,
   backTo,
+  controlPasses,
 }: {
   actionData: ChangeActionData | undefined;
   blocked: string | null;
   options: { registration: ChangeRegistration; fees: ChangeFee[] } | null;
   history: ChangeRecord[];
   backTo: string;
+  controlPasses: boolean;
 }) {
   const status = useActionStatus(actionData);
   const errors = fieldErrorsOf(actionData);
@@ -52,6 +54,7 @@ export function RegistrationChangeView({
           typed={actionData?.values ?? null}
           history={history}
           backTo={backTo}
+          controlPasses={controlPasses}
         />
       ) : null}
     </>
