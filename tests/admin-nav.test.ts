@@ -1,0 +1,231 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  MEETING_ITEMS,
+  PLATFORM_ITEMS,
+  navFor,
+  phoneTabsFor,
+  type NavWho,
+} from "../app/lib/admin-nav";
+import { chairSteps } from "../app/lib/chair-pages";
+import { OFFICER_AREAS } from "../app/lib/data-access/core";
+import { readFolded, writeFolded } from "../app/components/nav-group-toggles";
+
+// The admin menu is data (app/lib/admin-nav.ts). These tests read it for each kind of person and check it against the
+// routes' own guards, so a menu can never list a page its reader would be refused.
+const none: NavWho = {
+  isAdmin: false,
+  isReviewer: false,
+  isJudge: false,
+  isChair: false,
+  areas: [],
+  chairOf: [],
+};
+const admin: NavWho = { ...none, isAdmin: true, isChair: true };
+const treasurer: NavWho = { ...none, areas: ["registrations"] };
+const chair: NavWho = { ...none, isChair: true, chairOf: ["ed-a"] };
+
+const tree = (who: NavWho, edition?: string) => {
+  const out: Record<string, string[]> = {};
+  for (const l of navFor(who, edition, "2027 Spring Meeting")) {
+    (out[l.group ?? "(top)"] ??= []).push(l.label);
+  }
+  return out;
+};
+
+test("an admin outside a meeting sees the platform in plain-word groups", () => {
+  assert.deepEqual(tree(admin), {
+    "(top)": ["Home"],
+    People: ["People", "Members", "Names to Review", "School Names", "Branch Officers"],
+    Content: ["Documents", "Awards", "Trail"],
+    Mail: ["Messages", "Email Forwards"],
+    "Site Setup": ["Settings", "Features"],
+  });
+});
+
+test("an admin inside a meeting sees every one of the meeting's pages, grouped by phase, under its name", () => {
+  assert.deepEqual(tree(admin, "ed-a"), {
+    "(top)": ["Home"],
+    "2027 Spring Meeting": ["Overview"],
+    Setup: ["Settings", "Fees", "Abstract Categories", "Roles"],
+    Registration: ["Registrations", "Check-In", "Badges"],
+    Abstracts: [
+      "Reviewers",
+      "Decisions",
+      "Presenters",
+      "Judging",
+      "Judging Rubric",
+      "Judging Results",
+    ],
+    Program: ["Program", "Speakers", "Sponsors", "Abstract Book", "Certificates", "Who Served"],
+    Communication: ["Emails"],
+    People: ["People", "Members", "Names to Review", "School Names", "Branch Officers"],
+    Content: ["Documents", "Awards", "Trail"],
+    Mail: ["Messages", "Email Forwards"],
+    "Site Setup": ["Settings", "Features"],
+  });
+});
+
+test("an officer with one area sees that area's pages and no others", () => {
+  assert.deepEqual(tree(treasurer), { "(top)": ["Home"], "Site Setup": ["Features"] });
+  assert.deepEqual(tree(treasurer, "ed-a"), {
+    "(top)": ["Home"],
+    "2027 Spring Meeting": ["Overview"],
+    Setup: ["Fees"],
+    Registration: ["Registrations", "Check-In", "Badges"],
+    "Site Setup": ["Features"],
+  });
+  assert.deepEqual(tree({ ...none, areas: ["messages"] }), {
+    "(top)": ["Home"],
+    Mail: ["Messages"],
+    "Site Setup": ["Features"],
+  });
+});
+
+test("a chair of one meeting sees that meeting's chair pages and nothing of another meeting", () => {
+  const own = tree(chair, "ed-a");
+  assert.deepEqual(own["2027 Spring Meeting"], ["Overview"]);
+  assert.ok(own.Abstracts && own.Program && own.Communication && own.Registration);
+  assert.equal(own.Setup, undefined, "fees, categories, roles and settings are not a chair's");
+  assert.equal(own["(top)"]?.[0], "Chair Portal");
+  // Another meeting's address lists no page of it: every one would be a 403.
+  assert.deepEqual(tree(chair, "ed-b"), { "(top)": ["Chair Portal"], "Site Setup": ["Features"] });
+  assert.deepEqual(tree(none), {});
+});
+
+test("a reviewer and a judge find their own queues", () => {
+  const who = { ...none, isReviewer: true, isJudge: true };
+  assert.deepEqual(tree(who), { Reviewing: ["My Reviews", "My Judging"] });
+});
+
+test("group labels are unique, no page appears twice, no two pages share an icon, and there is no New Meeting item", () => {
+  const all = [...PLATFORM_ITEMS, ...MEETING_ITEMS];
+  const icons = all.map((i) => i.icon);
+  assert.equal(new Set(icons).size, icons.length, "an icon is used twice");
+  const links = navFor(admin, "ed-a", "2027 Spring Meeting");
+  const hrefs = links.map((l) => l.href);
+  assert.equal(new Set(hrefs).size, hrefs.length);
+  assert.equal(new Set(links.map((l) => l.id)).size, links.length);
+  assert.ok(!links.some((l) => /new meeting/i.test(l.label)));
+  // A group's links sit together: the shell makes a new group where the name changes, and two with one name collide.
+  const seen: string[] = [];
+  for (const l of links) if (seen.at(-1) !== l.group) seen.push(l.group ?? "");
+  assert.equal(new Set(seen).size, seen.length, `a group is split: ${seen.join(", ")}`);
+});
+
+test("the phone's bar holds the four pages used most where the person is", () => {
+  const tabs = (who: NavWho, edition?: string) =>
+    phoneTabsFor(navFor(who, edition, "M"), edition !== undefined).map((l) => l.label);
+  assert.deepEqual(tabs(admin), ["Home", "People", "Messages", "Members"]);
+  assert.deepEqual(tabs(admin, "ed-a"), ["Overview", "Registrations", "Check-In", "Reviewers"]);
+  // Without those pages the next ones in use take their place, never fewer than the person has.
+  assert.deepEqual(tabs(treasurer, "ed-a"), ["Overview", "Registrations", "Check-In", "Fees"]);
+  assert.deepEqual(tabs(chair, "ed-a"), ["Overview", "Registrations", "Check-In", "Reviewers"]);
+  assert.deepEqual(tabs({ ...none, areas: ["awards"] }), ["Home", "Awards", "Features"]);
+});
+
+test("every page the chair's front door lists is in the menu, under the same name", () => {
+  const links = navFor(chair, "ed-a");
+  for (const group of chairSteps("ed-a")) {
+    for (const step of group.steps) {
+      const found = links.find((l) => l.href === step.to);
+      assert.ok(found, `${step.to} is not in the menu`);
+      assert.equal(found.label, step.label);
+    }
+  }
+});
+
+// The routes' own guards, read from their source, against the menu's rules.
+const routesText = readFileSync(new URL("../app/routes.ts", import.meta.url), "utf8");
+const routeFiles = new Map(
+  [...routesText.matchAll(/route\(\s*"([^"]+)",\s*"routes\/([^"]+)"/g)].map((m) => [m[1]!, m[2]!]),
+);
+const guardOf = (file: string) => {
+  // The page's loader is what opens it; an action may ask for more.
+  const text = readFileSync(new URL(`../app/routes/${file}`, import.meta.url), "utf8").split(
+    "export async function action",
+  )[0]!;
+  const area = /requireArea(?:Edition)?\(\s*request,\s*(?:"(\w+)"|[^,]+,\s*"(\w+)")/.exec(text);
+  if (area) return `area:${area[1] ?? area[2]}`;
+  if (/requireAdmin(?:Edition)?\(/.test(text)) return "admin";
+  if (/requireRegistrations(?:Edition)?\(/.test(text)) return "registrations";
+  if (/requireChair(?:Edition|Form)?\(/.test(text)) return "chair";
+  if (/requireMeetingRead\(|requireAdminEntry\(/.test(text)) return "entry";
+  return "other";
+};
+const ruleKind = (rule: object) => {
+  if ("area" in rule) return `area:${rule.area}`;
+  if ("admin" in rule) return "admin";
+  if ("registrations" in rule) return "registrations";
+  if ("chair" in rule) return "chair";
+  if ("entry" in rule) return "entry";
+  return "other";
+};
+const pattern = (href: string) =>
+  href.replace(/^\/admin\/editions\/[^/]+/, "/admin/editions/:editionId").slice(1);
+
+test("each menu page's rule is the guard its route makes", () => {
+  const items = [
+    ...PLATFORM_ITEMS.map((i) => ({ i, href: i.href("") })),
+    ...MEETING_ITEMS.map((i) => ({ i, href: i.href("ed-a") })),
+  ];
+  // The home page, the chair's door and the reviewer's and judge's queues are guarded by what the person holds, not
+  // by one grant; their routes are tested where they are.
+  const own = new Set(["/admin", "/chair", "/review", "/judging"]);
+  for (const { i, href } of items) {
+    if (own.has(href)) continue;
+    const file = routeFiles.get(pattern(href));
+    assert.ok(file, `${href} is not a route`);
+    assert.equal(ruleKind(i.rule), guardOf(file), `${i.label} (${file})`);
+  }
+});
+
+test("every admin route is either in the menu or a page reached from one that is", () => {
+  const inMenu = new Set(
+    [...PLATFORM_ITEMS.map((i) => i.href("")), ...MEETING_ITEMS.map((i) => i.href("X"))].map(
+      pattern,
+    ),
+  );
+  // Reached from inside a listed page, or a download or sign-in step, never a page of its own to open.
+  const reached = new Map([
+    ["admin/awards/:slug", "an award, from the Awards list"],
+    ["admin/people/:id", "a person, from People"],
+    ["admin/editions/new", "the New Meeting button on Home"],
+    ["admin/editions/:editionId/categories/:categoryId", "a fee, from Fees"],
+    [
+      "admin/editions/:editionId/registrations/:registrationId/change",
+      "a registration, from Registrations",
+    ],
+    ["admin/editions/:editionId/review/:abstractId", "an abstract, from Reviewers"],
+    ["admin/access", "Cloudflare Access sign-in"],
+    ["admin/access/drift", "the Access drift check"],
+    ["admin/editions/:editionId/book/preview", "the book's preview, from Abstract Book"],
+    ["admin/editions/:editionId/book/download", "a download"],
+    ["admin/editions/:editionId/program-document/download", "a download"],
+    ["admin/editions/:editionId/registrations/export", "a download"],
+    ["admin/members/export", "a download"],
+    ["admin/editions/:editionId/judging/results/export", "a download"],
+    ["admin/editions/:editionId/abstracts/export", "a download"],
+    ["chair", "the chair's door, in the menu for a chair"],
+    ["admin", "Home"],
+  ]);
+  for (const route of routeFiles.keys()) {
+    if (!route.startsWith("admin") && route !== "chair") continue;
+    if (route === "admin") continue;
+    assert.ok(inMenu.has(route) || reached.has(route), `${route} is not reachable from the menu`);
+  }
+  assert.ok(
+    routeFiles.has("admin/editions/:editionId/settings"),
+    "the settings page has its route",
+  );
+});
+
+test("a folded group is remembered in a cookie, names intact", () => {
+  const folded = ["Content", "Site Setup", "2027 Spring Meeting, Part 1"];
+  const header = `theme=dark; ${writeFolded(folded).split(";")[0]}`;
+  assert.deepEqual(readFolded(header), folded);
+  assert.deepEqual(readFolded(null), []);
+  assert.deepEqual(readFolded("txasm_nav_folded=%E0%A4%A"), []);
+  assert.equal(OFFICER_AREAS.length, 6);
+});

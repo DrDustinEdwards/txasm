@@ -50,6 +50,7 @@ import { createCertificates } from "./data-access/certificates";
 import { createRegistrationOwn } from "./data-access/registration-own";
 import { createRegistrationChanges } from "./data-access/registration-change";
 import { createPresenters } from "./data-access/presenters";
+import { createAttention } from "./data-access/attention";
 import { createReminders } from "./data-access/reminders";
 import { createAwardRecords } from "./data-access/award-records";
 import { createReviewFacts } from "./data-access/review-facts";
@@ -74,6 +75,7 @@ export {
   can,
   isOfficer,
   runsRegistrations,
+  readsMeeting,
 } from "./data-access/core";
 export type { Actor, OfficerArea } from "./data-access/core";
 export { authorMayEdit, submissionWindow } from "./data-access/abstract-rules";
@@ -153,6 +155,7 @@ function createDataAccess(db: DB) {
     registrationChanges: createRegistrationChanges(db),
     presenters: createPresenters(db),
     reminders: createReminders(db),
+    attention: createAttention(db),
     awardRecords: createAwardRecords(db),
     reviewFacts: createReviewFacts(db),
     editionOptions: createEditionOptions(db),

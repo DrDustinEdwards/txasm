@@ -1,7 +1,9 @@
 import { Stack } from "capsomer/react/stack";
 import { Text, Title } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
-import { ButtonLink, Link } from "capsomer/react/link";
+import { StatTile, StatTiles } from "capsomer/react/stat-tile";
+import { ButtonLink, Link, routerRenderLink } from "capsomer/react/link";
+import "capsomer/stat-tile.css";
 import { dateRange } from "~/lib/meeting-display";
 import { redirect } from "react-router";
 import type { Route } from "./+types/admin";
@@ -10,12 +12,26 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireActor, requireAdmin } from "~/lib/auth.server";
-import { can, getDataAccess, isAdmin, isChairAnywhere, isOfficer } from "~/lib/data-access";
+import {
+  can,
+  getDataAccess,
+  isAdmin,
+  isChairAnywhere,
+  isOfficer,
+  runsRegistrations,
+} from "~/lib/data-access";
+import { attentionTiles } from "~/lib/admin-attention";
+import { formatDeadline } from "~/lib/format";
+import { nextDeadline } from "~/lib/meeting-timeline";
+import { FINISHED_STAGES } from "~/lib/data-access/attention";
 import { EditionStatusPill } from "~/components/edition-status-pill";
+import "~/styles/admin-home.css";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Admin"));
+  return privateMeta(pageTitle(matches, "Home"));
 }
+
+const DAY = 86_400_000;
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   // An officer lands here with the pages an admin gave them; a chair who is neither has their own front door, not a 403.
@@ -25,28 +41,59 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   }
   const { actor } = isOfficer(asked.actor) ? asked : await requireAdmin(request);
   const { env } = context.get(cloudflareContext);
+  const da = getDataAccess(env);
   const canMeetings = can(actor, "meetings");
   const seesMeetings = canMeetings || can(actor, "registrations");
-  const editions = seesMeetings ? await getDataAccess(env).editions.list(actor) : [];
-  return { editions, canMeetings, seesMeetings };
+  const now = new Date();
+  // Four independent reads at most, whatever the number of meetings: the meetings, what waits in them, the names the
+  // matching left alone, and (inside attention.home) the counts in a fixed number of queries.
+  const [editions, attention, review] = await Promise.all([
+    seesMeetings ? da.editions.list(actor) : [],
+    da.attention.home(actor, now),
+    can(actor, "people") ? da.people.listToReview(actor) : null,
+  ]);
+  const tiles = attentionTiles(attention, {
+    namesToReview: review
+      ? review.officers.suggestions.length + review.authors.suggestions.length
+      : null,
+  });
+  // The soonest closing date of a meeting still being run that the person may open.
+  const deadline =
+    editions
+      .filter((e) => !(FINISHED_STAGES as readonly string[]).includes(e.status))
+      .flatMap((e) => {
+        const next = nextDeadline(e, now);
+        return next ? [{ edition: e, next }] : [];
+      })
+      .sort((a, b) => a.next.at.getTime() - b.next.at.getTime())[0] ?? null;
+  return {
+    editions,
+    canMeetings,
+    seesMeetings,
+    tiles,
+    deadline: deadline
+      ? {
+          label: deadline.next.label,
+          when: formatDeadline(deadline.next.at) ?? "",
+          days: Math.max(0, Math.ceil((deadline.next.at.getTime() - now.getTime()) / DAY)),
+          editionName: deadline.edition.name,
+          to: canMeetings
+            ? `/admin/editions/${deadline.edition.id}/settings`
+            : runsRegistrations(actor, deadline.edition.id)
+              ? `/admin/editions/${deadline.edition.id}/registrations`
+              : `/admin/editions/${deadline.edition.id}`,
+        }
+      : null,
+  };
 }
 
 type EditionRow = Route.ComponentProps["loaderData"]["editions"][number];
 
-// `to` is where a meeting's name leads: its overview for whoever sets meetings up, its registrations for an officer
-// who only runs those.
-function MeetingList({
-  label,
-  rows,
-  to,
-}: {
-  label: string;
-  rows: EditionRow[];
-  to: (id: string) => string;
-}) {
+// A meeting's name leads to its overview, which an officer who only runs registrations may read too.
+function MeetingList({ label, rows }: { label: string; rows: EditionRow[] }) {
   return (
     <Stack as="section" gap={3} aria-label={label}>
-      <Title as="h2" size={4}>
+      <Title as="h3" size={6}>
         {label}
       </Title>
       <ul className="divided">
@@ -57,7 +104,7 @@ function MeetingList({
             <li key={edition.id} className="row-pad">
               <div className="cap-spread">
                 <Stack gap={1}>
-                  <Text as={Link} to={to(edition.id)} weight="strong">
+                  <Text as={Link} to={`/admin/editions/${edition.id}`} weight="strong">
                     {edition.name}
                   </Text>
                   {where ? (
@@ -76,44 +123,94 @@ function MeetingList({
   );
 }
 
-export default function AdminIndex({ loaderData }: Route.ComponentProps) {
-  const { editions, canMeetings, seesMeetings } = loaderData;
-  const to = (id: string) =>
-    canMeetings ? `/admin/editions/${id}` : `/admin/editions/${id}/registrations`;
+export default function AdminHome({ loaderData }: Route.ComponentProps) {
+  const { editions, canMeetings, seesMeetings, tiles, deadline } = loaderData;
   const past = editions.filter((e) => e.status === "complete" || e.status === "archived");
-  const current = editions.filter((e) => !past.includes(e));
+  // The meeting nearest in time first; the finished ones stay newest first, as the data access lists them.
+  const current = editions
+    .filter((e) => !past.includes(e))
+    .sort(
+      (a, b) =>
+        (a.meetingStartsAt?.getTime() ?? Infinity) - (b.meetingStartsAt?.getTime() ?? Infinity),
+    );
 
   return (
     <AdminPage
-      title="Meetings"
+      title="Home"
       actions={
         canMeetings ? (
-          <ButtonLink to="/admin/editions/new" variant="primary">
-            New meeting
+          <ButtonLink to="/admin/editions/new" variant="primary" className="main-action">
+            New Meeting
           </ButtonLink>
         ) : undefined
       }
     >
-      {!seesMeetings ? (
-        <Empty kind="nothing-yet" title="Your pages are in the menu." />
-      ) : editions.length === 0 ? (
-        <Empty
-          kind="nothing-yet"
-          title="No meetings yet."
-          action={
-            canMeetings ? (
-              <ButtonLink to="/admin/editions/new">Create the first meeting</ButtonLink>
-            ) : undefined
-          }
-        />
-      ) : (
-        <>
-          {current.length > 0 ? (
-            <MeetingList label="Being Planned or Run" rows={current} to={to} />
-          ) : null}
-          {past.length > 0 ? <MeetingList label="Finished" rows={past} to={to} /> : null}
-        </>
-      )}
+      <Stack as="section" gap={4} aria-labelledby="needs-heading">
+        <Title as="h2" size={4} id="needs-heading">
+          Needs Attention
+        </Title>
+        {tiles.length === 0 ? (
+          <Text>Nothing needs your attention.</Text>
+        ) : (
+          <div className="stat-stack">
+            <StatTiles label="What needs attention" layout="grid">
+              {tiles.map((tile) => (
+                <StatTile
+                  key={tile.id}
+                  href={tile.to}
+                  renderLink={routerRenderLink}
+                  figure={tile.count}
+                  label={tile.label}
+                  detail={tile.detail}
+                  tone={tile.tone === "info" ? undefined : tile.tone}
+                />
+              ))}
+            </StatTiles>
+          </div>
+        )}
+        {deadline ? (
+          <p className="next-deadline">
+            <Text as="span" weight="strong">
+              Next deadline:
+            </Text>{" "}
+            <Link to={deadline.to}>
+              {deadline.label}, {deadline.when}
+            </Link>{" "}
+            <Text as="span" tone="muted">
+              {deadline.days === 0
+                ? "today"
+                : deadline.days === 1
+                  ? "in 1 day"
+                  : `in ${deadline.days} days`}{" "}
+              · {deadline.editionName}
+            </Text>
+          </p>
+        ) : null}
+      </Stack>
+
+      {seesMeetings ? (
+        <Stack as="section" gap={4} aria-labelledby="meetings-heading">
+          <Title as="h2" size={4} id="meetings-heading">
+            Meetings
+          </Title>
+          {editions.length === 0 ? (
+            <Empty
+              kind="nothing-yet"
+              title="No meetings yet."
+              action={
+                canMeetings ? (
+                  <ButtonLink to="/admin/editions/new">Create the First Meeting</ButtonLink>
+                ) : undefined
+              }
+            />
+          ) : (
+            <>
+              {current.length > 0 ? <MeetingList label="Current" rows={current} /> : null}
+              {past.length > 0 ? <MeetingList label="Finished" rows={past} /> : null}
+            </>
+          )}
+        </Stack>
+      ) : null}
     </AdminPage>
   );
 }

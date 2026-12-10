@@ -1,0 +1,158 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { EDITION, asRouteContext, db, refusal, request, setUpRouteHarness } from "./route-harness";
+
+// The meeting overview and its settings page, as the Worker serves them: the overview opens for whoever may read the
+// meeting and shows only the figures that person may act on; the settings form saves the name and every other field in
+// one action; the stage changes from the overview.
+setUpRouteHarness();
+
+const post = (path: string, who: string, fields: Record<string, string>) =>
+  request(path, who, { method: "POST", body: new URLSearchParams(fields) });
+const params = { editionId: EDITION };
+const base = `/admin/editions/${EDITION}`;
+
+async function overview(who?: string) {
+  const { loader } = await import("../app/routes/admin.editions.$editionId");
+  return loader({ request: request(base, who), params, context: asRouteContext() } as never);
+}
+
+test("the overview opens for an admin with every figure, and is refused to a reader", async () => {
+  const data = (await overview("admin")) as Awaited<ReturnType<typeof overview>> & {
+    can: Record<string, boolean>;
+    registrations: { registered: number; received: number } | null;
+    figures: { abstracts: { status: string; count: number }[] } | null;
+  };
+  assert.equal(data.edition.id, EDITION);
+  assert.deepEqual(data.can, { settings: true, registrations: true, chair: true, meetings: true });
+  assert.equal(data.registrations?.registered, 1);
+  assert.deepEqual(data.figures?.abstracts, [{ status: "accepted", count: 1 }]);
+  assert.equal((await refusal(() => overview("reader")))?.status, 403);
+});
+
+test("a chair of the meeting reads the overview without its settings, and a chair of another meeting does not", async () => {
+  const reader = (await db
+    .prepare("SELECT id FROM user WHERE email = 'reader@example.com'")
+    .first<{ id: string }>())!;
+  await db
+    .prepare(
+      "INSERT INTO role_grant (id, user_id, role, edition_id, status, created_at) VALUES ('g-chair', ?, 'chair', ?, 'active', 1)",
+    )
+    .bind(reader.id, EDITION)
+    .run();
+  const data = (await overview("reader")) as unknown as {
+    can: Record<string, boolean>;
+    registrations: unknown;
+    figures: unknown;
+  };
+  assert.deepEqual(data.can, {
+    settings: false,
+    registrations: true,
+    chair: true,
+    meetings: false,
+  });
+  assert.ok(data.registrations && data.figures);
+  // The stage and every setting stay with the meetings officers and admins.
+  const { action } = await import("../app/routes/admin.editions.$editionId");
+  const refused = await refusal(() =>
+    action({
+      request: post(base, "reader", { intent: "stage", status: "draft" }),
+      params,
+      context: asRouteContext(),
+    } as never),
+  );
+  assert.equal(refused?.status, 403);
+  // A grant for another meeting opens nothing here.
+  await db
+    .prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-elsewhere', 'fall-2031', 'Elsewhere', 'fall', 2031, 'draft', 1, 1)",
+    )
+    .run();
+  await db.prepare("UPDATE role_grant SET edition_id = 'ed-elsewhere' WHERE id = 'g-chair'").run();
+  await assert.rejects(overview("reader"));
+  await db.prepare("DELETE FROM role_grant WHERE id = 'g-chair'").run();
+});
+
+test("the stage changes from the overview and nowhere else on that page", async () => {
+  const { action } = await import("../app/routes/admin.editions.$editionId");
+  const run = (fields: Record<string, string>) =>
+    action({
+      request: post(base, "admin", fields),
+      params,
+      context: asRouteContext(),
+    } as never);
+  assert.deepEqual(await run({ intent: "stage", status: "review" }), {
+    ok: "The stage is now Review.",
+  });
+  const row = await db.prepare("SELECT status FROM edition WHERE id = ?").bind(EDITION).first();
+  assert.equal(row?.status, "review");
+  assert.deepEqual(await run({ intent: "stage", status: "someday" }), {
+    error: "Choose a valid stage.",
+  });
+});
+
+test("one Save on the settings page saves the name with the rest, and moves the address only with the season and year", async () => {
+  const { action, loader } = await import("../app/routes/admin.editions.$editionId.settings");
+  const settings = `${base}/settings`;
+  const form = (extra: Record<string, string>) => ({
+    intent: "save",
+    status: "registration_open",
+    name: "CSV meeting",
+    season: "spring",
+    year: "2027",
+    venueName: "Example Hall",
+    paymentInstructions: "Pay by check to Example Treasurer.",
+    ...extra,
+  });
+  const run = (fields: Record<string, string>) =>
+    action({
+      request: post(settings, "admin", fields),
+      params,
+      context: asRouteContext(),
+    } as never);
+  const read = () =>
+    db
+      .prepare(
+        "SELECT name, slug, season, year, status, venue_name AS venue FROM edition WHERE id = ?",
+      )
+      .bind(EDITION)
+      .first();
+
+  // A new name and a new venue in one save: both stick, and the address follows the season and year.
+  assert.deepEqual(await run(form({ name: "CSV Renamed Meeting" })), { ok: "Settings saved." });
+  assert.deepEqual(await read(), {
+    name: "CSV Renamed Meeting",
+    slug: "spring-2027",
+    season: "spring",
+    year: 2027,
+    status: "registration_open",
+    venue: "Example Hall",
+  });
+  // A new season and year move the address, in the same save.
+  assert.deepEqual(await run(form({ name: "CSV Renamed Meeting", season: "fall", year: "2028" })), {
+    ok: "Settings saved.",
+  });
+  assert.equal((await read())?.slug, "fall-2028");
+  // A bad year is refused by its own validation and the rest is still saved, with the message naming the name.
+  const bad = (await run(form({ name: "CSV Renamed Meeting", season: "fall", year: "1800" }))) as {
+    error?: string;
+  };
+  assert.match(bad.error ?? "", /^The other changes are saved, but the name was not: /);
+  // A date that falls before its opening date is refused before anything is written.
+  const early = (await run(
+    form({
+      registrationOpensAt: "2027-03-01T10:00",
+      registrationClosesAt: "2027-02-01T10:00",
+      venueName: "Never Saved",
+    }),
+  )) as { error?: string };
+  assert.ok(early.error);
+  assert.notEqual((await read())?.venue, "Never Saved");
+  // The page loads with the form's values.
+  const loaded = (await loader({
+    request: request(settings, "admin"),
+    params,
+    context: asRouteContext(),
+  } as never)) as { edition: { name: string } };
+  assert.equal(loaded.edition.name, "CSV Renamed Meeting");
+});

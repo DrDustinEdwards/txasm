@@ -1,364 +1,277 @@
-import { Field } from "capsomer/react/field";
-import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { MEETING_ZONE, MEETING_ZONE_NAME, joinMeta } from "~/lib/format";
-import { Stack } from "capsomer/react/stack";
-import { useState } from "react";
 import { Form, useActionData } from "react-router";
-import { Panel } from "capsomer/react/panel";
-import { ButtonLink } from "capsomer/react/link";
-import { Text } from "capsomer/react/text";
-import { dateRange } from "~/lib/meeting-display";
-import { EditionStatusPill } from "~/components/edition-status-pill";
-import "~/styles/admin-pages.css";
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
+import { Stack } from "capsomer/react/stack";
+import { Text, Title } from "capsomer/react/text";
+import { ButtonLink, routerRenderLink } from "capsomer/react/link";
+import { NativeSelect } from "capsomer/react/select-native";
+import { StatTile, StatTiles } from "capsomer/react/stat-tile";
+import { plural } from "@drdustinedwards/site-helpers/text";
+import { formatMoney } from "@dustinedwards/site-runtime/money";
+import "capsomer/stat-tile.css";
+import "~/styles/admin-home.css";
 import type { Route } from "./+types/admin.editions.$editionId";
 import { AdminPage } from "~/components/admin-page";
+import { DateTimeline } from "~/components/date-timeline";
+import { EditionStatusPill } from "~/components/edition-status-pill";
+import { useSending } from "~/components/intent-form";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
+import { readForm } from "@dustinedwards/site-runtime/body";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireArea, requireAreaEdition } from "~/lib/auth.server";
-import { ValidationError, getDataAccess, type EditionPatch } from "~/lib/data-access";
+import { requireArea, requireMeetingRead } from "~/lib/auth.server";
+import { can, getDataAccess, isChair, runsRegistrations } from "~/lib/data-access";
+import { dateRange } from "~/lib/meeting-display";
+import { joinMeta } from "~/lib/format";
+import { formError, FORM_LIMIT } from "~/lib/form.server";
+import { meetingTimeline } from "~/lib/meeting-timeline";
+import { summarizeRegistrations } from "~/lib/registration-summary";
 import {
+  ABSTRACT_STATUS_LABELS,
   EDITION_STATUSES,
   EDITION_STATUS_HELP,
   EDITION_STATUS_LABELS,
-  EDITION_YEAR_MAX,
-  EDITION_YEAR_MIN,
-  PAYMENT_INSTRUCTIONS_MAX,
-  SEASONS,
   SEASON_LABELS,
-  meetingName,
+  type AbstractStatus,
   type EditionStatus,
   type Season,
 } from "~/lib/vocab";
-import { CharacterCount, Check, DateTimeField, TextField } from "capsomer/react/field";
-import { LIST_NOTE_MAX } from "~/lib/data-access/edition-options";
-import { useSending } from "~/components/intent-form";
-import { readForm } from "@dustinedwards/site-runtime/body";
-import { formError, FORM_LIMIT, parseDateTime } from "~/lib/form.server";
-import { NativeSelect } from "capsomer/react/select-native";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Edit Meeting"));
+  return privateMeta(pageTitle(matches, "Overview"));
 }
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const { edition, da } = await requireAreaEdition(request, "meetings", params.editionId);
-  const { setting } = await da.registrationOwn.answersWindow(edition.id);
-  return { edition, answersUntil: setting };
+// The meeting's own dashboard: where it stands, the dates, the figures that need watching, each one a link to the page
+// that holds the rest. Whoever may read the meeting opens it (a chair, an officer who sets up or runs registrations);
+// each tile and button appears only for the person who may open what it leads to. The settings form is /settings.
+export async function loader({ request, context, params }: Route.LoaderArgs) {
+  const { actor } = await requireMeetingRead(request, params.editionId);
+  const da = getDataAccess(context.get(cloudflareContext).env);
+  const edition = await da.editions.getById(actor, params.editionId);
+  const canRegistrations = runsRegistrations(actor, edition.id);
+  const chairs = isChair(actor, edition.id);
+  const [registrations, figures] = await Promise.all([
+    canRegistrations ? da.registrations.listForEdition(actor, edition.id) : null,
+    chairs ? da.attention.meetingFigures(actor, edition.id) : null,
+  ]);
+  return {
+    edition,
+    now: Date.now(),
+    can: {
+      settings: can(actor, "meetings"),
+      registrations: canRegistrations,
+      chair: chairs,
+      // Where the way back leads: the meetings list for whoever sees it, else the chair's own page.
+      meetings: can(actor, "meetings") || can(actor, "registrations"),
+    },
+    registrations: registrations ? summarizeRegistrations(registrations) : null,
+    figures,
+  };
 }
 
-// An empty field uses the platform default word limit (null); anything else must be a whole number.
-function parseWordLimit(value: FormDataEntryValue | null): number | null {
-  const raw = String(value ?? "").trim();
-  if (!raw) return null;
-  const n = Number(raw);
-  if (!Number.isInteger(n)) throw new ValidationError("The word limit must be a whole number.");
-  return n;
-}
-
+// Changing the stage is the one thing the overview writes: the settings page holds every other field.
 export async function action({ request, context, params }: Route.ActionArgs) {
+  // jscpd:ignore-start (the same guard and form read open every meeting action, as on the settings page)
   const { actor } = await requireArea(request, "meetings");
   const form = await readForm(request, FORM_LIMIT);
-  if (form.get("intent") === "rename") {
-    try {
-      const { env } = context.get(cloudflareContext);
-      const season = String(form.get("season") ?? "") as Season;
-      await getDataAccess(env).editions.rename(actor, params.editionId, {
-        name: String(form.get("name") ?? ""),
-        season,
-        year: Number(form.get("year")),
-      });
-    } catch (error) {
-      return formError(error);
-    }
-    return { ok: "Name saved." };
-  }
   const status = String(form.get("status") ?? "");
-
+  // jscpd:ignore-end
   if (!EDITION_STATUSES.includes(status as EditionStatus)) {
-    return { error: "Choose a valid status." };
+    return { error: "Choose a valid stage." };
   }
-
   try {
-    const patch: EditionPatch = {
-      status: status as EditionStatus,
-      registrationOpensAt: parseDateTime(form.get("registrationOpensAt")),
-      registrationClosesAt: parseDateTime(form.get("registrationClosesAt")),
-      submissionOpensAt: parseDateTime(form.get("submissionOpensAt")),
-      submissionDeadline: parseDateTime(form.get("submissionDeadline")),
-      reviewDeadline: parseDateTime(form.get("reviewDeadline")),
-      abstractsPublicAt: parseDateTime(form.get("abstractsPublicAt")),
-      abstractWordLimit: parseWordLimit(form.get("abstractWordLimit")),
-      meetingStartsAt: parseDateTime(form.get("meetingStartsAt")),
-      meetingEndsAt: parseDateTime(form.get("meetingEndsAt")),
-      venueName: String(form.get("venueName") ?? ""),
-      venueAddress: String(form.get("venueAddress") ?? ""),
-      city: String(form.get("city") ?? ""),
-      paymentInstructions: String(form.get("paymentInstructions") ?? ""),
-    };
     const { env } = context.get(cloudflareContext);
-    const da = getDataAccess(env);
-    await da.editions.update(actor, params.editionId, patch);
-    await da.registrationOwn.setEditsUntil(
-      actor,
-      params.editionId,
-      parseDateTime(form.get("registrantEditsUntil")),
-    );
-    await da.editionOptions.save(actor, params.editionId, {
-      hideAuthorsFromReviewers: form.get("hideAuthorsFromReviewers") !== null,
-      listNote: String(form.get("listNote") ?? ""),
+    await getDataAccess(env).editions.update(actor, params.editionId, {
+      status: status as EditionStatus,
     });
   } catch (error) {
     return formError(error);
   }
-
-  return { ok: "Meeting saved." };
+  return { ok: `The stage is now ${EDITION_STATUS_LABELS[status as EditionStatus]}.` };
 }
 
-export default function EditEdition({ loaderData }: Route.ComponentProps) {
-  const { edition, answersUntil } = loaderData;
+// Abstracts by state: each state's tile leads to the page where that state is worked.
+const ABSTRACT_STATES: Array<{ status: AbstractStatus; page: "review" | "decisions" }> = [
+  { status: "submitted", page: "review" },
+  { status: "under_review", page: "review" },
+  { status: "revise", page: "decisions" },
+  { status: "accepted", page: "decisions" },
+  { status: "rejected", page: "decisions" },
+  { status: "withdrawn", page: "review" },
+];
+
+export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
+  const { edition, now, can: allowed, registrations, figures } = loaderData;
   const actionData = useActionData<typeof action>();
-  const renaming = useSending("rename");
-  const saving = useSending("save");
   const status = useActionStatus(actionData);
-  const [stage, setStage] = useState(edition.status);
-  const [instructions, setInstructions] = useState(edition.paymentInstructions ?? "");
-  const [listNote, setListNote] = useState(edition.listNote ?? "");
-  const when = dateRange(edition.meetingStartsAt, edition.meetingEndsAt);
+  const changing = useSending("stage");
+  const base = `/admin/editions/${edition.id}`;
+  const stage = edition.status as EditionStatus;
+  const money = (cents: number) => formatMoney(cents, registrations?.currency ?? "usd");
+  const steps = meetingTimeline(edition, new Date(now));
   const where = [edition.venueName, edition.city].filter(Boolean).join(", ");
+  const byStatus = new Map(figures?.abstracts.map((row) => [row.status, row.count]));
+  const states = ABSTRACT_STATES.filter((s) => (byStatus.get(s.status) ?? 0) > 0);
 
   return (
     <AdminPage
       title={edition.name}
-      crumbs={[{ label: "Meetings", href: "/admin" }]}
-      edition={edition}
-      actions={<EditionStatusPill status={edition.status} />}
-      narrow
+      crumbs={[
+        allowed.meetings
+          ? { label: "Meetings", href: "/admin" }
+          : { label: "Chair Portal", href: "/chair" },
+      ]}
+      actions={
+        <>
+          {allowed.settings ? (
+            <ButtonLink to={`${base}/settings`} size="sm">
+              Edit Settings
+            </ButtonLink>
+          ) : null}
+          {allowed.registrations ? (
+            <ButtonLink to={`${base}/check-in`} size="sm">
+              Check In Attendees
+            </ButtonLink>
+          ) : null}
+          {allowed.registrations ? (
+            <ButtonLink to={`${base}/registrations/export`} size="sm" reloadDocument>
+              Download Registrations
+            </ButtonLink>
+          ) : null}
+          {allowed.chair ? (
+            <ButtonLink to={`${base}/review`} size="sm">
+              Assign Reviewers
+            </ButtonLink>
+          ) : null}
+        </>
+      }
     >
-      <Text tone="muted">
-        {joinMeta([`${edition.year} ${SEASON_LABELS[edition.season as Season]}`, when, where])}
-      </Text>
-
       <FormStatus status={status} />
 
-      <Panel title="Name and Web Address" level={2}>
-        <Stack as={Form} method="post" noValidate>
-          <input type="hidden" name="intent" value="rename" />
-          <TextField
-            id="name"
-            name="name"
-            label="Name"
-            type="text"
-            required
-            defaultValue={edition.name}
-            placeholder={meetingName(edition.season as Season, edition.year)}
-          />
-          <div className="cap-grid" data-cols="2">
-            <Field label="Season">
-              <NativeSelect
-                id="season"
-                name="season"
-                defaultValue={edition.season}
-                options={SEASONS.map((value) => ({ value, label: SEASON_LABELS[value] }))}
-              />
-            </Field>
-            <TextField
-              id="year"
-              name="year"
-              label="Year"
-              type="number"
-              inputMode="numeric"
-              min={EDITION_YEAR_MIN}
-              max={EDITION_YEAR_MAX}
-              required
-              defaultValue={edition.year}
-            />
-          </div>
-          <Text size="small" tone="muted">
-            Changing season or year changes the address /meetings/{edition.slug}; old links stop
-            working.
+      <Stack gap={2}>
+        <Text tone="muted">
+          {joinMeta([
+            `${edition.year} ${SEASON_LABELS[edition.season as Season]}`,
+            dateRange(edition.meetingStartsAt, edition.meetingEndsAt),
+            where,
+          ])}
+        </Text>
+        <div className="cap-cluster stage-row">
+          <Text as="span" weight="strong">
+            Stage
           </Text>
-          <div>
-            <button type="submit" disabled={renaming} className="cap-btn">
-              Save name
-            </button>
+          <EditionStatusPill status={edition.status} />
+          {allowed.settings ? (
+            <Form method="post" className="cap-cluster stage-form">
+              <label htmlFor="status">Move to</label>
+              <input type="hidden" name="intent" value="stage" />
+              <NativeSelect
+                id="status"
+                name="status"
+                defaultValue={edition.status}
+                options={EDITION_STATUSES.map((value) => ({
+                  value,
+                  label: EDITION_STATUS_LABELS[value],
+                }))}
+              />
+              <button type="submit" className="cap-btn" data-size="sm" disabled={changing}>
+                {changing ? "Changing..." : "Change Stage"}
+              </button>
+            </Form>
+          ) : null}
+        </div>
+        <Text size="small" tone="muted">
+          {EDITION_STATUS_HELP[stage]}
+        </Text>
+      </Stack>
+
+      {steps.length > 0 ? (
+        <Stack as="section" gap={3} aria-labelledby="dates-heading">
+          <Title as="h2" size={4} id="dates-heading">
+            Dates
+          </Title>
+          <DateTimeline label="The meeting's dates, earliest first" steps={steps} />
+        </Stack>
+      ) : null}
+
+      {registrations ? (
+        <Stack as="section" gap={3} aria-labelledby="registration-heading">
+          <Title as="h2" size={4} id="registration-heading">
+            Registration
+          </Title>
+          <div className="stat-stack">
+            <StatTiles label="Registration figures" layout="grid">
+              <StatTile
+                href={`${base}/registrations`}
+                renderLink={routerRenderLink}
+                figure={registrations.active}
+                label="Registered"
+                detail={
+                  registrations.registered > registrations.active
+                    ? `${registrations.registered - registrations.active} canceled`
+                    : undefined
+                }
+              />
+              <StatTile
+                href={`${base}/registrations`}
+                renderLink={routerRenderLink}
+                figure={money(registrations.received)}
+                unit={`of ${money(registrations.billed)}`}
+                label="Received"
+              />
+              <StatTile
+                href={`${base}/registrations?show=unpaid`}
+                renderLink={routerRenderLink}
+                figure={money(registrations.owed)}
+                label="Balance Due"
+                detail={plural(registrations.owing, "registration")}
+                tone={registrations.owing > 0 ? "warn" : undefined}
+              />
+              <StatTile
+                href={`${base}/registrations?show=refund`}
+                renderLink={routerRenderLink}
+                figure={registrations.refundsDue}
+                label="Refunds Due"
+                tone={registrations.refundsDue > 0 ? "warn" : undefined}
+              />
+              <StatTile
+                href={`${base}/check-in`}
+                renderLink={routerRenderLink}
+                figure={registrations.arrived}
+                unit={`of ${registrations.active}`}
+                label="Checked In"
+              />
+            </StatTiles>
           </div>
         </Stack>
-      </Panel>
+      ) : null}
 
-      <Stack as={Form} method="post" noValidate>
-        <input type="hidden" name="intent" value="save" />
-        <Panel title="Stage and Place" level={2}>
-          <Stack>
-            <div className="cap-grid" data-cols="2">
-              <Field label="Stage" help={EDITION_STATUS_HELP[stage]}>
-                <NativeSelect
-                  id="status"
-                  name="status"
-                  value={stage}
-                  onChange={(e) => setStage(e.target.value as EditionStatus)}
-                  options={EDITION_STATUSES.map((status) => ({
-                    value: status,
-                    label: EDITION_STATUS_LABELS[status],
-                  }))}
+      {figures ? (
+        <Stack as="section" gap={3} aria-labelledby="abstracts-heading">
+          <Title as="h2" size={4} id="abstracts-heading">
+            Abstracts
+          </Title>
+          <div className="stat-stack">
+            <StatTiles label="Abstract figures" layout="grid">
+              {states.map((s) => (
+                <StatTile
+                  key={s.status}
+                  href={`${base}/${s.page}`}
+                  renderLink={routerRenderLink}
+                  figure={byStatus.get(s.status) ?? 0}
+                  label={ABSTRACT_STATUS_LABELS[s.status]}
                 />
-              </Field>
-              <TextField
-                id="venueName"
-                label="Venue"
-                name="venueName"
-                type="text"
-                defaultValue={edition.venueName ?? ""}
-                placeholder="University Conference Center"
+              ))}
+              <StatTile
+                href={`${base}/review?show=waiting`}
+                renderLink={routerRenderLink}
+                figure={figures.reviews.sent}
+                unit={`of ${figures.reviews.assigned}`}
+                label="Reviews In"
               />
-            </div>
-            <Text size="small" tone="muted">
-              Dates and times are {MEETING_ZONE_NAME}.
-            </Text>
-            <div className="cap-grid" data-cols="2">
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="meetingStartsAt"
-                name="meetingStartsAt"
-                label="Starts"
-                defaultDate={edition.meetingStartsAt}
-              />
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="meetingEndsAt"
-                name="meetingEndsAt"
-                label="Ends"
-                defaultDate={edition.meetingEndsAt}
-              />
-            </div>
-            <div className="cap-grid" data-cols="2">
-              <TextField
-                id="venueAddress"
-                label="Address"
-                name="venueAddress"
-                type="text"
-                defaultValue={edition.venueAddress ?? ""}
-              />
-              <TextField
-                id="city"
-                label="City"
-                name="city"
-                type="text"
-                defaultValue={edition.city ?? ""}
-              />
-            </div>
-          </Stack>
-        </Panel>
-
-        <Panel title="Registration and Abstract Dates" level={2}>
-          <Stack>
-            <div className="cap-grid" data-cols="2">
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="registrationOpensAt"
-                name="registrationOpensAt"
-                label="Registration opens"
-                defaultDate={edition.registrationOpensAt}
-              />
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="registrationClosesAt"
-                name="registrationClosesAt"
-                label="Registration closes"
-                defaultDate={edition.registrationClosesAt}
-              />
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="registrantEditsUntil"
-                name="registrantEditsUntil"
-                label="Registrants can change answers until"
-                defaultDate={answersUntil}
-              />
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="submissionOpensAt"
-                name="submissionOpensAt"
-                label="Abstracts open"
-                defaultDate={edition.submissionOpensAt}
-              />
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="submissionDeadline"
-                name="submissionDeadline"
-                label="Abstracts due"
-                defaultDate={edition.submissionDeadline}
-              />
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="reviewDeadline"
-                name="reviewDeadline"
-                label="Reviews due"
-                defaultDate={edition.reviewDeadline}
-              />
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="abstractsPublicAt"
-                name="abstractsPublicAt"
-                label="Abstracts public"
-                defaultDate={edition.abstractsPublicAt}
-              />
-              <TextField
-                id="abstractWordLimit"
-                label="Abstract word limit"
-                name="abstractWordLimit"
-                type="number"
-                min={1}
-                defaultValue={edition.abstractWordLimit ?? ""}
-                placeholder="Platform default"
-              />
-            </div>
-          </Stack>
-        </Panel>
-
-        <Panel title="Payment Instructions" level={2}>
-          <CharacterCount
-            id="paymentInstructions"
-            name="paymentInstructions"
-            label="Payment instructions"
-            help="Shown to registrants on the registration page and the invoice. The Pay button appears there when online payment is set up."
-            rows={4}
-            limit={PAYMENT_INSTRUCTIONS_MAX}
-            value={instructions}
-            onChange={(e) => setInstructions(e.target.value)}
-          />
-        </Panel>
-
-        <Panel title="Reviews" level={2}>
-          <Check
-            id="hideAuthorsFromReviewers"
-            name="hideAuthorsFromReviewers"
-            defaultChecked={edition.hideAuthorsFromReviewers}
-            label="Hide Author Names From Reviewers"
-          />
-        </Panel>
-
-        <Panel title="Public Abstracts List" level={2}>
-          <CharacterCount
-            id="listNote"
-            name="listNote"
-            label="Note"
-            help="Shown under the heading of this meeting's abstracts list."
-            rows={2}
-            limit={LIST_NOTE_MAX}
-            value={listNote}
-            onChange={(e) => setListNote(e.target.value)}
-          />
-        </Panel>
-
-        <div className="cap-cluster">
-          <button type="submit" disabled={saving} className="cap-btn" data-variant="primary">
-            {saving ? "Saving..." : "Save changes"}
-          </button>
-          <ButtonLink to="/admin" variant="link">
-            Cancel
-          </ButtonLink>
-        </div>
-      </Stack>
+            </StatTiles>
+          </div>
+        </Stack>
+      ) : null}
     </AdminPage>
   );
 }
