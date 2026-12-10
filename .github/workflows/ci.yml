@@ -85,8 +85,8 @@ jobs:
   # this commit, waits for /health to report it, checks the home page answers, and rolls the deploy back if it does not.
   # A rollback never undoes a migration: with d1-database, the D1 Time Travel bookmark from before the migrations and
   # its restore command go to the run's summary. The address the live gate checks is the repository variable SITE_URL;
-  # unset, it is the workers.dev address, where the site is served until txasm.org moves to Cloudflare. The cutover
-  # changes it with one command (docs/cutover.md): gh variable set SITE_URL --body https://txasm.org
+  # unset, it is https://txasm.org, where the site has been served since the cutover (2026-12-10; the workers.dev
+  # address stopped answering then).
   deploy:
     needs: ci
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CF_DEPLOY == 'true'
@@ -99,12 +99,12 @@ jobs:
       # site-runtime withAdminIdle's key, minted once by the deploy and never shown (devkit "generated-secrets").
       generated-secrets: ADMIN_IDLE_SECRET
       # A reusable workflow's `with` reads the vars context, not env, so the variable is named here and in verify-command.
-      health-url: ${{ vars.SITE_URL || 'https://txasm.dustin-edwards.workers.dev' }}/health
+      health-url: ${{ vars.SITE_URL || 'https://txasm.org' }}/health
       keep-assets: build/client
       # The home page, then what search engines and agents read: a sitemap that lists many pages, robots.txt, llms.txt and
       # the meetings list, then an old trailing-slash address. 000 (no answer) exits 3, a wrong answer 1.
       verify-command: |-
-        site="${{ vars.SITE_URL || 'https://txasm.dustin-edwards.workers.dev' }}"
+        site="${{ vars.SITE_URL || 'https://txasm.org' }}"
         for path in / /robots.txt /llms.txt /meetings; do
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$site$path" || true)
           echo "$path answered $code"
