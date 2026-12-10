@@ -175,7 +175,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const rootData = useRouteLoaderData<typeof rootLoader>("root");
-  const wordmark = rootData?.settings?.shortName || "TXASM";
+  const wordmark = rootData?.settings?.shortName || rootData?.settings?.orgName || "Admin";
 
   const meetingName = meetings.find((m) => m.id === editionId)?.name;
   const links = navFor(loaderData, editionId, meetingName);

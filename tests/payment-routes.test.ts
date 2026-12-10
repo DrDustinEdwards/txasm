@@ -69,21 +69,21 @@ test("the payments page is for the meeting's organizers: a reader is refused, an
   const refused = await refusal(() => load("reader"));
   assert.equal(refused?.status, 403);
   const data = (await load("admin")) as unknown as {
-    rows: Array<{ captureId: string | null; taken: { feeCents: number | null } | null }>;
+    list: { rows: Array<{ captureId: string | null }> };
     unmatched: Array<{ id: string }> | null;
-    totals: Array<{ grossCents: number; feeCents: number; netCents: number }>;
+    totals: Array<{ gross: string; fee: string; net: string }>;
   };
   assert.deepEqual(
-    data.rows.map((row) => row.captureId),
+    data.list.rows.map((row) => row.captureId),
     ["CAP-R"],
   );
   assert.deepEqual(
     data.unmatched?.map((event) => event.id),
     ["um-1"],
   );
-  assert.equal(data.totals[0]?.grossCents, 5000);
-  assert.equal(data.totals[0]?.feeCents, 200);
-  assert.equal(data.totals[0]?.netCents, 4800);
+  assert.equal(data.totals[0]?.gross, "$50.00");
+  assert.equal(data.totals[0]?.fee, "$2.00");
+  assert.equal(data.totals[0]?.net, "$48.00");
 });
 
 test("the payments export guards a payer name that opens like a formula and carries fee and net", async () => {

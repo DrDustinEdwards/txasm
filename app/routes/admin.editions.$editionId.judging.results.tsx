@@ -4,7 +4,6 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { NativeSelect } from "capsomer/react/select-native";
 import { data, useActionData } from "react-router";
 import { Stack } from "capsomer/react/stack";
-import { Disclosure } from "capsomer/react/disclosure";
 import { Empty } from "capsomer/react/empty";
 import { ButtonLink, Link } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
@@ -19,8 +18,11 @@ import { formError } from "~/lib/form.server";
 import { IntentForm } from "~/components/intent-form";
 import { PLACEMENT_MAX } from "~/lib/data-access/award-records";
 import { MIN_JUDGES } from "~/lib/data-access/judging-model";
-import { competitionGroupLabel } from "~/lib/vocab";
-import "capsomer/disclosure.css";
+import { competitionGroupTitle } from "~/lib/competition-group";
+import { AdminList, type ListColumn } from "~/components/list-view";
+import { PageMenu } from "~/components/page-menu";
+import { EditToggle, useOpenRows } from "~/components/row-edit";
+import { PLAIN_SPEC, plainView } from "~/lib/list-query";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Judging Results"));
@@ -59,24 +61,81 @@ const SUFFIX: Record<string, string> = { one: "st", two: "nd", few: "rd", other:
 /** A rank as a placement reads on an award: 1st, 2nd, 3rd, 4th. */
 const placementOf = (rank: number) => `${rank}${SUFFIX[ORDINAL.select(rank)] ?? "th"}`;
 
+type Group = Route.ComponentProps["loaderData"]["results"]["groups"][number];
+type Entry = Group["entries"][number];
+
 export default function EditionJudgingResults({ loaderData }: Route.ComponentProps) {
   const { edition, results, awards, recorded } = loaderData;
   const base = `/admin/editions/${edition.id}/judging`;
   const status = useActionStatus(useActionData<typeof action>());
+  const { open, toggle } = useOpenRows();
+
+  // Each group is a short ranked table, so it has no search or paging.
+  const columns: ListColumn<Entry>[] = [
+    {
+      key: "title",
+      header: "Presentation",
+      cell: (entry) => (
+        <>
+          <span className="clamp-2">
+            {entry.rank === null ? "Not Scored: " : `${entry.rank}. `}
+            {entry.code ? `${entry.code} ` : ""}
+            <RichText as="span" html={entry.title} fallback="Untitled" />
+          </span>
+          <span className="sub">{entry.presenter}</span>
+        </>
+      ),
+    },
+    {
+      key: "mean",
+      header: "Average",
+      num: true,
+      cell: (entry) => (entry.mean === null ? "–" : entry.mean.toFixed(2)),
+    },
+    {
+      key: "scored",
+      header: "Scores In",
+      phone: "key",
+      cell: (entry) => (
+        <>
+          {entry.judges.length} of {entry.assigned}{" "}
+          {entry.short ? <Pill tone="warn">Fewer Than {MIN_JUDGES}</Pill> : null}
+        </>
+      ),
+    },
+    {
+      key: "recorded",
+      header: "Award",
+      drop: 1,
+      cell: (entry) =>
+        recorded[entry.id] ? (
+          <span className="cap-cluster">
+            {recorded[entry.id].map((award) => (
+              <Link key={`${award.awardSlug}-${award.placement}`} to={`/awards/${award.awardSlug}`}>
+                {[award.awardName, award.placement].filter(Boolean).join(", ")}
+              </Link>
+            ))}
+          </span>
+        ) : (
+          "–"
+        ),
+    },
+  ];
 
   return (
     <AdminPage
       title="Judging Results"
       edition={edition}
-      parent={{ label: "Judging", href: `/admin/editions/${edition.id}/judging` }}
+      parent={{ label: "Judging", href: base }}
       actions={
-        <ButtonLink
-          to={`/admin/editions/${edition.id}/judging/results/export`}
-          size="sm"
-          reloadDocument
-        >
-          Download spreadsheet
-        </ButtonLink>
+        <PageMenu
+          items={[
+            {
+              label: "Download Spreadsheet",
+              href: `/admin/editions/${edition.id}/judging/results/export`,
+            },
+          ]}
+        />
       }
     >
       <FormStatus status={status} />
@@ -93,110 +152,89 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
         <Empty
           kind="nothing-yet"
           title="No presentations are in the competition yet."
-          action={<ButtonLink to={base}>Go to judging</ButtonLink>}
+          action={<ButtonLink to={base}>Go to Judging</ButtonLink>}
         />
       ) : null}
 
       {results.groups.map((group) => (
         <Stack as="section" gap={2} key={`${group.level}-${group.format}`}>
           <Title as="h2" size={4}>
-            {competitionGroupLabel(group.level, group.format)}
+            {competitionGroupTitle(group.level, group.format)}
           </Title>
-          {group.entries.length === 0 ? (
-            <Empty kind="nothing-yet" title="No presentations in this group." />
-          ) : (
-            <ol className="divided">
-              {group.entries.map((entry) => (
-                <li key={entry.id} className="row-pad">
-                  <Stack gap={2}>
-                    <div className="cap-spread">
-                      <Stack gap={1}>
-                        <span>
-                          <strong>{entry.rank === null ? "Not scored" : `${entry.rank}.`} </strong>
-                          {entry.code ? <strong>{entry.code} </strong> : null}
-                          <RichText as="span" html={entry.title} fallback="Untitled" />
-                        </span>
-                        <Text as="span" size="small" tone="muted">
-                          {entry.presenter}
-                        </Text>
-                      </Stack>
-                      <span className="cap-cluster" data-justify="end">
-                        {entry.mean === null ? null : (
-                          <strong className="tabular">{entry.mean.toFixed(2)}</strong>
-                        )}
-                        <Pill tone={entry.short ? "warn" : "ok"}>
-                          {entry.judges.length} of {entry.assigned} scored
-                          {entry.short ? `, fewer than ${MIN_JUDGES}` : ""}
-                        </Pill>
-                      </span>
-                    </div>
-                    {recorded[entry.id] ? (
-                      <span className="cap-cluster">
-                        <Pill tone="ok">Recorded</Pill>
-                        {recorded[entry.id].map((award) => (
-                          <Link
-                            key={`${award.awardSlug}-${award.placement}`}
-                            to={`/awards/${award.awardSlug}`}
-                          >
-                            {[award.awardName, award.placement].filter(Boolean).join(", ")}
-                          </Link>
-                        ))}
-                      </span>
-                    ) : null}
-                    {awards.length > 0 ? (
-                      <Disclosure summary="Record as Award" size="sm" marker="triangle">
-                        <IntentForm
-                          intent="record-award"
-                          fields={{ abstractId: entry.id }}
-                          submit="Record as Award"
-                          size="sm"
-                        >
-                          <div className="cap-grid" data-cols="2">
-                            <Field label="Award" id={`award-${entry.id}`}>
-                              <NativeSelect
-                                id={`award-${entry.id}`}
-                                name="awardId"
-                                options={awards.map((award) => ({
-                                  value: award.id,
-                                  label: award.name,
-                                }))}
-                              />
-                            </Field>
-                            <TextField
-                              id={`placement-${entry.id}`}
-                              name="placement"
-                              label="Placement"
-                              maxLength={PLACEMENT_MAX}
-                              defaultValue={entry.rank === null ? "" : placementOf(entry.rank)}
-                            />
-                          </div>
-                        </IntentForm>
-                      </Disclosure>
-                    ) : null}
-                    {entry.judges.length > 0 ? (
-                      <Disclosure summary="Each judge" size="sm" marker="triangle">
-                        <ul className="divided">
-                          {entry.judges.map((judge) => (
-                            <li key={judge.name} className="cap-spread row-pad">
-                              <Stack gap={1}>
-                                <span>{judge.name}</span>
-                                {judge.comment ? (
-                                  <Text as="span" size="small" tone="muted">
-                                    {judge.comment}
-                                  </Text>
-                                ) : null}
-                              </Stack>
-                              <span className="tabular">{judge.total}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </Disclosure>
-                    ) : null}
-                  </Stack>
-                </li>
-              ))}
-            </ol>
-          )}
+          <AdminList
+            base={`${base}/results`}
+            spec={PLAIN_SPEC}
+            view={plainView(group.entries)}
+            columns={columns}
+            caption={`${competitionGroupTitle(group.level, group.format)} results`}
+            noun="presentations"
+            searchLabel="Search Presentations"
+            rowName={(entry) => entry.code ?? entry.presenter}
+            rowAction={(entry) => (
+              <EditToggle
+                open={open.has(entry.id)}
+                onToggle={() => toggle(entry.id)}
+                label="Details"
+                subject={`for ${entry.code ?? entry.presenter}`}
+              />
+            )}
+            rowDetail={(entry) =>
+              open.has(entry.id) ? (
+                <Stack gap={4}>
+                  {entry.judges.length > 0 ? (
+                    <ul className="divided" aria-label="Each judge">
+                      {entry.judges.map((judge) => (
+                        <li key={judge.name} className="cap-spread row-pad">
+                          <Stack gap={1}>
+                            <span>{judge.name}</span>
+                            {judge.comment ? (
+                              <Text as="span" size="small" tone="muted">
+                                {judge.comment}
+                              </Text>
+                            ) : null}
+                          </Stack>
+                          <span className="tabular">{judge.total}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <Text size="small" tone="muted">
+                      No judge has scored this presentation.
+                    </Text>
+                  )}
+                  {awards.length > 0 ? (
+                    <IntentForm
+                      intent="record-award"
+                      fields={{ abstractId: entry.id }}
+                      submit="Record as Award"
+                      size="sm"
+                    >
+                      <div className="cap-grid" data-cols="2">
+                        <Field label="Award" id={`award-${entry.id}`}>
+                          <NativeSelect
+                            id={`award-${entry.id}`}
+                            name="awardId"
+                            options={awards.map((award) => ({
+                              value: award.id,
+                              label: award.name,
+                            }))}
+                          />
+                        </Field>
+                        <TextField
+                          id={`placement-${entry.id}`}
+                          name="placement"
+                          label="Placement"
+                          maxLength={PLACEMENT_MAX}
+                          defaultValue={entry.rank === null ? "" : placementOf(entry.rank)}
+                        />
+                      </div>
+                    </IntentForm>
+                  ) : null}
+                </Stack>
+              ) : null
+            }
+            empty={<Empty kind="nothing-yet" title="No presentations in this group." />}
+          />
         </Stack>
       ))}
     </AdminPage>

@@ -16,7 +16,7 @@ import { concatBytes } from "@dustinedwards/site-runtime/encoding";
 import { optionalId, parseYear } from "~/lib/form.server";
 import { type MultipartPart, partText, readMultipart } from "@dustinedwards/site-runtime/body";
 
-export function toCategory(value: string | null): DocumentCategory | undefined {
+function toCategory(value: string | null): DocumentCategory | undefined {
   return DOCUMENT_CATEGORIES.includes(value as DocumentCategory)
     ? (value as DocumentCategory)
     : undefined;

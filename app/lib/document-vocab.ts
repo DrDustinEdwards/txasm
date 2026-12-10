@@ -11,10 +11,10 @@ export const DOCUMENT_CATEGORIES = [
 export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
 export const DOCUMENT_CATEGORY_LABELS: Record<DocumentCategory, string> = {
   newsletter: "Newsletter",
-  abstract_book: "Abstract book",
+  abstract_book: "Abstract Book",
   program: "Program",
   // Internal value stays brand_image; only this label may be reworded.
-  brand_image: "Brand images",
+  brand_image: "Brand Images",
   other: "Other",
 };
 

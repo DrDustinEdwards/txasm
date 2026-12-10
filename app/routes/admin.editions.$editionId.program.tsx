@@ -296,10 +296,10 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
         )}
       >
         <Text as="label" size="small" tone="muted" className="cap-cluster">
-          <span>Add day</span>
+          <span>Add Day</span>
           <input
             type="date"
-            aria-label="Add a day"
+            aria-label="Add a Day"
             value=""
             onChange={(e) => {
               if (e.target.value) selectDay(e.target.value);
@@ -315,7 +315,7 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
           kind="nothing-yet"
           title="No days yet."
           action={
-            <AdminAction to={`/admin/editions/${edition.id}`}>Set the meeting dates</AdminAction>
+            <AdminAction to={`/admin/editions/${edition.id}`}>Set the Meeting Dates</AdminAction>
           }
         />
       ) : (
@@ -355,7 +355,7 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
                 defaultDate={selectedDay === NO_DATE ? "" : (selectedDay ?? "")}
               />
               <button type="submit" disabled={busy} className="cap-btn" data-variant="primary">
-                Add session
+                Add Session
               </button>
             </Stack>
           </Panel>

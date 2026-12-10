@@ -1,5 +1,5 @@
 import { likeContains } from "@dustinedwards/site-runtime/d1";
-import { and, asc, count, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import {
@@ -112,6 +112,66 @@ export function createPeople(db: DB) {
         .orderBy(asc(schema.person.familyName), asc(schema.person.displayName))
         .limit(Math.min(Math.max(limit, 1), 500))
         .offset(Math.max(offset, 0));
+    },
+
+    /**
+     * One page of the People table: the search, one of three filters, one of four sorts, each worked out in SQL so a
+     * long list is never read whole. `counts` is what each filter would show with the search kept.
+     */
+    async page(
+      actor: Actor,
+      options: {
+        q: string;
+        show: "all" | "hidden" | "no-email";
+        sort: "name" | "institution" | "emails" | "added";
+        dir: "asc" | "desc";
+        limit: number;
+        offset: number;
+      },
+    ) {
+      if (!can(actor, "people")) throw new ForbiddenError();
+      const emails = sql<number>`(select count(*) from person_email where person_email.person_id = ${schema.person.id})`;
+      const filters = {
+        all: undefined,
+        hidden: eq(schema.person.hidden, true),
+        "no-email": sql`${emails} = 0`,
+      };
+      const base = liveMatching(db, options.q);
+      const order = options.dir === "desc" ? desc : asc;
+      const sorted = {
+        name: [order(schema.person.familyName), order(schema.person.displayName)],
+        institution: [order(schema.person.institution), asc(schema.person.displayName)],
+        emails: [order(emails), asc(schema.person.displayName)],
+        added: [order(schema.person.createdAt), asc(schema.person.displayName)],
+      }[options.sort];
+      const countOf = async (show: keyof typeof filters) => {
+        const [row] = await db
+          .select({ n: count() })
+          .from(schema.person)
+          .where(and(base, filters[show]));
+        return row?.n ?? 0;
+      };
+      const [all, hidden, noEmail] = await Promise.all([
+        countOf("all"),
+        countOf("hidden"),
+        countOf("no-email"),
+      ]);
+      const total = options.show === "all" ? all : options.show === "hidden" ? hidden : noEmail;
+      const rows = await db
+        .select({
+          id: schema.person.id,
+          displayName: schema.person.displayName,
+          institution: schema.person.institution,
+          hidden: schema.person.hidden,
+          createdAt: schema.person.createdAt,
+          emails,
+        })
+        .from(schema.person)
+        .where(and(base, filters[options.show]))
+        .orderBy(...sorted)
+        .limit(Math.min(Math.max(options.limit, 1), 500))
+        .offset(Math.max(options.offset, 0));
+      return { rows, total, counts: { all, hidden, "no-email": noEmail } };
     },
 
     /** How many people `list` would find with no limit: the real total behind the page. */

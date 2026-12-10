@@ -33,8 +33,8 @@ export const EDITION_STATUSES = [
 export type EditionStatus = (typeof EDITION_STATUSES)[number];
 export const EDITION_STATUS_LABELS: Record<EditionStatus, string> = {
   draft: "Draft",
-  registration_open: "Registration open",
-  submission_open: "Submission open",
+  registration_open: "Registration Open",
+  submission_open: "Submission Open",
   review: "Review",
   decisions: "Decisions",
   scheduled: "Scheduled",
@@ -86,8 +86,8 @@ export type AbstractStatus = (typeof ABSTRACT_STATUSES)[number];
 export const ABSTRACT_STATUS_LABELS: Record<AbstractStatus, string> = {
   draft: "Draft",
   submitted: "Submitted",
-  under_review: "Under review",
-  revise: "Changes requested",
+  under_review: "Under Review",
+  revise: "Changes Requested",
   accepted: "Accepted",
   rejected: "Declined",
   withdrawn: "Withdrawn",
@@ -196,8 +196,8 @@ export const PRESENTATION_TYPE_LABELS: Record<PresentationType, string> = {
 export const REGISTRATION_KINDS = ["attendance", "addon"] as const;
 export type RegistrationKind = (typeof REGISTRATION_KINDS)[number];
 export const REGISTRATION_KIND_LABELS: Record<RegistrationKind, string> = {
-  attendance: "Registration type",
-  addon: "Add-on",
+  attendance: "Registration Type",
+  addon: "Add-On",
 };
 const PAYMENT_STATUSES = ["unpaid", "paid", "refunded", "waived"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
@@ -281,7 +281,7 @@ export type DecisionOutcome = (typeof DECISION_OUTCOMES)[number];
 // result. The verbs are what a reviewer or chair picks; the labels are what the author sees.
 export const DECISION_OUTCOME_ACTIONS: Record<DecisionOutcome, string> = {
   accept: "Accept",
-  revise: "Ask for changes",
+  revise: "Ask for Changes",
   reject: "Decline",
 };
 /** "2 reviews: 1 accepts, 1 asks for changes": the chair's line under an abstract, a count of one taking the singular verb. */
@@ -301,7 +301,7 @@ export function reviewSummary(
 export const DECISION_OUTCOME_LABELS: Record<DecisionOutcome, string> = {
   accept: "Accepted",
   reject: "Declined",
-  revise: "Changes requested",
+  revise: "Changes Requested",
 };
 
 export const PROGRAM_ITEM_KINDS = [
@@ -385,9 +385,9 @@ export type SentEmailKind = (typeof SENT_EMAIL_KINDS)[number];
 /** The longest find text the Sent Email log is searched for. */
 export const SENT_EMAIL_FIND_MAX = 80;
 export const SENT_EMAIL_KIND_LABELS: Record<SentEmailKind, string> = {
-  presenter_reminder: "Presenter reminders",
-  reviewer_reminder: "Reviewer reminders",
-  judge_reminder: "Judge reminders",
+  presenter_reminder: "Presenter Reminders",
+  reviewer_reminder: "Reviewer Reminders",
+  judge_reminder: "Judge Reminders",
   decision: "Decisions",
   registration: "Registration",
   payment: "Payments",
@@ -437,7 +437,7 @@ export const GRANTABLE_ROLE_LABELS: Record<
 > = {
   chair: { one: "Chair", many: "Chairs" },
   reviewer: { one: "Reviewer", many: "Reviewers" },
-  judge: { one: "Judge (student awards)", many: "Judges" },
+  judge: { one: "Judge (Student Awards)", many: "Judges" },
 };
 
 /** The most add-ons of one kind a registrant may order (registrations.ts refuses more). */

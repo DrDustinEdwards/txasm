@@ -1,18 +1,24 @@
+import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { Banner } from "capsomer/react/banner";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Pagination } from "capsomer/react/pagination";
-import { ButtonLink, routerRenderLink } from "capsomer/react/link";
+import { Link } from "capsomer/react/link";
+import { Pill } from "capsomer/react/status";
+import { NativeSelect } from "capsomer/react/select-native";
+import { RichText } from "capsomer/react/trusted-html";
+import { useState } from "react";
 import { useActionData } from "react-router";
-import { reviewerChoice } from "~/components/reviewer-forms";
-import { AssignRow } from "~/components/assign-row";
+import { ReviewerForms } from "~/components/reviewer-forms";
+import { AdminList, type ListColumn } from "~/components/list-view";
+import { PageMenu } from "~/components/page-menu";
+import { queryList, type ListSpec } from "~/lib/list-query";
+import { ABSTRACT_STATUS_LABELS, type AbstractStatus } from "~/lib/vocab";
 import { AdminAction } from "~/components/admin-action";
 import { ReminderPanel } from "~/components/reminder-panel";
 import { remindOpenWork } from "~/lib/outreach.server";
 import { env } from "cloudflare:workers";
 import { AdminPage } from "~/components/admin-page";
-import { findHref, findList, PageFind, TickBar, useTicked } from "~/components/page-find";
 import type { Route } from "./+types/admin.editions.$editionId.review";
 import { pageTitle } from "~/lib/site-meta";
 import { htmlToText, plural } from "@drdustinedwards/site-helpers/text";
@@ -30,7 +36,41 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 const PER_PAGE = 30;
-const SHOWS = ["all", "none", "waiting"] as const;
+type Abstract = Awaited<
+  ReturnType<ReturnType<typeof getDataAccess>["abstracts"]["listForEdition"]>
+>[number];
+
+/** The table's address: ?q=&show=&sort=&dir=&page=. */
+const spec: ListSpec<Abstract> = {
+  search: (a) => `${htmlToText(a.title)} ${a.authorNames.join(" ")}`,
+  filters: [
+    {
+      key: "show",
+      label: "Show",
+      options: [
+        { value: "all", label: "All Abstracts", test: () => true },
+        {
+          value: "none",
+          label: "No Reviewer Yet",
+          test: (a) => a.assignmentCount === 0 && a.status !== "withdrawn",
+        },
+        {
+          value: "waiting",
+          label: "Reviews Still Due",
+          test: (a) => a.assignmentCount > a.reviewCount,
+        },
+      ],
+    },
+  ],
+  sorts: {
+    title: (a) => htmlToText(a.title),
+    status: (a) => a.status,
+    reviewers: (a) => a.assignmentCount,
+    reviews: (a) => a.reviewCount,
+  },
+  sort: { key: "title", dir: "asc" },
+  perPage: PER_PAGE,
+};
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
   const { actor } = await requireChair(request, params.editionId);
@@ -45,23 +85,14 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     da.emailLog.lastRun(actor, params.editionId, "reviewer_reminder"),
   ]);
 
-  const { rows, ...list } = findList(abstracts, new URL(request.url), {
-    shows: SHOWS,
-    keep: {
-      all: () => true,
-      none: (a) => a.assignmentCount === 0 && a.status !== "withdrawn",
-      waiting: (a) => a.assignmentCount > a.reviewCount,
-    },
-    text: (a) => `${htmlToText(a.title)} ${a.authorNames.join(" ")}`,
-    perPage: PER_PAGE,
-  });
+  const { matching: _matching, ...list } = queryList(abstracts, new URL(request.url), spec);
+  const rows = list.rows;
   const shownIds = new Set(rows.map((a) => a.id));
   return {
     edition,
-    rows,
     reviewers,
     assignments: assignments.filter((a) => shownIds.has(a.abstractId)),
-    ...list,
+    list,
     owing: owing.map((p) => ({
       userId: p.userId,
       name: p.name,
@@ -146,166 +177,218 @@ export async function action({ request, params }: Route.ActionArgs) {
   return { error: "Unknown action." };
 }
 
-const SHOW_LABELS: Record<(typeof SHOWS)[number], string> = {
-  all: "All abstracts",
-  none: "No reviewer yet",
-  waiting: "Reviews still due",
-};
-
 export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
-  const {
-    edition,
-    rows,
-    reviewers,
-    assignments,
-    q,
-    show,
-    counts,
-    page,
-    pageCount,
-    total,
-    owing,
-    lastRun,
-  } = loaderData;
+  const { edition, list, reviewers, assignments, owing, lastRun } = loaderData;
   const actionData = useActionData<typeof action>();
   const rowError = actionData && "error" in actionData ? actionData : null;
   const status = useActionStatus(rowError && "abstractId" in rowError ? null : actionData);
   const bulk = actionData && "bulk" in actionData ? actionData.bulk : null;
-  const { picked, setPicked, toggle } = useTicked();
+  const [open, setOpen] = useState<ReadonlySet<string>>(
+    new Set(
+      rowError && "abstractId" in rowError && rowError.abstractId ? [rowError.abstractId] : [],
+    ),
+  );
   const base = `/admin/editions/${edition.id}/review`;
   const titleOf = (id: string) =>
-    htmlToText(rows.find((a) => a.id === id)?.title ?? "") || "Untitled";
+    htmlToText(list.rows.find((a) => a.id === id)?.title ?? "") || "Untitled";
   // A withdrawn abstract has no reviewers to assign; a chair's own abstract is assigned by another chair or an admin.
-  const assignable = rows.filter((a) => !a.own && a.status !== "withdrawn");
+  const locked = (a: Abstract) => a.own || a.status === "withdrawn";
 
-  const byAbstract = new Map<string, Route.ComponentProps["loaderData"]["assignments"]>();
+  const byAbstract = new Map<string, typeof assignments>();
   for (const a of assignments) {
-    const list = byAbstract.get(a.abstractId) ?? [];
-    list.push(a);
-    byAbstract.set(a.abstractId, list);
+    const here = byAbstract.get(a.abstractId) ?? [];
+    here.push(a);
+    byAbstract.set(a.abstractId, here);
   }
-  const hrefFor = findHref(base, q, show);
+  const toggle = (id: string) =>
+    setOpen((now) => {
+      const next = new Set(now);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  const columns: ListColumn<Abstract>[] = [
+    {
+      key: "title",
+      header: "Abstract",
+      sortable: true,
+      cell: (a) => (
+        <>
+          <Link to={`${base}/${a.id}`}>
+            <RichText as="span" html={a.title} fallback="Untitled" />
+          </Link>
+          <span className="sub">
+            {a.authorNames.length > 0 ? a.authorNames.join(", ") : "No authors listed"}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: "reviewers",
+      header: "Reviewers",
+      sortable: true,
+      drop: 1,
+      cell: (a) => {
+        const names = (byAbstract.get(a.id) ?? []).map((r) => r.reviewerName || r.reviewerEmail);
+        if (a.status === "withdrawn") return "–";
+        return names.length === 0 ? <Pill tone="warn">No Reviewer</Pill> : names.join(", ");
+      },
+    },
+    {
+      key: "reviews",
+      header: "Reviews In",
+      sortable: true,
+      num: true,
+      drop: 2,
+      cell: (a) => (a.assignmentCount === 0 ? "–" : `${a.reviewCount} of ${a.assignmentCount}`),
+    },
+    {
+      key: "status",
+      header: "Status",
+      sortable: true,
+      phone: "status",
+      cell: (a) =>
+        a.own ? (
+          <Pill tone="warn">Your Own</Pill>
+        ) : (
+          <Pill tone="muted">{ABSTRACT_STATUS_LABELS[a.status as AbstractStatus] ?? a.status}</Pill>
+        ),
+    },
+  ];
 
   return (
     <AdminPage
       title="Reviewers"
       edition={edition}
       actions={
-        <ButtonLink to={`/admin/editions/${edition.id}/abstracts/export`} size="sm" reloadDocument>
-          Download spreadsheet
-        </ButtonLink>
+        <PageMenu
+          items={[
+            {
+              label: "Download Spreadsheet",
+              href: `/admin/editions/${edition.id}/abstracts/export`,
+            },
+          ]}
+        />
       }
     >
       <FormStatus status={status} />
 
-      {assignments.length > 0 || owing.length > 0 ? (
-        <ReminderPanel noun="reviewers" people={owing} lastRun={lastRun} />
-      ) : null}
-
       {reviewers.length === 0 ? (
         <Banner tone="info">
           No reviewers on this meeting yet.{" "}
-          <AdminAction to={`/admin/editions/${edition.id}/roles`}>Add reviewers first</AdminAction>
+          <AdminAction to={`/admin/editions/${edition.id}/roles`}>Add Reviewers First</AdminAction>
         </Banner>
       ) : null}
 
-      {counts.all === 0 ? (
-        <Empty
-          kind="nothing-yet"
-          title="No abstracts have been submitted yet."
-          action={
-            <AdminAction to={`/admin/editions/${edition.id}`} button>
-              Check the submission dates
-            </AdminAction>
+      {edition.status === "submission_open" && list.all > 0 ? (
+        <Banner tone="warn">
+          Assigning a reviewer locks the abstract: its author can no longer edit or withdraw it.
+        </Banner>
+      ) : null}
+      {list.all > 0 ? (
+        <Text size="small" tone="muted">
+          {loaderData.submittedTotal} of {loaderData.assignedTotal} reviews in.
+        </Text>
+      ) : null}
+
+      {bulk ? (
+        <Banner
+          tone="info"
+          title={`Assigned ${plural(bulk.assigned, "abstract")}.${bulk.skipped.length > 0 ? ` Skipped ${bulk.skipped.length}:` : ""}`}
+          body={
+            bulk.skipped.length > 0 ? (
+              <ul>
+                {bulk.skipped.map((item) => (
+                  <li key={item.abstractId}>
+                    {titleOf(item.abstractId)}. {item.reason}
+                  </li>
+                ))}
+              </ul>
+            ) : undefined
           }
         />
-      ) : (
-        <>
-          {edition.status === "submission_open" ? (
-            <Banner tone="warn">
-              Assigning a reviewer locks the abstract: its author can no longer edit or withdraw it.
-            </Banner>
-          ) : null}
-          <Text size="small" tone="muted">
-            {loaderData.submittedTotal} of {loaderData.assignedTotal} reviews in.
-          </Text>
+      ) : null}
 
-          <PageFind
-            base={base}
-            q={q}
-            show={show}
-            labelFor="Find a title or author"
-            placeholder="Find a title or author"
-            shows={SHOWS.map((key) => ({ key, label: SHOW_LABELS[key], count: counts[key] }))}
+      <AdminList
+        base={base}
+        spec={spec}
+        view={list}
+        columns={columns}
+        caption="Abstracts"
+        noun="abstracts"
+        searchLabel="Search Abstracts"
+        rowName={(a) => htmlToText(a.title) || "Untitled"}
+        selectable={(a) => !locked(a)}
+        rowAction={(a) =>
+          locked(a) ? null : (
+            <button
+              type="button"
+              className="cap-btn"
+              data-size="sm"
+              aria-expanded={open.has(a.id)}
+              onClick={() => toggle(a.id)}
+            >
+              {(byAbstract.get(a.id) ?? []).length === 0 ? "Assign" : "Change"}
+              <span className="cap-sr-only"> reviewers for {htmlToText(a.title)}</span>
+            </button>
+          )
+        }
+        rowDetail={(a) =>
+          open.has(a.id) && !locked(a) ? (
+            <Stack gap={2}>
+              {rowError && "abstractId" in rowError && rowError.abstractId === a.id ? (
+                <Text size="small" role="alert" tone="crit">
+                  {rowError.error}
+                </Text>
+              ) : null}
+              <ReviewerForms
+                editionId={edition.id}
+                abstract={a}
+                assigned={byAbstract.get(a.id) ?? []}
+                reviewers={reviewers}
+              />
+            </Stack>
+          ) : null
+        }
+        empty={
+          <Empty
+            kind="nothing-yet"
+            title="No abstracts have been submitted yet."
+            action={
+              <AdminAction to={`/admin/editions/${edition.id}`} button>
+                Check The Submission Dates
+              </AdminAction>
+            }
           />
-
-          {bulk ? (
-            <Banner
-              tone="info"
-              title={`Assigned ${plural(bulk.assigned, "abstract")}.${bulk.skipped.length > 0 ? ` Skipped ${bulk.skipped.length}:` : ""}`}
-              body={
-                bulk.skipped.length > 0 ? (
-                  <ul>
-                    {bulk.skipped.map((item) => (
-                      <li key={item.abstractId}>
-                        {titleOf(item.abstractId)}. {item.reason}
-                      </li>
-                    ))}
-                  </ul>
-                ) : undefined
-              }
+        }
+        bulk={{
+          id: "bulk-assign",
+          action: base,
+          idField: "abstractId",
+          choice: (
+            <NativeSelect
+              name="reviewerId"
+              form="bulk-assign"
+              size="sm"
+              aria-label="Reviewer for the Selected Abstracts"
+              required
+              defaultValue=""
+              options={[
+                { value: "", label: "Choose a Reviewer", disabled: true },
+                ...reviewers.map((r) => ({
+                  value: r.userId,
+                  label: r.name ? `${r.name} (${r.email})` : r.email,
+                })),
+              ]}
             />
-          ) : null}
+          ),
+          actions: [{ id: "assign-many", label: "Assign", submit: true }],
+        }}
+      />
 
-          <TickBar
-            id="bulk-assign"
-            intent="assign-many"
-            label="Give one reviewer the ticked abstracts"
-            ids={assignable.map((a) => a.id)}
-            picked={picked}
-            setPicked={setPicked}
-            choice={reviewerChoice(reviewers, "Reviewer for the ticked abstracts")}
-            submit="Assign ticked"
-          />
-
-          {rows.length === 0 ? (
-            <Empty kind="no-match" title="No abstract matches." />
-          ) : (
-            <ul className="divided" aria-label="Abstracts">
-              {rows.map((abstract) => {
-                const assigned = byAbstract.get(abstract.id) ?? [];
-                const names = assigned.map((a) => a.reviewerName || a.reviewerEmail);
-                const showError =
-                  rowError && "abstractId" in rowError && rowError.abstractId === abstract.id;
-                return (
-                  <AssignRow
-                    key={abstract.id}
-                    editionId={edition.id}
-                    abstract={abstract}
-                    assigned={assigned}
-                    names={names}
-                    reviewers={reviewers}
-                    picked={picked.has(abstract.id)}
-                    onPick={() => toggle(abstract.id)}
-                    error={showError && rowError ? rowError.error : null}
-                  />
-                );
-              })}
-            </ul>
-          )}
-
-          <Pagination
-            page={page}
-            pageCount={pageCount}
-            total={total}
-            perPage={PER_PAGE}
-            noun="abstracts"
-            hrefFor={hrefFor}
-            label="Abstract pages"
-            renderLink={routerRenderLink}
-          />
-        </>
-      )}
+      {assignments.length > 0 || owing.length > 0 ? (
+        <ReminderPanel noun="reviewers" people={owing} lastRun={lastRun} />
+      ) : null}
     </AdminPage>
   );
 }

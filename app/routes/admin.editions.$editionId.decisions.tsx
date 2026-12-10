@@ -3,13 +3,24 @@ import { emailEnabled } from "~/lib/email.server";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Banner } from "capsomer/react/banner";
 import { Empty } from "capsomer/react/empty";
-import { ButtonLink, routerRenderLink } from "capsomer/react/link";
-import { Pagination } from "capsomer/react/pagination";
-import { DecisionRow } from "~/components/decision-row";
+import { Link } from "capsomer/react/link";
+import { Pill } from "capsomer/react/status";
+import { RichText } from "capsomer/react/trusted-html";
+import { NativeSelect } from "capsomer/react/select-native";
+import {
+  DecisionPanel,
+  OUTCOME_TONES,
+  reviewFigure,
+  searchText,
+  type AbstractRow,
+} from "~/components/decision-row";
+import { AdminList, type ListColumn } from "~/components/list-view";
+import { PageMenu } from "~/components/page-menu";
+import { EditToggle, useOpenRows } from "~/components/row-edit";
+import { queryList, type ListSpec } from "~/lib/list-query";
 import { isUndecided, notifyMessage } from "~/lib/decision-words";
 import { AdminAction } from "~/components/admin-action";
 import { AdminPage } from "~/components/admin-page";
-import { findHref, findList, PageFind, TickBar, useTicked } from "~/components/page-find";
 import type { Route } from "./+types/admin.editions.$editionId.decisions";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -20,6 +31,7 @@ import {
   DECISION_OUTCOMES,
   PRESENTATION_TYPES,
   PRESENTATION_TYPE_LABELS,
+  DECISION_OUTCOME_ACTIONS,
   type DecisionOutcome,
   type PresentationType,
 } from "~/lib/vocab";
@@ -30,7 +42,6 @@ import { htmlToText, plural } from "@drdustinedwards/site-helpers/text";
 import "capsomer/toolbar.css";
 import "capsomer/rich-text-field.css";
 import "capsomer/disclosure.css";
-import "capsomer/pagination.css";
 import "~/styles/admin-pages.css";
 import { ConfirmForm } from "~/components/confirm-form";
 
@@ -39,27 +50,49 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 const PER_PAGE = 20;
-const SHOWS = ["all", "undecided", "staged", "released"] as const;
 
 // Said wherever a release would mail the authors while the site's mail is switched off.
 const EMAIL_OFF = "Email is switched off, so nobody is emailed.";
+
+type Abstract = AbstractRow;
+
+/** The table's address: ?q=&show=&sort=&dir=&page=. */
+const spec: ListSpec<Abstract> = {
+  search: searchText,
+  filters: [
+    {
+      key: "show",
+      label: "Show",
+      options: [
+        { value: "all", label: "All Abstracts", test: () => true },
+        { value: "undecided", label: "No Decision Yet", test: isUndecided },
+        {
+          value: "staged",
+          label: "Not Released",
+          test: (a) => Boolean(a.decision && !a.decision.released),
+        },
+        { value: "released", label: "Released", test: (a) => Boolean(a.decision?.released) },
+      ],
+    },
+  ],
+  sorts: {
+    title: (a) => htmlToText(a.title),
+    reviews: (a) => a.reviewCount,
+    score: (a) => a.averageScore,
+    decision: (a) =>
+      a.decision ? DECISION_OUTCOME_ACTIONS[a.decision.outcome as DecisionOutcome] : null,
+  },
+  sort: { key: "title", dir: "asc" },
+  perPage: PER_PAGE,
+};
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
   const emailOn = emailEnabled(context.get(cloudflareContext).env);
   const all = await da.decisions.listForEdition(actor, params.editionId);
-  const { rows, ...list } = findList(all, new URL(request.url), {
-    shows: SHOWS,
-    keep: {
-      all: () => true,
-      undecided: isUndecided,
-      staged: (a) => Boolean(a.decision && !a.decision.released),
-      released: (a) => Boolean(a.decision?.released),
-    },
-    text: (a) => `${htmlToText(a.title)} ${a.authorNames.join(" ")}`,
-    perPage: PER_PAGE,
-  });
-  return { edition, abstracts: rows, emailOn, ...list };
+  const { matching: _matching, ...list } = queryList(all, new URL(request.url), spec);
+  const unreleased = all.filter((a) => a.decision && !a.decision.released).length;
+  return { edition, emailOn, list, unreleased };
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
@@ -139,43 +172,114 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   return { error: "Unknown action.", abstractId };
 }
 
-const SHOW_LABELS: Record<(typeof SHOWS)[number], string> = {
-  all: "All abstracts",
-  undecided: "No decision yet",
-  staged: "Not released",
-  released: "Released",
-};
-
 export default function Decisions({ loaderData }: Route.ComponentProps) {
-  const { edition, abstracts, emailOn, q, show, counts, page, pageCount, total } = loaderData;
+  const { edition, emailOn, list, unreleased } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
-  const { picked, setPicked, toggle } = useTicked();
+  const { open, toggle } = useOpenRows();
   const base = `/admin/editions/${edition.id}/decisions`;
-  const undecidedHere = abstracts.filter((a) => isUndecided(a) && !a.own);
-  const stagedLabel = plural(counts.staged, "unreleased decision");
-  const hrefFor = findHref(base, q, show);
+  const stagedLabel = `${unreleased} Unreleased ${unreleased === 1 ? "Decision" : "Decisions"}`;
+  // A withdrawn abstract is no longer decided; a chair's own abstract is decided by another chair or an admin.
+  const locked = (a: Abstract) => a.status === "withdrawn" || a.own;
+
+  const columns: ListColumn<Abstract>[] = [
+    {
+      key: "title",
+      header: "Abstract",
+      sortable: true,
+      cell: (a) => (
+        <>
+          <span className="clamp-2">
+            <RichText as="span" html={a.title} fallback="Untitled" />
+          </span>
+          <span className="sub">
+            {a.authorNames.length > 0 ? a.authorNames.join(", ") : "No authors listed"}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: "reviews",
+      header: "Reviews",
+      sortable: true,
+      drop: 2,
+      cell: (a) =>
+        a.reviewCount > 0 ? (
+          <Link to={`/admin/editions/${edition.id}/review/${a.id}`}>{reviewFigure(a)}</Link>
+        ) : (
+          reviewFigure(a)
+        ),
+    },
+    {
+      key: "decision",
+      header: "Decision",
+      sortable: true,
+      phone: "key",
+      cell: (a) => {
+        const decision = a.decision;
+        if (!decision) {
+          return (
+            <>
+              <Pill tone="muted">{a.status === "withdrawn" ? "Withdrawn" : "No Decision"}</Pill>
+              {a.own ? (
+                <>
+                  {" "}
+                  <Pill tone="warn">Your Own</Pill>
+                </>
+              ) : null}
+            </>
+          );
+        }
+        const type = decision.presentationType
+          ? (PRESENTATION_TYPE_LABELS[decision.presentationType as PresentationType] ??
+            decision.presentationType)
+          : null;
+        return (
+          <>
+            <Pill tone={OUTCOME_TONES[decision.outcome as DecisionOutcome] ?? "muted"}>
+              {DECISION_OUTCOME_ACTIONS[decision.outcome as DecisionOutcome] ?? decision.outcome}
+              {type ? `, ${type}` : ""}
+            </Pill>{" "}
+            <Pill tone={decision.released ? "ok" : "warn"}>
+              {decision.released ? "Released" : "Not Released"}
+            </Pill>
+            {a.own ? (
+              <>
+                {" "}
+                <Pill tone="warn">Your Own</Pill>
+              </>
+            ) : null}
+          </>
+        );
+      },
+    },
+  ];
 
   return (
     <AdminPage
       title="Decisions"
       edition={edition}
       actions={
-        <ButtonLink to={`/admin/editions/${edition.id}/abstracts/export`} size="sm" reloadDocument>
-          Download spreadsheet
-        </ButtonLink>
+        <PageMenu
+          items={[
+            {
+              label: "Download Spreadsheet",
+              href: `/admin/editions/${edition.id}/abstracts/export`,
+            },
+          ]}
+        />
       }
     >
       <FormStatus status={status} />
       {actionData && "skipped" in actionData && actionData.skipped?.length ? (
         <Banner
           tone="info"
-          title="Some abstracts were skipped"
+          title="Some Abstracts Were Skipped"
           body={
             <ul>
               {actionData.skipped.map((item) => (
                 <li key={item.abstractId}>
-                  {htmlToText(abstracts.find((a) => a.id === item.abstractId)?.title ?? "") ||
+                  {htmlToText(list.rows.find((a) => a.id === item.abstractId)?.title ?? "") ||
                     "An abstract"}
                   . {item.reason}
                 </li>
@@ -185,102 +289,84 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
         />
       ) : null}
 
-      {counts.all === 0 ? (
-        <Empty
-          kind="nothing-yet"
-          title="No abstracts have been submitted yet."
-          action={
-            <AdminAction to={`/admin/editions/${edition.id}`} button>
-              Check the submission dates
-            </AdminAction>
-          }
-        />
-      ) : (
-        <>
-          {counts.staged > 0 ? (
-            <Banner
-              tone="info"
-              actions={
-                <ConfirmForm
-                  intent="release"
-                  fields={{}}
-                  confirm={{
-                    title: `Release ${stagedLabel}?`,
-                    body: [
-                      emailOn
-                        ? "Each author sees the decision on My Abstracts and is emailed it."
-                        : `Each author sees the decision on My Abstracts. ${EMAIL_OFF}`,
-                    ],
-                    action: "Release decisions",
-                  }}
-                  variant="primary"
-                >
-                  Release {stagedLabel}
-                </ConfirmForm>
-              }
-            >
-              Authors are not told until you release their decisions.
-            </Banner>
-          ) : null}
-
-          <PageFind
-            base={base}
-            q={q}
-            show={show}
-            labelFor="Find a title or author"
-            placeholder="Find a title or author"
-            shows={SHOWS.map((key) => ({ key, label: SHOW_LABELS[key], count: counts[key] }))}
-          />
-
-          {undecidedHere.length > 0 ? (
-            <TickBar
-              id="bulk-decide"
-              intent="accept-many"
-              label="Accept the ticked abstracts"
-              ids={undecidedHere.map((a) => a.id)}
-              picked={picked}
-              setPicked={setPicked}
-              choice={{
-                name: "presentationType",
-                label: "Accept the ticked abstracts as",
-                defaultValue: "poster",
-                options: PRESENTATION_TYPES.map((type) => ({
-                  value: type,
-                  label: PRESENTATION_TYPE_LABELS[type],
-                })),
+      {unreleased > 0 ? (
+        <Banner
+          tone="info"
+          actions={
+            <ConfirmForm
+              intent="release"
+              fields={{}}
+              confirm={{
+                title: `Release ${stagedLabel}?`,
+                body: [
+                  emailOn
+                    ? "Each author sees the decision on My Abstracts and is emailed it."
+                    : `Each author sees the decision on My Abstracts. ${EMAIL_OFF}`,
+                ],
+                action: "Release Decisions",
               }}
-              submit="Accept ticked"
+              variant="primary"
+            >
+              Release {stagedLabel}
+            </ConfirmForm>
+          }
+        >
+          Authors are not told until you release their decisions.
+        </Banner>
+      ) : null}
+
+      <AdminList
+        base={base}
+        spec={spec}
+        view={list}
+        columns={columns}
+        caption="Abstracts"
+        noun="abstracts"
+        searchLabel="Search by Title or Author"
+        rowName={(a) => htmlToText(a.title) || "Untitled"}
+        selectable={(a) => isUndecided(a) && !a.own}
+        rowAction={(a) =>
+          locked(a) ? null : (
+            <EditToggle
+              open={open.has(a.id)}
+              onToggle={() => toggle(a.id)}
+              label={a.decision ? "Change" : "Decide"}
+              subject={`decision for ${htmlToText(a.title)}`}
             />
-          ) : null}
-
-          {abstracts.length === 0 ? (
-            <Empty kind="no-match" title="No abstract matches." />
-          ) : (
-            <ul className="divided" aria-label="Abstracts">
-              {abstracts.map((abstract) => (
-                <DecisionRow
-                  key={abstract.id}
-                  editionId={edition.id}
-                  abstract={abstract}
-                  picked={picked.has(abstract.id)}
-                  onPick={() => toggle(abstract.id)}
-                />
-              ))}
-            </ul>
-          )}
-
-          <Pagination
-            page={page}
-            pageCount={pageCount}
-            total={total}
-            perPage={PER_PAGE}
-            noun="abstracts"
-            hrefFor={hrefFor}
-            label="Abstract pages"
-            renderLink={routerRenderLink}
+          )
+        }
+        rowDetail={(a) => (open.has(a.id) && !locked(a) ? <DecisionPanel abstract={a} /> : null)}
+        empty={
+          <Empty
+            kind="nothing-yet"
+            title="No abstracts have been submitted yet."
+            action={
+              <AdminAction to={`/admin/editions/${edition.id}`} button>
+                Check the Submission Dates
+              </AdminAction>
+            }
           />
-        </>
-      )}
+        }
+        bulk={{
+          id: "bulk-decide",
+          action: base,
+          idField: "abstractId",
+          choice: (
+            <NativeSelect
+              name="presentationType"
+              form="bulk-decide"
+              size="sm"
+              aria-label="Presentation Type for the Selected Abstracts"
+              defaultValue="poster"
+              options={PRESENTATION_TYPES.map((type) => ({
+                value: type,
+                label: PRESENTATION_TYPE_LABELS[type],
+              }))}
+            />
+          ),
+          actions: [{ id: "accept-many", label: "Accept", submit: true }],
+        }}
+      />
     </AdminPage>
   );
 }

@@ -1,10 +1,11 @@
+import { ConfirmButton } from "~/components/confirm-button";
 import { Field } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { Disclosure } from "capsomer/react/disclosure";
-import { Link } from "capsomer/react/link";
+import { Link, ButtonLink } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
 import { RichText } from "capsomer/react/trusted-html";
 import { TextField } from "capsomer/react/field";
@@ -12,8 +13,9 @@ import { Form, useActionData, useNavigation } from "react-router";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { formatDate } from "capsomer/behavior/time";
 import { AdminPage } from "~/components/admin-page";
-import { PageFind } from "~/components/page-find";
-import { htmlToText, plural } from "@drdustinedwards/site-helpers/text";
+import { AdminList, type ListColumn } from "~/components/list-view";
+import { queryList, type ListSpec } from "~/lib/list-query";
+import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import type { Route } from "./+types/admin.editions.$editionId.presenters";
 import { pageTitle } from "~/lib/site-meta";
 import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
@@ -28,56 +30,63 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Presenters"));
 }
 
-const SHOWS = ["all", "unregistered", "registered"] as const;
-const SHOW_LABELS: Record<(typeof SHOWS)[number], string> = {
-  all: "All presenters",
-  unregistered: "Not registered",
-  registered: "Registered",
+type PresenterRow = {
+  id: string;
+  name: string;
+  abstractId: string;
+  code: string | null;
+  title: string;
+  registered: boolean;
+  hasEmail: boolean;
+  emailed: { at: Date | number | string; outcome: string } | null;
+};
+
+/** The table's address: ?q=&show=&sort=&dir=&page=. One row for each presenter of each accepted abstract. */
+const spec: ListSpec<PresenterRow> = {
+  search: (row) => `${row.name} ${htmlToText(row.title)} ${row.code ?? ""}`,
+  filters: [
+    {
+      key: "show",
+      label: "Show",
+      options: [
+        { value: "all", label: "All Presenters", test: () => true },
+        { value: "unregistered", label: "Not Registered", test: (row) => !row.registered },
+        { value: "registered", label: "Registered", test: (row) => row.registered },
+      ],
+    },
+  ],
+  sorts: {
+    name: (row) => row.name,
+    code: (row) => row.code,
+    title: (row) => htmlToText(row.title),
+    registration: (row) => (row.registered ? 1 : 0),
+  },
+  sort: { key: "name", dir: "asc" },
+  perPage: 50,
 };
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
-  const url = new URL(request.url);
-  const q = (url.searchParams.get("q") ?? "").trim().slice(0, 80);
-  const show = SHOWS.find((known) => known === url.searchParams.get("show")) ?? "all";
-  const [rows, emailed] = await Promise.all([
+  const [abstracts, emailed] = await Promise.all([
     da.presenters.listForEdition(actor, edition.id),
     da.emailLog.lastSent(actor, edition.id, "presenter_reminder"),
   ]);
-  const all = rows.flatMap((abs) => abs.presenters.map((p) => ({ ...p, abstract: abs })));
-  const counts = {
-    all: all.length,
-    unregistered: all.filter((p) => !p.registrationId).length,
-    registered: all.filter((p) => p.registrationId).length,
-  };
-  const needle = q.toLowerCase();
-  const matching = rows
-    .map((abs) => ({
-      ...abs,
-      presenters: abs.presenters.filter(
-        (p) =>
-          (show === "all" || (show === "registered") === Boolean(p.registrationId)) &&
-          (!needle ||
-            `${p.name} ${htmlToText(abs.title)} ${abs.code ?? ""}`.toLowerCase().includes(needle)),
-      ),
-    }))
-    .filter((abs) => abs.presenters.length > 0);
-  return {
-    edition,
-    rows: matching.map((abs) => ({
-      ...abs,
-      presenters: abs.presenters.map((p) => ({
-        ...p,
-        // Never the address itself: a chair finds a person by name; the mail goes by the server.
-        email: undefined,
-        hasEmail: p.email !== null,
-        emailed: p.email ? (emailed.get(p.email) ?? null) : null,
-      })),
+  // Never the address itself: a chair finds a person by name; the mail goes by the server.
+  const rows: PresenterRow[] = abstracts.flatMap((abs) =>
+    abs.presenters.map((p) => ({
+      id: p.key,
+      name: p.name,
+      abstractId: abs.abstractId,
+      code: abs.code,
+      title: abs.title,
+      registered: Boolean(p.registrationId),
+      hasEmail: p.email !== null,
+      emailed: p.email ? (emailed.get(p.email) ?? null) : null,
     })),
-    q,
-    show,
-    counts,
-  };
+  );
+  const { matching: _matching, ...list } = queryList(rows, new URL(request.url), spec);
+  const unregistered = rows.filter((row) => !row.registered).length;
+  return { edition, list, registered: rows.length - unregistered, unregistered };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -96,118 +105,143 @@ export async function action({ request, params }: Route.ActionArgs) {
 }
 
 export default function EditionPresenters({ loaderData }: Route.ComponentProps) {
-  const { edition, rows, q, show, counts } = loaderData;
+  const { edition, list, registered, unregistered } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const busy = useNavigation().state === "submitting";
   const base = `/admin/editions/${edition.id}`;
+
+  const columns: ListColumn<PresenterRow>[] = [
+    {
+      key: "name",
+      header: "Presenter",
+      sortable: true,
+      cell: (row) => (
+        <>
+          {row.name}
+          <span className="sub phone-sub">
+            {row.code ? `${row.code}. ` : ""}
+            {htmlToText(row.title) || "Untitled abstract"}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: "title",
+      header: "Abstract",
+      sortable: true,
+      drop: 1,
+      cell: (row) => (
+        <span className="clamp-2">
+          {row.code ? <strong>{row.code} </strong> : null}
+          <RichText as="span" html={row.title} fallback="Untitled abstract" />
+        </span>
+      ),
+    },
+    {
+      key: "registration",
+      header: "Registration",
+      sortable: true,
+      phone: "status",
+      cell: (row) =>
+        row.registered ? (
+          <Pill tone="ok">
+            <Link to={`${base}/registrations?q=${encodeURIComponent(row.name)}`}>Registered</Link>
+          </Pill>
+        ) : (
+          <Pill tone="warn">Not Registered</Pill>
+        ),
+    },
+    {
+      key: "email",
+      header: "Reminder",
+      drop: 2,
+      cell: (row) => {
+        if (row.emailed) {
+          const when = formatDate(new Date(row.emailed.at), DATE_TIME);
+          return row.emailed.outcome === "sent"
+            ? `Emailed ${when}`
+            : row.emailed.outcome === "failed"
+              ? `Email failed ${when}`
+              : `Not delivered, email is off (${when})`;
+        }
+        return !row.registered && !row.hasEmail ? "No email address on file" : "–";
+      },
+    },
+  ];
+
   return (
     <AdminPage title="Presenters" edition={edition}>
       <FormStatus status={status} />
-      {counts.all === 0 ? (
-        <Empty
-          kind="nothing-yet"
-          title="No abstract has been accepted yet."
-          action={<Link to={`${base}/decisions`}>Record decisions</Link>}
-        />
-      ) : (
-        <>
-          <Text size="small" tone="muted">
-            {counts.registered} of {counts.all} presenters have registered. A presenter counts as
-            registered when an active registration, not refunded, has their email address or belongs
-            to the same person.
-          </Text>
-          <PageFind
-            base={`${base}/presenters`}
-            q={q}
-            show={show}
-            labelFor="Find a presenter, a title or a code"
-            placeholder="Find a presenter, a title or a code"
-            shows={SHOWS.map((key) => ({ key, label: SHOW_LABELS[key], count: counts[key] }))}
+      <AdminList
+        base={`${base}/presenters`}
+        spec={spec}
+        view={list}
+        columns={columns}
+        caption="Accepted abstracts and their presenters"
+        noun="presenters"
+        searchLabel="Search by Presenter, Title or Code"
+        rowName={(row) => row.name}
+        empty={
+          <Empty
+            kind="nothing-yet"
+            title="No abstract has been accepted yet."
+            action={<ButtonLink to={`${base}/decisions`}>Record Decisions</ButtonLink>}
           />
-          {counts.unregistered > 0 ? (
-            <Disclosure
-              summary={`Email the ${plural(counts.unregistered, "presenter")} who have not registered`}
-              size="sm"
-              marker="triangle"
-            >
-              <Stack as={Form} method="post" gap={3} noValidate>
-                <input type="hidden" name="intent" value="remind" />
-                <TextField id="subject" name="subject" label="Subject" type="text" required />
-                <Field label="Message">
-                  <textarea
-                    id="message"
-                    name="message"
-                    rows={5}
-                    maxLength={4000}
-                    required
-                    className="cap-input"
-                  />
-                </Field>
-                <Text size="small" tone="muted">
-                  The link to register for {edition.name} is added under your message.
-                </Text>
-                <div>
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="cap-btn"
-                    data-variant="primary"
-                    data-size="sm"
-                  >
-                    Send
-                  </button>
-                </div>
-              </Stack>
-            </Disclosure>
-          ) : null}
-          {rows.length === 0 ? (
-            <Empty kind="no-match" title="No presenter matches." />
-          ) : (
-            <ul className="divided" aria-label="Accepted abstracts and their presenters">
-              {rows.map((abs) => (
-                <li key={abs.abstractId} className="row-pad">
-                  <Stack gap={2}>
-                    <Text as="span" weight="strong">
-                      {abs.code ? `${abs.code}. ` : ""}
-                      <RichText as="span" html={abs.title} fallback="Untitled abstract" />
-                    </Text>
-                    <ul className="plain-lines" aria-label="Presenters">
-                      {abs.presenters.map((p) => (
-                        <li key={p.key} className="cap-cluster">
-                          <Text as="span">{p.name}</Text>
-                          {p.registrationId ? (
-                            <Pill tone="ok">
-                              <Link to={`${base}/registrations?q=${encodeURIComponent(p.name)}`}>
-                                Registered
-                              </Link>
-                            </Pill>
-                          ) : (
-                            <Pill tone="warn">Not registered</Pill>
-                          )}
-                          {!p.registrationId && !p.hasEmail ? (
-                            <Text as="span" size="small" tone="muted">
-                              No email address on file
-                            </Text>
-                          ) : null}
-                          {p.emailed ? (
-                            <Text as="span" size="small" tone="muted">
-                              {p.emailed.outcome === "sent"
-                                ? `Emailed ${formatDate(new Date(p.emailed.at), DATE_TIME)}`
-                                : p.emailed.outcome === "failed"
-                                  ? `Email failed ${formatDate(new Date(p.emailed.at), DATE_TIME)}`
-                                  : `Not delivered, email is off (${formatDate(new Date(p.emailed.at), DATE_TIME)})`}
-                            </Text>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                  </Stack>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
+        }
+      />
+      {list.all > 0 ? (
+        <Text size="small" tone="muted">
+          {registered} of {list.all} presenters have registered. A presenter counts as registered
+          when an active registration, not refunded, has their email address or belongs to the same
+          person.
+        </Text>
+      ) : null}
+      {unregistered > 0 ? (
+        <Disclosure
+          summary={
+            unregistered === 1
+              ? "Email the Presenter Who Has Not Registered"
+              : `Email the ${unregistered} Presenters Who Have Not Registered`
+          }
+          size="sm"
+          marker="triangle"
+        >
+          <Stack as={Form} method="post" gap={3} noValidate>
+            <input type="hidden" name="intent" value="remind" />
+            <TextField id="subject" name="subject" label="Subject" type="text" required />
+            <Field label="Message">
+              <textarea
+                id="message"
+                name="message"
+                rows={5}
+                maxLength={4000}
+                required
+                className="cap-input"
+              />
+            </Field>
+            <Text size="small" tone="muted">
+              The link to register for {edition.name} is added under your message.
+            </Text>
+            <div>
+              <ConfirmButton
+                disabled={busy}
+                className="cap-btn"
+                data-variant="primary"
+                data-size="sm"
+                confirm={{
+                  title: `Email ${unregistered === 1 ? "the presenter" : `${unregistered} presenters`}?`,
+                  body: [
+                    `${unregistered === 1 ? "The presenter has" : `All ${unregistered} presenters have`} not registered yet. Each gets your message with a link to register for ${edition.name}. Sent email cannot be recalled.`,
+                  ],
+                  action: unregistered === 1 ? "Send Email" : `Send ${unregistered} Emails`,
+                }}
+              >
+                Send Email
+              </ConfirmButton>
+            </div>
+          </Stack>
+        </Disclosure>
+      ) : null}
     </AdminPage>
   );
 }

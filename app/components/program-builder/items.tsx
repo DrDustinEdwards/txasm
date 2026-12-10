@@ -101,7 +101,7 @@ function ItemEdit({ item, busy }: { item: Item; busy: boolean }) {
   const isCustom = item.abstractId === null && item.speakerId === null;
   return (
     <Disclosure
-      summary={<WithSubject label="Edit item" subject={itemLabel(item)} />}
+      summary={<WithSubject label="Edit Item" subject={itemLabel(item)} />}
       variant="inline"
       size="sm"
     >
@@ -139,7 +139,7 @@ function ItemEdit({ item, busy }: { item: Item; busy: boolean }) {
         </div>
         <div className="span-2">
           <button type="submit" disabled={busy} className="cap-btn" data-size="sm">
-            Save item
+            Save Item
           </button>
         </div>
       </Form>
@@ -170,7 +170,7 @@ export function AddItemForms({
             </Text>
           ) : (
             <>
-              <Field label="Add an accepted abstract" id={`add-abstract-${session.id}`}>
+              <Field label="Add an Accepted Abstract" id={`add-abstract-${session.id}`}>
                 <NativeSelect
                   // Keyed on the list: after an add the options change, and a select that kept its old position
                   // would quietly point at the next abstract.
@@ -179,7 +179,7 @@ export function AddItemForms({
                   name="abstractId"
                   defaultValue=""
                   options={[
-                    { value: "", label: "Choose an abstract", disabled: true },
+                    { value: "", label: "Choose an Abstract", disabled: true },
                     ...unplaced.map((option) => ({
                       value: option.abstractId,
                       label: `${option.code ? `${option.code} ` : ""}${richTextPlain(option.title)}${option.presentingAuthorName ? ` (${option.presentingAuthorName})` : ""}${option.format ? `, ${option.format}` : ""}`,
@@ -188,7 +188,7 @@ export function AddItemForms({
                 />
               </Field>
               <button type="submit" disabled={busy} className="cap-btn" data-size="sm">
-                Add abstract
+                Add Abstract
               </button>
             </>
           )}
@@ -205,14 +205,14 @@ export function AddItemForms({
             </Text>
           ) : (
             <>
-              <Field label="Add an invited speaker" id={`add-speaker-${session.id}`}>
+              <Field label="Add an Invited Speaker" id={`add-speaker-${session.id}`}>
                 <NativeSelect
                   key={speakers.map((speaker) => speaker.id).join(",")}
                   id={`add-speaker-${session.id}`}
                   name="speakerId"
                   defaultValue=""
                   options={[
-                    { value: "", label: "Choose a speaker", disabled: true },
+                    { value: "", label: "Choose a Speaker", disabled: true },
                     ...speakers.map((speaker) => ({
                       value: speaker.id,
                       label: `${speaker.name}${speaker.role ? ` (${speakerRoleLabel(speaker.role)})` : ""}`,
@@ -222,7 +222,7 @@ export function AddItemForms({
               </Field>
               <KindSelect id={`add-speaker-kind-${session.id}`} defaultValue="keynote" />
               <button type="submit" disabled={busy} className="cap-btn" data-size="sm">
-                Add speaker
+                Add Speaker
               </button>
             </>
           )}
@@ -235,22 +235,21 @@ export function AddItemForms({
           <input type="hidden" name="sessionId" value={session.id} />
           <TextField
             id={`custom-title-${session.id}`}
-            label="Add a custom item"
+            label="Add a Custom Item"
             name="customTitle"
             type="text"
             required
-            placeholder="Break, lunch, poster session"
+            help="A break, lunch or poster session, for example."
           />
           <KindSelect id={`custom-kind-${session.id}`} defaultValue="other" />
           <input
             name="note"
             type="text"
-            aria-label="Custom item note"
-            placeholder="Optional note"
+            aria-label="Note for the Custom Item (Optional)"
             className="cap-input"
           />
           <button type="submit" disabled={busy} className="cap-btn" data-size="sm">
-            Add item
+            Add Item
           </button>
         </Stack>
       </Panel>

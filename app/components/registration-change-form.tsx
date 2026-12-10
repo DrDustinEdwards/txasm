@@ -132,7 +132,7 @@ export function RegistrationChangeForm({
             required
             id="categoryId"
             name="categoryId"
-            legend="Registration type (required)"
+            legend="Registration Type (Required)"
             error={error("categoryId")}
             className="fee-list"
             defaultValue={chosen.categoryId}
@@ -157,12 +157,12 @@ export function RegistrationChangeForm({
       </Panel>
 
       {review ? (
-        <Panel title="Confirm The Change">
+        <Panel title="Confirm the Change">
           <Stack gap={4}>
             <Text>
               From {review.quote.fromText} to {review.quote.toText}.
             </Text>
-            <ul className="plain-lines" aria-label="What the change does to the money">
+            <ul className="plain-lines" aria-label="What the Change Does to the Money">
               {quoteLines(review.quote).map((line) => (
                 <li key={line}>{line}</li>
               ))}
@@ -187,7 +187,7 @@ export function RegistrationChangeForm({
         </Panel>
       ) : null}
 
-      <Panel title="Hand To Another Person">
+      <Panel title="Hand to Another Person">
         <IntentForm intent="handover" submit="Hand Over Registration" gap={4}>
           <Text>
             {name} is replaced by someone else. Their badge name, diet, access needs and emergency
@@ -201,7 +201,7 @@ export function RegistrationChangeForm({
               id="firstName"
               error={error("firstName")}
               name="firstName"
-              label="First name"
+              label="First Name"
               required
               autoComplete="off"
               maxLength={ATTENDEE_LIMITS.firstName}
@@ -211,7 +211,7 @@ export function RegistrationChangeForm({
               id="lastName"
               error={error("lastName")}
               name="lastName"
-              label="Last name"
+              label="Last Name"
               required
               autoComplete="off"
               maxLength={ATTENDEE_LIMITS.lastName}
@@ -251,7 +251,7 @@ export function RegistrationChangeForm({
             <TextField
               id="total"
               name="total"
-              label="New total"
+              label="New Total"
               required
               inputMode="decimal"
               autoComplete="off"

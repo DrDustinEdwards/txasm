@@ -70,10 +70,16 @@ export default [
     route("admin/settings", "routes/admin.settings.tsx"),
     route("admin/awards", "routes/admin.awards.tsx"),
     route("admin/awards/:slug", "routes/admin.awards.$slug.tsx"),
+    route(
+      "admin/awards/:slug/recipients/:recipientId",
+      "routes/admin.awards.$slug.recipients.$recipientId.tsx",
+    ),
     route("admin/documents", "routes/admin.documents.tsx"),
+    route("admin/documents/:documentId", "routes/admin.documents.$documentId.tsx"),
     route("admin/messages", "routes/admin.messages.tsx"),
     route("admin/mail", "routes/admin.mail.tsx"),
     route("admin/officers", "routes/admin.officers.tsx"),
+    route("admin/officers/:officerId", "routes/admin.officers.$officerId.tsx"),
     route("admin/people", "routes/admin.people.tsx"),
     route("admin/people/review", "routes/admin.people.review.tsx"),
     route("admin/people/schools", "routes/admin.people.schools.tsx"),
@@ -102,6 +108,10 @@ export default [
       "routes/admin.editions.$editionId.registrations.tsx",
     ),
     route("admin/editions/:editionId/payments", "routes/admin.editions.$editionId.payments.tsx"),
+    route(
+      "admin/editions/:editionId/registrations/:registrationId",
+      "routes/admin.editions.$editionId.registrations.$registrationId.tsx",
+    ),
     route(
       "admin/editions/:editionId/registrations/:registrationId/change",
       "routes/admin.editions.$editionId.registrations.$registrationId.change.tsx",

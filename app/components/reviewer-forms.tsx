@@ -21,7 +21,7 @@ const reviewerLabel = (r: Reviewer) => (r.name ? `${r.name} (${r.email})` : r.em
 export const reviewState = (submitted: boolean) => (submitted ? "Review sent" : "Review due");
 
 /** The one reviewer picker, a "choose one" select, for a row's Add reviewer and the bulk bar alike. */
-export function reviewerChoice(reviewers: Reviewer[], label: string) {
+function reviewerChoice(reviewers: Reviewer[], label: string) {
   const options: SelectOption[] = reviewers.map((r) => ({
     value: r.userId,
     label: reviewerLabel(r),
@@ -65,7 +65,10 @@ export function ReviewerForms({
                     label={`Remove ${a.reviewerName || a.reviewerEmail}`}
                     confirm={{
                       title: `Remove ${a.reviewerName || a.reviewerEmail} from this abstract?`,
-                      action: "Remove reviewer",
+                      body: [
+                        "They are no longer asked to review it, and the assignment is deleted. No review has been submitted.",
+                      ],
+                      action: "Remove Reviewer",
                     }}
                   >
                     Remove
@@ -80,7 +83,7 @@ export function ReviewerForms({
         <IntentForm
           intent="assign"
           fields={{ abstractId: abstract.id }}
-          submit="Add reviewer"
+          submit="Add Reviewer"
           size="sm"
           inline
         >

@@ -7,11 +7,11 @@ import { topIn } from "../app/lib/data-access/people-find";
 import { leadingAction } from "../app/lib/page-action";
 import { isSending } from "../app/components/intent-form";
 import { joinMeta } from "../app/lib/format";
-import { findList } from "../app/components/page-find";
+import { queryList } from "../app/lib/list-query";
 import { isUndecided, notifyMessage } from "../app/lib/decision-words";
 
-// A filter tab's count and its rows come from one predicate: "No decision yet (1)" lists exactly one abstract.
-test("findList counts and lists each filter with the same rule, then pages", () => {
+// A filter's count and its rows come from one predicate: "No Decision Yet (1)" lists exactly one abstract.
+test("queryList counts and lists a decisions filter with the same rule, then pages", () => {
   const rows = [
     { id: "a", decision: null, status: "submitted" },
     { id: "b", decision: null, status: "withdrawn" },
@@ -19,19 +19,29 @@ test("findList counts and lists each filter with the same rule, then pages", () 
     { id: "d", decision: { released: true }, status: "accepted" },
   ];
   const list = (query: string, perPage = 20) =>
-    findList(rows, new URL(`http://x/?${query}`), {
-      shows: ["all", "undecided"] as const,
-      keep: { all: () => true, undecided: isUndecided },
-      text: (r) => r.id,
+    queryList(rows, new URL(`http://x/?${query}`), {
+      search: (r) => r.id,
+      filters: [
+        {
+          key: "show",
+          label: "Show",
+          options: [
+            { value: "all", label: "All Abstracts", test: () => true },
+            { value: "undecided", label: "No Decision Yet", test: isUndecided },
+          ],
+        },
+      ],
+      sorts: { id: (r) => r.id },
+      sort: { key: "id", dir: "asc" },
       perPage,
     });
   const undecided = list("show=undecided");
-  assert.equal(undecided.counts.undecided, 1);
+  assert.equal(undecided.counts.show.undecided, 1);
   assert.deepEqual(
     undecided.rows.map((r) => r.id),
     ["a"],
   );
-  assert.equal(list("show=nonsense").show, "all");
+  assert.equal(list("show=nonsense").state.filters.show, "all");
   assert.deepEqual(
     list("q=D").rows.map((r) => r.id),
     ["d"],

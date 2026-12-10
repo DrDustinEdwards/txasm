@@ -106,7 +106,7 @@ function PersonRow({ person }: { person: Person }) {
         <span className="cap-cluster" data-justify="end">
           {canceled ? <Pill tone="muted">Canceled</Pill> : null}
           {!canceled && person.balanceCents > 0 ? (
-            <Pill tone="warn">Payment outstanding</Pill>
+            <Pill tone="warn">Payment Outstanding</Pill>
           ) : null}
           {person.checkedInAt ? (
             <Pill tone="ok">Checked in {formatDate(person.checkedInAt, DATE_TIME)}</Pill>
@@ -149,7 +149,7 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
       <FormStatus status={status} />
       <Text size="small" tone="muted">
         {counts.here} of {counts.active} registered people have checked in.{" "}
-        <Link to={`${base}/registrations`}>See every registration</Link>
+        <Link to={`${base}/registrations`}>See Every Registration</Link>
       </Text>
 
       <div role="status" aria-live="polite">
@@ -192,15 +192,13 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
             <TextField
               id="typed-code"
               name="code"
-              label="Check-in code"
-              labelHidden
+              label="Check-In Code"
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
-              placeholder="Type a check-in code"
             />
             <button type="submit" className="cap-btn" data-size="sm">
-              Check in
+              Check In
             </button>
           </typed.Form>
         </Stack>
@@ -209,17 +207,8 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
       <Panel title="Find a Person" level={2}>
         <Stack gap={4}>
           <Form method="get" className="cap-cluster" role="search">
-            <label htmlFor="q" className="cap-sr-only">
-              Find a name, email or badge name
-            </label>
-            <input
-              id="q"
-              name="q"
-              type="search"
-              defaultValue={q}
-              placeholder="Find a name, email or badge name"
-              className="cap-input find"
-            />
+            <label htmlFor="q">Name, Email or Badge Name</label>
+            <input id="q" name="q" type="search" defaultValue={q} className="cap-input find" />
             <button type="submit" className="cap-btn" data-size="sm">
               Find
             </button>

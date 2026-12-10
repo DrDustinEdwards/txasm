@@ -1,35 +1,5 @@
 /* The older organizer pages, rebuilt on the same patterns as registrations and judging. */
 
-/* A list row you can tick: the box, the text, then what sits on the right. A second line spans under the text. */
-.pick-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: var(--space-3);
-  row-gap: var(--space-2);
-  align-items: start;
-}
-.pick-row > .cap-check {
-  padding-block-start: 0.2em;
-}
-.pick-row > .pick-more {
-  grid-column: 2 / -1;
-}
-/* The bar over a ticked list: how many are ticked, and what to do with them. */
-.tick-bar {
-  position: sticky;
-  inset-block-start: var(--space-2);
-  z-index: 2;
-  padding: var(--space-3);
-  border: var(--line-w) solid var(--line);
-  border-radius: var(--radius-l);
-  background: var(--surface);
-}
-
-/* Holds a ticked list's box column on rows that have no box, so the text lines up. */
-.pick-spacer {
-  inline-size: 1.25rem;
-}
-
 /* The program builder: a session's or item's title, and the quiet line under it. */
 .item-title {
   margin: 0;
@@ -60,32 +30,6 @@
 }
 .sort-book .cap-select {
   max-inline-size: 100%;
-}
-
-/* A list row that is one compact block: the title and authors on the left, the figures, status and action in one
-   line on the right. On a phone the right-hand group wraps under the title. */
-.pick-row-compact {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-}
-.pick-row-compact > .pick-more {
-  grid-column: 2 / -1;
-}
-.pick-side {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2) var(--space-3);
-}
-@media (width < 48rem) {
-  .pick-row-compact {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .pick-row-compact > .pick-side {
-    grid-column: 2;
-    justify-content: flex-start;
-  }
 }
 
 /* The check-in desk's camera view. */

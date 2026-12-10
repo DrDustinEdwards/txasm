@@ -175,7 +175,7 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
           <EditionStatusPill status={edition.status} />
           {allowed.settings ? (
             <Form method="post" className="cap-cluster stage-form">
-              <label htmlFor="status">Move to</label>
+              <label htmlFor="status">Move To</label>
               <input type="hidden" name="intent" value="stage" />
               <NativeSelect
                 id="status"

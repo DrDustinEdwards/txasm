@@ -1,13 +1,14 @@
-import { Stack } from "capsomer/react/stack";
 import { useState } from "react";
-import { Form, useActionData, useNavigation } from "react-router";
+import { useActionData } from "react-router";
 import { SchemaFields } from "capsomer/react/schema-form";
 import { TextField } from "capsomer/react/field";
 import { RepeaterField } from "capsomer/react/repeater-field";
 import { rowsFromForm } from "capsomer/behavior/repeater-field";
 import type { FieldSpec } from "capsomer/behavior/schema-form";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Panel } from "capsomer/react/panel";
+import { AdminForm } from "~/components/admin-form";
+import { FormSection, SectionedPage } from "~/components/form-layout";
+import { fieldErrorsOf } from "~/lib/field-errors";
 import type { Route } from "./+types/admin.settings";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
@@ -61,49 +62,50 @@ function parseFooterLinks(form: FormData): FooterLink[] {
 const IDENTITY: FieldSpec[] = [
   {
     key: "shortName",
-    label: "Wordmark (short name)",
+    label: "Wordmark (Short Name)",
     kind: "text",
-    placeholder: "TXASM",
+    help: "The short name beside the logo in the header.",
   },
   {
     key: "orgName",
-    label: "Display name",
+    label: "Display Name",
     kind: "text",
-    placeholder: "Texas Branch ASM",
+    help: "The organization's name in running text and page titles.",
   },
   {
     key: "orgFullName",
-    label: "Full organization name",
+    label: "Full Organization Name",
     kind: "text",
     wide: true,
   },
-  { key: "foundingYear", label: "Founding year", kind: "number" },
-  { key: "contactEmail", label: "Contact email", kind: "email" },
+  { key: "foundingYear", label: "Founding Year", kind: "number" },
+  { key: "contactEmail", label: "Contact Email", kind: "email" },
   {
     key: "facebookUrl",
     label: "Facebook URL",
     kind: "url",
     wide: true,
-    placeholder: "https://www.facebook.com/groups/...",
+    help: "Starts with https://",
   },
 ];
 const DEFAULTS: FieldSpec[] = [
   {
     key: "defaultAbstractWordLimit",
-    label: "Default abstract word limit",
+    label: "Default Abstract Word Limit",
     kind: "number",
+    help: "Used by every meeting that does not set its own limit.",
   },
 ];
 
 const REGISTRATION: FieldSpec[] = [
   {
     key: "refundsEndAtEarlyDeadline",
-    label: "No refunds after a meeting's early registration deadline",
+    label: "No Refunds After a Meeting's Early Registration Deadline",
     kind: "checkbox",
   },
   {
     key: "deletedRecordYears",
-    label: "Years a deleted account's registrations keep the name and email",
+    label: "Years a Deleted Account's Registrations Keep the Name and Email",
     kind: "number",
     help: "Counted from the meeting. After that the registration keeps only what was registered for and what was paid.",
   },
@@ -112,7 +114,7 @@ const REGISTRATION: FieldSpec[] = [
 const PEOPLE: FieldSpec[] = [
   {
     key: "activeMonths",
-    label: "Months a member stays active",
+    label: "Months a Member Stays Active",
     kind: "number",
     help: "A person whose last meeting or address date is this recent is shown as active in the admin area.",
   },
@@ -145,12 +147,18 @@ export async function action({ request, context }: Route.ActionArgs) {
   return { ok: "Settings saved." };
 }
 
+const SECTIONS = [
+  { id: "identity", label: "Identity" },
+  { id: "footer", label: "Footer Links" },
+  { id: "abstracts", label: "Abstracts" },
+  { id: "registration", label: "Registration" },
+  { id: "people", label: "People" },
+] as const;
+
 export default function PlatformSettingsScreen({ loaderData }: Route.ComponentProps) {
   const { settings } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
-  const navigation = useNavigation();
-  const submitting = navigation.state === "submitting";
 
   const [footerLinks, setFooterLinks] = useState<FooterLink[]>(() => settings.footerLinks);
   // After a save the page shows the links as stored (blank rows the server dropped go), not the rows as typed.
@@ -161,65 +169,72 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
   }
 
   return (
-    <AdminPage title="Settings" narrow>
+    <AdminPage title="Settings">
       <FormStatus status={status} />
 
-      <Stack as={Form} method="post" noValidate gap={6}>
-        <Panel title="Identity">
-          <SchemaFields specs={IDENTITY} values={settings} />
-        </Panel>
+      <SectionedPage sections={SECTIONS}>
+        <AdminForm
+          intent="save"
+          submit="Save Settings"
+          busy="Saving..."
+          cancelTo="/admin"
+          errors={fieldErrorsOf(actionData)}
+          post={actionData}
+          sticky
+        >
+          <FormSection title="Identity" id="identity">
+            <SchemaFields specs={IDENTITY} values={settings} />
+          </FormSection>
 
-        <Panel title="Footer Links">
-          <RepeaterField
-            legend={<span className="cap-sr-only">Footer links</span>}
-            rows={footerLinks}
-            onChange={setFooterLinks}
-            newRow={() => ({ label: "", url: "" })}
-            rowLabel={(i) => `Link ${i + 1}`}
-            addLabel="Add footer link"
-            name="footerLinks"
-            json
+          <FormSection
+            title="Footer Links"
+            id="footer"
+            help="Shown in the footer of every public page, in this order. A path starts with a slash."
           >
-            {(link, { set, name, index }) => (
-              <>
-                <TextField
-                  label="Label"
-                  labelHidden={index > 0}
-                  name={name("label")}
-                  value={link.label}
-                  onChange={(e) => set({ label: e.target.value })}
-                />
-                <TextField
-                  label="URL or path"
-                  labelHidden={index > 0}
-                  name={name("url")}
-                  value={link.url}
-                  onChange={(e) => set({ url: e.target.value })}
-                  placeholder="/branch-officers"
-                />
-              </>
-            )}
-          </RepeaterField>
-        </Panel>
+            <RepeaterField
+              legend={<span className="cap-sr-only">Footer Links</span>}
+              rows={footerLinks}
+              onChange={setFooterLinks}
+              newRow={() => ({ label: "", url: "" })}
+              rowLabel={(i) => `Link ${i + 1}`}
+              addLabel="Add Footer Link"
+              name="footerLinks"
+              json
+            >
+              {(link, { set, name, index }) => (
+                <>
+                  <TextField
+                    label="Label"
+                    labelHidden={index > 0}
+                    name={name("label")}
+                    value={link.label}
+                    onChange={(e) => set({ label: e.target.value })}
+                  />
+                  <TextField
+                    label="URL or Path"
+                    labelHidden={index > 0}
+                    name={name("url")}
+                    value={link.url}
+                    onChange={(e) => set({ url: e.target.value })}
+                  />
+                </>
+              )}
+            </RepeaterField>
+          </FormSection>
 
-        <Panel title="Defaults">
-          <SchemaFields specs={DEFAULTS} values={settings} />
-        </Panel>
+          <FormSection title="Abstracts" id="abstracts">
+            <SchemaFields specs={DEFAULTS} values={settings} />
+          </FormSection>
 
-        <Panel title="Registration">
-          <SchemaFields specs={REGISTRATION} values={settings} />
-        </Panel>
+          <FormSection title="Registration" id="registration">
+            <SchemaFields specs={REGISTRATION} values={settings} />
+          </FormSection>
 
-        <Panel title="People">
-          <SchemaFields specs={PEOPLE} values={settings} />
-        </Panel>
-
-        <div className="cap-cluster">
-          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-            {submitting ? "Saving..." : "Save settings"}
-          </button>
-        </div>
-      </Stack>
+          <FormSection title="People" id="people">
+            <SchemaFields specs={PEOPLE} values={settings} />
+          </FormSection>
+        </AdminForm>
+      </SectionedPage>
     </AdminPage>
   );
 }

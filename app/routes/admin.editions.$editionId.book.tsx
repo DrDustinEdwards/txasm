@@ -206,7 +206,7 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
             <IntentForm
               intent="generate"
               fetcher={fetcher}
-              submit="Generate draft book"
+              submit="Generate Draft Book"
               busy="Generating..."
               disabled={busy}
             />
@@ -241,7 +241,7 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
                   rel="noreferrer"
                   size="sm"
                 >
-                  Open preview
+                  Open Preview
                   <span className="cap-sr-only"> (opens in a new tab)</span>
                 </ButtonLink>
                 {published ? (
@@ -252,7 +252,7 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
                     variant="default"
                     disabled={busy}
                   >
-                    Reopen to edit
+                    Reopen to Edit
                   </RowAction>
                 ) : (
                   <RowAction
@@ -273,7 +273,7 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
                   disabled={busy || published}
                   title={published ? "Reopen the book before regenerating." : undefined}
                   confirm={{
-                    title: "Regenerate the book?",
+                    title: "Regenerate the Book?",
                     lead: "This rebuilds the arrangement from the accepted abstracts and discards manual ordering.",
                     action: "Regenerate",
                   }}
@@ -390,7 +390,7 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
       >
         {pdf?.record.generatedAt ? (
           pdf.status === "published" ? (
-            <Status tone="ok">Published to the archive</Status>
+            <Status tone="ok">Published to the Archive</Status>
           ) : (
             <RowAction
               intent="pdf-publish"
@@ -399,7 +399,7 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
               variant="default"
               disabled={busy}
             >
-              Publish to archive
+              Publish to Archive
             </RowAction>
           )
         ) : null}

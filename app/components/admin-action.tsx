@@ -11,7 +11,7 @@ function useIsAdmin(): boolean {
 
 /**
  * A link to a page only a platform admin may open (meeting stage and dates, fees, roles). An admin gets the link; a
- * chair, who would get a 403 there, sees the same control where they look for it, unavailable and labeled Admin only.
+ * chair, who would get a 403 there, sees the same control where they look for it, unavailable and labeled Admin Only.
  */
 export function AdminAction({
   to,
@@ -34,7 +34,7 @@ export function AdminAction({
             {children}
           </Text>
         )}
-        <Pill tone="muted">Admin only</Pill>
+        <Pill tone="muted">Admin Only</Pill>
       </span>
     );
   }

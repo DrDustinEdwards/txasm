@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Field } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Stack } from "capsomer/react/stack";
 import { TextField } from "capsomer/react/field";
-import { Form, redirect, useActionData, useNavigation } from "react-router";
-import { ButtonLink } from "capsomer/react/link";
+import { redirect, useActionData } from "react-router";
+import { AdminForm } from "~/components/admin-form";
+import { FieldPair, FormSection } from "~/components/form-layout";
+import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import type { Route } from "./+types/admin.editions.new";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
@@ -52,7 +53,12 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
   if (year === null) {
     return {
-      error: `Enter a four digit year between ${EDITION_YEAR_MIN} and ${EDITION_YEAR_MAX}.`,
+      fieldErrors: [
+        {
+          id: "year",
+          text: `Enter a four digit year between ${EDITION_YEAR_MIN} and ${EDITION_YEAR_MAX}.`,
+        },
+      ],
     };
   }
   if (!EDITION_STATUSES.includes(status as EditionStatus)) {
@@ -75,43 +81,62 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function NewEdition() {
   const actionData = useActionData<typeof action>();
-  const navigation = useNavigation();
-  const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
+  const errors = fieldErrorsOf(actionData);
   const [season, setSeason] = useState<Season>("spring");
   const [year, setYear] = useState("");
   const [stage, setStage] = useState<EditionStatus>("draft");
   const typedYear = meetingYear(year);
 
   return (
-    <AdminPage title="New Meeting" crumbs={[{ label: "Meetings", href: "/admin" }]} narrow>
+    <AdminPage title="New Meeting" crumbs={[{ label: "Meetings", href: "/admin" }]}>
       <FormStatus status={status} />
 
-      <Stack as={Form} method="post" noValidate>
-        <div className="cap-grid" data-cols="3">
-          <Field label="Season">
-            <NativeSelect
-              id="season"
-              name="season"
-              value={season}
-              onChange={(e) => setSeason(e.target.value as Season)}
-              options={SEASONS.map((value) => ({ value, label: SEASON_LABELS[value] }))}
+      <AdminForm
+        intent="create"
+        submit="Create Meeting"
+        busy="Creating..."
+        cancelTo="/admin"
+        errors={errors}
+        post={actionData}
+      >
+        <FormSection title="Meeting">
+          <FieldPair>
+            <Field label="Season" id="season">
+              <NativeSelect
+                id="season"
+                name="season"
+                value={season}
+                onChange={(e) => setSeason(e.target.value as Season)}
+                options={SEASONS.map((value) => ({ value, label: SEASON_LABELS[value] }))}
+              />
+            </Field>
+            <TextField
+              id="year"
+              label="Year"
+              name="year"
+              type="number"
+              inputMode="numeric"
+              min={EDITION_YEAR_MIN}
+              max={EDITION_YEAR_MAX}
+              required
+              value={year}
+              onChange={(e) => setYear(e.target.value)}
+              error={errorFor(errors, "year")}
             />
-          </Field>
+          </FieldPair>
           <TextField
-            id="year"
-            label="Year"
-            name="year"
-            type="number"
-            inputMode="numeric"
-            min={EDITION_YEAR_MIN}
-            max={EDITION_YEAR_MAX}
-            required
-            placeholder="2027"
-            value={year}
-            onChange={(e) => setYear(e.target.value)}
+            id="name"
+            label="Name"
+            name="name"
+            type="text"
+            help={
+              typedYear
+                ? `Leave blank to use “${meetingName(season, typedYear)}”.`
+                : "Leave blank to use the season and year."
+            }
           />
-          <Field label="Stage" help={EDITION_STATUS_HELP[stage]}>
+          <Field label="Stage" id="status" help={EDITION_STATUS_HELP[stage]}>
             <NativeSelect
               id="status"
               name="status"
@@ -123,26 +148,8 @@ export default function NewEdition() {
               }))}
             />
           </Field>
-        </div>
-
-        <TextField
-          id="name"
-          label="Name"
-          name="name"
-          type="text"
-          help="Leave blank to use the year and season."
-          placeholder={meetingName(season, typedYear ?? 2027)}
-        />
-
-        <div className="cap-cluster">
-          <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-            {submitting ? "Creating..." : "Create meeting"}
-          </button>
-          <ButtonLink to="/admin" variant="link">
-            Cancel
-          </ButtonLink>
-        </div>
-      </Stack>
+        </FormSection>
+      </AdminForm>
     </AdminPage>
   );
 }

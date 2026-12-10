@@ -34,7 +34,6 @@ export function SessionFields({
           type="text"
           required
           defaultValue={session?.title ?? ""}
-          placeholder="Morning oral session"
         />
       </div>
       <TextField
@@ -50,7 +49,6 @@ export function SessionFields({
         name="location"
         type="text"
         defaultValue={session?.location ?? ""}
-        placeholder="Room A"
       />
       {timesOnDate ? (
         <>
@@ -88,11 +86,10 @@ export function SessionFields({
       <div className="span-2">
         <TextField
           id={`mod-${idBase}`}
-          label="Moderator (optional)"
+          label="Moderator (Optional)"
           name="moderator"
           type="text"
           defaultValue={session?.moderator ?? ""}
-          placeholder="Dr. Jane Rivera"
         />
       </div>
     </div>
@@ -176,12 +173,12 @@ export function SessionCard({
           <SessionItems session={session} busy={busy} />
         </Stack>
 
-        <Disclosure summary="Add an item" variant="card" size="sm" marker="triangle">
+        <Disclosure summary="Add an Item" variant="card" size="sm" marker="triangle">
           <AddItemForms session={session} unplaced={unplaced} speakers={speakers} busy={busy} />
         </Disclosure>
 
         <Disclosure
-          summary={<WithSubject label="Edit or delete session" subject={session.title} />}
+          summary={<WithSubject label="Edit or Delete Session" subject={session.title} />}
           variant="card"
           size="sm"
           marker="triangle"
@@ -192,17 +189,23 @@ export function SessionCard({
               <input type="hidden" name="sessionId" value={session.id} />
               <SessionFields session={session} />
               <button type="submit" disabled={busy} className="cap-btn" data-size="sm">
-                Save session
+                Save Session
               </button>
             </Stack>
             <ConfirmForm
               intent="session-delete"
               fields={{ sessionId: session.id }}
-              confirm={{ title: "Delete this session and its items?", action: "Delete session" }}
-              variant="danger"
+              confirm={{
+                title: `Delete ${session.title}?`,
+                body: [
+                  "The session and every item in it are removed from the program. Abstracts and speakers stay on their own pages. This cannot be undone.",
+                ],
+                action: "Delete Session",
+              }}
+              variant="default"
               disabled={busy}
             >
-              Delete session
+              Delete Session
             </ConfirmForm>
           </Stack>
         </Disclosure>
@@ -228,24 +231,17 @@ export function ConcurrentSessionForm({
         <div className="cap-grow">
           <TextField
             id={`concurrent-title-${source.id}`}
-            label="Add a concurrent session"
+            label="Add a Concurrent Session"
             name="title"
             type="text"
             required
-            placeholder="Second track title"
           />
         </div>
         <div className="cap-grow">
-          <TextField
-            id={`concurrent-room-${source.id}`}
-            label="Room"
-            name="location"
-            type="text"
-            placeholder="Room B"
-          />
+          <TextField id={`concurrent-room-${source.id}`} label="Room" name="location" type="text" />
         </div>
         <button type="submit" disabled={busy} className="cap-btn" data-size="sm">
-          Add track
+          Add Track
         </button>
       </Form>
     </Panel>

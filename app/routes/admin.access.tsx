@@ -49,9 +49,9 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
               <Text>
                 Cloudflare signed you in with an email address that is not an admin of this site.
               </Text>
-              <Text>Sign out of Cloudflare, then choose Admin again.</Text>
+              <Text>Sign Out of Cloudflare, then choose Admin again.</Text>
               <Link to={ACCESS_LOGOUT_PATH} reloadDocument>
-                Sign out of Cloudflare
+                Sign Out of Cloudflare
               </Link>
             </Stack>
           ) : undefined

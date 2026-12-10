@@ -1,6 +1,8 @@
+import { ConfirmButton } from "~/components/confirm-button";
 import { Field } from "capsomer/react/field";
 import { Form, useNavigation } from "react-router";
-import { Panel } from "capsomer/react/panel";
+import { Disclosure } from "capsomer/react/disclosure";
+import "capsomer/disclosure.css";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { formatDate } from "capsomer/behavior/time";
@@ -22,7 +24,11 @@ export function ReminderPanel({
   const open = people.reduce((sum, person) => sum + person.open, 0);
   const work = noun === "judges" ? "score sheets" : "reviews";
   return (
-    <Panel title={`Remind ${noun.replace(/^./, (c) => c.toUpperCase())}`} level={2}>
+    <Disclosure
+      summary={`Remind ${noun.replace(/^./, (c) => c.toUpperCase())}${people.length > 0 ? ` (${people.length} With Work Open)` : ""}`}
+      size="sm"
+      marker="triangle"
+    >
       <Stack gap={3}>
         <Text as="p" size="small" tone="muted" role="status">
           {people.length === 0
@@ -52,7 +58,7 @@ export function ReminderPanel({
             <Form method="post">
               <Stack gap={3}>
                 <input type="hidden" name="intent" value="remind" />
-                <Field label="Note added above the list (optional)">
+                <Field label="Note Added Above the List (Optional)">
                   <textarea
                     id="remind-note"
                     name="note"
@@ -62,21 +68,30 @@ export function ReminderPanel({
                   />
                 </Field>
                 <div>
-                  <button
-                    type="submit"
+                  <ConfirmButton
                     disabled={busy}
                     className="cap-btn"
                     data-variant="primary"
                     data-size="sm"
+                    confirm={{
+                      title: `Email ${people.length} ${people.length === 1 ? noun.slice(0, -1) : noun}?`,
+                      body: [
+                        `Each person gets one email listing the ${work} they still have open. Sent email cannot be recalled.`,
+                      ],
+                      action: `Send ${people.length === 1 ? "Email" : `${people.length} Emails`}`,
+                    }}
                   >
-                    Email {people.length} {people.length === 1 ? noun.slice(0, -1) : noun}
-                  </button>
+                    Email {people.length}{" "}
+                    {people.length === 1
+                      ? noun.slice(0, -1).replace(/^./, (c) => c.toUpperCase())
+                      : noun.replace(/^./, (c) => c.toUpperCase())}
+                  </ConfirmButton>
                 </div>
               </Stack>
             </Form>
           </>
         ) : null}
       </Stack>
-    </Panel>
+    </Disclosure>
   );
 }

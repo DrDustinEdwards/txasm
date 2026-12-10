@@ -1,5 +1,6 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Panel } from "capsomer/react/panel";
+import { AdminForm } from "~/components/admin-form";
+import { AddPanel, FormSection, useAddPanel, PanelButton } from "~/components/form-layout";
 import { Stack } from "capsomer/react/stack";
 import { Text, Title } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
@@ -8,7 +9,7 @@ import { Field, TextField } from "capsomer/react/field";
 import { useActionData } from "react-router";
 import { AdminPage } from "~/components/admin-page";
 import { ConfirmForm } from "~/components/confirm-form";
-import { IntentForm, useResetKey } from "~/components/intent-form";
+import { IntentForm } from "~/components/intent-form";
 import type { Route } from "./+types/admin.editions.$editionId.judging.rubric";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -77,26 +78,24 @@ function CriterionFields({
 }) {
   return (
     <>
-      <div className="cap-grid" data-cols="2">
-        <TextField
-          id={`${id}-label`}
-          name="label"
-          label="Name"
-          required
-          defaultValue={criterion?.label}
+      <TextField
+        id={`${id}-label`}
+        name="label"
+        label="Name"
+        required
+        defaultValue={criterion?.label}
+      />
+      <Field label="Group" id={`${id}-section`}>
+        <NativeSelect
+          name="section"
+          defaultValue={criterion?.section ?? "content"}
+          options={JUDGING_SECTIONS.map((section) => ({
+            value: section,
+            label: JUDGING_SECTION_LABELS[section],
+          }))}
         />
-        <Field label="Group" id={`${id}-section`}>
-          <NativeSelect
-            name="section"
-            defaultValue={criterion?.section ?? "content"}
-            options={JUDGING_SECTIONS.map((section) => ({
-              value: section,
-              label: JUDGING_SECTION_LABELS[section],
-            }))}
-          />
-        </Field>
-      </div>
-      <Field label="What judges look for" id={`${id}-description`}>
+      </Field>
+      <Field label="What Judges Look For" id={`${id}-description`}>
         <textarea
           name="description"
           rows={2}
@@ -112,15 +111,18 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
   const { edition, criteria } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
-  // The add form starts empty again after each item it adds.
-  const addKey = useResetKey(actionData, Boolean(actionData && "added" in actionData));
+  const add = useAddPanel(actionData);
 
   return (
     <AdminPage
       title="Judging Rubric"
       edition={edition}
       parent={{ label: "Judging", href: `/admin/editions/${edition.id}/judging` }}
-      narrow
+      actions={
+        <PanelButton panel={add} primary>
+          Add Item
+        </PanelButton>
+      }
     >
       <Text size="small" tone="muted">
         Each item is scored {SCORE_RANGE}.
@@ -128,11 +130,25 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
 
       <FormStatus status={status} />
 
+      <AddPanel open={add.open} title="Add Item" id="add-item">
+        <AdminForm
+          intent="add"
+          submit="Add Item"
+          busy="Adding..."
+          onCancel={add.hide}
+          post={actionData}
+        >
+          <FormSection>
+            <CriterionFields id="new" />
+          </FormSection>
+        </AdminForm>
+      </AddPanel>
+
       {criteria.length === 0 ? (
         <Empty
           kind="nothing-yet"
           title="The rubric is empty."
-          action={<IntentForm intent="defaults" submit="Load the standard rubric" />}
+          action={<IntentForm intent="defaults" submit="Load the Standard Rubric" />}
         />
       ) : (
         JUDGING_SECTIONS.map((section) => {
@@ -182,7 +198,13 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
                               intent="remove"
                               fields={{ criterionId: criterion.id }}
                               label={`Remove ${criterion.label}`}
-                              confirm={{ title: `Remove ${criterion.label}?`, action: "Remove" }}
+                              confirm={{
+                                title: `Remove ${criterion.label}?`,
+                                body: [
+                                  "The criterion comes off the scoring form for every presentation. This cannot be undone.",
+                                ],
+                                action: "Remove Criterion",
+                              }}
                             >
                               Remove
                             </ConfirmForm>
@@ -197,12 +219,6 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
           );
         })
       )}
-
-      <Panel title="Add an Item">
-        <IntentForm intent="add" submit="Add item" busy="Adding..." gap={3} key={addKey}>
-          <CriterionFields id="new" />
-        </IntentForm>
-      </Panel>
     </AdminPage>
   );
 }
