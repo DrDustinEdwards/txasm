@@ -54,8 +54,6 @@ export function parseRegistration(form: FormData): RegistrationInput {
     accessNeeds: field(form, "accessNeeds"),
     emergencyContact: field(form, "emergencyContact"),
     photoOk: form.get("photoOk") != null,
-    conductAgreed: form.get("conductAgreed") != null,
-    refundPolicyAgreed: form.get("refundPolicyAgreed") != null,
     addons,
   };
 }

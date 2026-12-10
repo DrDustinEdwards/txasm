@@ -8,6 +8,9 @@ import { coverFontFaces } from "./cover";
 import { PAGED_JS_SCRIPTS } from "./paged";
 import { pageSize } from "./paper";
 
+/** The branch's logo for the head of a printed document, from the site's own files. Give it a width in the page's CSS. */
+export const PRINT_LOGO = '<img class="logo" src="/txasm-logo.svg" alt="" />';
+
 /** One document on the site's paper (paper.ts), `landscape` for a certificate. */
 export function printPage(input: {
   title: string;

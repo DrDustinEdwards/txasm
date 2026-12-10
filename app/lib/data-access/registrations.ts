@@ -37,9 +37,6 @@ export interface RegistrationInput {
   accessNeeds?: string | null;
   emergencyContact?: string | null;
   photoOk: boolean;
-  conductAgreed: boolean;
-  /** Agreed that fees are not refunded after the meeting's refund deadline (asked only when it has one). */
-  refundPolicyAgreed: boolean;
   /** Add-on id to how many. */
   addons?: Record<string, number>;
 }
@@ -112,7 +109,7 @@ export async function placesTaken(db: DB, editionId: string): Promise<Map<string
 
 /**
  * The date after which a meeting's registration fees are not refunded: its early deadline (refundDeadline) while the
- * branch's refund rule in Settings is on, else none, and then no refund agreement is asked.
+ * branch's refund rule in Settings is on, else none. The form, the invoice and the registration mail all say it.
  */
 export function refundsEndAt(
   settings: Pick<PlatformSettings, "refundsEndAtEarlyDeadline">,
@@ -224,22 +221,7 @@ export function createRegistrations(db: DB) {
           text: `Choose a quantity from 0 to ${MAX_ADDON_QUANTITY}.`,
         });
       }
-      // The agreements are the ones Settings names: no code of conduct text, no conduct agreement asked.
-      const policy = await createSettings(db).get();
-      const conductAsked = policy.conductText !== "";
-      if (conductAsked && !input.conductAgreed) {
-        errors.push({
-          id: "conductAgreed",
-          text: "Agree to the meeting code of conduct to register.",
-        });
-      }
-      const noRefundAfter = refundsEndAt(policy, fees);
-      if (noRefundAfter && !input.refundPolicyAgreed) {
-        errors.push({
-          id: "refundPolicyAgreed",
-          text: "Agree to the refund policy to register.",
-        });
-      }
+      const noRefundAfter = refundsEndAt(await createSettings(db).get(), fees);
       if (errors.length > 0 || !fee || !firstName || !lastName) throw new FieldErrors(errors);
 
       const addons = wanted.flatMap(([id, quantity]) => {
@@ -322,9 +304,7 @@ export function createRegistrations(db: DB) {
         accessNeeds: clipText(input.accessNeeds, ATTENDEE_LIMITS.accessNeeds),
         emergencyContact: clipText(input.emergencyContact, ATTENDEE_LIMITS.emergencyContact),
         photoOk: input.photoOk,
-        conductAgreedAt: conductAsked ? new Date(now) : null,
         noRefundAfter,
-        refundPolicyAgreedAt: noRefundAfter ? new Date(now) : null,
         status: "active" as const,
         totalCents,
         currency: fee.currency,

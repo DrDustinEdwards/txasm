@@ -34,8 +34,6 @@ const attendee = (email: string, categoryId: string, extra = {}) => ({
   lastName: "Quillfeather",
   email,
   photoOk: true,
-  conductAgreed: true,
-  refundPolicyAgreed: true,
   ...extra,
 });
 
@@ -50,8 +48,6 @@ before(async () => {
       "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-open', 'spring-2027', 'Sample meeting', 'spring', 2027, 'registration_open', 1, 1), ('ed-draft', 'fall-2027', 'Later meeting', 'fall', 2027, 'draft', 1, 1), ('ed-done', 'fall-2026', 'Past meeting', 'fall', 2026, 'archived', 1, 1)",
     ),
   ]);
-  // The code of conduct agreement is asked only while Settings words one.
-  await da.settings.update(admin, { conductText: "I agree to the meeting code of conduct." });
   const fees = da.registrationCategories;
   student = (
     await fees.create(admin, "ed-open", {
@@ -143,15 +139,6 @@ test("the same address cannot register twice, a full type refuses, and the form 
     /full/,
   );
   await assert.rejects(
-    reg.register(
-      other,
-      "ed-open",
-      attendee("x@example.com", student, { conductAgreed: false }),
-      NOW,
-    ),
-    ValidationError,
-  );
-  await assert.rejects(
     reg.register(other, "ed-open", attendee("x@example.com", room), NOW),
     ValidationError,
   );
@@ -166,12 +153,12 @@ test("the same address cannot register twice, a full type refuses, and the form 
 });
 
 test("a refused registration names every field in error at once", async () => {
-  const bad = attendee(" ", "no-such-type", { conductAgreed: false, firstName: "", lastName: "" });
+  const bad = attendee(" ", "no-such-type", { firstName: "", lastName: "" });
   await assert.rejects(
     da.registrations.register(other, "ed-open", bad, NOW),
     (error: unknown) =>
       error instanceof FieldErrors &&
-      error.fields.map((f) => f.id).join() === "categoryId,firstName,lastName,email,conductAgreed",
+      error.fields.map((f) => f.id).join() === "categoryId,firstName,lastName,email",
   );
 });
 
@@ -444,28 +431,18 @@ test("a fee's price and limit, and an add-on's quantity, refuse negative, fracti
   assert.equal(none.totalCents, 4500);
 });
 
-test("the refund policy is agreed at registration, and a paid fee canceled after its date is kept", async () => {
+test("the refund date is kept with a registration with no box to tick, and a paid fee canceled after it is kept", async () => {
   const reg = da.registrations;
-  await assert.rejects(
-    reg.register(
-      mentor,
-      "ed-open",
-      attendee("refund@example.com", student, { refundPolicyAgreed: false }),
-      NOW,
-    ),
-    (error) =>
-      error instanceof FieldErrors && error.fields.some((e) => e.id === "refundPolicyAgreed"),
-  );
   const early = await reg.register(mentor, "ed-open", attendee("refund@example.com", student), NOW);
   const late = await reg.register(mentor, "ed-open", attendee("kept@example.com", student), NOW);
   const db = await mf.getD1Database("DB");
   const saved = await db
     .prepare("SELECT no_refund_after, refund_policy_agreed_at FROM registration WHERE id = ?")
     .bind(early.id)
-    .first<{ no_refund_after: number; refund_policy_agreed_at: number }>();
-  // The latest early date of the meeting's fees, and when the person agreed.
+    .first<{ no_refund_after: number; refund_policy_agreed_at: number | null }>();
+  // The latest early date of the meeting's fees; no agreement is asked, so none is recorded.
   assert.equal(saved?.no_refund_after, NOW + DAY);
-  assert.equal(saved?.refund_policy_agreed_at, NOW);
+  assert.equal(saved?.refund_policy_agreed_at, null);
 
   // One registration's deadline has passed when it is canceled, the other's has not.
   await db

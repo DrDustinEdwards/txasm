@@ -97,20 +97,6 @@ const DEFAULTS: FieldSpec[] = [
 
 const REGISTRATION: FieldSpec[] = [
   {
-    key: "conductText",
-    label: "Code of conduct agreement",
-    kind: "textarea",
-    wide: true,
-    help: "The sentence a registrant ticks to agree. Leave it empty and none is asked.",
-  },
-  {
-    key: "conductUrl",
-    label: "Code of conduct link",
-    kind: "text",
-    wide: true,
-    placeholder: "https://",
-  },
-  {
     key: "refundsEndAtEarlyDeadline",
     label: "No refunds after a meeting's early registration deadline",
     kind: "checkbox",
@@ -148,8 +134,6 @@ export async function action({ request, context }: Route.ActionArgs) {
       footerLinks: parseFooterLinks(form),
       defaultAbstractWordLimit: parseWordLimit(form.get("defaultAbstractWordLimit")),
       activeMonths: parseWhole(form.get("activeMonths"), "Active months"),
-      conductText: String(form.get("conductText") ?? ""),
-      conductUrl: String(form.get("conductUrl") ?? ""),
       refundsEndAtEarlyDeadline: form.get("refundsEndAtEarlyDeadline") !== null,
       deletedRecordYears: parseWhole(form.get("deletedRecordYears"), "Years to keep a record"),
     };

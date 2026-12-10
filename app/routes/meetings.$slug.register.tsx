@@ -5,7 +5,7 @@ import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation, useRouteLoaderData } from "react-router";
 import { Banner } from "capsomer/react/banner";
 import { Panel } from "capsomer/react/panel";
-import { Check, FieldSet, TextField } from "capsomer/react/field";
+import { FieldSet, TextField } from "capsomer/react/field";
 import { checkInQr } from "~/lib/check-in-qr.server";
 import { RegistrationTickets } from "~/components/check-in-ticket";
 import { RegistrationRow } from "~/components/registration-row";
@@ -76,8 +76,6 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     window: registrationWindow(edition),
     fees,
     noRefundAfter: refundsEndAt(settings, fees),
-    // The code of conduct agreement, as Settings words it; none asked while it is empty.
-    conduct: settings.conductText ? { text: settings.conductText, url: settings.conductUrl } : null,
     mine: mine.filter((row) => row.status === "active"),
     tickets: codes.map((row) => ({
       id: row.id,
@@ -135,18 +133,8 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function Register({ loaderData }: Route.ComponentProps) {
-  const {
-    edition,
-    window,
-    fees,
-    noRefundAfter,
-    conduct,
-    mine,
-    tickets,
-    me,
-    payWith,
-    paymentNotice,
-  } = loaderData;
+  const { edition, window, fees, noRefundAfter, mine, tickets, me, payWith, paymentNotice } =
+    loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const errors = fieldErrorsOf(actionData);
@@ -373,41 +361,9 @@ export default function Register({ loaderData }: Route.ComponentProps) {
               </Stack>
             </FieldSet>
 
-            <Stack gap={3}>
-              {conduct ? (
-                <>
-                  <Check
-                    id="conductAgreed"
-                    name="conductAgreed"
-                    required
-                    {...errorProps("conductAgreed", error("conductAgreed"))}
-                    defaultChecked={typed?.conductAgreed ?? false}
-                    label={`${conduct.text} (Required)`}
-                  />
-                  {conduct.url ? (
-                    <p>
-                      <Link to={conduct.url} reloadDocument>
-                        Code of Conduct
-                      </Link>
-                    </p>
-                  ) : null}
-                  <FieldError id="conductAgreed" error={error("conductAgreed")} />
-                </>
-              ) : null}
-              {noRefundAfter ? (
-                <>
-                  <Check
-                    id="refundPolicyAgreed"
-                    name="refundPolicyAgreed"
-                    required
-                    {...errorProps("refundPolicyAgreed", error("refundPolicyAgreed"))}
-                    defaultChecked={typed?.refundPolicyAgreed ?? false}
-                    label={`I understand registration fees are not refunded after ${formatDeadline(noRefundAfter)}. (Required)`}
-                  />
-                  <FieldError id="refundPolicyAgreed" error={error("refundPolicyAgreed")} />
-                </>
-              ) : null}
-            </Stack>
+            {noRefundAfter ? (
+              <p>Registration fees are not refunded after {formatDeadline(noRefundAfter)}.</p>
+            ) : null}
 
             <div>
               <button

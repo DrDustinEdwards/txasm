@@ -67,8 +67,6 @@ const attendee = (email: string, extra = {}) => ({
   dietary: "vegan",
   emergencyContact: "Pat 555-0100",
   photoOk: false,
-  conductAgreed: true,
-  refundPolicyAgreed: true,
   ...extra,
 });
 

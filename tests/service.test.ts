@@ -35,8 +35,6 @@ const attendee = (email: string, categoryId: string, lastName = "Quillfeather") 
   email,
   institution: "Sample University",
   photoOk: true,
-  conductAgreed: true,
-  refundPolicyAgreed: true,
 });
 
 before(async () => {

@@ -195,10 +195,9 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                           <Text as="span" size="small">
                             {boughtLine(row)}
                           </Text>
-                          {row.refundPolicyAgreedAt && row.noRefundAfter ? (
+                          {row.noRefundAfter ? (
                             <Text as="span" size="small" tone="muted">
-                              Agreed {formatDate(row.refundPolicyAgreedAt, DATE_TIME)} to no refund
-                              after {formatDeadline(row.noRefundAfter)}
+                              No refund after {formatDeadline(row.noRefundAfter)}
                               {row.canceledAt
                                 ? `; canceled ${formatDate(row.canceledAt, DATE_TIME)}`
                                 : ""}

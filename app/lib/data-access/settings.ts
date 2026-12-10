@@ -9,7 +9,6 @@ import { isHttpUrl } from "@dustinedwards/site-runtime/url";
 export const PLATFORM_SETTINGS_ID = "default";
 
 /** The longest code of conduct agreement the settings take. */
-const CONDUCT_TEXT_MAX = 500;
 
 export interface FooterLink {
   label: string;
@@ -26,10 +25,6 @@ export interface PlatformSettings {
   footerLinks: FooterLink[];
   defaultAbstractWordLimit: number;
   activeMonths: number;
-  /** The agreement a registrant ticks; empty asks none. */
-  conductText: string;
-  /** The code of conduct the agreement names, or null. */
-  conductUrl: string | null;
   /** No registration fee is refunded after the meeting's early registration deadline. */
   refundsEndAtEarlyDeadline: boolean;
   /** Years after its meeting that a registration keeps the name and email of someone who deleted their account. */
@@ -46,8 +41,6 @@ export interface PlatformSettingsPatch {
   footerLinks?: FooterLink[];
   defaultAbstractWordLimit?: number;
   activeMonths?: number;
-  conductText?: string;
-  conductUrl?: string | null;
   refundsEndAtEarlyDeadline?: boolean;
   deletedRecordYears?: number;
 }
@@ -106,8 +99,6 @@ export function resolveSettings(
     footerLinks: parseFooterLinks(row.footerLinks),
     defaultAbstractWordLimit: row.defaultAbstractWordLimit,
     activeMonths: row.activeMonths,
-    conductText: row.conductText ?? "",
-    conductUrl: row.conductUrl,
     refundsEndAtEarlyDeadline: row.refundsEndAtEarlyDeadline,
     deletedRecordYears: row.deletedRecordYears,
   };
@@ -133,7 +124,7 @@ export function createSettings(db: DB) {
           defaultAbstractWordLimit: DEFAULT_WORD_LIMIT,
           profileRoles: null,
           activeMonths: DEFAULT_ACTIVE_MONTHS,
-          conductText: schema.FIRST_CONDUCT_TEXT,
+          conductText: null,
           conductUrl: null,
           refundsEndAtEarlyDeadline: true,
           deletedRecordYears: DEFAULT_DELETED_RECORD_YEARS,
@@ -205,22 +196,6 @@ export function createSettings(db: DB) {
           );
         }
         set.deletedRecordYears = patch.deletedRecordYears;
-      }
-      if (patch.conductText !== undefined) {
-        const text = patch.conductText.trim();
-        if (text.length > CONDUCT_TEXT_MAX) {
-          throw new ValidationError(
-            `Keep the code of conduct agreement to ${CONDUCT_TEXT_MAX} characters or fewer.`,
-          );
-        }
-        set.conductText = text || null;
-      }
-      if (patch.conductUrl !== undefined) {
-        const url = patch.conductUrl?.trim() ?? "";
-        if (url && !isSafeLink(url)) {
-          throw new ValidationError("The code of conduct link must start with http, https or /.");
-        }
-        set.conductUrl = url || null;
       }
       if (patch.refundsEndAtEarlyDeadline !== undefined) {
         set.refundsEndAtEarlyDeadline = patch.refundsEndAtEarlyDeadline;
