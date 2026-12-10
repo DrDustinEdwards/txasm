@@ -16,6 +16,7 @@ import {
 import { deadlinePassed } from "../format";
 import { membershipWrites } from "./membership";
 import { moneyBehind, PROVIDER_METHOD } from "./payment-flags";
+import { balanceCentsOf, paidCentsOf } from "../registration-money";
 
 type Registration = typeof schema.registration.$inferSelect;
 type Category = typeof schema.registrationCategory.$inferSelect;
@@ -124,11 +125,14 @@ export function createRegistrationAdmin(
       const paidTwice = new Set(twice.map((o) => o.id));
       // Money taken for a registration that is not shown as paid: a completed payment behind an unpaid row (a canceled
       // one is the refund-due case above), or a capture for an amount other than the one owed.
-      const unpaid = rows.filter((row) => row.paymentStatus === "unpaid");
-      const behind = await moneyBehind(
-        db,
-        unpaid.map((row) => row.id),
-      );
+      // A paid one is accounted for by its completed payments: only a capture for another amount (a balance paid for the
+      // wrong sum) is shown for it.
+      const ids = (status: Registration["paymentStatus"]) =>
+        rows.filter((row) => row.paymentStatus === status).map((row) => row.id);
+      const behind = new Map([
+        ...(await moneyBehind(db, ids("unpaid"))),
+        ...(await moneyBehind(db, ids("paid"), ["mismatch"])),
+      ]);
       // Dietary, access and emergency-contact details are for the people who run the meeting: an admin. A chair
       // plans the program and the badges, and does not need them.
       const withheld = isAdmin(actor)
@@ -140,6 +144,11 @@ export function createRegistrationAdmin(
           ...row,
           ...withheld,
           paidTwice: paidTwice.has(row.id),
+          paidCents: paidCentsOf(row),
+          // Still to pay: all of it while unpaid, the difference after a change raised a paid registration's total.
+          balanceCents: row.status === "active" ? balanceCentsOf(row) : 0,
+          // Paid money a change took past the new total, to be returned by hand (never the fee kept after the refund date).
+          refundOwedCents: row.status === "active" ? row.refundDueCents : 0,
           // Paid and then canceled by the refund deadline, or canceled before a payment finished: money is owed back.
           refundDue:
             row.status === "canceled" &&
@@ -178,23 +187,30 @@ export function createRegistrationAdmin(
       }
       const money = (await moneyBehind(db, [row.id])).get(row.id);
       if (money?.status === "completed") {
-        if (row.paymentStatus !== "unpaid") throw new ValidationError(PAID_ONLINE);
+        // Paid online and nothing left to pay: nothing to record by hand.
+        if (row.paymentStatus !== "unpaid" && balanceCentsOf(row) === 0) {
+          throw new ValidationError(PAID_ONLINE);
+        }
         // A payment already taken for it that covers it: the registration takes that payment, not a second record.
-        if (money.lineCents >= row.totalCents) {
+        if (row.paymentStatus === "unpaid" && money.lineCents >= row.totalCents) {
           await saveRegistration(db, row, {
             paymentStatus: "paid",
             paymentMethod: PROVIDER_METHOD[money.provider],
             paymentRef: money.captureId,
             paidAt: money.completedAt ?? new Date(),
+            paidCents: row.totalCents,
           });
           return;
         }
       }
+      // What was received now is what the registration costs: the whole of it, or the balance left after a change.
       await saveRegistration(db, row, {
         paymentStatus: "paid",
         paymentMethod: input.method,
         paymentRef: clipText(input.ref, PAYMENT_REF_MAX),
         paidAt: new Date(),
+        // Never less than was already received: a change may have left more paid than the total, owed back.
+        paidCents: Math.max(paidCentsOf(row), row.totalCents),
       });
     },
 
@@ -211,6 +227,9 @@ export function createRegistrationAdmin(
       }
       await saveRegistration(db, row, {
         paymentStatus,
+        // Nothing is held in any of the three, and nothing is owed back.
+        paidCents: 0,
+        refundDueCents: 0,
         // Marked not paid again: how and when it was paid goes with it, so no old check number is left on the row.
         ...(paymentStatus === "unpaid"
           ? { paidAt: null, paymentMethod: null, paymentRef: null }
@@ -258,6 +277,7 @@ export function createRegistrationAdmin(
             paymentMethod: PROVIDER_METHOD[money.provider],
             paymentRef: money.captureId,
             paidAt: money.completedAt ?? new Date(),
+            paidCents: row.totalCents,
           });
         }
       }

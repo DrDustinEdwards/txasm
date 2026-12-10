@@ -2,7 +2,7 @@ import { and, desc, eq, isNotNull, ne } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, can, runBatch } from "./core";
-import { holderOfEmail, provedRow, topIn, topPersonId } from "./people-find";
+import { holderOfEmail, provedRow, provesIdentity, topIn, topPersonId } from "./people-find";
 import { lastActive } from "./people-activity";
 import { normalizeName, splitPersonName } from "./people-names";
 
@@ -188,12 +188,27 @@ function proveAddress(db: DB, email: string) {
 }
 
 /** Whether this address is the sign-in address of the account that made the registration: proved by signing in. */
-export async function registrantOwnsEmail(db: DB, userId: string, email: string): Promise<boolean> {
+async function registrantOwnsEmail(db: DB, userId: string, email: string): Promise<boolean> {
   const account = await db.query.user.findFirst({
     columns: { email: true },
     where: eq(schema.user.id, userId),
   });
   return !!account && account.email.trim().toLowerCase() === email.trim().toLowerCase();
+}
+
+/**
+ * The person record a registration made by this account for this address joins at once: the address's own, and only
+ * when it is the registering account's sign-in address, which that account proved. Someone registering another person
+ * types an address they have not proved, so it picks nothing (membershipWrites then decides, once the registration
+ * earns). Registering and handing a registration to another person both ask this.
+ */
+export async function personOnFile(db: DB, registeredById: string, email: string) {
+  if (!(await registrantOwnsEmail(db, registeredById, email))) return null;
+  const [match] = await db
+    .select({ personId: schema.personEmail.personId })
+    .from(schema.personEmail)
+    .where(and(eq(schema.personEmail.email, email), provesIdentity));
+  return match?.personId ?? null;
 }
 
 /** A person's membership: the row that ends last, and whether it covers today. Null when they never were one. */

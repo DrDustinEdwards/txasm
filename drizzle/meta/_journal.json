@@ -554,6 +554,20 @@
       "when": 1796877852335,
       "tag": "0078_officer_access",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "6",
+      "when": 1796918824337,
+      "tag": "0079_registration_change",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "6",
+      "when": 1796918838937,
+      "tag": "0080_change_check_triggers",
+      "breakpoints": true
     }
   ]
 }

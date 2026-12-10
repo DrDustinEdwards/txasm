@@ -10,7 +10,8 @@ import {
   NotFoundError,
   ValidationError,
 } from "../app/lib/data-access";
-import { priceNow, registrationWindow } from "../app/lib/data-access/registrations";
+import { registrationWindow } from "../app/lib/data-access/registrations";
+import { priceNow } from "../app/lib/data-access/registration-pricing";
 import { parseFee, parseRegistration } from "../app/lib/registration-form.server";
 import { getDataAccess } from "../app/lib/data-access";
 import { openTestData } from "./d1";

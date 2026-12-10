@@ -77,6 +77,13 @@ export const registration = sqliteTable(
     }),
     paymentRef: text("payment_ref"), // the provider's id, a check number, an invoice number
     paidAt: tsMs("paid_at"),
+    // What has been received for this registration, in cents, net of refunds recorded here. Null on a registration paid
+    // before a registration could change: it then counts as paid in full when its payment status is "paid" (paidCentsOf in
+    // registration-money.ts). The balance due is the total less this, never below zero.
+    paidCents: integer("paid_cents"),
+    // Paid money a change of the registration took past its new total and that is to be returned, by hand in the provider's
+    // screens. Cleared when an organizer records the refund (data-access/registration-change.ts).
+    refundDueCents: integer("refund_due_cents").notNull().default(0),
     checkedInAt: tsMs("checked_in_at"),
     // What the QR code on the registration holds, made the first time it is shown (data-access/check-in.ts). Unique, and
     // not guessable: the desk trusts a scanned code as the person's arrival.
@@ -135,3 +142,34 @@ export const registrationSetting = sqliteTable("registration_setting", {
   updatedAt: updatedAt(),
 });
 export * from "./officer-access-schema";
+
+// One row for each change made to a registration after it was made: a different type or add-ons, another person in
+// its place, or a refund recorded as returned. It is the record a dispute has: who changed it and when, from what to what, the totals before and after, and
+// what had been paid and what was owed back at that moment. changedById is plain text, not a foreign key: the record
+// outlives the account (as sent_email.sent_by_id).
+export const registrationChange = sqliteTable(
+  "registration_change",
+  {
+    id: pk(),
+    registrationId: text("registration_id")
+      .notNull()
+      .references(() => registration.id, { onDelete: "cascade" }),
+    editionId: text("edition_id")
+      .notNull()
+      .references(() => edition.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["type", "person", "refund"] }).notNull(),
+    changedById: text("changed_by_id").notNull(),
+    // Whether the registrant or an organizer of the meeting made it.
+    changedBy: text("changed_by", { enum: ["registrant", "organizer"] }).notNull(),
+    // What it was and what it became, as the registration reads them: the type and add-ons, or the name and email.
+    fromText: text("from_text").notNull(),
+    toText: text("to_text").notNull(),
+    fromTotalCents: integer("from_total_cents").notNull(),
+    toTotalCents: integer("to_total_cents").notNull(),
+    // Paid so far after the change, and the part of it owed back.
+    paidCents: integer("paid_cents").notNull(),
+    refundDueCents: integer("refund_due_cents").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ix_registration_change").on(t.registrationId, t.createdAt)],
+);

@@ -80,6 +80,8 @@
     "0075_institution_alias.sql": "3d0093987b02fb9e180fc258727073cec98ee18f3b00ceeb212517479c1dc5c2",
     "0076_institution_alias_more.sql": "7abd66fe78737d56f9e8e1dfb1d0e1dea78f18ee938d969d4e7dfd5a02383174",
     "0077_mail_forward.sql": "5c19366618ce1df55b04e0abd6b1f8c30a3ca2ef22450dcf6b878c078dcd0356",
-    "0078_officer_access.sql": "e2620b41533b9ad473f96245ffad85e7466f1081506b3b360efce66366393758"
+    "0078_officer_access.sql": "e2620b41533b9ad473f96245ffad85e7466f1081506b3b360efce66366393758",
+    "0079_registration_change.sql": "745c2e3de6db8168fb5cd43b8b0caf156e6571378059058252fabb4c5c65ac38",
+    "0080_change_check_triggers.sql": "7b9ce3ffeb5c4d7e5f859b222f94b5501af9f082521f63a5a1335e734146875f"
   }
 }

@@ -91,6 +91,12 @@ function moneyAndScoreRules(): Rule[] {
       expr: `NEW.capacity IS NULL OR (typeof(NEW.capacity) = 'integer' AND NEW.capacity BETWEEN 1 AND ${MAX_FEE_CAPACITY})`,
     },
     cents("registration", "total_cents"),
+    cents("registration", "paid_cents", true),
+    cents("registration", "refund_due_cents"),
+    cents("registration_change", "from_total_cents"),
+    cents("registration_change", "to_total_cents"),
+    cents("registration_change", "paid_cents"),
+    cents("registration_change", "refund_due_cents"),
     cents("registration_item", "amount_cents"),
     {
       table: "registration_item",
@@ -127,7 +133,7 @@ export function constraintRules(): Rule[] {
 }
 
 // Rules the schema gained after 0061 was written: a table's triggers are fixed when its migration runs, so these come in
-// later migrations (0067, then 0073) that each add another pair of triggers, and the earlier files stay exactly what
+// later migrations (0067, 0073, then 0080) that each add another pair of triggers, and the earlier files stay exactly what
 // they printed. A null list is a whole new table.
 type LaterColumns = Record<string, string[] | null>;
 const LATER: { suffix: string; columns: LaterColumns }[] = [
@@ -146,6 +152,13 @@ const LATER: { suffix: string; columns: LaterColumns }[] = [
       platform_settings: ["refunds_end_at_early_deadline"],
     },
   },
+  {
+    suffix: "_paid",
+    columns: {
+      registration: ["paid_cents", "refund_due_cents"],
+      registration_change: null,
+    },
+  },
 ];
 const inColumns = (columns: LaterColumns, rule: Rule) => {
   const later = columns[rule.table];
@@ -157,7 +170,7 @@ export const rulesAt0061 = (): Rule[] =>
   constraintRules().filter((rule) => !LATER.some((step) => inColumns(step.columns, rule)));
 
 /**
- * 0067 (step 0) and 0073 (step 1): triggers for the rules that step gained, beside the ones already made. A trigger is
+ * 0067 (step 0), 0073 (step 1) and 0080 (step 2): triggers for the rules that step gained, beside the ones already made. A trigger is
  * fixed when its migration runs and dropping one is a contract migration, so a table whose rules grew gets another
  * pair, named with the step's suffix, and the old pairs stay.
  */
