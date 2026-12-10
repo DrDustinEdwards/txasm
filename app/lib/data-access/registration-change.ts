@@ -21,78 +21,31 @@ import { dueCentsOf, statusOf, summarize } from "../registration-money";
 import { type EntryInput, entryWrites, ledgerOf } from "./registration-ledger";
 import { membershipWrites, personOnFile } from "./membership";
 import { provedAddressesOf } from "./people-find";
-import { moneyBehind, pendingPayment } from "./payment-flags";
+import { closeAttempts, moneyBehind, pendingPayment } from "./payment-flags";
 import {
   activeFees,
   type Category,
   cleanAttendee,
   feePrice,
-  type Held,
   placesHeld,
   priceSelection,
   refuseOverLimit,
   refusedByBatch,
 } from "./registration-pricing";
 import { controls } from "./registration-attendee";
+import {
+  type ChangeInput,
+  type ChangeQuote,
+  heldOf,
+  MESSAGES,
+  PriceMovedError,
+  type PersonInput,
+  wantedUnits,
+} from "./registration-change-types";
 import { placesTaken, registrationWindow } from "./registrations";
 
 type Registration = typeof schema.registration.$inferSelect;
 type Item = typeof schema.registrationItem.$inferSelect;
-
-/** The type and add-on quantities a registration is changed to. */
-export interface ChangeInput {
-  categoryId: string;
-  /** Add-on id to how many. */
-  addons?: Record<string, number>;
-}
-
-/** Another person in the registration's place. Their answers start empty; only the institution is kept, if retyped. */
-export interface PersonInput {
-  firstName: string;
-  lastName: string;
-  email: string;
-  institution?: string | null;
-}
-
-/** What a change does to the money, worked out before anything is written, so the page can say it before it is confirmed. */
-export interface ChangeQuote {
-  fromText: string;
-  toText: string;
-  fromTotalCents: number;
-  toTotalCents: number;
-  currency: string;
-  paidCents: number;
-  /** Still to pay: all of it while unpaid, only the difference when a paid registration's total went up. */
-  balanceCents: number;
-  /** Paid money past the new total that is to be returned. */
-  refundDueCents: number;
-  /** Paid money past the new total that is not returned because the refund date has passed. */
-  keptCents: number;
-  noRefundAfter: Date | null;
-}
-
-/** The price moved between the review and the confirmation; the new quote is to be shown again. */
-export class PriceMovedError extends ValidationError {
-  constructor(readonly quote: ChangeQuote) {
-    super("The price changed since you reviewed it. Check the new price, then confirm again.");
-  }
-}
-
-const MESSAGES = {
-  canceled: "A canceled registration cannot be changed.",
-  refunded:
-    "This registration was refunded. Ask an organizer to mark it not paid before it is changed.",
-  taken:
-    "A payment was taken for this registration that it does not show yet. An organizer has to check it first.",
-  waiting:
-    "A payment for this registration is still being confirmed. Try again in a few minutes, so nothing is charged twice.",
-  nothing: "Nothing was changed.",
-  // The same words whether the address is on an active registration, a canceled one, or taken in the meantime.
-  addressTaken:
-    "That email cannot be used for this registration. Ask an organizer if you need help.",
-  moved: "This registration changed while you were making the change. Open it again and retry.",
-  currency: "That type is priced in another currency, so an organizer has to make this change.",
-};
 
 /**
  * Changing a registration after it was made: a different type or add-ons, with only the difference in money moving, or
@@ -135,27 +88,6 @@ export function createRegistrationChanges(db: DB) {
       edition,
       by: organizer ? ("organizer" as const) : ("registrant" as const),
     };
-  };
-
-  // Units by fee: a fee bought at two prices is two lines.
-  const wantedUnits = (lines: Array<{ categoryId: string; quantity: number }>) => {
-    const by = new Map<string, number>();
-    for (const line of lines)
-      by.set(line.categoryId, (by.get(line.categoryId) ?? 0) + line.quantity);
-    return by;
-  };
-
-  // What the registration holds, so what stays the same keeps its price.
-  const heldOf = (row: Registration, items: Item[]): Held => {
-    const addons = new Map<string, Array<{ quantity: number; amountCents: number }>>();
-    for (const item of items) {
-      addons.set(item.categoryId, [
-        ...(addons.get(item.categoryId) ?? []),
-        { quantity: item.quantity, amountCents: item.amountCents },
-      ]);
-    }
-    const addonCents = items.reduce((sum, item) => sum + item.amountCents * item.quantity, 0);
-    return { categoryId: row.categoryId, attendanceCents: row.totalCents - addonCents, addons };
   };
 
   // The meeting's fees a change may choose from: the active ones, and any the registration already holds.
@@ -288,24 +220,6 @@ export function createRegistrationChanges(db: DB) {
         : []),
     ]);
   };
-
-  // A checkout started for the old total or the old person can no longer be taken: it is closed, and a late capture is caught.
-  const closeAttempts = (registrationId: string) =>
-    db
-      .update(schema.payment)
-      .set({ status: "failed" })
-      .where(
-        and(
-          inArray(schema.payment.status, ["created", "pending"]),
-          inArray(
-            schema.payment.id,
-            db
-              .select({ id: schema.paymentRegistration.paymentId })
-              .from(schema.paymentRegistration)
-              .where(eq(schema.paymentRegistration.registrationId, registrationId)),
-          ),
-        ),
-      );
 
   // Whether the person who registered it is the person it is for (their own address is the one on it).
   const registeredForSelf = async (row: Registration) => {
@@ -449,7 +363,7 @@ export function createRegistrationChanges(db: DB) {
               ...priced.lines.map((line) =>
                 db.insert(schema.registrationItem).values({ registrationId: row.id, ...line }),
               ),
-              closeAttempts(row.id),
+              closeAttempts(db, row.id),
             ],
             limited: wanted.map((line) => line.fee),
           },
@@ -538,7 +452,7 @@ export function createRegistrationChanges(db: DB) {
               actorRole: by,
             },
           ],
-          { statements: [closeAttempts(row.id)] },
+          { statements: [closeAttempts(db, row.id)] },
         );
       } catch (error) {
         if (isUniqueViolation(error)) throw new AlreadyExistsError(MESSAGES.addressTaken);

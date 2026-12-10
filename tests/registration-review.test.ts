@@ -10,7 +10,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "../app/lib/data-access";
-import { PriceMovedError } from "../app/lib/data-access/registration-change";
+import { PriceMovedError } from "../app/lib/data-access/registration-change-types";
 import { runChange } from "../app/lib/registration-change.server";
 import { TOO_MANY } from "../app/lib/rate-limits.server";
 import { countingLimiter } from "./rate-limiter";
@@ -37,21 +37,20 @@ let order = 0;
 const row = (id: string) => registrationRow(db, id);
 const listed = async (id: string, actor: Actor = admin) =>
   (await da.registrations.listForEdition(actor, ED)).find((r) => r.id === id);
-const entries = async (id: string, kind: string) =>
-  (
-    await db
-      .prepare("SELECT amount_cents FROM registration_entry WHERE registration_id = ? AND kind = ?")
-      .bind(id, kind)
-      .all<{ amount_cents: number }>()
-  ).results.map((r: { amount_cents: number }) => r.amount_cents);
+const entries = async (id: string, kind: string) => {
+  const found = await db
+    .prepare(
+      "SELECT amount_cents AS n FROM registration_entry WHERE kind = ?2 AND registration_id = ?1",
+    )
+    .bind(id, kind)
+    .all<{ n: number }>();
+  return found.results.map((r: { n: number }) => r.n);
+};
 const register = (fee: string, email = `pat${++serial}@example.com`, addons = {}) =>
   da.registrations.register(prof, ED, {
+    ...{ firstName: "Pat", lastName: "Lee", badgeName: "Dr. Pat", dietary: "Vegetarian" },
     categoryId: fee,
-    firstName: "Pat",
-    lastName: "Lee",
     email,
-    badgeName: "Dr. Pat",
-    dietary: "Vegetarian",
     photoOk: true,
     addons,
   });

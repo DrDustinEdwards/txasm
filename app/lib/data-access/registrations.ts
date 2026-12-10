@@ -20,7 +20,8 @@ import type { FieldError } from "../field-errors";
 import { membershipWrites, personOnFile } from "./membership";
 import { moneyBehind } from "./payment-flags";
 import { controls, controlsWhere } from "./registration-attendee";
-import { createRegistrationAdmin, saveRegistration } from "./registration-admin";
+import { createRegistrationAdmin } from "./registration-admin";
+import { saveRegistration } from "./registration-save";
 import {
   activeFees,
   type Category,

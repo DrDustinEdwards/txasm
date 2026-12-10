@@ -12,7 +12,7 @@ import { IntentForm } from "~/components/intent-form";
 import { errorFor, type FieldError as FieldErrorData } from "~/lib/field-errors";
 import { formatDate } from "capsomer/behavior/time";
 import { DATE_MEDIUM, formatDeadline } from "~/lib/format";
-import type { ChangeQuote } from "~/lib/data-access/registration-change";
+import type { ChangeQuote } from "~/lib/data-access/registration-change-types";
 import { ATTENDEE_LIMITS } from "~/lib/vocab";
 
 export interface ChangeFee {

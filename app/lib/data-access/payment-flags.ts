@@ -126,3 +126,21 @@ export async function markMismatch(db: DB, row: Payment, capture: Capture): Prom
   );
   return "mismatch";
 }
+
+// A checkout started for the old total or the old person can no longer be taken: it is closed, and a late capture is caught.
+export const closeAttempts = (db: DB, registrationId: string) =>
+  db
+    .update(schema.payment)
+    .set({ status: "failed" })
+    .where(
+      and(
+        inArray(schema.payment.status, ["created", "pending"]),
+        inArray(
+          schema.payment.id,
+          db
+            .select({ id: schema.paymentRegistration.paymentId })
+            .from(schema.paymentRegistration)
+            .where(eq(schema.paymentRegistration.registrationId, registrationId)),
+        ),
+      ),
+    );

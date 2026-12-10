@@ -6,7 +6,7 @@ import type { FieldError } from "./field-errors";
 import { formError } from "./form.server";
 import { overLimit, RATES, TOO_MANY } from "./rate-limits.server";
 import { parseChange, parsePerson } from "./registration-form.server";
-import { PriceMovedError, type ChangeQuote } from "./data-access/registration-change";
+import { PriceMovedError, type ChangeQuote } from "./data-access/registration-change-types";
 
 export type ChangeResult =
   | { review: { quote: ChangeQuote; input: ReturnType<typeof parseChange> }; error?: string }

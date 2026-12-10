@@ -3,7 +3,7 @@ import { parseMoneyInput } from "@dustinedwards/site-runtime/money";
 import { ValidationError } from "./data-access";
 import type { FeeInput } from "./data-access/registration-fees";
 import type { RegistrationInput } from "./data-access/registrations";
-import type { ChangeInput, PersonInput } from "./data-access/registration-change";
+import type { ChangeInput, PersonInput } from "./data-access/registration-change-types";
 import { optionalId, parseDateTime, parseSortOrder } from "./form.server";
 import { REGISTRATION_KINDS, type RegistrationKind } from "./vocab";
 
