@@ -16,8 +16,7 @@ Do all of this once in the sandbox (a developer can do the sandbox run alone: "T
 2. Open "Apps & Credentials" and create an app (type "Merchant"), named for example `txasm registration`.
    The app page shows a **Client ID** and a **Secret**.
 3. On the same app page, under "Webhooks", add a webhook:
-   - URL: `https://txasm.org/api/payments/paypal/webhook` (before the cutover, the workers.dev address of the
-     site with the same path).
+   - URL: `https://txasm.org/api/payments/paypal/webhook`.
    - Events: `Payment capture completed`, `Payment capture denied`, `Payment capture declined`,
      `Payment capture refunded`, `Payment capture reversed`. In PayPal's own names: `PAYMENT.CAPTURE.COMPLETED`,
      `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`, `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.CAPTURE.REVERSED`.

@@ -120,4 +120,4 @@ Follow the Rules and the report in [devkit's docs/verify.md](https://github.com/
   PDF), named as not verified. The live check runs after the merge: CI's `deploy`
   job (`.github/workflows/ci.yml`) waits for `/health` to report the commit,
   fetches the home page and rolls back if it does not answer 200; look at
-  https://txasm.dustin-edwards.workers.dev/health and the home page after it.
+  https://txasm.org/health and the home page after it.
