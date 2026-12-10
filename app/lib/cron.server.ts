@@ -65,7 +65,7 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
         },
       },
       // The People page's buttons, nightly: new officers, award names, authors and imported addresses are tied to their
-      // people, and a person who became eligible for a public page (a role added, a page shown) gets its address.
+      // people.
       {
         name: "people-links",
         everyMinutes: DAILY_MINUTES,
