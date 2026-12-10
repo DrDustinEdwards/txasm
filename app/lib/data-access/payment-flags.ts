@@ -11,7 +11,7 @@ type Payment = typeof schema.payment.$inferSelect;
 export const OPEN = ["created", "pending", "failed"] as const;
 
 /** The fee and net a capture reported, for the payment's own row; nothing when it reported none (kept as it was). */
-export const feeOf = (capture: Capture) =>
+export const feeOf = (capture: { feeCents?: number | null; netCents?: number | null }) =>
   capture.feeCents == null
     ? {}
     : { feeCents: capture.feeCents, netCents: capture.netCents ?? null };
@@ -172,7 +172,23 @@ export interface DisputedRegistration {
   outcome: string | null;
 }
 
-/** The latest dispute or reversal on a payment covering each registration of a meeting, so the registrations list flags it. */
+/** Whether a dispute or reversal still needs an organizer: open, or resolved and not yet marked handled. */
+export const needsAttention = (c: { resolvedAt: Date | null; handledAt: Date | null }) =>
+  c.resolvedAt === null || c.handledAt === null;
+
+/**
+ * The case to show for a payment, from its cases oldest first: an open one, else one resolved and not handled (the
+ * newest of each), else the newest. So an earlier case that needs an organizer is not hidden by a later one.
+ */
+export function pickCase<T extends { resolvedAt: Date | null; handledAt: Date | null }>(
+  oldestFirst: T[],
+): T | undefined {
+  const pending = oldestFirst.filter(needsAttention);
+  const pool = pending.length > 0 ? pending : oldestFirst;
+  return [...pool].reverse().find((c) => c.resolvedAt === null) ?? pool.at(-1);
+}
+
+/** The dispute or reversal that needs an organizer on a payment covering each registration of a meeting, so the registrations list flags it. */
 export async function disputedRegistrations(
   db: DB,
   editionId: string,
@@ -182,6 +198,7 @@ export async function disputedRegistrations(
       registrationId: schema.paymentRegistration.registrationId,
       kind: schema.paymentDispute.kind,
       resolvedAt: schema.paymentDispute.resolvedAt,
+      handledAt: schema.paymentDispute.handledAt,
       outcome: schema.paymentDispute.outcome,
     })
     .from(schema.paymentDispute)
@@ -190,12 +207,14 @@ export async function disputedRegistrations(
       eq(schema.paymentRegistration.paymentId, schema.paymentDispute.paymentId),
     )
     .where(eq(schema.paymentDispute.editionId, editionId))
-    // Oldest first, so the latest wins in the map.
+    // Oldest first, so the newest wins.
     .orderBy(asc(schema.paymentDispute.updatedAt));
-  return new Map(
-    rows.map((row) => [
-      row.registrationId,
-      { kind: row.kind, open: row.resolvedAt === null, outcome: row.outcome },
-    ]),
-  );
+  const by = new Map<string, typeof rows>();
+  for (const row of rows) by.set(row.registrationId, [...(by.get(row.registrationId) ?? []), row]);
+  const shown = new Map<string, DisputedRegistration>();
+  for (const [id, cases] of by) {
+    const one = pickCase(cases.filter(needsAttention));
+    if (one) shown.set(id, { kind: one.kind, open: one.resolvedAt === null, outcome: one.outcome });
+  }
+  return shown;
 }

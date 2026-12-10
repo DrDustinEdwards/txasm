@@ -132,7 +132,21 @@ export const fakeFetch = (async (input: RequestInfo | URL, init?: RequestInit) =
   if (call.path.startsWith("/v2/payments/captures/")) {
     const owner = [...paypal.orders].find(([, entry]) => entry.captureId === id);
     if (!owner) return Response.json({ name: "RESOURCE_NOT_FOUND" }, { status: 404 });
-    return Response.json({ id, supplementary_data: { related_ids: { order_id: owner[0] } } });
+    const [, held] = owner;
+    return Response.json({
+      id,
+      status: held.captureStatus ?? "COMPLETED",
+      supplementary_data: { related_ids: { order_id: owner[0] } },
+      ...(held.fee
+        ? {
+            seller_receivable_breakdown: {
+              gross_amount: { currency_code: "USD", value: held.value },
+              paypal_fee: { currency_code: "USD", value: held.fee },
+              net_amount: { currency_code: "USD", value: held.net },
+            },
+          }
+        : {}),
+    });
   }
   const held = paypal.orders.get(id);
   if (call.path.endsWith("/capture") && held) {

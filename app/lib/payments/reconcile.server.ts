@@ -20,7 +20,12 @@ export type PaymentNoticeKind =
   | "reversed";
 
 /** Sends one payment mail (notify.server.ts's notifyPayment, given by the route). Never throws. */
-export type SendReceipt = (paymentId: string, kind?: PaymentNoticeKind) => Promise<void>;
+/** `caseId` names the dispute or reversal an organizer notice is about (a payment can have several). */
+export type SendReceipt = (
+  paymentId: string,
+  kind?: PaymentNoticeKind,
+  caseId?: string,
+) => Promise<void>;
 
 /**
  * Called once per payment, by whichever of the return, the webhook and the scheduled check settles it (`settle` answers
@@ -150,27 +155,37 @@ export async function reconcileOpenPayments(
 }
 
 // How many captured payments without a fee one scheduled check asks the provider about.
+const FEES_BUDGET_MS = 15_000;
 const FEES_PER_RUN = 5;
 
 /**
- * Fills the fee and net of payments recorded before they were kept, from the provider's own record of the capture. A
- * capture the provider reports no fee for (still pending, or refunded in full) is asked again after a day. Throws
- * PaymentProviderError when the provider cannot be asked; what was filled stands.
+ * Fills the fee and net of payments recorded before they were kept, from the provider's own record of each capture (a
+ * refunded one included). It works inside its own time: no new capture is asked about once `budgetMs` has passed, so it
+ * cannot hold up the check that runs it, and the first provider failure of any kind ends it, so a provider that is down
+ * is asked once, not once for each payment. What was filled stands; a payment asked about and given no figures goes to
+ * the back of the line for a day. Returns how many were filled and whether a failure stopped it.
  */
 export async function fillMissingFees(
   events: PaymentEvents,
   provider: PaymentProvider,
-  limit = FEES_PER_RUN,
+  { limit = FEES_PER_RUN, budgetMs = FEES_BUDGET_MS, now = Date.now } = {},
 ) {
+  const started = now();
   let filled = 0;
   for (const row of await events.withoutFees(limit)) {
-    if (row.provider !== provider.id) continue;
-    const order = await provider.readOrder(row.providerOrderId);
-    if (order.state === "captured" && order.result.status === "completed") {
-      await events.fillFees(row.id, order.result);
-      if (order.result.feeCents != null) filled += 1;
+    if (row.provider !== provider.id || !row.providerCaptureId) continue;
+    if (now() - started >= budgetMs) return { filled, stopped: "time" as const };
+    let figures;
+    try {
+      figures = await provider.feesOfCapture(row.providerCaptureId);
+    } catch {
+      return { filled, stopped: "provider" as const };
+    }
+    if (figures && figures.feeCents !== null) {
+      await events.fillFees(row.id, figures);
+      filled += 1;
     }
     await events.askedFees(row.id);
   }
-  return filled;
+  return { filled, stopped: null };
 }

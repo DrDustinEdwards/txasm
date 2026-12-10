@@ -12,7 +12,7 @@ import {
   type WebhookDelivery,
   WebhookRefusedError,
 } from "./provider";
-import { type Json, list, obj, readEvent, str, taken } from "./paypal-events";
+import { cents, type Json, list, obj, orNull, readEvent, str, taken } from "./paypal-events";
 
 export interface PayPalConfig {
   clientId: string;
@@ -123,6 +123,17 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
     return { status: "completed", ...taken(capture) };
   }
 
+  // The provider's record of one capture, or null for one it does not know.
+  async function readCapture(captureId: string) {
+    const { status, ok, body } = await call(
+      "GET",
+      `/v2/payments/captures/${encodeURIComponent(captureId)}`,
+    );
+    if (status === 404) return null;
+    if (!ok) throw new PaymentProviderError(`PayPal read capture failed (${status})`);
+    return body;
+  }
+
   // Where the payer approves an order. With a payment source PayPal names the link payer-action; without one, approve.
   function approveLink(order: Json) {
     const links = list(order.links);
@@ -215,13 +226,19 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
     },
 
     async orderOfCapture(captureId: string) {
-      const { status, ok, body } = await call(
-        "GET",
-        `/v2/payments/captures/${encodeURIComponent(captureId)}`,
-      );
-      if (status === 404) return null;
-      if (!ok) throw new PaymentProviderError(`PayPal read capture failed (${status})`);
-      return str(obj(obj(body.supplementary_data).related_ids).order_id) || null;
+      const read = await readCapture(captureId);
+      return read ? str(obj(obj(read.supplementary_data).related_ids).order_id) || null : null;
+    },
+
+    // GET /v2/payments/captures/{capture_id} (payments.json 2.12, captures.get) shows a capture in any status.
+    async feesOfCapture(captureId: string) {
+      const read = await readCapture(captureId);
+      if (!read) return null;
+      const breakdown = obj(read.seller_receivable_breakdown);
+      return {
+        feeCents: orNull(cents(breakdown.paypal_fee)),
+        netCents: orNull(cents(breakdown.net_amount)),
+      };
     },
 
     async readWebhook(request: Request): Promise<WebhookDelivery> {

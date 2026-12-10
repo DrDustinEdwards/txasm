@@ -454,3 +454,9 @@ export const ATTENDEE_LIMITS = {
   accessNeeds: 500,
   emergencyContact: 200,
 } as const;
+
+/** PayPal's own codes as words: MERCHANDISE_OR_SERVICE_NOT_RECEIVED reads "merchandise or service not received". */
+export const words = (code: string | null) => (code ? code.toLowerCase().replaceAll("_", " ") : "");
+
+/** The Disputes API's outcome code for a case decided for the payer (customer_disputes_v1.json, dispute_outcome.outcome_code). */
+export const BUYER_FAVOUR = "RESOLVED_BUYER_FAVOUR";

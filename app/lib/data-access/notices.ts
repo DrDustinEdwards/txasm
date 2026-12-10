@@ -140,8 +140,8 @@ export function createNotices(db: DB) {
       ];
     },
 
-    /** The latest dispute or reversal on a payment, with what the payment was. */
-    async dispute(paymentId: string) {
+    /** The dispute or reversal a notice is about (by the provider's id for it), with what the payment was. */
+    async dispute(paymentId: string, caseId: string) {
       const [row] = await db
         .select({
           ...meetingColumns,
@@ -158,9 +158,12 @@ export function createNotices(db: DB) {
         .from(schema.paymentDispute)
         .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentDispute.paymentId))
         .innerJoin(schema.edition, eq(schema.edition.id, schema.paymentDispute.editionId))
-        .where(eq(schema.paymentDispute.paymentId, paymentId))
-        .orderBy(desc(schema.paymentDispute.updatedAt))
-        .limit(1);
+        .where(
+          and(
+            eq(schema.paymentDispute.paymentId, paymentId),
+            eq(schema.paymentDispute.providerDisputeId, caseId),
+          ),
+        );
       return row ?? null;
     },
 

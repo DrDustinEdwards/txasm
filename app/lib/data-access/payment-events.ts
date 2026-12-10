@@ -5,7 +5,7 @@ import type { Capture, PaymentProviderId } from "../payments/provider";
 import { type DB, runBatch } from "./core";
 import { PaymentBusyError, PROVIDER_METHOD } from "./payment-flags";
 import { statusOf, summarize } from "../registration-money";
-import { createPaymentRecords } from "./payment-records";
+import { createPaymentRecords, isChargebackKey } from "./payment-records";
 import { entryWrites, guardedUpdate, ledgerOf } from "./registration-ledger";
 import { refusedByBatch } from "./registration-pricing";
 import {
@@ -22,14 +22,14 @@ import {
 // 6 hours. A capture that still lands on it afterwards counts all the same (payments.ts's OPEN).
 const UNAPPROVED_ENDS_MS = 7 * 60 * 60 * 1000;
 /**
- * One refund the provider reports. `raise` is for money returned by a dispute or a reversal: its id names the capture, not
- * the case, so the dispute's outcome and the reversal PayPal sends for it are one refund, the larger amount counted once.
+ * One refund the provider reports. `chargeback` is for money a dispute or a reversal took back: its id names the case
+ * (disputeMoneyKey, reversalKey), it counts beside the seller's own refunds, and it is never changed by a repeat.
  */
 export interface ReportedRefund {
   id: string;
   amountCents: number;
   cumulative: boolean;
-  raise?: boolean;
+  chargeback?: boolean;
 }
 
 // How many open attempts one scheduled check asks the provider about.
@@ -61,14 +61,15 @@ export function createPaymentEvents(db: DB) {
       ),
     });
     if (!row) return "unknown" as const;
+    const records = createPaymentRecords(db);
+    // What the capture can hold: no figure of refunded money is kept above it.
+    const cap = row.capturedCents ?? row.amountCents;
     let total = refundedCents;
-    // What the payment holds as refunded afterwards, worked out by the database in the same statement that writes it, so
-    // two deliveries at once never lower it: the larger running total, or, for a refund with no id, one more refund.
-    let refundedNow = sql`max(${schema.payment.refundedCents}, ${refundedCents})`;
+    // A refund with no id of its own cannot be told from a repeat, but it is still money returned.
+    let addsOne = false;
     if (refund && !refund.cumulative && !refund.id) {
-      refundedNow = sql`${schema.payment.refundedCents} + ${refund.amountCents}`;
-      // A refund with no id of its own cannot be told from a repeat, but it is still money returned: it adds to what is
-      // held, never replaces it.
+      addsOne = true;
+      // It adds to what is held, never replaces it.
       total = row.refundedCents + refund.amountCents;
     }
     if (refund?.id) {
@@ -79,26 +80,32 @@ export function createPaymentEvents(db: DB) {
           providerRefundId: refund.id,
           amountCents: refund.amountCents,
         })
-        .onConflictDoUpdate({
-          target: [schema.paymentRefund.paymentId, schema.paymentRefund.providerRefundId],
-          // A repeated delivery changes nothing; a dispute's money only ever goes up to the larger amount reported.
-          set: {
-            amountCents: refund.raise
-              ? sql`max(${schema.paymentRefund.amountCents}, ${refund.amountCents})`
-              : sql`${schema.paymentRefund.amountCents}`,
-          },
-        });
-      if (!refund.cumulative) {
-        const [sum] = await db
-          .select({ cents: sql<number>`coalesce(sum(${schema.paymentRefund.amountCents}), 0)` })
-          .from(schema.paymentRefund)
-          .where(eq(schema.paymentRefund.paymentId, row.id));
-        total = sum?.cents ?? refund.amountCents;
-        refundedNow = sql`max(${schema.payment.refundedCents}, ${total})`;
-      } else {
-        refundedNow = sql`max(${schema.payment.refundedCents}, ${refundedCents})`;
-      }
+        // A repeated delivery changes nothing.
+        .onConflictDoNothing();
+      const held = await db
+        .select({
+          id: schema.paymentRefund.providerRefundId,
+          cents: schema.paymentRefund.amountCents,
+        })
+        .from(schema.paymentRefund)
+        .where(eq(schema.paymentRefund.paymentId, row.id));
+      const sum = (chargebacks: boolean) =>
+        held
+          .filter((entry) => isChargebackKey(entry.id) === chargebacks)
+          .reduce((all, entry) => all + entry.cents, 0);
+      // The seller's refunds, by the provider's running total when it gives one and by the sum of the refunds otherwise,
+      // and the money taken back by disputes and reversals, one amount for each case.
+      total = (refund.cumulative ? refundedCents : sum(false)) + sum(true);
     }
+    if (total > cap) {
+      await records.figuresDisagree(row, total, cap);
+      total = cap;
+    }
+    // What the payment holds as refunded afterwards, worked out by the database in the same statement that writes it, so
+    // two deliveries at once never lower it, and never above what was captured.
+    const refundedNow = addsOne
+      ? sql`min(${cap}, ${schema.payment.refundedCents} + ${refund?.amountCents ?? 0})`
+      : sql`min(${cap}, max(${schema.payment.refundedCents}, ${total}))`;
     if (row.status === "duplicate") {
       // The refund the admin list asked for: the registrations belong to the other payment, so only this one changes.
       if (total < row.amountCents) return "partial" as const;

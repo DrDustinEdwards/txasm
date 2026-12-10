@@ -27,7 +27,6 @@ import { requireRegistrations, requireRegistrationsEdition } from "~/lib/auth.se
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
-import { words } from "~/lib/payment-notices";
 import { parseRefundAmount } from "~/lib/registration-form.server";
 import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
 import {
@@ -36,6 +35,7 @@ import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
   type PaymentMethod,
+  words,
 } from "~/lib/vocab";
 import "capsomer/disclosure.css";
 

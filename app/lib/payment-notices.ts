@@ -5,18 +5,14 @@ import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { formatDate } from "capsomer/behavior/time";
 import { DATE_MEDIUM } from "./format";
 import { type EmailContent, plainMail } from "./email.server";
+import { BUYER_FAVOUR, words } from "./vocab";
 
 /** The kinds that go to the person who paid. */
 export type PayerProblem = "duplicate" | "mismatch" | "orphan" | "denied";
 
 /** Where to write: the settings' address, else the site's Contact page. */
 const contactLine = (contact: string | null, origin: string) =>
-  contact
-    ? `Questions: write to ${contact}.`
-    : `Questions: use the Contact page, ${origin}/contact.`;
-
-/** PayPal's own codes as words: MERCHANDISE_OR_SERVICE_NOT_RECEIVED reads "merchandise or service not received". */
-export const words = (code: string | null) => (code ? code.toLowerCase().replaceAll("_", " ") : "");
+  contact ? `write to ${contact}.` : `use the Contact page, ${origin}/contact.`;
 
 export function payerProblemNotice(
   kind: PayerProblem,
@@ -30,14 +26,14 @@ export function payerProblemNotice(
 ): EmailContent {
   const paid = formatMoney(input.amountCents, input.currency);
   const mine = { label: "Open My Registrations", url: `${input.origin}/my/registrations` };
-  const contact = contactLine(input.contact, input.origin);
+  const contact = `Questions: ${contactLine(input.contact, input.origin)}`;
   if (kind === "duplicate") {
     return plainMail(
       `Second payment received for ${input.meetingName}`,
       [
         `Your payment of ${paid} for ${input.meetingName} was received, but the registrations it covered were already paid by another payment or record.`,
-        "An organizer will review it and refund it in PayPal. You do not need to do anything.",
-        contact,
+        "Please do not pay again: those registrations are already paid.",
+        `For the second payment, ${contactLine(input.contact, input.origin)}`,
       ],
       mine,
     );
@@ -47,8 +43,8 @@ export function payerProblemNotice(
       `Payment needs a check for ${input.meetingName}`,
       [
         `Your payment of ${paid} for ${input.meetingName} was received, but its amount is not the one owed for your registrations, so they are not marked paid.`,
-        "An organizer will check it and write to you. Please do not pay again.",
-        contact,
+        "Please do not pay again.",
+        `About this payment, ${contactLine(input.contact, input.origin)}`,
       ],
       mine,
     );
@@ -58,8 +54,7 @@ export function payerProblemNotice(
       `Payment could not be applied for ${input.meetingName}`,
       [
         `Your payment of ${paid} for ${input.meetingName} was received, but a registration it covered was canceled before the payment finished, so that part was not applied to a registration.`,
-        "An organizer will check it and write to you.",
-        contact,
+        `About this payment, ${contactLine(input.contact, input.origin)}`,
       ],
       mine,
     );
@@ -128,7 +123,9 @@ export function organizerNotice(
       `Outcome: ${words(input.outcome) || "not given"}.`,
       input.returnedCents > 0
         ? `${money(input.returnedCents)} went back to the payer and is recorded as a refund.`
-        : "No money is recorded as returned to the payer.",
+        : input.outcome === BUYER_FAVOUR
+          ? "PayPal decided for the payer but gave no amount returned, so none is recorded. Check the dispute in PayPal."
+          : "No money is recorded as returned to the payer.",
     ],
     action,
   );

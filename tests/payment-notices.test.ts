@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handlePaymentWebhook, reconcileOpenPayments } from "../app/lib/payments/checkout.server";
+import { getNotices } from "../app/lib/data-access";
 import { paymentMailer } from "../app/lib/notify.server";
 import { payerProblemNotice, organizerNotice } from "../app/lib/payment-notices";
 import type { PaymentNoticeKind } from "../app/lib/payments/reconcile.server";
@@ -54,9 +55,9 @@ const input = {
 
 test("each payer notice says what happened and what happens next, and names the contact address it is given", () => {
   const says = {
-    duplicate: /already paid[\s\S]*refund it in PayPal/i,
+    duplicate: /already paid[\s\S]*do not pay again/i,
     mismatch: /not the one owed[\s\S]*do not pay again/i,
-    orphan: /canceled before the payment finished[\s\S]*check it and write to you/i,
+    orphan: /canceled before the payment finished[\s\S]*write to/i,
     denied: /did not accept your payment[\s\S]*pay again from My Registrations/i,
   } as const;
   for (const kind of ["duplicate", "mismatch", "orphan", "denied"] as const) {
@@ -64,6 +65,8 @@ test("each payer notice says what happened and what happens next, and names the 
     assert.match(mail.text, says[kind], kind);
     assert.match(mail.text, /\$45\.50/);
     assert.match(mail.text, /write to treasurer@example\.org/);
+    // Nothing is promised that the site does not do: no organizer review, refund or reply is stated.
+    assert.doesNotMatch(mail.text, /will (review|check|refund|write)|refund it/i, kind);
     assert.match(mail.subject, /Sample meeting/);
     // No address of the site's is written into the copy: the one in the mail is the one passed in.
     const other = payerProblemNotice(kind, { ...input, contact: "someone.else@example.net" });
@@ -103,6 +106,14 @@ test("the organizers' notice names the case, its reason, when PayPal needs the a
   assert.match(resolved.text, /resolved buyer favour/);
   assert.match(resolved.text, /\$45\.50 went back to the payer/);
   assert.match(organizerNotice("reversed", { ...base, returnedCents: 4550 }).text, /reversed/);
+  // Decided for the payer with no amount: it says so, and does not claim no money moved.
+  const unreported = organizerNotice("dispute_resolved", {
+    ...base,
+    outcome: "RESOLVED_BUYER_FAVOUR",
+    returnedCents: 0,
+  });
+  assert.match(unreported.text, /gave no amount returned[\s\S]*Check the dispute in PayPal/);
+  assert.doesNotMatch(unreported.text, /No money is recorded/);
 });
 
 test("a second payment, one for another amount and one for a canceled registration each tell their payer once", async () => {
@@ -215,7 +226,19 @@ test("the mailer writes the payer's notice to the sent-mail log, and the organiz
     .run();
 
   await paymentMailer(env)(taken.paymentId, "duplicate");
-  await paymentMailer(env)(taken.paymentId, "dispute_opened");
+  // A second case on the same payment, newer and resolved: the notice for the first still describes the first.
+  await db
+    .prepare(
+      "INSERT INTO payment_dispute (id, payment_id, edition_id, kind, provider_dispute_id, status, outcome, amount_cents, currency, returned_cents, resolved_at, created_at, updated_at) VALUES ('d2', ?, ?, 'dispute', 'PP-D-LATER', 'RESOLVED', 'RESOLVED_SELLER_FAVOUR', 1000, 'usd', 0, 5, 5, 5)",
+    )
+    .bind(taken.paymentId, EDITION.id)
+    .run();
+  const notices = getNotices(env);
+  assert.equal((await notices.dispute(taken.paymentId, "PP-D-MAIL"))?.status, "OPEN");
+  assert.equal((await notices.dispute(taken.paymentId, "PP-D-MAIL"))?.amountCents, 4550);
+  assert.equal((await notices.dispute(taken.paymentId, "PP-D-LATER"))?.amountCents, 1000);
+  assert.equal(await notices.dispute(taken.paymentId, "PP-D-NONE"), null);
+  await paymentMailer(env)(taken.paymentId, "dispute_opened", "PP-D-MAIL");
   const log: Array<{ to_email: string; kind: string; subject: string }> = (
     await db
       .prepare("SELECT to_email, kind, subject FROM sent_email ORDER BY id")

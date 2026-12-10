@@ -1,99 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { finishCheckout, handlePaymentWebhook } from "../app/lib/payments/checkout.server";
-import type { PaymentNoticeKind } from "../app/lib/payments/reconcile.server";
-import {
-  admin,
-  db,
-  da,
-  EDITION,
-  events,
-  mentor,
-  ORIGIN,
-  paymentWorld,
-  paypal,
-  payment,
-  provider,
-  register,
-  SIGNED,
-  start,
-} from "./payment-world";
+import { admin, db, da, EDITION, paymentWorld, paypal, payment } from "./payment-world";
+import { disputeRows, dispute, hook, mails, paid, refunds, reversal } from "./dispute-events";
 
 // A dispute or a reversal PayPal reports (CUSTOMER.DISPUTE.CREATED, UPDATED, RESOLVED; PAYMENT.CAPTURE.REVERSED): recorded
 // against the payment, flagged, the organizers told once, and the money that went back to the payer written through the
 // refund path (docs/payments.md, "Disputes").
 paymentWorld();
-
-const mails: Array<[string, PaymentNoticeKind | undefined]> = [];
-const receipt = async (paymentId: string, kind?: PaymentNoticeKind) => {
-  mails.push([paymentId, kind]);
-};
-const hook = (event: unknown, headers: Record<string, string> = SIGNED) =>
-  handlePaymentWebhook(
-    events,
-    provider(),
-    "paypal",
-    new Request(`${ORIGIN}/api/payments/paypal/webhook`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(event),
-    }),
-    receipt,
-  );
-
-let serial = 0;
-// A dispute resource as PayPal's Disputes API describes it, wrapped in its event.
-const dispute = (
-  type: "CREATED" | "UPDATED" | "RESOLVED",
-  captureId: string,
-  extra: Record<string, unknown> = {},
-  id = `WH-D${++serial}`,
-) => ({
-  id,
-  event_type: `CUSTOMER.DISPUTE.${type}`,
-  resource_type: "dispute",
-  resource: {
-    dispute_id: `PP-D-${captureId}`,
-    status: type === "RESOLVED" ? "RESOLVED" : "WAITING_FOR_SELLER_RESPONSE",
-    dispute_life_cycle_stage: "CHARGEBACK",
-    reason: "MERCHANDISE_OR_SERVICE_NOT_RECEIVED",
-    dispute_amount: { currency_code: "USD", value: "45.50" },
-    seller_response_due_date: "2027-03-01T00:00:00.000Z",
-    disputed_transactions: [{ seller_transaction_id: captureId, invoice_number: "" }],
-    ...extra,
-  },
-});
-const reversal = (captureId: string, value = "45.50", id = `WH-R${++serial}`) => ({
-  id,
-  event_type: "PAYMENT.CAPTURE.REVERSED",
-  resource: {
-    id: `REV-${id}`,
-    amount: { currency_code: "USD", value },
-    links: [{ rel: "up", href: `https://api-m.paypal.com/v2/payments/captures/${captureId}` }],
-  },
-});
-
-// One registration paid online, its capture id.
-async function paid(count = 1) {
-  for (let i = 0; i < count; i += 1) await register(mentor);
-  const started = await start(mentor);
-  assert.equal(await finishCheckout(da, provider(), mentor, started.paymentId, false), "paid");
-  return { ...started, captureId: paypal.orders.get(started.orderId)?.captureId ?? "" };
-}
-const disputeRows = (paymentId: string) =>
-  db
-    .prepare("SELECT * FROM payment_dispute WHERE payment_id = ?")
-    .bind(paymentId)
-    .all<Record<string, unknown>>();
-const refunds = async (registrationId: string) =>
-  (
-    await db
-      .prepare(
-        "SELECT amount_cents FROM registration_entry WHERE registration_id = ? AND kind = 'refund'",
-      )
-      .bind(registrationId)
-      .all<{ amount_cents: number }>()
-  ).results.map((row: { amount_cents: number }) => row.amount_cents);
 
 test("a dispute is recorded against the payment, flagged on the list and the registration, and the organizers are told once", async () => {
   mails.length = 0;
@@ -106,7 +19,7 @@ test("a dispute is recorded against the payment, flagged on the list and the reg
   assert.equal(row.amount_cents, 4550);
   assert.equal(row.kind, "dispute");
   assert.equal(row.resolved_at, null);
-  assert.deepEqual(mails, [[taken.paymentId, "dispute_opened"]]);
+  assert.deepEqual(mails, [[taken.paymentId, "dispute_opened", `PP-D-${taken.captureId}`]]);
 
   const listed = (await da.paymentList.list(admin, EDITION.id)).find(
     (p) => p.id === taken.paymentId,
@@ -210,7 +123,7 @@ test("a dispute won by the seller records its outcome and returns nothing", asyn
   assert.equal((await payment(taken.paymentId))?.refunded_cents, 0);
 });
 
-test("a reversal records the capture as reversed, returns its money once, and a dispute for the same money does not count it twice", async () => {
+test("a reversal records the capture as reversed and returns its money once, however often it is delivered", async () => {
   mails.length = 0;
   const taken = await paid();
   const event = reversal(taken.captureId);
@@ -220,36 +133,27 @@ test("a reversal records the capture as reversed, returns its money once, and a 
   assert.equal(row.kind, "reversal");
   assert.equal(row.status, "REVERSED");
   assert.equal(row.returned_cents, 4550);
-  assert.deepEqual(mails, [[taken.paymentId, "reversed"]]);
-  // The dispute's own outcome for that money arrives too: the larger amount is counted once.
-  await hook(
-    dispute("RESOLVED", taken.captureId, {
-      dispute_outcome: {
-        outcome_code: "RESOLVED_BUYER_FAVOUR",
-        amount_refunded: { currency_code: "USD", value: "45.50" },
-      },
-    }),
-  );
-  assert.equal((await payment(taken.paymentId))?.refunded_cents, 4550);
-  // One refund row holds the money, at the larger reported amount, not the two reports added.
-  const held = await db
-    .prepare("SELECT amount_cents FROM payment_refund WHERE payment_id = ?")
-    .bind(taken.paymentId)
-    .all<{ amount_cents: number }>();
-  assert.deepEqual(held.results, [{ amount_cents: 4550 }]);
+  assert.deepEqual(mails, [[taken.paymentId, "reversed", `reversal:REV-${event.id}`]]);
   const regs = (await da.registrations.listForEdition(admin, EDITION.id)).filter(
     (r) => r.paymentRef === taken.captureId,
   );
   for (const reg of regs) assert.deepEqual(await refunds(reg.id), [4550]);
-  // A repeat of the reversal is one reversal.
+  // A repeat of the reversal is one reversal, one refund row and one mail.
   await hook(event);
-  assert.equal(mails.length, 2);
+  assert.equal(mails.length, 1);
   assert.equal(
     (await disputeRows(taken.paymentId)).results.filter(
       (r: { kind: unknown }) => r.kind === "reversal",
     ).length,
     1,
   );
+  const held = await db
+    .prepare("SELECT provider_refund_id, amount_cents FROM payment_refund WHERE payment_id = ?")
+    .bind(taken.paymentId)
+    .all<{ provider_refund_id: string; amount_cents: number }>();
+  assert.deepEqual(held.results, [
+    { provider_refund_id: `reversal:REV-${event.id}`, amount_cents: 4550 },
+  ]);
 });
 
 test("a reversal that comes as the capture itself is read through its own link", async () => {

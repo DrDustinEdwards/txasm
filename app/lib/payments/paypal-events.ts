@@ -18,8 +18,8 @@ export const obj = (value: unknown): Json =>
 export const list = (value: unknown): Json[] => (Array.isArray(value) ? value.map(obj) : []);
 export const str = (value: unknown) => (typeof value === "string" ? value : "");
 
-const cents = (money: unknown) => decimalToCents(obj(money).value);
-const orNull = (n: number) => (Number.isFinite(n) ? n : null);
+export const cents = (money: unknown) => decimalToCents(obj(money).value);
+export const orNull = (n: number) => (Number.isFinite(n) ? n : null);
 
 // The id, amount and currency of a completed capture, and what PayPal kept of it. One that cannot be read is an error,
 // never a guess: the money moved, so the caller keeps the attempt open and asks again. The fee is read when it is there
@@ -118,6 +118,7 @@ export function readEvent(event: Json): WebhookDelivery {
         refundedCents,
         refundId: str(resource.id),
         refundAmountCents: Number.isFinite(refundAmountCents) ? refundAmountCents : refundedCents,
+        currency: str(obj(resource.amount).currency_code).toLowerCase(),
         cumulative: total !== undefined,
       });
     }

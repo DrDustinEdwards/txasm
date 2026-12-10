@@ -62,6 +62,8 @@ export type PaymentEvent =
       refundedCents: number;
       refundId: string;
       refundAmountCents: number;
+      /** The refund's currency as the provider names it, lower case; empty when it does not say. */
+      currency: string;
       cumulative: boolean;
     }
   // A dispute or chargeback case on a capture. `captureId` is the provider's id for the transaction as the merchant
@@ -116,6 +118,13 @@ export interface PaymentProvider {
   readOrder(orderId: string): Promise<OrderState>;
   /** The checkout a capture belongs to, or null when the provider does not know the capture. */
   orderOfCapture(captureId: string): Promise<string | null>;
+  /**
+   * What the provider kept of a capture and what the account received, from its own record of the capture (whatever
+   * state it is in, a refunded one included). Null for a capture it does not know; null figures when it reports none.
+   */
+  feesOfCapture(
+    captureId: string,
+  ): Promise<{ feeCents: number | null; netCents: number | null } | null>;
   /** Reads one webhook delivery. Throws WebhookRefusedError unless the provider's signature on it holds. */
   readWebhook(request: Request): Promise<WebhookDelivery>;
 }

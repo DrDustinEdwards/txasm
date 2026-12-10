@@ -29,7 +29,6 @@ import {
   paymentProvider,
   reconcileOpenPayments,
 } from "~/lib/payments/checkout.server";
-import { PaymentProviderError } from "~/lib/payments/provider";
 
 const MINUTE_CRON = "* * * * *";
 const DAILY_CRON = "0 3 * * *";
@@ -79,13 +78,11 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
             paymentMailer(env),
           );
           if (counts.checked) logEvent("payments_checked", counts);
-          // Payments recorded before fees were kept get theirs from PayPal's record of the capture.
-          try {
-            const filled = await fillMissingFees(getPaymentEvents(env), provider);
-            if (filled) logEvent("payment_fees_filled", { payments: filled });
-          } catch (error) {
-            if (!(error instanceof PaymentProviderError)) throw error;
-            logEvent("payment_provider_error", { reason: error.message }, { level: "error" });
+          // Payments recorded before fees were kept get theirs from PayPal's record of the capture, in a time of its own.
+          const fees = await fillMissingFees(getPaymentEvents(env), provider);
+          if (fees.filled) logEvent("payment_fees_filled", { payments: fees.filled });
+          if (fees.stopped === "provider") {
+            logEvent("payment_fees_stopped", { reason: "the provider failed" }, { level: "warn" });
           }
         },
       },

@@ -1,7 +1,6 @@
 // What the treasurer's payments list says about a payment, in one place for the page and the spreadsheet.
 import { formatMoney, moneyInputValue } from "@dustinedwards/site-runtime/money";
-import { words } from "./payment-notices";
-import { PAYMENT_ATTEMPT_LABELS } from "./vocab";
+import { PAYMENT_ATTEMPT_LABELS, words } from "./vocab";
 import type { createPaymentList } from "./data-access/payment-list";
 
 type Row = Awaited<ReturnType<ReturnType<typeof createPaymentList>["list"]>>[number];
@@ -17,9 +16,10 @@ export function flagLines(row: Row): string[] {
     flags.unassignedRefundCents > 0
       ? `Refund received, not assigned: ${formatMoney(flags.unassignedRefundCents, currency)}`
       : "",
-    d?.kind === "reversal" ? "Reversed by PayPal" : "",
+    d?.kind === "reversal" && d.attention ? "Reversed by PayPal" : "",
     d?.kind === "dispute" && d.open ? "Dispute open" : "",
-    d?.kind === "dispute" && !d.open
+    flags.unreported ? "Dispute resolved for the payer, no amount reported: check PayPal" : "",
+    d?.kind === "dispute" && !d.open && d.attention && !flags.unreported
       ? `Dispute resolved: ${words(d.outcome) || "no outcome given"}`
       : "",
   ].filter(Boolean);
@@ -33,8 +33,8 @@ export const PAYMENT_CSV_HEADER = [
   "Covered",
   "Currency",
   "Gross captured",
-  "PayPal fee",
-  "Net",
+  "PayPal fee at capture",
+  "Net at capture",
   "Refunded",
   "Status",
   "PayPal capture",
@@ -61,15 +61,23 @@ export function paymentCsvRow(row: Row): unknown[] {
   ];
 }
 
-/** The sums of the rows shown: a fee or net the provider has not reported yet is left out and counted. */
+/**
+ * The sums of the rows shown, one set for each currency (money of two currencies is never added). Fee and net are the
+ * figures at capture: a payment refunded since keeps them, and a payment with none on file is left out and counted.
+ */
 export function paymentTotals(rows: Row[]) {
-  const sum = (pick: (row: Row) => number | null) =>
-    rows.reduce((total, row) => total + (pick(row) ?? 0), 0);
-  return {
-    grossCents: sum((row) => row.grossCents),
-    feeCents: sum((row) => row.feeCents),
-    netCents: sum((row) => row.netCents),
-    refundedCents: sum((row) => (row.taken ? row.refundedTotalCents : 0)),
-    withoutFee: rows.filter((row) => row.grossCents !== null && row.feeCents === null).length,
-  };
+  const sum = (own: Row[], pick: (row: Row) => number | null) =>
+    own.reduce((total, row) => total + (pick(row) ?? 0), 0);
+  return [...new Set(rows.map((row) => row.currency))].sort().map((currency) => {
+    const own = rows.filter((row) => row.currency === currency);
+    return {
+      currency,
+      payments: own.length,
+      grossCents: sum(own, (row) => row.grossCents),
+      feeCents: sum(own, (row) => row.feeCents),
+      netCents: sum(own, (row) => row.netCents),
+      refundedCents: sum(own, (row) => (row.taken ? row.refundedTotalCents : 0)),
+      withoutFee: own.filter((row) => row.grossCents !== null && row.feeCents === null).length,
+    };
+  });
 }

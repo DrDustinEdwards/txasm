@@ -1,6 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EDITION, asRouteContext, db, refusal, request, setUpRouteHarness } from "./route-harness";
+import { countingLimiter } from "./rate-limiter";
+import {
+  EDITION,
+  asRouteContext,
+  db,
+  refusal,
+  request,
+  setUpRouteHarness,
+  workerEnv,
+} from "./route-harness";
 
 // The Payments page and its export, called as the Worker would: who may open them, what an admin sees that a chair does
 // not, the CSV's formula guard and the "mark handled" action.
@@ -62,7 +71,7 @@ test("the payments page is for the meeting's organizers: a reader is refused, an
   const data = (await load("admin")) as unknown as {
     rows: Array<{ captureId: string | null; taken: { feeCents: number | null } | null }>;
     unmatched: Array<{ id: string }> | null;
-    totals: { grossCents: number; feeCents: number; netCents: number };
+    totals: Array<{ grossCents: number; feeCents: number; netCents: number }>;
   };
   assert.deepEqual(
     data.rows.map((row) => row.captureId),
@@ -72,9 +81,9 @@ test("the payments page is for the meeting's organizers: a reader is refused, an
     data.unmatched?.map((event) => event.id),
     ["um-1"],
   );
-  assert.equal(data.totals.grossCents, 5000);
-  assert.equal(data.totals.feeCents, 200);
-  assert.equal(data.totals.netCents, 4800);
+  assert.equal(data.totals[0]?.grossCents, 5000);
+  assert.equal(data.totals[0]?.feeCents, 200);
+  assert.equal(data.totals[0]?.netCents, 4800);
 });
 
 test("the payments export guards a payer name that opens like a formula and carries fee and net", async () => {
@@ -114,4 +123,21 @@ test("an admin marks an unplaced event handled; a reader cannot, and the first m
     .prepare("SELECT handled_at FROM unmatched_payment_event WHERE id = 'um-1'")
     .first<{ handled_at: number }>();
   assert.equal(again?.handled_at, first?.handled_at);
+});
+
+test("marking an event or a dispute handled counts against its own rate bucket, not the registrations one", async () => {
+  const { used, limiter } = countingLimiter();
+  workerEnv.RATE_LIMITER = limiter;
+  try {
+    await post("admin", { intent: "handled", eventId: "um-1" });
+    await post("admin", { intent: "case-handled", caseId: "none" });
+    const keys = [...used.keys()];
+    assert.ok(
+      keys.some((key) => key.startsWith("payment-handled:")),
+      keys.join(),
+    );
+    assert.ok(!keys.some((key) => key.startsWith("register:")), keys.join());
+  } finally {
+    delete workerEnv.RATE_LIMITER;
+  }
 });

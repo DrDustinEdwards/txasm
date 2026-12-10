@@ -73,10 +73,14 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const { paymentList } = getDataAccess(env);
   const form = await readForm(request, FORM_LIMIT);
   try {
-    if (String(form.get("intent") ?? "") !== "handled") return { error: "Unknown action." };
-    if (await overLimit(env, `register:${actor.userId}`, RATES.register))
+    const intent = String(form.get("intent") ?? "");
+    if (intent !== "handled" && intent !== "case-handled") return { error: "Unknown action." };
+    if (await overLimit(env, `payment-handled:${actor.userId}`, RATES.handled)) {
       return { error: TOO_MANY };
-    await paymentList.markHandled(actor, String(form.get("eventId") ?? ""));
+    }
+    if (intent === "handled")
+      await paymentList.markHandled(actor, String(form.get("eventId") ?? ""));
+    else await paymentList.handleDispute(actor, String(form.get("caseId") ?? ""));
   } catch (error) {
     return formError(error);
   }
@@ -87,9 +91,8 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
   const { edition, rows, q, show, counts, everyPayment, totals, unmatched } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const base = `/admin/editions/${edition.id}/payments`;
-  const currency = rows[0]?.currency ?? "usd";
-  const money = (cents: number | null, own = currency) =>
-    cents === null ? "–" : formatMoney(cents, own);
+  const money = (cents: number | null, currency: string) =>
+    cents === null ? "–" : formatMoney(cents, currency);
   return (
     <AdminPage
       title="Payments"
@@ -157,14 +160,14 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
               },
               {
                 key: "fee",
-                header: "PayPal Fee",
+                header: "Fee at Capture",
                 num: true,
                 sortBy: (row) => row.feeCents ?? -1,
                 cell: (row) => money(row.feeCents, row.currency),
               },
               {
                 key: "net",
-                header: "Net",
+                header: "Net at Capture",
                 num: true,
                 sortBy: (row) => row.netCents ?? -1,
                 cell: (row) => money(row.netCents, row.currency),
@@ -192,31 +195,44 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
                         {line}
                       </Pill>
                     ))}
+                    {row.flags.dispute &&
+                    (row.flags.unreported ||
+                      (!row.flags.dispute.open && row.flags.dispute.attention)) ? (
+                      <RowAction intent="case-handled" fields={{ caseId: row.flags.dispute.id }}>
+                        Mark Handled
+                      </RowAction>
+                    ) : null}
                   </span>
                 ),
               },
             ]}
-            foot={
-              <tr>
-                <th scope="row">Totals</th>
+            foot={totals.map((own) => (
+              <tr key={own.currency}>
+                <th scope="row">
+                  Totals{totals.length > 1 ? ` (${own.currency.toUpperCase()})` : ""}
+                </th>
                 <td />
-                <td>{plural(rows.length, "payment")}</td>
-                <td data-num>{money(totals.grossCents)}</td>
-                <td data-num>{money(totals.feeCents)}</td>
-                <td data-num>{money(totals.netCents)}</td>
-                <td data-num>{money(totals.refundedCents)}</td>
+                <td>{plural(own.payments, "payment")}</td>
+                <td data-num>{money(own.grossCents, own.currency)}</td>
+                <td data-num>{money(own.feeCents, own.currency)}</td>
+                <td data-num>{money(own.netCents, own.currency)}</td>
+                <td data-num>{money(own.refundedCents, own.currency)}</td>
                 <td />
                 <td />
                 <td />
               </tr>
-            }
+            ))}
           />
-          {totals.withoutFee > 0 ? (
-            <Text size="small" tone="muted">
-              {plural(totals.withoutFee, "payment")} show a dash for the fee and net. They were
-              recorded before PayPal's fee was kept; the site asks PayPal for them within a day.
-            </Text>
-          ) : null}
+          <Text size="small" tone="muted">
+            Fee and net are the figures PayPal reported when it took the payment; a refund after
+            that does not change them. Totals are kept apart for each currency.
+            {totals.some((own) => own.withoutFee > 0)
+              ? ` ${plural(
+                  totals.reduce((all, own) => all + own.withoutFee, 0),
+                  "payment",
+                )} show a dash: no fee is on file. The site asks PayPal for missing ones a few at a time, once a day for each payment.`
+              : ""}
+          </Text>
         </>
       )}
 

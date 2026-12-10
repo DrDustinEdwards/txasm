@@ -2,8 +2,9 @@
 // provider reports that no record here matches is kept for an admin (unmatched_payment_event), never only logged.
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import type { Payment } from "../data-access";
-import { chargebackKey } from "../data-access/payment-records";
+import { disputeMoneyKey, reversalKey } from "../data-access/payment-records";
 import type { DisputeEvent, ReversalEvent } from "../data-access/payment-records";
+import { BUYER_FAVOUR } from "../vocab";
 import { type PaymentProvider, type WebhookDelivery, WebhookRefusedError } from "./provider";
 import {
   type PaymentEvents,
@@ -11,6 +12,9 @@ import {
   type SendReceipt,
   settled,
 } from "./reconcile.server";
+
+// What an admin is told when an event's money is in another currency than its payment's: nothing is applied.
+const OTHER_CURRENCY = "the event is in another currency than the payment: nothing was applied";
 
 // The payment a capture belongs to. A capture the site has not recorded yet (its completion is still on the way) is
 // looked up at the provider: if it belongs to one of ours, that payment is settled first.
@@ -31,19 +35,26 @@ async function paymentOfCapture(
 }
 
 // Money a dispute or reversal gave back to the payer goes through the refund path of any refund, so a full return marks the
-// payment refunded and gives each registration its share, and a part return waits on the organizers' assignment.
+// payment refunded and gives each registration its share, and a part return waits on the organizers' assignment. One
+// amount for each case (its key), so a repeat changes nothing: it is applied on every delivery, before the case is
+// recorded or the organizers mailed, so a delivery that failed half way is finished by PayPal's retry.
 const returned = (
   events: PaymentEvents,
   provider: PaymentProvider,
   captureId: string,
+  key: string,
   cents: number,
 ) =>
   events.refunded(provider.id, captureId, cents, {
-    id: chargebackKey(captureId),
+    id: key,
     amountCents: cents,
     cumulative: false,
-    raise: true,
+    chargeback: true,
   });
+
+/** Whether an event's currency is the payment's (an event that names none is taken to be). */
+const sameCurrency = (row: Payment, currency: string | null) =>
+  !currency || currency.toLowerCase() === row.currency.toLowerCase();
 
 async function applyDispute(
   events: PaymentEvents,
@@ -52,13 +63,14 @@ async function applyDispute(
   d: DisputeEvent,
   receipt: SendReceipt | undefined,
 ) {
-  const result = await events.dispute(row, d);
   const captureId = d.captureId || row.providerCaptureId || "";
-  if (result.outcome === "resolved" && d.returnedCents && captureId) {
-    await returned(events, provider, captureId, d.returnedCents);
+  const resolving = d.step === "resolved" || d.status === "RESOLVED";
+  if (resolving && d.returnedCents && captureId) {
+    await returned(events, provider, captureId, disputeMoneyKey(d.disputeId), d.returnedCents);
   }
-  if (result.outcome === "opened") await receipt?.(row.id, "dispute_opened");
-  if (result.outcome === "resolved") await receipt?.(row.id, "dispute_resolved");
+  const result = await events.dispute(row, d);
+  if (result.outcome === "opened") await receipt?.(row.id, "dispute_opened", d.disputeId);
+  if (result.outcome === "resolved") await receipt?.(row.id, "dispute_resolved", d.disputeId);
   return result.outcome;
 }
 
@@ -69,11 +81,9 @@ async function applyReversal(
   r: ReversalEvent,
   receipt: SendReceipt | undefined,
 ) {
+  await returned(events, provider, r.captureId, reversalKey(r), r.amountCents);
   const result = await events.reversal(row, r);
-  if (result === "recorded") {
-    await returned(events, provider, r.captureId, r.amountCents);
-    await receipt?.(row.id, "reversed");
-  }
+  if (result === "recorded") await receipt?.(row.id, "reversed", reversalKey(r));
   return result;
 }
 
@@ -126,29 +136,62 @@ export async function handlePaymentWebhook(
       amountCents: event.refundAmountCents,
       cumulative: event.cumulative,
     };
-    outcome = await events.refunded(provider.id, event.captureId, event.refundedCents, refund);
-    if (outcome === "unknown") {
-      // A refund of a capture the site has not recorded: its completion may still be on the way. The provider says
-      // which checkout the capture belongs to; if it is one of ours, it is settled first and the refund applied.
-      if (await paymentOfCapture(events, provider, event.captureId, receipt)) {
-        outcome = await events.refunded(provider.id, event.captureId, event.refundedCents, refund);
+    const known = await events.byCapture(provider.id, event.captureId);
+    if (known && !sameCurrency(known, event.currency)) {
+      outcome = "currency";
+      unplaced = OTHER_CURRENCY;
+    } else {
+      outcome = await events.refunded(provider.id, event.captureId, event.refundedCents, refund);
+      if (outcome === "unknown") {
+        // A refund of a capture the site has not recorded: its completion may still be on the way. The provider says
+        // which checkout the capture belongs to; if it is one of ours, it is settled first and the refund applied.
+        const row = await paymentOfCapture(events, provider, event.captureId, receipt);
+        if (row && !sameCurrency(row, event.currency)) {
+          outcome = "currency";
+          unplaced = OTHER_CURRENCY;
+        } else if (row) {
+          outcome = await events.refunded(
+            provider.id,
+            event.captureId,
+            event.refundedCents,
+            refund,
+          );
+        }
+        if (outcome === "unknown") unplaced = "no payment here has this capture";
       }
-      if (outcome === "unknown") unplaced = "no payment here has this capture";
     }
   } else if (event.kind === "reversed") {
     const row = await paymentOfCapture(events, provider, event.captureId, receipt);
-    outcome = row ? await applyReversal(events, provider, row, event, receipt) : "unknown";
-    if (!row) unplaced = "no payment here has this capture";
+    if (row && !sameCurrency(row, event.currency)) {
+      outcome = "currency";
+      unplaced = OTHER_CURRENCY;
+    } else {
+      outcome = row ? await applyReversal(events, provider, row, event, receipt) : "unknown";
+      if (!row) unplaced = "no payment here has this capture";
+    }
   } else if (event.kind === "dispute") {
     // Found by the transaction the dispute names, else by the invoice number the checkout carried (the payment's id).
     const row =
       (await paymentOfCapture(events, provider, event.captureId, receipt)) ??
       (event.invoiceId ? await events.byId(event.invoiceId) : undefined);
-    outcome =
-      row && row.provider === provider.id
-        ? await applyDispute(events, provider, row, event, receipt)
-        : "unknown";
-    if (outcome === "unknown") unplaced = "no payment here has this transaction";
+    if (!row || row.provider !== provider.id) {
+      outcome = "unknown";
+      unplaced = "no payment here has this transaction";
+    } else if (!sameCurrency(row, event.currency)) {
+      outcome = "currency";
+      unplaced = OTHER_CURRENCY;
+    } else {
+      outcome = await applyDispute(events, provider, row, event, receipt);
+      // Resolved for the payer with no amount to record: money may have gone back that the site cannot see, so an admin
+      // is told and the payment stays flagged until an organizer marks the case handled.
+      if (
+        (event.step === "resolved" || event.status === "RESOLVED") &&
+        event.outcome === BUYER_FAVOUR &&
+        !event.returnedCents
+      ) {
+        unplaced = "resolved for the payer, but PayPal gave no amount returned: check PayPal";
+      }
+    }
   } else if (event.kind === "unreadable") {
     unplaced = "the event could not be read";
   }

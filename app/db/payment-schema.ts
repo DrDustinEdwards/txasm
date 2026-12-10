@@ -111,6 +111,9 @@ export const paymentDispute = sqliteTable(
     // When the merchant must answer by, as the provider says.
     respondBy: tsMs("respond_by"),
     resolvedAt: tsMs("resolved_at"),
+    // An organizer's mark that a resolved case was dealt with, so it stops needing attention on the payments list.
+    handledAt: tsMs("handled_at"),
+    handledById: text("handled_by_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

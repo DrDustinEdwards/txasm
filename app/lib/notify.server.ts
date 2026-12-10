@@ -266,10 +266,10 @@ const ORGANIZER_KINDS = new Set<PaymentNoticeKind>([
 ]);
 
 // Told to the chairs, the officers with Registrations and Payments, and the settings' contact address.
-async function notifyOrganizers(env: Env, paymentId: string, kind: OrganizerKind) {
+async function notifyOrganizers(env: Env, paymentId: string, kind: OrganizerKind, caseId: string) {
   try {
     const notices = getNotices(env);
-    const dispute = await notices.dispute(paymentId);
+    const dispute = await notices.dispute(paymentId, caseId);
     if (!dispute) return;
     const settings = await getDataAccess(env).settings.get();
     const to = [
@@ -300,8 +300,15 @@ async function notifyOrganizers(env: Env, paymentId: string, kind: OrganizerKind
 }
 
 /** One mail about a payment: the payer's receipt (the default), the payer's notice of what went wrong, or the organizers' notice of a dispute. */
-function notifyPayment(env: Env, paymentId: string, kind: PaymentNoticeKind = "received") {
-  if (ORGANIZER_KINDS.has(kind)) return notifyOrganizers(env, paymentId, kind as OrganizerKind);
+function notifyPayment(
+  env: Env,
+  paymentId: string,
+  kind: PaymentNoticeKind = "received",
+  caseId = "",
+) {
+  if (ORGANIZER_KINDS.has(kind)) {
+    return notifyOrganizers(env, paymentId, kind as OrganizerKind, caseId);
+  }
   return deliver(
     env,
     kind === "received" ? "registration" : "payment",
@@ -325,8 +332,8 @@ function notifyPayment(env: Env, paymentId: string, kind: PaymentNoticeKind = "r
 /** The mailer every payment route and the scheduled check hand to the payment code. */
 export const paymentMailer =
   (env: Env): SendReceipt =>
-  (paymentId, kind) =>
-    notifyPayment(env, paymentId, kind);
+  (paymentId, kind, caseId) =>
+    notifyPayment(env, paymentId, kind, caseId);
 
 export function notifyRole(
   env: Env,

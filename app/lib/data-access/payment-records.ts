@@ -1,12 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, lt } from "drizzle-orm";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import * as schema from "../../db/schema";
-import type {
-  Capture,
-  PaymentEvent,
-  PaymentProviderId,
-  WebhookDelivery,
-} from "../payments/provider";
+import type { PaymentEvent, PaymentProviderId, WebhookDelivery } from "../payments/provider";
 import type { DB } from "./core";
 import { feeOf } from "./payment-flags";
 import type { Payment } from "./payments";
@@ -17,8 +12,14 @@ export type ReversalEvent = Extract<PaymentEvent, { kind: "reversed" }>;
 // How long the scheduled check leaves a payment whose fee it asked about and the provider did not give.
 const FEE_ASK_AGAIN_MS = 24 * 60 * 60 * 1000;
 
-/** The key a dispute's or reversal's money is written under in payment_refund: one per capture (payment-events.ts). */
-export const chargebackKey = (captureId: string) => `chargeback:${captureId}`;
+// The keys a dispute's and a reversal's money is written under in payment_refund, one per case, beside the seller's own
+// refunds (whose ids are PayPal's and never hold a colon): two disputes on one capture both count.
+export const disputeMoneyKey = (disputeId: string) => `dispute:${disputeId}`;
+export const reversalKey = (r: { reversalId: string; captureId: string }) =>
+  `reversal:${r.reversalId || r.captureId}`;
+/** Whether a payment_refund id is money the provider took back (a dispute or reversal) rather than a refund the seller made. */
+export const isChargebackKey = (id: string) =>
+  id.startsWith("dispute:") || id.startsWith("reversal:");
 
 /**
  * What the site keeps beside a payment that is not a status of it: the fee and net the provider reported, the disputes
@@ -37,7 +38,10 @@ export function createPaymentRecords(db: DB) {
     byId: (id: string) => db.query.payment.findFirst({ where: eq(schema.payment.id, id) }),
 
     /** Writes the fee and net a capture reported, only where the payment has none yet. */
-    async fillFees(paymentId: string, capture: Capture) {
+    async fillFees(
+      paymentId: string,
+      capture: { feeCents?: number | null; netCents?: number | null },
+    ) {
       const fee = feeOf(capture);
       if (fee.feeCents === undefined) return;
       await db
@@ -56,7 +60,7 @@ export function createPaymentRecords(db: DB) {
         .from(schema.payment)
         .where(
           and(
-            inArray(schema.payment.status, ["completed", "duplicate", "mismatch"]),
+            inArray(schema.payment.status, ["completed", "duplicate", "mismatch", "refunded"]),
             isNotNull(schema.payment.providerCaptureId),
             isNull(schema.payment.feeCents),
             lt(schema.payment.updatedAt, new Date(now - FEE_ASK_AGAIN_MS)),
@@ -126,7 +130,7 @@ export function createPaymentRecords(db: DB) {
           paymentId: row.id,
           editionId: row.editionId,
           kind: "reversal",
-          providerDisputeId: `reversal:${r.reversalId || r.captureId}`,
+          providerDisputeId: reversalKey(r),
           status: "REVERSED",
           amountCents: r.amountCents,
           currency: r.currency || row.currency,
@@ -136,6 +140,27 @@ export function createPaymentRecords(db: DB) {
         .onConflictDoNothing()
         .returning({ id: schema.paymentDispute.id });
       return made ? ("recorded" as const) : ("already" as const);
+    },
+
+    /**
+     * The refund and chargeback figures of a payment add up to more than was captured: the payment keeps the captured
+     * amount, and an admin is told the figures disagree (once for each distinct sum).
+     */
+    async figuresDisagree(row: Payment, sumCents: number, capCents: number) {
+      const cap = formatMoney(capCents, row.currency);
+      await db
+        .insert(schema.unmatchedPaymentEvent)
+        .values({
+          provider: row.provider,
+          providerEventId: `figures:${row.id}:${sumCents}`,
+          eventType: "REFUND_FIGURES",
+          resourceId: row.providerCaptureId ?? row.id,
+          amountCents: sumCents,
+          currency: row.currency,
+          summary: `Refunds and disputes for ${row.providerCaptureId ?? row.id} add up to ${formatMoney(sumCents, row.currency)}, more than the ${cap} captured: ${cap} is recorded. Check PayPal.`,
+          receivedAt: new Date(),
+        })
+        .onConflictDoNothing();
     },
 
     /**
