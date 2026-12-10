@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { PAYMENT_METHODS, PAYMENT_REF_MAX, type PaymentMethod } from "../vocab";
@@ -16,25 +16,33 @@ import {
 import { deadlinePassed } from "../format";
 import { membershipWrites } from "./membership";
 import { moneyBehind, PROVIDER_METHOD } from "./payment-flags";
-import { balanceCentsOf, paidCentsOf } from "../registration-money";
+import { dueCentsOf, owedBackCentsOf, statusOf, summarize } from "../registration-money";
+import { type EntryInput, entryWrites, ledgerOf, summariesForEdition } from "./registration-ledger";
 
 type Registration = typeof schema.registration.$inferSelect;
 type Category = typeof schema.registrationCategory.$inferSelect;
 
-// A change to a registration and what it does to the person's membership, as one batch.
+// A change to a registration and what it does to the person's membership, as one batch. With ledger entries, they are
+// written with it, the cached balance follows, and the payment status is what the ledger then says (unless the change names one).
 export async function saveRegistration(
   db: DB,
   row: Registration,
   changes: Partial<typeof schema.registration.$inferInsert>,
+  entries: EntryInput[] = [],
 ) {
   // A cancellation keeps its time, which decides whether the fee is refunded; bringing it back clears it.
-  const patch =
+  let patch =
     changes.status && changes.status !== row.status && !("canceledAt" in changes)
       ? { ...changes, canceledAt: changes.status === "canceled" ? new Date() : null }
       : changes;
+  if (entries.length > 0 && !patch.paymentStatus) {
+    const ledger = summarize([...(await ledgerOf(db, row)), ...entries]);
+    patch = { ...patch, paymentStatus: statusOf(ledger, patch.totalCents ?? row.totalCents) };
+  }
   const next = { ...row, ...patch } as Registration;
   await runBatch(db, [
     db.update(schema.registration).set(patch).where(eq(schema.registration.id, row.id)),
+    ...(entries.length > 0 ? entryWrites(db, row, entries) : []),
     ...(await membershipWrites(db, next)),
   ]);
 }
@@ -55,6 +63,53 @@ function pastRefundDeadline(
 // payer would be asked to pay again for what they already paid.
 const PAID_ONLINE =
   "This registration was paid online. Refund it in PayPal first; it is marked refunded here when PayPal reports the refund.";
+
+// For each registration, the part of its payments' refunds that no ledger holds: what the provider reports refunded on a
+// payment (refunded_cents) less the refund entries written against it, shared out by the lines the payment took.
+async function unassignedRefunds(db: DB, editionId: string): Promise<Map<string, number>> {
+  const refunded = await db
+    .select({ id: schema.payment.id, cents: schema.payment.refundedCents })
+    .from(schema.payment)
+    .where(
+      and(
+        eq(schema.payment.editionId, editionId),
+        eq(schema.payment.status, "completed"),
+        gt(schema.payment.refundedCents, 0),
+      ),
+    );
+  const found = new Map<string, number>();
+  if (refunded.length === 0) return found;
+  const assigned = await db
+    .select({
+      paymentId: schema.registrationEntry.paymentId,
+      cents: sql<number>`coalesce(sum(${schema.registrationEntry.amountCents}), 0)`,
+    })
+    .from(schema.registrationEntry)
+    .where(
+      and(
+        eq(schema.registrationEntry.editionId, editionId),
+        eq(schema.registrationEntry.kind, "refund"),
+      ),
+    )
+    .groupBy(schema.registrationEntry.paymentId);
+  const lines = await db
+    .select({
+      paymentId: schema.paymentRegistration.paymentId,
+      registrationId: schema.paymentRegistration.registrationId,
+    })
+    .from(schema.paymentRegistration)
+    .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
+    .where(and(eq(schema.payment.editionId, editionId), gt(schema.payment.refundedCents, 0)));
+  for (const payment of refunded) {
+    const left =
+      payment.cents - Number(assigned.find((a) => a.paymentId === payment.id)?.cents ?? 0);
+    if (left <= 0) continue;
+    for (const line of lines.filter((l) => l.paymentId === payment.id)) {
+      found.set(line.registrationId, (found.get(line.registrationId) ?? 0) + left);
+    }
+  }
+  return found;
+}
 
 /** What an organizer does with a meeting's registrations: the list, payments recorded by hand, status and check-in. */
 export function createRegistrationAdmin(
@@ -133,22 +188,35 @@ export function createRegistrationAdmin(
         ...(await moneyBehind(db, ids("unpaid"))),
         ...(await moneyBehind(db, ids("paid"), ["mismatch"])),
       ]);
+      const money_ = await summariesForEdition(db, editionId, rows);
+      // A refund the provider reports for part of a capture, which no registration's ledger holds yet: shown on the
+      // registrations the payment covered until an organizer assigns it.
+      const unassigned = await unassignedRefunds(db, editionId);
       // Dietary, access and emergency-contact details are for the people who run the meeting: an admin. A chair
       // plans the program and the badges, and does not need them.
       const withheld = isAdmin(actor)
         ? {}
         : { dietary: null, accessNeeds: null, emergencyContact: null };
       return (await withItems(rows)).map((row) => {
-        const money = behind.get(row.id);
+        const taken = behind.get(row.id);
         return {
           ...row,
           ...withheld,
           paidTwice: paidTwice.has(row.id),
-          paidCents: paidCentsOf(row),
-          // Still to pay: all of it while unpaid, the difference after a change raised a paid registration's total.
-          balanceCents: row.status === "active" ? balanceCentsOf(row) : 0,
-          // Paid money a change took past the new total, to be returned by hand (never the fee kept after the refund date).
-          refundOwedCents: row.status === "active" ? row.refundDueCents : 0,
+          // What the ledger holds: money taken less refunds, and what is kept after the refund date.
+          paidCents: money_.get(row.id)?.receivedCents ?? 0,
+          keptCents: money_.get(row.id)?.keptCents ?? 0,
+          // Still to pay: all of it while unpaid, the difference after a change made a paid registration dearer.
+          balanceCents: row.status === "active" ? dueCentsOf(row) : 0,
+          // Owed back: paid money past the total after a change or a check recorded twice; a canceled one's whole payment.
+          refundOwedCents:
+            row.status === "active"
+              ? owedBackCentsOf(row)
+              : row.paymentStatus === "paid" && !pastRefundDeadline(row)
+                ? (money_.get(row.id)?.receivedCents ?? 0)
+                : 0,
+          // A refund PayPal reports that is not assigned to a registration yet.
+          refundNotAssignedCents: unassigned.get(row.id) ?? 0,
           // Paid and then canceled by the refund deadline, or canceled before a payment finished: money is owed back.
           refundDue:
             row.status === "canceled" &&
@@ -161,14 +229,14 @@ export function createRegistrationAdmin(
             pastRefundDeadline(row),
           // "Payment received, check this registration": what was taken, or that its amount differs from what is owed.
           paymentReceived:
-            money && !orphaned.has(row.id)
+            taken && !orphaned.has(row.id)
               ? {
                   // What was taken, and, when that is not what was owed, what was owed.
                   amountCents:
-                    money.status === "mismatch"
-                      ? (money.capturedCents ?? money.paymentCents)
-                      : money.lineCents,
-                  owedCents: money.status === "mismatch" ? money.paymentCents : null,
+                    taken.status === "mismatch"
+                      ? (taken.capturedCents ?? taken.paymentCents)
+                      : taken.lineCents,
+                  owedCents: taken.status === "mismatch" ? taken.paymentCents : null,
                 }
               : null,
         };
@@ -188,58 +256,181 @@ export function createRegistrationAdmin(
       const money = (await moneyBehind(db, [row.id])).get(row.id);
       if (money?.status === "completed") {
         // Paid online and nothing left to pay: nothing to record by hand.
-        if (row.paymentStatus !== "unpaid" && balanceCentsOf(row) === 0) {
+        if (row.paymentStatus !== "unpaid" && dueCentsOf(row) === 0) {
           throw new ValidationError(PAID_ONLINE);
         }
         // A payment already taken for it that covers it: the registration takes that payment, not a second record.
         if (row.paymentStatus === "unpaid" && money.lineCents >= row.totalCents) {
-          await saveRegistration(db, row, {
-            paymentStatus: "paid",
-            paymentMethod: PROVIDER_METHOD[money.provider],
-            paymentRef: money.captureId,
-            paidAt: money.completedAt ?? new Date(),
-            paidCents: row.totalCents,
-          });
+          await saveRegistration(
+            db,
+            row,
+            {
+              paymentMethod: PROVIDER_METHOD[money.provider],
+              paymentRef: money.captureId,
+              paidAt: money.completedAt ?? new Date(),
+            },
+            [
+              {
+                kind: "payment",
+                amountCents: -money.lineCents,
+                method: PROVIDER_METHOD[money.provider],
+                paymentId: money.paymentId,
+                providerRef: money.captureId,
+              },
+            ],
+          );
           return;
         }
       }
-      // What was received now is what the registration costs: the whole of it, or the balance left after a change.
-      await saveRegistration(db, row, {
-        paymentStatus: "paid",
-        paymentMethod: input.method,
-        paymentRef: clipText(input.ref, PAYMENT_REF_MAX),
-        paidAt: new Date(),
-        // Never less than was already received: a change may have left more paid than the total, owed back.
-        paidCents: Math.max(paidCentsOf(row), row.totalCents),
-      });
+      // What is received now is what is still owed: the whole of it, or the balance left after a change. A registration
+      // that owes nothing (paid already) only has its method and reference updated.
+      const owed = dueCentsOf(row);
+      const ref = clipText(input.ref, PAYMENT_REF_MAX);
+      await saveRegistration(
+        db,
+        row,
+        {
+          paymentMethod: input.method,
+          paymentRef: ref,
+          paidAt: new Date(),
+          ...(owed === 0 && row.paymentStatus !== "paid" ? { paymentStatus: "paid" as const } : {}),
+        },
+        owed > 0
+          ? [
+              {
+                kind: "payment",
+                amountCents: -owed,
+                method: input.method,
+                note: ref ? `Check or invoice number ${ref}` : null,
+                actorId: actor.userId,
+                actorRole: "organizer",
+              },
+            ]
+          : [],
+      );
     },
 
+    /**
+     * Marks a registration not paid (a payment recorded by mistake), refunded (the money was returned: the whole of what
+     * is held) or no charge (what is owed is waived). Each writes its entry to the ledger. Money taken online is not
+     * undone by hand: its payment record would stay completed.
+     */
     async setPayment(
       actor: Actor,
       registrationId: string,
       paymentStatus: "unpaid" | "refunded" | "waived",
     ) {
       const row = await mustManage(actor, registrationId);
-      // A registration paid online is not undone by hand: its payment record would stay completed.
-      if (row.paymentStatus === "paid") {
+      const ledger = summarize(await ledgerOf(db, row));
+      if (paymentStatus === "unpaid" && row.paymentStatus === "paid") {
         const money = (await moneyBehind(db, [row.id])).get(row.id);
         if (money?.status === "completed") throw new ValidationError(PAID_ONLINE);
       }
-      await saveRegistration(db, row, {
-        paymentStatus,
-        // Nothing is held in any of the three, and nothing is owed back.
-        paidCents: 0,
-        refundDueCents: 0,
-        // Marked not paid again: how and when it was paid goes with it, so no old check number is left on the row.
-        ...(paymentStatus === "unpaid"
-          ? { paidAt: null, paymentMethod: null, paymentRef: null }
-          : {}),
-      });
+      const by = { actorId: actor.userId, actorRole: "organizer" as const };
+      const entries: EntryInput[] = [];
+      if (paymentStatus === "refunded") {
+        if (ledger.receivedCents <= 0)
+          throw new ValidationError("Nothing is held, so nothing is refunded.");
+        entries.push({
+          kind: "refund",
+          amountCents: ledger.receivedCents,
+          note: "Marked refunded",
+          ...by,
+        });
+      } else if (paymentStatus === "waived") {
+        if (ledger.balanceCents > 0) {
+          entries.push({
+            kind: "waiver",
+            amountCents: -ledger.balanceCents,
+            note: "No charge",
+            ...by,
+          });
+        }
+      } else {
+        // Back to owing the whole total: what was recorded as paid or waived is reversed.
+        if (ledger.paymentsCents > 0) {
+          entries.push({
+            kind: "payment",
+            amountCents: ledger.paymentsCents,
+            note: "Marked not paid",
+            ...by,
+          });
+        }
+        if (ledger.receivedCents < ledger.paymentsCents) {
+          entries.push({
+            kind: "refund",
+            amountCents: -(ledger.paymentsCents - ledger.receivedCents),
+            note: "Marked not paid",
+            ...by,
+          });
+        }
+        if (ledger.waivedCents > 0) {
+          entries.push({
+            kind: "waiver",
+            amountCents: ledger.waivedCents,
+            note: "Marked not paid",
+            ...by,
+          });
+        }
+      }
+      await saveRegistration(
+        db,
+        row,
+        {
+          paymentStatus,
+          // Marked not paid again: how and when it was paid goes with it, so no old check number is left on the row.
+          ...(paymentStatus === "unpaid"
+            ? { paidAt: null, paymentMethod: null, paymentRef: null }
+            : {}),
+        },
+        entries,
+      );
+    },
+
+    /**
+     * Records a refund of an amount against a registration, once the treasurer has returned it in the provider's screens
+     * (or by check). Partial refunds are what this is for: a student of five who canceled, a paid registration that
+     * changed to a cheaper type. A refund PayPal reported for part of a payment and not yet assigned is taken up by it.
+     */
+    async recordRefund(actor: Actor, registrationId: string, amountCents: number) {
+      const row = await mustManage(actor, registrationId);
+      const ledger = summarize(await ledgerOf(db, row));
+      if (!Number.isInteger(amountCents) || amountCents <= 0) {
+        throw new ValidationError("Enter the amount refunded, more than zero.");
+      }
+      if (amountCents > ledger.receivedCents) {
+        throw new ValidationError("That is more than this registration has paid.");
+      }
+      // The payment it was refunded against, when PayPal reported a refund for it that nothing has taken up.
+      const [against] = (
+        await db
+          .select({ id: schema.payment.id, provider: schema.payment.provider })
+          .from(schema.paymentRegistration)
+          .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
+          .where(
+            and(
+              eq(schema.paymentRegistration.registrationId, row.id),
+              eq(schema.payment.status, "completed"),
+              gt(schema.payment.refundedCents, 0),
+            ),
+          )
+      ).slice(0, 1);
+      await saveRegistration(db, row, {}, [
+        {
+          kind: "refund",
+          amountCents,
+          method: against ? PROVIDER_METHOD[against.provider] : null,
+          paymentId: against?.id ?? null,
+          actorId: actor.userId,
+          actorRole: "organizer",
+        },
+      ]);
     },
 
     async setStatus(actor: Actor, registrationId: string, status: "active" | "canceled") {
       const row = await mustManage(actor, registrationId);
       const patch: Partial<typeof schema.registration.$inferInsert> = { status };
+      const adopted: EntryInput[] = [];
       // Bringing a canceled registration back takes a place again, so a fee that has since filled refuses it.
       if (status === "active" && row.status === "canceled") {
         const lines = [
@@ -273,15 +464,20 @@ export function createRegistrationAdmin(
           money.lineCents >= row.totalCents
         ) {
           Object.assign(patch, {
-            paymentStatus: "paid" as const,
             paymentMethod: PROVIDER_METHOD[money.provider],
             paymentRef: money.captureId,
             paidAt: money.completedAt ?? new Date(),
-            paidCents: row.totalCents,
+          });
+          adopted.push({
+            kind: "payment",
+            amountCents: -money.lineCents,
+            method: PROVIDER_METHOD[money.provider],
+            paymentId: money.paymentId,
+            providerRef: money.captureId,
           });
         }
       }
-      await saveRegistration(db, row, patch);
+      await saveRegistration(db, row, patch, adopted);
     },
 
     /** Checks a registration of this meeting in (or undoes it). Only an active registration arrives: a canceled one is refused. */

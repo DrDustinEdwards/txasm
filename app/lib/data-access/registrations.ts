@@ -15,6 +15,7 @@ import {
   ValidationError,
 } from "./core";
 import { deadlinePassed } from "../format";
+import { boughtLine } from "../registration-lines";
 import type { FieldError } from "../field-errors";
 import { membershipWrites, personOnFile } from "./membership";
 import { moneyBehind } from "./payment-flags";
@@ -223,8 +224,8 @@ export function createRegistrations(db: DB) {
         paymentMethod: null,
         paymentRef: null,
         paidAt: null,
-        paidCents: null,
-        refundDueCents: 0,
+        // The ledger starts with the charge, written below; the balance is the whole total until something is paid.
+        balanceCents: totalCents,
         // A taken-over row starts again: nothing of the earlier registration carries over.
         checkedInAt: null,
         canceledAt: null,
@@ -238,6 +239,21 @@ export function createRegistrations(db: DB) {
           existing
             ? db.update(schema.registration).set(values).where(eq(schema.registration.id, id))
             : db.insert(schema.registration).values({ id, ...values, createdAt: registeredAt }),
+          // A taken-over row starts a ledger again (it was never paid, as refused above).
+          db
+            .delete(schema.registrationEntry)
+            .where(eq(schema.registrationEntry.registrationId, id)),
+          db.insert(schema.registrationEntry).values({
+            registrationId: id,
+            editionId,
+            kind: "charge",
+            amountCents: totalCents,
+            currency: fee.currency,
+            toText: boughtLine({ categoryLabel: fee.label, items: lines }),
+            toTotalCents: totalCents,
+            actorId: actor.userId,
+            actorRole: runsRegistrations(actor, editionId) ? "organizer" : "registrant",
+          }),
           db.delete(schema.registrationItem).where(eq(schema.registrationItem.registrationId, id)),
           ...lines.map((line) =>
             db.insert(schema.registrationItem).values({ registrationId: id, ...line }),

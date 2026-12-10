@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "caf67e67-129a-4ffb-a38f-6afd98b89bb4",
+  "id": "a8246df5-2e2f-4201-80eb-e12434f6be7a",
   "prevId": "57da34e3-c1eb-4d6d-9af1-c7f3180d27e6",
   "tables": {
     "abstract_book": {
@@ -5582,20 +5582,12 @@
           "notNull": false,
           "autoincrement": false
         },
-        "paid_cents": {
-          "name": "paid_cents",
+        "balance_cents": {
+          "name": "balance_cents",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "refund_due_cents": {
-          "name": "refund_due_cents",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
         },
         "checked_in_at": {
           "name": "checked_in_at",
@@ -5870,8 +5862,8 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "registration_change": {
-      "name": "registration_change",
+    "registration_entry": {
+      "name": "registration_entry",
       "columns": {
         "id": {
           "name": "id",
@@ -5901,60 +5893,89 @@
           "notNull": true,
           "autoincrement": false
         },
-        "changed_by_id": {
-          "name": "changed_by_id",
-          "type": "text",
+        "amount_cents": {
+          "name": "amount_cents",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "changed_by": {
-          "name": "changed_by",
+        "currency": {
+          "name": "currency",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false,
+          "default": "'usd'"
+        },
+        "method": {
+          "name": "method",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "payment_id": {
+          "name": "payment_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "provider_ref": {
+          "name": "provider_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "from_text": {
           "name": "from_text",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "to_text": {
           "name": "to_text",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "from_total_cents": {
           "name": "from_total_cents",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "to_total_cents": {
           "name": "to_total_cents",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
-        "paid_cents": {
-          "name": "paid_cents",
-          "type": "integer",
+        "actor_id": {
+          "name": "actor_id",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
-        "refund_due_cents": {
-          "name": "refund_due_cents",
-          "type": "integer",
+        "actor_role": {
+          "name": "actor_role",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "created_at": {
@@ -5966,19 +5987,35 @@
         }
       },
       "indexes": {
-        "ix_registration_change": {
-          "name": "ix_registration_change",
+        "ix_registration_entry": {
+          "name": "ix_registration_entry",
           "columns": [
             "registration_id",
             "created_at"
           ],
           "isUnique": false
+        },
+        "ix_registration_entry_edition": {
+          "name": "ix_registration_entry_edition",
+          "columns": [
+            "edition_id"
+          ],
+          "isUnique": false
+        },
+        "uq_registration_entry_ref": {
+          "name": "uq_registration_entry_ref",
+          "columns": [
+            "registration_id",
+            "kind",
+            "provider_ref"
+          ],
+          "isUnique": true
         }
       },
       "foreignKeys": {
-        "registration_change_registration_id_registration_id_fk": {
-          "name": "registration_change_registration_id_registration_id_fk",
-          "tableFrom": "registration_change",
+        "registration_entry_registration_id_registration_id_fk": {
+          "name": "registration_entry_registration_id_registration_id_fk",
+          "tableFrom": "registration_entry",
           "tableTo": "registration",
           "columnsFrom": [
             "registration_id"
@@ -5989,9 +6026,9 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "registration_change_edition_id_edition_id_fk": {
-          "name": "registration_change_edition_id_edition_id_fk",
-          "tableFrom": "registration_change",
+        "registration_entry_edition_id_edition_id_fk": {
+          "name": "registration_entry_edition_id_edition_id_fk",
+          "tableFrom": "registration_entry",
           "tableTo": "edition",
           "columnsFrom": [
             "edition_id"
@@ -6000,6 +6037,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "registration_entry_payment_id_payment_id_fk": {
+          "name": "registration_entry_payment_id_payment_id_fk",
+          "tableFrom": "registration_entry",
+          "tableTo": "payment",
+          "columnsFrom": [
+            "payment_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -6479,6 +6529,14 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "refunded_cents": {
+          "name": "refunded_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
         },
         "status": {
           "name": "status",

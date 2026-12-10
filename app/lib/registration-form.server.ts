@@ -3,6 +3,7 @@ import { parseMoneyInput } from "@dustinedwards/site-runtime/money";
 import { ValidationError } from "./data-access";
 import type { FeeInput } from "./data-access/registration-fees";
 import type { RegistrationInput } from "./data-access/registrations";
+import type { ChangeInput, PersonInput } from "./data-access/registration-change";
 import { optionalId, parseDateTime, parseSortOrder } from "./form.server";
 import { REGISTRATION_KINDS, type RegistrationKind } from "./vocab";
 
@@ -19,6 +20,10 @@ function money(form: FormData, name: string, what: string, required: boolean): n
   if (cents === null) throw new ValidationError(`Enter ${what} of zero or more dollars.`);
   return cents;
 }
+
+/** The amount an organizer says was refunded, in cents. */
+export const parseRefundAmount = (form: FormData): number =>
+  money(form, "amount", "the amount refunded", true) ?? 0;
 
 export function parseFee(form: FormData): FeeInput {
   const kind = field(form, "kind") as RegistrationKind;
@@ -37,14 +42,30 @@ export function parseFee(form: FormData): FeeInput {
   };
 }
 
-/** The attendee form. Add-ons post as `addon:<id>` with a quantity. */
-export function parseRegistration(form: FormData): RegistrationInput {
+/** The type and add-ons of a form. Add-ons post as `addon:<id>` with a quantity. */
+export function parseChange(form: FormData): ChangeInput {
   const addons: Record<string, number> = {};
   for (const [name, value] of form.entries()) {
     if (name.startsWith("addon:")) addons[name.slice(6)] = Number(value) || 0;
   }
+  return { categoryId: field(form, "categoryId"), addons };
+}
+
+/** The new person of a hand-over. */
+export function parsePerson(form: FormData): PersonInput {
   return {
-    categoryId: field(form, "categoryId"),
+    firstName: field(form, "firstName"),
+    lastName: field(form, "lastName"),
+    email: field(form, "email"),
+    institution: field(form, "institution"),
+  };
+}
+
+/** The attendee form. */
+export function parseRegistration(form: FormData): RegistrationInput {
+  const { categoryId, addons } = parseChange(form);
+  return {
+    categoryId,
     firstName: field(form, "firstName"),
     lastName: field(form, "lastName"),
     email: field(form, "email"),

@@ -66,7 +66,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       }
       await da.registrations.checkIn(actor, params.editionId, row.id, true);
       return {
-        scan: { name: row.name, result: "in" as const, owing: row.paymentStatus === "unpaid" },
+        scan: { name: row.name, result: "in" as const, owing: row.balanceCents > 0 },
       };
     }
     const id = String(form.get("registrationId") ?? "");
@@ -105,7 +105,7 @@ function PersonRow({ person }: { person: Person }) {
         </Stack>
         <span className="cap-cluster" data-justify="end">
           {canceled ? <Pill tone="muted">Canceled</Pill> : null}
-          {!canceled && person.paymentStatus === "unpaid" ? (
+          {!canceled && person.balanceCents > 0 ? (
             <Pill tone="warn">Payment outstanding</Pill>
           ) : null}
           {person.checkedInAt ? (

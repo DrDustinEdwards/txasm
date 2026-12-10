@@ -1,6 +1,8 @@
 import { and, asc, eq, isNull, or } from "drizzle-orm";
 import { inList, isUniqueViolation, likeContains } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
+import { dueCentsOf } from "../registration-money";
+import { registeredForMe } from "./registration-attendee";
 import {
   type Actor,
   type DB,
@@ -75,6 +77,8 @@ export function createCheckIn(db: DB) {
     items,
     status: row.status,
     paymentStatus: row.paymentStatus,
+    // What the person still owes at the desk: all of it while unpaid, the balance of a changed registration after.
+    balanceCents: dueCentsOf(row),
     checkedInAt: row.checkedInAt,
   });
 
@@ -96,6 +100,23 @@ export function createCheckIn(db: DB) {
         .map((item) => ({ label: item.label, quantity: item.quantity }));
   };
 
+  // Each registration with its meeting's name and its check-in code (made now if it has none).
+  const withCodes = async <Row extends Registration>(rows: Row[]) => {
+    const editions = rows.length
+      ? await db
+          .select({ id: schema.edition.id, name: schema.edition.name, slug: schema.edition.slug })
+          .from(schema.edition)
+          .where(inList(schema.edition.id, [...new Set(rows.map((row) => row.editionId))]))
+      : [];
+    return Promise.all(
+      rows.map(async (row) => ({
+        ...row,
+        checkInCode: await ensureCode(row),
+        edition: editions.find((e) => e.id === row.editionId) ?? null,
+      })),
+    );
+  };
+
   return {
     /** Every active registration the account made, each with its check-in code (made now if it has none). */
     async mine(actor: Actor, editionId?: string) {
@@ -110,19 +131,12 @@ export function createCheckIn(db: DB) {
           ),
         )
         .orderBy(asc(schema.registration.createdAt));
-      const editions = rows.length
-        ? await db
-            .select({ id: schema.edition.id, name: schema.edition.name, slug: schema.edition.slug })
-            .from(schema.edition)
-            .where(inList(schema.edition.id, [...new Set(rows.map((row) => row.editionId))]))
-        : [];
-      return Promise.all(
-        rows.map(async (row) => ({
-          ...row,
-          checkInCode: await ensureCode(row),
-          edition: editions.find((e) => e.id === row.editionId) ?? null,
-        })),
-      );
+      return withCodes(rows);
+    },
+
+    /** The registrations other accounts made for this account's own addresses, each with its check-in code. */
+    async forMe(actor: Actor, editionId?: string) {
+      return withCodes(await registeredForMe(db, actor, editionId));
     },
 
     /** The meetings the account has an active registration for. Reads only: no check-in code is made. */

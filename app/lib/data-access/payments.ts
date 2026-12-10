@@ -1,12 +1,14 @@
 import { logEvent } from "@dustinedwards/site-runtime/log";
-import { and, eq, exists, inArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import { chunked, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import type { Capture, Checkout, PaymentProviderId } from "../payments/provider";
 import { type Actor, type DB, NotFoundError, runBatch, ValidationError } from "./core";
 import { membershipWrites } from "./membership";
 import { moneyBehind, pendingPayment, PROVIDER_METHOD } from "./payment-flags";
-import { balanceCentsOf, PAID_SQL } from "../registration-money";
+import { dueCentsOf, statusOf, summarize } from "../registration-money";
+import { entryWrites, ledgerOf } from "./registration-ledger";
 
 type Payment = typeof schema.payment.$inferSelect;
 
@@ -37,8 +39,9 @@ async function followMemberships(db: DB, paymentId: string) {
   for (const row of rows) await runBatch(db, await membershipWrites(db, row));
 }
 
-// True when a registration this payment covers is active and already paid by something else: another capture, or an
-// organizer's own record. A registration paid by this very capture does not count (a retry after the first half ran).
+// True when a registration this payment covers is active and already settled by something else: another capture, or an
+// organizer's own record. Asked only when none of them still owes anything. A registration this very capture paid does
+// not count (a retry after the first half ran).
 async function paidByAnother(db: DB, paymentId: string, captureId: string) {
   const [other] = await db
     .select({ id: schema.registration.id })
@@ -47,14 +50,7 @@ async function paidByAnother(db: DB, paymentId: string, captureId: string) {
       and(
         inArray(schema.registration.id, covered(db, paymentId)),
         eq(schema.registration.status, "active"),
-        // A paid registration with a balance left is not settled: its next payment is not a second one.
-        or(
-          inArray(schema.registration.paymentStatus, ["refunded", "waived"]),
-          and(
-            eq(schema.registration.paymentStatus, "paid"),
-            sql`${schema.registration.totalCents} <= ${sql.raw(PAID_SQL)}`,
-          ),
-        ),
+        inArray(schema.registration.paymentStatus, ["paid", "refunded", "waived"]),
       ),
     );
   if (!other) return false;
@@ -64,7 +60,21 @@ async function paidByAnother(db: DB, paymentId: string, captureId: string) {
     .where(
       and(
         inArray(schema.registration.id, covered(db, paymentId)),
-        eq(schema.registration.paymentRef, captureId),
+        or(
+          eq(schema.registration.paymentRef, captureId),
+          inArray(
+            schema.registration.id,
+            db
+              .select({ id: schema.registrationEntry.registrationId })
+              .from(schema.registrationEntry)
+              .where(
+                and(
+                  eq(schema.registrationEntry.kind, "payment"),
+                  eq(schema.registrationEntry.providerRef, captureId),
+                ),
+              ),
+          ),
+        ),
       ),
     )
     .limit(1);
@@ -114,15 +124,14 @@ async function settle(db: DB, row: Payment, capture: Capture): Promise<SettleOut
   }
   const now = new Date();
   const open = and(eq(schema.payment.id, row.id), inArray(schema.payment.status, OPEN));
-  // The registrations first: how many this capture marks paid says whether the money was owed. Their memberships go in
-  // the same batch, so a stop between the two leaves no paid registration without its membership.
+  // The registrations first. Their ledgers, balances, statuses and memberships go in one batch, so a stop between the
+  // steps leaves no paid registration without its entry or its membership.
   const coming = await db
     .select()
     .from(schema.registration)
     .where(
       and(
         inArray(schema.registration.id, covered(db, row.id)),
-        inArray(schema.registration.paymentStatus, ["unpaid", "paid"]),
         eq(schema.registration.status, "active"),
       ),
     );
@@ -137,43 +146,11 @@ async function settle(db: DB, row: Payment, capture: Capture): Promise<SettleOut
     .from(schema.paymentRegistration)
     .where(eq(schema.paymentRegistration.paymentId, row.id));
   const owed = new Map(lines.map((line) => [line.id, line.cents]));
-  const owing = coming.filter((reg) => balanceCentsOf(reg) > 0);
-  if (owing.some((reg) => balanceCentsOf(reg) !== owed.get(reg.id))) {
+  const owing = coming.filter((reg) => dueCentsOf(reg) > 0);
+  if (owing.some((reg) => dueCentsOf(reg) !== owed.get(reg.id))) {
     return markMismatch(db, row, capture);
   }
-  const memberships = (
-    await Promise.all(
-      coming
-        .filter((reg) => reg.paymentStatus === "unpaid")
-        .map((reg) => membershipWrites(db, { ...reg, paymentStatus: "paid" as const })),
-    )
-  ).flat();
-  const [paid] = await db.batch([
-    db
-      .update(schema.registration)
-      .set({
-        paymentStatus: "paid",
-        paymentMethod: PROVIDER_METHOD[row.provider],
-        paymentRef: capture.captureId,
-        paidAt: now,
-        // Paid up to the total: what was owed, whether all of it or only the balance of a changed registration.
-        paidCents: sql`${schema.registration.totalCents}`,
-      })
-      .where(
-        and(
-          inArray(schema.registration.id, covered(db, row.id)),
-          inArray(schema.registration.paymentStatus, ["unpaid", "paid"]),
-          // The amount this payment was for is exactly what the registration still owes.
-          sql`${schema.registration.totalCents} - ${sql.raw(PAID_SQL)} = (SELECT pr.amount_cents FROM payment_registration pr WHERE pr.payment_id = ${row.id} AND pr.registration_id = registration.id)`,
-          // A registration canceled since the payment began is not marked paid; see the orphan check below.
-          eq(schema.registration.status, "active"),
-          exists(db.select({ id: schema.payment.id }).from(schema.payment).where(open)),
-        ),
-      )
-      .returning({ id: schema.registration.id }),
-    ...memberships,
-  ]);
-  if (paid.length === 0 && (await paidByAnother(db, row.id, capture.captureId))) {
+  if (owing.length === 0 && (await paidByAnother(db, row.id, capture.captureId))) {
     // Another attempt (or an organizer) already paid what this one covered: the money moved twice.
     const [marked] = await db
       .update(schema.payment)
@@ -184,6 +161,37 @@ async function settle(db: DB, row: Payment, capture: Capture): Promise<SettleOut
     logEvent("payment_duplicate", { payment: row.id, provider: row.provider }, { level: "error" });
     return "duplicate";
   }
+  // Every active registration the payment covers takes its share as a payment entry. One an organizer already settled
+  // (a check recorded while this checkout was open) is overpaid by that share, and its balance goes below zero: the
+  // organizers' list shows the amount owed back.
+  const statements: BatchItem<"sqlite">[] = [];
+  for (const reg of coming) {
+    const share = owed.get(reg.id) ?? 0;
+    const entry = {
+      kind: "payment" as const,
+      amountCents: -share,
+      method: PROVIDER_METHOD[row.provider],
+      paymentId: row.id,
+      providerRef: capture.captureId,
+      createdAt: now,
+    };
+    const next = summarize([...(await ledgerOf(db, reg)), entry]);
+    const status = statusOf(next, reg.totalCents);
+    statements.push(
+      ...entryWrites(db, reg, [entry]),
+      db
+        .update(schema.registration)
+        .set({
+          paymentStatus: status,
+          paymentMethod: PROVIDER_METHOD[row.provider],
+          paymentRef: capture.captureId,
+          paidAt: now,
+        })
+        .where(eq(schema.registration.id, reg.id)),
+      ...(await membershipWrites(db, { ...reg, paymentStatus: status })),
+    );
+  }
+  await runBatch(db, statements);
   const done = await db
     .update(schema.payment)
     .set({ status: "completed", providerCaptureId: capture.captureId, completedAt: now })
@@ -240,7 +248,7 @@ export function createPayments(db: DB) {
         .select({
           id: schema.registration.id,
           totalCents: schema.registration.totalCents,
-          paidCents: schema.registration.paidCents,
+          balanceCents: schema.registration.balanceCents,
           paymentStatus: schema.registration.paymentStatus,
           currency: schema.registration.currency,
         })
@@ -255,7 +263,7 @@ export function createPayments(db: DB) {
         );
       // What each still owes: all of it while unpaid, only the difference once a change raised a paid registration's total.
       const due = rows
-        .map((row) => ({ ...row, owedCents: balanceCentsOf(row) }))
+        .map((row) => ({ ...row, owedCents: dueCentsOf(row) }))
         .filter((row) => row.owedCents > 0);
       if (due.length === 0) throw new ValidationError("There is nothing to pay.");
       const currency = due[0].currency;
@@ -341,7 +349,7 @@ export function createPayments(db: DB) {
               inArray(schema.registration.paymentStatus, ["unpaid", "paid"]),
             ),
           )
-      ).filter((reg) => balanceCentsOf(reg) > 0);
+      ).filter((reg) => dueCentsOf(reg) > 0);
       const lines = await db
         .select({
           id: schema.paymentRegistration.registrationId,
@@ -352,7 +360,7 @@ export function createPayments(db: DB) {
       const asked = new Map(lines.map((line) => [line.id, line.cents]));
       if (
         owing.length !== lines.length ||
-        owing.some((reg) => balanceCentsOf(reg) !== asked.get(reg.id))
+        owing.some((reg) => dueCentsOf(reg) !== asked.get(reg.id))
       ) {
         await giveUp(db, eq(schema.payment.id, row.id));
         return { payment: row, state: "stale" as const };
@@ -444,28 +452,62 @@ export function createPaymentEvents(db: DB) {
         return "refunded" as const;
       }
       if (row.status !== "completed") return "already" as const;
-      if (refundedCents < row.amountCents) return "partial" as const;
+      if (refundedCents < row.amountCents) {
+        // A refund of part of the capture: kept on the payment, and an organizer assigns it to the registration it was for
+        // (registration-admin.ts recordRefund), so a group's other registrations are not marked refunded by it.
+        await db
+          .update(schema.payment)
+          .set({ refundedCents: Math.max(row.refundedCents, refundedCents) })
+          .where(and(eq(schema.payment.id, row.id), eq(schema.payment.status, "completed")));
+        return "partial" as const;
+      }
+      // The whole capture is refunded: each registration it paid for gets its share back as a refund entry, and is marked
+      // refunded once nothing is held for it. A share an organizer already recorded as returned is not returned twice.
       const paid = and(eq(schema.payment.id, row.id), eq(schema.payment.status, "completed"));
-      // What the registration holds less what this payment took for it; refunded in full once nothing is left, still paid
-      // while an earlier or later payment of a changed registration stands.
-      const took = sql`(SELECT pr.amount_cents FROM payment_registration pr WHERE pr.payment_id = ${row.id} AND pr.registration_id = registration.id)`;
-      const left = sql`max(0, ${sql.raw(PAID_SQL)} - ${took})`;
-      await runBatch(db, [
-        db
-          .update(schema.registration)
-          .set({
-            paidCents: left,
-            refundDueCents: sql`min(${schema.registration.refundDueCents}, ${left})`,
-            paymentStatus: sql`CASE WHEN ${left} = 0 THEN 'refunded' ELSE registration.payment_status END`,
-          })
-          .where(
-            and(
-              inArray(schema.registration.id, covered(db, row.id)),
-              eq(schema.registration.paymentStatus, "paid"),
-            ),
+      const covering = await db
+        .select()
+        .from(schema.registration)
+        .where(
+          and(
+            inArray(schema.registration.id, covered(db, row.id)),
+            eq(schema.registration.paymentStatus, "paid"),
           ),
-        db.update(schema.payment).set({ status: "refunded", refundedAt: new Date() }).where(paid),
-      ]);
+        );
+      const lines = await db
+        .select({
+          id: schema.paymentRegistration.registrationId,
+          cents: schema.paymentRegistration.amountCents,
+        })
+        .from(schema.paymentRegistration)
+        .where(eq(schema.paymentRegistration.paymentId, row.id));
+      const shares = new Map(lines.map((line) => [line.id, line.cents]));
+      const statements: BatchItem<"sqlite">[] = [];
+      for (const reg of covering) {
+        const ledger = await ledgerOf(db, reg);
+        const back = Math.min(shares.get(reg.id) ?? 0, summarize(ledger).receivedCents);
+        if (back <= 0) continue;
+        const entry = {
+          kind: "refund" as const,
+          amountCents: back,
+          method: PROVIDER_METHOD[provider],
+          paymentId: row.id,
+          providerRef: captureId,
+        };
+        statements.push(
+          ...entryWrites(db, reg, [entry]),
+          db
+            .update(schema.registration)
+            .set({ paymentStatus: statusOf(summarize([...ledger, entry]), reg.totalCents) })
+            .where(eq(schema.registration.id, reg.id)),
+        );
+      }
+      statements.push(
+        db
+          .update(schema.payment)
+          .set({ status: "refunded", refundedAt: new Date(), refundedCents })
+          .where(paid),
+      );
+      await runBatch(db, statements);
       await followMemberships(db, row.id);
       return "refunded" as const;
     },

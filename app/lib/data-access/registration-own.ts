@@ -12,6 +12,9 @@ import {
   ValidationError,
 } from "./core";
 import { deadlinePassed } from "../format";
+import { summaryOf } from "./registration-ledger";
+import { isAttendee } from "./registration-attendee";
+import { registrationWindow } from "./registrations";
 
 type Edition = typeof schema.edition.$inferSelect;
 
@@ -71,7 +74,12 @@ export function createRegistrationOwn(db: DB) {
     /** The window for a meeting's registrants, and the date the organizers set (null when they set none). */
     async answersWindow(editionId: string, now = Date.now()) {
       const [edition, editsUntil] = await Promise.all([editionOf(editionId), settingOf(editionId)]);
-      return { ...answersWindow(edition, editsUntil, now), setting: editsUntil };
+      return {
+        ...answersWindow(edition, editsUntil, now),
+        setting: editsUntil,
+        // Whether registration is open: while it is, the person who registered may change the registration itself.
+        registration: registrationWindow(edition, now),
+      };
     },
 
     /** A chair sets the date after which registrants cannot change their answers; null goes back to the meeting's start. */
@@ -87,7 +95,10 @@ export function createRegistrationOwn(db: DB) {
         });
     },
 
-    /** The person who made a registration changes their answers while the window is open. */
+    /**
+     * The person who made a registration, or the person it is for (another account made it for their proved address),
+     * changes their answers while the window is open. Those answers are about the attendee; nothing else is theirs.
+     */
     async updateAnswers(
       actor: Actor,
       registrationId: string,
@@ -97,7 +108,9 @@ export function createRegistrationOwn(db: DB) {
       const row = await db.query.registration.findFirst({
         where: eq(schema.registration.id, registrationId),
       });
-      if (!row || row.registeredById !== actor.userId) throw new NotFoundError();
+      if (!row || (row.registeredById !== actor.userId && !(await isAttendee(db, actor, row)))) {
+        throw new NotFoundError();
+      }
       if (row.status !== "active") {
         throw new ValidationError("A canceled registration cannot be changed.");
       }
@@ -132,7 +145,16 @@ export function createRegistrationOwn(db: DB) {
           .from(schema.registrationItem)
           .where(eq(schema.registrationItem.registrationId, row.id)),
       ]);
-      return { registration: { ...row, items }, edition };
+      const money = await summaryOf(db, row);
+      return {
+        registration: {
+          ...row,
+          items,
+          receivedCents: money.receivedCents,
+          keptCents: money.keptCents,
+        },
+        edition,
+      };
     },
   };
 }

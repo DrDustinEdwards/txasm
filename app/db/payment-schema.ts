@@ -23,6 +23,9 @@ export const payment = sqliteTable(
     currency: text("currency").notNull().default("usd"),
     // What the provider actually took, set when it differs from amount_cents (status "mismatch").
     capturedCents: integer("captured_cents"),
+    // How much of the capture the provider reports refunded so far (the larger of the amounts its refund events carried).
+    // The part of it no registration's ledger holds yet is a refund received that an organizer has not assigned.
+    refundedCents: integer("refunded_cents").notNull().default(0),
     // "pending": a capture was tried and its answer is not known, so the money may have moved. "duplicate": captured
     // after the registrations it covered were already paid, so the payer was charged twice and a refund is due.
     // "mismatch": captured for an amount (captured_cents) other than the one owed; an organizer settles it in the

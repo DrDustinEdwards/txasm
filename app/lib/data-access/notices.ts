@@ -1,8 +1,9 @@
-import { eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { SentEmailOutcome } from "../../db/outreach-schema";
 import type { SentEmailKind } from "../vocab";
 import type { DB } from "./core";
+import { summaryOf } from "./registration-ledger";
 
 // What the site's own notices need to say and to whom: a machine reader like the payment webhook's, with no acting
 // user, called only by app/lib/notify.server.ts after the write it reports has happened. Each notice goes to the
@@ -51,7 +52,33 @@ export function createNotices(db: DB) {
         .innerJoin(schema.edition, eq(schema.edition.id, schema.registration.editionId))
         .innerJoin(schema.user, eq(schema.user.id, schema.registration.registeredById))
         .where(eq(schema.registration.id, registrationId));
-      return row ?? null;
+      if (!row) return null;
+      // The change a "changed" notice reports: the latest one made to it; and where its money stands.
+      const [change] = await db
+        .select({
+          kind: schema.registrationEntry.kind,
+          fromText: schema.registrationEntry.fromText,
+          toText: schema.registrationEntry.toText,
+        })
+        .from(schema.registrationEntry)
+        .where(
+          and(
+            eq(schema.registrationEntry.registrationId, registrationId),
+            inArray(schema.registrationEntry.kind, ["adjustment", "transfer"]),
+          ),
+        )
+        .orderBy(desc(schema.registrationEntry.createdAt))
+        .limit(1);
+      const reg = await db.query.registration.findFirst({
+        where: eq(schema.registration.id, registrationId),
+      });
+      const money = reg ? await summaryOf(db, reg) : null;
+      return {
+        ...row,
+        change: change ?? null,
+        balanceCents: money?.balanceCents ?? 0,
+        keptCents: money?.keptCents ?? 0,
+      };
     },
 
     /** A payment the provider took, its meeting and the account that paid. */

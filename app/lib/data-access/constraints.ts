@@ -91,12 +91,19 @@ function moneyAndScoreRules(): Rule[] {
       expr: `NEW.capacity IS NULL OR (typeof(NEW.capacity) = 'integer' AND NEW.capacity BETWEEN 1 AND ${MAX_FEE_CAPACITY})`,
     },
     cents("registration", "total_cents"),
-    cents("registration", "paid_cents", true),
-    cents("registration", "refund_due_cents"),
-    cents("registration_change", "from_total_cents"),
-    cents("registration_change", "to_total_cents"),
-    cents("registration_change", "paid_cents"),
-    cents("registration_change", "refund_due_cents"),
+    {
+      table: "registration_entry",
+      name: "amount_cents is a whole number of cents",
+      columns: ["amount_cents"],
+      expr: "typeof(NEW.amount_cents) = 'integer'",
+    },
+    {
+      table: "registration",
+      name: "balance_cents is a whole number of cents, or none",
+      columns: ["balance_cents"],
+      expr: "NEW.balance_cents IS NULL OR typeof(NEW.balance_cents) = 'integer'",
+    },
+    cents("payment", "refunded_cents"),
     cents("registration_item", "amount_cents"),
     {
       table: "registration_item",
@@ -155,8 +162,9 @@ const LATER: { suffix: string; columns: LaterColumns }[] = [
   {
     suffix: "_paid",
     columns: {
-      registration: ["paid_cents", "refund_due_cents"],
-      registration_change: null,
+      registration: ["balance_cents"],
+      registration_entry: null,
+      payment: ["refunded_cents"],
     },
   },
 ];

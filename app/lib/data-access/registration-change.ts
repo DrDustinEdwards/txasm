@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import { isUniqueViolation } from "@dustinedwards/site-runtime/d1";
-import { formatMoney } from "@dustinedwards/site-runtime/money";
 import * as schema from "../../db/schema";
 import { ATTENDEE_LIMITS, EDITION_STATUSES } from "../vocab";
 import {
@@ -17,7 +17,8 @@ import {
 } from "./core";
 import { deadlinePassed } from "../format";
 import { boughtLine } from "../registration-lines";
-import { balanceCentsOf, paidCentsOf } from "../registration-money";
+import { dueCentsOf, statusOf, summarize } from "../registration-money";
+import { type EntryInput, entryWrites, ledgerOf } from "./registration-ledger";
 import { membershipWrites, personOnFile } from "./membership";
 import { moneyBehind, pendingPayment } from "./payment-flags";
 import {
@@ -164,50 +165,63 @@ export function createRegistrationChanges(db: DB) {
     if (same) throw new ValidationError(MESSAGES.nothing);
 
     const totalCents = priced.totalCents;
-    const paid = paidCentsOf(row);
-    const wasPaid = row.paymentStatus === "paid";
-    // Paid money past the new total is owed back, unless the refund date had passed when it was changed: then it stays,
-    // and counts toward a later increase. What an earlier change already flagged is never more than is still held.
-    const credit = wasPaid ? Math.max(0, paid - totalCents) : 0;
+    const ledger = await ledgerOf(db, row);
+    const before = summarize(ledger);
+    // The difference moves the balance, and nothing else does: paid money stays paid, so a dearer registration owes
+    // the difference and a cheaper one is owed it back. After the refund date the difference is kept instead, not
+    // returned and not owed.
+    const diff = totalCents - row.totalCents;
     const refundsEnded = row.noRefundAfter !== null && deadlinePassed(row.noRefundAfter, now);
-    const refundDueCents = refundsEnded ? Math.min(row.refundDueCents, credit) : credit;
+    const keptCents =
+      refundsEnded && diff < 0 ? Math.min(-diff, Math.max(0, -(before.balanceCents + diff))) : 0;
+    const entries: EntryInput[] = [
+      {
+        kind: "adjustment",
+        amountCents: diff,
+        fromText: boughtLine({ categoryLabel: row.categoryLabel, items }),
+        toText: boughtLine({ categoryLabel: fee.label, items: priced.lines }),
+        fromTotalCents: row.totalCents,
+        toTotalCents: totalCents,
+      },
+      ...(keptCents > 0
+        ? [
+            {
+              kind: "kept" as const,
+              amountCents: keptCents,
+              note: "Not refunded after the refund date",
+            },
+          ]
+        : []),
+    ];
+    const after = summarize([...ledger, ...entries]);
     const next = {
       categoryId: fee.id,
       categoryLabel: fee.label,
       totalCents,
-      paymentStatus: wasPaid
-        ? ("paid" as const)
-        : totalCents === 0
-          ? ("waived" as const)
-          : ("unpaid" as const),
-      paidCents: wasPaid ? paid : null,
-      refundDueCents,
+      paymentStatus: statusOf(after, totalCents),
     };
     const quote: ChangeQuote = {
-      fromText: boughtLine({ categoryLabel: row.categoryLabel, items }),
-      toText: boughtLine({ categoryLabel: fee.label, items: priced.lines }),
+      fromText: entries[0].fromText as string,
+      toText: entries[0].toText as string,
       fromTotalCents: row.totalCents,
       toTotalCents: totalCents,
       currency: row.currency,
-      paidCents: wasPaid ? paid : 0,
-      balanceCents: balanceCentsOf({ ...next, paidCents: next.paidCents }),
-      refundDueCents,
-      keptCents: credit - refundDueCents,
+      paidCents: after.receivedCents,
+      balanceCents: Math.max(0, after.balanceCents),
+      refundDueCents: Math.max(0, -after.balanceCents),
+      keptCents,
       noRefundAfter: row.noRefundAfter,
     };
-    return { fees, priced, next, quote };
+    return { fees, priced, next, quote, entries };
   };
 
-  // The statements that write a change and its record in one batch; the last two refuse it, rolling the batch back, when
-  // another write got to the row first or the new places are no longer there.
+  // The statements that write a change and its ledger entries in one batch; the second refuses it, rolling the batch back,
+  // when another write got to the row first, and the last when the new places are no longer there.
   const write = async (
     row: Registration,
     patch: Partial<typeof schema.registration.$inferInsert>,
-    record: Omit<typeof schema.registrationChange.$inferInsert, "registrationId" | "editionId">,
-    extra: {
-      statements: Parameters<typeof runBatch>[1];
-      limited?: Pick<Category, "id" | "kind">[];
-    },
+    entries: EntryInput[],
+    extra: { statements: BatchItem<"sqlite">[]; limited?: Pick<Category, "id" | "kind">[] },
   ) => {
     const stamp = new Date();
     const next = { ...row, ...patch } as Registration;
@@ -222,14 +236,8 @@ export function createRegistrationChanges(db: DB) {
             eq(schema.registration.updatedAt, row.updatedAt),
           ),
         ),
-      ...extra.statements,
-      db.insert(schema.registrationChange).values({
-        ...record,
-        registrationId: row.id,
-        editionId: row.editionId,
-      }),
-      ...(await membershipWrites(db, next)),
-      // The update above did not run: something else wrote to the row since it was read.
+      // Straight after it, before any other write bumps the row's time: the update did not run, because something else
+      // wrote to the row since it was read.
       db
         .update(schema.registration)
         .set({ status: sql`NULL` })
@@ -239,6 +247,9 @@ export function createRegistrationChanges(db: DB) {
             sql`${schema.registration.updatedAt} != ${stamp.getTime()}`,
           ),
         ),
+      ...extra.statements,
+      ...entryWrites(db, row, entries),
+      ...(await membershipWrites(db, next)),
       ...(extra.limited && extra.limited.length > 0
         ? [refuseOverLimit(db, row.id, extra.limited)]
         : []),
@@ -287,8 +298,7 @@ export function createRegistrationChanges(db: DB) {
         edition,
         by,
         fees: lines,
-        balanceCents: balanceCentsOf(row),
-        paidCents: paidCentsOf(row),
+        balanceCents: dueCentsOf(row),
       };
     },
 
@@ -307,7 +317,7 @@ export function createRegistrationChanges(db: DB) {
     async change(actor: Actor, registrationId: string, input: ChangeInput, now = Date.now()) {
       const { row, items, by } = await load(actor, registrationId, now);
       await guardMoney(row, now);
-      const { fees, priced, next, quote } = await plan(row, items, input, now);
+      const { fees, priced, next, quote, entries } = await plan(row, items, input, now);
       // Places: only what the registration newly takes, so keeping a full type or add-on is never refused.
       const wanted = [
         ...(priced.fee && priced.fee.id !== row.categoryId
@@ -328,17 +338,7 @@ export function createRegistrationChanges(db: DB) {
         await write(
           row,
           next,
-          {
-            kind: "type",
-            changedById: actor.userId,
-            changedBy: by,
-            fromText: quote.fromText,
-            toText: quote.toText,
-            fromTotalCents: quote.fromTotalCents,
-            toTotalCents: quote.toTotalCents,
-            paidCents: quote.paidCents,
-            refundDueCents: quote.refundDueCents,
-          },
+          entries.map((entry) => ({ ...entry, actorId: actor.userId, actorRole: by })),
           {
             statements: [
               db
@@ -438,17 +438,18 @@ export function createRegistrationChanges(db: DB) {
         await write(
           row,
           patch,
-          {
-            kind: "person",
-            changedById: actor.userId,
-            changedBy: by,
-            fromText: name(row),
-            toText: name(patch),
-            fromTotalCents: row.totalCents,
-            toTotalCents: row.totalCents,
-            paidCents: paidCentsOf(row),
-            refundDueCents: row.refundDueCents,
-          },
+          [
+            {
+              kind: "transfer",
+              amountCents: 0,
+              fromText: name(row),
+              toText: name(patch),
+              fromTotalCents: row.totalCents,
+              toTotalCents: row.totalCents,
+              actorId: actor.userId,
+              actorRole: by,
+            },
+          ],
           { statements: [] },
         );
       } catch (error) {
@@ -462,41 +463,6 @@ export function createRegistrationChanges(db: DB) {
       }
     },
 
-    /**
-     * An organizer records that the money a change left owed back was returned (in the provider's screens). The amount
-     * leaves what the registration holds, and the flag clears.
-     */
-    async recordRefund(actor: Actor, registrationId: string) {
-      const row = await db.query.registration.findFirst({
-        where: eq(schema.registration.id, registrationId),
-      });
-      if (!row || !runsRegistrations(actor, row.editionId)) throw new NotFoundError();
-      if (row.status !== "active" || row.refundDueCents === 0) {
-        throw new ValidationError("No refund is owed for this registration.");
-      }
-      const paid = paidCentsOf(row);
-      const left = Math.max(0, paid - row.refundDueCents);
-      await write(
-        row,
-        { paidCents: left, refundDueCents: 0 },
-        {
-          kind: "refund",
-          changedById: actor.userId,
-          changedBy: "organizer",
-          fromText: `Refund owed: ${formatMoney(row.refundDueCents, row.currency)}`,
-          toText: `Refund returned: ${formatMoney(row.refundDueCents, row.currency)}`,
-          fromTotalCents: row.totalCents,
-          toTotalCents: row.totalCents,
-          paidCents: left,
-          refundDueCents: 0,
-        },
-        { statements: [] },
-      ).catch((error: unknown) => {
-        if (refusedByBatch(error)) throw new ValidationError(MESSAGES.moved);
-        throw error;
-      });
-    },
-
     /** The changes made to a registration, oldest first: for the registrant who made it and the organizers of its meeting. */
     async history(actor: Actor, registrationId: string) {
       const row = await db.query.registration.findFirst({
@@ -508,11 +474,16 @@ export function createRegistrationChanges(db: DB) {
       ) {
         throw new NotFoundError();
       }
-      return db
+      const rows = await db
         .select()
-        .from(schema.registrationChange)
-        .where(eq(schema.registrationChange.registrationId, registrationId))
-        .orderBy(asc(schema.registrationChange.createdAt), desc(schema.registrationChange.id));
+        .from(schema.registrationEntry)
+        .where(
+          and(
+            eq(schema.registrationEntry.registrationId, registrationId),
+            inArray(schema.registrationEntry.kind, ["adjustment", "transfer", "refund"]),
+          ),
+        );
+      return rows.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
     },
   };
 }

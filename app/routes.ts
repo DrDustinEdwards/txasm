@@ -41,6 +41,10 @@ export default [
         "routes/registrations.$registrationId.receipt.tsx",
       ),
       route("my/registrations", "routes/my.registrations.tsx"),
+      route(
+        "my/registrations/:registrationId/change",
+        "routes/my.registrations.$registrationId.change.tsx",
+      ),
       route("my/record", "routes/my.record.tsx"),
       route("submit/:slug", "routes/submit.$slug.tsx"),
       route("meetings/:slug/register", "routes/meetings.$slug.register.tsx"),
@@ -93,6 +97,10 @@ export default [
     route(
       "admin/editions/:editionId/registrations",
       "routes/admin.editions.$editionId.registrations.tsx",
+    ),
+    route(
+      "admin/editions/:editionId/registrations/:registrationId/change",
+      "routes/admin.editions.$editionId.registrations.$registrationId.change.tsx",
     ),
     route("admin/editions/:editionId/review", "routes/admin.editions.$editionId.review.tsx"),
     route(

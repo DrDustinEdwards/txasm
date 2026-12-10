@@ -558,15 +558,15 @@
     {
       "idx": 79,
       "version": "6",
-      "when": 1796918824337,
-      "tag": "0079_registration_change",
+      "when": 1796919880963,
+      "tag": "0079_registration_entry",
       "breakpoints": true
     },
     {
       "idx": 80,
       "version": "6",
-      "when": 1796918838937,
-      "tag": "0080_change_check_triggers",
+      "when": 1796919886546,
+      "tag": "0080_entry_check_triggers",
       "breakpoints": true
     }
   ]
