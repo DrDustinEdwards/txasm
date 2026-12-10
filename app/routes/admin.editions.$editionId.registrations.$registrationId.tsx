@@ -106,7 +106,7 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
             items={[
               ...(canceled
                 ? []
-                : [{ label: "Hand Over To Another Person", href: `${base}/${row.id}/change` }]),
+                : [{ label: "Hand Over to Another Person", href: `${base}/${row.id}/change` }]),
               {
                 label: "Download Receipt",
                 href: `/registrations/${row.id}/receipt`,
@@ -246,7 +246,7 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
                   />
                   <TextField
                     name="ref"
-                    label="Check or invoice number"
+                    label="Check or Invoice Number"
                     labelHidden
                     placeholder="Check or invoice number"
                   />

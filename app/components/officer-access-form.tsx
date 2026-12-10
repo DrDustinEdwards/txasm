@@ -41,7 +41,7 @@ export function OfficerAccessForm({
           <TextField
             id={`${p}-email`}
             name="accountEmail"
-            label="Email they sign in with"
+            label="Sign-In Email"
             type="email"
             defaultValue={access?.email ?? listedEmail}
           />
@@ -68,7 +68,7 @@ export function OfficerAccessForm({
           <ConfirmForm
             intent="access-remove"
             fields={{ id: officerId }}
-            confirm={{ title: `Remove ${name}'s access?`, action: "Remove access" }}
+            confirm={{ title: `Remove ${name}'s access?`, action: "Remove Access" }}
           >
             Remove Access<span className="cap-sr-only"> for {name}</span>
           </ConfirmForm>

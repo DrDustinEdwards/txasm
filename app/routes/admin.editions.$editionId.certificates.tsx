@@ -135,13 +135,13 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
     <AdminPage title="Certificates" edition={edition}>
       <FormStatus status={status} />
       {unset.length > 0 ? (
-        <Banner tone="warn" title="The wording is not set">
+        <Banner tone="warn" title="The Wording Is Not Set">
           {unset.map((kind) => KIND_TITLES[kind]).join(" and ")} cannot be downloaded until their
           heading and wording are filled in below.
         </Banner>
       ) : null}
       {!signers ? (
-        <Banner tone="warn" title="No one is set to sign">
+        <Banner tone="warn" title="No One Is Set to Sign">
           Certificates print without a signature line until a signer is entered below.
         </Banner>
       ) : null}
@@ -170,28 +170,28 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
             <TextField
               id="signer1Name"
               name="signer1Name"
-              label="First signer"
+              label="First Signer"
               defaultValue={settings.signer1Name}
               maxLength={100}
             />
             <TextField
               id="signer1Title"
               name="signer1Title"
-              label="First signer's title"
+              label="First Signer's Title"
               defaultValue={settings.signer1Title}
               maxLength={120}
             />
             <TextField
               id="signer2Name"
               name="signer2Name"
-              label="Second signer"
+              label="Second Signer"
               defaultValue={settings.signer2Name}
               maxLength={100}
             />
             <TextField
               id="signer2Title"
               name="signer2Title"
-              label="Second signer's title"
+              label="Second Signer's Title"
               defaultValue={settings.signer2Title}
               maxLength={120}
             />
@@ -200,8 +200,12 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
             id="released"
             name="released"
             defaultChecked={Boolean(settings.releasedAt)}
-            label="Let presenters, award recipients and attendees download their own certificate from their account"
+            label="Release Certificates"
           />
+          <Text size="small" tone="muted">
+            When this is on, presenters, award recipients and attendees can download their own
+            certificate from their account.
+          </Text>
           <div>
             <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
               Save

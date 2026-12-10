@@ -96,7 +96,7 @@ function CriterionFields({
           />
         </Field>
       </div>
-      <Field label="What judges look for" id={`${id}-description`}>
+      <Field label="What Judges Look For" id={`${id}-description`}>
         <textarea
           name="description"
           rows={2}
@@ -132,7 +132,7 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
         <Empty
           kind="nothing-yet"
           title="The rubric is empty."
-          action={<IntentForm intent="defaults" submit="Load the standard rubric" />}
+          action={<IntentForm intent="defaults" submit="Load the Standard Rubric" />}
         />
       ) : (
         JUDGING_SECTIONS.map((section) => {
@@ -199,7 +199,7 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
       )}
 
       <Panel title="Add an Item">
-        <IntentForm intent="add" submit="Add item" busy="Adding..." gap={3} key={addKey}>
+        <IntentForm intent="add" submit="Add Item" busy="Adding..." gap={3} key={addKey}>
           <CriterionFields id="new" />
         </IntentForm>
       </Panel>

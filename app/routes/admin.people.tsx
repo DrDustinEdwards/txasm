@@ -170,7 +170,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
       title="People"
       actions={
         <>
-          <ButtonLink to="/admin/people/review">Names To Review</ButtonLink>
+          <ButtonLink to="/admin/people/review">Names to Review</ButtonLink>
           <PageMenu items={[{ label: "School Names", href: "/admin/people/schools" }]} />
         </>
       }
@@ -190,7 +190,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
       />
 
       <Disclosure
-        summary="Match names and link records"
+        summary="Match Names and Link Records"
         size="sm"
         marker="triangle"
         defaultOpen={Boolean(report || awards || emails || imported || problems.total)}
@@ -208,7 +208,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                 className="cap-btn"
                 data-variant="primary"
               >
-                {submitting ? "Matching..." : "Match names"}
+                {submitting ? "Matching..." : "Match Names"}
               </button>
             </Stack>
             {report ? (
@@ -216,7 +216,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                 <p>
                   {report.created} people created, {report.linked} names linked, {report.skipped}{" "}
                   left alone for an initial-only first name, {report.toReview} to review.{" "}
-                  {report.toReview > 0 ? <Link to="/admin/people/review">See them all</Link> : null}
+                  {report.toReview > 0 ? <Link to="/admin/people/review">See Them All</Link> : null}
                 </p>
                 <ul className="cap-stack" data-gap="2">
                   {report.suggestions.map((s, i) => (
@@ -243,7 +243,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                   disabled={submitting}
                   className="cap-btn"
                 >
-                  Match authors
+                  Match Authors
                 </button>
                 <button
                   type="submit"
@@ -252,7 +252,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                   disabled={submitting}
                   className="cap-btn"
                 >
-                  Link awards to abstracts
+                  Link Awards to Abstracts
                 </button>
                 <button
                   type="submit"
@@ -261,7 +261,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                   disabled={submitting}
                   className="cap-btn"
                 >
-                  Collect emails for sign-in
+                  Collect Emails for Sign-In
                 </button>
               </div>
             </Stack>

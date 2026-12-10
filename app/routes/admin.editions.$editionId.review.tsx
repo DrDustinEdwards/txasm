@@ -370,11 +370,11 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
               name="reviewerId"
               form="bulk-assign"
               size="sm"
-              aria-label="Reviewer for the selected abstracts"
+              aria-label="Reviewer for the Selected Abstracts"
               required
               defaultValue=""
               options={[
-                { value: "", label: "Choose A Reviewer", disabled: true },
+                { value: "", label: "Choose a Reviewer", disabled: true },
                 ...reviewers.map((r) => ({
                   value: r.userId,
                   label: r.name ? `${r.name} (${r.email})` : r.email,

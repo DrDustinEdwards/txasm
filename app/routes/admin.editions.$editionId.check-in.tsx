@@ -106,7 +106,7 @@ function PersonRow({ person }: { person: Person }) {
         <span className="cap-cluster" data-justify="end">
           {canceled ? <Pill tone="muted">Canceled</Pill> : null}
           {!canceled && person.balanceCents > 0 ? (
-            <Pill tone="warn">Payment outstanding</Pill>
+            <Pill tone="warn">Payment Outstanding</Pill>
           ) : null}
           {person.checkedInAt ? (
             <Pill tone="ok">Checked in {formatDate(person.checkedInAt, DATE_TIME)}</Pill>
@@ -149,7 +149,7 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
       <FormStatus status={status} />
       <Text size="small" tone="muted">
         {counts.here} of {counts.active} registered people have checked in.{" "}
-        <Link to={`${base}/registrations`}>See every registration</Link>
+        <Link to={`${base}/registrations`}>See Every Registration</Link>
       </Text>
 
       <div role="status" aria-live="polite">
@@ -192,7 +192,7 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
             <TextField
               id="typed-code"
               name="code"
-              label="Check-in code"
+              label="Check-In Code"
               labelHidden
               autoComplete="off"
               autoCapitalize="characters"

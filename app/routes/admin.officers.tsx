@@ -145,27 +145,29 @@ function OfficerFields({ row, section }: { row?: Row; section: OfficerSection })
       <TextField
         id={`${p}-affiliation`}
         name="affiliation"
-        label="Affiliation Or Institution"
+        label="Affiliation or Institution"
         defaultValue={row?.affiliation ?? ""}
       />
       <TextField
         id={`${p}-termStart`}
         name="termStart"
-        label="Term Starts (June Of)"
+        label="Term Start Year"
+        help="A term begins on July 1 of this year."
         inputMode="numeric"
         defaultValue={row?.termStart ?? ""}
       />
       <TextField
         id={`${p}-termEnd`}
         name="termEnd"
-        label="Term Ends (June Of)"
+        label="Term End Year"
+        help="A term ends on June 30 of this year."
         inputMode="numeric"
         defaultValue={row?.termEnd ?? ""}
       />
       <TextField
         id={`${p}-term`}
         name="term"
-        label="Term, As Printed"
+        label="Term, as Printed"
         defaultValue={row?.term ?? ""}
       />
       <TextField

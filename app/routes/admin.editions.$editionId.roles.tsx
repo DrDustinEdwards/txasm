@@ -1,14 +1,18 @@
 import { Field, TextField } from "capsomer/react/field";
 import { notifyRole } from "~/lib/notify.server";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Stack } from "capsomer/react/stack";
 import { NativeSelect } from "capsomer/react/select-native";
 import { data, useActionData } from "react-router";
 import { ConfirmForm } from "~/components/confirm-form";
 import { IntentForm, useResetKey } from "~/components/intent-form";
 import { GRANTABLE_ROLE_LABELS } from "~/lib/vocab";
 import { Panel } from "capsomer/react/panel";
-import { Text } from "capsomer/react/text";
+import { Empty } from "capsomer/react/empty";
+import { ButtonLink } from "capsomer/react/link";
+import { formatDate } from "capsomer/behavior/time";
+import { AdminList, type ListColumn } from "~/components/list-view";
+import { queryList, type ListSpec } from "~/lib/list-query";
+import { DATE_MEDIUM } from "~/lib/format";
 import { AdminPage } from "~/components/admin-page";
 import type { Route } from "./+types/admin.editions.$editionId.roles";
 import { pageTitle } from "~/lib/site-meta";
@@ -23,11 +27,50 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Roles"));
 }
 
+type Grant = {
+  id: string;
+  userId: string;
+  role: string;
+  name: string | null;
+  email: string;
+  createdAt: Date;
+};
+
+/** The table's address: ?q=&role=&sort=&dir=&page=. */
+const spec: ListSpec<Grant> = {
+  search: (row) => `${row.name ?? ""} ${row.email}`,
+  filters: [
+    {
+      key: "role",
+      label: "Role",
+      options: [
+        { value: "all", label: "All Roles", test: () => true },
+        ...(Object.keys(GRANTABLE_ROLE_LABELS) as (keyof typeof GRANTABLE_ROLE_LABELS)[]).map(
+          (role) => ({
+            value: role,
+            label: GRANTABLE_ROLE_LABELS[role].many,
+            test: (row: Grant) => row.role === role,
+          }),
+        ),
+      ],
+    },
+  ],
+  sorts: {
+    person: (row) => row.name || row.email,
+    role: (row) => row.role,
+    granted: (row) => row.createdAt.getTime(),
+  },
+  sort: { key: "role", dir: "asc" },
+  perPage: 50,
+};
+
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireAdminEdition(request, params.editionId);
   const grants = await da.roles.listForEdition(actor, params.editionId);
+  const rows = grants.map((grant) => ({ ...grant, id: `${grant.userId}:${grant.role}` }));
+  const { matching: _matching, ...list } = queryList(rows, new URL(request.url), spec);
   // The grantable roles, sent from here so the page never imports the data layer.
-  return { edition, grants, roles: [...GRANTABLE_ROLES] };
+  return { edition, list, roles: [...GRANTABLE_ROLES] };
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
@@ -66,28 +109,87 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function EditionRoles({ loaderData }: Route.ComponentProps) {
-  const { edition, grants, roles } = loaderData;
+  const { edition, list, roles } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const addKey = useResetKey(actionData, !!actionData && "added" in actionData);
 
+  const columns: ListColumn<(typeof list.rows)[number]>[] = [
+    {
+      key: "person",
+      header: "Person",
+      sortable: true,
+      cell: (grant) => (
+        <>
+          {grant.name || grant.email}
+          {grant.name ? <span className="sub">{grant.email}</span> : null}
+        </>
+      ),
+    },
+    {
+      key: "role",
+      header: "Role",
+      sortable: true,
+      phone: "key",
+      cell: (grant) =>
+        GRANTABLE_ROLE_LABELS[grant.role as keyof typeof GRANTABLE_ROLE_LABELS]?.one ?? grant.role,
+    },
+    {
+      key: "granted",
+      header: "Added",
+      sortable: true,
+      drop: 1,
+      cell: (grant) => formatDate(grant.createdAt, DATE_MEDIUM),
+    },
+  ];
+
   return (
-    <AdminPage title="Roles" edition={edition}>
+    <AdminPage
+      title="Roles"
+      edition={edition}
+      actions={
+        <ButtonLink to="#add-role" variant="primary">
+          Add a Person
+        </ButtonLink>
+      }
+    >
       <FormStatus status={status} />
 
-      <div className="cap-grid" data-cols="3">
-        {roles.map((role) => (
-          <RoleList
-            key={role}
-            title={GRANTABLE_ROLE_LABELS[role].many}
-            empty={`No ${GRANTABLE_ROLE_LABELS[role].many.toLowerCase()} yet.`}
-            grants={grants.filter((g) => g.role === role)}
-          />
-        ))}
-      </div>
+      <AdminList
+        base={`/admin/editions/${edition.id}/roles`}
+        spec={spec}
+        view={list}
+        columns={columns}
+        caption="People with a role on this meeting"
+        noun="people"
+        searchLabel="Search People"
+        rowName={(grant) => grant.name || grant.email}
+        rowAction={(grant) => {
+          const role = GRANTABLE_ROLE_LABELS[grant.role as keyof typeof GRANTABLE_ROLE_LABELS];
+          const who = grant.name || grant.email;
+          return (
+            <ConfirmForm
+              intent="revoke"
+              fields={{ userId: grant.userId, role: grant.role }}
+              variant="default"
+              confirm={{
+                title: `Remove ${who} as ${role?.one ?? grant.role}?`,
+                action: "Remove Role",
+              }}
+            >
+              Remove
+              <span className="cap-sr-only">
+                {" "}
+                {who} as {role?.one ?? grant.role}
+              </span>
+            </ConfirmForm>
+          );
+        }}
+        empty={<Empty kind="nothing-yet" title="Nobody has a role on this meeting yet." />}
+      />
 
       <Panel title="Add a Person" id="add-role">
-        <IntentForm key={addKey} intent="grant" submit="Add role" busy="Adding...">
+        <IntentForm key={addKey} intent="grant" submit="Add Role" busy="Adding...">
           <div className="cap-grid" data-cols="2">
             <TextField
               id="email"
@@ -113,58 +215,5 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
         </IntentForm>
       </Panel>
     </AdminPage>
-  );
-}
-
-function RoleList({
-  title,
-  empty,
-  grants,
-}: {
-  title: string;
-  empty: string;
-  grants: Array<{
-    userId: string;
-    role: string;
-    name: string | null;
-    email: string;
-  }>;
-}) {
-  return (
-    <Panel title={title} count={grants.length} level={2} size="sm">
-      {grants.length === 0 ? (
-        <Text size="small" tone="muted">
-          {empty}
-        </Text>
-      ) : (
-        <ul className="divided">
-          {grants.map((grant) => (
-            <li key={`${grant.userId}-${grant.role}`} className="row-pad">
-              <div className="cap-spread">
-                <Stack gap={1}>
-                  <strong>{grant.name || grant.email}</strong>
-                  {grant.name ? (
-                    <Text as="span" size="small" tone="muted">
-                      {grant.email}
-                    </Text>
-                  ) : null}
-                </Stack>
-                <ConfirmForm
-                  intent="revoke"
-                  fields={{ userId: grant.userId, role: grant.role }}
-                  label={`Remove ${grant.email} from ${title.toLowerCase()}`}
-                  confirm={{
-                    title: `Remove ${grant.name || grant.email} from ${title.toLowerCase()}?`,
-                    action: "Remove role",
-                  }}
-                >
-                  Remove
-                </ConfirmForm>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Panel>
   );
 }

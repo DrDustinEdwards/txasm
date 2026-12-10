@@ -1,4 +1,3 @@
-import { EditDisclosure } from "~/components/hidden-subject";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Check, Field, TextField } from "capsomer/react/field";
@@ -9,7 +8,10 @@ import { IntentForm, useResetKey } from "~/components/intent-form";
 import { AwardTextFields } from "~/components/award-fields";
 import { joinMeta } from "~/lib/format";
 import { Panel } from "capsomer/react/panel";
-import { Link } from "capsomer/react/link";
+import { ButtonLink } from "capsomer/react/link";
+import { AdminList, type ListColumn } from "~/components/list-view";
+import { EditToggle, useOpenRows } from "~/components/row-edit";
+import { queryList, type ListSpec } from "~/lib/list-query";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.awards.$slug";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -27,6 +29,36 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Manage Award"));
 }
 
+/** The recipients table's address: ?q=&year=&sort=&dir=&page=. The years are the ones this award has. */
+function specFor(years: readonly string[]): ListSpec<AwardRecipientView> {
+  return {
+    search: (row) =>
+      `${row.personName} ${row.institution ?? ""} ${row.mentor ?? ""} ${row.category ?? ""} ${row.placement ?? ""}`,
+    filters: [
+      {
+        key: "year",
+        label: "Year",
+        options: [
+          { value: "all", label: "All Years", test: () => true },
+          ...years.map((year) => ({
+            value: year,
+            label: year,
+            test: (row: AwardRecipientView) => row.year === year,
+          })),
+        ],
+      },
+    ],
+    sorts: {
+      year: (row) => row.year,
+      name: (row) => row.personName,
+      institution: (row) => row.institution,
+      placement: (row) => row.placement,
+    },
+    sort: { key: "year", dir: "desc" },
+    perPage: 30,
+  };
+}
+
 export async function loader({ request, context, params }: Route.LoaderArgs) {
   const { actor } = await requireArea(request, "awards");
   const da = getDataAccess(context.get(cloudflareContext).env);
@@ -34,6 +66,12 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const recipients = await da.awardRecipients.listForAward(award.id);
   const editionRows = await da.editions.list(actor);
   const editions = editionRows.map((e) => ({ id: e.id, name: e.name }));
+  const years = [...new Set(recipients.map((recipient) => recipient.year))].sort().reverse();
+  const { matching: _matching, ...list } = queryList(
+    recipients,
+    new URL(request.url),
+    specFor(years),
+  );
   return {
     award: {
       id: award.id,
@@ -44,7 +82,8 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       sortOrder: award.sortOrder,
       forStudents: award.forStudents,
     },
-    recipients,
+    list,
+    years,
     editions,
   };
 }
@@ -127,7 +166,7 @@ function RecipientFields({
     <div className="cap-grid" data-cols="2">
       <TextField
         id={`person-${base}`}
-        label="Recipient name"
+        label="Recipient Name"
         name="personName"
         type="text"
         required
@@ -177,7 +216,7 @@ function RecipientFields({
           name="editionId"
           defaultValue={recipient?.editionId ?? ""}
           options={[
-            { value: "", label: "Not linked to a meeting" },
+            { value: "", label: "Not Linked to a Meeting" },
             ...editions.map((edition) => ({ value: edition.id, label: edition.name })),
           ]}
         />
@@ -188,98 +227,149 @@ function RecipientFields({
 }
 
 export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
-  const { award, recipients, editions } = loaderData;
+  const { award, list, years, editions } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const addKey = useResetKey(actionData, !!actionData && "added" in actionData);
+  const { open, toggle } = useOpenRows();
+
+  const columns: ListColumn<AwardRecipientView>[] = [
+    {
+      key: "name",
+      header: "Recipient",
+      sortable: true,
+      cell: (recipient) => (
+        <>
+          {recipient.personName}
+          <span className="sub phone-sub">
+            {joinMeta([recipient.placement, recipient.institution])}
+          </span>
+        </>
+      ),
+    },
+    { key: "year", header: "Year", sortable: true, phone: "key", cell: (r) => r.year },
+    {
+      key: "category",
+      header: "Category",
+      drop: 2,
+      cell: (recipient) => recipient.category || "–",
+    },
+    {
+      key: "placement",
+      header: "Placement",
+      sortable: true,
+      drop: 1,
+      cell: (recipient) => recipient.placement || "–",
+    },
+    {
+      key: "institution",
+      header: "Institution",
+      sortable: true,
+      drop: 1,
+      cell: (recipient) => (
+        <>
+          {recipient.institution || "–"}
+          {recipient.mentor ? <span className="sub">Mentor: {recipient.mentor}</span> : null}
+        </>
+      ),
+    },
+  ];
 
   return (
     <AdminPage
       title={award.name}
       crumbs={[{ label: "Awards", href: "/admin/awards" }]}
-      actions={<Link to={`/awards/${award.slug}`}>Public page</Link>}
-      narrow
+      actions={
+        <>
+          <ButtonLink to={`/awards/${award.slug}`}>Public Page</ButtonLink>
+          <ButtonLink to="#add-recipient" variant="primary">
+            Add a Recipient
+          </ButtonLink>
+        </>
+      }
     >
       <FormStatus status={status} />
 
-      <Panel title="Award Definition" headingId="definition-heading">
-        <IntentForm intent="award-update" submit="Save definition">
-          <AwardTextFields award={award} />
-          <div className="short-field">
-            <SortOrderField id="sortOrder" defaultValue={award.sortOrder} />
-          </div>
-          <Check
-            name="forStudents"
-            defaultChecked={award.forStudents}
-            label="Student award (winners get no profile page)"
-          />
-        </IntentForm>
-      </Panel>
-
-      <Stack as="section" aria-labelledby="recipients-heading">
+      <Stack as="section" gap={4} aria-labelledby="recipients-heading">
         <Title as="h2" size={4} id="recipients-heading">
           Recipients
         </Title>
-        {recipients.length === 0 ? (
-          <Empty kind="nothing-yet" title="No recipients yet." />
-        ) : (
-          <ul className="divided">
-            {recipients.map((recipient) => (
-              <li key={recipient.id} className="row-pad">
-                <Stack gap={3}>
-                  <div className="cap-spread">
-                    <div className="cap-shrink">
-                      <Text weight="strong">
-                        {joinMeta([recipient.year, recipient.personName])}
-                      </Text>
-                      <Text size="small" tone="muted">
-                        {joinMeta([
-                          recipient.category,
-                          recipient.placement,
-                          recipient.institution,
-                          recipient.mentor ? `Mentor: ${recipient.mentor}` : "",
-                        ])}
-                      </Text>
-                    </div>
-                    <ConfirmForm
-                      intent="recipient-remove"
-                      fields={{ recipientId: recipient.id }}
-                      confirm={{
-                        title: `Remove ${recipient.personName}?`,
-                        action: "Remove recipient",
-                      }}
-                    >
-                      Remove<span className="cap-sr-only"> {recipient.personName}</span>
-                    </ConfirmForm>
-                  </div>
-                  <EditDisclosure label="Edit recipient" subject={recipient.personName}>
-                    <IntentForm
-                      intent="recipient-update"
-                      fields={{ recipientId: recipient.id }}
-                      submit="Save recipient"
-                      size="sm"
-                      gap={4}
-                    >
-                      <RecipientFields recipient={recipient} editions={editions} />
-                    </IntentForm>
-                  </EditDisclosure>
-                </Stack>
-              </li>
-            ))}
-          </ul>
-        )}
+        <AdminList
+          base={`/admin/awards/${award.slug}`}
+          spec={specFor(years)}
+          view={list}
+          columns={columns}
+          caption="Recipients"
+          noun="recipients"
+          searchLabel="Search Recipients"
+          rowName={(recipient) => recipient.personName}
+          rowAction={(recipient) => (
+            <EditToggle
+              open={open.has(recipient.id)}
+              onToggle={() => toggle(recipient.id)}
+              subject={recipient.personName}
+            />
+          )}
+          rowDetail={(recipient) =>
+            open.has(recipient.id) ? (
+              <Stack gap={4}>
+                <IntentForm
+                  intent="recipient-update"
+                  fields={{ recipientId: recipient.id }}
+                  submit="Save Recipient"
+                  size="sm"
+                  gap={4}
+                >
+                  <RecipientFields recipient={recipient} editions={editions} />
+                </IntentForm>
+                <div>
+                  <ConfirmForm
+                    intent="recipient-remove"
+                    fields={{ recipientId: recipient.id }}
+                    variant="default"
+                    confirm={{
+                      title: `Remove ${recipient.personName}?`,
+                      action: "Remove Recipient",
+                    }}
+                  >
+                    Remove<span className="cap-sr-only"> {recipient.personName}</span>
+                  </ConfirmForm>
+                </div>
+              </Stack>
+            ) : null
+          }
+          empty={<Empty kind="nothing-yet" title="No recipients yet." />}
+        />
 
-        <Panel title="Add a Recipient" level={3} headingId="add-recipient-heading">
+        <Panel
+          title="Add a Recipient"
+          level={3}
+          headingId="add-recipient-heading"
+          id="add-recipient"
+        >
           <IntentForm
             key={addKey}
             intent="recipient-create"
-            submit="Add recipient"
+            submit="Add Recipient"
             busy="Adding..."
           >
             <RecipientFields editions={editions} />
           </IntentForm>
         </Panel>
       </Stack>
+
+      <Panel title="Award Definition" headingId="definition-heading">
+        <IntentForm intent="award-update" submit="Save Definition">
+          <AwardTextFields award={award} />
+          <div className="short-field">
+            <SortOrderField id="sortOrder" defaultValue={award.sortOrder} />
+          </div>
+          <Check name="forStudents" defaultChecked={award.forStudents} label="Student Award" />
+          <Text size="small" tone="muted">
+            Winners of a student award get no profile page.
+          </Text>
+        </IntentForm>
+      </Panel>
 
       <Panel title="Remove This Award" headingId="remove-heading">
         <Stack gap={3}>
@@ -291,10 +381,10 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
               variant="danger"
               confirm={{
                 title: `Remove ${award.name} and all its recipients?`,
-                action: "Remove award",
+                action: "Remove Award",
               }}
             >
-              Remove award
+              Remove Award
             </ConfirmForm>
           </div>
         </Stack>

@@ -240,54 +240,54 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
                 timeZone={MEETING_ZONE}
                 id="registrationOpensAt"
                 name="registrationOpensAt"
-                label="Registration opens"
+                label="Registration Opens"
                 defaultDate={edition.registrationOpensAt}
               />
               <DateTimeField
                 timeZone={MEETING_ZONE}
                 id="registrationClosesAt"
                 name="registrationClosesAt"
-                label="Registration closes"
+                label="Registration Closes"
                 defaultDate={edition.registrationClosesAt}
               />
               <DateTimeField
                 timeZone={MEETING_ZONE}
                 id="registrantEditsUntil"
                 name="registrantEditsUntil"
-                label="Registrants can change answers until"
+                label="Registrants Can Change Answers Until"
                 defaultDate={answersUntil}
               />
               <DateTimeField
                 timeZone={MEETING_ZONE}
                 id="submissionOpensAt"
                 name="submissionOpensAt"
-                label="Abstracts open"
+                label="Abstracts Open"
                 defaultDate={edition.submissionOpensAt}
               />
               <DateTimeField
                 timeZone={MEETING_ZONE}
                 id="submissionDeadline"
                 name="submissionDeadline"
-                label="Abstracts due"
+                label="Abstracts Due"
                 defaultDate={edition.submissionDeadline}
               />
               <DateTimeField
                 timeZone={MEETING_ZONE}
                 id="reviewDeadline"
                 name="reviewDeadline"
-                label="Reviews due"
+                label="Reviews Due"
                 defaultDate={edition.reviewDeadline}
               />
               <DateTimeField
                 timeZone={MEETING_ZONE}
                 id="abstractsPublicAt"
                 name="abstractsPublicAt"
-                label="Abstracts public"
+                label="Abstracts Public"
                 defaultDate={edition.abstractsPublicAt}
               />
               <TextField
                 id="abstractWordLimit"
-                label="Abstract word limit"
+                label="Abstract Word Limit"
                 name="abstractWordLimit"
                 type="number"
                 min={1}
@@ -302,7 +302,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
           <CharacterCount
             id="paymentInstructions"
             name="paymentInstructions"
-            label="Payment instructions"
+            label="Payment Instructions"
             help="Shown to registrants on the registration page and the invoice. The Pay button appears there when online payment is set up."
             rows={4}
             limit={PAYMENT_INSTRUCTIONS_MAX}

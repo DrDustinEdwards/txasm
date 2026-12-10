@@ -1,14 +1,15 @@
 import { IntentForm } from "~/components/intent-form";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Stack } from "capsomer/react/stack";
 import { TextField } from "capsomer/react/field";
 import { useActionData } from "react-router";
 import { Panel } from "capsomer/react/panel";
-import { Text } from "capsomer/react/text";
+import { Stack } from "capsomer/react/stack";
+import { ButtonLink } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
-import "capsomer/disclosure.css";
-import { EditDisclosure } from "~/components/hidden-subject";
+import { AdminList, type ListColumn } from "~/components/list-view";
+import { EditToggle, useOpenRows } from "~/components/row-edit";
+import { queryList, type ListSpec } from "~/lib/list-query";
 import { AdminPage } from "~/components/admin-page";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.sponsors";
@@ -23,10 +24,53 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Sponsors"));
 }
 
+type SponsorRow = {
+  id: string;
+  name: string;
+  tier: string | null;
+  url: string | null;
+  sortOrder: number;
+};
+
+/** The table's address: ?q=&tier=&sort=&dir=&page=. The tiers are the ones this meeting's sponsors have. */
+function specFor(tiers: readonly string[]): ListSpec<SponsorRow> {
+  return {
+    search: (row) => `${row.name} ${row.tier ?? ""} ${row.url ?? ""}`,
+    filters: [
+      {
+        key: "tier",
+        label: "Tier",
+        options: [
+          { value: "all", label: "All Tiers", test: () => true },
+          ...tiers.map((tier) => ({
+            value: tier,
+            label: tier,
+            test: (row: SponsorRow) => row.tier === tier,
+          })),
+          { value: "none", label: "No Tier", test: (row: SponsorRow) => !row.tier },
+        ],
+      },
+    ],
+    sorts: {
+      order: (row) => row.sortOrder,
+      name: (row) => row.name,
+      tier: (row) => row.tier,
+    },
+    sort: { key: "order", dir: "asc" },
+    perPage: 30,
+  };
+}
+
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
   const sponsors = await da.sponsors.listForEdition(actor, params.editionId);
-  return { edition, sponsors };
+  const tiers = [...new Set(sponsors.flatMap((sponsor) => (sponsor.tier ? [sponsor.tier] : [])))];
+  const { matching: _matching, ...list } = queryList(
+    sponsors,
+    new URL(request.url),
+    specFor(tiers),
+  );
+  return { edition, tiers, list };
 }
 
 function readInput(form: FormData) {
@@ -50,7 +94,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   });
 }
 
-type Sponsor = Route.ComponentProps["loaderData"]["sponsors"][number];
+type Sponsor = SponsorRow;
 
 function SponsorFields({ sponsor }: { sponsor?: Sponsor }) {
   const idBase = sponsor ? sponsor.id : "new";
@@ -97,61 +141,100 @@ function SponsorFields({ sponsor }: { sponsor?: Sponsor }) {
 }
 
 export default function Sponsors({ loaderData }: Route.ComponentProps) {
-  const { edition, sponsors } = loaderData;
+  const { edition, tiers, list } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
+  const { open, toggle } = useOpenRows();
+  const base = `/admin/editions/${edition.id}/sponsors`;
+
+  const columns: ListColumn<Sponsor>[] = [
+    {
+      key: "name",
+      header: "Name",
+      sortable: true,
+      cell: (sponsor) => (
+        <>
+          {sponsor.name}
+          <span className="sub phone-sub">{sponsor.url}</span>
+        </>
+      ),
+    },
+    {
+      key: "tier",
+      header: "Tier",
+      sortable: true,
+      phone: "status",
+      cell: (sponsor) => (sponsor.tier ? <Pill tone="info">{sponsor.tier}</Pill> : "–"),
+    },
+    { key: "url", header: "Website", drop: 1, cell: (sponsor) => sponsor.url || "–" },
+    {
+      key: "order",
+      header: "Sort Order",
+      sortable: true,
+      num: true,
+      drop: 2,
+      cell: (sponsor) => sponsor.sortOrder,
+    },
+  ];
 
   return (
-    <AdminPage title="Sponsors" edition={edition}>
+    <AdminPage
+      title="Sponsors"
+      edition={edition}
+      actions={
+        <ButtonLink to="#add-sponsor" variant="primary">
+          Add a Sponsor
+        </ButtonLink>
+      }
+    >
       <FormStatus status={status} />
 
-      {sponsors.length === 0 ? (
-        <Empty kind="nothing-yet" title="No sponsors yet." />
-      ) : (
-        <ul className="divided" aria-label="Sponsors">
-          {sponsors.map((sponsor) => (
-            <li key={sponsor.id} className="row-pad">
-              <Stack gap={2}>
-                <div className="cap-spread">
-                  <Stack gap={1}>
-                    <span className="cap-cluster">
-                      <strong>{sponsor.name}</strong>
-                      {sponsor.tier ? <Pill tone="info">{sponsor.tier}</Pill> : null}
-                    </span>
-                    {sponsor.url ? (
-                      <Text as="span" size="small" tone="muted">
-                        {sponsor.url}
-                      </Text>
-                    ) : null}
-                  </Stack>
-                  <ConfirmForm
-                    intent="remove"
-                    fields={{ sponsorId: sponsor.id }}
-                    confirm={{ title: `Remove ${sponsor.name}?`, action: "Remove sponsor" }}
-                  >
-                    Remove<span className="cap-sr-only"> {sponsor.name}</span>
-                  </ConfirmForm>
-                </div>
-
-                <EditDisclosure label="Edit sponsor" subject={sponsor.name}>
-                  <IntentForm
-                    intent="update"
-                    fields={{ sponsorId: sponsor.id }}
-                    submit="Save sponsor"
-                    size="sm"
-                    gap={4}
-                  >
-                    <SponsorFields sponsor={sponsor} />
-                  </IntentForm>
-                </EditDisclosure>
-              </Stack>
-            </li>
-          ))}
-        </ul>
-      )}
+      <AdminList
+        base={base}
+        spec={specFor(tiers)}
+        view={list}
+        columns={columns}
+        caption="Sponsors"
+        noun="sponsors"
+        searchLabel="Search Sponsors"
+        rowName={(sponsor) => sponsor.name}
+        rowAction={(sponsor) => (
+          <EditToggle
+            open={open.has(sponsor.id)}
+            onToggle={() => toggle(sponsor.id)}
+            subject={sponsor.name}
+          />
+        )}
+        rowDetail={(sponsor) =>
+          open.has(sponsor.id) ? (
+            <Stack gap={4}>
+              <IntentForm
+                intent="update"
+                fields={{ sponsorId: sponsor.id }}
+                submit="Save Sponsor"
+                size="sm"
+                gap={4}
+              >
+                <SponsorFields sponsor={sponsor} />
+              </IntentForm>
+              <div>
+                <ConfirmForm
+                  intent="remove"
+                  fields={{ sponsorId: sponsor.id }}
+                  variant="default"
+                  confirm={{ title: `Remove ${sponsor.name}?`, action: "Remove Sponsor" }}
+                >
+                  Remove<span className="cap-sr-only"> {sponsor.name}</span>
+                </ConfirmForm>
+              </div>
+            </Stack>
+          ) : null
+        }
+        empty={<Empty kind="nothing-yet" title="No sponsors yet." />}
+      />
 
       <Panel title="Add a Sponsor" id="add-sponsor">
-        <IntentForm intent="create" submit="Add sponsor" busy="Adding...">
+        <IntentForm intent="create" submit="Add Sponsor" busy="Adding...">
           <SponsorFields />
         </IntentForm>
       </Panel>

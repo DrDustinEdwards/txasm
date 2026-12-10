@@ -106,7 +106,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
               variant="default"
               action={`/admin/people/${justMerged.id}`}
             >
-              Undo the merge
+              Undo the Merge
             </RowAction>
           }
         >
@@ -119,7 +119,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
           tone="warn"
           actions={
             <RowAction intent="split" fields={{}} variant="default">
-              Undo the merge
+              Undo the Merge
             </RowAction>
           }
         >
@@ -155,7 +155,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
               id="p-hidden"
               name="hidden"
               defaultChecked={person.hidden}
-              label="Hidden: no public page for this person"
+              label="Hidden: No Public Page for This Person"
             />
           </IntentForm>
         </Panel>
@@ -184,12 +184,12 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
           </Stack>
         ))}
         {mergedInto ? null : (
-          <IntentForm intent="addName" submit="Add spelling" size="sm">
-            <TextField id="p-addname" name="name" label="Add another spelling" />
+          <IntentForm intent="addName" submit="Add Spelling" size="sm">
+            <TextField id="p-addname" name="name" label="Add Another Spelling" />
           </IntentForm>
         )}
         {emails.length > 0 ? (
-          <ul className="divided" aria-label="Email addresses">
+          <ul className="divided" aria-label="Email Addresses">
             {emails.map((e) => (
               <li key={e.id} className="row-pad">
                 {e.email}{" "}
@@ -278,13 +278,13 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
       </Panel>
 
       {mergedInto ? null : (
-        <Panel title="Merge into Another Person" headingId="merge-heading">
+        <Panel title="Merge Into Another Person" headingId="merge-heading">
           <Stack gap={3}>
             <Stack as={Form} method="get" role="search">
               <TextField
                 id="p-find"
                 name="find"
-                label="Find the person to keep"
+                label="Find the Person to Keep"
                 defaultValue={find}
               />
               <div className="cap-cluster">

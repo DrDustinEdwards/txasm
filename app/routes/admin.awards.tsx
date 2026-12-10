@@ -1,11 +1,11 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Text } from "capsomer/react/text";
 import { data, redirect, useActionData } from "react-router";
 import { IntentForm } from "~/components/intent-form";
-import { plural } from "@drdustinedwards/site-helpers/text";
 import { AwardTextFields } from "~/components/award-fields";
 import { Panel } from "capsomer/react/panel";
-import { ButtonLink } from "capsomer/react/link";
+import { ButtonLink, Link } from "capsomer/react/link";
+import { AdminList, type ListColumn } from "~/components/list-view";
+import { queryList, type ListSpec } from "~/lib/list-query";
 import { Empty } from "capsomer/react/empty";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.awards";
@@ -22,6 +22,27 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Awards"));
 }
 
+type AwardRow = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  sortOrder: number;
+  recipientCount: number;
+};
+
+/** The table's address: ?q=&sort=&dir=&page=. */
+const spec: ListSpec<AwardRow> = {
+  search: (row) => `${row.name} ${row.slug}`,
+  sorts: {
+    order: (row) => row.sortOrder,
+    name: (row) => row.name,
+    recipients: (row) => row.recipientCount,
+  },
+  sort: { key: "order", dir: "asc" },
+  perPage: 30,
+};
+
 export async function loader({ request, context }: Route.LoaderArgs) {
   await requireArea(request, "awards");
   const da = getDataAccess(context.get(cloudflareContext).env);
@@ -29,7 +50,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const counts = await Promise.all(
     list.map((a) => da.awardRecipients.listForAward(a.id).then((r) => r.length)),
   );
-  const awards = list.map((a, i) => ({
+  const awards: AwardRow[] = list.map((a, i) => ({
     id: a.id,
     slug: a.slug,
     name: a.name,
@@ -37,7 +58,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     sortOrder: a.sortOrder,
     recipientCount: counts[i],
   }));
-  return { awards };
+  const { matching: _matching, ...view } = queryList(awards, new URL(request.url), spec);
+  return { list: view };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -65,40 +87,70 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function AdminAwards({ loaderData }: Route.ComponentProps) {
-  const { awards } = loaderData;
+  const { list } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
 
+  const columns: ListColumn<AwardRow>[] = [
+    {
+      key: "name",
+      header: "Award",
+      sortable: true,
+      cell: (award) => (
+        <>
+          <Link to={`/admin/awards/${award.slug}`}>{award.name}</Link>
+          <span className="sub">{award.slug}</span>
+        </>
+      ),
+    },
+    {
+      key: "recipients",
+      header: "Recipients",
+      sortable: true,
+      num: true,
+      phone: "key",
+      cell: (award) => award.recipientCount,
+    },
+    {
+      key: "order",
+      header: "Sort Order",
+      sortable: true,
+      num: true,
+      drop: 1,
+      cell: (award) => award.sortOrder,
+    },
+  ];
+
   return (
-    <AdminPage title="Awards">
+    <AdminPage
+      title="Awards"
+      actions={
+        <ButtonLink to="#add-award" variant="primary">
+          Add an Award
+        </ButtonLink>
+      }
+    >
       <FormStatus status={status} />
 
-      {awards.length === 0 ? (
-        <Empty kind="nothing-yet" title="No awards yet." />
-      ) : (
-        <ul className="divided" aria-label="Awards">
-          {awards.map((award) => (
-            <li key={award.id} className="row-pad">
-              <div className="cap-spread">
-                <div className="cap-shrink">
-                  <Text weight="strong">{award.name}</Text>
-                  <Text size="small" tone="muted">
-                    {award.slug} · {plural(award.recipientCount, "recipient")}
-                  </Text>
-                </div>
-                <div className="cap-cluster">
-                  <ButtonLink to={`/admin/awards/${award.slug}`} size="sm">
-                    Manage<span className="cap-sr-only"> {award.name}</span>
-                  </ButtonLink>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      <AdminList
+        base="/admin/awards"
+        spec={spec}
+        view={list}
+        columns={columns}
+        caption="Awards"
+        noun="awards"
+        searchLabel="Search Awards"
+        rowName={(award) => award.name}
+        rowAction={(award) => (
+          <ButtonLink to={`/admin/awards/${award.slug}`} size="sm">
+            Manage<span className="cap-sr-only"> {award.name}</span>
+          </ButtonLink>
+        )}
+        empty={<Empty kind="nothing-yet" title="No awards yet." />}
+      />
 
       <Panel title="Add an Award" id="add-award" headingId="add-award-heading">
-        <IntentForm intent="create" submit="Add award" busy="Adding...">
+        <IntentForm intent="create" submit="Add Award" busy="Adding...">
           <AwardTextFields />
           <div className="short-field">
             <SortOrderField id="sortOrder" />

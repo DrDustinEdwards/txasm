@@ -71,6 +71,7 @@ function ListBar<T>({
   searchLabel: string;
 }) {
   const { state } = view;
+  const navigate = useNavigate();
   if (!spec.search && (spec.filters ?? []).length === 0) return null;
   const narrowed = isNarrowed(state, spec);
   const clear = clearListHref(base, spec, state);
@@ -79,6 +80,24 @@ function ListBar<T>({
       label={label}
       live
       Form={Form}
+      // The address carries only what differs from the list's defaults (no show=all&q=), so it reads and links cleanly.
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const filters = Object.fromEntries(
+          (spec.filters ?? []).map((filter) => [
+            filter.key,
+            String(data.get(filter.key) ?? filter.options[0].value),
+          ]),
+        );
+        void navigate(
+          listHref(base, spec, state, { q: String(data.get("q") ?? "").trim(), filters }),
+          {
+            replace: true,
+            preventScrollReset: true,
+          },
+        );
+      }}
       clearHref={narrowed ? clear : null}
       clearLabel="Clear Filters"
       renderLink={({ href, className, children }) =>

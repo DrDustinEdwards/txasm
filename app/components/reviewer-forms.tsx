@@ -65,7 +65,7 @@ export function ReviewerForms({
                     label={`Remove ${a.reviewerName || a.reviewerEmail}`}
                     confirm={{
                       title: `Remove ${a.reviewerName || a.reviewerEmail} from this abstract?`,
-                      action: "Remove reviewer",
+                      action: "Remove Reviewer",
                     }}
                   >
                     Remove
@@ -80,7 +80,7 @@ export function ReviewerForms({
         <IntentForm
           intent="assign"
           fields={{ abstractId: abstract.id }}
-          submit="Add reviewer"
+          submit="Add Reviewer"
           size="sm"
           inline
         >

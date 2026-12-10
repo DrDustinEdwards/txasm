@@ -4,18 +4,19 @@ import { Stack } from "capsomer/react/stack";
 import { Field, TextField } from "capsomer/react/field";
 import { useActionData } from "react-router";
 import { Panel } from "capsomer/react/panel";
-import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
-import "capsomer/disclosure.css";
-import { EditDisclosure } from "~/components/hidden-subject";
+import { ButtonLink } from "capsomer/react/link";
+import { AdminList, type ListColumn } from "~/components/list-view";
+import { EditToggle, useOpenRows } from "~/components/row-edit";
+import { queryList, type ListSpec } from "~/lib/list-query";
 import { AdminPage } from "~/components/admin-page";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.speakers";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
-import { ValidationError, type SpeakerRole } from "~/lib/data-access";
+import { ValidationError, type getDataAccess, type SpeakerRole } from "~/lib/data-access";
 import { SPEAKER_ROLES, speakerRoleLabel } from "~/lib/vocab";
 import { RichTextField } from "capsomer/react/rich-text-field";
 import { BODY_TAGS } from "~/lib/richtext";
@@ -25,14 +26,47 @@ import "capsomer/rich-text-field.css";
 import { ConfirmForm } from "~/components/confirm-form";
 import { NativeSelect } from "capsomer/react/select-native";
 
+type Speaker = Awaited<
+  ReturnType<ReturnType<typeof getDataAccess>["invitedSpeakers"]["listForEdition"]>
+>[number];
+
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Speakers"));
 }
 
+/** The table's address: ?q=&role=&sort=&dir=&page=. */
+const spec: ListSpec<Speaker> = {
+  search: (row) => `${row.name} ${row.affiliation ?? ""} ${row.talkTitle ?? ""}`,
+  filters: [
+    {
+      key: "role",
+      label: "Role",
+      options: [
+        { value: "all", label: "All Roles", test: () => true },
+        ...SPEAKER_ROLES.map((role) => ({
+          value: role,
+          label: speakerRoleLabel(role),
+          test: (row: Speaker) => row.role === role,
+        })),
+        { value: "none", label: "No Role Set", test: (row: Speaker) => !row.role },
+      ],
+    },
+  ],
+  sorts: {
+    order: (row) => row.sortOrder,
+    name: (row) => row.name,
+    role: (row) => (row.role ? speakerRoleLabel(row.role) : null),
+    affiliation: (row) => row.affiliation,
+  },
+  sort: { key: "order", dir: "asc" },
+  perPage: 30,
+};
+
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
   const speakers = await da.invitedSpeakers.listForEdition(actor, params.editionId);
-  return { edition, speakers };
+  const { matching: _matching, ...list } = queryList(speakers, new URL(request.url), spec);
+  return { edition, list };
 }
 
 // Blank is "no role set"; anything else not on the list is a stale or forged form, refused rather than saved as blank.
@@ -69,8 +103,6 @@ export async function action({ request, params }: Route.ActionArgs) {
   });
 }
 
-type Speaker = Route.ComponentProps["loaderData"]["speakers"][number];
-
 function SpeakerFields({ speaker }: { speaker?: Speaker }) {
   const idBase = speaker ? speaker.id : "new";
   return (
@@ -97,7 +129,7 @@ function SpeakerFields({ speaker }: { speaker?: Speaker }) {
           name="role"
           defaultValue={speaker?.role ?? ""}
           options={[
-            { value: "", label: "No role set" },
+            { value: "", label: "No Role Set" },
             ...SPEAKER_ROLES.map((role) => ({ value: role, label: speakerRoleLabel(role) })),
           ]}
         />
@@ -106,7 +138,7 @@ function SpeakerFields({ speaker }: { speaker?: Speaker }) {
       <div className="span-2">
         <TextField
           id={`talk-${idBase}`}
-          label="Talk title"
+          label="Talk Title"
           name="talkTitle"
           type="text"
           defaultValue={speaker?.talkTitle ?? ""}
@@ -126,68 +158,105 @@ function SpeakerFields({ speaker }: { speaker?: Speaker }) {
 }
 
 export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
-  const { edition, speakers } = loaderData;
+  const { edition, list } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
+  const { open, toggle } = useOpenRows();
+  const base = `/admin/editions/${edition.id}/speakers`;
+
+  const columns: ListColumn<Speaker>[] = [
+    {
+      key: "name",
+      header: "Name",
+      sortable: true,
+      cell: (speaker) => (
+        <>
+          {speaker.name}
+          <span className="sub phone-sub">{speaker.affiliation}</span>
+        </>
+      ),
+    },
+    {
+      key: "affiliation",
+      header: "Affiliation",
+      sortable: true,
+      drop: 2,
+      cell: (speaker) => speaker.affiliation || "–",
+    },
+    {
+      key: "talk",
+      header: "Talk",
+      drop: 1,
+      cell: (speaker) => speaker.talkTitle || "–",
+    },
+    {
+      key: "role",
+      header: "Role",
+      sortable: true,
+      phone: "status",
+      cell: (speaker) =>
+        speaker.role ? <Pill tone="info">{speakerRoleLabel(speaker.role)}</Pill> : "–",
+    },
+  ];
 
   return (
-    <AdminPage title="Speakers" edition={edition}>
+    <AdminPage
+      title="Speakers"
+      edition={edition}
+      actions={
+        <ButtonLink to="#add-speaker" variant="primary">
+          Add a Speaker
+        </ButtonLink>
+      }
+    >
       <FormStatus status={status} />
 
-      {speakers.length === 0 ? (
-        <Empty kind="nothing-yet" title="No invited speakers yet." />
-      ) : (
-        <ul className="divided" aria-label="Invited speakers">
-          {speakers.map((speaker) => (
-            <li key={speaker.id} className="row-pad">
-              <Stack gap={2}>
-                <div className="cap-spread">
-                  <Stack gap={1}>
-                    <span className="cap-cluster">
-                      <strong>{speaker.name}</strong>
-                      {speaker.role ? (
-                        <Pill tone="info">{speakerRoleLabel(speaker.role)}</Pill>
-                      ) : null}
-                    </span>
-                    {speaker.affiliation ? (
-                      <Text as="span" size="small" tone="muted">
-                        {speaker.affiliation}
-                      </Text>
-                    ) : null}
-                    {speaker.talkTitle ? (
-                      <Text as="span" size="small">
-                        {speaker.talkTitle}
-                      </Text>
-                    ) : null}
-                  </Stack>
-                  <ConfirmForm
-                    intent="remove"
-                    fields={{ speakerId: speaker.id }}
-                    confirm={{ title: `Remove ${speaker.name}?`, action: "Remove speaker" }}
-                  >
-                    Remove<span className="cap-sr-only"> {speaker.name}</span>
-                  </ConfirmForm>
-                </div>
-
-                <EditDisclosure label="Edit speaker" subject={speaker.name}>
-                  <IntentForm
-                    intent="update"
-                    fields={{ speakerId: speaker.id }}
-                    submit="Save speaker"
-                    size="sm"
-                    gap={4}
-                  >
-                    <SpeakerFields speaker={speaker} />
-                  </IntentForm>
-                </EditDisclosure>
-              </Stack>
-            </li>
-          ))}
-        </ul>
-      )}
+      <AdminList
+        base={base}
+        spec={spec}
+        view={list}
+        columns={columns}
+        caption="Invited speakers"
+        noun="speakers"
+        searchLabel="Search Speakers"
+        rowName={(speaker) => speaker.name}
+        rowAction={(speaker) => (
+          <EditToggle
+            open={open.has(speaker.id)}
+            onToggle={() => toggle(speaker.id)}
+            subject={speaker.name}
+          />
+        )}
+        rowDetail={(speaker) =>
+          open.has(speaker.id) ? (
+            <Stack gap={4}>
+              <IntentForm
+                intent="update"
+                fields={{ speakerId: speaker.id }}
+                submit="Save Speaker"
+                size="sm"
+                gap={4}
+              >
+                <SpeakerFields speaker={speaker} />
+              </IntentForm>
+              <div>
+                <ConfirmForm
+                  intent="remove"
+                  fields={{ speakerId: speaker.id }}
+                  variant="default"
+                  confirm={{ title: `Remove ${speaker.name}?`, action: "Remove Speaker" }}
+                >
+                  Remove<span className="cap-sr-only"> {speaker.name}</span>
+                </ConfirmForm>
+              </div>
+            </Stack>
+          ) : null
+        }
+        empty={<Empty kind="nothing-yet" title="No invited speakers yet." />}
+      />
 
       <Panel title="Add a Speaker" id="add-speaker">
-        <IntentForm intent="create" submit="Add speaker" busy="Adding...">
+        <IntentForm intent="create" submit="Add Speaker" busy="Adding...">
           <SpeakerFields />
         </IntentForm>
       </Panel>

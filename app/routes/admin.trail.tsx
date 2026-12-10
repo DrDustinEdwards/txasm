@@ -1,10 +1,13 @@
 import { IntentForm } from "~/components/intent-form";
-import { EditDisclosure } from "~/components/hidden-subject";
+import { AdminList, type ListColumn } from "~/components/list-view";
+import { EditToggle, useOpenRows } from "~/components/row-edit";
+import { PLAIN_SPEC, plainView, queryList, type ListSpec } from "~/lib/list-query";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
+import type { ReactNode } from "react";
 import { useActionData } from "react-router";
 import { Check, Field, TextField } from "capsomer/react/field";
-import { Text, Title } from "capsomer/react/text";
+import { Title } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import "capsomer/disclosure.css";
@@ -29,6 +32,36 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Trail"));
 }
 
+type TrailMeeting = Awaited<
+  ReturnType<ReturnType<typeof getDataAccess>["trail"]["getPage"]>
+>["meetings"][number];
+type City = Route.ComponentProps["loaderData"]["cities"][number];
+type Meeting = Route.ComponentProps["loaderData"]["list"]["rows"][number];
+type National = Route.ComponentProps["loaderData"]["national"][number];
+
+/** The meetings table's address: ?q=&show=&sort=&dir=&page=. The cities and national meetings are short, plain tables. */
+const spec: ListSpec<TrailMeeting> = {
+  search: (row) => `${meetingLabel(row)} ${row.cityName ?? ""} ${row.note ?? ""}`,
+  filters: [
+    {
+      key: "show",
+      label: "Show",
+      options: [
+        { value: "all", label: "All Meetings", test: () => true },
+        { value: "person", label: "In Person", test: (row) => !row.virtual && !row.noMeeting },
+        { value: "online", label: "Online", test: (row) => row.virtual },
+        { value: "none", label: "No Meeting", test: (row) => row.noMeeting },
+      ],
+    },
+  ],
+  sorts: {
+    when: (row) => row.year * 10 + (row.season === "fall" ? 5 : 0),
+    city: (row) => row.cityName,
+  },
+  sort: { key: "when", dir: "desc" },
+  perPage: 30,
+};
+
 export async function loader({ request, context }: Route.LoaderArgs) {
   await requireArea(request, "content");
   const da = getDataAccess(context.get(cloudflareContext).env);
@@ -36,7 +69,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     da.trail.getPage({ stored: true }),
     da.trailNational.list(),
   ]);
-  return { meetings: page.meetings, cities: page.allCities, national };
+  const { matching: _matching, ...list } = queryList(page.meetings, new URL(request.url), spec);
+  return { list, cities: page.allCities, national };
 }
 
 function number(form: FormData, key: string, label: string): number {
@@ -96,10 +130,6 @@ export async function action({ request, context }: Route.ActionArgs) {
   return runAdminIntent(intent ?? "", "/admin/trail", handlers);
 }
 
-type City = Route.ComponentProps["loaderData"]["cities"][number];
-type Meeting = Route.ComponentProps["loaderData"]["meetings"][number];
-type National = Route.ComponentProps["loaderData"]["national"][number];
-
 function NationalFields({ row }: { row?: National }) {
   const p = row ? `n-${row.id}` : "new-national";
   return (
@@ -131,7 +161,7 @@ function CityFields({ row }: { row?: City }) {
       <TextField
         id={`${p}-region`}
         name="region"
-        label="State or country"
+        label="State or Country"
         defaultValue={row?.region ?? ""}
         help="Leave blank for Texas. Otherwise LA, Mexico, and so on."
       />
@@ -179,7 +209,7 @@ function MeetingFields({ row, cities }: { row?: Meeting; cities: City[] }) {
             name="cityId"
             defaultValue={row?.cityId ?? ""}
             options={[
-              { value: "", label: "Not recorded" },
+              { value: "", label: "Not Recorded" },
               ...cities.map((c) => ({
                 value: c.id,
                 label: c.region ? `${c.name}, ${c.region}` : c.name,
@@ -188,18 +218,18 @@ function MeetingFields({ row, cities }: { row?: Meeting; cities: City[] }) {
           />
         </Field>
       </div>
-      <Check name="virtual" defaultChecked={row?.virtual ?? false} label="Held online" />
+      <Check name="virtual" defaultChecked={row?.virtual ?? false} label="Held Online" />
       <Check
         name="noMeeting"
         defaultChecked={row?.noMeeting ?? false}
-        label="No meeting this season"
+        label="No Meeting This Season"
       />
       <div className="cap-grid" data-cols="2">
         <TextField id={`${p}-note`} name="note" label="Footnote" defaultValue={row?.note ?? ""} />
         <TextField
           id={`${p}-noteHref`}
           name="noteHref"
-          label="Footnote link"
+          label="Footnote Link"
           type="url"
           defaultValue={row?.noteHref ?? ""}
         />
@@ -208,28 +238,71 @@ function MeetingFields({ row, cities }: { row?: Meeting; cities: City[] }) {
   );
 }
 
-function RemoveForm({
-  id,
-  intent,
-  title,
-  what,
-}: {
-  id: string;
-  intent: string;
-  title: string;
-  what: string;
-}) {
-  return (
-    <ConfirmForm intent={intent} fields={{ id: id }} confirm={{ title, action: "Remove" }}>
+export default function AdminTrail({ loaderData }: Route.ComponentProps) {
+  const { list, cities, national } = loaderData;
+  const actionData = useActionData<typeof action>();
+  const status = useActionStatus(actionData);
+  const { open, toggle } = useOpenRows();
+
+  const remove = (id: string, intent: string, title: string, what: string) => (
+    <ConfirmForm
+      intent={intent}
+      fields={{ id }}
+      variant="default"
+      confirm={{ title, action: "Remove" }}
+    >
       Remove<span className="cap-sr-only"> {what}</span>
     </ConfirmForm>
   );
-}
+  const panel = (id: string, form: ReactNode, removal: ReactNode) =>
+    open.has(id) ? (
+      <Stack gap={4}>
+        {form}
+        <div>{removal}</div>
+      </Stack>
+    ) : null;
 
-export default function AdminTrail({ loaderData }: Route.ComponentProps) {
-  const { meetings, cities, national } = loaderData;
-  const actionData = useActionData<typeof action>();
-  const status = useActionStatus(actionData);
+  const meetingColumns: ListColumn<Meeting>[] = [
+    { key: "when", header: "Meeting", sortable: true, cell: (m) => meetingLabel(m) },
+    {
+      key: "city",
+      header: "City",
+      sortable: true,
+      phone: "key",
+      cell: (m) => (m.noMeeting ? "–" : (m.cityName ?? "Not recorded")),
+    },
+    {
+      key: "format",
+      header: "Held",
+      phone: "status",
+      cell: (m) =>
+        m.noMeeting ? (
+          <Pill tone="muted">No Meeting</Pill>
+        ) : m.virtual ? (
+          <Pill tone="info">Online</Pill>
+        ) : (
+          "In Person"
+        ),
+    },
+  ];
+  const nationalColumns: ListColumn<National>[] = [
+    { key: "year", header: "Year", cell: (n) => n.year },
+    { key: "city", header: "City", phone: "key", cell: (n) => n.city },
+    { key: "name", header: "Meeting", cell: (n) => n.name },
+  ];
+  const cityColumns: ListColumn<City>[] = [
+    {
+      key: "name",
+      header: "City",
+      cell: (c) => (c.region ? `${c.name}, ${c.region}` : c.name),
+    },
+    {
+      key: "where",
+      header: "Latitude, Longitude",
+      phone: "key",
+      cell: (c) => `${c.latitude}, ${c.longitude}`,
+    },
+  ];
 
   return (
     <AdminPage title="Trail">
@@ -239,148 +312,134 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
         <Title as="h2" size={4} id="meetings-heading">
           Meetings
         </Title>
-        <Disclosure summary="Add a meeting" size="sm" marker="triangle">
-          <IntentForm intent="meeting-create" submit="Add meeting" busy="Adding...">
+        <Disclosure summary="Add a Meeting" size="sm" marker="triangle">
+          <IntentForm intent="meeting-create" submit="Add Meeting" busy="Adding...">
             <MeetingFields cities={cities} />
           </IntentForm>
         </Disclosure>
-        {meetings.length === 0 ? (
-          <Empty kind="nothing-yet" title="No meetings on the trail yet." />
-        ) : null}
-        {meetings.length > 0 ? (
-          <ul className="divided" aria-label="Meetings, newest first">
-            {meetings.map((m) => (
-              <li key={m.id} className="row-pad">
-                <Stack gap={2}>
-                  <div className="cap-spread">
-                    <span className="cap-cluster">
-                      <strong>{meetingLabel(m)}</strong>
-                      <Text as="span" size="small" tone="muted">
-                        {m.noMeeting ? "No meeting" : (m.cityName ?? "City not recorded")}
-                      </Text>
-                      {m.virtual ? <Pill tone="info">Online</Pill> : null}
-                    </span>
-                    <RemoveForm
-                      id={m.id}
-                      intent="meeting-remove"
-                      title={`Remove ${meetingLabel(m)}?`}
-                      what={meetingLabel(m)}
-                    />
-                  </div>
-                  <EditDisclosure label="Edit" subject={meetingLabel(m)}>
-                    <IntentForm
-                      intent="meeting-update"
-                      fields={{ id: m.id }}
-                      submit="Save"
-                      size="sm"
-                      gap={4}
-                    >
-                      <MeetingFields row={m} cities={cities} />
-                    </IntentForm>
-                  </EditDisclosure>
-                </Stack>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <AdminList
+          base="/admin/trail"
+          spec={spec}
+          view={list}
+          columns={meetingColumns}
+          caption="Meetings, newest first"
+          noun="meetings"
+          searchLabel="Search Meetings"
+          rowName={(m) => meetingLabel(m)}
+          rowAction={(m) => (
+            <EditToggle
+              open={open.has(m.id)}
+              onToggle={() => toggle(m.id)}
+              subject={meetingLabel(m)}
+            />
+          )}
+          rowDetail={(m) =>
+            panel(
+              m.id,
+              <IntentForm
+                intent="meeting-update"
+                fields={{ id: m.id }}
+                submit="Save Meeting"
+                size="sm"
+                gap={4}
+              >
+                <MeetingFields row={m} cities={cities} />
+              </IntentForm>,
+              remove(m.id, "meeting-remove", `Remove ${meetingLabel(m)}?`, meetingLabel(m)),
+            )
+          }
+          empty={<Empty kind="nothing-yet" title="No meetings on the trail yet." />}
+        />
       </Stack>
 
       <Stack as="section" gap={3} aria-labelledby="national-heading">
         <Title as="h2" size={4} id="national-heading">
           National Meetings in Texas
         </Title>
-        <Disclosure summary="Add a national meeting" size="sm" marker="triangle">
+        <Disclosure summary="Add a National Meeting" size="sm" marker="triangle">
           <IntentForm intent="national-create" submit="Add National Meeting" busy="Adding...">
             <NationalFields />
           </IntentForm>
         </Disclosure>
-        {national.length === 0 ? (
-          <Empty kind="nothing-yet" title="No national meetings listed yet." />
-        ) : (
-          <ul className="divided" aria-label="National meetings, newest first">
-            {national.map((n) => (
-              <li key={n.id} className="row-pad">
-                <Stack gap={2}>
-                  <div className="cap-spread">
-                    <span className="cap-cluster">
-                      <strong>{n.year}</strong>
-                      <Text as="span" size="small" tone="muted">
-                        {n.city}: {n.name}
-                      </Text>
-                    </span>
-                    <RemoveForm
-                      id={n.id}
-                      intent="national-remove"
-                      title={`Remove ${n.year} ${n.name}?`}
-                      what={`${n.year} ${n.name}`}
-                    />
-                  </div>
-                  <EditDisclosure label="Edit" subject={`${n.year} ${n.name}`}>
-                    <IntentForm
-                      intent="national-update"
-                      fields={{ id: n.id }}
-                      submit="Save"
-                      size="sm"
-                      gap={4}
-                    >
-                      <NationalFields row={n} />
-                    </IntentForm>
-                  </EditDisclosure>
-                </Stack>
-              </li>
-            ))}
-          </ul>
-        )}
+        <AdminList
+          base="/admin/trail"
+          spec={PLAIN_SPEC}
+          view={plainView(national)}
+          columns={nationalColumns}
+          caption="National meetings, newest first"
+          noun="national meetings"
+          searchLabel="Search National Meetings"
+          rowName={(n) => `${n.year} ${n.name}`}
+          rowAction={(n) => (
+            <EditToggle
+              open={open.has(n.id)}
+              onToggle={() => toggle(n.id)}
+              subject={`${n.year} ${n.name}`}
+            />
+          )}
+          rowDetail={(n) =>
+            panel(
+              n.id,
+              <IntentForm
+                intent="national-update"
+                fields={{ id: n.id }}
+                submit="Save National Meeting"
+                size="sm"
+                gap={4}
+              >
+                <NationalFields row={n} />
+              </IntentForm>,
+              remove(n.id, "national-remove", `Remove ${n.year} ${n.name}?`, `${n.year} ${n.name}`),
+            )
+          }
+          empty={<Empty kind="nothing-yet" title="No national meetings listed yet." />}
+        />
       </Stack>
 
       <Stack as="section" gap={3} aria-labelledby="cities-heading">
         <Title as="h2" size={4} id="cities-heading">
           Cities
         </Title>
-        <Disclosure summary="Add a city" size="sm" marker="triangle">
-          <IntentForm intent="city-create" submit="Add city" busy="Adding...">
+        <Disclosure summary="Add a City" size="sm" marker="triangle">
+          <IntentForm intent="city-create" submit="Add City" busy="Adding...">
             <CityFields />
           </IntentForm>
         </Disclosure>
         <Disclosure
-          summary={`All cities (${cities.length})`}
+          summary={`All Cities (${cities.length})`}
           variant="card"
           size="sm"
           marker="triangle"
         >
-          <ul className="divided" aria-label="Cities">
-            {cities.map((c) => (
-              <li key={c.id} className="row-pad">
-                <Stack gap={2}>
-                  <div className="cap-spread">
-                    <span className="cap-cluster">
-                      <strong>{c.region ? `${c.name}, ${c.region}` : c.name}</strong>
-                      <Text as="span" size="small" tone="muted">
-                        {c.latitude}, {c.longitude}
-                      </Text>
-                    </span>
-                    <RemoveForm
-                      id={c.id}
-                      intent="city-remove"
-                      title={`Remove ${c.name}?`}
-                      what={c.name}
-                    />
-                  </div>
-                  <EditDisclosure label="Edit" subject={c.name}>
-                    <IntentForm
-                      intent="city-update"
-                      fields={{ id: c.id }}
-                      submit="Save"
-                      size="sm"
-                      gap={4}
-                    >
-                      <CityFields row={c} />
-                    </IntentForm>
-                  </EditDisclosure>
-                </Stack>
-              </li>
-            ))}
-          </ul>
+          <AdminList
+            base="/admin/trail"
+            spec={PLAIN_SPEC}
+            view={plainView(cities)}
+            columns={cityColumns}
+            caption="Cities"
+            noun="cities"
+            searchLabel="Search Cities"
+            rowName={(c) => c.name}
+            rowAction={(c) => (
+              <EditToggle open={open.has(c.id)} onToggle={() => toggle(c.id)} subject={c.name} />
+            )}
+            rowDetail={(c) =>
+              panel(
+                c.id,
+                <IntentForm
+                  intent="city-update"
+                  fields={{ id: c.id }}
+                  submit="Save City"
+                  size="sm"
+                  gap={4}
+                >
+                  <CityFields row={c} />
+                </IntentForm>,
+                remove(c.id, "city-remove", `Remove ${c.name}?`, c.name),
+              )
+            }
+            empty={<Empty kind="nothing-yet" title="No cities yet." />}
+          />
         </Disclosure>
       </Stack>
     </AdminPage>

@@ -210,14 +210,13 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
     label: string,
     figure: string | number,
     to: string,
-    extra: { unit?: string; detail?: string; warn?: boolean } = {},
+    extra: { detail?: string; warn?: boolean } = {},
   ) => (
     <StatTile
       href={to}
       renderLink={routerRenderLink}
       figure={figure}
       label={label}
-      unit={extra.unit}
       detail={extra.detail}
       tone={extra.warn ? "warn" : undefined}
     />
@@ -247,7 +246,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
             {tile("Registered", summary.active, base)}
             {tile("Canceled", summary.registered - summary.active, `${base}?show=canceled`)}
             {tile("Received", summary.receivedText, base, {
-              unit: `of ${summary.billedText}`,
+              detail: `of ${summary.billedText}`,
             })}
             {tile("Balance Due", summary.owedText, `${base}?show=unpaid`, {
               detail: plural(summary.owing, "registration"),
@@ -257,7 +256,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
               warn: summary.refundsDue > 0,
             })}
             {tile("Checked In", summary.arrived, `${base}?show=arrived`, {
-              unit: `of ${summary.active}`,
+              detail: `of ${summary.active}`,
             })}
           </StatTiles>
         </BalancedTiles>

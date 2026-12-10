@@ -45,7 +45,7 @@ export function FeeFields({ fee }: { fee?: Fee }) {
       </div>
       <TextField
         id="description"
-        label="Note under the name"
+        label="Note Under the Name"
         name="description"
         type="text"
         defaultValue={fee?.description ?? ""}
@@ -62,33 +62,33 @@ export function FeeFields({ fee }: { fee?: Fee }) {
         <MoneyField
           id="earlyFee"
           name="earlyFee"
-          label="Early price"
+          label="Early Price"
           defaultCents={fee?.earlyAmountCents ?? undefined}
         />
         <DateTimeField
           timeZone={MEETING_ZONE}
           id="earlyUntil"
           name="earlyUntil"
-          label="Early price ends"
+          label="Early Price Ends"
           defaultDate={fee?.earlyUntil ?? null}
         />
       </div>
       <div className="cap-grid" data-cols="3">
         <TextField
           id="capacity"
-          label="Limit on places"
+          label="Limit on Places"
           placeholder="No limit"
           name="capacity"
           type="number"
           min={1}
           defaultValue={fee?.capacity ?? ""}
         />
-        <SortOrderField id="sortOrder" defaultValue={fee?.sortOrder} label="Sort order" />
+        <SortOrderField id="sortOrder" defaultValue={fee?.sortOrder} label="Sort Order" />
       </div>
       <Check
         name="active"
         defaultChecked={fee?.active ?? true}
-        label="Offered on the registration form"
+        label="Offered on the Registration Form"
       />
     </>
   );

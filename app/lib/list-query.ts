@@ -188,3 +188,18 @@ export function queryList<T>(items: readonly T[], url: URL, spec: ListSpec<T>) {
     matching: sorted,
   };
 }
+
+/**
+ * A short, fixed table (a handful of judges, a meeting's cities): the shared table's look with no search, no filters,
+ * no sorting and no paging. The caller puts the rows in order; this is the view of them.
+ */
+export const PLAIN_SPEC = {
+  sorts: { order: true },
+  sort: { key: "order", dir: "asc" },
+  perPage: Number.MAX_SAFE_INTEGER,
+} as const satisfies ListShape;
+
+export function plainView<T>(rows: T[]) {
+  const state: ListState = { q: "", filters: {}, sort: "order", dir: "asc", page: 1 };
+  return { state, counts: {}, total: rows.length, all: rows.length, pageCount: 1, rows };
+}

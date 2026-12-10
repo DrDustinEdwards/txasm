@@ -61,24 +61,24 @@ function parseFooterLinks(form: FormData): FooterLink[] {
 const IDENTITY: FieldSpec[] = [
   {
     key: "shortName",
-    label: "Wordmark (short name)",
+    label: "Wordmark (Short Name)",
     kind: "text",
     placeholder: "TXASM",
   },
   {
     key: "orgName",
-    label: "Display name",
+    label: "Display Name",
     kind: "text",
     placeholder: "Texas Branch ASM",
   },
   {
     key: "orgFullName",
-    label: "Full organization name",
+    label: "Full Organization Name",
     kind: "text",
     wide: true,
   },
-  { key: "foundingYear", label: "Founding year", kind: "number" },
-  { key: "contactEmail", label: "Contact email", kind: "email" },
+  { key: "foundingYear", label: "Founding Year", kind: "number" },
+  { key: "contactEmail", label: "Contact Email", kind: "email" },
   {
     key: "facebookUrl",
     label: "Facebook URL",
@@ -90,7 +90,7 @@ const IDENTITY: FieldSpec[] = [
 const DEFAULTS: FieldSpec[] = [
   {
     key: "defaultAbstractWordLimit",
-    label: "Default abstract word limit",
+    label: "Default Abstract Word Limit",
     kind: "number",
   },
 ];
@@ -98,12 +98,12 @@ const DEFAULTS: FieldSpec[] = [
 const REGISTRATION: FieldSpec[] = [
   {
     key: "refundsEndAtEarlyDeadline",
-    label: "No refunds after a meeting's early registration deadline",
+    label: "No Refunds After a Meeting's Early Registration Deadline",
     kind: "checkbox",
   },
   {
     key: "deletedRecordYears",
-    label: "Years a deleted account's registrations keep the name and email",
+    label: "Years a Deleted Account's Registrations Keep the Name and Email",
     kind: "number",
     help: "Counted from the meeting. After that the registration keeps only what was registered for and what was paid.",
   },
@@ -112,7 +112,7 @@ const REGISTRATION: FieldSpec[] = [
 const PEOPLE: FieldSpec[] = [
   {
     key: "activeMonths",
-    label: "Months a member stays active",
+    label: "Months a Member Stays Active",
     kind: "number",
     help: "A person whose last meeting or address date is this recent is shown as active in the admin area.",
   },
@@ -171,7 +171,7 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
 
         <Panel title="Footer Links">
           <RepeaterField
-            legend={<span className="cap-sr-only">Footer links</span>}
+            legend={<span className="cap-sr-only">Footer Links</span>}
             rows={footerLinks}
             onChange={setFooterLinks}
             newRow={() => ({ label: "", url: "" })}
@@ -190,7 +190,7 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
                   onChange={(e) => set({ label: e.target.value })}
                 />
                 <TextField
-                  label="URL or path"
+                  label="URL or Path"
                   labelHidden={index > 0}
                   name={name("url")}
                   value={link.url}

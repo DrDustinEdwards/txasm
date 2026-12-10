@@ -5,6 +5,11 @@ import { TextField } from "capsomer/react/field";
 import { data, useActionData } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { Empty } from "capsomer/react/empty";
+import { ButtonLink } from "capsomer/react/link";
+import { Stack } from "capsomer/react/stack";
+import { AdminList, type ListColumn } from "~/components/list-view";
+import { EditToggle, useOpenRows } from "~/components/row-edit";
+import { PLAIN_SPEC, plainView } from "~/lib/list-query";
 import "~/styles/admin-pages.css";
 import { AdminPage } from "~/components/admin-page";
 import { SortOrderField } from "~/components/sort-order-field";
@@ -69,56 +74,91 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const addKey = useResetKey(actionData, !!actionData && "added" in actionData);
+  const { open, toggle } = useOpenRows();
+
+  // A meeting has a handful of categories, so the table has no search or paging.
+  const columns: ListColumn<(typeof categories)[number]>[] = [
+    { key: "name", header: "Name", cell: (category) => category.name },
+    {
+      key: "order",
+      header: "Sort Order",
+      num: true,
+      phone: "key",
+      cell: (category) => category.sortOrder,
+    },
+  ];
 
   return (
-    <AdminPage title="Abstract Categories" edition={edition}>
+    <AdminPage
+      title="Abstract Categories"
+      edition={edition}
+      actions={
+        <ButtonLink to="#add-category" variant="primary">
+          Add a Category
+        </ButtonLink>
+      }
+    >
       <FormStatus status={status} />
 
-      {categories.length === 0 ? (
-        <Empty kind="nothing-yet" title="No categories yet." />
-      ) : (
-        <ul className="divided" aria-label="Categories">
-          {categories.map((category) => (
-            <li key={category.id} className="row-pad">
-              <div className="cap-cluster">
-                <IntentForm
-                  intent="update"
-                  fields={{ categoryId: category.id }}
-                  submit="Save"
-                  size="sm"
-                  inline
-                >
-                  <TextField
-                    id={`name-${category.id}`}
-                    name="name"
-                    label={`Name of ${category.name}`}
-                    labelHidden
-                    defaultValue={category.name}
-                    required
-                  />
-                  <SortOrderField
-                    id={`sort-${category.id}`}
-                    label={`Sort order of ${category.name}`}
-                    labelHidden
-                    defaultValue={category.sortOrder}
-                  />
-                </IntentForm>
+      <AdminList
+        base={`/admin/editions/${edition.id}/abstract-categories`}
+        spec={PLAIN_SPEC}
+        view={plainView(categories)}
+        columns={columns}
+        caption="Abstract categories"
+        noun="categories"
+        searchLabel="Search Categories"
+        rowName={(category) => category.name}
+        rowAction={(category) => (
+          <EditToggle
+            open={open.has(category.id)}
+            onToggle={() => toggle(category.id)}
+            subject={category.name}
+          />
+        )}
+        rowDetail={(category) =>
+          open.has(category.id) ? (
+            <Stack gap={4}>
+              <IntentForm
+                intent="update"
+                fields={{ categoryId: category.id }}
+                submit="Save Category"
+                size="sm"
+                inline
+              >
+                <TextField
+                  id={`name-${category.id}`}
+                  name="name"
+                  label={`Name of ${category.name}`}
+                  labelHidden
+                  defaultValue={category.name}
+                  required
+                />
+                <SortOrderField
+                  id={`sort-${category.id}`}
+                  label={`Sort Order of ${category.name}`}
+                  labelHidden
+                  defaultValue={category.sortOrder}
+                />
+              </IntentForm>
+              <div>
                 <ConfirmForm
                   intent="remove"
                   fields={{ categoryId: category.id }}
-                  label={`Remove ${category.name}`}
-                  confirm={{ title: `Remove ${category.name}?`, action: "Remove category" }}
+                  variant="default"
+                  confirm={{ title: `Remove ${category.name}?`, action: "Remove Category" }}
                 >
-                  Remove
+                  Remove<span className="cap-sr-only"> {category.name}</span>
                 </ConfirmForm>
               </div>
-            </li>
-          ))}
-        </ul>
-      )}
+            </Stack>
+          ) : null
+        }
+        empty={<Empty kind="nothing-yet" title="No categories yet." />}
+      />
 
       <Panel title="Add a Category" id="add-category">
-        <IntentForm key={addKey} intent="create" submit="Add category" busy="Adding...">
+        <IntentForm key={addKey} intent="create" submit="Add Category" busy="Adding...">
           <div className="cap-grid" data-cols="2">
             <TextField
               id="name"
@@ -128,7 +168,7 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
               required
               placeholder="Environmental Microbiology"
             />
-            <SortOrderField id="sortOrder" label="Sort order" />
+            <SortOrderField id="sortOrder" label="Sort Order" />
           </div>
         </IntentForm>
       </Panel>

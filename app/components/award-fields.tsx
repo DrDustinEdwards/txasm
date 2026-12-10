@@ -20,7 +20,7 @@ export function AwardTextFields({
           defaultValue={award?.slug ?? ""}
         />
       </div>
-      <Field label="Namesake bio" id="namesakeBio" help={RICH_HELP}>
+      <Field label="Namesake Bio" id="namesakeBio" help={RICH_HELP}>
         <textarea
           id="namesakeBio"
           name="namesakeBio"

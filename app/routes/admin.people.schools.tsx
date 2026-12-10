@@ -1,11 +1,13 @@
 import { IntentForm } from "~/components/intent-form";
 import { ConfirmForm } from "~/components/confirm-form";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Stack } from "capsomer/react/stack";
 import { useActionData } from "react-router";
 import { TextField } from "capsomer/react/field";
-import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
+import { ButtonLink } from "capsomer/react/link";
+import { Panel } from "capsomer/react/panel";
+import { AdminList, type ListColumn } from "~/components/list-view";
+import { queryList, type ListSpec } from "~/lib/list-query";
 import "~/styles/admin-pages.css";
 import type { Route } from "./+types/admin.people.schools";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -23,10 +25,22 @@ export function meta({ matches }: Route.MetaArgs) {
 
 // Other ways a school is printed (an abbreviation, an older name, another spelling). Matching names to people reads
 // each as the school beside it.
+type Alias = { id: string; alias: string; name: string };
+
+/** The table's address: ?q=&sort=&dir=&page=. */
+const spec: ListSpec<Alias> = {
+  search: (row) => `${row.alias} ${row.name}`,
+  sorts: { school: (row) => row.name, alias: (row) => row.alias },
+  sort: { key: "school", dir: "asc" },
+  perPage: 50,
+};
+
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireArea(request, "people");
   const da = getDataAccess(context.get(cloudflareContext).env);
-  return { aliases: await da.institutionAliases.list(actor) };
+  const aliases = await da.institutionAliases.list(actor);
+  const { matching: _matching, ...list } = queryList(aliases, new URL(request.url), spec);
+  return { list };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -41,47 +55,73 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function AdminSchoolNames({ loaderData }: Route.ComponentProps) {
-  const { aliases } = loaderData;
+  const { list } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
+
+  const columns: ListColumn<Alias>[] = [
+    { key: "school", header: "School", sortable: true, cell: (row) => row.name },
+    {
+      key: "alias",
+      header: "Also Written",
+      sortable: true,
+      phone: "key",
+      cell: (row) => row.alias,
+    },
+  ];
+
   return (
-    <AdminPage title="School Names" crumbs={[{ label: "People", href: "/admin/people" }]}>
+    <AdminPage
+      title="School Names"
+      crumbs={[{ label: "People", href: "/admin/people" }]}
+      actions={
+        <ButtonLink to="#add-school-name" variant="primary">
+          Add a School Name
+        </ButtonLink>
+      }
+    >
       <FormStatus status={status} />
-      <IntentForm intent="create" submit="Add" busy="Adding...">
-        <div className="cap-grid" data-cols="2">
-          <TextField id="alias" name="alias" label="Also written" placeholder="UTSA" />
-          <TextField
-            id="name"
-            name="name"
-            label="School"
-            placeholder="University of Texas at San Antonio"
-          />
-        </div>
-      </IntentForm>
-      {aliases.length === 0 ? (
-        <Empty kind="nothing-yet" title="No other spellings listed yet." />
-      ) : (
-        <ul className="divided" aria-label="Other spellings, by school">
-          {aliases.map((a) => (
-            <li key={a.id} className="row-pad">
-              <div className="cap-spread">
-                <Stack gap={1}>
-                  <strong>{a.alias}</strong>
-                  <Text as="span" size="small" tone="muted">
-                    {a.name}
-                  </Text>
-                </Stack>
-                <ConfirmForm
-                  intent="remove"
-                  fields={{ id: a.id }}
-                  confirm={{ title: `Remove ${a.alias}?`, action: "Remove" }}
-                >
-                  Remove<span className="cap-sr-only"> {a.alias}</span>
-                </ConfirmForm>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+
+      <AdminList
+        base="/admin/people/schools"
+        spec={spec}
+        view={list}
+        columns={columns}
+        caption="Other spellings, by school"
+        noun="school names"
+        searchLabel="Search School Names"
+        rowName={(row) => row.alias}
+        rowAction={(row) => (
+          <ConfirmForm
+            intent="remove"
+            fields={{ id: row.id }}
+            variant="default"
+            confirm={{ title: `Remove ${row.alias}?`, action: "Remove" }}
+          >
+            Remove<span className="cap-sr-only"> {row.alias}</span>
+          </ConfirmForm>
+        )}
+        empty={<Empty kind="nothing-yet" title="No other spellings listed yet." />}
+      />
+
+      <Panel title="Add a School Name" id="add-school-name">
+        <IntentForm intent="create" submit="Add School Name" busy="Adding...">
+          <div className="cap-grid" data-cols="2">
+            <TextField
+              id="alias"
+              name="alias"
+              label="Also Written"
+              placeholder="UTSA"
+              help="An abbreviation, an older name or another spelling."
+            />
+            <TextField
+              id="name"
+              name="name"
+              label="School"
+              placeholder="University of Texas at San Antonio"
+            />
+          </div>
+        </IntentForm>
+      </Panel>
     </AdminPage>
   );
 }

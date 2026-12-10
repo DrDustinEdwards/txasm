@@ -1,6 +1,7 @@
 import { Field } from "capsomer/react/field";
 import { Form, useNavigation } from "react-router";
-import { Panel } from "capsomer/react/panel";
+import { Disclosure } from "capsomer/react/disclosure";
+import "capsomer/disclosure.css";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { formatDate } from "capsomer/behavior/time";
@@ -22,7 +23,11 @@ export function ReminderPanel({
   const open = people.reduce((sum, person) => sum + person.open, 0);
   const work = noun === "judges" ? "score sheets" : "reviews";
   return (
-    <Panel title={`Remind ${noun.replace(/^./, (c) => c.toUpperCase())}`} level={2}>
+    <Disclosure
+      summary={`Remind ${noun.replace(/^./, (c) => c.toUpperCase())}${people.length > 0 ? ` (${people.length} With Work Open)` : ""}`}
+      size="sm"
+      marker="triangle"
+    >
       <Stack gap={3}>
         <Text as="p" size="small" tone="muted" role="status">
           {people.length === 0
@@ -52,7 +57,7 @@ export function ReminderPanel({
             <Form method="post">
               <Stack gap={3}>
                 <input type="hidden" name="intent" value="remind" />
-                <Field label="Note added above the list (optional)">
+                <Field label="Note Added Above the List (Optional)">
                   <textarea
                     id="remind-note"
                     name="note"
@@ -69,7 +74,10 @@ export function ReminderPanel({
                     data-variant="primary"
                     data-size="sm"
                   >
-                    Email {people.length} {people.length === 1 ? noun.slice(0, -1) : noun}
+                    Email {people.length}{" "}
+                    {people.length === 1
+                      ? noun.slice(0, -1).replace(/^./, (c) => c.toUpperCase())
+                      : noun.replace(/^./, (c) => c.toUpperCase())}
                   </button>
                 </div>
               </Stack>
@@ -77,6 +85,6 @@ export function ReminderPanel({
           </>
         ) : null}
       </Stack>
-    </Panel>
+    </Disclosure>
   );
 }
