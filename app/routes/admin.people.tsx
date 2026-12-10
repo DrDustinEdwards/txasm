@@ -67,7 +67,6 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (intent === "matchAwards") return { awards: await da.people.linkAwardsToAbstracts(actor) };
     if (intent === "attachImported")
       return { imported: await da.people.attachImportedAddresses(actor) };
-    if (intent === "assignSlugs") return { pages: await da.people.assignProfileSlugs(actor) };
     if (intent === "collectEmails") return { emails: await da.people.collectEmails(actor) };
   } catch (error) {
     return formError(error);
@@ -86,7 +85,6 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
   const awards = actionData && "awards" in actionData ? actionData.awards : null;
   const emails = actionData && "emails" in actionData ? actionData.emails : null;
   const imported = actionData && "imported" in actionData ? actionData.imported : null;
-  const pages = actionData && "pages" in actionData ? actionData.pages : null;
 
   return (
     <AdminPage
@@ -162,9 +160,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
         summary="Match names and link records"
         size="sm"
         marker="triangle"
-        defaultOpen={Boolean(
-          report || awards || emails || imported || pages !== null || problems.total,
-        )}
+        defaultOpen={Boolean(report || awards || emails || imported || problems.total)}
       >
         <Stack gap={6}>
           <Stack as="section" gap={3} aria-labelledby="match-heading">
@@ -234,19 +230,9 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                 >
                   Collect emails for sign-in
                 </button>
-                <button
-                  type="submit"
-                  name="intent"
-                  value="assignSlugs"
-                  disabled={submitting}
-                  className="cap-btn"
-                >
-                  Assign profile pages
-                </button>
               </div>
             </Stack>
             {emails ? <p>{emails.onFile} addresses on file for sign-in.</p> : null}
-            {pages !== null ? <p>{pages} profile pages given an address.</p> : null}
             {awards ? (
               <p>
                 {awards.linked} awards linked to their abstract, {awards.ambiguous} matched more

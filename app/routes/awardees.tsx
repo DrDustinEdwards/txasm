@@ -14,7 +14,6 @@ import { AwardsHead } from "~/components/awards-head";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { PAGES } from "~/lib/page-names";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
-import { PersonLink } from "~/components/person-link";
 import { NativeSelect } from "capsomer/react/select-native";
 
 export const headers = () => publicPageHeaders();
@@ -130,23 +129,13 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
             <ul className="aw-people aw-hits">
               {results.map((r) => (
                 <li key={r.id}>
-                  <span className="aw-who">
-                    <PersonLink name={r.personName} profile={r.profile} />
-                  </span>
+                  <span className="aw-who">{r.personName}</span>
                   <span className="aw-where">{r.institution}</span>
                   <span>
                     <Link to={`/awards/${r.awardSlug}`}>{r.awardName}</Link>, {yearText(r.year)}
                     {r.placement ? `, ${r.placement}` : ""}
                   </span>
-                  <span className="aw-with">
-                    {r.mentor ? (
-                      <>
-                        Mentor: <PersonLink name={r.mentor} profile={r.mentorProfile} />
-                      </>
-                    ) : (
-                      ""
-                    )}
-                  </span>
+                  <span className="aw-with">{r.mentor ? <>Mentor: {r.mentor}</> : ""}</span>
                 </li>
               ))}
             </ul>

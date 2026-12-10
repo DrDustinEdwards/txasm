@@ -20,8 +20,8 @@ export const platformSettings = sqliteTable("platform_settings", {
   facebookUrl: text("facebook_url"),
   footerLinks: text("footer_links"), // JSON array of { label, url }
   defaultAbstractWordLimit: integer("default_abstract_word_limit").notNull().default(250),
-  // Which groups get a public page at /people/<slug>: a JSON list of profile-role keys (app/lib/vocab.ts PROFILE_ROLES); null
-  // is the default list. active_months is how recent a last-active date counts as an active member (admin wording).
+  // profile_roles chose which groups had a public page at /people/<slug>. Those pages are gone (Dustin, 2026-12-09: no
+  // pages for individuals), so nothing reads it; it goes at the next rebuild of this table. active_months is how recent a last-active date counts as an active member (admin wording).
   profileRoles: text("profile_roles"),
   activeMonths: integer("active_months").notNull().default(24),
   // The agreement a registrant ticks (meetings.$slug.register.tsx) and the address of the code of conduct it names; with
