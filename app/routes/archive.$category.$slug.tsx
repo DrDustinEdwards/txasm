@@ -5,7 +5,7 @@ import { ArchiveDocument } from "~/components/archive-document";
 import { archiveCategory, loadArchiveDocument } from "~/lib/document-nav";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { pastMeetings } from "~/lib/meeting-archive.server";
-import { belongsTo } from "~/lib/meeting-display";
+import { abstractsLabel, belongsTo } from "~/lib/meeting-display";
 import { meetingName } from "~/lib/vocab";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import documentPage from "~/styles/document-page.css?url";
@@ -47,7 +47,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
         ...(meeting.abstracts > 0
           ? [
               {
-                label: `${meeting.abstracts} abstracts`,
+                label: abstractsLabel(meeting.abstracts),
                 href: `/meetings/${meeting.slug}/abstracts`,
               },
             ]

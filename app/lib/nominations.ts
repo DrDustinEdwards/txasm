@@ -8,5 +8,5 @@ import { centralDay } from "./format";
 export function withDeadlineYear(html: string, now: Date): string {
   const [year, month, day] = centralDay(now).split("-").map(Number) as [number, number, number];
   const next = month > 8 || (month === 8 && day > 1) ? year + 1 : year;
-  return html.replace(/(Deadline:\s*August 1)(?!\s*,?\s*\d{4})/gi, `$1, ${next}`);
+  return html.replace(/(Deadline:\s*August 1)(?!\d|st\b|\s*,?\s*\d{4})/gi, `$1, ${next}`);
 }

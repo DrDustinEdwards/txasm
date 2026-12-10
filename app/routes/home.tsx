@@ -11,7 +11,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { pagePreviewContext } from "~/lib/preview-context";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { MeetingBand, UpcomingBand } from "~/components/meeting-band";
-import { belongsTo } from "~/lib/meeting-display";
+import { abstractsLabel, belongsTo } from "~/lib/meeting-display";
 import homeStyles from "~/styles/home-officers.css?url";
 
 export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: homeStyles }];
@@ -133,7 +133,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                   variant={latest.hasProgram ? undefined : "primary"}
                   size="lg"
                 >
-                  {`${latest.abstractCount} abstracts`}
+                  {abstractsLabel(latest.abstractCount)}
                 </ButtonLink>
               ) : null}
             </>

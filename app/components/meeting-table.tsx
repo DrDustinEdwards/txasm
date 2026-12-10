@@ -1,4 +1,5 @@
 import { Link } from "capsomer/react/link";
+import { abstractsLabel } from "~/lib/meeting-display";
 import type { PastMeeting } from "~/lib/meeting-archive.server";
 
 /** The archive of past meetings as one table: each meeting (linking its own page) with its dates and place, then its
@@ -26,7 +27,7 @@ export function MeetingTable({ rows, labelledBy }: { rows: PastMeeting[]; labell
             <td className="meeting-table-muted">{m.where}</td>
             <td>
               {m.abstracts > 0 ? (
-                <Link to={`/meetings/${m.slug}/abstracts`}>{`${m.abstracts} abstracts`}</Link>
+                <Link to={`/meetings/${m.slug}/abstracts`}>{abstractsLabel(m.abstracts)}</Link>
               ) : null}
             </td>
             <td>{m.program ? <Link to={m.program.href}>Program</Link> : null}</td>
