@@ -4,7 +4,6 @@ import type { Miniflare } from "miniflare";
 import {
   type Actor,
   AlreadyExistsError,
-  FieldErrors,
   ForbiddenError,
   NotFoundError,
   ValidationError,
@@ -14,7 +13,6 @@ import { publicEditionSummary } from "../app/lib/data-access/public-abstracts";
 import { renderCertificates } from "../app/lib/certificate-html";
 import { printBaseStyles } from "../app/lib/cover";
 import { printPage } from "../app/lib/print-page";
-import { FIRST_CONDUCT_TEXT } from "../app/db/schema";
 import { footerLinks, sectionLinks } from "../app/lib/footer-links";
 import { yearRange, yearText } from "../app/lib/year-range";
 import { openTestData } from "./d1";
@@ -247,18 +245,12 @@ test("a meeting's abstracts list note is set on its page and shown with the list
   assert.equal(publicEditionSummary(await da.editions.getById(admin, "ed-a")).listNote, null);
 });
 
-test("the conduct agreement and the refund rule are settings", async () => {
-  await assert.rejects(da.settings.update(chair, { conductText: "Be kind." }), ForbiddenError);
+test("the refund rule is a setting, and registration asks for no ticked agreement", async () => {
   await assert.rejects(
-    da.settings.update(admin, { conductUrl: "javascript:alert(1)" }),
-    ValidationError,
+    da.settings.update(chair, { refundsEndAtEarlyDeadline: false }),
+    ForbiddenError,
   );
-  // It starts as the sentence registration asked before it was a setting; an admin can clear it.
-  const first = await da.settings.get();
-  assert.equal(first.conductText, FIRST_CONDUCT_TEXT);
-  assert.equal(first.refundsEndAtEarlyDeadline, true);
-  await da.settings.update(admin, { conductText: "" });
-  assert.equal((await da.settings.get()).conductText, "");
+  assert.equal((await da.settings.get()).refundsEndAtEarlyDeadline, true);
 
   const early = new Date(Date.UTC(2027, 0, 1));
   const fees = [{ kind: "attendance" as const, earlyUntil: early, active: true }];
@@ -277,53 +269,37 @@ test("the conduct agreement and the refund rule are settings", async () => {
     earlyAmountCents: 4000,
     earlyUntil: new Date(Date.now() + 86_400_000),
   });
-  const person = (email: string, extra = {}) => ({
+  const person = (email: string) => ({
     categoryId: fee.id,
     firstName: "Rae",
     lastName: "Sample",
     email,
     photoOk: true,
-    conductAgreed: false,
-    refundPolicyAgreed: false,
-    ...extra,
   });
+  const saved = (id: string) =>
+    db
+      .prepare(
+        "SELECT conduct_agreed_at, no_refund_after, refund_policy_agreed_at FROM registration WHERE id = ?",
+      )
+      .bind(id)
+      .first<Record<string, number | null>>();
 
-  // With no conduct text and the refund rule off, neither agreement is asked or recorded.
+  // With the refund rule off, no refund date is kept.
   await da.settings.update(admin, { refundsEndAtEarlyDeadline: false });
   const free = await da.registrations.register(stranger, "ed-reg", person("one@example.com"));
-  const row = await db
-    .prepare(
-      "SELECT conduct_agreed_at, no_refund_after, refund_policy_agreed_at FROM registration WHERE id = ?",
-    )
-    .bind(free.id)
-    .first<Record<string, number | null>>();
-  assert.deepEqual(row, {
+  assert.deepEqual(await saved(free.id), {
     conduct_agreed_at: null,
     no_refund_after: null,
     refund_policy_agreed_at: null,
   });
 
-  // With both set, both are required.
-  await da.settings.update(admin, {
-    conductText: "I agree to the code of conduct.",
-    refundsEndAtEarlyDeadline: true,
-  });
-  await assert.rejects(
-    da.registrations.register(stranger, "ed-reg", person("two@example.com")),
-    (error) =>
-      error instanceof FieldErrors &&
-      error.fields.map((f) => f.id).join() === "conductAgreed,refundPolicyAgreed",
-  );
-  const agreed = await da.registrations.register(
-    stranger,
-    "ed-reg",
-    person("two@example.com", { conductAgreed: true, refundPolicyAgreed: true }),
-  );
-  const kept = await db
-    .prepare("SELECT conduct_agreed_at FROM registration WHERE id = ?")
-    .bind(agreed.id)
-    .first<{ conduct_agreed_at: number | null }>();
-  assert.ok(kept?.conduct_agreed_at);
+  // With it on, the registration goes through with nothing ticked and keeps the date it was shown.
+  await da.settings.update(admin, { refundsEndAtEarlyDeadline: true });
+  const dated = await da.registrations.register(stranger, "ed-reg", person("two@example.com"));
+  const row = await saved(dated.id);
+  assert.ok(row?.no_refund_after);
+  assert.equal(row?.conduct_agreed_at, null);
+  assert.equal(row?.refund_policy_agreed_at, null);
 });
 
 test("the national meetings held in Texas are rows the admin keeps", async () => {

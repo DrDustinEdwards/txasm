@@ -57,9 +57,11 @@ export const registration = sqliteTable(
     accessNeeds: text("access_needs"),
     emergencyContact: text("emergency_contact"),
     photoOk: integer("photo_ok", { mode: "boolean" }).notNull().default(true),
+    // The branch keeps no registration fee after the early deadline. The date the form, the invoice and the registration
+    // mail showed is copied here, so a refund request or a payment dispute has the record. Registration no longer asks for
+    // a ticked agreement (Dustin, 2026-12-10), so the two agreed-at times are written by nothing new and go at the next
+    // rebuild of this table.
     conductAgreedAt: tsMs("conduct_agreed_at"),
-    // The branch keeps no registration fee after the early deadline. The date shown when the person agreed is copied
-    // here with the time they agreed, so a refund request or a payment dispute has the record.
     noRefundAfter: tsMs("no_refund_after"),
     refundPolicyAgreedAt: tsMs("refund_policy_agreed_at"),
     status: text("status", { enum: ["active", "canceled"] })

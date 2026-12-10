@@ -62,7 +62,7 @@ test("a reader cannot change a meeting's options, the settings or the national m
       "../app/routes/admin.settings",
       "/admin/settings",
       {},
-      { conductText: "Be kind." },
+      { refundsEndAtEarlyDeadline: "on" },
     ),
     403,
   );

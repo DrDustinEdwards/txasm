@@ -5,8 +5,8 @@
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { formatDate } from "capsomer/behavior/time";
-import { DATE_MEDIUM } from "./format";
-import { printPage } from "./print-page";
+import { DATE_MEDIUM, formatDeadline } from "./format";
+import { PRINT_LOGO, printPage } from "./print-page";
 import { PAPER } from "./paper";
 import { lineItems } from "./registration-lines";
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, type PaymentMethod } from "./vocab";
@@ -33,6 +33,8 @@ export interface ReceiptData {
     paymentRef: string | null;
     paidAt: Date | null;
     createdAt: Date;
+    /** The date after which the fee is not refunded, as the form showed it at registration; null when the meeting had none. */
+    noRefundAfter: Date | null;
   };
 }
 
@@ -70,7 +72,7 @@ const CSS = `
   .receipt { width: ${PAPER.width}; padding: 0.9in 1in; font-family: Inter, Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; }
   h1 { margin: 0 0 4pt; font-family: "Source Serif 4", Georgia, serif; font-size: 26pt; font-weight: 600; color: var(--brand-blue); }
   .muted { color: var(--text-muted); }
-  .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2pt solid var(--brand-blue); padding-bottom: 10pt; margin-bottom: 14pt; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24pt; border-bottom: 2pt solid var(--brand-blue); padding-bottom: 10pt; margin-bottom: 14pt; }
   dl { display: grid; grid-template-columns: 1.6in 1fr; gap: 3pt 12pt; margin: 0 0 16pt; }
   dt { color: var(--text-muted); }
   dd { margin: 0; }
@@ -78,6 +80,7 @@ const CSS = `
   th, td { padding: 6pt 0; border-bottom: 0.5pt solid #ccc; text-align: left; }
   td.amount, th.amount { text-align: right; font-variant-numeric: tabular-nums; }
   tfoot td { border-bottom: 0; font-weight: 600; }
+  .logo { width: 1.7in; height: auto; margin-top: 6pt; }
   .instructions { white-space: pre-line; }
 `;
 
@@ -113,7 +116,7 @@ export function renderReceipt(data: ReceiptData): string {
   const body = `<section class="receipt">
   <div class="head"><div><h1>${heading}</h1><div class="muted">${escapeHtml(data.organization)}${
     data.contactEmail ? `<br />${escapeHtml(data.contactEmail)}` : ""
-  }</div></div></div>
+  }</div></div>${PRINT_LOGO}</div>
   <dl>${facts
     .filter(([, value]) => value)
     .map(([term, value]) => `<dt>${escapeHtml(term)}</dt><dd>${escapeHtml(value ?? "")}</dd>`)
@@ -126,6 +129,11 @@ export function renderReceipt(data: ReceiptData): string {
   ${
     kind === "invoice" && data.paymentInstructions
       ? `<p class="instructions">${escapeHtml(data.paymentInstructions)}</p>`
+      : ""
+  }
+  ${
+    reg.noRefundAfter
+      ? `<p class="muted">Registration fees are not refunded after ${escapeHtml(formatDeadline(reg.noRefundAfter) ?? "")}.</p>`
       : ""
   }
 </section>`;
