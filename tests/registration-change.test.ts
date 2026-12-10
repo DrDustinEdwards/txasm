@@ -13,7 +13,7 @@ import {
 } from "../app/lib/data-access";
 import { registrationNotice } from "../app/lib/notify.server";
 import { receiptKind, renderReceipt } from "../app/lib/receipt-html";
-import { openTestData } from "./d1";
+import { insertUser, openTestData, registrationRow, stubCheckout } from "./d1";
 
 // Changing a registration in place: the type and add-ons repriced by the register rules, only the difference in money
 // moving, what is owed back flagged for the treasurer, the pay flow charging the balance, the record of each change,
@@ -39,15 +39,10 @@ let banquet = "";
 let serial = 0;
 let order = 0;
 
-const row = (id: string) =>
-  db.prepare("SELECT * FROM registration WHERE id = ?").bind(id).first<Record<string, unknown>>();
+const row = (id: string) => registrationRow(db, id);
 const listed = async (id: string) =>
   (await da.registrations.listForEdition(admin, ED)).find((r) => r.id === id);
-const open = (orderId: string) => async () => ({
-  provider: "paypal" as const,
-  orderId,
-  approveUrl: `https://pay.example/${orderId}`,
-});
+const open = stubCheckout;
 const register = (fee: string, addons: Record<string, number> = {}) =>
   da.registrations.register(prof, ED, {
     categoryId: fee,
@@ -79,10 +74,7 @@ before(async () => {
   ({ mf, da } = await openTestData());
   db = await mf.getD1Database("DB");
   events = getPaymentEvents({ DB: db } as unknown as Env);
-  const user = (id: string) =>
-    db
-      .prepare("INSERT INTO user (id, email, name, created_at, updated_at) VALUES (?, ?, ?, 1, 1)")
-      .bind(id, `${id}@example.com`, id);
+  const user = (id: string) => insertUser(db, id);
   const edition = (id: string, status: string, year: number) =>
     db
       .prepare(

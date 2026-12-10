@@ -62,7 +62,7 @@ export interface Held {
   addons: Map<string, number>;
 }
 
-export interface PricedLine {
+interface PricedLine {
   categoryId: string;
   label: string;
   quantity: number;

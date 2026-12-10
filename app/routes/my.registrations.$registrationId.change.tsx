@@ -1,6 +1,4 @@
-import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Title } from "capsomer/react/text";
-import { Banner } from "capsomer/react/banner";
 import { data, redirect, useActionData } from "react-router";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -12,9 +10,7 @@ import { DeadlinePassedError, getDataAccess, ValidationError } from "~/lib/data-
 import { FORM_LIMIT } from "~/lib/form.server";
 import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
 import { runChange } from "~/lib/registration-change.server";
-import { fieldErrorsOf } from "~/lib/field-errors";
-import { FormErrors } from "~/components/form-errors";
-import { RegistrationChangeForm } from "~/components/registration-change-form";
+import { RegistrationChangeView } from "~/components/registration-change-view";
 import "~/styles/member.css";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -58,9 +54,6 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 export default function ChangeMyRegistration({ loaderData }: Route.ComponentProps) {
   const { blocked, options, history } = loaderData;
   const actionData = useActionData<typeof action>();
-  const status = useActionStatus(actionData);
-  const errors = fieldErrorsOf(actionData);
-  const done = actionData && "changed" in actionData;
   return (
     <div className="member-page">
       <div className="member-head">
@@ -68,20 +61,13 @@ export default function ChangeMyRegistration({ loaderData }: Route.ComponentProp
           Change Registration
         </Title>
       </div>
-      <FormErrors errors={errors} post={actionData} />
-      <FormStatus status={status} />
-      {blocked ? <Banner tone="warn">{blocked}</Banner> : null}
-      {options ? (
-        <RegistrationChangeForm
-          registration={options.registration}
-          fees={options.fees}
-          review={actionData && "review" in actionData && !done ? actionData.review : null}
-          errors={errors}
-          typed={actionData && "values" in actionData ? actionData.values : null}
-          history={history}
-          backTo="/my/registrations"
-        />
-      ) : null}
+      <RegistrationChangeView
+        actionData={actionData}
+        blocked={blocked}
+        options={options}
+        history={history}
+        backTo={"/my/registrations"}
+      />
     </div>
   );
 }

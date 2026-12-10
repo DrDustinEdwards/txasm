@@ -27,7 +27,7 @@ type Facts = {
  * What is owed (above zero) or owed back (below zero), from the cached balance, else from the payment status. A refunded
  * registration owes nothing: its money went back, and the ledger sum (the charge stands against the refund) is not a debt.
  */
-export const balanceOf = (row: Facts): number =>
+const balanceOf = (row: Facts): number =>
   row.paymentStatus === "refunded"
     ? 0
     : (row.balanceCents ?? (row.paymentStatus === "unpaid" ? row.totalCents : 0));

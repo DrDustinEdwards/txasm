@@ -6,7 +6,7 @@ import * as schema from "../../db/schema";
 import type { Capture, Checkout, PaymentProviderId } from "../payments/provider";
 import { type Actor, type DB, NotFoundError, runBatch, ValidationError } from "./core";
 import { membershipWrites } from "./membership";
-import { moneyBehind, pendingPayment, PROVIDER_METHOD } from "./payment-flags";
+import { markMismatch, moneyBehind, OPEN, pendingPayment, PROVIDER_METHOD } from "./payment-flags";
 import { dueCentsOf, statusOf, summarize } from "../registration-money";
 import { entryWrites, ledgerOf } from "./registration-ledger";
 
@@ -22,8 +22,6 @@ export interface CheckoutQuote {
 
 export type SettleOutcome = "completed" | "already" | "mismatch" | "orphan" | "duplicate";
 
-// A capture can still land on an attempt that was given up on: the money moved, so it counts.
-const OPEN = ["created", "pending", "failed"] as const;
 const covered = (db: DB, paymentId: string) =>
   db
     .select({ id: schema.paymentRegistration.registrationId })
@@ -79,32 +77,6 @@ async function paidByAnother(db: DB, paymentId: string, captureId: string) {
     )
     .limit(1);
   return !mine;
-}
-
-// The money moved but not for the amount owed. The payment is marked so, with what was taken, and the registrations
-// stay as they were: the organizer's list shows it, and no new checkout starts while it stands.
-async function markMismatch(db: DB, row: Payment, capture: Capture): Promise<SettleOutcome> {
-  await db
-    .update(schema.payment)
-    .set({
-      status: "mismatch",
-      providerCaptureId: capture.captureId,
-      capturedCents: capture.amountCents,
-      completedAt: new Date(),
-    })
-    .where(and(eq(schema.payment.id, row.id), inArray(schema.payment.status, OPEN)));
-  logEvent(
-    "payment_mismatch",
-    {
-      payment: row.id,
-      provider: row.provider,
-      owedCents: row.amountCents,
-      takenCents: capture.amountCents,
-      currency: capture.currency,
-    },
-    { level: "error" },
-  );
-  return "mismatch";
 }
 
 // Marks a payment completed and its registrations paid; the second time it changes nothing: the return from the

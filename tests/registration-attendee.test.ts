@@ -2,7 +2,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import { type Actor, NotFoundError, ValidationError } from "../app/lib/data-access";
-import { openTestData } from "./d1";
+import { insertUser, openTestData, stubCheckout } from "./d1";
 
 // A person another account registered (a student their professor registered) sees the registration when it is for an
 // address they have proved: the one they sign in with, or one confirmed on their record. They answer for themselves
@@ -22,20 +22,13 @@ let forStudent = "";
 let forConfirmed = "";
 let forClaimant = "";
 
-const open = (orderId: string) => async () => ({
-  provider: "paypal" as const,
-  orderId,
-  approveUrl: `https://pay.example/${orderId}`,
-});
+const open = stubCheckout;
 const answers = { institution: "Texas State", badgeName: "Sam", photoOk: true };
 
 before(async () => {
   ({ mf, da } = await openTestData());
   db = await mf.getD1Database("DB");
-  const user = (id: string, email: string, name: string) =>
-    db
-      .prepare("INSERT INTO user (id, email, name, created_at, updated_at) VALUES (?, ?, ?, 1, 1)")
-      .bind(id, email, name);
+  const user = (id: string, email: string, name: string) => insertUser(db, id, email, name);
   await db.batch([
     user("u-admin", "admin@example.com", "Admin"),
     user("u-prof", "prof@example.com", "Prof Quill"),

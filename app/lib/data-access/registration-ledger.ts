@@ -8,7 +8,7 @@ import { impliedEntries, type Money, summarize, type Summary } from "../registra
 // the caller's batch, so an entry, the cached balance and the payment status always change together.
 
 type Registration = typeof schema.registration.$inferSelect;
-export type Entry = typeof schema.registrationEntry.$inferSelect;
+type Entry = typeof schema.registrationEntry.$inferSelect;
 
 /** What a caller says about an entry; the registration, meeting and currency come from the registration. */
 export type EntryInput = Pick<
@@ -33,7 +33,7 @@ export type EntryInput = Pick<
   >;
 
 /** A registration's entries, oldest first; none yet for one from before the ledger. */
-export async function entriesOf(db: DB, registrationId: string): Promise<Entry[]> {
+async function entriesOf(db: DB, registrationId: string): Promise<Entry[]> {
   const rows = await db
     .select()
     .from(schema.registrationEntry)

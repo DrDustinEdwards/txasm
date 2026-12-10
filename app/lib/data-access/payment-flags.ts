@@ -1,7 +1,14 @@
 import { and, eq, gt, inArray } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
+import { logEvent } from "@dustinedwards/site-runtime/log";
+import type { Capture } from "../payments/provider";
 import type { DB } from "./core";
+
+type Payment = typeof schema.payment.$inferSelect;
+
+// A capture can still land on an attempt that was given up on: the money moved, so it counts.
+export const OPEN = ["created", "pending", "failed"] as const;
 
 // How a registration records a payment each provider took.
 export const PROVIDER_METHOD = { paypal: "paypal", stripe: "card" } as const;
@@ -98,4 +105,30 @@ export async function pendingPayment(
     )
     .limit(1);
   return Boolean(waiting);
+}
+
+// The money moved but not for the amount owed. The payment is marked so, with what was taken, and the registrations
+// stay as they were: the organizer's list shows it, and no new checkout starts while it stands.
+export async function markMismatch(db: DB, row: Payment, capture: Capture): Promise<"mismatch"> {
+  await db
+    .update(schema.payment)
+    .set({
+      status: "mismatch",
+      providerCaptureId: capture.captureId,
+      capturedCents: capture.amountCents,
+      completedAt: new Date(),
+    })
+    .where(and(eq(schema.payment.id, row.id), inArray(schema.payment.status, OPEN)));
+  logEvent(
+    "payment_mismatch",
+    {
+      payment: row.id,
+      provider: row.provider,
+      owedCents: row.amountCents,
+      takenCents: capture.amountCents,
+      currency: capture.currency,
+    },
+    { level: "error" },
+  );
+  return "mismatch";
 }

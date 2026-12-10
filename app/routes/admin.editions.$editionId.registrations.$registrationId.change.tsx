@@ -1,5 +1,3 @@
-import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Banner } from "capsomer/react/banner";
 import { data, useActionData } from "react-router";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -15,10 +13,8 @@ import {
 } from "~/lib/data-access";
 import { FORM_LIMIT } from "~/lib/form.server";
 import { runChange } from "~/lib/registration-change.server";
-import { fieldErrorsOf } from "~/lib/field-errors";
 import { AdminPage } from "~/components/admin-page";
-import { FormErrors } from "~/components/form-errors";
-import { RegistrationChangeForm } from "~/components/registration-change-form";
+import { RegistrationChangeView } from "~/components/registration-change-view";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Change Registration"));
@@ -59,9 +55,6 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 export default function ChangeRegistration({ loaderData }: Route.ComponentProps) {
   const { edition, blocked, options, history } = loaderData;
   const actionData = useActionData<typeof action>();
-  const status = useActionStatus(actionData);
-  const errors = fieldErrorsOf(actionData);
-  const done = actionData && "changed" in actionData;
   const base = `/admin/editions/${edition.id}/registrations`;
   return (
     <AdminPage
@@ -69,20 +62,13 @@ export default function ChangeRegistration({ loaderData }: Route.ComponentProps)
       edition={edition}
       parent={{ label: "Registrations", href: base }}
     >
-      <FormErrors errors={errors} post={actionData} />
-      <FormStatus status={status} />
-      {blocked ? <Banner tone="warn">{blocked}</Banner> : null}
-      {options ? (
-        <RegistrationChangeForm
-          registration={options.registration}
-          fees={options.fees}
-          review={actionData && "review" in actionData && !done ? actionData.review : null}
-          errors={errors}
-          typed={actionData && "values" in actionData ? actionData.values : null}
-          history={history}
-          backTo={base}
-        />
-      ) : null}
+      <RegistrationChangeView
+        actionData={actionData}
+        blocked={blocked}
+        options={options}
+        history={history}
+        backTo={base}
+      />
     </AdminPage>
   );
 }

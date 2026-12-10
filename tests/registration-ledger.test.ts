@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type { Miniflare } from "miniflare";
 import { type Actor, getPaymentEvents } from "../app/lib/data-access";
-import { openTestData } from "./d1";
+import { insertUser, openTestData, registrationRow, stubCheckout } from "./d1";
 
 // The registration ledger: refunds PayPal reports for part of a payment, refunds an organizer records, a payment that
 // arrives for a registration already settled by hand, and the same webhook arriving twice.
@@ -20,8 +20,7 @@ let postdoc = "";
 let serial = 0;
 let order = 0;
 
-const row = (id: string) =>
-  db.prepare("SELECT * FROM registration WHERE id = ?").bind(id).first<Record<string, unknown>>();
+const row = (id: string) => registrationRow(db, id);
 const listed = async (id: string) =>
   (await da.registrations.listForEdition(admin, ED)).find((r) => r.id === id);
 const entries = async (id: string, kind: string) =>
@@ -30,7 +29,7 @@ const entries = async (id: string, kind: string) =>
       .prepare("SELECT amount_cents FROM registration_entry WHERE registration_id = ? AND kind = ?")
       .bind(id, kind)
       .all<{ amount_cents: number }>()
-  ).results.map((r) => r.amount_cents);
+  ).results.map((r: { amount_cents: number }) => r.amount_cents);
 const register = (fee: string) =>
   da.registrations.register(prof, ED, {
     categoryId: fee,
@@ -42,11 +41,7 @@ const register = (fee: string) =>
     photoOk: false,
     addons: {},
   });
-const open = (orderId: string) => async () => ({
-  provider: "paypal" as const,
-  orderId,
-  approveUrl: `https://pay.example/${orderId}`,
-});
+const open = stubCheckout;
 const capture = (orderId: string, amountCents: number) =>
   events.completed("paypal", orderId, {
     captureId: `CAP-${orderId}`,
@@ -65,10 +60,7 @@ before(async () => {
   ({ mf, da } = await openTestData());
   db = await mf.getD1Database("DB");
   events = getPaymentEvents({ DB: db } as unknown as Env);
-  const user = (id: string) =>
-    db
-      .prepare("INSERT INTO user (id, email, name, created_at, updated_at) VALUES (?, ?, ?, 1, 1)")
-      .bind(id, `${id}@example.com`, id);
+  const user = (id: string) => insertUser(db, id);
   await db.batch([
     user("u-admin"),
     user("u-chair"),

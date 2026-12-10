@@ -50,7 +50,7 @@ export interface ChangeRecord {
 }
 
 /** What a change does to the money, in the words the page and the confirmation use. */
-export function quoteLines(quote: ChangeQuote): string[] {
+function quoteLines(quote: ChangeQuote): string[] {
   const money = (cents: number) => formatMoney(cents, quote.currency);
   const lines = [
     `Total: ${money(quote.fromTotalCents)} now, ${money(quote.toTotalCents)} after the change.`,
