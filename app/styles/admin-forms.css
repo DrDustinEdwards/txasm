@@ -61,7 +61,7 @@
   border-block-start: var(--line-w) solid var(--line);
   background: var(--ground);
 }
-@media (max-width: 767.98px) {
+@media (width < 48rem) {
   .form-bar[data-sticky] {
     inset-block-end: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
@@ -106,7 +106,7 @@
   text-decoration: none;
   font-size: var(--fs-detail);
 }
-@media (width >= 64rem) {
+@media (width >= 60rem) {
   .sectioned-page {
     grid-template-columns: 12rem minmax(0, 1fr);
     gap: var(--space-8);

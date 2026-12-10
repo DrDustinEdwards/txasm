@@ -111,12 +111,20 @@ test("an award page says a recipient was added, and removes its own award", asyn
       params: { slug: "route-award" },
       context: asRouteContext(),
     } as never);
-  const added = (await post({
-    intent: "recipient-create",
-    personName: "Ada Author",
-    year: "2027",
-  })) as { ok?: string };
-  assert.equal(added.ok, "Recipient added.");
+  const recipientPage = await import("../app/routes/admin.awards.$slug.recipients.$recipientId");
+  const added = (await recipientPage.action({
+    request: request("/admin/awards/route-award/recipients/new", "admin", {
+      method: "POST",
+      body: new URLSearchParams({ intent: "create", personName: "Ada Author", year: "2027" }),
+    }),
+    params: { slug: "route-award", recipientId: "new" },
+    context: asRouteContext(),
+  } as never)) as Response;
+  assert.equal(added.headers.get("location"), "/admin/awards/route-award");
+  assert.ok(
+    await db.prepare("SELECT id FROM award_recipient WHERE award_id = 'aw-route'").first(),
+    "the recipient is saved",
+  );
   const removed = (await post({ intent: "remove" })) as Response;
   assert.equal(removed.headers.get("location"), "/admin/awards");
   assert.equal(await db.prepare("SELECT id FROM award WHERE id = 'aw-route'").first(), null);
@@ -141,22 +149,28 @@ test("the add forms on Fees, Abstract Categories and Roles say what they added, 
     } as never);
   };
   const base = `/admin/editions/${EDITION}`;
-  assert.deepEqual(
-    await post("../app/routes/admin.editions.$editionId.categories", `${base}/categories`, {
-      intent: "create",
-      kind: "attendance",
-      label: "Student",
-      fee: "30",
+  const feePage = await import("../app/routes/admin.editions.$editionId.categories.$categoryId");
+  const feeAdded = (await feePage.action({
+    request: request(`${base}/categories/new`, "admin", {
+      method: "POST",
+      body: new URLSearchParams({
+        intent: "create",
+        kind: "attendance",
+        label: "Student",
+        fee: "30",
+      }),
     }),
-    { ok: "Fee added.", added: true },
-  );
+    params: { editionId: EDITION, categoryId: "new" },
+    context: asRouteContext(),
+  } as never)) as Response;
+  assert.equal(feeAdded.headers.get("location"), `${base}/categories`);
   assert.deepEqual(
     await post(
       "../app/routes/admin.editions.$editionId.abstract-categories",
       `${base}/abstract-categories`,
       { intent: "create", name: "Virology" },
     ),
-    { ok: "Category added.", added: true },
+    { ok: "Category added." },
   );
   assert.deepEqual(
     await post("../app/routes/admin.editions.$editionId.roles", `${base}/roles`, {
@@ -164,7 +178,7 @@ test("the add forms on Fees, Abstract Categories and Roles say what they added, 
       email: "reader@example.com",
       role: "judge",
     }),
-    { ok: "Judge (Student Awards) added.", added: true },
+    { ok: "Judge (Student Awards) added." },
   );
   // A role that is not one of the grantable ones is refused by the data layer on either intent, never ignored.
   for (const intent of ["grant", "revoke"]) {

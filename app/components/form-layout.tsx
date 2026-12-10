@@ -100,7 +100,7 @@ export function FormActions({
 }
 
 /** The section list of a long settings page: anchor links to its sections, a rail on a wide screen and a row on a phone. */
-export function SectionNav({
+function SectionNav({
   sections,
   label = "On This Page",
 }: {
