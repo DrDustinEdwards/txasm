@@ -130,3 +130,21 @@ test("a failed build of the sign-in setup is not kept", async () => {
   databaseDown = false;
   assert.ok((await getAuth(flaky)).api, "the next call builds the setup again");
 });
+
+// Workers refuses a promise handed from one request to another when the first request ends before it settles ("This
+// promise was created by a request that has since ended"). So a build in flight is never shared: each caller that
+// finds no finished setup builds its own, and only a finished one is kept.
+test("a sign-in setup still being built is not handed to another caller", async () => {
+  const { getAuth } = await import("../app/lib/auth.server");
+  const fresh = { ...workerEnv } as unknown as Env;
+  const first = getAuth(fresh);
+  const second = getAuth(fresh);
+  assert.notStrictEqual(
+    first,
+    second,
+    "the second caller does not wait on the first caller's build",
+  );
+  const [one, two] = await Promise.all([first, second]);
+  assert.ok(one.api && two.api);
+  assert.strictEqual(await getAuth(fresh), await getAuth(fresh), "a finished setup is kept");
+});
