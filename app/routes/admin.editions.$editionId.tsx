@@ -64,8 +64,21 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       // Where the way back leads: the meetings list for whoever sees it, else the chair's own page.
       meetings: can(actor, "meetings") || can(actor, "registrations"),
     },
-    registrations: registrations ? summarizeRegistrations(registrations) : null,
+    registrations: registrations ? overviewFigures(registrations) : null,
     figures,
+  };
+}
+
+// The money tiles arrive as text: formatting here keeps the shared money module out of this route's browser chunk, so
+// it stays in the one chunk the public registration pages load.
+function overviewFigures(rows: Parameters<typeof summarizeRegistrations>[0]) {
+  const summary = summarizeRegistrations(rows);
+  const money = (cents: number) => formatMoney(cents, summary.currency);
+  return {
+    ...summary,
+    receivedText: money(summary.received),
+    billedText: money(summary.billed),
+    owedText: money(summary.owed),
   };
 }
 
@@ -107,7 +120,6 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
   const changing = useSending("stage");
   const base = `/admin/editions/${edition.id}`;
   const stage = edition.status as EditionStatus;
-  const money = (cents: number) => formatMoney(cents, registrations?.currency ?? "usd");
   const steps = meetingTimeline(edition, new Date(now));
   const where = [edition.venueName, edition.city].filter(Boolean).join(", ");
   const byStatus = new Map(figures?.abstracts.map((row) => [row.status, row.count]));
@@ -216,14 +228,14 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
               <StatTile
                 href={`${base}/registrations`}
                 renderLink={routerRenderLink}
-                figure={money(registrations.received)}
-                unit={`of ${money(registrations.billed)}`}
+                figure={registrations.receivedText}
+                unit={`of ${registrations.billedText}`}
                 label="Received"
               />
               <StatTile
                 href={`${base}/registrations?show=unpaid`}
                 renderLink={routerRenderLink}
-                figure={money(registrations.owed)}
+                figure={registrations.owedText}
                 label="Balance Due"
                 detail={plural(registrations.owing, "registration")}
                 tone={registrations.owing > 0 ? "warn" : undefined}
