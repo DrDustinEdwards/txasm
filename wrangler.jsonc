@@ -29,10 +29,9 @@
     "default": { "type": "worker", "cache": { "enabled": false } },
     "Renderer": { "type": "worker", "cache": { "enabled": true } },
   },
-  // Non-secret email config. EMAIL_ENABLED stays off until cutover; flipping it
-  // on together with the SEND_EMAIL binding below makes transactional email live.
+  // Non-secret email config. EMAIL_ENABLED and the SEND_EMAIL binding below together make the site's email live.
   "vars": {
-    "EMAIL_ENABLED": "false",
+    "EMAIL_ENABLED": "true",
     "EMAIL_FROM": "no-reply@txasm.org",
     "EMAIL_FROM_NAME": "TXASM",
     // Where the site is served until the cutover: IndexNow, webmentions and Carrel name it (app/lib/site-meta.ts
@@ -84,11 +83,9 @@
   // and makes the edits an editor asks for (a turn, a mirror, the shrink at upload). Without it the route
   // serves the original and says so in x-image. Account-scoped, no id.
   "images": { "binding": "IMAGES" },
-  // Cloudflare Email Service (Email Sending). Enabled at cutover once txasm.org
-  // is on Cloudflare DNS and the domain is onboarded for Email Sending (SPF,
-  // DKIM, bounce records). Kept commented so deploys keep working now without it;
-  // uncomment and set EMAIL_ENABLED to true to go live.
-  // "send_email": [{ "name": "SEND_EMAIL" }],
+  // Cloudflare Email Service (Email Sending). txasm.org is on Cloudflare DNS and onboarded for Email Sending (SPF,
+  // DKIM and bounce records), so no-reply@txasm.org is a verified sender.
+  "send_email": [{ "name": "SEND_EMAIL" }],
   // Every minute: the updates Carrel scheduled on the site pages go live (workers/app.ts). 03:00 UTC daily: the
   // backups, the 404 pruning, and the deadline jobs and reminders as they are wired (tune per edition windows).
   "triggers": { "crons": ["* * * * *", "0 3 * * *"] },
