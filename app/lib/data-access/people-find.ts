@@ -1,4 +1,4 @@
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { PersonEmailSource } from "../../db/schema";
 import type { DB } from "./core";
@@ -80,4 +80,35 @@ export async function personIdForEmail(db: DB, email: string): Promise<string | 
     .from(schema.personEmail)
     .where(and(eq(schema.personEmail.email, address), provesIdentity));
   return match ? topPersonId(db, match.personId) : null;
+}
+
+/**
+ * Every address an account may be said to own: the one it signed in with, and the addresses on its person's record that
+ * are proved (filed by the system or confirmed). An imported address nobody confirmed is a claim, not a proof, and is
+ * left out. Someone else's registration for this person is shown to them by these addresses.
+ */
+export async function provedAddressesOf(db: DB, accountEmail: string): Promise<string[]> {
+  const own = accountEmail.trim().toLowerCase();
+  const personId = await personIdForEmail(db, own);
+  if (!personId) return [own];
+  // The person and everyone merged into them: each merged record's addresses are the person's.
+  const people = new Set([personId]);
+  for (let hop = 0; hop < MERGE_HOPS; hop += 1) {
+    const merged = await db
+      .select({ id: schema.person.id })
+      .from(schema.person)
+      .where(inArray(schema.person.mergedIntoId, [...people]));
+    const before = people.size;
+    for (const row of merged) people.add(row.id);
+    if (people.size === before) break;
+  }
+  const rows = await db
+    .select({
+      email: schema.personEmail.email,
+      source: schema.personEmail.source,
+      verified: schema.personEmail.verified,
+    })
+    .from(schema.personEmail)
+    .where(inArray(schema.personEmail.personId, [...people]));
+  return [...new Set([own, ...rows.filter(provedRow).map((row) => row.email)])];
 }

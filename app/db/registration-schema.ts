@@ -1,6 +1,7 @@
 import { index, integer, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
 import { createdAt, edition, pk, tsMs, updatedAt, user } from "./schema";
 import { person } from "./people-schema";
+import { payment } from "./payment-schema";
 
 // Registration. A meeting defines its own fee types: "attendance" rows are what a person registers as (one each),
 // "addon" rows are extras they can add (a hotel room, a banquet guest). Money is whole cents.
@@ -77,6 +78,17 @@ export const registration = sqliteTable(
     }),
     paymentRef: text("payment_ref"), // the provider's id, a check number, an invoice number
     paidAt: tsMs("paid_at"),
+    // What the registration is owed or owes, in cents, from its ledger (registration_entry): the sum of its entries,
+    // written in the same batch as each entry. Above zero the registrant owes it; below zero it is owed back. Null on a
+    // registration from before the ledger, which has no entries yet: its payment status says what is owed (balanceOf in
+    // registration-money.ts), and its first change writes the entries it implies.
+    balanceCents: integer("balance_cents"),
+    // The person it is for holds it: they registered themself and handed it to someone else, so that person changes,
+    // cancels and pays it once signed in with its address, and the one who registered it no longer sees it (a receipt apart).
+    heldByAttendee: integer("held_by_attendee", { mode: "boolean" }).notNull().default(false),
+    // Changed to a new random value by every guarded write (guardedUpdate), so a writer that read the row before another
+    // wrote it is refused even if both wrote in the same millisecond, which updated_at alone cannot tell apart.
+    revision: text("revision").notNull().default(""),
     checkedInAt: tsMs("checked_in_at"),
     // What the QR code on the registration holds, made the first time it is shown (data-access/check-in.ts). Unique, and
     // not guessable: the desk trusts a scanned code as the person's arrival.
@@ -135,3 +147,50 @@ export const registrationSetting = sqliteTable("registration_setting", {
   updatedAt: updatedAt(),
 });
 export * from "./officer-access-schema";
+
+// A registration's ledger: one signed row for each thing that moved its money or changed what it is. The registrant's
+// balance is the sum: a charge is positive, a payment negative, a refund positive (money returned), a waiver negative.
+// An adjustment is the difference when a change of type or add-ons moves the total (positive up, negative down); "kept"
+// is paid money the branch keeps after the refund date, positive, so it does not read as owed back. A transfer is zero:
+// the registration was handed to another person. Each row says who made it and when, and a change says from what to
+// what, so it is also the record a dispute has. The unique reference makes a capture or refund the provider reports
+// twice one entry. actor_id is plain text, not a foreign key: the record outlives the account (as sent_email.sent_by_id);
+// null is the provider's webhook.
+export const registrationEntry = sqliteTable(
+  "registration_entry",
+  {
+    id: pk(),
+    registrationId: text("registration_id")
+      .notNull()
+      .references(() => registration.id, { onDelete: "cascade" }),
+    editionId: text("edition_id")
+      .notNull()
+      .references(() => edition.id, { onDelete: "cascade" }),
+    kind: text("kind", {
+      enum: ["charge", "adjustment", "payment", "refund", "waiver", "kept", "transfer"],
+    }).notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    currency: text("currency").notNull().default("usd"),
+    method: text("method", { enum: ["card", "paypal", "check", "invoice", "other"] }),
+    // The checkout that took it, or that a refund was made against.
+    paymentId: text("payment_id").references(() => payment.id, { onDelete: "set null" }),
+    // The provider's capture or refund id, or a check number.
+    providerRef: text("provider_ref"),
+    note: text("note"),
+    // A change: what it was and what it became, as the registration reads them (type and add-ons, or name and email),
+    // and the totals before and after.
+    fromText: text("from_text"),
+    toText: text("to_text"),
+    fromTotalCents: integer("from_total_cents"),
+    toTotalCents: integer("to_total_cents"),
+    actorId: text("actor_id"),
+    // Whether the registrant or an organizer of the meeting made it; null for the provider's webhook and the system.
+    actorRole: text("actor_role", { enum: ["registrant", "organizer"] }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("ix_registration_entry").on(t.registrationId, t.createdAt),
+    index("ix_registration_entry_edition").on(t.editionId),
+    unique("uq_registration_entry_ref").on(t.registrationId, t.kind, t.providerRef),
+  ],
+);

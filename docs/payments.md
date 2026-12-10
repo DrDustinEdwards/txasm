@@ -76,8 +76,8 @@ PayPal's own pages, so that step cannot run in CI. Everything else is covered of
   `paypal.server.ts` is PayPal (Orders v2 over fetch, no PayPal script on the page). `checkout.server.ts` picks the
   provider from the secrets and holds the moves the routes and the scheduled check make.
 - `app/lib/data-access/payments.ts` owns the `payment` table: one row per attempt, with the registrations it covers
-  in `payment_registration`. The amount is summed there from the payer's unpaid registrations and is never read
-  from the browser. PayPal's reported amount must equal it before anything is marked paid.
+  in `payment_registration`. The amount is summed there from what the payer's registrations still owe (see "The
+  ledger") and is never read from the browser. PayPal's reported amount must equal it before anything is marked paid.
 - Each order carries the payment's id as PayPal's invoice number (`invoice_id`, which PayPal keeps unique and shows the
   payer and in its reports) and as `custom_id`, and asks for `IMMEDIATE_PAYMENT_REQUIRED`, so an eCheck or any other
   payment that would clear days later is not offered.
@@ -94,7 +94,7 @@ PayPal's own pages, so that step cannot run in CI. Everything else is covered of
   site in line: a capture the site never heard of is recorded, an approved order still owed is captured, an order
   PayPal no longer holds is closed, one never approved is left. It runs in three places: the `payments-check` job
   (every five minutes, for attempts at least five minutes old, `cron.server.ts`), the approval webhook, and "Pay".
-  The job closes an attempt never approved after seven hours without asking (PayPal keeps an unapproved order six).
+  The job closes, without asking PayPal, only an attempt still `created` (never approved) that is more than seven hours old (PayPal keeps an unapproved order six). A `pending` attempt is never closed by age; only PayPal's answer ends it.
   Each run asks about at most ten attempts, the longest unasked first, for at most 30 seconds, and stops at the first
   call PayPal does not answer; one attempt that cannot be settled fails the run after the others were handled. A
   payment the job finds already taken at PayPal is logged as the warning `payment_found_by_check`: its webhook was
@@ -104,8 +104,7 @@ PayPal's own pages, so that step cannot run in CI. Everything else is covered of
   a new checkout and a registration changed meanwhile close only attempts still `created`. A pending attempt PayPal
   says was never approved is `created` again; one closed while its capture was on the way and never answered goes
   back to `pending`, so the job asks about it.
-- The return and the webhook both complete a payment through one path that does nothing the second time: the registrations in one batch, then a guarded update of the
-  payment. A stop between the two is finished by the next call.
+- The return and the webhook both complete a payment through one path that does nothing the second time: the covered registrations, their payment entries and the payment's own `completed` status are written in one `db.batch`, so a write that got to a registration first refuses the whole batch (nothing is half done) and `settle` reads again and retries, up to five passes.
 - Starting a new attempt closes the payer's older open ones, and an attempt is not captured if what it covers
   changed since (a registration canceled, added, or recorded as paid by hand). A closed attempt can still be
   captured if the payer had already approved it (the webhook, or a tab left open), so this alone does not rule out
@@ -129,8 +128,9 @@ PayPal's own pages, so that step cannot run in CI. Everything else is covered of
 - Starting a payment and finishing one are each limited per account, and the webhook per address
   (app/lib/rate-limits.server.ts). Past the finish limit nothing is asked of PayPal and the page says the payment is
   being processed; the webhook or the job takes an approved payment.
-- A refund made in PayPal for the whole payment marks the payment and its registrations refunded. A part refund
-  changes nothing on the site yet. A refund event for a capture the site has not recorded (its completion still on
+- A refund made in PayPal for the whole payment marks the payment and its registrations refunded: each paid registration
+  gets its share back as a refund entry in its ledger (see "The ledger"). A part refund is kept on the payment and
+  changes no registration (see "Part refunds"). A refund event for a capture the site has not recorded (its completion still on
   the way) has the site ask PayPal which order the capture belongs to, settle that payment, then apply the refund.
 - A webhook about money that matches no record here (an unknown order's capture, an unknown capture's refund) is
   logged as an error, never passed over quietly.
@@ -144,6 +144,46 @@ PayPal's own pages, so that step cannot run in CI. Everything else is covered of
   sends it again; any other answer but a verified one is a 400, which PayPal also sends again.
 - The payer is mailed once when a payment completes, by whichever of the return, the webhook and the scheduled check
   records it (`notifyPayment` in `notify.server.ts`).
+
+## The ledger
+
+Every registration has a ledger, the `registration_entry` table: one signed row for each move of money, in whole cents.
+A charge is positive, a payment negative, a refund positive (money handed back), a waiver negative, a change of type or
+add-ons an adjustment (the difference, up or down), and money kept after the refund date a `kept` row. A hand-over to
+another person is a row of 0 that only records who and when. The registration's balance is the sum: above zero it owes,
+below zero it is owed back. The sum is cached in `registration.balance_cents` and `payment_status` is worked out from the
+ledger, both written in the same batch as the entry, so they cannot disagree. A registration from before the ledger has no
+cached balance, and the site reads what its payment status implies; `scripts/backfill-registration-entries.sql` (run only
+when the owner says so) writes those entries once. Each row also records who and when, so the ledger is the record of
+every change.
+
+- Paying uses the balance due, not the total: all of it for an unpaid registration, only the difference for a paid one a
+  change made dearer. `stillOwed` and "Pay" compare each line of an attempt with the balance due on that registration now, so
+  an order approved before a change cannot be captured for the old amount (it is closed), and a changed registration
+  starts a new order for exactly the difference. The difference goes through the same `startCheckout` as the Pay button
+  (the register page lists it as a balance), so open attempts are reconciled with PayPal first. Each is its own PayPal order
+  with its own id.
+- `settle` gives every registration the payment covers, a canceled one too, a payment entry for its share. A canceled registration is not marked paid, but the money is on its ledger, so the whole of it shows as owed back. One brought back later is credited with it and owes only the difference. One that was paid by something
+  else meanwhile (a check recorded while the checkout was open, or another capture) goes below zero, and the organizers'
+  list shows the amount owed back. Nothing is lost when a group payment covers A, B and C and A and B were paid first: C is
+  paid, A and B show what to return.
+- Writes to a registration from the admin list, a change, a hand-over or a webhook are guarded on its `updated_at` and its `revision` (a new random value each guarded write gives it, so two writes in one millisecond are told apart): the one that reads it stale is refused ("changed meanwhile") and nothing it wrote is kept. When `settle` or a refund still finds the registrations changing after its last pass, it logs `payment_record_busy` as an error with the payment id and throws `PaymentBusyError`; the return from PayPal then shows "being confirmed" (the attempt is held as pending) and the webhook or the scheduled check records it. The entries a pre-ledger registration implies are inserted in SQL only while its balance is still null and only for a kind with no entry yet, so two writers, or the backfill running beside the app, write them once.
+- Owed back and "refund due" never exceed the money received: a waived registration made cheaper has its waiver come down with the price, and a refund recorded for a registration that is not owed back adds a waiver for the excess instead of a balance due. That waiver is never silent: the organizers' list shows "Price forgiven by a refund" on the row, and the registration's history lists it ("of the price forgiven, because that refund was not owed back").
+- A hand-over to another person passes control to them when the one handing over registered it for themself (their own address is on it): the new person changes, cancels and pays it once signed in with that email, and the earlier person keeps only the receipt, with no answers, ticket or check-in code. The registration's certificate of attendance and the mail about its later changes go to the new person too; mail about money the earlier person paid still goes to them. A canceled unpaid registration can be retaken only by whoever controls it (or a chair). Addresses are compared without regard to case. When an organizer registered someone else, the organizer keeps control. Open checkouts for it are closed, and a refund owed stays owed to whoever paid.
+- A payment is still `mismatch` when a registration was changed after the checkout began, so what PayPal took no longer
+  equals what the registrations owe.
+
+## Part refunds
+
+A refund PayPal reports for less than the whole capture is stored, by PayPal's own refund id, in `payment_refund`, and its
+sum on `payment.refunded_cents`; a repeated delivery of one refund counts once. When the event carries the capture's running
+total (`seller_payable_breakdown.total_refunded_amount`) that figure is used; when it does not, the amounts of the refunds
+stored by id are added, so two part refunds of 10 dollars read as 20. No registration changes, because a group payment
+covers several people and only the organizers know whose money went back. Each covered registration shows "Refund received,
+not assigned" on the organizers' list until an organizer opens the registration's Record Refund, enters the amount and saves:
+that writes a refund entry to its ledger (never more than it has paid). The same Record Refund records a refund for a
+canceled paid registration, which clears its "refund due". A refund event with no id still adds up (each is one refund of its amount), and cumulative totals arriving out of order never lower the total (the larger is kept). A refund of the whole capture is the one case the site assigns by
+itself, and only to a registration that capture paid (a registration canceled before the capture landed counts, so a whole refund clears its refund due): one with a payment entry carrying the capture's id, or, before the ledger, whose payment reference is the capture. A registration paid by check is left alone. The site never asks PayPal to refund: the treasurer does that in PayPal first.
 
 ## Adding Stripe
 

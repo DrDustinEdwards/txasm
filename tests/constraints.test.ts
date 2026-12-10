@@ -41,6 +41,11 @@ test("the migration files are exactly what the generator prints", () => {
   assert.equal(readFileSync("drizzle/0061_check_triggers.sql", "utf8"), migrationSql());
   assert.equal(readFileSync("drizzle/0067_people_check_triggers.sql", "utf8"), laterMigrationSql());
   assert.equal(readFileSync("drizzle/0073_flows_check_triggers.sql", "utf8"), laterMigrationSql(1));
+  assert.equal(readFileSync("drizzle/0080_entry_check_triggers.sql", "utf8"), laterMigrationSql(2));
+  assert.equal(
+    readFileSync("drizzle/0082_refund_check_triggers.sql", "utf8"),
+    laterMigrationSql(3),
+  );
   assert.ok(constraintRules().length > rulesAt0061().length, "0067 holds the rules 0061 lacks");
   assert.ok(constraintRules().length > 40, "the schema's word lists are all covered");
 });
@@ -146,4 +151,27 @@ test("a row from before the rules is left alone and still updates, until its bad
   await refused("UPDATE edition SET status = 'another_word' WHERE id = 'old'", /edition: status/);
   await db.prepare("UPDATE edition SET status = 'complete' WHERE id = 'old'").run();
   assert.deepEqual(await violations(), []);
+});
+
+test("a ledger entry's amount is whole cents and its words are on their lists, and a balance may be negative", async () => {
+  await db
+    .prepare(
+      "INSERT INTO registration_category (id, edition_id, kind, label, amount_cents, created_at) VALUES ('rc', 'ed', 'attendance', 'Student', 100, 1)",
+    )
+    .run();
+  const insert = (id: string, balance: string) =>
+    `INSERT INTO registration (id, edition_id, registered_by_id, category_id, category_label, first_name, last_name, email, total_cents, balance_cents, created_at, updated_at) VALUES ('${id}', 'ed', 'u', 'rc', 'Student', 'A', 'B', '${id}@example.com', 100, ${balance}, 1, 1)`;
+  // Owed back is a negative balance, so a whole negative number is fine; a fraction is not.
+  await db.prepare(insert("r1", "-250")).run();
+  await db.prepare(insert("r2", "NULL")).run();
+  await refused(insert("r3", "1.5"), /registration: balance_cents is a whole number of cents/);
+  const entry = (id: string, kind: string, amount: string, role = "NULL") =>
+    `INSERT INTO registration_entry (id, registration_id, edition_id, kind, amount_cents, currency, actor_role, created_at) VALUES ('${id}', 'r1', 'ed', '${kind}', ${amount}, 'usd', ${role}, 1)`;
+  await db.prepare(entry("e1", "payment", "-100")).run();
+  await refused(entry("e2", "nonsense", "1"), /registration_entry: kind is one of /);
+  await refused(entry("e3", "charge", "1.5"), /registration_entry: amount_cents is a whole number/);
+  await refused(
+    entry("e4", "charge", "1", "'stranger'"),
+    /registration_entry: actor_role is one of registrant, organizer/,
+  );
 });

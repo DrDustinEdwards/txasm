@@ -554,6 +554,55 @@
       "when": 1796877852335,
       "tag": "0078_officer_access",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "6",
+      "when": 1796919880963,
+      "tag": "0079_registration_entry",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "6",
+      "when": 1796919886546,
+      "tag": "0080_entry_check_triggers",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "6",
+      "when": 1796923413082,
+      "tag": "0081_payment_refund",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "6",
+      "when": 1796923413962,
+      "tag": "0082_refund_check_triggers",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "6",
+      "when": 1796925097125,
+      "tag": "0083_registration_held",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "6",
+      "when": 1796925098135,
+      "tag": "0084_held_check_triggers",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "6",
+      "when": 1796928055614,
+      "tag": "0085_registration_revision",
+      "breakpoints": true
     }
   ]
 }

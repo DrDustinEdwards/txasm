@@ -1,7 +1,12 @@
-import { and, asc, eq, inArray, lt } from "drizzle-orm";
+import { and, asc, eq, inArray, lt, or, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import type { Capture, PaymentProviderId } from "../payments/provider";
 import { type DB, runBatch } from "./core";
+import { PaymentBusyError, PROVIDER_METHOD } from "./payment-flags";
+import { statusOf, summarize } from "../registration-money";
+import { entryWrites, guardedUpdate, ledgerOf } from "./registration-ledger";
+import { refusedByBatch } from "./registration-pricing";
 import {
   covered,
   endAttempt,
@@ -30,6 +35,157 @@ export function createPaymentEvents(db: DB) {
         eq(schema.payment.providerOrderId, orderId),
       ),
     });
+
+  const refundedOnce = async (
+    provider: PaymentProviderId,
+    captureId: string,
+    refundedCents: number,
+    refund?: { id: string; amountCents: number; cumulative: boolean },
+  ) => {
+    const row = await db.query.payment.findFirst({
+      where: and(
+        eq(schema.payment.provider, provider),
+        eq(schema.payment.providerCaptureId, captureId),
+      ),
+    });
+    if (!row) return "unknown" as const;
+    let total = refundedCents;
+    // What the payment holds as refunded afterwards, worked out by the database in the same statement that writes it, so
+    // two deliveries at once never lower it: the larger running total, or, for a refund with no id, one more refund.
+    let refundedNow = sql`max(${schema.payment.refundedCents}, ${refundedCents})`;
+    if (refund && !refund.cumulative && !refund.id) {
+      refundedNow = sql`${schema.payment.refundedCents} + ${refund.amountCents}`;
+      // A refund with no id of its own cannot be told from a repeat, but it is still money returned: it adds to what is
+      // held, never replaces it.
+      total = row.refundedCents + refund.amountCents;
+    }
+    if (refund?.id) {
+      await db
+        .insert(schema.paymentRefund)
+        .values({
+          paymentId: row.id,
+          providerRefundId: refund.id,
+          amountCents: refund.amountCents,
+        })
+        .onConflictDoNothing();
+      if (!refund.cumulative) {
+        const [sum] = await db
+          .select({ cents: sql<number>`coalesce(sum(${schema.paymentRefund.amountCents}), 0)` })
+          .from(schema.paymentRefund)
+          .where(eq(schema.paymentRefund.paymentId, row.id));
+        total = sum?.cents ?? refund.amountCents;
+        refundedNow = sql`max(${schema.payment.refundedCents}, ${total})`;
+      } else {
+        refundedNow = sql`max(${schema.payment.refundedCents}, ${refundedCents})`;
+      }
+    }
+    if (row.status === "duplicate") {
+      // The refund the admin list asked for: the registrations belong to the other payment, so only this one changes.
+      if (total < row.amountCents) return "partial" as const;
+      await db
+        .update(schema.payment)
+        .set({ status: "refunded", refundedAt: new Date() })
+        .where(and(eq(schema.payment.id, row.id), eq(schema.payment.status, "duplicate")));
+      return "refunded" as const;
+    }
+    if (row.status === "mismatch") {
+      // Taken for an amount other than the one owed: refunded in full once the refund covers what was taken.
+      if (total < (row.capturedCents ?? row.amountCents)) return "partial" as const;
+      await db
+        .update(schema.payment)
+        .set({ status: "refunded", refundedAt: new Date() })
+        .where(and(eq(schema.payment.id, row.id), eq(schema.payment.status, "mismatch")));
+      return "refunded" as const;
+    }
+    if (row.status !== "completed") return "already" as const;
+    if (total < row.amountCents) {
+      await db
+        .update(schema.payment)
+        // A delivery that arrives late carries an older, smaller total: what is held never goes down.
+        .set({ refundedCents: refundedNow })
+        .where(and(eq(schema.payment.id, row.id), eq(schema.payment.status, "completed")));
+      return "partial" as const;
+    }
+    // The whole capture is refunded: each registration it paid for gets its share back as a refund entry, and is marked
+    // refunded once nothing is held for it. A share an organizer already recorded as returned is not returned twice.
+    const paid = and(eq(schema.payment.id, row.id), eq(schema.payment.status, "completed"));
+    // Only a registration this capture paid: one with a ledger has a payment entry carrying this capture's id; one from
+    // before the ledger has the capture as its payment reference. A check-paid registration the payment also covers
+    // (paid by hand while this checkout was open) is not refunded by it.
+    const paidByThis = new Set(
+      (
+        await db
+          .select({ id: schema.registrationEntry.registrationId })
+          .from(schema.registrationEntry)
+          .where(
+            and(
+              eq(schema.registrationEntry.kind, "payment"),
+              eq(schema.registrationEntry.providerRef, captureId),
+              inArray(schema.registrationEntry.registrationId, covered(db, row.id)),
+            ),
+          )
+      ).map((entry) => entry.id),
+    );
+    const covering = (
+      await db
+        .select()
+        .from(schema.registration)
+        .where(
+          and(
+            inArray(schema.registration.id, covered(db, row.id)),
+            or(
+              eq(schema.registration.paymentStatus, "paid"),
+              // A registration canceled before this capture landed is not marked paid, but its ledger holds the payment.
+              eq(schema.registration.status, "canceled"),
+            ),
+          ),
+        )
+    ).filter((reg) =>
+      reg.balanceCents === null
+        ? reg.paymentStatus === "paid" && reg.paymentRef === captureId
+        : paidByThis.has(reg.id),
+    );
+    const lines = await db
+      .select({
+        id: schema.paymentRegistration.registrationId,
+        cents: schema.paymentRegistration.amountCents,
+      })
+      .from(schema.paymentRegistration)
+      .where(eq(schema.paymentRegistration.paymentId, row.id));
+    const shares = new Map(lines.map((line) => [line.id, line.cents]));
+    const statements: BatchItem<"sqlite">[] = [];
+    for (const reg of covering) {
+      const ledger = await ledgerOf(db, reg);
+      const back = Math.min(shares.get(reg.id) ?? 0, summarize(ledger).receivedCents);
+      if (back <= 0) continue;
+      const entry = {
+        kind: "refund" as const,
+        amountCents: back,
+        method: PROVIDER_METHOD[provider],
+        paymentId: row.id,
+        providerRef: captureId,
+      };
+      statements.push(
+        ...guardedUpdate(db, reg, {
+          paymentStatus: statusOf(summarize([...ledger, entry]), reg.totalCents),
+        }),
+        ...entryWrites(db, reg, [entry]),
+      );
+    }
+    statements.push(
+      db
+        .update(schema.payment)
+        .set({
+          status: "refunded",
+          refundedAt: new Date(),
+          refundedCents: refundedNow,
+        })
+        .where(paid),
+    );
+    await runBatch(db, statements);
+    await followMemberships(db, row.id);
+    return "refunded" as const;
+  };
 
   return {
     byOrder,
@@ -101,55 +257,39 @@ export function createPaymentEvents(db: DB) {
         and(eq(schema.payment.provider, provider), eq(schema.payment.providerOrderId, orderId)),
       );
     },
-
     /**
-     * A refund of the whole payment marks it and its registrations refunded, once. A part refund changes nothing
-     * here: which registration it was for is the organizer's call, on the admin list.
+     * A refund the provider reports. One of the whole capture marks the payment refunded and gives every covered
+     * registration its share back as a refund entry, once. A part refund is kept on the payment and each registration's
+     * list shows "refund received, not assigned" until an organizer records whose it was (registration-admin.ts).
+     *
+     * `refundedCents` is what the provider says is refunded in all, when it says. When it does not, `refund` is the one
+     * refund this delivery reports (its own id and amount) and the total is the sum of the refunds recorded under their
+     * ids: a repeated delivery adds nothing, and two part refunds add up.
      */
-    async refunded(provider: PaymentProviderId, captureId: string, refundedCents: number) {
-      const row = await db.query.payment.findFirst({
-        where: and(
-          eq(schema.payment.provider, provider),
-          eq(schema.payment.providerCaptureId, captureId),
-        ),
-      });
-      if (!row) return "unknown" as const;
-      if (row.status === "duplicate") {
-        // The refund the admin list asked for: the registrations belong to the other payment, so only this one changes.
-        if (refundedCents < row.amountCents) return "partial" as const;
-        await db
-          .update(schema.payment)
-          .set({ status: "refunded", refundedAt: new Date() })
-          .where(and(eq(schema.payment.id, row.id), eq(schema.payment.status, "duplicate")));
-        return "refunded" as const;
+    async refunded(
+      provider: PaymentProviderId,
+      captureId: string,
+      refundedCents: number,
+      refund?: { id: string; amountCents: number; cumulative: boolean },
+    ) {
+      // A registration written to meanwhile refuses the batch (guardedUpdate); the next pass reads it again.
+      for (let pass = 0; ; pass += 1) {
+        try {
+          return await refundedOnce(provider, captureId, refundedCents, refund);
+        } catch (error) {
+          if (!refusedByBatch(error)) throw error;
+          if (pass >= 2) {
+            const known = await db.query.payment.findFirst({
+              columns: { id: true },
+              where: and(
+                eq(schema.payment.provider, provider),
+                eq(schema.payment.providerCaptureId, captureId),
+              ),
+            });
+            throw new PaymentBusyError(known?.id ?? captureId);
+          }
+        }
       }
-      if (row.status === "mismatch") {
-        // Taken for an amount other than the one owed: refunded in full once the refund covers what was taken.
-        if (refundedCents < (row.capturedCents ?? row.amountCents)) return "partial" as const;
-        await db
-          .update(schema.payment)
-          .set({ status: "refunded", refundedAt: new Date() })
-          .where(and(eq(schema.payment.id, row.id), eq(schema.payment.status, "mismatch")));
-        return "refunded" as const;
-      }
-      if (row.status !== "completed") return "already" as const;
-      if (refundedCents < row.amountCents) return "partial" as const;
-      const paid = and(eq(schema.payment.id, row.id), eq(schema.payment.status, "completed"));
-      await runBatch(db, [
-        db
-          .update(schema.registration)
-          .set({ paymentStatus: "refunded" })
-          .where(
-            and(
-              inArray(schema.registration.id, covered(db, row.id)),
-              eq(schema.registration.paymentStatus, "paid"),
-              eq(schema.registration.paymentRef, captureId),
-            ),
-          ),
-        db.update(schema.payment).set({ status: "refunded", refundedAt: new Date() }).where(paid),
-      ]);
-      await followMemberships(db, row.id);
-      return "refunded" as const;
     },
   };
 }

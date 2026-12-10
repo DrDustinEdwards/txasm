@@ -4,7 +4,8 @@ import type { Miniflare } from "miniflare";
 import type { Actor } from "../app/lib/data-access";
 import { deadlinePassed, formatDeadline } from "../app/lib/format";
 import { submissionWindow } from "../app/lib/data-access/abstract-rules";
-import { priceNow, registrationWindow } from "../app/lib/data-access/registrations";
+import { registrationWindow } from "../app/lib/data-access/registrations";
+import { priceNow } from "../app/lib/data-access/registration-pricing";
 import { openTestData } from "./d1";
 
 let mf: Miniflare;

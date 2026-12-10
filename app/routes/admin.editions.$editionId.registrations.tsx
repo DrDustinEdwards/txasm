@@ -19,7 +19,7 @@ import type { Route } from "./+types/admin.editions.$editionId.registrations";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { plural } from "@drdustinedwards/site-helpers/text";
-import { formatMoney } from "@dustinedwards/site-runtime/money";
+import { formatMoney, moneyInputValue } from "@dustinedwards/site-runtime/money";
 import { formatDate } from "capsomer/behavior/time";
 import { DATE_TIME, formatDeadline, joinMeta } from "~/lib/format";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -27,6 +27,8 @@ import { requireRegistrations, requireRegistrationsEdition } from "~/lib/auth.se
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
+import { parseRefundAmount } from "~/lib/registration-form.server";
+import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
 import {
   DEFAULT_CURRENCY,
   PAYMENT_METHODS,
@@ -43,7 +45,7 @@ export function meta({ matches }: Route.MetaArgs) {
 const SHOWS = ["all", "unpaid", "arriving", "canceled"] as const;
 const SHOW_LABELS: Record<(typeof SHOWS)[number], string> = {
   all: "Everyone",
-  unpaid: "Not paid",
+  unpaid: "Balance due",
   arriving: "Not checked in",
   canceled: "Canceled",
 };
@@ -55,12 +57,14 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const all = await da.registrations.listForEdition(actor, edition.id);
   const active = all.filter((row) => row.status === "active");
   const sum = (list: typeof all) => list.reduce((total, row) => total + row.totalCents, 0);
-  const owing = active.filter((row) => row.paymentStatus === "unpaid");
+  const sumOf = (list: typeof all, cents: (row: (typeof all)[number]) => number) =>
+    list.reduce((total, row) => total + cents(row), 0);
+  const owing = active.filter((row) => row.balanceCents > 0);
   const { rows, ...list } = findList(all, new URL(request.url), {
     shows: SHOWS,
     keep: {
       all: () => true,
-      unpaid: (row) => row.status === "active" && row.paymentStatus === "unpaid",
+      unpaid: (row) => row.balanceCents > 0,
       arriving: (row) => row.status === "active" && !row.checkedInAt,
       canceled: (row) => row.status === "canceled",
     },
@@ -75,12 +79,13 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     summary: {
       currency: all[0]?.currency ?? DEFAULT_CURRENCY,
       active: active.length,
-      received: sum(active.filter((row) => row.paymentStatus === "paid")),
+      received: sumOf(active, (row) => row.paidCents),
       billed: sum(active),
       owing: owing.length,
-      owed: sum(owing),
+      owed: sumOf(owing, (row) => row.balanceCents),
       arrived: active.filter((row) => row.checkedInAt).length,
-      refundsDue: all.filter((row) => row.refundDue || row.paidTwice).length,
+      refundsDue: all.filter((row) => row.refundDue || row.paidTwice || row.refundOwedCents > 0)
+        .length,
     },
   };
 }
@@ -104,6 +109,10 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     } else if (intent === "cancel" || intent === "restore") {
       await registrations.setStatus(actor, id, intent === "cancel" ? "canceled" : "active");
       if (intent === "cancel") await notifyRegistration(env, id, "canceled");
+    } else if (intent === "refundReturned") {
+      if (await overLimit(env, `register:${actor.userId}`, RATES.register))
+        return { error: TOO_MANY };
+      await registrations.recordRefund(actor, id, parseRefundAmount(form));
     } else if (intent === "checkin" || intent === "checkout") {
       await registrations.checkIn(actor, params.editionId, id, intent === "checkin");
     } else {
@@ -226,6 +235,28 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                             </Pill>
                           )}
                           {row.paidTwice ? <Pill tone="crit">Paid twice: refund due</Pill> : null}
+                          {!canceled && row.balanceCents > 0 && row.paymentStatus === "paid" ? (
+                            <Pill tone="warn">
+                              Balance due {formatMoney(row.balanceCents, row.currency)}
+                            </Pill>
+                          ) : null}
+                          {row.refundOwedCents > 0 ? (
+                            <Pill tone="crit">
+                              Refund due: {formatMoney(row.refundOwedCents, row.currency)}
+                            </Pill>
+                          ) : null}
+                          {row.refundNotAssignedCents > 0 ? (
+                            <Pill tone="warn">
+                              Refund received, not assigned:{" "}
+                              {formatMoney(row.refundNotAssignedCents, row.currency)}
+                            </Pill>
+                          ) : null}
+                          {row.refundWaivedCents > 0 ? (
+                            <Pill tone="warn">
+                              Price forgiven by a refund:{" "}
+                              {formatMoney(row.refundWaivedCents, row.currency)}
+                            </Pill>
+                          ) : null}
                           {row.paymentReceived ? (
                             <Pill tone="crit">
                               {row.paymentReceived.owedCents !== null
@@ -236,6 +267,28 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                           {row.checkedInAt && !canceled ? <Pill tone="ok">Checked in</Pill> : null}
                         </span>
                       </div>
+                      {row.refundOwedCents > 0 || row.refundNotAssignedCents > 0 ? (
+                        <IntentForm
+                          intent="refundReturned"
+                          fields={fields}
+                          submit="Record Refund"
+                          size="sm"
+                          inline
+                        >
+                          <TextField
+                            name="amount"
+                            label={`Amount refunded to ${name}`}
+                            labelHidden
+                            placeholder="Amount refunded"
+                            defaultValue={
+                              row.refundOwedCents > 0
+                                ? moneyInputValue(row.refundOwedCents, row.currency)
+                                : ""
+                            }
+                            inputMode="decimal"
+                          />
+                        </IntentForm>
+                      ) : null}
                       {canceled ? (
                         <RowAction intent="restore" fields={fields}>
                           Restore{sr}
@@ -247,13 +300,20 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                               Check in{sr}
                             </RowAction>
                           )}
+                          <ButtonLink to={`${base}/${row.id}/change`} size="sm">
+                            Change Registration{sr}
+                          </ButtonLink>
                           <Disclosure
-                            summary={row.paymentStatus === "unpaid" ? "Record payment" : "Change"}
+                            summary={
+                              row.paymentStatus === "unpaid" || row.balanceCents > 0
+                                ? "Record payment"
+                                : "Change"
+                            }
                             size="sm"
                             marker="triangle"
                           >
                             <Stack gap={3}>
-                              {row.paymentStatus === "unpaid" ? (
+                              {row.paymentStatus === "unpaid" || row.balanceCents > 0 ? (
                                 <IntentForm
                                   intent="paid"
                                   fields={fields}

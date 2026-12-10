@@ -80,6 +80,13 @@
     "0075_institution_alias.sql": "3d0093987b02fb9e180fc258727073cec98ee18f3b00ceeb212517479c1dc5c2",
     "0076_institution_alias_more.sql": "7abd66fe78737d56f9e8e1dfb1d0e1dea78f18ee938d969d4e7dfd5a02383174",
     "0077_mail_forward.sql": "5c19366618ce1df55b04e0abd6b1f8c30a3ca2ef22450dcf6b878c078dcd0356",
-    "0078_officer_access.sql": "e2620b41533b9ad473f96245ffad85e7466f1081506b3b360efce66366393758"
+    "0078_officer_access.sql": "e2620b41533b9ad473f96245ffad85e7466f1081506b3b360efce66366393758",
+    "0079_registration_entry.sql": "15d7b447949c0bea5235fe07b97d30f1ad865ac135601e09cecadee5b2cb6cea",
+    "0080_entry_check_triggers.sql": "e5e18c718a38a93309498ba260ea4a770e5271092faef18835edef261a81931f",
+    "0081_payment_refund.sql": "69a14329bde25c92161a2ac8faf8a20ab66b9cbb6d7c0fd01716c45e7217b0e4",
+    "0082_refund_check_triggers.sql": "cd66689e29fb39cdd24c59f6e8136117aed3c73761811c46a58931b76a3dde01",
+    "0083_registration_held.sql": "9328a46907d477bc8daa533e7ad314167ce1f8155bd934017d6ed8efed41bf65",
+    "0084_held_check_triggers.sql": "65ae7f4c65d54e165edba7ddb0f32c6470479eea2d6d48bd3057b5b0ecdfdfee",
+    "0085_registration_revision.sql": "8a409ebc65362a8180ff59ac5fd25786584d6412780ca480131d41f1a0cbef6c"
   }
 }

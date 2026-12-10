@@ -1,6 +1,6 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { notifyPayment, notifyRegistration } from "~/lib/notify.server";
-import { Text, Title } from "capsomer/react/text";
+import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation, useRouteLoaderData } from "react-router";
 import { Banner } from "capsomer/react/banner";
@@ -8,10 +8,12 @@ import { Panel } from "capsomer/react/panel";
 import { FieldSet, TextField } from "capsomer/react/field";
 import { checkInQr } from "~/lib/check-in-qr.server";
 import { RegistrationTickets } from "~/components/check-in-ticket";
-import { RegistrationRow } from "~/components/registration-row";
+import { AttendeeRow, RegistrationRow } from "~/components/registration-row";
+import { AddonList } from "~/components/addon-list";
+import { dueCentsOf } from "~/lib/registration-money";
 import "capsomer/plan-choice.css";
 import { PlanChoice } from "capsomer/react/price-card";
-import { errorProps, FieldError, FormErrors } from "~/components/form-errors";
+import { FormErrors } from "~/components/form-errors";
 import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import { Empty } from "capsomer/react/empty";
 import type { Route } from "./+types/meetings.$slug.register";
@@ -31,7 +33,7 @@ import {
   type PlatformSettings,
 } from "~/lib/data-access";
 import { DATE_RANGE, formatDeadline, joinMeta, splitName } from "~/lib/format";
-import { ATTENDEE_LIMITS, MAX_ADDON_QUANTITY } from "~/lib/vocab";
+import { ATTENDEE_LIMITS } from "~/lib/vocab";
 import { AttendeeAnswerFields } from "~/components/attendee-answer-fields";
 import { Link } from "capsomer/react/link";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
@@ -60,11 +62,12 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const da = getDataAccess(env);
   const edition = await orNotFound(da.editions.getForMember(actor, params.slug));
   const outcome = new URL(request.url).searchParams.get("payment");
-  const [settings, fees, mine, codes] = await Promise.all([
+  const [settings, fees, mine, codes, forMe] = await Promise.all([
     da.settings.get(),
     da.registrationCategories.listOpen(edition.id),
     da.registrations.listMine(actor, edition.id),
     da.checkIn.mine(actor, edition.id),
+    da.checkIn.forMe(actor, edition.id),
   ]);
   const { firstName, lastName } = splitName(user.name);
   return {
@@ -83,7 +86,13 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     fees,
     noRefundAfter: refundsEndAt(settings, fees),
     mine: mine.filter((row) => row.status === "active"),
-    tickets: codes.map((row) => ({
+    forMe: forMe.map((row) => ({
+      id: row.id,
+      categoryLabel: row.categoryLabel,
+      paymentStatus: row.paymentStatus,
+      registrantName: row.registrantName,
+    })),
+    tickets: [...codes, ...forMe].map((row) => ({
       id: row.id,
       name: `${row.firstName} ${row.lastName}`,
       ticket: checkInQr(env.BETTER_AUTH_URL, row.editionId, row.checkInCode),
@@ -149,7 +158,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function Register({ loaderData }: Route.ComponentProps) {
-  const { edition, window, fees, noRefundAfter, mine, tickets, me, payWith, paymentNotice } =
+  const { edition, window, fees, noRefundAfter, mine, forMe, tickets, me, payWith, paymentNotice } =
     loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
@@ -161,9 +170,10 @@ export default function Register({ loaderData }: Route.ComponentProps) {
   const types = fees.filter((fee) => fee.kind === "attendance");
   const addons = fees.filter((fee) => fee.kind === "addon");
   // The form starts filled in for the signed-in person only while they have not registered themselves.
-  const selfDone = mine.some((row) => row.email === me.email.toLowerCase());
-  const due = mine.filter((row) => row.paymentStatus === "unpaid" && row.totalCents > 0);
-  const dueCents = due.reduce((sum, row) => sum + row.totalCents, 0);
+  const selfDone = mine.some((row) => row.email === me.email.toLowerCase()) || forMe.length > 0;
+  // What is left to pay: all of an unpaid registration, the difference of a paid one a change made dearer.
+  const due = mine.filter((row) => dueCentsOf(row) > 0);
+  const dueCents = due.reduce((sum, row) => sum + dueCentsOf(row), 0);
 
   const contactEmail = useRouteLoaderData<{ settings?: PlatformSettings }>("root")?.settings
     ?.contactEmail;
@@ -201,12 +211,15 @@ export default function Register({ loaderData }: Route.ComponentProps) {
         <Banner tone="warn">{registrationClosedLine(edition, "closed", when)}</Banner>
       ) : null}
 
-      {mine.length > 0 ? (
+      {mine.length + forMe.length > 0 ? (
         <Panel title="Your Registrations">
           <Stack gap={4}>
             <ul className="divided">
+              {forMe.map((row) => (
+                <AttendeeRow key={row.id} row={row} />
+              ))}
               {mine.map((row) => (
-                <RegistrationRow key={row.id} row={row} />
+                <RegistrationRow key={row.id} row={row} changeable={window === "open"} />
               ))}
             </ul>
             <p>
@@ -272,7 +285,9 @@ export default function Register({ loaderData }: Route.ComponentProps) {
       ) : null}
 
       {window === "open" && types.length > 0 ? (
-        <Panel title={mine.length > 0 ? "Register Another Person" : "Your Registration"}>
+        <Panel
+          title={mine.length + forMe.length > 0 ? "Register Another Person" : "Your Registration"}
+        >
           <Stack as={Form} method="post" noValidate key={mine.length} gap={6}>
             {mine.length === 0 ? (
               <p>
@@ -309,39 +324,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
               })}
             />
 
-            {addons.length > 0 ? (
-              <FieldSet legend="Add-ons">
-                <ul className="divided">
-                  {addons.map((fee) => (
-                    <li key={fee.id} className="addon-row row-pad">
-                      <label htmlFor={`addon-${fee.id}`}>
-                        <strong>{fee.label}</strong>{" "}
-                        <span className="tabular">
-                          {formatMoney(fee.priceCents, fee.currency)} each
-                        </span>
-                        {fee.description ? (
-                          <Text as="span" size="small" tone="muted" className="block">
-                            {fee.description}
-                          </Text>
-                        ) : null}
-                      </label>
-                      <input
-                        id={`addon-${fee.id}`}
-                        name={`addon:${fee.id}`}
-                        {...errorProps(`addon-${fee.id}`, error(`addon-${fee.id}`))}
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        max={MAX_ADDON_QUANTITY}
-                        defaultValue={typed?.addons?.[fee.id] ?? 0}
-                        className="cap-input quantity"
-                      />
-                      <FieldError id={`addon-${fee.id}`} error={error(`addon-${fee.id}`)} />
-                    </li>
-                  ))}
-                </ul>
-              </FieldSet>
-            ) : null}
+            <AddonList addons={addons} quantities={typed?.addons} error={error} />
 
             <FieldSet legend="Who Is Attending">
               <Stack gap={4}>

@@ -1,9 +1,7 @@
-import { and, asc, count, eq, or, sql } from "drizzle-orm";
-import { isEmail } from "@dustinedwards/site-runtime/email";
+import { and, asc, count, eq, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
-import { provesIdentity } from "./people-find";
 import * as schema from "../../db/schema";
-import { ATTENDEE_LIMITS, EDITION_STATUSES, MAX_ADDON_QUANTITY } from "../vocab";
+import { ATTENDEE_LIMITS, EDITION_STATUSES } from "../vocab";
 import {
   type Actor,
   AlreadyExistsError,
@@ -17,14 +15,25 @@ import {
   ValidationError,
 } from "./core";
 import { deadlinePassed } from "../format";
+import { boughtLine } from "../registration-lines";
 import type { FieldError } from "../field-errors";
-import { membershipWrites, registrantOwnsEmail } from "./membership";
+import { membershipWrites, personOnFile } from "./membership";
 import { moneyBehind } from "./payment-flags";
-import { createRegistrationAdmin, saveRegistration } from "./registration-admin";
+import { controls, controlsWhere } from "./registration-attendee";
+import { createRegistrationAdmin } from "./registration-admin";
+import { saveRegistration } from "./registration-save";
+import {
+  activeFees,
+  type Category,
+  cleanAttendee,
+  placesHeld,
+  priceSelection,
+  refuseOverLimit,
+  refusedByBatch,
+} from "./registration-pricing";
 import { createSettings, type PlatformSettings } from "./settings";
 
 type Edition = typeof schema.edition.$inferSelect;
-type Category = typeof schema.registrationCategory.$inferSelect;
 
 export interface RegistrationInput {
   categoryId: string;
@@ -53,16 +62,6 @@ export function registrationWindow(
   if (ed.registrationOpensAt && now < ed.registrationOpensAt.getTime()) return "notYet";
   if (ed.registrationClosesAt && deadlinePassed(ed.registrationClosesAt, now)) return "closed";
   return "open";
-}
-
-/** What a fee costs now: the early price until its date, the full price after. */
-export function priceNow(
-  fee: Pick<Category, "amountCents" | "earlyAmountCents" | "earlyUntil">,
-  now = Date.now(),
-): number {
-  const early =
-    fee.earlyAmountCents !== null && fee.earlyUntil && !deadlinePassed(fee.earlyUntil, now);
-  return early ? (fee.earlyAmountCents as number) : fee.amountCents;
 }
 
 /**
@@ -125,61 +124,7 @@ export function createRegistrations(db: DB) {
     return ed;
   };
 
-  // How many active registrations hold a fee or add-on.
-  const taken = async (fee: Pick<Category, "id" | "kind">) => {
-    const active = eq(schema.registration.status, "active");
-    if (fee.kind === "attendance") {
-      const [row] = await db
-        .select({ n: count() })
-        .from(schema.registration)
-        .where(and(eq(schema.registration.categoryId, fee.id), active));
-      return row?.n ?? 0;
-    }
-    const rows = await db
-      .select({ quantity: schema.registrationItem.quantity })
-      .from(schema.registrationItem)
-      .innerJoin(
-        schema.registration,
-        eq(schema.registration.id, schema.registrationItem.registrationId),
-      )
-      .where(and(eq(schema.registrationItem.categoryId, fee.id), active));
-    return rows.reduce((sum, row) => sum + row.quantity, 0);
-  };
-
-  // How many places of a fee the active registrations hold, as SQL, so the count is taken inside the batch that writes.
-  const placesUsed = (fee: Pick<Category, "id" | "kind">) =>
-    fee.kind === "attendance"
-      ? sql`(SELECT count(*) FROM registration r WHERE r.category_id = ${fee.id} AND r.status = 'active')`
-      : sql`(SELECT coalesce(sum(i.quantity), 0) FROM registration_item i JOIN registration r ON r.id = i.registration_id WHERE i.category_id = ${fee.id} AND r.status = 'active')`;
-
-  // The last statement of a registration's batch: when the batch's own write took any limited fee past its capacity,
-  // it sets the row's status to null, which the NOT NULL column refuses, so D1 rolls the whole batch back (a batch is
-  // one transaction, run with no other write between its statements). The count and the write are one atomic step,
-  // so two people taking the last place at the same moment never both get it, and the one refused leaves nothing.
-  // The capacity is read as stored, so a limit an organizer changed a moment ago is the one held.
-  const refuseOverLimit = (registrationId: string, limited: Pick<Category, "id" | "kind">[]) =>
-    db
-      .update(schema.registration)
-      .set({ status: sql`NULL` })
-      .where(
-        and(
-          eq(schema.registration.id, registrationId),
-          or(
-            ...limited.map(
-              (fee) =>
-                sql`${placesUsed(fee)} > (SELECT c.capacity FROM registration_category c WHERE c.id = ${fee.id})`,
-            ),
-          ),
-        ),
-      );
-  const isOverLimit = (error: unknown) => {
-    for (let e = error, hops = 0; e && hops < 4; hops += 1) {
-      if (e instanceof Error && /NOT NULL constraint failed: registration\.status/i.test(e.message))
-        return true;
-      e = (e as { cause?: unknown }).cause;
-    }
-    return false;
-  };
+  const taken = placesHeld(db);
 
   return {
     /** Registers one attendee. The price is worked out here, never taken from the form. */
@@ -189,45 +134,20 @@ export function createRegistrations(db: DB) {
       if (window === "notYet") throw new ValidationError("Registration is not open yet.");
       if (window === "closed") throw new DeadlinePassedError("Registration has closed.");
 
-      const firstName = clipText(input.firstName, ATTENDEE_LIMITS.firstName);
-      const lastName = clipText(input.lastName, ATTENDEE_LIMITS.lastName);
-      const email = (clipText(input.email, ATTENDEE_LIMITS.email) ?? "").toLowerCase();
-      const fees = (
-        await db
-          .select()
-          .from(schema.registrationCategory)
-          .where(eq(schema.registrationCategory.editionId, editionId))
-      ).filter((fee) => fee.active);
-      const fee = fees.find((f) => f.id === input.categoryId && f.kind === "attendance");
-      const wanted = Object.entries(input.addons ?? {}).filter(([, quantity]) => quantity > 0);
-      const badAddon = wanted.find(
-        ([id, quantity]) =>
-          !fees.some((f) => f.id === id && f.kind === "addon") ||
-          !Number.isInteger(quantity) ||
-          quantity > MAX_ADDON_QUANTITY,
-      );
+      const fees = await activeFees(db, editionId);
+      const priced = priceSelection(fees, input, now);
+      const { fee } = priced;
+      const attendee = cleanAttendee(input);
+      const { firstName, lastName, email } = attendee;
 
       // Every field in error at once, each with the id of its field on the form.
-      const errors: FieldError[] = [];
-      if (!fee) errors.push({ id: "categoryId", text: "Choose a registration type." });
-      if (!firstName) errors.push({ id: "firstName", text: "Enter a first name." });
-      if (!lastName) errors.push({ id: "lastName", text: "Enter a last name." });
-      if (!isEmail(email)) {
-        errors.push({ id: "email", text: "Enter a valid email address." });
-      }
-      if (badAddon) {
-        errors.push({
-          id: `addon-${badAddon[0]}`,
-          text: `Choose a quantity from 0 to ${MAX_ADDON_QUANTITY}.`,
-        });
-      }
+      const errors: FieldError[] = [
+        ...(priced.typeError ? [priced.typeError] : []),
+        ...attendee.errors,
+        ...(priced.addonError ? [priced.addonError] : []),
+      ];
       const noRefundAfter = refundsEndAt(await createSettings(db).get(), fees);
       if (errors.length > 0 || !fee || !firstName || !lastName) throw new FieldErrors(errors);
-
-      const addons = wanted.flatMap(([id, quantity]) => {
-        const addon = fees.find((f) => f.id === id && f.kind === "addon");
-        return addon ? [{ addon, quantity }] : [];
-      });
 
       const existing = await db.query.registration.findFirst({
         where: and(
@@ -254,7 +174,9 @@ export function createRegistrations(db: DB) {
             "That registration was paid and then canceled. Ask an organizer to help.",
           );
         }
-        if (existing.registeredById !== actor.userId && !runsRegistrations(actor, editionId)) {
+        // Whoever controls it (the maker, or the person it was handed to) or a chair; once handed over the one who made
+        // it no longer does, so cannot overwrite it.
+        if (!runsRegistrations(actor, editionId) && !(await controls(db, actor, existing))) {
           throw new AlreadyExistsError(
             "Someone is already registered with that email. Ask an organizer if you need to change it.",
           );
@@ -263,7 +185,10 @@ export function createRegistrations(db: DB) {
 
       const limitedFees = [
         { fee, quantity: 1 },
-        ...addons.map((a) => ({ fee: a.addon, quantity: a.quantity })),
+        ...priced.lines.flatMap((line) => {
+          const addon = fees.find((f) => f.id === line.categoryId);
+          return addon ? [{ fee: addon, quantity: line.quantity }] : [];
+        }),
       ].filter((line) => line.fee.capacity !== null);
       for (const { fee: limited, quantity } of limitedFees) {
         if ((await taken(limited)) + quantity > (limited.capacity ?? 0)) {
@@ -273,26 +198,17 @@ export function createRegistrations(db: DB) {
 
       // The typed address picks a person record only when it is the registering account's own address, which that
       // account proved by signing in. Someone registering another person types an address they have not proved.
-      const [match] = (await registrantOwnsEmail(db, actor.userId, email))
-        ? await db
-            .select({ personId: schema.personEmail.personId })
-            .from(schema.personEmail)
-            .where(and(eq(schema.personEmail.email, email), provesIdentity))
-        : [];
+      const personId = await personOnFile(db, actor.userId, email);
 
-      const lines = addons.map(({ addon, quantity }) => ({
-        categoryId: addon.id,
-        label: addon.label,
-        quantity,
-        amountCents: priceNow(addon, now),
-      }));
-      const totalCents =
-        priceNow(fee, now) + lines.reduce((sum, line) => sum + line.amountCents * line.quantity, 0);
+      const lines = priced.lines;
+      const { totalCents } = priced;
       const id = existing?.id ?? crypto.randomUUID();
       const values = {
         editionId,
         registeredById: actor.userId,
-        personId: match?.personId ?? null,
+        // A row taken over is the taker's, not held by the person it names.
+        heldByAttendee: false,
+        personId,
         categoryId: fee.id,
         categoryLabel: fee.label,
         firstName,
@@ -314,6 +230,8 @@ export function createRegistrations(db: DB) {
         paymentMethod: null,
         paymentRef: null,
         paidAt: null,
+        // The ledger starts with the charge, written below; the balance is the whole total until something is paid.
+        balanceCents: totalCents,
         // A taken-over row starts again: nothing of the earlier registration carries over.
         checkedInAt: null,
         canceledAt: null,
@@ -327,6 +245,21 @@ export function createRegistrations(db: DB) {
           existing
             ? db.update(schema.registration).set(values).where(eq(schema.registration.id, id))
             : db.insert(schema.registration).values({ id, ...values, createdAt: registeredAt }),
+          // A taken-over row starts a ledger again (it was never paid, as refused above).
+          db
+            .delete(schema.registrationEntry)
+            .where(eq(schema.registrationEntry.registrationId, id)),
+          db.insert(schema.registrationEntry).values({
+            registrationId: id,
+            editionId,
+            kind: "charge",
+            amountCents: totalCents,
+            currency: fee.currency,
+            toText: boughtLine({ categoryLabel: fee.label, items: lines }),
+            toTotalCents: totalCents,
+            actorId: actor.userId,
+            actorRole: runsRegistrations(actor, editionId) ? "organizer" : "registrant",
+          }),
           db.delete(schema.registrationItem).where(eq(schema.registrationItem.registrationId, id)),
           ...lines.map((line) =>
             db.insert(schema.registrationItem).values({ registrationId: id, ...line }),
@@ -336,6 +269,7 @@ export function createRegistrations(db: DB) {
           ...(limitedFees.length > 0
             ? [
                 refuseOverLimit(
+                  db,
                   id,
                   limitedFees.map((line) => line.fee),
                 ),
@@ -343,7 +277,7 @@ export function createRegistrations(db: DB) {
             : []),
         ]);
       } catch (error) {
-        if (!isOverLimit(error)) throw error;
+        if (!refusedByBatch(error)) throw error;
         const counts = await Promise.all(limitedFees.map((line) => taken(line.fee)));
         const full =
           limitedFees.find((line, i) => counts[i] + line.quantity > (line.fee.capacity ?? 0)) ??
@@ -363,11 +297,8 @@ export function createRegistrations(db: DB) {
         .from(schema.registration)
         .where(
           editionId
-            ? and(
-                eq(schema.registration.registeredById, actor.userId),
-                eq(schema.registration.editionId, editionId),
-              )
-            : eq(schema.registration.registeredById, actor.userId),
+            ? and(await controlsWhere(db, actor), eq(schema.registration.editionId, editionId))
+            : await controlsWhere(db, actor),
         )
         .orderBy(asc(schema.registration.createdAt));
       const editions = rows.length
@@ -399,7 +330,7 @@ export function createRegistrations(db: DB) {
       const row = await db.query.registration.findFirst({
         where: eq(schema.registration.id, registrationId),
       });
-      if (!row || row.registeredById !== actor.userId) throw new NotFoundError();
+      if (!row || !(await controls(db, actor, row))) throw new NotFoundError();
       if (row.paymentStatus === "paid") {
         throw new ValidationError("This registration is paid. Ask an organizer to cancel it.");
       }

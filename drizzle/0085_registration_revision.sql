@@ -1,0 +1,1 @@
+ALTER TABLE `registration` ADD `revision` text DEFAULT '' NOT NULL;
