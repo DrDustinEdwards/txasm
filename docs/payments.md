@@ -2,7 +2,8 @@
 
 A signed-in person pays for every unpaid registration they made for a meeting in one go. The site sends them to
 PayPal to approve the payment, takes the money when they come back, and marks each registration paid. PayPal also
-tells the site about the payment through a webhook, so a payment still counts when the payer closes the tab early.
+tells the site about the approval and the payment through a webhook, and every five minutes the site asks PayPal about
+any checkout that has not ended. So a payment still counts when the payer closes the tab early or a webhook is lost.
 
 Until the three PayPal values below are set, the site takes no payments: the registration page shows no Pay button
 and organizers record payments by hand on the admin list, as before. The code is safe to deploy first.
@@ -17,9 +18,11 @@ Do all of this once in the sandbox (a developer can do the sandbox run alone: "T
    The app page shows a **Client ID** and a **Secret**.
 3. On the same app page, under "Webhooks", add a webhook:
    - URL: `https://txasm.org/api/payments/paypal/webhook`.
-   - Events: `Payment capture completed`, `Payment capture denied`, `Payment capture declined`,
-     `Payment capture refunded`, `Payment capture reversed`. In PayPal's own names: `PAYMENT.CAPTURE.COMPLETED`,
+   - Events: `Checkout order approved`, `Payment capture completed`, `Payment capture pending`,
+     `Payment capture denied`, `Payment capture declined`, `Payment capture refunded`, `Payment capture reversed`. In
+     PayPal's own names: `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`,
      `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`, `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.CAPTURE.REVERSED`.
+     An event the site does not act on is answered and ignored, so a longer list does no harm.
    - After saving, the list shows the webhook's **Webhook ID**.
 4. Send the three values to the site's owner by a private channel, never by email in plain text.
 
@@ -51,7 +54,7 @@ seller and the buyer in it. Nothing here needs the branch's PayPal account or an
    a Cloudflare quick tunnel (<https://developers.cloudflare.com/workers/development-testing/local-dev-tunnels/>); its
    `*.trycloudflare.com` address is the origin the return and cancel links use. Do not set sandbox secrets on the live Worker:
    the Pay button would appear to every registrant.
-4. On the app page, Webhooks, add `https://<the tunnel address>/api/payments/paypal/webhook` with the five events listed above.
+4. On the app page, Webhooks, add `https://<the tunnel address>/api/payments/paypal/webhook` with the events listed above.
 5. Copy the **Webhook ID** it shows into `PAYPAL_WEBHOOK_ID` and restart `npm run dev`. A new tunnel address needs a new
    webhook (or an edit of its URL) and its ID.
 6. Sign in to the local site, register for a meeting that has a fee, press Pay, and sign in on PayPal's page with the
@@ -69,20 +72,40 @@ PayPal's own pages, so that step cannot run in CI. Everything else is covered of
 
 ## How it works
 
-- `app/lib/payments/provider.ts` is the interface: create a checkout, capture it, read a webhook.
+- `app/lib/payments/provider.ts` is the interface: create a checkout, capture it, read where it stands, read a webhook.
   `paypal.server.ts` is PayPal (Orders v2 over fetch, no PayPal script on the page). `checkout.server.ts` picks the
-  provider from the secrets and holds the three moves the routes make.
+  provider from the secrets and holds the moves the routes and the scheduled check make.
 - `app/lib/data-access/payments.ts` owns the `payment` table: one row per attempt, with the registrations it covers
-  in `payment_registration`. The amount is summed there from the payer's unpaid registrations and is never read
-  from the browser. PayPal's reported amount must equal it before anything is marked paid.
-- The registration page posts "Pay now", which redirects to PayPal. PayPal returns the payer to
+  in `payment_registration`. The amount is summed there from what the payer's registrations still owe (see "The
+  ledger") and is never read from the browser. PayPal's reported amount must equal it before anything is marked paid.
+- Each order carries the payment's id as PayPal's invoice number (`invoice_id`, which PayPal keeps unique and shows the
+  payer and in its reports) and as `custom_id`, and asks for `IMMEDIATE_PAYMENT_REQUIRED`, so an eCheck or any other
+  payment that would clear days later is not offered.
+- The registration page posts "Pay", which redirects to PayPal. PayPal returns the payer to
   `/meetings/<slug>/register/payment` with a GET (its return and cancel links are always GETs). That page only
   shows a "Finish payment" button (or "Close this payment" when `canceled=1` is on the link); nothing is captured or
   failed until the payer presses it, which POSTs to the same address. So a link, a prefetch or a crawler cannot
-  capture or cancel anything. The POST captures and goes back to the registration page with the result. A payer who
-  approves at PayPal and never presses the button has approved but not captured: PayPal sends no completed event for
-  an uncaptured order, so the registration stays unpaid and "Pay now" starts a fresh attempt.
-- The return and the webhook both complete a payment through one transaction that does nothing the second time.
+  capture or cancel anything. The POST captures and goes back to the registration page with the result.
+- A payer who approves at PayPal and never presses the button is still charged, as PayPal's page told them ("Pay
+  Now"): the `CHECKOUT.ORDER.APPROVED` webhook captures the order on the server, and so does the scheduled check below
+  if that webhook is not subscribed or is lost. Money is taken only while the attempt is still for exactly what is
+  owed; otherwise the attempt is closed.
+- One function, `reconcilePayment` in `checkout.server.ts`, asks PayPal where an open attempt stands and brings the
+  site in line: a capture the site never heard of is recorded, an approved order still owed is captured, an order
+  PayPal no longer holds is closed, one never approved is left. It runs in three places: the `payments-check` job
+  (every five minutes, for attempts at least five minutes old, `cron.server.ts`), the approval webhook, and "Pay".
+  The job closes an attempt never approved after seven hours without asking (PayPal keeps an unapproved order six).
+  Each run asks about at most ten attempts, the longest unasked first, for at most 30 seconds, and stops at the first
+  call PayPal does not answer; one attempt that cannot be settled fails the run after the others were handled. A
+  payment the job finds already taken at PayPal is logged as the warning `payment_found_by_check`: its webhook was
+  late or never came, and many of them mean a wrong `PAYPAL_WEBHOOK_ID` or a missing event. `payment_webhook_refused`
+  is an error for the same reason.
+- Only PayPal's answer ends a `pending` attempt, since its money may have moved. The payer's "Close this payment",
+  a new checkout and a registration changed meanwhile close only attempts still `created`. A pending attempt PayPal
+  says was never approved is `created` again; one closed while its capture was on the way and never answered goes
+  back to `pending`, so the job asks about it.
+- The return and the webhook both complete a payment through one path that does nothing the second time: the registrations in one batch, then a guarded update of the
+  payment. A stop between the two is finished by the next call.
 - Starting a new attempt closes the payer's older open ones, and an attempt is not captured if what it covers
   changed since (a registration canceled, added, or recorded as paid by hand). A closed attempt can still be
   captured if the payer had already approved it (the webhook, or a tab left open), so this alone does not rule out
@@ -94,25 +117,71 @@ PayPal's own pages, so that step cannot run in CI. Everything else is covered of
   first capture. The organizer refunds the duplicate in PayPal; a full refund of it marks the payment `refunded`
   (the registrations are left alone) and the pill goes away. This holds in either order the two captures arrive.
   A payment that covers several registrations is a duplicate only when none of them was still unpaid.
-- No second checkout over an unanswered capture. When a capture gets no answer, or PayPal says it is pending, the
-  attempt is marked `pending`: the money may have moved. For the next hour, "Pay now" for the same registrations
-  says "Your earlier payment for this meeting is still being confirmed" and asks PayPal for nothing; the webhook (or
-  the payer's return) settles the attempt. After an hour the payer may try again, the old attempt is closed, and a
-  capture of it that lands later is caught as a duplicate. `payment.status` is plain text, so `pending` and
-  `duplicate` needed no migration.
+- No second checkout over an unsettled one. "Pay" first reconciles the payer's attempts for that meeting that have not ended (the newest ten).
+  One that turns out paid is recorded and the page says so; one PayPal still holds for review answers "Your earlier
+  payment for this meeting is still being confirmed"; one never approved and for exactly what is owed now sends the
+  payer back to the same PayPal order; if PayPal cannot be reached, nothing new is opened. No clock decides: an
+  attempt marked `pending` (a capture with no answer, or one PayPal reports as pending) blocks a new checkout for its
+  registrations until PayPal says how it ended.
 - A registration canceled while its payment was in flight is not marked paid. The payment still completes, the
   site logs `payment_orphan`, and the admin registrations list shows the row as "Paid, registration canceled: refund
   due" so an organizer refunds it in PayPal.
-- Starting a payment is limited per account, and the webhook per address (app/lib/rate-limits.server.ts).
-- A refund made in PayPal for the whole payment marks the payment and its registrations refunded. A part refund
-  changes nothing on the site; the organizer sets the registration on the admin list.
+- Starting a payment and finishing one are each limited per account, and the webhook per address
+  (app/lib/rate-limits.server.ts). Past the finish limit nothing is asked of PayPal and the page says the payment is
+  being processed; the webhook or the job takes an approved payment.
+- A refund made in PayPal for the whole payment marks the payment and its registrations refunded: each paid registration
+  gets its share back as a refund entry in its ledger (see "The ledger"). A part refund is kept on the payment and
+  changes no registration (see "Part refunds"). A refund event for a capture the site has not recorded (its completion still on
+  the way) has the site ask PayPal which order the capture belongs to, settle that payment, then apply the refund.
+- A webhook about money that matches no record here (an unknown order's capture, an unknown capture's refund) is
+  logged as an error, never passed over quietly.
 - Every request to PayPal times out after 10 seconds (`PAYPAL_TIMEOUT_MS` in `paypal.server.ts`), and a network
   failure, a timeout or an unreadable answer is a `PaymentProviderError`, never a refusal. Starting a checkout then
   says "Nothing was charged. Try again."; a capture that gets no answer leaves the attempt open and shows "pending",
-  because the money may have moved, and the webhook (or the payer's next return) settles it. Only PayPal's own 422
-  refusal marks an attempt failed. A webhook whose verification call cannot reach PayPal answers 500, so PayPal sends
-  it again.
-- `sendPaymentReceipt` in `checkout.server.ts` is where a receipt will be mailed once the site sends mail.
+  because the money may have moved, and the webhook, the scheduled check or the payer's next "Pay" settles it. A
+  completed capture whose id or amount cannot be read is the same error, never a guess. A 401 drops the held token and
+  repeats the call once. Only PayPal's own 422
+  refusal marks an attempt failed. A webhook whose verification call cannot reach PayPal (no answer, or a 5xx) answers 500, so PayPal
+  sends it again; any other answer but a verified one is a 400, which PayPal also sends again.
+- The payer is mailed once when a payment completes, by whichever of the return, the webhook and the scheduled check
+  records it (`notifyPayment` in `notify.server.ts`).
+
+## The ledger
+
+Every registration has a ledger, the `registration_entry` table: one signed row for each move of money, in whole cents.
+A charge is positive, a payment negative, a refund positive (money handed back), a waiver negative, a change of type or
+add-ons an adjustment (the difference, up or down), and money kept after the refund date a `kept` row. A hand-over to
+another person is a row of 0 that only records who and when. The registration's balance is the sum: above zero it owes,
+below zero it is owed back. The sum is cached in `registration.balance_cents` and `payment_status` is worked out from the
+ledger, both written in the same batch as the entry, so they cannot disagree. A registration from before the ledger has no
+cached balance, and the site reads what its payment status implies; `scripts/backfill-registration-entries.sql` (run only
+when the owner says so) writes those entries once. Each row also records who and when, so the ledger is the record of
+every change.
+
+- Paying uses the balance due, not the total: all of it for an unpaid registration, only the difference for a paid one a
+  change made dearer. `stillOwed` and "Pay" compare each line of an attempt with the balance due on that registration now, so
+  an order approved before a change cannot be captured for the old amount (it is closed), and a changed registration
+  starts a new order for exactly the difference. The difference goes through the same `startCheckout` as the Pay button
+  (the register page lists it as a balance), so open attempts are reconciled with PayPal first. Each is its own PayPal order
+  with its own id.
+- `settle` gives every active registration the payment covers a payment entry for its share. One that was paid by something
+  else meanwhile (a check recorded while the checkout was open, or another capture) goes below zero, and the organizers'
+  list shows the amount owed back. Nothing is lost when a group payment covers A, B and C and A and B were paid first: C is
+  paid, A and B show what to return.
+- A payment is still `mismatch` when a registration was changed after the checkout began, so what PayPal took no longer
+  equals what the registrations owe.
+
+## Part refunds
+
+A refund PayPal reports for less than the whole capture is stored, by PayPal's own refund id, in `payment_refund`, and its
+sum on `payment.refunded_cents`; a repeated delivery of one refund counts once. When the event carries the capture's running
+total (`seller_payable_breakdown.total_refunded_amount`) that figure is used; when it does not, the amounts of the refunds
+stored by id are added, so two part refunds of 10 dollars read as 20. No registration changes, because a group payment
+covers several people and only the organizers know whose money went back. Each covered registration shows "Refund received,
+not assigned" on the organizers' list until an organizer opens the registration's Record Refund, enters the amount and saves:
+that writes a refund entry to its ledger (never more than it has paid). The same Record Refund records a refund for a
+canceled paid registration, which clears its "refund due". A refund of the whole capture is the one case the site assigns by
+itself. The site never asks PayPal to refund: the treasurer does that in PayPal first.
 
 ## Adding Stripe
 
@@ -124,6 +193,8 @@ Registration code, the routes and the tables stay as they are. What is needed:
      and the session `url` is the approve link.
    - `capture`: retrieve the session; `payment_status: paid` is completed, with the PaymentIntent id as the capture
      id. Stripe has already taken the money, so this only reads.
+   - `readOrder`: retrieve the session: paid is captured, open gives its `url` back, expired is gone. Stripe has no
+     approved-and-not-taken state. `orderOfCapture`: the session whose PaymentIntent is the capture id.
    - `readWebhook`: check the `Stripe-Signature` header against the signing secret (HMAC, no call to Stripe), then
      map `checkout.session.completed` to completed, `checkout.session.expired` to failed and `charge.refunded` to
      refunded.

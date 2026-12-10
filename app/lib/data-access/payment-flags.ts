@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { logEvent } from "@dustinedwards/site-runtime/log";
@@ -70,20 +70,15 @@ export async function moneyBehind(
   return found;
 }
 
-// A capture whose answer was lost blocks a second checkout for this long; after that the payer may try again, and a
-// capture that then lands on registrations already paid is caught as a duplicate.
-const PENDING_BLOCKS_MS = 60 * 60 * 1000;
-
 /**
- * Whether a payment for any of these registrations was tried and its answer is not known (status "pending", within the
- * last hour), so the money may have moved. With a payer, only that account's. A new checkout and a change of the
- * registration both wait for it.
+ * Whether a payment for any of these registrations was tried and its answer is not known (status "pending"), so the
+ * money may have moved. With a payer, only that account's. Only the provider's own answer ends it (payments.ts), never
+ * the clock. A change of the registration waits for it.
  */
 export async function pendingPayment(
   db: DB,
   registrationIds: string[],
   payerId?: string,
-  now = Date.now(),
 ): Promise<boolean> {
   if (registrationIds.length === 0) return false;
   const [waiting] = await db
@@ -93,7 +88,6 @@ export async function pendingPayment(
       and(
         payerId ? eq(schema.payment.payerId, payerId) : undefined,
         eq(schema.payment.status, "pending"),
-        gt(schema.payment.updatedAt, new Date(now - PENDING_BLOCKS_MS)),
         inArray(
           schema.payment.id,
           db

@@ -62,3 +62,18 @@ export const paymentRegistration = sqliteTable(
     index("ix_payment_registration").on(t.registrationId),
   ],
 );
+
+// What the provider reported refunded on a payment, one row per refund it issued (its own id for it), so a repeated
+// delivery counts once and part refunds can be summed. The payment's refunded_cents is the total they come to.
+export const paymentRefund = sqliteTable(
+  "payment_refund",
+  {
+    paymentId: text("payment_id")
+      .notNull()
+      .references(() => payment.id, { onDelete: "cascade" }),
+    providerRefundId: text("provider_refund_id").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.paymentId, t.providerRefundId] })],
+);

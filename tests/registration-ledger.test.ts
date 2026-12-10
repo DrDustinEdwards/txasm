@@ -206,3 +206,66 @@ test("the backfill script gives a registration from before the ledger the entrie
   // The status the ledger implies is the one it already had.
   assert.equal((await listed("old-paid"))?.paidCents, 5000);
 });
+
+test("a group payment that lands after two of its registrations were paid by another record leaves them owed back", async () => {
+  const [a, b, c] = [await register(student), await register(student), await register(postdoc)];
+  const orderId = `O-${++order}`;
+  const started = await da.payments.start(prof, ED, open(orderId));
+  assert.equal(started.amountCents, 19000);
+  // A and B are paid by something else while the group payment is open.
+  await da.registrations.markPaid(chair, a.id, { method: "check", ref: "1" });
+  await da.registrations.markPaid(chair, b.id, { method: "check", ref: "2" });
+  assert.equal((await capture(orderId, 19000)).outcome, "completed");
+  assert.equal((await row(c.id))?.payment_status, "paid");
+  assert.equal((await row(c.id))?.balance_cents, 0);
+  for (const id of [a.id, b.id]) {
+    assert.equal((await row(id))?.balance_cents, -5000);
+    assert.equal((await listed(id))?.refundOwedCents, 5000);
+  }
+  assert.equal((await listed(c.id))?.refundOwedCents, 0);
+});
+
+test("part refunds are counted by the provider's refund id: two of the same size add up, a repeat counts once", async () => {
+  const a = await register(student);
+  const b = await register(postdoc);
+  const { captureId } = await payOnline();
+  const part = (id: string, cents: number) => ({ id, amountCents: cents, cumulative: false });
+  // No running total in the delivery: each refund stands on its own.
+  assert.equal(await events.refunded("paypal", captureId, 1000, part("RF-1", 1000)), "partial");
+  assert.equal(await events.refunded("paypal", captureId, 1000, part("RF-1", 1000)), "partial");
+  assert.equal(await events.refunded("paypal", captureId, 1000, part("RF-2", 1000)), "partial");
+  assert.equal((await listed(a.id))?.refundNotAssignedCents, 2000);
+  assert.equal((await listed(b.id))?.refundNotAssignedCents, 2000);
+  // A delivery that carries the running total uses it.
+  const whole = { id: "RF-3", amountCents: 12000, cumulative: true };
+  assert.equal(await events.refunded("paypal", captureId, 14000, whole), "refunded");
+  assert.equal((await row(a.id))?.payment_status, "refunded");
+  assert.equal((await row(b.id))?.payment_status, "refunded");
+});
+
+test("a checkout opened before a change cannot be captured after it; the difference checkout asks only the difference", async () => {
+  const { id } = await register(student);
+  await payOnline();
+  const before = `O-${++order}`;
+  // An open attempt for another registration, then this one is made dearer: the attempt no longer matches what is owed.
+  const other = await register(student);
+  await da.payments.start(prof, ED, open(before));
+  const attempt = await events.byOrder("paypal", before);
+  assert.ok(attempt);
+  assert.equal(await events.owed(attempt), true);
+  await da.registrationChanges.change(prof, other.id, { categoryId: postdoc });
+  assert.equal(await events.owed(attempt), false);
+  assert.equal((await da.payments.forCapture(prof, attempt.id)).state, "stale");
+
+  // The paid one made dearer: the next checkout is for the difference, and it is the attempt that matches.
+  await da.registrationChanges.change(prof, id, { categoryId: postdoc });
+  const orderId = `O-${++order}`;
+  const started = await da.payments.start(prof, ED, open(orderId));
+  assert.equal(started.amountCents, 4000 + 9000);
+  const next = await events.byOrder("paypal", orderId);
+  assert.ok(next && (await events.owed(next)));
+  assert.equal((await da.payments.openFor(prof, ED))[0]?.current, true);
+  // The registration changed again before the capture: that attempt may no longer be taken.
+  await da.registrationChanges.change(prof, id, { categoryId: student });
+  assert.equal(await events.owed(next), false);
+});

@@ -257,14 +257,14 @@ export function createRegistrationChanges(db: DB) {
   };
 
   // Money behind a registration that it does not show, or a payment still being confirmed, holds the change back.
-  const guardMoney = async (row: Registration, now: number) => {
+  const guardMoney = async (row: Registration) => {
     if (row.paymentStatus === "refunded") throw new ValidationError(MESSAGES.refunded);
     const behind =
       row.paymentStatus === "unpaid"
         ? await moneyBehind(db, [row.id])
         : await moneyBehind(db, [row.id], ["mismatch"]);
     if (behind.has(row.id)) throw new ValidationError(MESSAGES.taken);
-    if (await pendingPayment(db, [row.id], undefined, now)) {
+    if (await pendingPayment(db, [row.id])) {
       throw new ValidationError(MESSAGES.waiting);
     }
   };
@@ -305,7 +305,7 @@ export function createRegistrationChanges(db: DB) {
     /** What a change would do, said before it is made. Writes nothing. */
     async quote(actor: Actor, registrationId: string, input: ChangeInput, now = Date.now()) {
       const { row, items } = await load(actor, registrationId, now);
-      await guardMoney(row, now);
+      await guardMoney(row);
       return (await plan(row, items, input, now)).quote;
     },
 
@@ -316,7 +316,7 @@ export function createRegistrationChanges(db: DB) {
      */
     async change(actor: Actor, registrationId: string, input: ChangeInput, now = Date.now()) {
       const { row, items, by } = await load(actor, registrationId, now);
-      await guardMoney(row, now);
+      await guardMoney(row);
       const { fees, priced, next, quote, entries } = await plan(row, items, input, now);
       // Places: only what the registration newly takes, so keeping a full type or add-on is never refused.
       const wanted = [

@@ -104,6 +104,7 @@ function moneyAndScoreRules(): Rule[] {
       expr: "NEW.balance_cents IS NULL OR typeof(NEW.balance_cents) = 'integer'",
     },
     cents("payment", "refunded_cents"),
+    cents("payment_refund", "amount_cents"),
     cents("registration_item", "amount_cents"),
     {
       table: "registration_item",
@@ -140,7 +141,7 @@ export function constraintRules(): Rule[] {
 }
 
 // Rules the schema gained after 0061 was written: a table's triggers are fixed when its migration runs, so these come in
-// later migrations (0067, 0073, then 0080) that each add another pair of triggers, and the earlier files stay exactly what
+// later migrations (0067, 0073, 0080, then 0082) that each add another pair of triggers, and the earlier files stay exactly what
 // they printed. A null list is a whole new table.
 type LaterColumns = Record<string, string[] | null>;
 const LATER: { suffix: string; columns: LaterColumns }[] = [
@@ -167,6 +168,7 @@ const LATER: { suffix: string; columns: LaterColumns }[] = [
       payment: ["refunded_cents"],
     },
   },
+  { suffix: "_refunds", columns: { payment_refund: null } },
 ];
 const inColumns = (columns: LaterColumns, rule: Rule) => {
   const later = columns[rule.table];

@@ -82,6 +82,8 @@
     "0077_mail_forward.sql": "5c19366618ce1df55b04e0abd6b1f8c30a3ca2ef22450dcf6b878c078dcd0356",
     "0078_officer_access.sql": "e2620b41533b9ad473f96245ffad85e7466f1081506b3b360efce66366393758",
     "0079_registration_entry.sql": "15d7b447949c0bea5235fe07b97d30f1ad865ac135601e09cecadee5b2cb6cea",
-    "0080_entry_check_triggers.sql": "e5e18c718a38a93309498ba260ea4a770e5271092faef18835edef261a81931f"
+    "0080_entry_check_triggers.sql": "e5e18c718a38a93309498ba260ea4a770e5271092faef18835edef261a81931f",
+    "0081_payment_refund.sql": "69a14329bde25c92161a2ac8faf8a20ab66b9cbb6d7c0fd01716c45e7217b0e4",
+    "0082_refund_check_triggers.sql": "cd66689e29fb39cdd24c59f6e8136117aed3c73761811c46a58931b76a3dde01"
   }
 }

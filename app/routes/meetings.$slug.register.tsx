@@ -1,5 +1,5 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { notifyRegistration } from "~/lib/notify.server";
+import { notifyPayment, notifyRegistration } from "~/lib/notify.server";
 import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation, useRouteLoaderData } from "react-router";
@@ -27,6 +27,7 @@ import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
 import {
   orNotFound,
   getDataAccess,
+  getPaymentEvents,
   refundsEndAt,
   registrationWindow,
   type PlatformSettings,
@@ -42,7 +43,12 @@ import "~/styles/member.css";
 
 import { PAYMENT_NOTICES } from "~/lib/payments/notices";
 import { registrationClosedLine, registrationDateLine } from "~/lib/window-notices";
-import { paymentNoticeFor, paymentProvider, startCheckout } from "~/lib/payments/checkout.server";
+import {
+  paymentNoticeFor,
+  paymentProvider,
+  registerPath,
+  startCheckout,
+} from "~/lib/payments/checkout.server";
 
 export const handle = { hydrate: true };
 
@@ -118,7 +124,17 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     if (paying) {
       const provider = paymentProvider(env);
       if (!provider) return { error: "Online payment is not available. An organizer records it." };
-      const started = await startCheckout(da, provider, actor, edition, env.BETTER_AUTH_URL);
+      const started = await startCheckout(
+        da,
+        getPaymentEvents(env),
+        provider,
+        actor,
+        edition,
+        env.BETTER_AUTH_URL,
+        (paymentId) => notifyPayment(env, paymentId),
+      );
+      if ("settled" in started)
+        return redirect(`${registerPath(edition.slug)}?payment=${started.settled}`);
       return "url" in started ? redirect(started.url) : started;
     }
     if (form.get("intent") === "cancel") {

@@ -26,7 +26,8 @@ import { createAbstractCategories } from "./data-access/abstract-categories";
 import { createEditions } from "./data-access/editions";
 import { createRegistrationCategories } from "./data-access/registration-fees";
 import { createRegistrations } from "./data-access/registrations";
-import { createPaymentEvents, createPayments } from "./data-access/payments";
+import { createPaymentEvents } from "./data-access/payment-events";
+import { createPayments } from "./data-access/payments";
 import { createInvitedSpeakers, createSponsors } from "./data-access/speakers-sponsors";
 import { createAwardRecipients, createAwards } from "./data-access/awards";
 import { createBranchOfficers } from "./data-access/officers";
@@ -77,7 +78,8 @@ export {
 export type { Actor, OfficerArea } from "./data-access/core";
 export { authorMayEdit, submissionWindow } from "./data-access/abstract-rules";
 export { refundsEndAt, registrationWindow } from "./data-access/registrations";
-export type { SettleOutcome } from "./data-access/payments";
+export type { Payment, SettleOutcome } from "./data-access/payments";
+export { STILL_CONFIRMING } from "./data-access/payments";
 export type { AuthorInput, AffiliationInput } from "./data-access/abstracts";
 export { GRANTABLE_ROLES } from "./data-access/roles";
 export type {

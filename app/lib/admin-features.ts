@@ -250,8 +250,34 @@ export const FEATURE_SECTIONS: FeatureSection[] = [
         label: "My Registrations",
       },
       {
-        text: "Refunds are made in PayPal by the treasurer, not on this site. A registration paid online shows Refunded here once PayPal reports the payment refunded.",
+        text: "Refunds are made in PayPal by the treasurer, not on this site. A registration paid online shows Refunded here once PayPal reports the whole payment refunded.",
         who: "The treasurer",
+      },
+      {
+        text: "On the meeting's Registrations page you can record a refund of any amount against a registration once it has been sent, including a paid registration that was canceled. When PayPal reports a refund of only part of a payment, each registration it covered shows Refund received, not assigned until you record whose it was.",
+        ...MEETINGS,
+      },
+      {
+        text: "A person can change their registration while registration is open: a different registration type, or different add-ons. They see the new price and what changes before they confirm. If they had paid and it costs more, they pay only the difference. If it costs less, the amount owed back is flagged for the organizers, unless it is after the refund date, and the page says so before they confirm. They are emailed the new total.",
+        who: EVERYONE,
+        to: "/my/registrations",
+        label: "My Registrations",
+      },
+      {
+        text: "On the meeting's Registrations page you can change any registration the same way until the meeting is complete, with the same prices and the same rules about money.",
+        ...MEETINGS,
+      },
+      {
+        text: "A registration can be handed to another person, by the person who made it while registration is open or by an organizer. The name and email change, the badge name, diet, access needs and emergency contact are cleared, and no money moves.",
+        who: EVERYONE,
+        to: "/my/registrations",
+        label: "My Registrations",
+      },
+      {
+        text: "A person registered by someone else (a student registered by a professor) sees that registration with their own check-in code, marked as registered for them by that person, once their email is confirmed on the site. They can add their own details, such as dietary needs, but they cannot pay for it, change it or cancel it.",
+        who: EVERYONE,
+        to: "/my/registrations",
+        label: "My Registrations",
       },
       {
         text: "An admin can turn on a rule in Settings that no registration fee is refunded after a meeting's early registration deadline. The registration form, the invoice and the registration email then state the date.",

@@ -1,0 +1,226 @@
+import { and, asc, eq, inArray, lt, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
+import * as schema from "../../db/schema";
+import type { Capture, PaymentProviderId } from "../payments/provider";
+import { type DB, runBatch } from "./core";
+import { PROVIDER_METHOD } from "./payment-flags";
+import { statusOf, summarize } from "../registration-money";
+import { entryWrites, ledgerOf } from "./registration-ledger";
+import {
+  covered,
+  endAttempt,
+  followMemberships,
+  giveUp,
+  type Payment,
+  settle,
+  stillOwed,
+} from "./payments";
+
+// A checkout never approved is closed after this long without asking the provider: PayPal keeps an unapproved order for
+// 6 hours. A capture that still lands on it afterwards counts all the same (payments.ts's OPEN).
+const UNAPPROVED_ENDS_MS = 7 * 60 * 60 * 1000;
+// How many open attempts one scheduled check asks the provider about.
+const CHECKED_PER_RUN = 10;
+
+/**
+ * The provider's webhook: a machine caller with no acting user, let in by the provider's signature on the delivery
+ * (app/lib/payments). It finds a payment only by the ids the provider issued for it.
+ */
+export function createPaymentEvents(db: DB) {
+  const byOrder = (provider: PaymentProviderId, orderId: string) =>
+    db.query.payment.findFirst({
+      where: and(
+        eq(schema.payment.provider, provider),
+        eq(schema.payment.providerOrderId, orderId),
+      ),
+    });
+
+  return {
+    byOrder,
+
+    /**
+     * The attempts a scheduled check asks the provider about: those begun at least `quietMs` ago that have not ended,
+     * the longest unasked first, so none is passed over when there are more than one run takes. An attempt never
+     * approved in seven hours is closed first.
+     */
+    async unsettled(quietMs: number, now = Date.now()) {
+      await giveUp(db, lt(schema.payment.createdAt, new Date(now - UNAPPROVED_ENDS_MS)));
+      const rows = await db
+        .select()
+        .from(schema.payment)
+        .where(
+          and(
+            inArray(schema.payment.status, ["created", "pending"]),
+            lt(schema.payment.createdAt, new Date(now - quietMs)),
+          ),
+        )
+        .orderBy(asc(schema.payment.updatedAt))
+        .limit(CHECKED_PER_RUN);
+      return rows;
+    },
+
+    /**
+     * The provider was asked and the payer has not approved: the attempt goes to the back of the line, and one held
+     * as pending (its capture call failed before anything was taken) is plainly open again.
+     */
+    async stillOpen(row: Payment) {
+      await db
+        .update(schema.payment)
+        .set({ status: "created", updatedAt: new Date() })
+        .where(
+          and(
+            eq(schema.payment.id, row.id),
+            inArray(schema.payment.status, ["created", "pending"]),
+          ),
+        );
+    },
+
+    /** Whether the attempt still matches what is owed, so its money may be taken. */
+    owed: (row: Payment) => stillOwed(db, row),
+
+    /** The provider says the capture is waiting: no second checkout starts for these registrations. */
+    async pending(provider: PaymentProviderId, orderId: string) {
+      // Written for one already pending too, which sends it to the back of the scheduled check's line.
+      await db
+        .update(schema.payment)
+        .set({ status: "pending", updatedAt: new Date() })
+        .where(
+          and(
+            eq(schema.payment.provider, provider),
+            eq(schema.payment.providerOrderId, orderId),
+            inArray(schema.payment.status, ["created", "pending"]),
+          ),
+        );
+    },
+
+    async completed(provider: PaymentProviderId, orderId: string, capture: Capture) {
+      const row = await byOrder(provider, orderId);
+      if (!row) return { outcome: "unknown" as const, paymentId: "" };
+      return { outcome: await settle(db, row, capture), paymentId: row.id };
+    },
+
+    async failed(provider: PaymentProviderId, orderId: string) {
+      await endAttempt(
+        db,
+        and(eq(schema.payment.provider, provider), eq(schema.payment.providerOrderId, orderId)),
+      );
+    },
+
+    /**
+     * A refund the provider reports. One of the whole capture marks the payment refunded and gives every covered
+     * registration its share back as a refund entry, once. A part refund is kept on the payment and each registration's
+     * list shows "refund received, not assigned" until an organizer records whose it was (registration-admin.ts).
+     *
+     * `refundedCents` is what the provider says is refunded in all, when it says. When it does not, `refund` is the one
+     * refund this delivery reports (its own id and amount) and the total is the sum of the refunds recorded under their
+     * ids: a repeated delivery adds nothing, and two part refunds add up.
+     */
+    async refunded(
+      provider: PaymentProviderId,
+      captureId: string,
+      refundedCents: number,
+      refund?: { id: string; amountCents: number; cumulative: boolean },
+    ) {
+      const row = await db.query.payment.findFirst({
+        where: and(
+          eq(schema.payment.provider, provider),
+          eq(schema.payment.providerCaptureId, captureId),
+        ),
+      });
+      if (!row) return "unknown" as const;
+      let total = refundedCents;
+      if (refund?.id) {
+        await db
+          .insert(schema.paymentRefund)
+          .values({
+            paymentId: row.id,
+            providerRefundId: refund.id,
+            amountCents: refund.amountCents,
+          })
+          .onConflictDoNothing();
+        if (!refund.cumulative) {
+          const [sum] = await db
+            .select({ cents: sql<number>`coalesce(sum(${schema.paymentRefund.amountCents}), 0)` })
+            .from(schema.paymentRefund)
+            .where(eq(schema.paymentRefund.paymentId, row.id));
+          total = sum?.cents ?? refund.amountCents;
+        }
+      }
+      if (row.status === "duplicate") {
+        // The refund the admin list asked for: the registrations belong to the other payment, so only this one changes.
+        if (total < row.amountCents) return "partial" as const;
+        await db
+          .update(schema.payment)
+          .set({ status: "refunded", refundedAt: new Date() })
+          .where(and(eq(schema.payment.id, row.id), eq(schema.payment.status, "duplicate")));
+        return "refunded" as const;
+      }
+      if (row.status === "mismatch") {
+        // Taken for an amount other than the one owed: refunded in full once the refund covers what was taken.
+        if (total < (row.capturedCents ?? row.amountCents)) return "partial" as const;
+        await db
+          .update(schema.payment)
+          .set({ status: "refunded", refundedAt: new Date() })
+          .where(and(eq(schema.payment.id, row.id), eq(schema.payment.status, "mismatch")));
+        return "refunded" as const;
+      }
+      if (row.status !== "completed") return "already" as const;
+      if (total < row.amountCents) {
+        await db
+          .update(schema.payment)
+          .set({ refundedCents: total })
+          .where(and(eq(schema.payment.id, row.id), eq(schema.payment.status, "completed")));
+        return "partial" as const;
+      }
+      // The whole capture is refunded: each registration it paid for gets its share back as a refund entry, and is marked
+      // refunded once nothing is held for it. A share an organizer already recorded as returned is not returned twice.
+      const paid = and(eq(schema.payment.id, row.id), eq(schema.payment.status, "completed"));
+      const covering = await db
+        .select()
+        .from(schema.registration)
+        .where(
+          and(
+            inArray(schema.registration.id, covered(db, row.id)),
+            eq(schema.registration.paymentStatus, "paid"),
+          ),
+        );
+      const lines = await db
+        .select({
+          id: schema.paymentRegistration.registrationId,
+          cents: schema.paymentRegistration.amountCents,
+        })
+        .from(schema.paymentRegistration)
+        .where(eq(schema.paymentRegistration.paymentId, row.id));
+      const shares = new Map(lines.map((line) => [line.id, line.cents]));
+      const statements: BatchItem<"sqlite">[] = [];
+      for (const reg of covering) {
+        const ledger = await ledgerOf(db, reg);
+        const back = Math.min(shares.get(reg.id) ?? 0, summarize(ledger).receivedCents);
+        if (back <= 0) continue;
+        const entry = {
+          kind: "refund" as const,
+          amountCents: back,
+          method: PROVIDER_METHOD[provider],
+          paymentId: row.id,
+          providerRef: captureId,
+        };
+        statements.push(
+          ...entryWrites(db, reg, [entry]),
+          db
+            .update(schema.registration)
+            .set({ paymentStatus: statusOf(summarize([...ledger, entry]), reg.totalCents) })
+            .where(eq(schema.registration.id, reg.id)),
+        );
+      }
+      statements.push(
+        db
+          .update(schema.payment)
+          .set({ status: "refunded", refundedAt: new Date(), refundedCents: total })
+          .where(paid),
+      );
+      await runBatch(db, statements);
+      await followMemberships(db, row.id);
+      return "refunded" as const;
+    },
+  };
+}
