@@ -454,10 +454,9 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
                 <TextField
                   id={`inst-${judge.userId}`}
                   name="institution"
-                  label={`Institution of ${judge.name || judge.email}`}
-                  labelHidden
+                  label="Institution"
+                  help="Used to keep a judge from scoring work from their own institution."
                   defaultValue={judge.institution}
-                  placeholder={judge.knownInstitutions[0] ?? "Institution, to avoid conflicts"}
                 />
               </IntentForm>
             ) : null

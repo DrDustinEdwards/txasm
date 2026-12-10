@@ -65,6 +65,9 @@ export function ReviewerForms({
                     label={`Remove ${a.reviewerName || a.reviewerEmail}`}
                     confirm={{
                       title: `Remove ${a.reviewerName || a.reviewerEmail} from this abstract?`,
+                      body: [
+                        "They are no longer asked to review it, and the assignment is deleted. No review has been submitted.",
+                      ],
                       action: "Remove Reviewer",
                     }}
                   >

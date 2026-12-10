@@ -1,3 +1,4 @@
+import { ConfirmButton } from "~/components/confirm-button";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { AdminList, type ListColumn } from "~/components/list-view";
@@ -159,9 +160,19 @@ export default function AdminMembers({ loaderData }: Route.ComponentProps) {
       <Disclosure summary="Rebuild Memberships From Registrations" variant="card" marker="triangle">
         <Stack as={Form} method="post" gap={4}>
           <div>
-            <button type="submit" disabled={submitting} className="cap-btn">
+            <ConfirmButton
+              disabled={submitting}
+              className="cap-btn"
+              confirm={{
+                title: "Rebuild every membership?",
+                body: [
+                  "Every registration's membership is written again from the registration, for every meeting. It is safe to run more than once, and it can create people records for registrants who have none.",
+                ],
+                action: "Rebuild Memberships",
+              }}
+            >
               {submitting ? "Rebuilding..." : "Rebuild Memberships"}
-            </button>
+            </ConfirmButton>
           </div>
         </Stack>
       </Disclosure>

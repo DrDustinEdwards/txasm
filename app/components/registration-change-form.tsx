@@ -251,7 +251,7 @@ export function RegistrationChangeForm({
             <TextField
               id="total"
               name="total"
-              label="New total"
+              label="New Total"
               required
               inputMode="decimal"
               autoComplete="off"

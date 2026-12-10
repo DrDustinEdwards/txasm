@@ -193,14 +193,12 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
               id="typed-code"
               name="code"
               label="Check-In Code"
-              labelHidden
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
-              placeholder="Type a check-in code"
             />
             <button type="submit" className="cap-btn" data-size="sm">
-              Check in
+              Check In
             </button>
           </typed.Form>
         </Stack>
@@ -209,17 +207,8 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
       <Panel title="Find a Person" level={2}>
         <Stack gap={4}>
           <Form method="get" className="cap-cluster" role="search">
-            <label htmlFor="q" className="cap-sr-only">
-              Find a name, email or badge name
-            </label>
-            <input
-              id="q"
-              name="q"
-              type="search"
-              defaultValue={q}
-              placeholder="Find a name, email or badge name"
-              className="cap-input find"
-            />
+            <label htmlFor="q">Name, Email or Badge Name</label>
+            <input id="q" name="q" type="search" defaultValue={q} className="cap-input find" />
             <button type="submit" className="cap-btn" data-size="sm">
               Find
             </button>

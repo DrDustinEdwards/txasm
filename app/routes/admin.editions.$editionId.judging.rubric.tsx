@@ -182,7 +182,13 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
                               intent="remove"
                               fields={{ criterionId: criterion.id }}
                               label={`Remove ${criterion.label}`}
-                              confirm={{ title: `Remove ${criterion.label}?`, action: "Remove" }}
+                              confirm={{
+                                title: `Remove ${criterion.label}?`,
+                                body: [
+                                  "The criterion comes off the scoring form for every presentation. This cannot be undone.",
+                                ],
+                                action: "Remove Criterion",
+                              }}
                             >
                               Remove
                             </ConfirmForm>

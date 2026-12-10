@@ -1,3 +1,4 @@
+import { ConfirmButton } from "~/components/confirm-button";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Disclosure } from "capsomer/react/disclosure";
@@ -202,14 +203,20 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
             </Title>
             <Stack as={Form} method="post" gap={4}>
               <input type="hidden" name="intent" value="match" />
-              <button
-                type="submit"
+              <ConfirmButton
                 disabled={submitting}
                 className="cap-btn"
                 data-variant="primary"
+                confirm={{
+                  title: "Match officers, awardees and mentors to people?",
+                  body: [
+                    "Names on the Branch Officers and Awards pages are linked to people, and a person is created for a name with none. Names that might be the same person are listed for review, not merged.",
+                  ],
+                  action: "Match Names",
+                }}
               >
                 {submitting ? "Matching..." : "Match Names"}
-              </button>
+              </ConfirmButton>
             </Stack>
             {report ? (
               <Stack gap={3}>
@@ -236,24 +243,36 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
             </Title>
             <Stack as={Form} method="post" gap={4}>
               <div className="cap-cluster">
-                <button
-                  type="submit"
+                <ConfirmButton
                   name="intent"
                   value="matchAuthors"
                   disabled={submitting}
                   className="cap-btn"
+                  confirm={{
+                    title: "Match abstract authors to people?",
+                    body: [
+                      "Every author name on every abstract is linked to a person, and a person is created for a name with none.",
+                    ],
+                    action: "Match Authors",
+                  }}
                 >
                   Match Authors
-                </button>
-                <button
-                  type="submit"
+                </ConfirmButton>
+                <ConfirmButton
                   name="intent"
                   value="matchAwards"
                   disabled={submitting}
                   className="cap-btn"
+                  confirm={{
+                    title: "Link awards to abstracts?",
+                    body: [
+                      "Each award recipient is linked to the abstract it matches. A recipient that matches more than one abstract is left alone.",
+                    ],
+                    action: "Link Awards",
+                  }}
                 >
                   Link Awards to Abstracts
-                </button>
+                </ConfirmButton>
                 <button
                   type="submit"
                   name="intent"
@@ -284,14 +303,20 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
               <Stack as={Form} method="post" gap={4}>
                 <input type="hidden" name="intent" value="attachImported" />
                 <div>
-                  <button
-                    type="submit"
+                  <ConfirmButton
                     disabled={submitting}
                     className="cap-btn"
                     data-variant="primary"
+                    confirm={{
+                      title: `Attach ${staged} imported ${staged === 1 ? "address" : "addresses"}?`,
+                      body: [
+                        "Each address is attached to the person it belongs to, and a person is created where there is none. Addresses that cannot be placed are listed below.",
+                      ],
+                      action: "Attach Addresses",
+                    }}
                   >
                     {submitting ? "Attaching..." : "Attach Imported Addresses"}
-                  </button>
+                  </ConfirmButton>
                 </div>
               </Stack>
             )}

@@ -157,7 +157,10 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
                     label={`Remove ${row.name}`}
                     confirm={{
                       title: `Remove ${row.name} from Who Served?`,
-                      action: "Remove",
+                      body: [
+                        `${row.name} no longer shows as having served at this meeting, and the service comes off their record.`,
+                      ],
+                      action: "Remove Entry",
                     }}
                   >
                     Remove

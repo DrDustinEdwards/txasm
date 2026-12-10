@@ -142,13 +142,7 @@ function NationalFields({ row }: { row?: National }) {
         defaultValue={row?.year ?? ""}
       />
       <TextField id={`${p}-city`} name="city" label="City" defaultValue={row?.city ?? ""} />
-      <TextField
-        id={`${p}-name`}
-        name="name"
-        label="Meeting"
-        defaultValue={row?.name ?? ""}
-        placeholder="113th ASM Meeting"
-      />
+      <TextField id={`${p}-name`} name="name" label="Meeting" defaultValue={row?.name ?? ""} />
     </div>
   );
 }
@@ -249,7 +243,11 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
       intent={intent}
       fields={{ id }}
       variant="default"
-      confirm={{ title, action: "Remove" }}
+      confirm={{
+        title,
+        body: ["It comes off the meetings trail. This cannot be undone."],
+        action: "Remove",
+      }}
     >
       Remove<span className="cap-sr-only"> {what}</span>
     </ConfirmForm>

@@ -1,3 +1,4 @@
+import { ConfirmButton } from "~/components/confirm-button";
 import { Field } from "capsomer/react/field";
 import { Form, useNavigation } from "react-router";
 import { Disclosure } from "capsomer/react/disclosure";
@@ -67,18 +68,24 @@ export function ReminderPanel({
                   />
                 </Field>
                 <div>
-                  <button
-                    type="submit"
+                  <ConfirmButton
                     disabled={busy}
                     className="cap-btn"
                     data-variant="primary"
                     data-size="sm"
+                    confirm={{
+                      title: `Email ${people.length} ${people.length === 1 ? noun.slice(0, -1) : noun}?`,
+                      body: [
+                        `Each person gets one email listing the ${work} they still have open. Sent email cannot be recalled.`,
+                      ],
+                      action: `Send ${people.length === 1 ? "Email" : `${people.length} Emails`}`,
+                    }}
                   >
                     Email {people.length}{" "}
                     {people.length === 1
                       ? noun.slice(0, -1).replace(/^./, (c) => c.toUpperCase())
                       : noun.replace(/^./, (c) => c.toUpperCase())}
-                  </button>
+                  </ConfirmButton>
                 </div>
               </Stack>
             </Form>

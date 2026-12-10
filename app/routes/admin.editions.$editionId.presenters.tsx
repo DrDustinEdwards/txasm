@@ -1,3 +1,4 @@
+import { ConfirmButton } from "~/components/confirm-button";
 import { Field } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
@@ -222,15 +223,21 @@ export default function EditionPresenters({ loaderData }: Route.ComponentProps) 
               The link to register for {edition.name} is added under your message.
             </Text>
             <div>
-              <button
-                type="submit"
+              <ConfirmButton
                 disabled={busy}
                 className="cap-btn"
                 data-variant="primary"
                 data-size="sm"
+                confirm={{
+                  title: `Email ${unregistered === 1 ? "the presenter" : `${unregistered} presenters`}?`,
+                  body: [
+                    `${unregistered === 1 ? "The presenter has" : `All ${unregistered} presenters have`} not registered yet. Each gets your message with a link to register for ${edition.name}. Sent email cannot be recalled.`,
+                  ],
+                  action: unregistered === 1 ? "Send Email" : `Send ${unregistered} Emails`,
+                }}
               >
-                Send
-              </button>
+                Send Email
+              </ConfirmButton>
             </div>
           </Stack>
         </Disclosure>

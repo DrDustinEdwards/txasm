@@ -106,7 +106,10 @@ export default function AdminMail({ loaderData }: Route.ComponentProps) {
               variant="default"
               confirm={{
                 title: `Stop forwarding ${row.address}@${domain} to ${label}?`,
-                action: "Remove",
+                body: [
+                  `Mail sent to ${row.address}@${domain} no longer reaches ${label}. Mail already forwarded is not affected.`,
+                ],
+                action: "Remove Forward",
               }}
             >
               Remove
