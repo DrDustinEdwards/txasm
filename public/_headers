@@ -112,3 +112,6 @@
 
 /txasm-*
   Cache-Control: public, max-age=300, must-revalidate
+
+/media-kit/*
+  Cache-Control: public, max-age=300, must-revalidate
