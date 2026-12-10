@@ -8,6 +8,11 @@
   // Keep dashboard-set secrets (BETTER_AUTH_SECRET, BETTER_AUTH_URL, ADMIN_EMAIL, CO_OWNER_EMAILS) from
   // being wiped on deploy.
   "keep_vars": true,
+  // The site's own addresses. www answers too, so an old link to it lands on the site.
+  "routes": [
+    { "pattern": "txasm.org", "custom_domain": true },
+    { "pattern": "www.txasm.org", "custom_domain": true },
+  ],
   // Logs and traces, with the sampling rate stated. A low-traffic site can keep
   // every log; traces are sampled to stay inside the plan's event budget.
   "observability": {
@@ -34,9 +39,8 @@
     "EMAIL_ENABLED": "true",
     "EMAIL_FROM": "no-reply@txasm.org",
     "EMAIL_FROM_NAME": "TXASM",
-    // Where the site is served until the cutover: IndexNow, webmentions and Carrel name it (app/lib/site-meta.ts
-    // publicOrigin). At the cutover it becomes https://txasm.org; canonicals already name that.
-    "PUBLIC_ORIGIN": "https://txasm.dustin-edwards.workers.dev",
+    // The site's public address: IndexNow, webmentions and Carrel name it (app/lib/site-meta.ts publicOrigin).
+    "PUBLIC_ORIGIN": "https://txasm.org",
   },
   // Native bindings, reached only via context.cloudflare.env in loaders/actions.
   "d1_databases": [
