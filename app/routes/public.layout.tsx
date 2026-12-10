@@ -16,7 +16,7 @@ import type { Route } from "./+types/public.layout";
 import type { loader as rootLoader } from "~/root";
 import { getUserContext } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
-import { TestBanner } from "~/components/test-banner";
+import { LazyTestBanner } from "~/components/test-banner-lazy";
 import { testMeetingContext } from "~/lib/test-meeting-guard.server";
 import { dateRange } from "~/lib/meeting-display";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -260,12 +260,12 @@ function Frame({
 
   return (
     <div className="txasm-page">
-      {test ? <TestBanner /> : null}
       <PublicHeader
         {...user}
         wordmark={siteLabelsOf(settings).short}
         theme={rootData?.theme ?? null}
       />
+      {test ? <LazyTestBanner /> : null}
       <main id="main" tabIndex={-1} className="cap-page txasm-main">
         {children}
       </main>

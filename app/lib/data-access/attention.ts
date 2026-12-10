@@ -2,6 +2,7 @@ import { and, count, eq, inArray, isNull, ne, notInArray, or, sql } from "drizzl
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { dueCentsOf, owedBackCentsOf } from "../registration-money";
+import { realMeeting } from "./real-only";
 import { refundFlags } from "./registration-refund-flags";
 import { pastRefundDeadline } from "./registration-save";
 import {
@@ -71,7 +72,8 @@ export function createAttention(db: DB) {
             status: schema.edition.status,
           })
           .from(schema.edition)
-          .where(notInArray(schema.edition.status, [...FINISHED_STAGES]))
+          // A test meeting's figures are its own, on its own pages (docs/test-meeting.md), never the Home page's.
+          .where(and(notInArray(schema.edition.status, [...FINISHED_STAGES]), realMeeting))
           .orderBy(sql`${schema.edition.meetingStartsAt} IS NULL`, schema.edition.meetingStartsAt)
       ).filter((e) => runsRegistrations(actor, e.id) || isChair(actor, e.id));
       const rows = new Map<string, MeetingAttention>(

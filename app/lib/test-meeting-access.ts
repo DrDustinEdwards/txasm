@@ -14,11 +14,6 @@ export const testCookieName = (editionId: string) => `tm_${editionId}`;
 
 export const TEST_COOKIE_MAX_AGE = 30 * 24 * 60 * 60;
 
-export const TEST_BANNER = {
-  title: "Test Meeting",
-  text: "Nothing here is real. Only a fee marked Real Payment takes money.",
-} as const;
-
 /** What an email from a test meeting says first, and how its subject begins. */
 export const TEST_MAIL_LINE = "This message is from a test meeting. Nothing in it is real.";
 export const TEST_MAIL_PREFIX = "[Test]";
@@ -30,6 +25,9 @@ export const REAL_PAYMENT_LABEL = "Real Payment";
 /** Headers on every page of a test meeting: kept out of caches, referrers and search. */
 export const TEST_PAGE_HEADERS = {
   "Cache-Control": "private, no-store",
+  // Outranks Cache-Control at Cloudflare's edge (site-runtime EDGE_CACHE_HEADER), where the public layout asks for a day's
+  // storage: a stored copy would be served to anyone, with no link.
+  "Cloudflare-CDN-Cache-Control": "no-store",
   "Referrer-Policy": "no-referrer",
   "X-Robots-Tag": "noindex, nofollow",
 } as const;

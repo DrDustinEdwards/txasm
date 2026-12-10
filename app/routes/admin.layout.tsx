@@ -67,7 +67,7 @@ import type { Route } from "./+types/admin.layout";
 import type { loader as rootLoader } from "~/root";
 import { getUserContext } from "~/lib/auth.server";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { TestBanner } from "~/components/test-banner";
+import { LazyTestBanner } from "~/components/test-banner-lazy";
 import { BrandMark } from "~/components/brand-mark";
 import { NavGroupToggles, readFolded, writeFolded } from "~/components/nav-group-toggles";
 import { initials } from "capsomer/behavior/avatar";
@@ -312,7 +312,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
         signature={groupsSignature}
       />
       <div className="cap-admin-page">
-        {editionId && loaderData.testMeetings.includes(editionId) ? <TestBanner /> : null}
+        {editionId && loaderData.testMeetings.includes(editionId) ? <LazyTestBanner /> : null}
         <RouteAnnouncer />
         <Outlet />
       </div>

@@ -161,6 +161,24 @@ test("nothing in a test meeting counts toward a person, a membership, an award o
   assert.equal(link?.abstract_id, null);
 });
 
+test("the Home page's attention figures leave out a test meeting", async () => {
+  await seed();
+  const { getDataAccess } = await import("../app/lib/data-access");
+  const da = getDataAccess(workerEnv as unknown as Env);
+  // The test meeting is still being run (open), so only the filter keeps it off the Home page.
+  await db.prepare("UPDATE edition SET status = 'registration_open' WHERE id = ?").bind(id).run();
+  try {
+    const home = await da.attention.home(admin);
+    assert.equal(
+      home.meetings.some((row) => row.editionId === id),
+      false,
+    );
+    assert.equal(JSON.stringify(home).includes("Rehearsal"), false);
+  } finally {
+    await db.prepare("UPDATE edition SET status = 'complete' WHERE id = ?").bind(id).run();
+  }
+});
+
 test("what a real meeting holds still counts", async () => {
   await seed();
   const { getDataAccess } = await import("../app/lib/data-access");
