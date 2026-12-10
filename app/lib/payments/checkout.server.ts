@@ -63,6 +63,9 @@ async function paid(paymentId: string, receipt: SendReceipt | undefined): Promis
 
 type PaymentEvents = ReturnType<typeof getPaymentEvents>;
 
+// How long one scheduled check keeps asking the provider, inside the job's 50 seconds (cron.server.ts).
+const CHECK_BUDGET_MS = 30_000;
+
 /** How one open attempt stands once the provider has been asked about it. */
 type Reconciled =
   // `found`: the provider had already taken the money and the site had no record of it.
@@ -83,7 +86,11 @@ async function reconcilePayment(
   receipt?: SendReceipt,
 ): Promise<Reconciled> {
   const order = await provider.readOrder(row.providerOrderId);
-  if (order.state === "open") return order;
+  if (order.state === "open") {
+    // Never approved, so nothing was taken: an attempt held as pending (its capture call failed) is open again.
+    await events.stillOpen(row);
+    return order;
+  }
   if (order.state === "gone") {
     await events.failed(provider.id, row.providerOrderId);
     return { state: "failed" };
@@ -121,23 +128,36 @@ export async function reconcileOpenPayments(
   provider: PaymentProvider,
   quietMs: number,
   receipt?: SendReceipt,
+  budgetMs = CHECK_BUDGET_MS,
 ) {
-  const counts = { checked: 0, paid: 0, failed: 0, unreachable: 0 };
+  const counts = { checked: 0, paid: 0, failed: 0, unreachable: 0, errors: 0 };
+  const until = Date.now() + budgetMs;
+  let fault: unknown;
   for (const row of await events.unsettled(quietMs)) {
     if (row.provider !== provider.id) continue;
+    // Out of time, or the provider is down: the rest wait for the next run, which starts with the longest unasked.
+    if (Date.now() > until || counts.unreachable > 0) break;
     counts.checked += 1;
     try {
       const done = await reconcilePayment(events, provider, row, receipt);
       if (done.state === "paid" || done.state === "review") {
         counts.paid += 1;
-        if (done.found) logEvent("payment_found_by_check", { payment: row.id }, { level: "error" });
+        // Taken at the provider with no record here: its webhook was late or never came.
+        if (done.found) logEvent("payment_found_by_check", { payment: row.id }, { level: "warn" });
       } else if (done.state === "failed") counts.failed += 1;
     } catch (error) {
-      if (!(error instanceof PaymentProviderError)) throw error;
-      counts.unreachable += 1;
-      logEvent("payment_provider_error", { reason: error.message }, { level: "error" });
+      if (error instanceof PaymentProviderError) {
+        counts.unreachable += 1;
+        logEvent("payment_provider_error", { reason: error.message }, { level: "error" });
+        continue;
+      }
+      // One attempt that cannot be settled does not hold up the others; the run still fails, so it is seen.
+      counts.errors += 1;
+      fault ??= error;
+      logEvent("payment_check_failed", { payment: row.id }, { level: "error" });
     }
   }
+  if (fault) throw fault;
   return counts;
 }
 
@@ -206,6 +226,8 @@ export async function finishCheckout(
   const { payment, state } = await da.payments.forCapture(actor, paymentId);
   if (state === "done") return "paid";
   if (state === "review") return "review";
+  // A capture was tried and its end is not known: neither the payer nor this page closes it. The provider's answer does.
+  if (state === "waiting" || (canceled && payment.status === "pending")) return "pending";
   if (canceled) {
     await da.payments.markFailed(actor, paymentId);
     return "canceled";
@@ -226,7 +248,7 @@ export async function finishCheckout(
     return "pending";
   }
   if (result.status === "failed") {
-    await da.payments.markFailed(actor, paymentId);
+    await da.payments.markRefused(actor, paymentId);
     return "failed";
   }
   return settled(await da.payments.complete(actor, paymentId, result), paymentId, receipt);

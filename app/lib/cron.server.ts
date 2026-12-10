@@ -62,6 +62,8 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
         name: "payments-check",
         everyMinutes: PAYMENT_CHECK_MINUTES,
         timeoutMs: 50_000,
+        // A run past its time is let finish before the next job: a capture is never cut off before it is recorded.
+        holdOnTimeout: true,
         run: async () => {
           const provider = paymentProvider(env);
           if (!provider) return;

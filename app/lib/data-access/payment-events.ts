@@ -1,8 +1,16 @@
-import { and, desc, eq, inArray, lt } from "drizzle-orm";
+import { and, asc, eq, inArray, lt } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { Capture, PaymentProviderId } from "../payments/provider";
 import { type DB, runBatch } from "./core";
-import { covered, followMemberships, giveUp, type Payment, settle, stillOwed } from "./payments";
+import {
+  covered,
+  endAttempt,
+  followMemberships,
+  giveUp,
+  type Payment,
+  settle,
+  stillOwed,
+} from "./payments";
 
 // A checkout never approved is closed after this long without asking the provider: PayPal keeps an unapproved order for
 // 6 hours. A capture that still lands on it afterwards counts all the same (payments.ts's OPEN).
@@ -27,18 +35,13 @@ export function createPaymentEvents(db: DB) {
     byOrder,
 
     /**
-     * The attempts a scheduled check asks the provider about: every pending one, and those begun at least `quietMs`
-     * ago that the payer may have approved and left. An attempt never approved in seven hours is closed first.
+     * The attempts a scheduled check asks the provider about: those begun at least `quietMs` ago that have not ended,
+     * the longest unasked first, so none is passed over when there are more than one run takes. An attempt never
+     * approved in seven hours is closed first.
      */
     async unsettled(quietMs: number, now = Date.now()) {
-      await giveUp(
-        db,
-        and(
-          eq(schema.payment.status, "created"),
-          lt(schema.payment.createdAt, new Date(now - UNAPPROVED_ENDS_MS)),
-        ),
-      );
-      return db
+      await giveUp(db, lt(schema.payment.createdAt, new Date(now - UNAPPROVED_ENDS_MS)));
+      const rows = await db
         .select()
         .from(schema.payment)
         .where(
@@ -47,8 +50,25 @@ export function createPaymentEvents(db: DB) {
             lt(schema.payment.createdAt, new Date(now - quietMs)),
           ),
         )
-        .orderBy(desc(schema.payment.createdAt))
+        .orderBy(asc(schema.payment.updatedAt))
         .limit(CHECKED_PER_RUN);
+      return rows;
+    },
+
+    /**
+     * The provider was asked and the payer has not approved: the attempt goes to the back of the line, and one held
+     * as pending (its capture call failed before anything was taken) is plainly open again.
+     */
+    async stillOpen(row: Payment) {
+      await db
+        .update(schema.payment)
+        .set({ status: "created", updatedAt: new Date() })
+        .where(
+          and(
+            eq(schema.payment.id, row.id),
+            inArray(schema.payment.status, ["created", "pending"]),
+          ),
+        );
     },
 
     /** Whether the attempt still matches what is owed, so its money may be taken. */
@@ -56,14 +76,15 @@ export function createPaymentEvents(db: DB) {
 
     /** The provider says the capture is waiting: no second checkout starts for these registrations. */
     async pending(provider: PaymentProviderId, orderId: string) {
+      // Written for one already pending too, which sends it to the back of the scheduled check's line.
       await db
         .update(schema.payment)
-        .set({ status: "pending" })
+        .set({ status: "pending", updatedAt: new Date() })
         .where(
           and(
             eq(schema.payment.provider, provider),
             eq(schema.payment.providerOrderId, orderId),
-            eq(schema.payment.status, "created"),
+            inArray(schema.payment.status, ["created", "pending"]),
           ),
         );
     },
@@ -75,7 +96,7 @@ export function createPaymentEvents(db: DB) {
     },
 
     async failed(provider: PaymentProviderId, orderId: string) {
-      await giveUp(
+      await endAttempt(
         db,
         and(eq(schema.payment.provider, provider), eq(schema.payment.providerOrderId, orderId)),
       );

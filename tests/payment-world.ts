@@ -43,7 +43,15 @@ export const paypal = {
   calls: [] as Call[],
   orders: new Map<
     string,
-    { value: string; captureId: string; captured: boolean; approved: boolean }
+    {
+      value: string;
+      captureId: string;
+      captured: boolean;
+      approved: boolean;
+      // What PayPal says of the capture once made (COMPLETED unless set), and VOIDED for a voided order.
+      captureStatus?: string;
+      voided?: boolean;
+    }
   >(),
   // Orders PayPal no longer holds (expired): reading one is a 404.
   gone: new Set<string>(),
@@ -54,7 +62,7 @@ export const paypal = {
   },
 };
 
-const order = (id: string, held: { value: string; captureId: string }) => ({
+const order = (id: string, held: { value: string; captureId: string; captureStatus?: string }) => ({
   id,
   status: "COMPLETED",
   purchase_units: [
@@ -63,7 +71,7 @@ const order = (id: string, held: { value: string; captureId: string }) => ({
         captures: [
           {
             id: held.captureId,
-            status: "COMPLETED",
+            status: held.captureStatus ?? "COMPLETED",
             amount: { currency_code: "USD", value: held.value },
           },
         ],
@@ -125,6 +133,7 @@ export const fakeFetch = (async (input: RequestInfo | URL, init?: RequestInit) =
     return Response.json(order(id, held), { status: 201 });
   }
   if (call.method === "GET" && held && !paypal.gone.has(id)) {
+    if (held.voided) return Response.json({ id, status: "VOIDED" });
     if (held.captured) return Response.json(order(id, held));
     if (held.approved) return Response.json({ id, status: "APPROVED" });
     return Response.json({

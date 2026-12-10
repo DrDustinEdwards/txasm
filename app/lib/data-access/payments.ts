@@ -22,7 +22,8 @@ export interface CheckoutQuote {
 
 export type SettleOutcome = "completed" | "already" | "mismatch" | "orphan" | "duplicate";
 
-// A capture can still land on an attempt that was given up on: the money moved, so it counts.
+// A capture can still land on an attempt that was given up on (its webhook, or a capture call already on the way): the
+// money moved, so it counts.
 const OPEN = ["created", "pending", "failed"] as const;
 // How many of a payer's open attempts a new checkout asks the provider about first.
 const CHECKED_PER_RUN = 10;
@@ -201,7 +202,16 @@ export async function stillOwed(db: DB, row: Payment) {
   return owed.length === lines.length && total === row.amountCents;
 }
 
+// Closes attempts nothing was taken for yet: the payer backed out, changed what they owe, or never approved. A
+// `pending` attempt may already hold the payer's money, so it is never closed here, only by the provider's own word.
 export const giveUp = (db: DB, where: ReturnType<typeof and>) =>
+  db
+    .update(schema.payment)
+    .set({ status: "failed" })
+    .where(and(where, eq(schema.payment.status, "created")));
+
+// The provider says the attempt took nothing and never will (refused, denied, voided, expired).
+export const endAttempt = (db: DB, where: ReturnType<typeof and>) =>
   db
     .update(schema.payment)
     .set({ status: "failed" })
@@ -333,6 +343,8 @@ export function createPayments(db: DB) {
       if (row.status === "mismatch") return { payment: row, state: "review" as const };
       if (row.status === "failed") return { payment: row, state: "stale" as const };
       if (!(await stillOwed(db, row))) {
+        // A capture already tried may have taken the money: the provider is asked (checkout.server.ts), not the payer.
+        if (row.status === "pending") return { payment: row, state: "waiting" as const };
         await giveUp(db, eq(schema.payment.id, row.id));
         return { payment: row, state: "stale" as const };
       }
@@ -383,18 +395,20 @@ export function createPayments(db: DB) {
       await db
         .update(schema.payment)
         .set({ status: "pending" })
-        .where(
-          and(
-            eq(schema.payment.id, row.id),
-            inArray(schema.payment.status, ["created", "pending"]),
-          ),
-        );
+        // Also an attempt closed while its capture was on the way: the scheduled check then asks about it.
+        .where(and(eq(schema.payment.id, row.id), inArray(schema.payment.status, OPEN)));
     },
 
-    /** The payer backed out, or the provider refused. Never undoes a completed payment. */
+    /** The payer backed out before anything was taken. A pending attempt stays: its money may have moved. */
     async markFailed(actor: Actor, paymentId: string) {
       const row = await mine(actor, paymentId);
       await giveUp(db, eq(schema.payment.id, row.id));
+    },
+
+    /** The provider refused the capture: nothing was taken. Never undoes a completed payment. */
+    async markRefused(actor: Actor, paymentId: string) {
+      const row = await mine(actor, paymentId);
+      await endAttempt(db, eq(schema.payment.id, row.id));
     },
   };
 }

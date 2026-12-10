@@ -34,12 +34,10 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
   await orNotFound(da.editions.get(params.slug));
-  // Each press asks PayPal, so it is counted with the Pay button's presses.
-  if (await overLimit(env, `pay:${actor.userId}`, RATES.pay)) {
-    throw new Response("Too many tries. Wait a few minutes and try again.", {
-      status: 429,
-      headers: { "Retry-After": "600" },
-    });
+  // Each press asks PayPal, so presses are counted, apart from the Pay button's. Past the limit nothing is asked: an
+  // approved payment is still taken by the webhook or the scheduled check, and the page says it is being processed.
+  if (await overLimit(env, `finish:${actor.userId}`, RATES.pay)) {
+    return redirect(`${registerPath(params.slug)}?payment=pending`);
   }
   const form = await readForm(request, FORM_LIMIT);
   const outcome = await orNotFound(

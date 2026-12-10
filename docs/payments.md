@@ -95,10 +95,17 @@ PayPal's own pages, so that step cannot run in CI. Everything else is covered of
   PayPal no longer holds is closed, one never approved is left. It runs in three places: the `payments-check` job
   (every five minutes, for attempts at least five minutes old, `cron.server.ts`), the approval webhook, and "Pay".
   The job closes an attempt never approved after seven hours without asking (PayPal keeps an unapproved order six).
-  A payment the job finds already taken at PayPal is logged as the error `payment_found_by_check`: its webhook never
-  arrived, which usually means a wrong `PAYPAL_WEBHOOK_ID` or a missing event. `payment_webhook_refused` is an error
-  for the same reason.
-- The return and the webhook both complete a payment through one transaction that does nothing the second time.
+  Each run asks about at most ten attempts, the longest unasked first, for at most 30 seconds, and stops at the first
+  call PayPal does not answer; one attempt that cannot be settled fails the run after the others were handled. A
+  payment the job finds already taken at PayPal is logged as the warning `payment_found_by_check`: its webhook was
+  late or never came, and many of them mean a wrong `PAYPAL_WEBHOOK_ID` or a missing event. `payment_webhook_refused`
+  is an error for the same reason.
+- Only PayPal's answer ends a `pending` attempt, since its money may have moved. The payer's "Close this payment",
+  a new checkout and a registration changed meanwhile close only attempts still `created`. A pending attempt PayPal
+  says was never approved is `created` again; one closed while its capture was on the way and never answered goes
+  back to `pending`, so the job asks about it.
+- The return and the webhook both complete a payment through one path that does nothing the second time: the registrations in one batch, then a guarded update of the
+  payment. A stop between the two is finished by the next call.
 - Starting a new attempt closes the payer's older open ones, and an attempt is not captured if what it covers
   changed since (a registration canceled, added, or recorded as paid by hand). A closed attempt can still be
   captured if the payer had already approved it (the webhook, or a tab left open), so this alone does not rule out
@@ -110,7 +117,7 @@ PayPal's own pages, so that step cannot run in CI. Everything else is covered of
   first capture. The organizer refunds the duplicate in PayPal; a full refund of it marks the payment `refunded`
   (the registrations are left alone) and the pill goes away. This holds in either order the two captures arrive.
   A payment that covers several registrations is a duplicate only when none of them was still unpaid.
-- No second checkout over an unsettled one. "Pay" first reconciles every attempt of the payer's that has not ended.
+- No second checkout over an unsettled one. "Pay" first reconciles the payer's attempts for that meeting that have not ended (the newest ten).
   One that turns out paid is recorded and the page says so; one PayPal still holds for review answers "Your earlier
   payment for this meeting is still being confirmed"; one never approved and for exactly what is owed now sends the
   payer back to the same PayPal order; if PayPal cannot be reached, nothing new is opened. No clock decides: an
@@ -119,7 +126,9 @@ PayPal's own pages, so that step cannot run in CI. Everything else is covered of
 - A registration canceled while its payment was in flight is not marked paid. The payment still completes, the
   site logs `payment_orphan`, and the admin registrations list shows the row as "Paid, registration canceled: refund
   due" so an organizer refunds it in PayPal.
-- Starting a payment is limited per account, and the webhook per address (app/lib/rate-limits.server.ts).
+- Starting a payment and finishing one are each limited per account, and the webhook per address
+  (app/lib/rate-limits.server.ts). Past the finish limit nothing is asked of PayPal and the page says the payment is
+  being processed; the webhook or the job takes an approved payment.
 - A refund made in PayPal for the whole payment marks the payment and its registrations refunded. A part refund
   changes nothing on the site yet. A refund event for a capture the site has not recorded (its completion still on
   the way) has the site ask PayPal which order the capture belongs to, settle that payment, then apply the refund.
@@ -131,8 +140,8 @@ PayPal's own pages, so that step cannot run in CI. Everything else is covered of
   because the money may have moved, and the webhook, the scheduled check or the payer's next "Pay" settles it. A
   completed capture whose id or amount cannot be read is the same error, never a guess. A 401 drops the held token and
   repeats the call once. Only PayPal's own 422
-  refusal marks an attempt failed. A webhook whose verification call cannot reach PayPal answers 500, so PayPal sends
-  it again.
+  refusal marks an attempt failed. A webhook whose verification call cannot reach PayPal (no answer, or a 5xx) answers 500, so PayPal
+  sends it again; any other answer but a verified one is a 400, which PayPal also sends again.
 - The payer is mailed once when a payment completes, by whichever of the return, the webhook and the scheduled check
   records it (`notifyPayment` in `notify.server.ts`).
 
