@@ -126,10 +126,10 @@ function PublicHeader({
     { label: "My Registrations", href: "/my/registrations" },
     ...(isReviewer ? [{ label: "My Reviews", href: "/review" }] : []),
     ...(isJudge ? [{ label: "My Judging", href: "/judging" }] : []),
-    // An admin chairs every meeting, so the Admin entry covers them; a chair gets their own.
+    { label: "Account", href: "/account" },
+    // Below Account. An admin chairs every meeting, so the Admin entry covers them; a chair gets their own.
     ...(isChair && !isAdmin ? [{ label: "Chair Tools", href: "/chair" }] : []),
     ...(isAdmin ? [{ label: "Admin", href: "/admin" }] : []),
-    { label: "Account", href: "/account" },
   ].map((r) => ({ ...r, current: pathname.startsWith(r.href) }));
   return (
     <SiteHeader
