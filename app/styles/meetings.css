@@ -214,14 +214,6 @@
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
-/* A title in a list of titles is a link by its place, its color and its heavier weight than the authors' line below,
-   so it is underlined only on hover and keyboard focus. The selector outweighs the list-link underline in app.css. */
-.txasm-main .abstract-row .abstract-row-main > a:not([class]) {
-  text-decoration-line: none;
-}
-.txasm-main .abstract-row .abstract-row-main > a:not([class]):is(:hover, :focus-visible) {
-  text-decoration-line: underline;
-}
 .abstract-row-type {
   color: var(--muted);
   font-size: var(--fs-detail);
