@@ -4,8 +4,7 @@ name: access-drift
 # and compares who they let in with the site's platform admins, which it reads from the site itself (/admin/access/drift,
 # hashed, to an Access service token only; app/routes/admin.access-drift.ts), so no copy of the admin list is kept here.
 # Chairs and reviewers are not Access users and are not compared. It fails until all four secrets are set, by design.
-# The host is the repository variable SITE_URL (the workers.dev address while it is unset); the cutover sets it to
-# https://txasm.org (docs/cutover.md).
+# The host is the repository variable SITE_URL (https://txasm.org while it is unset).
 
 on:
   schedule:
@@ -20,7 +19,7 @@ jobs:
     uses: DrDustinEdwards/devkit/.github/workflows/access-drift.yml@558a8d0674bb6afb16fdde48327367321aaec949 # v0.75.0
     with:
       app: txasm-login
-      admins-url: ${{ vars.SITE_URL || 'https://txasm.dustin-edwards.workers.dev' }}/admin/access/drift
+      admins-url: ${{ vars.SITE_URL || 'https://txasm.org' }}/admin/access/drift
       site-runtime-ref: v0.196.0
     secrets:
       ACCESS_READ_TOKEN: ${{ secrets.ACCESS_READ_TOKEN }}
