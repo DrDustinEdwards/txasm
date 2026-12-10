@@ -1,4 +1,5 @@
 // Display helpers for the meetings list and its abstract pages. Dates are Central, the zone of every meeting.
+import { plural } from "@drdustinedwards/site-helpers/text";
 import { MEETING_ZONE } from "./format";
 import { meetingSlug, type Season } from "./vocab";
 
@@ -39,6 +40,9 @@ export function dateRange(start: Date | null, end: Date | null, long = true): st
   if (e.month === s.month) return `${s.month} ${s.day}–${e.day}, ${s.year}`;
   return `${s.month} ${s.day} – ${e.month} ${e.day}, ${s.year}`;
 }
+
+/** A meeting's abstract count as its link says it: "1 abstract", "161 abstracts". */
+export const abstractsLabel = (count: number): string => plural(count, "abstract");
 
 /** A link to one of a meeting's documents. */
 export type ProgramLink = { href: string; label: string };
