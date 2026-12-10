@@ -285,7 +285,6 @@
 .member-place-edit {
   color: var(--accent-text);
   font-weight: var(--weight-semibold);
-  text-decoration: underline;
 }
 .member-place[open] .member-place-edit {
   display: none;
