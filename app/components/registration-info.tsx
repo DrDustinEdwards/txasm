@@ -98,16 +98,19 @@ export function RegistrationInfo({ meeting, page }: Info) {
             </p>
           ) : null}
           {meeting.registration === "open" ? (
-            <div>
-              <ButtonLink
-                to={`/meetings/${meeting.slug}/register`}
-                variant="primary"
-                size="lg"
-                data-no-prefetch
-              >
-                Register Online
-              </ButtonLink>
-            </div>
+            <>
+              <div>
+                <ButtonLink
+                  to={`/meetings/${meeting.slug}/register`}
+                  variant="primary"
+                  size="lg"
+                  data-no-prefetch
+                >
+                  Register Online
+                </ButtonLink>
+              </div>
+              <p className="ri-note">One account can register several people and pay once.</p>
+            </>
           ) : (
             <p className="ri-note">
               {meeting.registration === "notYet"

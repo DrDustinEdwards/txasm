@@ -258,6 +258,12 @@ export default function Register({ loaderData }: Route.ComponentProps) {
       {window === "open" && types.length > 0 ? (
         <Panel title={mine.length > 0 ? "Register Another Person" : "Your Registration"}>
           <Stack as={Form} method="post" noValidate key={mine.length} gap={6}>
+            {mine.length === 0 ? (
+              <p>
+                Registering a group? Register one person here, then add the others one at a time.
+                You pay for everyone together.
+              </p>
+            ) : null}
             <PlanChoice
               required
               id="categoryId"
