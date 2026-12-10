@@ -61,20 +61,13 @@
   }
 }
 
-/* No link on the site is underlined at rest (Dustin, 2026-12-09): a link is told from the text around it by its color
-   and its heavier weight, and the underline comes on hover and keyboard focus. These rules are outside the cascade
-   layers, so they outweigh every layered component rule. A button, a tab or a menu link is not a text link: it has its
-   own hover and current-page marks and gets no underline at all. */
-a {
+/* No link on the site is underlined, at rest, on hover or on focus (Dustin, 2026-12-09): a link is told from the text
+   around it by its color and its heavier weight, and keyboard focus shows the focus ring. This rule is outside the
+   cascade layers, so it outweighs every layered component rule. */
+a,
+a:hover,
+a:focus-visible {
   text-decoration-line: none;
-  text-decoration-thickness: var(--line-w);
-  text-underline-offset: 0.2em;
-}
-a:not([class*="btn"], [role="tab"], [aria-current], header *, main nav *):is(
-    :hover,
-    :focus-visible
-  ) {
-  text-decoration-line: underline;
 }
 /* A link inside a list or a table: its hit area grows to the target height (44 px on a touch screen) without moving
    the lines. Navigation lists and picture credits are left as they are. */

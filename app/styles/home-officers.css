@@ -65,9 +65,6 @@
   color: rgb(255 255 255 / 0.9);
   text-decoration: none;
 }
-.ho-part-picture a:hover {
-  text-decoration: underline;
-}
 .ho-parts strong {
   font-size: var(--title-5);
 }
