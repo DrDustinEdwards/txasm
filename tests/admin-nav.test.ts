@@ -49,7 +49,7 @@ test("an admin inside a meeting sees every one of the meeting's pages, grouped b
     "(top)": ["Home"],
     "2027 Spring Meeting": ["Overview"],
     Setup: ["Settings", "Fees", "Abstract Categories", "Roles"],
-    Registration: ["Registrations", "Check-In", "Badges"],
+    Registration: ["Registrations", "Check-In", "Payments", "Badges"],
     Abstracts: [
       "Reviewers",
       "Decisions",
@@ -73,7 +73,7 @@ test("an officer with one area sees that area's pages and no others", () => {
     "(top)": ["Home"],
     "2027 Spring Meeting": ["Overview"],
     Setup: ["Fees"],
-    Registration: ["Registrations", "Check-In", "Badges"],
+    Registration: ["Registrations", "Check-In", "Payments", "Badges"],
     "Site Setup": ["Features", "Media Kit"],
   });
   assert.deepEqual(tree({ ...none, areas: ["messages"] }), {
@@ -216,6 +216,8 @@ test("every admin route is either in the menu or a page reached from one that is
     ["admin/editions/:editionId/book/download", "a download"],
     ["admin/editions/:editionId/program-document/download", "a download"],
     ["admin/editions/:editionId/registrations/export", "a download"],
+    ["admin/editions/:editionId/payments/export", "a download"],
+    ["admin/editions/:editionId/badges/pdf", "a download"],
     ["admin/members/export", "a download"],
     ["admin/editions/:editionId/judging/results/export", "a download"],
     ["admin/editions/:editionId/abstracts/export", "a download"],

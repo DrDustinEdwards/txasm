@@ -32,6 +32,7 @@ export type NavIcon =
   | "registrations"
   | "payments"
   | "check-in"
+  | "payments"
   | "badges"
   | "reviewers"
   | "decisions"
