@@ -7,11 +7,14 @@ import {
   ForbiddenError,
   can,
   firstOrNotFound,
+  isAdmin,
+  NotFoundError,
   runBatch,
   ValidationError,
 } from "./core";
 import { placesTaken } from "./registrations";
 import { priceNow } from "./registration-pricing";
+import { isTestMeeting } from "./real-only";
 
 // The fee list of a meeting: registration types and add-ons, each with a price, an optional early price and a limit.
 export interface FeeInput {
@@ -25,6 +28,8 @@ export interface FeeInput {
   currency?: string;
   sortOrder?: number;
   active?: boolean;
+  /** Paid through the live provider, so real money moves. Admins only, and only in a test meeting; left out keeps what it was. */
+  realPayment?: boolean;
 }
 
 // The most one fee line may cost ($10,000) and the most places it may hold: well above any real meeting, low enough
@@ -76,6 +81,15 @@ function cleanFee(input: FeeInput) {
   };
 }
 
+// A fee marked Real Payment takes real money inside a test meeting, so only an admin sets it and only in a test meeting
+// (the database refuses it anywhere else too). An admin alone also changes one that is marked, since its price is money.
+async function assertMayBeReal(db: DB, actor: Actor, editionId: string) {
+  if (!isAdmin(actor)) throw new ForbiddenError();
+  if (!(await isTestMeeting(db, editionId))) {
+    throw new ValidationError("Only a fee of a test meeting can be a Real Payment.");
+  }
+}
+
 export function createRegistrationCategories(db: DB) {
   const byEdition = (editionId: string) =>
     db
@@ -110,19 +124,32 @@ export function createRegistrationCategories(db: DB) {
 
     async create(actor: Actor, editionId: string, input: FeeInput) {
       if (!can(actor, "registrations")) throw new ForbiddenError();
+      if (input.realPayment) await assertMayBeReal(db, actor, editionId);
       const [created] = await db
         .insert(schema.registrationCategory)
-        .values({ editionId, ...cleanFee(input) })
+        .values({ editionId, ...cleanFee(input), realPayment: input.realPayment ?? false })
         .returning();
       return created;
     },
 
     async update(actor: Actor, id: string, input: FeeInput) {
       if (!can(actor, "registrations")) throw new ForbiddenError();
+      const [current] = await db
+        .select({
+          editionId: schema.registrationCategory.editionId,
+          real: schema.registrationCategory.realPayment,
+        })
+        .from(schema.registrationCategory)
+        .where(eq(schema.registrationCategory.id, id));
+      if (!current) throw new NotFoundError();
+      if (input.realPayment || current.real) await assertMayBeReal(db, actor, current.editionId);
       return firstOrNotFound(
         db
           .update(schema.registrationCategory)
-          .set(cleanFee(input))
+          .set({
+            ...cleanFee(input),
+            ...(input.realPayment === undefined ? {} : { realPayment: input.realPayment }),
+          })
           .where(eq(schema.registrationCategory.id, id))
           .returning(),
       );

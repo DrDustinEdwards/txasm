@@ -2,7 +2,13 @@ import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
 import { footerLinks, sectionLinks } from "~/lib/footer-links";
 import { Stack } from "capsomer/react/stack";
 import { routerRenderLink } from "capsomer/react/link";
-import { Outlet, useLocation, useMatches, useRouteLoaderData } from "react-router";
+import {
+  Outlet,
+  type ShouldRevalidateFunction,
+  useLocation,
+  useMatches,
+  useRouteLoaderData,
+} from "react-router";
 import { isHttpUrl } from "@dustinedwards/site-runtime/url";
 import { initials } from "capsomer/behavior/avatar";
 import { SiteHeader, type HeaderGroup, type HeaderSection } from "capsomer/react/site-header";
@@ -10,6 +16,8 @@ import type { Route } from "./+types/public.layout";
 import type { loader as rootLoader } from "~/root";
 import { getUserContext } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
+import { TestBanner } from "~/components/test-banner";
+import { testMeetingContext } from "~/lib/test-meeting-guard.server";
 import { dateRange } from "~/lib/meeting-display";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { BrandFooter } from "~/components/brand-footer";
@@ -65,8 +73,17 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     isOfficer: areas.length > 0,
     // The Meetings menu leads with the next meeting.
     next: upcoming[0] ? menuMeeting(upcoming[0]) : null,
+    // Set by the guard (test-meeting-guard.server.ts) on a page of a test meeting the visitor may open.
+    testMeeting: context.get(testMeetingContext) !== null,
   };
 }
+
+// The banner follows the address, so a client-side move to or from a test meeting's page changes it.
+export const shouldRevalidate: ShouldRevalidateFunction = ({
+  currentUrl,
+  nextUrl,
+  defaultShouldRevalidate,
+}) => currentUrl.pathname !== nextUrl.pathname || defaultShouldRevalidate;
 
 const AWARDS_GROUPS: HeaderGroup[] = [
   {
@@ -223,8 +240,10 @@ function PublicFooter({ settings }: { settings: PlatformSettings | undefined }) 
 // error page's header is the signed-out one.
 function Frame({
   user,
+  test = false,
   children,
 }: {
+  test?: boolean;
   user?: {
     email: string | null;
     isAdmin: boolean;
@@ -241,6 +260,7 @@ function Frame({
 
   return (
     <div className="txasm-page">
+      {test ? <TestBanner /> : null}
       <PublicHeader
         {...user}
         wordmark={siteLabelsOf(settings).short}
@@ -255,8 +275,9 @@ function Frame({
 }
 
 export default function PublicLayout({ loaderData }: Route.ComponentProps) {
+  const { testMeeting, ...user } = loaderData;
   return (
-    <Frame user={loaderData}>
+    <Frame user={user} test={testMeeting}>
       <Outlet />
     </Frame>
   );

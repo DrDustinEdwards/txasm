@@ -631,6 +631,13 @@
       "when": 1796939311587,
       "tag": "0089_badge_printing",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "6",
+      "when": 1796942123510,
+      "tag": "0090_test_meeting",
+      "breakpoints": true
     }
   ]
 }

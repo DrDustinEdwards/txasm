@@ -19,7 +19,7 @@ import type { PaymentNoticeKind, SendReceipt } from "./payments/reconcile.server
 import type { EntryKind } from "./registration-money";
 import type { SentEmailKind } from "./vocab";
 
-type Meeting = { editionId: string; meetingName: string; meetingSlug: string };
+type Meeting = { editionId: string; meetingName: string; meetingSlug: string; isTest?: boolean };
 
 const titleOf = (title: string) => richTextPlain(title).trim() || "Untitled abstract";
 
@@ -206,7 +206,11 @@ async function deliver(
     const notice = await build(env.BETTER_AUTH_URL);
     if (!notice) return;
     const names = await getDataAccess(env).settings.get();
-    const outcome = await sendEmail(env, { to: notice.to, ...notice.content }, { names });
+    const outcome = await sendEmail(
+      env,
+      { to: notice.to, ...notice.content },
+      { names, testMeeting: notice.meeting.isTest },
+    );
     await getNotices(env).log({
       editionId: notice.meeting.editionId,
       kind,

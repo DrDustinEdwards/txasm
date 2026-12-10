@@ -7,6 +7,7 @@ import { personIdForEmail } from "./people-find";
 import { meetingsAttended } from "./people-activity";
 import { PROGRAM_PUBLIC_STATUSES, abstractsArePublic } from "./program-model";
 import { meetingRolesOf } from "./service";
+import { inRealMeeting, realMeeting } from "./real-only";
 
 // A signed-in person and their own record. An account reaches its person through person_email: the address it signed
 // in with (proved by the emailed link or a passkey bound to it) against the addresses on file for each person. No
@@ -37,6 +38,9 @@ export function createPeopleAccount(db: DB) {
         .innerJoin(schema.user, eq(schema.user.id, schema.author.userId))
         .where(
           and(
+            inRealMeeting(
+              sql`(select edition_id from abstract where id = ${schema.author.abstractId})`,
+            ),
             isNotNull(schema.author.personId),
             isNotNull(schema.author.email),
             sql`lower(${schema.author.email}) = lower(${schema.user.email})`,
@@ -45,7 +49,13 @@ export function createPeopleAccount(db: DB) {
       const served = await db
         .select({ personId: schema.meetingRole.personId, email: schema.meetingRole.email })
         .from(schema.meetingRole)
-        .where(and(isNotNull(schema.meetingRole.personId), isNotNull(schema.meetingRole.email)));
+        .where(
+          and(
+            inRealMeeting(schema.meetingRole.editionId),
+            isNotNull(schema.meetingRole.personId),
+            isNotNull(schema.meetingRole.email),
+          ),
+        );
       const seen = new Map<string, string>();
       for (const r of [...officers, ...authors, ...served]) {
         const email = lower(r.email ?? "");
@@ -83,7 +93,12 @@ export function createPeopleAccount(db: DB) {
           })
           .from(schema.awardRecipient)
           .innerJoin(schema.award, eq(schema.award.id, schema.awardRecipient.awardId))
-          .where(eq(schema.awardRecipient.personId, personId))
+          .where(
+            and(
+              inRealMeeting(schema.awardRecipient.editionId),
+              eq(schema.awardRecipient.personId, personId),
+            ),
+          )
           .orderBy(desc(schema.awardRecipient.year)),
         db
           .select({
@@ -94,7 +109,12 @@ export function createPeopleAccount(db: DB) {
           })
           .from(schema.awardRecipient)
           .innerJoin(schema.award, eq(schema.award.id, schema.awardRecipient.awardId))
-          .where(eq(schema.awardRecipient.mentorPersonId, personId))
+          .where(
+            and(
+              inRealMeeting(schema.awardRecipient.editionId),
+              eq(schema.awardRecipient.mentorPersonId, personId),
+            ),
+          )
           .orderBy(desc(schema.awardRecipient.year)),
         db
           .select({
@@ -112,6 +132,7 @@ export function createPeopleAccount(db: DB) {
           .innerJoin(schema.edition, eq(schema.edition.id, schema.abstract.editionId))
           .where(
             and(
+              realMeeting,
               eq(schema.author.personId, personId),
               eq(schema.abstract.status, "accepted"),
               isNull(schema.abstract.withdrawnAt),

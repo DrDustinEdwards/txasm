@@ -53,6 +53,24 @@ export const MEETING_SECTIONS: FeatureSection[] = [
         ...MEETINGS,
       },
       {
+        name: "Test Meetings",
+        text: "A rehearsal meeting where every feature works and nothing counts toward a real record. It is hidden from the menu, search and Google, and opens only by a private link you send. New Test Meeting makes one with example fees, topics and rubric copied from the latest real meeting.",
+        tag: "Admins",
+        ...MEETINGS,
+      },
+      {
+        name: "Test Meeting Link",
+        text: "On a test meeting's settings page, copy its private link or make a new one, which stops the old link and every browser that used it. A test meeting can be deleted whole; a real meeting never can, and a test meeting never becomes real.",
+        tag: "Admins",
+        ...MEETINGS,
+      },
+      {
+        name: "Test Payments",
+        text: "In a test meeting the Pay button says Test Payment and moves no money, yet records the payment as a real one would. The Payments page can simulate a refund, a dispute and a reversal. A fee marked Charge for Real Through PayPal takes real money.",
+        tag: "Admins",
+        ...MEETINGS,
+      },
+      {
         name: "Submission Dates",
         text: `New abstracts are taken only in ${stage("submission_open")}, between any dates you set.`,
         tag: "Officers",

@@ -17,6 +17,11 @@ export const payment = sqliteTable(
       .notNull()
       .references(() => user.id),
     provider: text("provider", { enum: ["paypal", "stripe"] }).notNull(),
+    // Taken in a test meeting. Whatever the provider, such a payment is in no real total.
+    isTest: integer("is_test", { mode: "boolean" }).notNull().default(false),
+    // Made by the Test Payment provider (no network, no money). The provider column keeps `paypal`, the word list its
+    // database rule fixes, so this flag is what says the row is pretend, and every route to a provider reads it first.
+    pretend: integer("pretend", { mode: "boolean" }).notNull().default(false),
     providerOrderId: text("provider_order_id").notNull().unique("uq_payment_order"),
     providerCaptureId: text("provider_capture_id"),
     amountCents: integer("amount_cents").notNull(),

@@ -2,7 +2,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { logEvent } from "@dustinedwards/site-runtime/log";
-import type { Capture } from "../payments/provider";
+import type { Capture, PaymentProviderId } from "../payments/provider";
 import type { DB } from "./core";
 
 type Payment = typeof schema.payment.$inferSelect;
@@ -17,14 +17,35 @@ export const feeOf = (capture: { feeCents?: number | null; netCents?: number | n
     : { feeCents: capture.feeCents, netCents: capture.netCents ?? null };
 
 // How a registration records a payment each provider took.
-export const PROVIDER_METHOD = { paypal: "paypal", stripe: "card" } as const;
+// A Test Payment is no money, so no method of payment names it: its registrations read "other", and the entry's note says Test Payment.
+export const PROVIDER_METHOD = { paypal: "paypal", stripe: "card", test: "other" } as const;
+
+type StoredProvider = typeof schema.payment.$inferSelect.provider;
+
+/**
+ * Which provider a payment row is for. The provider column's word list is fixed by its database rule (a rule cannot be
+ * widened without a contract migration), so a Test Payment keeps `paypal` there and says it is pretend in `pretend`;
+ * every comparison with a provider reads the pair through here, never the column alone.
+ */
+export const providerOf = (row: {
+  provider: StoredProvider;
+  pretend: boolean;
+}): PaymentProviderId => (row.pretend ? "test" : row.provider);
+
+/** The value the provider column holds for a provider. */
+export const storedProvider = (id: PaymentProviderId): StoredProvider =>
+  id === "test" ? "paypal" : id;
+
+/** The rows of one provider: the column and the pretend flag together. */
+export const providerIs = (id: PaymentProviderId) =>
+  and(eq(schema.payment.provider, storedProvider(id)), eq(schema.payment.pretend, id === "test"));
 
 /** Money a payment took for a registration that does not show it as paid. */
 export interface MoneyBehind {
   paymentId: string;
   /** "completed": captured and recorded. "mismatch": captured for an amount other than the one owed. */
   status: "completed" | "mismatch";
-  provider: "paypal" | "stripe";
+  provider: PaymentProviderId;
   captureId: string | null;
   completedAt: Date | null;
   /** What the payment was for, in whole; and what it set against this registration. */
@@ -54,6 +75,7 @@ export async function moneyBehind(
       paymentId: schema.payment.id,
       status: schema.payment.status,
       provider: schema.payment.provider,
+      pretend: schema.payment.pretend,
       captureId: schema.payment.providerCaptureId,
       completedAt: schema.payment.completedAt,
       paymentCents: schema.payment.amountCents,
@@ -71,7 +93,7 @@ export async function moneyBehind(
     const status = row.status === "mismatch" ? "mismatch" : "completed";
     const before = found.get(row.registrationId);
     if (before?.status === "completed" && status === "mismatch") continue;
-    found.set(row.registrationId, { ...row, status });
+    found.set(row.registrationId, { ...row, provider: providerOf(row), status });
   }
   return found;
 }

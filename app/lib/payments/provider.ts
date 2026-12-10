@@ -1,7 +1,8 @@
 // What registration needs from a payment provider, and nothing a provider calls it. PayPal is paypal.server.ts; a
 // second provider (Stripe) is another file with the same calls. See docs/payments.md.
 
-export type PaymentProviderId = "paypal" | "stripe";
+/** `test` is the Test Payment (test-provider.server.ts): no network and no money, for a test meeting's fees only. */
+export type PaymentProviderId = "paypal" | "stripe" | "test";
 
 export interface CheckoutRequest {
   /** The site's own id for this attempt (payment.id). Sent to the provider so its records point back here. */

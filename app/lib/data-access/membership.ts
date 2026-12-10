@@ -5,6 +5,7 @@ import { type Actor, type DB, ForbiddenError, can, runBatch } from "./core";
 import { holderOfEmail, provedRow, provesIdentity, topIn, topPersonId } from "./people-find";
 import { lastActive } from "./people-activity";
 import { normalizeName, splitPersonName } from "./people-names";
+import { inRealMeeting, isTestMeeting } from "./real-only";
 
 // Membership. A member is someone who registers for a meeting or pays dues; each is a dated row. An active
 // registration that is paid or no charge gives membership from the day of registration until one year after the
@@ -96,6 +97,8 @@ export async function membershipWrites(
   db: DB,
   reg: MembershipSource,
 ): Promise<BatchItem<"sqlite">[]> {
+  // A test meeting makes no member and no person (docs/test-meeting.md).
+  if (await isTestMeeting(db, reg.editionId)) return [];
   if (!earns(reg)) return plan(db, reg, { personId: null, meetingEndsAt: null }).statements;
   const held = reg.personId ? null : await holderOfEmail(db, reg.email);
   const to = attachTo(
@@ -222,7 +225,9 @@ export async function membershipOf(db: DB, personId: string, now = Date.now()) {
     })
     .from(schema.membership)
     .leftJoin(schema.edition, eq(schema.edition.id, schema.membership.editionId))
-    .where(eq(schema.membership.personId, personId))
+    .where(
+      and(inRealMeeting(schema.membership.editionId), eq(schema.membership.personId, personId)),
+    )
     .orderBy(desc(schema.membership.endsAt))
     .limit(1);
   return row ? { ...row, current: row.endsAt.getTime() > now } : null;
@@ -251,6 +256,7 @@ export function createMemberships(db: DB) {
         .leftJoin(schema.registration, eq(schema.registration.id, schema.membership.registrationId))
         .leftJoin(schema.edition, eq(schema.edition.id, schema.membership.editionId))
         .leftJoin(schema.personEmail, eq(schema.personEmail.personId, schema.membership.personId))
+        .where(inRealMeeting(schema.membership.editionId))
         .orderBy(desc(schema.membership.endsAt), desc(schema.personEmail.preferred));
       const active = await lastActive(db);
       const latest = new Map<string, (typeof rows)[number]>();
@@ -273,7 +279,7 @@ export function createMemberships(db: DB) {
     async rebuild(actor: Actor): Promise<{ written: number; peopleCreated: number }> {
       if (!can(actor, "people")) throw new ForbiddenError();
       const [registrations, emails, accounts, people, meetings] = await Promise.all([
-        db.select().from(schema.registration),
+        db.select().from(schema.registration).where(inRealMeeting(schema.registration.editionId)),
         db
           .select({
             email: schema.personEmail.email,

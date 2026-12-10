@@ -46,6 +46,7 @@ import { registrationClosedLine, registrationDateLine } from "~/lib/window-notic
 import {
   paymentNoticeFor,
   paymentProvider,
+  payChoice,
   registerPath,
   startCheckout,
 } from "~/lib/payments/checkout.server";
@@ -98,11 +99,18 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       ticket: checkInQr(env.BETTER_AUTH_URL, row.editionId, row.checkInCode),
     })),
     me: { firstName, lastName, email: user.email },
-    // The provider's name while online payment is set up, else null and organizers record payments by hand.
-    payWith: paymentProvider(env)?.label ?? null,
+    // The provider's name while online payment is set up, else null and organizers record payments by hand. A test
+    // meeting's pretend fees say Test Payment; the server decides, from the meeting and its fees.
+    ...payFields(await payChoice(da, env, actor, edition.id)),
     paymentNotice: paymentNoticeFor(outcome, mine),
   };
 }
+
+const payFields = (choice: Awaited<ReturnType<typeof payChoice>>) => ({
+  payWith: choice && "label" in choice ? choice.label : null,
+  payPretend: choice && "label" in choice ? choice.pretend : false,
+  payError: choice && "error" in choice ? choice.error : null,
+});
 
 export async function action({ request, context, params }: Route.ActionArgs) {
   const { actor } = await requireActor(request);
@@ -122,12 +130,10 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   }
   try {
     if (paying) {
-      const provider = paymentProvider(env);
-      if (!provider) return { error: "Online payment is not available. An organizer records it." };
       const started = await startCheckout(
         da,
         getPaymentEvents(env),
-        provider,
+        paymentProvider(env),
         actor,
         edition,
         env.BETTER_AUTH_URL,
@@ -158,8 +164,20 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function Register({ loaderData }: Route.ComponentProps) {
-  const { edition, window, fees, noRefundAfter, mine, forMe, tickets, me, payWith, paymentNotice } =
-    loaderData;
+  const {
+    edition,
+    window,
+    fees,
+    noRefundAfter,
+    mine,
+    forMe,
+    tickets,
+    me,
+    payWith,
+    payPretend,
+    payError,
+    paymentNotice,
+  } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const errors = fieldErrorsOf(actionData);
@@ -251,10 +269,19 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                   className="cap-btn"
                   data-variant="primary"
                 >
-                  Pay {formatMoney(dueCents, due[0].currency)} with {payWith}
+                  {payPretend
+                    ? `Pay ${formatMoney(dueCents, due[0].currency)} With a ${payWith}`
+                    : `Pay ${formatMoney(dueCents, due[0].currency)} with ${payWith}`}
                 </button>
               </Form>
             ) : null}
+            {payPretend ? (
+              <p className="small">
+                A Test Payment takes no money. It records the payment as a real one would, so the
+                receipt, the emails and the lists can be tried.
+              </p>
+            ) : null}
+            {payError ? <Banner tone="warn">{payError}</Banner> : null}
             {due.length > 0 ? (
               <Stack gap={2}>
                 {edition.paymentInstructions ? (

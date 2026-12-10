@@ -43,7 +43,14 @@ import {
 } from "capsomer/react/icons";
 import { routerRenderLink } from "capsomer/react/link";
 import { useCallback, useMemo, useState } from "react";
-import { Outlet, useLocation, useNavigate, useParams, useRouteLoaderData } from "react-router";
+import {
+  Outlet,
+  type ShouldRevalidateFunction,
+  useLocation,
+  useNavigate,
+  useParams,
+  useRouteLoaderData,
+} from "react-router";
 import { AdminShell, type AdminEntry } from "capsomer/react/admin-shell";
 import { LazyCommandMenu, useCommandHost } from "capsomer/react/command-host";
 import { navCommands, type Command } from "capsomer/react/command-menu";
@@ -60,6 +67,7 @@ import type { Route } from "./+types/admin.layout";
 import type { loader as rootLoader } from "~/root";
 import { getUserContext } from "~/lib/auth.server";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
+import { TestBanner } from "~/components/test-banner";
 import { BrandMark } from "~/components/brand-mark";
 import { NavGroupToggles, readFolded, writeFolded } from "~/components/nav-group-toggles";
 import { initials } from "capsomer/behavior/avatar";
@@ -91,13 +99,26 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
           : [];
     meetings = rows.map((e) => ({ id: e.id, name: e.name }));
   }
+  // The test meetings, named only to a person already in the admin area, so each of their pages carries the banner.
+  const inArea = held.isAdmin || held.isChair || held.areas.length > 0;
+  const testMeetings = inArea
+    ? await getDataAccess(context.get(cloudflareContext).env).testMeetings.ids()
+    : [];
   return {
     email: user?.email ?? null,
     ...held,
     meetings,
+    testMeetings,
     folded: readFolded(request.headers.get("cookie")),
   };
 }
+
+// The banner follows the address (the meeting in it), so a client-side move between meetings keeps it right.
+export const shouldRevalidate: ShouldRevalidateFunction = ({
+  currentUrl,
+  nextUrl,
+  defaultShouldRevalidate,
+}) => currentUrl.pathname !== nextUrl.pathname || defaultShouldRevalidate;
 
 // Menu glyphs: Capsomer's icon set, drawn at the menu's own size (.cap-admin-icon). One glyph per page.
 const ICONS: Record<NavIcon, string> = {
@@ -291,6 +312,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
         signature={groupsSignature}
       />
       <div className="cap-admin-page">
+        {editionId && loaderData.testMeetings.includes(editionId) ? <TestBanner /> : null}
         <RouteAnnouncer />
         <Outlet />
       </div>

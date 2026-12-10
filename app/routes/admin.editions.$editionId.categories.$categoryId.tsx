@@ -9,7 +9,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea, requireAreaEdition } from "~/lib/auth.server";
-import { getDataAccess } from "~/lib/data-access";
+import { getDataAccess, isAdmin } from "~/lib/data-access";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { parseFee } from "~/lib/registration-form.server";
@@ -27,7 +27,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const fees = await da.registrationCategories.listForEdition(actor, params.editionId);
   const fee = fees.find((row) => row.id === params.categoryId);
   if (!fee) throw new Response("Not found", { status: 404 });
-  return { edition, fee };
+  return { edition, fee, allowReal: isAdmin(actor) && edition.isTest };
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
@@ -43,7 +43,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function EditFee({ loaderData }: Route.ComponentProps) {
-  const { edition, fee } = loaderData;
+  const { edition, fee, allowReal } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const submitting = useNavigation().state === "submitting";
 
@@ -56,7 +56,7 @@ export default function EditFee({ loaderData }: Route.ComponentProps) {
     >
       <FormStatus status={status} />
       <Stack as={Form} method="post" noValidate>
-        <FeeFields fee={fee} />
+        <FeeFields fee={fee} allowReal={allowReal} />
         <div className="cap-cluster">
           <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
             {submitting ? "Saving..." : "Save changes"}

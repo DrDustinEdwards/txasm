@@ -14,7 +14,10 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea, requireAreaEdition } from "~/lib/auth.server";
-import { ValidationError, getDataAccess, type EditionPatch } from "~/lib/data-access";
+import { ValidationError, getDataAccess, isAdmin, type EditionPatch } from "~/lib/data-access";
+import { TestMeetingPanel } from "~/components/test-meeting-panel";
+import { testLinkPath } from "~/lib/test-meeting-access";
+import { testMeetingAction } from "~/lib/test-meeting-actions.server";
 import {
   EDITION_STATUSES,
   EDITION_STATUS_HELP,
@@ -40,9 +43,21 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const { edition, da } = await requireAreaEdition(request, "meetings", params.editionId);
+  const { actor, edition, da } = await requireAreaEdition(request, "meetings", params.editionId);
   const { setting } = await da.registrationOwn.answersWindow(edition.id);
-  return { edition, answersUntil: setting };
+  // The Test Meeting section is the admins' alone (docs/test-meeting.md).
+  const admin = isAdmin(actor);
+  const token = admin ? await da.testMeetings.tokenFor(actor, edition.id) : null;
+  return {
+    edition,
+    answersUntil: setting,
+    testMeeting: admin
+      ? {
+          counts: await da.testMeetings.counts(edition.id),
+          link: token ? `${new URL(request.url).origin}${testLinkPath(edition.slug, token)}` : null,
+        }
+      : null,
+  };
 }
 
 // An empty field uses the platform default word limit (null); anything else must be a whole number.
@@ -57,6 +72,9 @@ function parseWordLimit(value: FormDataEntryValue | null): number | null {
 export async function action({ request, context, params }: Route.ActionArgs) {
   const { actor } = await requireArea(request, "meetings");
   const form = await readForm(request, FORM_LIMIT);
+  const intent = String(form.get("intent") ?? "");
+  if (intent.startsWith("test-"))
+    return testMeetingAction(actor, params.editionId, intent, context);
   const status = String(form.get("status") ?? "");
 
   if (!EDITION_STATUSES.includes(status as EditionStatus)) {
@@ -118,7 +136,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function EditEdition({ loaderData }: Route.ComponentProps) {
-  const { edition, answersUntil } = loaderData;
+  const { edition, answersUntil, testMeeting } = loaderData;
   const actionData = useActionData<typeof action>();
   const saving = useSending("save");
   const status = useActionStatus(actionData);
@@ -129,6 +147,14 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
   return (
     <AdminPage title="Settings" edition={edition} narrow>
       <FormStatus status={status} />
+
+      {testMeeting ? (
+        <TestMeetingPanel
+          isTest={edition.isTest}
+          link={testMeeting.link}
+          counts={testMeeting.counts}
+        />
+      ) : null}
 
       <Stack as={Form} method="post" noValidate>
         <input type="hidden" name="intent" value="save" />

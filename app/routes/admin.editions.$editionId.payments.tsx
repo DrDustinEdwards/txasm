@@ -19,7 +19,11 @@ import { AdminPage } from "~/components/admin-page";
 import { RowAction } from "~/components/confirm-form";
 import { findList, PageFind } from "~/components/page-find";
 import { requireRegistrations, requireRegistrationsEdition } from "~/lib/auth.server";
-import { getDataAccess, isAdmin } from "~/lib/data-access";
+import { paymentMailer } from "~/lib/notify.server";
+import { createTestPayment } from "~/lib/payments/test-provider.server";
+import { SIMULATION_LABELS, SIMULATIONS } from "~/lib/payments/test-simulations";
+import { simulatePayment } from "~/lib/payments/test-events.server";
+import { getDataAccess, getPaymentEvents, isAdmin } from "~/lib/data-access";
 import { DATE_TIME } from "~/lib/format";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { flagLines, paymentTotals } from "~/lib/payment-list-view";
@@ -58,6 +62,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   });
   return {
     edition,
+    // A test meeting offers tools that simulate a refund, a dispute and a reversal on a Test Payment.
+    testMeeting: (await da.testMeetings.find({ editionId: edition.id }))?.isTest === true,
     rows,
     ...list,
     totals: paymentTotals(rows),
@@ -74,6 +80,23 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const form = await readForm(request, FORM_LIMIT);
   try {
     const intent = String(form.get("intent") ?? "");
+    const simulated = SIMULATIONS.find((kind) => intent === `simulate-${kind}`);
+    if (simulated) {
+      if (await overLimit(env, `payment-simulate:${actor.userId}`, RATES.handled)) {
+        return { error: TOO_MANY };
+      }
+      await simulatePayment(
+        getDataAccess(env),
+        getPaymentEvents(env),
+        createTestPayment(),
+        actor,
+        params.editionId,
+        String(form.get("paymentId") ?? ""),
+        simulated,
+        paymentMailer(env),
+      );
+      return { ok: "Simulated." };
+    }
     if (intent !== "handled" && intent !== "case-handled") return { error: "Unknown action." };
     if (await overLimit(env, `payment-handled:${actor.userId}`, RATES.handled)) {
       return { error: TOO_MANY };
@@ -88,7 +111,8 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function EditionPayments({ loaderData }: Route.ComponentProps) {
-  const { edition, rows, q, show, counts, everyPayment, totals, unmatched } = loaderData;
+  const { edition, testMeeting, rows, q, show, counts, everyPayment, totals, unmatched } =
+    loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const base = `/admin/editions/${edition.id}/payments`;
   const money = (cents: number | null, currency: string) =>
@@ -184,7 +208,46 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
                 header: "Status",
                 cell: (row) => PAYMENT_ATTEMPT_LABELS[row.status],
               },
-              { key: "capture", header: "PayPal Transaction", cell: (row) => row.captureId ?? "–" },
+              {
+                key: "capture",
+                header: "PayPal Transaction",
+                cell: (row) =>
+                  row.pretend ? (
+                    <span className="cap-cluster">
+                      <Pill tone="info">Test Payment</Pill>
+                      {row.captureId ?? "–"}
+                    </span>
+                  ) : (
+                    <span className="cap-cluster">
+                      {row.isTest ? <Pill tone="warn">Real Payment</Pill> : null}
+                      {row.captureId ?? "–"}
+                    </span>
+                  ),
+              },
+              ...(testMeeting
+                ? [
+                    {
+                      key: "simulate",
+                      header: "Test Tools",
+                      cell: (row: (typeof rows)[number]) =>
+                        row.pretend && row.status === "completed" ? (
+                          <span className="cap-cluster">
+                            {SIMULATIONS.map((kind) => (
+                              <RowAction
+                                key={kind}
+                                intent={`simulate-${kind}`}
+                                fields={{ paymentId: row.id }}
+                              >
+                                {SIMULATION_LABELS[kind]}
+                              </RowAction>
+                            ))}
+                          </span>
+                        ) : (
+                          "–"
+                        ),
+                    },
+                  ]
+                : []),
               {
                 key: "flags",
                 header: "Flags",

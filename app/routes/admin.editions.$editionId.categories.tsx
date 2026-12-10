@@ -14,7 +14,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea } from "~/lib/auth.server";
-import { getDataAccess } from "~/lib/data-access";
+import { getDataAccess, isAdmin } from "~/lib/data-access";
 import { REGISTRATION_KINDS } from "~/lib/vocab";
 import { IntentForm, useResetKey } from "~/components/intent-form";
 import { formatDeadline } from "~/lib/format";
@@ -38,6 +38,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   ]);
   return {
     edition: { id: edition.id, name: edition.name },
+    allowReal: isAdmin(actor) && edition.isTest,
     fees,
     others: editions
       .filter((e) => e.id !== params.editionId)
@@ -70,7 +71,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function EditionFees({ loaderData }: Route.ComponentProps) {
-  const { edition, fees, others } = loaderData;
+  const { edition, fees, others, allowReal } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const addKey = useResetKey(actionData, !!actionData && "added" in actionData);
@@ -107,6 +108,7 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
                           {formatDeadline(fee.earlyUntil)}
                         </Text>
                       ) : null}
+                      {fee.realPayment ? <Pill tone="warn">Real Payment</Pill> : null}
                       {fee.capacity === null ? null : (
                         <Text as="span" size="small" tone="muted">
                           Limit of {fee.capacity}
@@ -134,7 +136,7 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
 
       <Panel title="Add a Fee">
         <IntentForm key={addKey} intent="create" submit="Add fee" busy="Adding...">
-          <FeeFields />
+          <FeeFields allowReal={allowReal} />
         </IntentForm>
       </Panel>
 

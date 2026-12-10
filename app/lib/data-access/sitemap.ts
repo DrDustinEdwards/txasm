@@ -1,7 +1,8 @@
-import { eq, inArray, max } from "drizzle-orm";
+import { and, eq, inArray, max } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { PROGRAM_PUBLIC_STATUSES } from "./program-model";
 import type { DB } from "./core";
+import { realMeeting } from "./real-only";
 
 // When each public page last changed, for the sitemap's lastmod. A page's date is that of the newest row it shows, so
 // a draft that is not live yet never moves it: a Carrel page's newest publish revision, an award's newest recipient,
@@ -32,7 +33,7 @@ export function createSitemap(db: DB) {
               at: schema.edition.updatedAt,
             })
             .from(schema.edition)
-            .where(inArray(schema.edition.status, [...PROGRAM_PUBLIC_STATUSES])),
+            .where(and(realMeeting, inArray(schema.edition.status, [...PROGRAM_PUBLIC_STATUSES]))),
           db
             .select({
               id: schema.programSession.editionId,

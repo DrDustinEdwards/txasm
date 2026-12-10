@@ -1,0 +1,274 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import type { Actor } from "../app/lib/data-access";
+import { MIXED_CART } from "../app/lib/data-access";
+import { finishCheckout, startCheckout } from "../app/lib/payments/checkout.server";
+import { createTestPayment } from "../app/lib/payments/test-provider.server";
+import {
+  EDITION,
+  ORIGIN,
+  admin,
+  da,
+  db,
+  events,
+  mentor,
+  other,
+  paymentWorld,
+  paypal,
+  provider,
+} from "./payment-world";
+
+// Which provider takes a cart's money. A real meeting is always the live PayPal; a test meeting is the pretend Test
+// Payment, except for a cart of fees an admin marked Real Payment, which is the live PayPal; a mix is refused.
+paymentWorld();
+
+interface Seed {
+  edition: { id: string; slug: string; name: string };
+  pretendFee: string;
+  realFee: string;
+}
+let seeded: Promise<Seed> | undefined;
+const seed = () =>
+  (seeded ??= (async () => {
+    const made = await da.testMeetings.create(admin);
+    const fees = await db
+      .prepare(
+        "SELECT id, label, real_payment AS real FROM registration_category WHERE edition_id = ?",
+      )
+      .bind(made.id)
+      .all<{ id: string; label: string; real: number }>();
+    return {
+      edition: { id: made.id, slug: made.slug, name: made.name },
+      pretendFee: fees.results.find((fee: { id: string; real: number }) => !fee.real)!.id,
+      realFee: fees.results.find((fee: { id: string; real: number }) => fee.real)!.id,
+    };
+  })());
+
+let person = 0;
+const register = (actor: Actor, editionId: string, categoryId: string) =>
+  da.registrations.register(actor, editionId, {
+    categoryId,
+    firstName: "Zed",
+    lastName: "Quillfeather",
+    email: `rehearsal${++person}@example.com`,
+    photoOk: true,
+  });
+
+// A test provider that records what it was asked and takes no network.
+const spy = () => {
+  const real = createTestPayment();
+  const asked: string[] = [];
+  return {
+    asked,
+    provider: {
+      ...real,
+      createCheckout: (...args: Parameters<typeof real.createCheckout>) => {
+        asked.push("createCheckout");
+        return real.createCheckout(...args);
+      },
+    },
+  };
+};
+
+test("a real meeting is always paid through the live PayPal and never reaches the Test Payment", async () => {
+  await seed();
+  await register(
+    other,
+    EDITION.id,
+    (await db
+      .prepare("SELECT id FROM registration_category WHERE edition_id = ?")
+      .bind(EDITION.id)
+      .first<{ id: string }>())!.id,
+  );
+  const test = spy();
+  const started = await startCheckout(
+    da,
+    events,
+    provider(),
+    other,
+    EDITION,
+    ORIGIN,
+    undefined,
+    test.provider,
+  );
+  assert.ok("url" in started);
+  assert.deepEqual(test.asked, []);
+  assert.equal(paypal.to(/^\/v2\/checkout\/orders$/).length, 1);
+  assert.equal(await da.payments.channelFor(other, EDITION.id), "live");
+  // With PayPal off, a real meeting does not fall back to the pretend provider.
+  const without = await startCheckout(
+    da,
+    events,
+    null,
+    other,
+    EDITION,
+    ORIGIN,
+    undefined,
+    test.provider,
+  );
+  assert.ok("error" in without);
+  assert.deepEqual(test.asked, []);
+  // The data layer itself refuses a real meeting's cart opened by the Test Payment.
+  await assert.rejects(
+    da.payments.start(other, EDITION.id, async () => ({
+      provider: "test",
+      orderId: "x",
+      approveUrl: ORIGIN,
+    })),
+    /cannot be taken that way/,
+  );
+});
+
+test("a test meeting's pretend fee is paid with the Test Payment, with no call to PayPal, and settles like a payment", async () => {
+  const { edition, pretendFee } = await seed();
+  const before = paypal.calls.length;
+  const fetched: string[] = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    fetched.push(String(input));
+    throw new Error("no network in a pretend payment");
+  }) as typeof fetch;
+  try {
+    await register(mentor, edition.id, pretendFee);
+    assert.equal(await da.payments.channelFor(mentor, edition.id), "test");
+    // Even with PayPal fully set up, this cart goes to the Test Payment.
+    const started = await startCheckout(da, events, provider(), mentor, edition, ORIGIN);
+    assert.ok("url" in started, JSON.stringify(started));
+    const paymentId = new URL(started.url).searchParams.get("payment")!;
+    const row = (await db
+      .prepare("SELECT * FROM payment WHERE id = ?")
+      .bind(paymentId)
+      .first<Record<string, unknown>>())!;
+    assert.equal(row.pretend, 1);
+    assert.equal(row.is_test, 1);
+    const outcome = await finishCheckout(da, provider(), mentor, paymentId, false);
+    assert.equal(outcome, "paid");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  assert.deepEqual(fetched, []);
+  assert.equal(paypal.calls.length, before, "PayPal was not called");
+  const done = (await db
+    .prepare("SELECT status, pretend, is_test FROM payment WHERE edition_id = ?")
+    .bind(edition.id)
+    .first<Record<string, unknown>>())!;
+  assert.deepEqual({ ...done }, { status: "completed", pretend: 1, is_test: 1 });
+  const paid = await db
+    .prepare("SELECT payment_status FROM registration WHERE edition_id = ?")
+    .bind(edition.id)
+    .first<{ payment_status: string }>();
+  assert.equal(paid?.payment_status, "paid");
+});
+
+test("a test meeting reaches PayPal only for a cart of Real Payment fees", async () => {
+  const { edition, realFee } = await seed();
+  await register(other, edition.id, realFee);
+  assert.equal(await da.payments.channelFor(other, edition.id), "live");
+  const test = spy();
+  paypal.calls.length = 0;
+  const started = await startCheckout(
+    da,
+    events,
+    provider(),
+    other,
+    edition,
+    ORIGIN,
+    undefined,
+    test.provider,
+  );
+  assert.ok("url" in started, JSON.stringify(started));
+  assert.deepEqual(test.asked, []);
+  assert.equal(paypal.to(/^\/v2\/checkout\/orders$/).length, 1);
+  const row = (await db
+    .prepare(
+      "SELECT provider, pretend, is_test, amount_cents FROM payment WHERE payer_id = ? AND edition_id = ? ORDER BY created_at DESC",
+    )
+    .bind(other.userId, edition.id)
+    .first<Record<string, unknown>>())!;
+  // Real money taken in a test meeting: a PayPal row, marked as test so no real meeting's total counts it.
+  assert.deepEqual({ ...row }, { provider: "paypal", pretend: 0, is_test: 1, amount_cents: 100 });
+});
+
+test("a cart that mixes a Real Payment fee with a pretend fee is refused and nothing is opened", async () => {
+  const { edition, pretendFee, realFee } = await seed();
+  await db
+    .prepare("UPDATE registration SET status = 'canceled' WHERE edition_id = ?")
+    .bind(edition.id)
+    .run();
+  const actor = { userId: "u-mixed", grants: [] } as Actor;
+  await db
+    .prepare(
+      "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-mixed', 'mixed@example.com', 1, 1)",
+    )
+    .run();
+  await register(actor, edition.id, pretendFee);
+  await register(actor, edition.id, realFee);
+  await assert.rejects(
+    da.payments.channelFor(actor, edition.id),
+    (error: Error) => error.message === MIXED_CART,
+  );
+  const test = spy();
+  paypal.calls.length = 0;
+  const before = (await db.prepare("SELECT count(*) AS n FROM payment").first<{ n: number }>())!.n;
+  const started = await startCheckout(
+    da,
+    events,
+    provider(),
+    actor,
+    edition,
+    ORIGIN,
+    undefined,
+    test.provider,
+  );
+  assert.deepEqual(started, { error: MIXED_CART });
+  assert.deepEqual(test.asked, []);
+  assert.equal(paypal.calls.length, 0);
+  assert.equal(
+    (await db.prepare("SELECT count(*) AS n FROM payment").first<{ n: number }>())!.n,
+    before,
+  );
+});
+
+test("the provider is chosen on the server: the data layer takes no provider from a request", async () => {
+  const { edition } = await seed();
+  const source = await (
+    await import("node:fs/promises")
+  ).readFile(new URL("../app/routes/meetings.$slug.register.tsx", import.meta.url), "utf8");
+  // No form field or query word names a provider; the route passes the PayPal provider and the data layer decides.
+  assert.doesNotMatch(source, /formData\.get\(["'](provider|pretend|channel)["']\)/);
+  assert.doesNotMatch(source, /searchParams\.get\(["'](provider|pretend|channel)["']\)/);
+  assert.ok(edition.id);
+});
+
+test("the Test Payment's refund, dispute and reversal tools work on pretend payments only", async () => {
+  const { edition } = await seed();
+  const { simulatePayment } = await import("../app/lib/payments/test-events.server");
+  const done = (await db
+    .prepare("SELECT id FROM payment WHERE edition_id = ? AND pretend = 1 AND status = 'completed'")
+    .bind(edition.id)
+    .first<{ id: string }>())!;
+  const real = await db
+    .prepare("SELECT id FROM payment WHERE edition_id = ? AND pretend = 0")
+    .bind(edition.id)
+    .first<{ id: string }>();
+  assert.ok(done);
+  await simulatePayment(da, events, createTestPayment(), admin, edition.id, done.id, "refund");
+  const after = await db
+    .prepare("SELECT status FROM payment WHERE id = ?")
+    .bind(done.id)
+    .first<{ status: string }>();
+  assert.match(String(after?.status), /refund/);
+  // A real meeting's payment and a Real Payment are not simulable.
+  const live = await db
+    .prepare("SELECT id FROM payment WHERE edition_id = ?")
+    .bind(EDITION.id)
+    .first<{ id: string }>();
+  if (live)
+    await assert.rejects(
+      simulatePayment(da, events, createTestPayment(), admin, EDITION.id, live.id, "refund"),
+    );
+  if (real)
+    await assert.rejects(
+      simulatePayment(da, events, createTestPayment(), admin, edition.id, real.id, "refund"),
+    );
+});
