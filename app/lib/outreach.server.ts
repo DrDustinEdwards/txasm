@@ -47,7 +47,7 @@ async function sendLogged(
   for (const message of messages) {
     const outcome = await sendEmail(
       env,
-      { to: message.to, subject: message.subject, text: message.text, html: message.html },
+      { to: message.to, subject: message.subject, text: message.text, plain: message.plain },
       { names },
     );
     if (outcome.sent) result.sent += 1;
