@@ -21,6 +21,7 @@ import { ConfirmForm, RowAction } from "~/components/confirm-form";
 import { IntentForm } from "~/components/intent-form";
 import { FactList } from "~/components/fact-list";
 import { PageMenu } from "~/components/page-menu";
+import { DangerSection, FormSection } from "~/components/form-layout";
 import { requireRegistrationsEdition } from "~/lib/auth.server";
 import type { getDataAccess } from "~/lib/data-access";
 import { NotFoundError } from "~/lib/data-access";
@@ -97,10 +98,18 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
       title={name}
       edition={edition}
       parent={{ label: "Registrations", href: base }}
+      badges={
+        <>
+          <Pill tone={state.tone}>{state.label}</Pill>
+          {row.checkedInAt && !canceled ? <Pill tone="ok">Checked In</Pill> : null}
+        </>
+      }
       actions={
         <>
           {canceled ? null : (
-            <ButtonLink to={`${base}/${row.id}/change`}>Change Registration</ButtonLink>
+            <ButtonLink to={`${base}/${row.id}/change`} variant="primary">
+              Change Registration
+            </ButtonLink>
           )}
           <PageMenu
             items={[
@@ -117,17 +126,15 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
       }
     >
       <FormStatus status={status} />
-      <div className="cap-cluster">
-        <Pill tone={state.tone}>{state.label}</Pill>
-        {row.checkedInAt && !canceled ? <Pill tone="ok">Checked In</Pill> : null}
-        {row.paymentReceived ? (
+      {row.paymentReceived ? (
+        <div className="cap-cluster">
           <Pill tone="crit">
             {row.paymentReceived.owedCents !== null
               ? `Payment taken, amount differs: ${money(row.paymentReceived.amountCents)} taken, ${money(row.paymentReceived.owedCents)} owed`
               : `Payment received, check this registration: ${money(row.paymentReceived.amountCents)}`}
           </Pill>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       <BalancedTiles count={3}>
         <StatTiles label="Money" layout="grid">
@@ -244,12 +251,7 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
                       label: PAYMENT_METHOD_LABELS[method],
                     }))}
                   />
-                  <TextField
-                    name="ref"
-                    label="Check or Invoice Number"
-                    labelHidden
-                    placeholder="Check or invoice number"
-                  />
+                  <TextField name="ref" label="Check or Invoice Number" />
                 </IntentForm>
               ) : null}
               {canceled ? null : (
@@ -264,7 +266,9 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
                       fields={fields}
                       confirm={{
                         title: `Mark ${name} not paid?`,
-                        lead: "The payment method and reference are cleared.",
+                        body: [
+                          `The payment method and reference are cleared and ${money(row.totalCents)} shows as owed again. No money is moved.`,
+                        ],
                         action: "Mark Not Paid",
                       }}
                     >
@@ -275,7 +279,13 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
                     <ConfirmForm
                       intent="refunded"
                       fields={fields}
-                      confirm={{ title: `Mark ${name} refunded?`, action: "Mark Refunded" }}
+                      confirm={{
+                        title: `Mark ${name} refunded?`,
+                        body: [
+                          `The registration shows as refunded. This records a refund; it does not send ${money(row.paidCents)} back. Use the payment provider for that.`,
+                        ],
+                        action: "Mark Refunded",
+                      }}
                     >
                       Mark Refunded
                     </ConfirmForm>
@@ -302,9 +312,7 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
                 >
                   <TextField
                     name="amount"
-                    label={`Amount refunded to ${name}`}
-                    labelHidden
-                    placeholder="Amount refunded"
+                    label="Amount Refunded"
                     defaultValue={row.refundOwedCents > 0 ? refundInput : ""}
                     inputMode="decimal"
                   />
@@ -337,40 +345,48 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
               )}
             </Stack>
           </Panel>
-
-          <Panel title={canceled ? "Restore" : "Cancel"}>
-            <Stack gap={3}>
-              <Text size="small" tone="muted">
-                {canceled
-                  ? "Restoring makes this registration active again."
-                  : "A canceled registration keeps its record and any money taken, and is not expected at the meeting."}
-              </Text>
-              {canceled ? (
-                <div className="cap-cluster">
-                  <RowAction intent="restore" fields={fields} variant="default">
-                    Restore Registration
-                  </RowAction>
-                </div>
-              ) : (
-                <div className="cap-cluster">
-                  <ConfirmForm
-                    intent="cancel"
-                    fields={fields}
-                    variant="danger"
-                    confirm={{
-                      title: `Cancel the registration for ${name}?`,
-                      action: "Cancel Registration",
-                      cancelLabel: "Keep Registration",
-                    }}
-                  >
-                    Cancel Registration
-                  </ConfirmForm>
-                </div>
-              )}
-            </Stack>
-          </Panel>
         </Stack>
       </div>
+
+      {canceled ? (
+        <FormSection title="Restore This Registration">
+          <Text size="small" tone="muted">
+            Restoring makes this registration active again.
+          </Text>
+          <div>
+            <RowAction intent="restore" fields={fields} variant="default">
+              Restore Registration
+            </RowAction>
+          </div>
+        </FormSection>
+      ) : (
+        <DangerSection title="Cancel This Registration">
+          <Text size="small" tone="muted">
+            A canceled registration keeps its record and any money taken, and is not expected at the
+            meeting.
+          </Text>
+          <div>
+            <ConfirmForm
+              intent="cancel"
+              fields={fields}
+              variant="default"
+              confirm={{
+                title: `Cancel the registration for ${name}?`,
+                body: [
+                  `${name} is no longer expected at ${edition.name} and is emailed that the registration is canceled.`,
+                  row.paidCents > 0
+                    ? `${money(row.paidCents)} has been received. It is not sent back automatically: a refund is recorded separately.`
+                    : "Nothing has been paid.",
+                ],
+                action: "Cancel Registration",
+                cancelLabel: "Keep Registration",
+              }}
+            >
+              Cancel Registration
+            </ConfirmForm>
+          </div>
+        </DangerSection>
+      )}
     </AdminPage>
   );
 }

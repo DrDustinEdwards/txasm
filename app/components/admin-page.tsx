@@ -17,6 +17,7 @@ export function AdminPage({
   parent,
   current,
   actions,
+  badges,
   narrow = false,
   children,
 }: {
@@ -26,6 +27,8 @@ export function AdminPage({
   parent?: Crumb;
   current?: string;
   actions?: ReactNode;
+  /** The record's status pills, beside its name: a detail page's header is the name, its status and its one primary action. */
+  badges?: ReactNode;
   narrow?: boolean;
   children: ReactNode;
 }) {
@@ -49,7 +52,14 @@ export function AdminPage({
           <Breadcrumb renderLink={routerRenderLink} items={trail} maxItems={3} />
         ) : null}
         <div className="cap-spread">
-          <h1 className="page-title">{title}</h1>
+          {badges ? (
+            <div className="detail-head">
+              <h1 className="page-title">{title}</h1>
+              {badges}
+            </div>
+          ) : (
+            <h1 className="page-title">{title}</h1>
+          )}
           {actions ? <div className="cap-cluster">{actions}</div> : null}
         </div>
       </Stack>

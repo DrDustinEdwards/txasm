@@ -1,4 +1,9 @@
-import { IntentForm } from "~/components/intent-form";
+import { AdminForm } from "~/components/admin-form";
+import { AddPanel, DangerSection, FormSection, useAddPanel } from "~/components/form-layout";
+import { FactList } from "~/components/fact-list";
+import { fieldErrorsOf, errorFor } from "~/lib/field-errors";
+import { requireFields } from "~/lib/admin-form.server";
+import { ButtonLink } from "capsomer/react/link";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Panel } from "capsomer/react/panel";
@@ -61,6 +66,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   try {
     switch (text("intent")) {
       case "update":
+        requireFields(form, { displayName: "the person's name" }, "");
         await da.people.update(actor, params.id, {
           displayName: text("displayName"),
           institution: text("institution"),
@@ -69,6 +75,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         });
         return { ok: "Saved." };
       case "addName":
+        requireFields(form, { name: "the spelling" });
         await da.people.addName(actor, params.id, text("name"));
         return { ok: "Spelling added." };
       case "merge":
@@ -90,10 +97,36 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
   const { roles, membership, mergedInto, mergedFrom, justMerged, lastActive, meetings } =
     loaderData;
   const { active, activeMonths } = loaderData;
-  const status = useActionStatus(useActionData<typeof action>());
+  const actionData = useActionData<typeof action>();
+  const status = useActionStatus(actionData);
+  const errors = fieldErrorsOf(actionData);
+  const edit = useAddPanel(actionData);
+  const spelling = useAddPanel(actionData);
 
   return (
-    <AdminPage title={person.displayName} crumbs={[{ label: "People", href: "/admin/people" }]}>
+    <AdminPage
+      title={person.displayName}
+      crumbs={[{ label: "People", href: "/admin/people" }]}
+      badges={
+        <>
+          <Pill tone={active ? "ok" : "muted"}>{active ? "Active" : "Not Active"}</Pill>
+          {person.hidden ? <Pill tone="warn">Hidden</Pill> : null}
+          {mergedInto ? <Pill tone="muted">Merged</Pill> : null}
+        </>
+      }
+      actions={
+        mergedInto ? undefined : (
+          <>
+            {person.slug && !person.hidden ? (
+              <ButtonLink to={`/people/${person.slug}`}>Public Page</ButtonLink>
+            ) : null}
+            <button type="button" className="cap-btn" data-variant="primary" onClick={edit.show}>
+              Edit Details
+            </button>
+          </>
+        )
+      }
+    >
       <FormStatus status={status} />
 
       {justMerged ? (
@@ -127,39 +160,70 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
         </Banner>
       ) : null}
 
-      {mergedInto ? null : (
-        <Panel title="Details" headingId="details-heading">
-          <IntentForm intent="update" submit="Save">
-            <div className="cap-grid" data-cols="2">
-              <TextField
-                id="p-name"
-                name="displayName"
-                label="Name"
-                defaultValue={person.displayName}
-              />
-              <TextField
-                id="p-institution"
-                name="institution"
-                label="Institution"
-                defaultValue={person.institution ?? ""}
-              />
-              <TextField
-                id="p-orcid"
-                name="orcid"
-                label="ORCID"
-                defaultValue={person.orcid ?? ""}
-                help="Like 0000-0002-1825-0097."
-              />
-            </div>
+      <AddPanel open={edit.open} title="Edit Details" id="edit-details">
+        <AdminForm
+          intent="update"
+          submit="Save Details"
+          busy="Saving..."
+          onCancel={edit.hide}
+          errors={errors}
+          post={actionData}
+        >
+          <FormSection title="Person">
+            <TextField
+              id="displayName"
+              name="displayName"
+              label="Name"
+              required
+              defaultValue={person.displayName}
+              error={errorFor(errors, "displayName")}
+            />
+            <TextField
+              id="institution"
+              name="institution"
+              label="Institution"
+              defaultValue={person.institution ?? ""}
+            />
+            <TextField
+              id="orcid"
+              name="orcid"
+              label="ORCID"
+              defaultValue={person.orcid ?? ""}
+              help="Sixteen digits in four groups, such as 0000-0002-1825-0097."
+            />
             <Check
-              id="p-hidden"
+              id="hidden"
               name="hidden"
               defaultChecked={person.hidden}
               label="Hidden: No Public Page for This Person"
             />
-          </IntentForm>
-        </Panel>
-      )}
+          </FormSection>
+        </AdminForm>
+      </AddPanel>
+
+      <Panel title="Details" headingId="details-heading">
+        <FactList
+          facts={[
+            { label: "Institution", value: person.institution ?? "Not recorded" },
+            { label: "ORCID", value: person.orcid ?? "Not recorded" },
+            {
+              label: "Last Active",
+              value: lastActive
+                ? `The meeting of ${formatDate(lastActive, DATE_MEDIUM)}`
+                : "No meeting or address date on record",
+            },
+            ...(person.slug && !person.hidden
+              ? [
+                  {
+                    label: "Public Page",
+                    value: `/people/${person.slug}`,
+                    href: `/people/${person.slug}`,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </Panel>
 
       <Panel title="Spellings" headingId="names-heading">
         <ul className="divided" aria-label="Spellings">
@@ -183,10 +247,29 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
             </ul>
           </Stack>
         ))}
-        {mergedInto ? null : (
-          <IntentForm intent="addName" submit="Add Spelling" size="sm">
-            <TextField id="p-addname" name="name" label="Add Another Spelling" />
-          </IntentForm>
+        {mergedInto ? null : spelling.open ? (
+          <AdminForm
+            intent="addName"
+            submit="Add Spelling"
+            busy="Adding..."
+            onCancel={spelling.hide}
+            errors={errors}
+            post={actionData}
+          >
+            <TextField
+              id="name"
+              name="name"
+              label="Another Spelling"
+              required
+              error={errorFor(errors, "name")}
+            />
+          </AdminForm>
+        ) : (
+          <div>
+            <button type="button" className="cap-btn" onClick={spelling.show}>
+              Add Spelling
+            </button>
+          </div>
         )}
         {emails.length > 0 ? (
           <ul className="divided" aria-label="Email Addresses">
@@ -212,24 +295,10 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
           <MembershipLine membership={membership} />
         </p>
         <p>
-          {lastActive
-            ? `Last active: the meeting of ${formatDate(lastActive, DATE_MEDIUM)}.`
-            : "Last active: no meeting or address date on record."}{" "}
-          <Pill tone={active ? "ok" : "muted"}>{active ? "Active" : "Not active"}</Pill>{" "}
           <Text as="span" size="small" tone="muted">
             Active means within {activeMonths} months (Settings).
           </Text>
         </p>
-        {person.slug ? (
-          <p>
-            Public page:{" "}
-            {person.hidden ? (
-              "hidden"
-            ) : (
-              <Link to={`/people/${person.slug}`}>/people/{person.slug}</Link>
-            )}
-          </p>
-        ) : null}
         {roles.length === 0 ? (
           <Text tone="muted">No service at a meeting is linked yet.</Text>
         ) : (
@@ -278,38 +347,45 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
       </Panel>
 
       {mergedInto ? null : (
-        <Panel title="Merge Into Another Person" headingId="merge-heading">
-          <Stack gap={3}>
-            <Stack as={Form} method="get" role="search">
-              <TextField
-                id="p-find"
-                name="find"
-                label="Find the Person to Keep"
-                defaultValue={find}
-              />
-              <div className="cap-cluster">
-                <button type="submit" className="cap-btn" data-size="sm">
-                  Find
-                </button>
-              </div>
-            </Stack>
-            {candidates.map((c) => (
+        <DangerSection title="Merge Into Another Person">
+          <Text size="small" tone="muted">
+            Use this when two records are the same person. {person.displayName} is folded into the
+            person you keep, and the merge can be undone.
+          </Text>
+          <Form method="get" role="search" className="form-column">
+            <TextField
+              id="p-find"
+              name="find"
+              label="Find the Person to Keep"
+              defaultValue={find}
+            />
+            <div>
+              <button type="submit" className="cap-btn">
+                Find
+              </button>
+            </div>
+          </Form>
+          {candidates.map((c) => (
+            <div key={c.id}>
               <ConfirmForm
-                key={c.id}
                 intent="merge"
                 fields={{ winnerId: c.id }}
                 variant="default"
                 confirm={{
                   title: `Merge ${person.displayName} into ${c.displayName}?`,
+                  body: [
+                    `${person.displayName}'s spellings, email addresses, service and awards now show under ${c.displayName}.`,
+                    `${person.displayName} stays as a merged record, and the merge can be undone from either page.`,
+                  ],
                   action: "Merge",
                 }}
               >
                 Merge into {c.displayName}
                 {c.institution ? ` (${c.institution})` : ""}
               </ConfirmForm>
-            ))}
-          </Stack>
-        </Panel>
+            </div>
+          ))}
+        </DangerSection>
       )}
     </AdminPage>
   );

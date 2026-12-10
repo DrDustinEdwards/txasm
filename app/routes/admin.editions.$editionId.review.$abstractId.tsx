@@ -1,3 +1,4 @@
+import { plural } from "@drdustinedwards/site-helpers/text";
 import { Text } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { ButtonLink } from "capsomer/react/link";
@@ -62,6 +63,12 @@ export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
       edition={edition}
       current="Reviews"
       parent={{ label: "Reviewers", href: `/admin/editions/${edition.id}/review` }}
+      badges={withheld ? null : <Pill tone="muted">{plural(reviews.length, "review")}</Pill>}
+      actions={
+        <ButtonLink to={`/admin/editions/${edition.id}/decisions`} variant="primary">
+          Open Decisions
+        </ButtonLink>
+      }
     >
       {withheld ? (
         <Banner tone="info">

@@ -122,7 +122,15 @@ export function DecisionPanel({ abstract }: { abstract: AbstractRow }) {
             intent="clear"
             fields={{ abstractId: abstract.id }}
             variant="default"
-            confirm={{ title: "Clear this decision?", action: "Clear Decision" }}
+            confirm={{
+              title: "Clear this decision?",
+              body: [
+                decision.released
+                  ? "The author already saw this decision. Clearing it hides it from them again; they are not emailed about the change."
+                  : "The abstract goes back to having no decision. Nothing has been sent to the author.",
+              ],
+              action: "Clear Decision",
+            }}
           >
             Clear Decision
           </ConfirmForm>
