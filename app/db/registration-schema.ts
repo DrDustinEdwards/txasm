@@ -120,6 +120,7 @@ export * from "./service-schema";
 export * from "./payment-schema";
 export * from "./judging-schema";
 export * from "./contact-schema";
+export * from "./mail-schema";
 export * from "./outreach-schema";
 
 // What a meeting lets a registrant do after registering. editsUntil is when they may still change the answers they gave

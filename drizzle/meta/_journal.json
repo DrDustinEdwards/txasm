@@ -540,6 +540,13 @@
       "when": 1796864488091,
       "tag": "0076_institution_alias_more",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "6",
+      "when": 1796874678926,
+      "tag": "0077_mail_forward",
+      "breakpoints": true
     }
   ]
 }
