@@ -131,6 +131,7 @@ export default [
       "routes/admin.editions.$editionId.certificates.tsx",
     ),
     route("admin/editions/:editionId/badges", "routes/admin.editions.$editionId.badges.tsx"),
+    route("admin/editions/:editionId/badges/pdf", "routes/admin.editions.$editionId.badges.pdf.ts"),
     route("admin/editions/:editionId/program", "routes/admin.editions.$editionId.program.tsx"),
     route("admin/editions/:editionId/speakers", "routes/admin.editions.$editionId.speakers.tsx"),
     route("admin/editions/:editionId/sponsors", "routes/admin.editions.$editionId.sponsors.tsx"),

@@ -167,9 +167,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
           </Text>
           <div className="cap-cluster">
             <ButtonLink to={`${base}/check-in`}>Open the check-in desk</ButtonLink>
-            <ButtonLink to={`${base}/badges`} reloadDocument>
-              Download name badges
-            </ButtonLink>
+            <ButtonLink to={`/admin/editions/${edition.id}/badges`}>Name Badges</ButtonLink>
           </div>
 
           <PageFind
