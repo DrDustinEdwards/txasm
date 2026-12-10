@@ -5,10 +5,16 @@
 // Mail goes out when EMAIL_ENABLED is on and the binding exists (both set in wrangler.jsonc). Without them, as in a local
 // run, sendEmail hands ./email no binding and the send comes back not_configured, logged without its body.
 
-import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { type Mail, type SendOutcome, sendEmail as send } from "@dustinedwards/site-runtime/email";
 import { SIGN_IN_EXPIRES_IN_WORDS, type NoticeDetail } from "@dustinedwards/site-runtime/sign-in";
-import { emailChange, magicLink, renderEmail, securityNotice, verification } from "capsomer/email";
+import {
+  emailChange,
+  magicLink,
+  notice,
+  renderEmail,
+  securityNotice,
+  verification,
+} from "capsomer/email";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
 
 // The email config, read off env without the generated type, so a run with no binding still type-checks.
@@ -29,6 +35,14 @@ export interface EmailContent {
   subject: string;
   text: string;
   html?: string;
+  /** A plain message (plainMail): sendEmail lays it out on the same Capsomer template as the sign-in mail. */
+  plain?: PlainBody;
+}
+
+/** A plain message's paragraphs, and the one link it leads to. */
+export interface PlainBody {
+  lines: string[];
+  action?: { label: string; url: string };
 }
 
 /** Whether mail can go out: EMAIL_ENABLED is on and the send_email binding exists. Off, a send is a quiet no-op. */
@@ -47,7 +61,7 @@ export function emailEnabled(env: Env): boolean {
  */
 export function sendEmail(
   env: Env,
-  message: Omit<Mail, "from">,
+  { plain, ...message }: Omit<Mail, "from"> & { plain?: PlainBody },
   options: { secrets?: readonly string[]; names?: SiteNames } = {},
 ): Promise<SendOutcome> {
   const e = env as unknown as EmailEnv;
@@ -56,23 +70,51 @@ export function sendEmail(
     email: e.EMAIL_FROM ?? "",
     name: options.names?.shortName || options.names?.orgName || e.EMAIL_FROM_NAME?.trim() || "",
   };
-  return send(on ? e.SEND_EMAIL : undefined, { ...message, from }, options);
+  const html = plain ? plainHtml(message, plain, from.name) : message.html;
+  return send(on ? e.SEND_EMAIL : undefined, { ...message, html, from }, options);
 }
 
 // Template builders. Pure functions returning EmailContent. Plain professional
 // copy, no secrets. Plain-text fields that may carry stored HTML are stripped
 // with richTextPlain.
 
-function htmlParagraphs(lines: string[]): string {
-  return lines
-    .filter((line) => line.length > 0)
-    .map((line) => `<p>${escapeHtml(line)}</p>`)
-    .join("");
-}
-
 // The site's name and colors on Capsomer's mail templates.
 const brandOf = (names: SiteNames) =>
   ({ name: names.shortName || names.orgName, family: "navy" }) as const;
+
+/**
+ * A plain message: a subject, paragraphs, and at most one link. The text part is the paragraphs with the link under
+ * them; sendEmail makes the HTML part, where the link is a button.
+ */
+export function plainMail(
+  subject: string,
+  lines: string[],
+  action?: PlainBody["action"],
+): EmailContent {
+  const kept = lines.map((line) => line.trim()).filter((line) => line.length > 0);
+  return {
+    subject,
+    text: [...kept, ...(action ? [`${action.label}: ${action.url}`] : [])].join("\n\n"),
+    plain: { lines: kept, action },
+  };
+}
+
+// A plain message's HTML on Capsomer's notice template, under the site's name: the look of the sign-in mail. Capsomer
+// takes only an https link for a button, so a local run's http link is a last paragraph instead. A mail to several
+// addresses names none of them in its footer.
+function plainHtml(message: Pick<Mail, "to" | "subject">, plain: PlainBody, name: string): string {
+  const first = Array.isArray(message.to) ? message.to[0] : message.to;
+  const to = typeof first === "string" ? first : (first?.email ?? "");
+  const button = plain.action?.url.startsWith("https://") ? plain.action : undefined;
+  const linkLine = plain.action && !button ? [`${plain.action.label}: ${plain.action.url}`] : [];
+  return renderEmail(notice, {
+    brand: { name, family: "navy" },
+    to,
+    title: message.subject,
+    body: [...plain.lines, ...linkLine],
+    action: button,
+  }).html;
+}
 
 // The sign-in mail (site-runtime ./sign-in) on Capsomer's magic-link template:
 // Better Auth's link untouched and the six-digit code as text, for the tab that
@@ -196,17 +238,21 @@ export function decisionEmail(input: {
     lines.push("Message from the organizers:");
     lines.push(message);
   }
-  lines.push(`See the full decision on My Abstracts: ${input.origin}/my/abstracts`);
-  if (input.outcome === "accept") {
-    lines.push(`Register for ${meeting}: ${input.origin}/meetings/${input.meetingSlug}/register`);
-  }
+  // An acceptance leads to registering, and names where the decision is; any other leads to the decision.
+  const mine = `${input.origin}/my/abstracts`;
+  if (input.outcome === "accept") lines.push(`See the full decision on My Abstracts: ${mine}`);
   lines.push(input.names.orgName || input.names.shortName);
 
-  return {
-    subject: `Decision on your abstract for ${meeting}`,
-    text: lines.join("\n\n"),
-    html: htmlParagraphs(lines),
-  };
+  return plainMail(
+    `Decision on your abstract for ${meeting}`,
+    lines,
+    input.outcome === "accept"
+      ? {
+          label: `Register for ${meeting}`,
+          url: `${input.origin}/meetings/${input.meetingSlug}/register`,
+        }
+      : { label: "See the full decision on My Abstracts", url: mine },
+  );
 }
 
 // A chair's own words to a group (presenters who have not registered), with the one link the reader needs under them.
@@ -216,12 +262,10 @@ export function presenterReminderEmail(input: {
   message: string;
   registerUrl: string;
 }): EmailContent {
-  const lines = [input.message.trim(), `Register for ${input.meetingName}: ${input.registerUrl}`];
-  return {
-    subject: input.subject.trim(),
-    text: lines.join("\n\n"),
-    html: htmlParagraphs(lines),
-  };
+  return plainMail(input.subject.trim(), [input.message], {
+    label: `Register for ${input.meetingName}`,
+    url: input.registerUrl,
+  });
 }
 
 // What a reviewer or a judge still has open for a meeting: each abstract by title, then the page that lists them.
@@ -235,16 +279,15 @@ export function reviewReminderEmail(input: {
 }): EmailContent {
   const noun = input.who === "judge" ? "scores" : "reviews";
   const count = input.titles.length;
-  const lines = [
-    input.note?.trim() ?? "",
-    `${input.meetingName}: you have ${count} ${count === 1 ? noun.slice(0, -1) : noun} still open.`,
-    ...input.titles.map((title) => `- ${richTextPlain(title).trim() || "Untitled abstract"}`),
-    ...(input.due ? [`Due ${input.due}.`] : []),
-    input.url,
-  ].filter((line) => line.length > 0);
-  return {
-    subject: `${count} ${count === 1 ? noun.slice(0, -1) : noun} still open for ${input.meetingName}`,
-    text: lines.join("\n"),
-    html: htmlParagraphs(lines),
-  };
+  const open = `${count} ${count === 1 ? noun.slice(0, -1) : noun} still open`;
+  return plainMail(
+    `${open} for ${input.meetingName}`,
+    [
+      input.note ?? "",
+      `${input.meetingName}: you have ${open}.`,
+      ...input.titles.map((title) => `- ${richTextPlain(title).trim() || "Untitled abstract"}`),
+      ...(input.due ? [`Due ${input.due}.`] : []),
+    ],
+    { label: input.who === "judge" ? "Open My Judging" : "Open My Reviews", url: input.url },
+  );
 }

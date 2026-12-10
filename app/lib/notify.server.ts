@@ -4,23 +4,14 @@
 // mail is switched on. A notice never fails the action it reports: a fault here is logged and the action stands.
 
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
-import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { getDataAccess, getNotices } from "./data-access";
 import { formatDeadline } from "./format";
-import { type EmailContent, sendEmail } from "./email.server";
+import { type EmailContent, plainMail, sendEmail } from "./email.server";
 import type { SentEmailKind } from "./vocab";
 
 type Meeting = { editionId: string; meetingName: string; meetingSlug: string };
-
-function mail(subject: string, lines: string[]): EmailContent {
-  return {
-    subject,
-    text: lines.join("\n\n"),
-    html: lines.map((line) => `<p>${escapeHtml(line)}</p>`).join(""),
-  };
-}
 
 const titleOf = (title: string) => richTextPlain(title).trim() || "Untitled abstract";
 
@@ -30,10 +21,11 @@ function abstractNotice(
   input: { title: string; meetingName: string; origin: string },
 ): EmailContent {
   const title = titleOf(input.title);
-  return mail(`Your abstract for ${input.meetingName} was ${event}`, [
-    `Your abstract "${title}" for ${input.meetingName} was ${event}.`,
-    `My Abstracts: ${input.origin}/my/abstracts`,
-  ]);
+  return plainMail(
+    `Your abstract for ${input.meetingName} was ${event}`,
+    [`Your abstract "${title}" for ${input.meetingName} was ${event}.`],
+    { label: "Open My Abstracts", url: `${input.origin}/my/abstracts` },
+  );
 }
 
 /** A registration was made, marked paid or canceled: who it is for, what it costs, and where it is. */
@@ -54,30 +46,41 @@ function registrationNotice(
 ): EmailContent {
   const who = `${input.firstName} ${input.lastName}`.trim();
   const total = formatMoney(input.totalCents, input.currency);
-  const mine = `My Registrations: ${input.origin}/my/registrations`;
+  const mine = { label: "Open My Registrations", url: `${input.origin}/my/registrations` };
   if (event === "canceled") {
-    return mail(`Registration canceled for ${input.meetingName}`, [
-      `The registration of ${who} for ${input.meetingName} was canceled.`,
+    return plainMail(
+      `Registration canceled for ${input.meetingName}`,
+      [`The registration of ${who} for ${input.meetingName} was canceled.`],
       mine,
-    ]);
+    );
   }
   if (event === "paid") {
-    return mail(`Payment recorded for ${input.meetingName}`, [
-      `A payment of ${total} was recorded for the registration of ${who} for ${input.meetingName}.`,
-      `The receipt is on ${mine}`,
-    ]);
+    return plainMail(
+      `Payment recorded for ${input.meetingName}`,
+      [
+        `A payment of ${total} was recorded for the registration of ${who} for ${input.meetingName}.`,
+        "The receipt is on My Registrations.",
+      ],
+      mine,
+    );
   }
   const owes = input.totalCents > 0 && input.paymentStatus === "unpaid";
-  return mail(`Registered for ${input.meetingName}`, [
-    `${who} is registered for ${input.meetingName} (${input.categoryLabel}).`,
-    `Total: ${total}.`,
+  return plainMail(
+    `Registered for ${input.meetingName}`,
+    [
+      `${who} is registered for ${input.meetingName} (${input.categoryLabel}).`,
+      `Total: ${total}.`,
+      ...(input.noRefundAfter
+        ? [`Registration fees are not refunded after ${formatDeadline(input.noRefundAfter)}.`]
+        : []),
+    ],
     owes
-      ? `Pay or change the registration: ${input.origin}/meetings/${input.meetingSlug}/register`
+      ? {
+          label: "Pay or Change the Registration",
+          url: `${input.origin}/meetings/${input.meetingSlug}/register`,
+        }
       : mine,
-    ...(input.noRefundAfter
-      ? [`Registration fees are not refunded after ${formatDeadline(input.noRefundAfter)}.`]
-      : []),
-  ]);
+  );
 }
 
 /** A payment the provider took. */
@@ -87,16 +90,24 @@ function paymentNotice(input: {
   meetingName: string;
   origin: string;
 }): EmailContent {
-  return mail(`Payment received for ${input.meetingName}`, [
-    `Your payment of ${formatMoney(input.amountCents, input.currency)} for ${input.meetingName} was received.`,
-    `Receipts are on My Registrations: ${input.origin}/my/registrations`,
-  ]);
+  return plainMail(
+    `Payment received for ${input.meetingName}`,
+    [
+      `Your payment of ${formatMoney(input.amountCents, input.currency)} for ${input.meetingName} was received.`,
+      "The receipt is on My Registrations.",
+    ],
+    { label: "Open My Registrations", url: `${input.origin}/my/registrations` },
+  );
 }
 
 const ROLE_PAGES = {
-  chair: { noun: "a chair", path: (editionId: string) => `/admin/editions/${editionId}` },
-  reviewer: { noun: "a reviewer", path: () => "/review" },
-  judge: { noun: "a judge", path: () => "/judging" },
+  chair: {
+    noun: "a chair",
+    open: "Open the Meeting",
+    path: (editionId: string) => `/admin/editions/${editionId}`,
+  },
+  reviewer: { noun: "a reviewer", open: "Open My Reviews", path: () => "/review" },
+  judge: { noun: "a judge", open: "Open My Judging", path: () => "/judging" },
 } as const;
 export type NoticeRole = keyof typeof ROLE_PAGES;
 
@@ -107,11 +118,12 @@ function roleNotice(input: {
   meetingName: string;
   origin: string;
 }): EmailContent {
-  const { noun, path } = ROLE_PAGES[input.role];
-  return mail(`You are ${noun} for ${input.meetingName}`, [
-    `You were added as ${noun} for ${input.meetingName}.`,
-    `${input.origin}${path(input.editionId)}`,
-  ]);
+  const { noun, open, path } = ROLE_PAGES[input.role];
+  return plainMail(
+    `You are ${noun} for ${input.meetingName}`,
+    [`You were added as ${noun} for ${input.meetingName}.`],
+    { label: open, url: `${input.origin}${path(input.editionId)}` },
+  );
 }
 
 /** Sends one notice and logs it under its meeting. Never throws. */

@@ -288,7 +288,7 @@ test("presenters load for a meeting with more linked authors than one statement 
 test("a notice goes to the account's own address and is logged under its meeting", async () => {
   const { notifyAbstract, notifyRegistration, notifyRole } =
     await import("../app/lib/notify.server");
-  const sent: Array<{ to: string; subject: string; text: string }> = [];
+  const sent: Array<{ to: string; subject: string; text: string; html: string }> = [];
   const on = {
     ...env,
     DB: db,
@@ -318,6 +318,14 @@ test("a notice goes to the account's own address and is logged under its meeting
   assert.match(sent[0].text, /https:\/\/example\.org\/my\/abstracts/);
   assert.match(sent[2].text, /Bea Bell is registered for Sample meeting \(Student\)/);
   assert.match(sent[4].text, /https:\/\/example\.org\/review/);
+  // The HTML part is the sign-in mail's layout: the subject as its heading, the words, and the link as a button.
+  assert.match(sent[0].html, /<h1[^>]*>Your abstract for Sample meeting was submitted<\/h1>/);
+  assert.match(sent[0].html, /&quot;By email&quot; for Sample meeting was submitted/);
+  assert.match(
+    sent[0].html,
+    /href="https:\/\/example\.org\/my\/abstracts"[^>]*>\s*Open My Abstracts/,
+  );
+  assert.match(sent[4].html, /Open My Reviews/);
   const logged = await db
     .prepare(
       "SELECT kind, outcome, sent_by_id FROM sent_email WHERE edition_id = 'ed-o' AND kind IN ('abstract', 'registration', 'role') ORDER BY kind",
