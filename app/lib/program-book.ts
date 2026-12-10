@@ -124,7 +124,7 @@ function speakersSection(speakers: SpeakerPublic[]): string {
     })
     .join("");
   return `<section class="speakers">
-  <h2 class="page-title">Invited speakers</h2>
+  <h2 class="page-title">Invited Speakers</h2>
   <ul class="speaker-list">${items}</ul>
 </section>`;
 }
@@ -210,7 +210,7 @@ function printStyles(meetingName: string): string {
 
 function emptyState(data: ProgramBookData): string {
   return `${titlePage(data)}
-<section class="empty-program"><p class="doc-note">The schedule has no sessions yet. Build the program, then generate this document.</p></section>`;
+<section class="empty-program"><p class="doc-note">The schedule has no sessions yet.</p></section>`;
 }
 
 export function renderProgramBook(data: ProgramBookData): string {

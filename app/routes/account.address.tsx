@@ -1,6 +1,5 @@
 import { ButtonLink } from "capsomer/react/link";
-import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
-import { data, redirect } from "react-router";
+import { data } from "react-router";
 import type { Route } from "./+types/account.address";
 import { ConfirmLinkForm, MessagePage } from "~/components/message-page";
 import { tokenPageHeaders, tokenPageMeta } from "~/lib/token-page";
@@ -19,11 +18,8 @@ export const headers = tokenPageHeaders;
 const tokenOf = (request: Request) => new URL(request.url).searchParams.get("token") ?? "";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  // Signed out, the person signs in and comes back to the same link.
-  await requireUser(request).catch(() => {
-    const next = new URL(request.url);
-    throw redirect(`${SIGN_IN_PATH}?next=${encodeURIComponent(next.pathname + next.search)}`);
-  });
+  // Signed out, the person signs in and comes back to the same link (requireUser redirects with it).
+  await requireUser(request);
   return { token: tokenOf(request) };
 }
 

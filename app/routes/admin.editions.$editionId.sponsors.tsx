@@ -67,25 +67,20 @@ function SponsorFields({ sponsor }: { sponsor?: Sponsor }) {
           placeholder="Acme Biosciences"
         />
       </div>
-      <Stack gap={2}>
-        <label htmlFor={`tier-${idBase}`} className="cap-field-label">
-          Tier
-        </label>
-        <input
-          id={`tier-${idBase}`}
-          name="tier"
-          type="text"
-          list={`tiers-${idBase}`}
-          defaultValue={sponsor?.tier ?? ""}
-          placeholder="Gold"
-          className="cap-input"
-        />
-        <datalist id={`tiers-${idBase}`}>
-          {SPONSOR_TIERS.map((tier) => (
-            <option key={tier} value={tier} />
-          ))}
-        </datalist>
-      </Stack>
+      <TextField
+        id={`tier-${idBase}`}
+        label="Tier"
+        name="tier"
+        type="text"
+        list={`tiers-${idBase}`}
+        defaultValue={sponsor?.tier ?? ""}
+        placeholder="Gold"
+      />
+      <datalist id={`tiers-${idBase}`}>
+        {SPONSOR_TIERS.map((tier) => (
+          <option key={tier} value={tier} />
+        ))}
+      </datalist>
       <SortOrderField id={`sort-${idBase}`} defaultValue={sponsor?.sortOrder} />
       <div className="span-2">
         <TextField

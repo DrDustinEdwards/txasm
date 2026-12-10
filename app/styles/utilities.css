@@ -10,22 +10,6 @@
 .strong {
   font-weight: var(--text-strong, var(--weight-semibold));
 }
-/* Positive and negative text: a limit that is passed, a review that is in. */
-.crit-text {
-  color: var(--crit);
-}
-.ok-text {
-  color: var(--ok);
-}
-/* A section's heading under the page title: the display face one step down from the page title. */
-.subsection-title {
-  margin: 0;
-  font-family: var(--display);
-  font-weight: var(--title-weight);
-  font-size: var(--title-4);
-  line-height: var(--leading-tight);
-  color: var(--text);
-}
 /* A form on its own page: a readable line length, not the width of the admin grid. */
 .form-page {
   max-inline-size: 42rem;
@@ -42,14 +26,6 @@
 }
 .shrink {
   min-inline-size: 0;
-}
-/* The link under a document, set off from the text above it. */
-.doc-pager {
-  display: block;
-  margin-block-start: var(--space-6);
-}
-.mt-2 {
-  margin-block-start: var(--space-2);
 }
 
 /* The header's sections, listed in the footer for a reader without JavaScript (public.layout.tsx): they sit in the

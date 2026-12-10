@@ -1,6 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EDITION, asRouteContext, db, refusal, request, setUpRouteHarness } from "./route-harness";
+import {
+  EDITION,
+  asRouteContext,
+  db,
+  refusal,
+  request,
+  setUpRouteHarness,
+  workerEnv,
+} from "./route-harness";
+import { countingLimiter } from "./rate-limiter";
 
 // What the account and admin forms answer: a refused unknown intent, the note that says what was added, and the
 // Sent Email search.
@@ -203,4 +212,56 @@ test("Messages answers an unknown intent with 400, and an unknown person is a 40
     } as never),
   );
   assert.equal(missing?.status, 404);
+});
+
+test("the public searches answer 429, stored by no one, past a minute's searches from one address", async () => {
+  const { used, limiter } = countingLimiter();
+  workerEnv.RATE_LIMITER = limiter;
+  try {
+    for (const [file, path] of [
+      ["../app/routes/abstracts", "/abstracts?q=phage"],
+      ["../app/routes/awardees", "/awardees?q=smith"],
+    ] as const) {
+      const route = await import(file);
+      used.clear();
+      const ask = () =>
+        refusal(() =>
+          route.loader({ request: request(path), params: {}, context: asRouteContext() } as never),
+        );
+      for (let i = 0; i < 60; i += 1) assert.equal(await ask(), undefined);
+      const refused = await ask();
+      assert.equal(refused?.status, 429);
+      assert.equal(refused?.headers.get("cache-control"), "private, no-store");
+      // The page with no search in it is never counted.
+      const plain = refusal(() =>
+        route.loader({
+          request: request(path.split("?")[0]),
+          params: {},
+          context: asRouteContext(),
+        } as never),
+      );
+      assert.equal(await plain, undefined);
+      // The route stores nothing it refused.
+      assert.equal(
+        route.headers({ errorHeaders: new Headers() } as never).get("cache-control"),
+        null,
+      );
+    }
+  } finally {
+    delete workerEnv.RATE_LIMITER;
+  }
+});
+
+test("the address-confirm link sends a signed-out person to sign in and back to the same link", async () => {
+  const route = await import("../app/routes/account.address");
+  const sent = await refusal(() =>
+    route.loader({
+      request: request("/account/address?token=abc123"),
+      params: {},
+      context: asRouteContext(),
+    } as never),
+  );
+  assert.equal(sent?.status, 302);
+  const to = new URL(sent?.headers.get("location") ?? "", "http://localhost");
+  assert.equal(to.searchParams.get("next"), "/account/address?token=abc123");
 });

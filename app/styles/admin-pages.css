@@ -25,18 +25,6 @@
   background: var(--surface);
 }
 
-/* Where a field's own wide control (a date and time) must not squeeze its neighbor. */
-.field-narrow {
-  inline-size: min(100%, 14rem);
-}
-
-/* A line of facts under a title: dates, city, counts. */
-.fact-line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-}
-
 /* Holds a ticked list's box column on rows that have no box, so the text lines up. */
 .pick-spacer {
   inline-size: 1.25rem;
@@ -55,11 +43,6 @@
 .item-body {
   display: grid;
   gap: var(--space-1);
-}
-
-/* A sort number beside a name: a few digits wide. */
-.sort-num {
-  inline-size: 5rem;
 }
 
 /* The abstract book board on a phone: the title keeps a readable width and wraps under the code

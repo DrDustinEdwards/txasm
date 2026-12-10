@@ -1,6 +1,7 @@
 // The account page's actions on the addresses of a person's record: add (and mail the link), remove, mark preferred.
 // Each answers with a result the page shows in a FormStatus; a refusal is the data layer's own words.
-import { addressConfirmEmail, sendEmail } from "./email.server";
+import { logEvent } from "@dustinedwards/site-runtime/log";
+import { addressConfirmEmail, emailEnabled, type SiteNames, sendEmail } from "./email.server";
 import { getDataAccess, ValidationError } from "./data-access";
 import { ADDRESS_TOKEN_WORDS, type Signer } from "./data-access/people-addresses";
 import { overLimit, RATES, TOO_MANY } from "./rate-limits.server";
@@ -10,6 +11,27 @@ import { ADDRESS_CONFIRM_PATH } from "./site-meta";
 export interface AddressResult {
   ok: boolean;
   message: string;
+}
+
+/** Mails the link; false when email is off or the send failed (a failure is logged, with the link cut out of it). */
+async function sendLink(
+  env: Env,
+  email: string,
+  link: string,
+  token: string,
+  names: SiteNames,
+): Promise<boolean> {
+  try {
+    const outcome = await sendEmail(
+      env,
+      { to: email, ...addressConfirmEmail(email, link, ADDRESS_TOKEN_WORDS, names) },
+      { secrets: [link, token], names },
+    );
+    return outcome.sent;
+  } catch (error) {
+    logEvent("address_confirm_send_failed", { error: String(error) }, { level: "error" });
+    return false;
+  }
 }
 
 /** Runs one address intent for the signed-in person; null when the intent is not an address one. */
@@ -36,17 +58,20 @@ export async function addressAction(
     const names = await siteNames(env);
     const url = new URL(ADDRESS_CONFIRM_PATH, env.BETTER_AUTH_URL);
     url.searchParams.set("token", token);
-    // Dormant until cutover (email.server.ts): the address is stored and waits, the link is made when mail is on.
-    const sent = await sendEmail(
-      env,
-      { to: email, ...addressConfirmEmail(email, url.href, ADDRESS_TOKEN_WORDS, names) },
-      { secrets: [url.href, token], names },
-    ).catch(() => ({ sent: false as const }));
+    // The address is stored and waits for its link: with email off the link is never made, and a send that fails is
+    // logged here (not in a person's words) and told apart from email being off.
+    const sent = await sendLink(env, email, url.href, token, names);
+    if (sent) {
+      return done(
+        true,
+        `We sent a link to ${email}. Open it within ${ADDRESS_TOKEN_WORDS}, signed in to this account.`,
+      );
+    }
     return done(
       true,
-      sent.sent
-        ? `We sent a link to ${email}. Open it within ${ADDRESS_TOKEN_WORDS}, signed in to this account.`
-        : `${email} is saved and waits for its link. Email goes live at cutover.`,
+      emailEnabled(env)
+        ? `${email} is saved, but its link could not be sent. Remove it and add it again to try once more.`
+        : `${email} is saved and waits for its link, which goes out once email is on.`,
     );
   } catch (error) {
     if (error instanceof ValidationError) return done(false, error.message);

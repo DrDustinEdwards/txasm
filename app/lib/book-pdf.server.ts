@@ -1,16 +1,15 @@
 // Server-only: render the arranged abstract book HTML to a PDF with Browser
-// Rendering (the BROWSER binding), through site-runtime's pagedPdf and the site's
-// own @cloudflare/puppeteer, and the publish orchestration that produces and stores
+// Rendering (generated-pdf.server.ts), and the publish orchestration that produces and stores
 // it. It reaches env bindings (BROWSER, BOOKS) and drives the data-access layer,
 // which is why the publish orchestration lives here in a *.server module and not
 // inside the data boundary (books.publish has no env and only freezes codes +
 // stores the HTML).
 
 import { capitalize } from "@drdustinedwards/site-helpers/text";
-import { paperPdf } from "./print-pdf.server";
+import { logEvent } from "@dustinedwards/site-runtime/log";
 import { renderArrangedBook } from "./book";
 import { type Actor, type DataAccess, ValidationError } from "./data-access";
-import { PDF_MIME_TYPE } from "./document-vocab";
+import { generatePdf } from "./generated-pdf.server";
 
 export type PublishPdfOutcome = "ready" | "kept-previous" | "pending";
 
@@ -31,61 +30,33 @@ export async function publishArrangedBook(
   const html = renderArrangedBook(data);
   await da.books.publish(actor, editionId, html);
 
-  const prior = await da.documents.getGeneratedForEdition(actor, editionId, "abstract_book");
-  let claimId: string;
   try {
-    const claim = await da.documents.recordGenerating(actor, {
+    const result = await generatePdf(env, da, actor, {
       editionId,
       category: "abstract_book",
-    });
-    claimId = claim.id;
-  } catch (error) {
-    // A concurrent generation holds the slot (a ValidationError); the HTML is already frozen. Anything else is logged.
-    if (!(error instanceof ValidationError))
-      console.error("[book] could not claim the pdf slot", error);
-    return "pending";
-  }
-
-  try {
-    // `origin` is the site's: the book names Paged.js and its fonts by path, and the page the
-    // browser opens has no address of its own, so pagedPdf's <base> resolves them against the site.
-    const bytes = await paperPdf(env, html, {
+      stem: "abstract-book",
+      html,
       origin,
       what: "the abstract book",
-    });
-    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-    const r2Key = `editions/${editionId}/abstract-book-${stamp}.pdf`;
-    const season = data.edition.season;
-    const { shortName, orgName } = await da.settings.get();
-    const fileName = [
-      shortName || orgName,
-      capitalize(season),
-      data.edition.year,
-      "Abstract Book.pdf",
-    ]
-      .filter(Boolean)
-      .join(" ");
-    await env.BOOKS.put(r2Key, bytes, {
-      httpMetadata: { contentType: PDF_MIME_TYPE },
-    });
-    await da.documents.recordReady(actor, claimId, {
-      r2Key,
-      fileName,
       abstractCount: data.entryCount,
+      fileName: async () => {
+        const { shortName, orgName } = await da.settings.get();
+        return [
+          shortName || orgName,
+          capitalize(data.edition.season),
+          data.edition.year,
+          "Abstract Book.pdf",
+        ]
+          .filter(Boolean)
+          .join(" ");
+      },
     });
-    return "ready";
+    return result === "ready" ? "ready" : result === "kept-previous" ? "kept-previous" : "pending";
   } catch (error) {
-    console.error("[book] arranged pdf render failed", error);
-    // Keep a previously ready PDF downloadable rather than breaking the archive.
-    if (prior && prior.genStatus === "ready" && prior.r2Key) {
-      await da.documents.recordReady(actor, claimId, {
-        r2Key: prior.r2Key,
-        fileName: prior.fileName ?? "abstract-book.pdf",
-        abstractCount: prior.abstractCount ?? undefined,
-      });
-      return "kept-previous";
+    // A concurrent generation holds the slot (a ValidationError); the HTML is already frozen. Anything else is logged.
+    if (!(error instanceof ValidationError)) {
+      logEvent("book_pdf_slot_failed", { error: String(error) }, { level: "error" });
     }
-    await da.documents.recordFailed(actor, claimId);
     return "pending";
   }
 }

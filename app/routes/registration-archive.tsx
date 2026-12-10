@@ -2,7 +2,7 @@ import { redirect } from "react-router";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import type { Route } from "./+types/registration-archive";
-import { getDataAccess } from "~/lib/data-access";
+import { getDataAccess, NotFoundError } from "~/lib/data-access";
 import { pagePreviewContext } from "~/lib/preview-context";
 import { pageHead } from "~/lib/site-meta";
 import { PAGES } from "~/lib/page-names";
@@ -24,7 +24,13 @@ export const headers: Route.HeadersFunction = ({ errorHeaders }) =>
 export async function loader({ context, params, request }: Route.LoaderArgs) {
   const slug = editionSlugOfRegistration(params.page);
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const edition = slug ? await da.editions.get(slug).catch(() => null) : null;
+  // Only a missing meeting is a 404: a fault reading it (D1 down) is the error page's, not a page that does not exist.
+  const edition = slug
+    ? await da.editions.get(slug).catch((error: unknown) => {
+        if (error instanceof NotFoundError) return null;
+        throw error;
+      })
+    : null;
   if (!edition || edition.status === "draft") return throwNotFound(context, request);
   const preview = context.get(pagePreviewContext);
   if (preview) {

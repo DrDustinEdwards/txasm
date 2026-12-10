@@ -14,6 +14,7 @@ import {
   startCheckout,
 } from "../app/lib/payments/checkout.server";
 import { openTestData } from "./d1";
+import { countingLimiter } from "./rate-limiter";
 
 // Online payment (migration 0051, app/lib/payments): the amount is summed on the server, a capture and a webhook
 // each complete a payment and only the first changes anything, a webhook is believed only when PayPal verifies it,
@@ -484,22 +485,7 @@ test("a registration an organizer canceled after payment shows refund due; an or
 
 test("the rate helper stops an account after its limit and lets an unreachable counter through", async () => {
   const { overLimit } = await import("../app/lib/rate-limits.server");
-  const used = new Map<string, number>();
-  const RATE_LIMITER = {
-    idFromName: (name: string) => name,
-    get: (id: string) => ({
-      hit: async (rules: Array<{ limit: number }>) => {
-        used.set(id, (used.get(id) ?? 0) + 1);
-        return {
-          ok: (used.get(id) ?? 0) <= rules[0].limit,
-          used: 0,
-          limit: rules[0].limit,
-          retryAfterSeconds: 60,
-          window: 60,
-        };
-      },
-    }),
-  } as unknown as Env["RATE_LIMITER"];
+  const { limiter: RATE_LIMITER } = countingLimiter();
   const env = { RATE_LIMITER };
   const rules = [{ limit: 2, windowSeconds: 60 }];
   assert.deepEqual(
@@ -719,4 +705,20 @@ test("a webhook whose verification call cannot reach PayPal is a 500, so PayPal 
     ),
     { name: "PaymentProviderError" },
   );
+});
+
+test("a link that says payment=paid shows the notice only when one of the payer's registrations is paid", async () => {
+  const { paymentNoticeFor } = await import("../app/lib/payments/checkout.server");
+  assert.equal(paymentNoticeFor("paid", []), null);
+  assert.equal(paymentNoticeFor("paid", [{ paymentStatus: "unpaid" }]), null);
+  assert.equal(
+    paymentNoticeFor("paid", [{ paymentStatus: "unpaid" }, { paymentStatus: "paid" }]),
+    "paid",
+  );
+  // The other words claim no money: nothing was charged, or someone will look.
+  assert.equal(paymentNoticeFor("canceled", []), "canceled");
+  assert.equal(paymentNoticeFor("failed", [{ paymentStatus: "unpaid" }]), "failed");
+  assert.equal(paymentNoticeFor("stale", []), "stale");
+  assert.equal(paymentNoticeFor("nonsense", [{ paymentStatus: "paid" }]), null);
+  assert.equal(paymentNoticeFor(null, [{ paymentStatus: "paid" }]), null);
 });

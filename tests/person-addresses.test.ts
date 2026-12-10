@@ -158,3 +158,38 @@ test("an address typed on one record and never confirmed is not that person's: o
   assert.notEqual(hers?.person_id, (await row("ana@example.org"))?.person_id);
   assert.equal(await personIdForEmail(getDb(env), "cleo@example.org"), hers?.person_id);
 });
+
+test("adding an address says apart that email is off and that a send failed", async () => {
+  const { addressAction } = await import("../app/lib/account-addresses.server");
+  const add = async (extra: Record<string, unknown>, email: string) => {
+    const form = new FormData();
+    form.set("intent", "address-add");
+    form.set("email", email);
+    const result = await addressAction(
+      { DB: d1, BETTER_AUTH_URL: "https://txasm.test", ...extra } as unknown as Env,
+      { id: "u-cy", email: "cy@example.org", name: "Cy Vale" },
+      form,
+    );
+    return result?.addressResult;
+  };
+
+  const off = await add({}, "cy.one@example.org");
+  assert.equal(off?.ok, true);
+  assert.match(off?.message ?? "", /waits for its link/);
+  assert.doesNotMatch(off?.message ?? "", /cutover/i);
+
+  const failed = await add(
+    {
+      EMAIL_ENABLED: "1",
+      EMAIL_FROM: "site@example.org",
+      SEND_EMAIL: {
+        send: async () => {
+          throw new Error("the mail service refused it");
+        },
+      },
+    },
+    "cy.two@example.org",
+  );
+  assert.equal(failed?.ok, true);
+  assert.match(failed?.message ?? "", /could not be sent/);
+});

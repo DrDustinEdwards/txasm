@@ -1,0 +1,100 @@
+// Server-only: make a chair's generated document (the abstract book, the program) as a PDF and keep its row true. Both
+// run this: claim the document, render it with Browser Rendering, store the file, record it ready; a failure keeps the
+// previous PDF when there is one, and a replaced file is deleted so storage does not grow with every run.
+import { logEvent } from "@dustinedwards/site-runtime/log";
+import type { Actor, DataAccess } from "./data-access";
+import { PDF_MIME_TYPE, type DocumentCategory } from "./document-vocab";
+import { paperPdf } from "./print-pdf.server";
+
+/** `ready` is the new file; `kept-previous` and `failed` mean the new one was not made (the old one stands, if any). */
+export type GeneratedPdf = "ready" | "kept-previous" | "failed";
+
+type Render = (
+  env: Env,
+  html: string,
+  options: { origin: string; what: string },
+) => Promise<Uint8Array>;
+
+export type GeneratePdfInput = {
+  editionId: string;
+  category: DocumentCategory;
+  /** The start of the stored file's name: `editions/<meeting>/<stem>-<time>.pdf`. */
+  stem: string;
+  html: string;
+  /** The site's own address: the document names Paged.js and its fonts by path. */
+  origin: string;
+  /** What is being made, in the words an error is logged with. */
+  what: string;
+  /** The name a download is saved under, worked out once the render has started. */
+  fileName: () => string | Promise<string>;
+  abstractCount?: number;
+  /** Browser Rendering; a test gives its own. */
+  render?: Render;
+};
+
+/** A step after the claim that must not be the thing that fails: its own failure is logged and the run goes on. */
+async function bestEffort(what: string, run: () => Promise<unknown>): Promise<boolean> {
+  try {
+    await run();
+    return true;
+  } catch (error) {
+    logEvent("generated_pdf_step_failed", { what, error: String(error) }, { level: "error" });
+    return false;
+  }
+}
+
+/**
+ * Claims the document (a second run while one is going, or a chair who may not, throws the data layer's refusal), then
+ * renders and stores it. A failed render keeps the PDF made before, and a stored file the row no longer names is deleted.
+ */
+export async function generatePdf(
+  env: Env,
+  da: DataAccess,
+  actor: Actor,
+  input: GeneratePdfInput,
+): Promise<GeneratedPdf> {
+  const { editionId, category } = input;
+  const prior = await da.documents.getGeneratedForEdition(actor, editionId, category);
+  const claim = await da.documents.recordGenerating(actor, { editionId, category });
+  try {
+    const bytes = await (input.render ?? paperPdf)(env, input.html, {
+      origin: input.origin,
+      what: input.what,
+    });
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const r2Key = `editions/${editionId}/${input.stem}-${stamp}.pdf`;
+    const fileName = await input.fileName();
+    await env.BOOKS.put(r2Key, bytes, { httpMetadata: { contentType: PDF_MIME_TYPE } });
+    await da.documents.recordReady(actor, claim.id, {
+      r2Key,
+      fileName,
+      abstractCount: input.abstractCount,
+    });
+    // The row names the new file now: the one before it is no one's.
+    const replaced = prior?.r2Key;
+    if (replaced && replaced !== r2Key) {
+      await bestEffort("delete the replaced file", () => env.BOOKS.delete(replaced));
+    }
+    return "ready";
+  } catch (error) {
+    // The detail can name internal addresses, so it goes to the log and the chair gets a fixed message.
+    logEvent(
+      "generated_pdf_failed",
+      { category, editionId, error: String(error) },
+      { level: "error" },
+    );
+    if (prior?.genStatus === "ready" && prior.r2Key) {
+      const kept = prior;
+      const restored = await bestEffort("keep the previous file", () =>
+        da.documents.recordReady(actor, claim.id, {
+          r2Key: kept.r2Key!,
+          fileName: kept.fileName ?? "document.pdf",
+          abstractCount: kept.abstractCount ?? undefined,
+        }),
+      );
+      if (restored) return "kept-previous";
+    }
+    await bestEffort("mark the document failed", () => da.documents.recordFailed(actor, claim.id));
+    return "failed";
+  }
+}

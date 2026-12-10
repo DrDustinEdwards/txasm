@@ -90,25 +90,6 @@
   color: var(--crit);
   font-weight: var(--weight-semibold);
 }
-/* A boxed repeat (an author, an institution): a quiet frame, its number and buttons on one line. */
-.member-item {
-  display: grid;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border: var(--line-w) solid var(--line);
-  border-radius: var(--radius-m);
-  background: var(--surface);
-}
-.member-item-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.member-item-head h3 {
-  margin: 0;
-}
 .member-checks {
   display: flex;
   flex-wrap: wrap;
@@ -133,9 +114,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-}
-.member-actions .member-grow {
-  flex: 1;
 }
 
 /* The review sheet: the abstract to read beside the form to fill in, one above the other on a phone. */
@@ -182,27 +160,6 @@
   .member-timeline > li > :first-child {
     margin-block-start: var(--space-3);
   }
-}
-
-/* A choice with a line under it (a recommendation): the radio, its name, and what it means. */
-.member-choice {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border: var(--line-w) solid var(--line);
-  border-radius: var(--radius-m);
-  background: var(--surface);
-}
-.member-choice:has(input:checked) {
-  border-color: var(--accent);
-  background: var(--sunken);
-}
-.member-choice:focus-within {
-  outline: var(--focus-width) solid var(--ring);
-  outline-offset: var(--focus-offset);
-}
-.member-choice .member-help {
-  padding-inline-start: 1.75rem;
 }
 
 /* A list of the member's own things: a row is a title, a status and one line of facts. */

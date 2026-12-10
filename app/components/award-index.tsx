@@ -18,7 +18,7 @@ export function AwardIndex({ awards }: { awards: AwardIndexItem[] }) {
           <Link className="aw-index-name" to={`/awards/${a.slug}`}>
             {a.name}
           </Link>
-          <p>{a.summary}</p>
+          {a.summary ? <p>{a.summary}</p> : null}
           <span className="aw-index-facts">{yearRange(a.firstYear, a.lastYear)}</span>
         </li>
       ))}

@@ -10,13 +10,16 @@ import { FilterBar } from "capsomer/react/filter-bar";
 import type { Route } from "./+types/awardees";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
+import { refuseSearchFlood } from "~/lib/rate-limits.server";
 import { AwardsHead } from "~/components/awards-head";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { PAGES } from "~/lib/page-names";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { NativeSelect } from "capsomer/react/select-native";
 
-export const headers = () => publicPageHeaders();
+// A refusal (the search limit) is never stored: only the page itself is the same for every reader.
+export const headers: Route.HeadersFunction = ({ errorHeaders }) =>
+  errorHeaders ? new Headers() : publicPageHeaders();
 
 export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
@@ -34,7 +37,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const year = url.searchParams.get("year")?.trim() ?? "";
   const institution = url.searchParams.get("institution")?.trim() ?? "";
 
-  const da = getDataAccess(context.get(cloudflareContext).env);
+  const { env } = context.get(cloudflareContext);
+  const da = getDataAccess(env);
   const list = await da.awards.listWithStats();
   const awards = list.map((a) => ({
     slug: a.slug,
@@ -46,6 +50,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   // With a term or filter, the search. Without one, the latest
   // year's recipients: every year label that starts with the newest year on record ("2026" and "2026-2027").
   const hasQuery = Boolean(q || award || year || institution);
+  if (hasQuery) await refuseSearchFlood(env, request);
   const latest = Math.max(0, ...list.map((a) => Number.parseInt(a.lastYear ?? "", 10) || 0));
   const latestLabels = [
     ...new Set(

@@ -120,5 +120,5 @@ test("the mail handler forwards to every inbox, refuses an unknown address and f
   assert.deepEqual(some.state.sent, ["two@inbox.test"]);
 
   const none = message("admin@txasm.test", ["one@inbox.test", "two@inbox.test"]);
-  await assert.rejects(handleMail(none, env));
+  await assert.rejects(handleMail(none, env), /could not be forwarded to any inbox/);
 });

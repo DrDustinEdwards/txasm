@@ -469,7 +469,7 @@ test("the cron lists the minute and daily jobs, and the daily retention job prun
   const jobs = cronJobs(env);
   assert.deepEqual(Object.keys(jobs).sort(), ["* * * * *", "0 3 * * *"]);
   const names = allCronJobs(env).map((job) => job.name);
-  for (const name of ["rerender-stale", "page-dates", "retention"]) {
+  for (const name of ["rerender-stale", "abstracts-public", "page-dates", "retention"]) {
     assert.ok(names.includes(name), `${name} is scheduled`);
   }
   assert.equal(new Set(names).size, names.length, "no job is listed twice");
@@ -627,4 +627,106 @@ test("publishing a book freezes its HTML and reports the PDF pending when Browse
     .bind(EDITION)
     .first<{ gen_status: string }>();
   assert.equal(doc?.gen_status, "failed");
+});
+
+test("a generated PDF replaces its file, keeps the one before when a render fails, and leaves no old file behind", async () => {
+  const { getDataAccess } = await import("../app/lib/data-access");
+  const { generatePdf } = await import("../app/lib/generated-pdf.server");
+  const env = workerEnv as unknown as Env;
+  const da = getDataAccess(env);
+  const adminId = (await db
+    .prepare("SELECT id FROM user WHERE email = 'admin@example.com'")
+    .first<{ id: string }>())!.id;
+  const admin = { userId: adminId, grants: [{ role: "admin", editionId: null }] } as never;
+  const keys = async () =>
+    (await env.BOOKS.list({ prefix: `editions/${EDITION}/program-` })).objects.map((o) => o.key);
+  const run = (render: () => Promise<Uint8Array>) =>
+    generatePdf(env, da, admin, {
+      editionId: EDITION,
+      category: "program",
+      stem: "program",
+      html: "<p>program</p>",
+      origin: ORIGIN,
+      what: "the program",
+      fileName: () => "Program.pdf",
+      render,
+    });
+  const row = () =>
+    db
+      .prepare(
+        "SELECT gen_status, r2_key, generated_at FROM document WHERE edition_id = ? AND category = 'program'",
+      )
+      .bind(EDITION)
+      .first<{ gen_status: string; r2_key: string; generated_at: number }>();
+
+  assert.equal(await run(async () => new Uint8Array([1])), "ready");
+  const first = await row();
+  assert.equal(first?.gen_status, "ready");
+  assert.deepEqual(await keys(), [first?.r2_key]);
+
+  // The second file replaces the first: the row names it and the first is deleted.
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(await run(async () => new Uint8Array([2])), "ready");
+  const second = await row();
+  assert.notEqual(second?.r2_key, first?.r2_key);
+  assert.deepEqual(await keys(), [second?.r2_key]);
+
+  // A render that fails keeps the PDF made before, under its own time, and stores nothing.
+  assert.equal(
+    await run(async () => {
+      throw new Error("no browser");
+    }),
+    "kept-previous",
+  );
+  const kept = await row();
+  assert.equal(kept?.gen_status, "ready");
+  assert.equal(kept?.r2_key, second?.r2_key);
+  assert.equal(kept?.generated_at, second?.generated_at);
+  assert.deepEqual(await keys(), [second?.r2_key]);
+
+  // With no PDF before it, a failed run is marked failed and the next one can start.
+  await db
+    .prepare("DELETE FROM document WHERE edition_id = ? AND category = 'program'")
+    .bind(EDITION)
+    .run();
+  assert.equal(
+    await run(async () => {
+      throw new Error("no browser");
+    }),
+    "failed",
+  );
+  assert.equal((await row())?.gen_status, "failed");
+});
+
+test("the stored public pages are purged in the minute a scheduled meeting's abstracts become public", async () => {
+  const { purgeWhenAbstractsOpen } = await import("../app/lib/abstracts-open.server");
+  const env = workerEnv as unknown as Env;
+  const opens = Date.UTC(2031, 2, 1, 15, 0);
+  const insert = db.prepare(
+    "INSERT INTO edition (id, slug, name, season, year, status, abstracts_public_at, created_at, updated_at) VALUES (?, ?, ?, 'spring', ?, ?, ?, 1, 1)",
+  );
+  await db.batch([
+    insert.bind("ed-open-a", "spring-2031", "2031 Spring Meeting", 2031, "scheduled", opens),
+    // Not scheduled, so its date means nothing yet; and one with no date at all.
+    insert.bind("ed-open-b", "spring-2032", "2032 Spring Meeting", 2032, "decisions", opens),
+    insert.bind("ed-open-c", "spring-2033", "2033 Spring Meeting", 2033, "scheduled", null),
+  ]);
+  const purged: string[] = [];
+  const purge = async (why: string) => void purged.push(why);
+  const at = (ms: number) => new Date(opens + ms);
+
+  assert.equal(await purgeWhenAbstractsOpen(env, at(-1_000), purge), 0, "before the date");
+  assert.deepEqual(purged, []);
+  assert.equal(await purgeWhenAbstractsOpen(env, at(0), purge), 1, "at the date");
+  assert.equal(purged.length, 1);
+  assert.equal(await purgeWhenAbstractsOpen(env, at(30_000), purge), 1, "within the minute after");
+  purged.length = 0;
+  assert.equal(
+    await purgeWhenAbstractsOpen(env, at(60_000), purge),
+    0,
+    "a minute later it is done",
+  );
+  assert.equal(await purgeWhenAbstractsOpen(env, at(3_600_000), purge), 0);
+  assert.deepEqual(purged, []);
+  await db.prepare("DELETE FROM edition WHERE id IN ('ed-open-a','ed-open-b','ed-open-c')").run();
 });

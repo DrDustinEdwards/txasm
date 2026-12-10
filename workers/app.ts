@@ -23,8 +23,13 @@ import { earlyRedirect } from "../app/lib/legacy-redirects";
 import { FONT_PRELOADS } from "../app/lib/preloads";
 import { cacheLlmsFull, withProgramCopies } from "../app/lib/program-copies";
 import { getDataAccess } from "../app/lib/data-access";
-import { siteLabelsOf } from "../app/lib/site-meta";
-import { INDEXNOW_KEY, ROBOTS_DISALLOW, SITE_ORIGIN, isPrivatePath } from "../app/lib/site-meta";
+import {
+  INDEXNOW_KEY,
+  ROBOTS_DISALLOW,
+  SITE_ORIGIN,
+  isPrivatePath,
+  siteLabelsOf,
+} from "../app/lib/site-meta";
 
 /**
  * Carrel's site API under /api/carrel/v1 and its preview links (/preview/<token>, no key): the page's current source in

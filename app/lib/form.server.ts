@@ -68,8 +68,6 @@ function centralMoment(typed: string): Date | null {
   return moment;
 }
 
-// A datetime-local value, typed as Central time (the DateTimeField is given the same zone), returned as the UTC
-// instant D1 stores, daylight saving included; null when the field is blank.
 // A time typed on a day typed once ("2027-10-14" and "09:30", Central) as the moment it names. Both empty is no time;
 // a time without a day cannot be placed.
 export function parseTimeOnDay(
@@ -83,6 +81,8 @@ export function parseTimeOnDay(
   return centralMoment(`${date}T${clock}`);
 }
 
+// A datetime-local value, typed as Central time (the DateTimeField is given the same zone), returned as the UTC
+// instant D1 stores, daylight saving included; null when the field is blank.
 export function parseDateTime(value: FormDataEntryValue | null): Date | null {
   if (String(value ?? "").trim() === "") return null;
   return centralMoment(String(value).trim());

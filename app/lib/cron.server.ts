@@ -3,10 +3,10 @@
 // fires warns as "never ran".
 //
 // Every minute: site-api's upkeep (Carrel's failed hooks tried again), with 50 seconds so a hung run never runs into the
-// next minute's.
+// next minute's, the purge of the stored pages when a meeting's abstracts go public, and the re-render of stale pages.
 // Daily at 03:00 UTC: the nightly D1 backup, the uploads copy, the page dates, the retention prune, the people links
 // and the 404 and auth-event pruning, each stopped at its own timeout below. The dump must land before capsid-backups' 11:23 UTC Amazon copy, or the copy
-// takes the day before's dump and ages past 30 hours. Deadline jobs and reminders join the daily list when wired.
+// takes the day before's dump and ages past 30 hours.
 import {
   backupJob,
   DAILY_MINUTES,
@@ -20,6 +20,7 @@ import { runCarrelMaintenance } from "~/lib/carrel/handler.server";
 import { rerenderStalePages } from "~/lib/carrel/render.server";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { getDataAccess, getRetention } from "~/lib/data-access";
+import { purgeWhenAbstractsOpen } from "~/lib/abstracts-open.server";
 import { runPageDates } from "~/lib/page-dates.server";
 
 const MINUTE_CRON = "* * * * *";
@@ -31,6 +32,16 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
   return {
     [MINUTE_CRON]: [
       siteApiMaintenanceJob(() => runCarrelMaintenance(env)),
+      // A scheduled meeting's abstracts go public on their own date: the stored pages are purged at that minute.
+      {
+        name: "abstracts-public",
+        everyMinutes: 1,
+        timeoutMs: 20_000,
+        run: async () => {
+          const opened = await purgeWhenAbstractsOpen(env);
+          if (opened) logEvent("abstracts_public", { meetings: opened });
+        },
+      },
       // A page a Prelum upgrade left on an older render is stored again within a minute of the deploy.
       {
         name: "rerender-stale",

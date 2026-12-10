@@ -19,11 +19,14 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { getDataAccess } from "~/lib/data-access";
 import type { AbstractFormat, AbstractLevel } from "~/lib/vocab";
+import { refuseSearchFlood } from "~/lib/rate-limits.server";
 import { pastMeetings } from "~/lib/meeting-archive.server";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { PAGES } from "~/lib/page-names";
 
-export const headers = () => publicPageHeaders();
+// A refusal (the search limit) is never stored: only the page itself is the same for every reader.
+export const headers: Route.HeadersFunction = ({ errorHeaders }) =>
+  errorHeaders ? new Headers() : publicPageHeaders();
 
 export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
@@ -35,7 +38,8 @@ export function meta({ matches }: Route.MetaArgs) {
 
 /** The abstract search across every meeting on file: its own page, so the menu's two Past Meetings links go to two pages. */
 export async function loader({ context, request }: Route.LoaderArgs) {
-  const da = getDataAccess(context.get(cloudflareContext).env);
+  const { env } = context.get(cloudflareContext);
+  const da = getDataAccess(env);
   const url = new URL(request.url);
   const q = url.searchParams.get("q")?.trim() ?? "";
   const level = url.searchParams.get("level")?.trim() ?? "";
@@ -43,6 +47,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   const meeting = url.searchParams.get("meeting")?.trim() ?? "";
   const pageParam = Number(url.searchParams.get("page"));
   const hasQuery = Boolean(q || level || format || meeting);
+  if (hasQuery) await refuseSearchFlood(env, request);
   const [archive, found] = await Promise.all([
     pastMeetings(da),
     hasQuery

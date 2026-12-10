@@ -93,7 +93,7 @@ export function TrailMap({ cities, hrefs }: { cities: MapCity[]; hrefs: Record<s
             const y = `${((p.y / height) * 100).toFixed(2)}%`;
             const years = c.meetings.map((m) => m.year);
             return (
-              <div key={c.id} className="trail-map-spot" data-spot={c.id}>
+              <div key={c.id} data-spot={c.id}>
                 <button
                   type="button"
                   className="trail-map-hit"

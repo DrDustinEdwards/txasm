@@ -19,15 +19,22 @@ export function paymentProvider(env: Env, fetcher: typeof fetch = fetch): Paymen
   return createPayPal({ clientId, clientSecret, webhookId, live }, fetcher);
 }
 
-export const PAYMENT_OUTCOMES = [
-  "paid",
-  "pending",
-  "failed",
-  "stale",
-  "canceled",
-  "review",
-] as const;
+const PAYMENT_OUTCOMES = ["paid", "pending", "failed", "stale", "canceled", "review"] as const;
 export type PaymentOutcome = (typeof PAYMENT_OUTCOMES)[number];
+
+/**
+ * The notice a return names, from the `payment` word on the link. A link anyone can send must not state money that is
+ * not there: "paid" shows only when one of the payer's own registrations is paid. The other outcomes say nothing was
+ * charged or that someone will check, which is no claim of payment.
+ */
+export function paymentNoticeFor(
+  outcome: string | null,
+  mine: ReadonlyArray<{ paymentStatus: string }>,
+): PaymentOutcome | null {
+  const known = PAYMENT_OUTCOMES.find((value) => value === outcome) ?? null;
+  if (known === "paid" && !mine.some((row) => row.paymentStatus === "paid")) return null;
+  return known;
+}
 
 /** The page a payer leaves from and comes back to, and the return route under it. */
 export const registerPath = (slug: string) => `/meetings/${slug}/register`;

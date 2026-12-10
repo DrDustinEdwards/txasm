@@ -102,15 +102,16 @@ Then remove `.dev.vars` if you made it (`git status` should show nothing new).
 
 ## 3. Run the tests that cover the area
 
-`npm test` runs `tests/*.test.ts` on real D1 and R2 in Miniflare and takes under a
-minute. Run `npm test`, or one file named for the area (`ls tests/`):
+`npm test` runs `tests/*.test.ts` on real D1 and R2 in Miniflare and takes a few
+minutes. Run `npm test`, or one file named for the area (`ls tests/`):
 
 ```sh
 npx tsx --test tests/authorization.test.ts
 ```
 
 Run the other checks your change can trip (`typecheck`, `lint`, `format:check`,
-`check:console`, `check:migrations`, `check:session`) before the pull request.
+`check:console`, `check:migrations`, `check:session`, `check:dead-methods`, `check:pdfjs`) before the pull
+request.
 
 ## Rules and report
 
@@ -118,6 +119,7 @@ Follow the Rules and the report in [devkit's docs/verify.md](https://github.com/
 
 - Anything local cannot show (signed-in flows, email, PayPal, Access, the book
   PDF), named as not verified. The live check runs after the merge: CI's `deploy`
-  job (`.github/workflows/ci.yml`) waits for `/health` to report the commit,
-  fetches the home page and rolls back if it does not answer 200; look at
-  https://txasm.org/health and the home page after it.
+  job (`.github/workflows/ci.yml`) waits for `/health` to report the commit, checks
+  that the home page, `robots.txt`, `llms.txt` and `/meetings` answer 200, that an old
+  trailing-slash address is one 301 and that the sitemap lists more than 100 pages, and
+  rolls back if any fails; look at https://txasm.org/health and the home page after it.

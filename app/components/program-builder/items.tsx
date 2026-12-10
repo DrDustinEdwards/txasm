@@ -233,16 +233,13 @@ export function AddItemForms({
         <Stack as={Form} method="post" gap={3}>
           <input type="hidden" name="intent" value="item-add-custom" />
           <input type="hidden" name="sessionId" value={session.id} />
-          <label htmlFor={`custom-title-${session.id}`} className="cap-field-label">
-            Add a custom item
-          </label>
-          <input
+          <TextField
             id={`custom-title-${session.id}`}
+            label="Add a custom item"
             name="customTitle"
             type="text"
             required
             placeholder="Break, lunch, poster session"
-            className="cap-input"
           />
           <KindSelect id={`custom-kind-${session.id}`} defaultValue="other" />
           <input
