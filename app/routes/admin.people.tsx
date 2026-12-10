@@ -13,7 +13,7 @@ import { TextField } from "capsomer/react/field";
 import { Form, useActionData, useNavigation } from "react-router";
 import type { Route } from "./+types/admin.people";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin } from "~/lib/auth.server";
+import { requireArea } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
@@ -28,7 +28,7 @@ export function meta({ matches }: Route.MetaArgs) {
 const PER_PAGE = 50;
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "people");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const url = new URL(request.url);
   const q = url.searchParams.get("q") ?? "";
@@ -57,7 +57,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "people");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const form = await readForm(request, FORM_LIMIT);
   try {

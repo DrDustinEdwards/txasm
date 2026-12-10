@@ -2,14 +2,7 @@
 // at /admin/trail.
 import { asc, desc, eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import {
-  type Actor,
-  type DB,
-  firstOrNotFound,
-  ForbiddenError,
-  isAdmin,
-  ValidationError,
-} from "./core";
+import { type Actor, type DB, firstOrNotFound, ForbiddenError, can, ValidationError } from "./core";
 
 export interface NationalMeetingInput {
   year: number;
@@ -47,7 +40,7 @@ export function createTrailNational(db: DB) {
     },
 
     async create(actor: Actor, input: NationalMeetingInput) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "content")) throw new ForbiddenError();
       const [created] = await db
         .insert(schema.trailNationalMeeting)
         .values(validate(input))
@@ -56,7 +49,7 @@ export function createTrailNational(db: DB) {
     },
 
     async update(actor: Actor, id: string, input: NationalMeetingInput) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "content")) throw new ForbiddenError();
       return firstOrNotFound(
         db
           .update(schema.trailNationalMeeting)
@@ -67,7 +60,7 @@ export function createTrailNational(db: DB) {
     },
 
     async remove(actor: Actor, id: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "content")) throw new ForbiddenError();
       await db.delete(schema.trailNationalMeeting).where(eq(schema.trailNationalMeeting.id, id));
       return { id };
     },

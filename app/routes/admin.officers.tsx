@@ -9,8 +9,9 @@ import { Disclosure } from "capsomer/react/disclosure";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.officers";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin } from "~/lib/auth.server";
-import { getDataAccess } from "~/lib/data-access";
+import { requireArea } from "~/lib/auth.server";
+import { getDataAccess, isAdmin } from "~/lib/data-access";
+import { OfficerAccessForm, type OfficerAccess } from "~/components/officer-access-form";
 import { OFFICER_SECTION_LABELS, OFFICER_SECTIONS, type OfficerSection } from "~/lib/vocab";
 import { ValidationError } from "~/lib/data-access/core";
 import { termLabel } from "~/lib/data-access/officers";
@@ -27,9 +28,11 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "content");
   const da = getDataAccess(context.get(cloudflareContext).env);
-  return { rows: await da.branchOfficers.listAll(actor) };
+  // Who may open the admin area is the admins' to see and change; an officer editing this page gets the list alone.
+  const access = isAdmin(actor) ? Object.fromEntries(await da.officerAccess.list(actor)) : null;
+  return { rows: await da.branchOfficers.listAll(actor), access };
 }
 
 function optionalYear(value: FormDataEntryValue | null): number | null {
@@ -58,7 +61,7 @@ function readInput(form: FormData) {
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "content");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "");
@@ -68,6 +71,12 @@ export async function action({ request, context }: Route.ActionArgs) {
     remove: async () => (id ? da.branchOfficers.remove(actor, id) : undefined),
     create: () => da.branchOfficers.create(actor, readInput(form)),
     update: () => da.branchOfficers.update(actor, id, readInput(form)),
+    access: () =>
+      da.officerAccess.set(actor, id, {
+        email: String(form.get("accountEmail") ?? ""),
+        areas: form.getAll("areas").map(String),
+      }),
+    "access-remove": () => da.officerAccess.remove(actor, id),
   });
 }
 
@@ -144,7 +153,16 @@ function summary(row: Row): string {
   return [row.name ?? "", row.affiliation ?? ""].filter((p) => p.length > 0).join(" · ");
 }
 
-function OfficerRow({ row, submitting }: { row: Row; submitting: boolean }) {
+function OfficerRow({
+  row,
+  submitting,
+  access,
+}: {
+  row: Row;
+  submitting: boolean;
+  /** For an admin, on a current officer: the line's access, or null when it has none. Undefined shows no access form. */
+  access?: OfficerAccess | null;
+}) {
   const section = row.section;
   return (
     <li className="row-pad">
@@ -176,6 +194,15 @@ function OfficerRow({ row, submitting }: { row: Row; submitting: boolean }) {
             </button>
           </Stack>
         </EditDisclosure>
+        {access !== undefined ? (
+          <OfficerAccessForm
+            officerId={row.id}
+            name={row.name ?? "this officer"}
+            listedEmail={row.email ?? ""}
+            access={access ?? undefined}
+            submitting={submitting}
+          />
+        ) : null}
       </Stack>
     </li>
   );
@@ -211,7 +238,7 @@ function PastGroups({ rows, submitting }: { rows: Row[]; submitting: boolean }) 
 }
 
 export default function AdminOfficers({ loaderData }: Route.ComponentProps) {
-  const { rows } = loaderData;
+  const { rows, access } = loaderData;
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
@@ -235,7 +262,12 @@ export default function AdminOfficers({ loaderData }: Route.ComponentProps) {
             ) : (
               <ul className="divided">
                 {sectionRows.map((row) => (
-                  <OfficerRow key={row.id} row={row} submitting={submitting} />
+                  <OfficerRow
+                    key={row.id}
+                    row={row}
+                    submitting={submitting}
+                    access={access && section === "officer" ? (access[row.id] ?? null) : undefined}
+                  />
                 ))}
               </ul>
             )}

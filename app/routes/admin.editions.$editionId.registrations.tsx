@@ -23,7 +23,7 @@ import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { formatDate } from "capsomer/behavior/time";
 import { DATE_TIME, formatDeadline, joinMeta } from "~/lib/format";
 import { readForm } from "@dustinedwards/site-runtime/body";
-import { requireChair, requireChairEdition } from "~/lib/auth.server";
+import { requireRegistrations, requireRegistrationsEdition } from "~/lib/auth.server";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
@@ -51,7 +51,7 @@ const PAYMENT_TONES = { unpaid: "warn", paid: "ok", refunded: "info", waived: "o
 
 // The filter, search, counts and totals are worked out here, so the page gets only the rows it shows.
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const { actor, da, edition } = await requireChairEdition(request, params.editionId);
+  const { actor, da, edition } = await requireRegistrationsEdition(request, params.editionId);
   const all = await da.registrations.listForEdition(actor, edition.id);
   const active = all.filter((row) => row.status === "active");
   const sum = (list: typeof all) => list.reduce((total, row) => total + row.totalCents, 0);
@@ -86,7 +86,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireChair(request, params.editionId);
+  const { actor } = await requireRegistrations(request, params.editionId);
   const { env } = context.get(cloudflareContext);
   const { registrations } = getDataAccess(env);
   const form = await readForm(request, FORM_LIMIT);

@@ -16,6 +16,7 @@ import { createJudgeScores } from "./data-access/judging-scores";
 import { createChairTools } from "./data-access/chair-tools";
 import { createContactMessages } from "./data-access/contact";
 import { createMailForwards } from "./data-access/mail-forwards";
+import { createOfficerAccess } from "./data-access/officer-access";
 import { createDecisions } from "./data-access/decisions";
 import { createBooks } from "./data-access/books";
 import { createProgram, createProgramSessions } from "./data-access/program";
@@ -68,8 +69,11 @@ export {
   isChairAnywhere,
   isReviewerAnywhere,
   isJudgeAnywhere,
+  can,
+  isOfficer,
+  runsRegistrations,
 } from "./data-access/core";
-export type { Actor } from "./data-access/core";
+export type { Actor, OfficerArea } from "./data-access/core";
 export { authorMayEdit, submissionWindow } from "./data-access/abstract-rules";
 export { refundsEndAt, registrationWindow } from "./data-access/registrations";
 export type { SettleOutcome } from "./data-access/payments";
@@ -112,6 +116,7 @@ function createDataAccess(db: DB) {
     chairTools: createChairTools(db),
     contactMessages: createContactMessages(db),
     mailForwards: createMailForwards(db),
+    officerAccess: createOfficerAccess(db),
     books: createBooks(db),
     programSessions: createProgramSessions(db),
     programItems: createProgramItems(db),

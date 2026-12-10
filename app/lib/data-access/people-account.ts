@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
-import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
+import { type Actor, type DB, ForbiddenError, can, runBatch } from "./core";
 import { membershipOf } from "./membership";
 import { personIdForEmail } from "./people-find";
 import { meetingsAttended } from "./people-activity";
@@ -21,7 +21,7 @@ export function createPeopleAccount(db: DB) {
      * sign-in finds them. An address already on another person is left alone. Never shown.
      */
     async collectEmails(actor: Actor): Promise<{ onFile: number }> {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       const officers = await db
         .select({ personId: schema.branchOfficer.personId, email: schema.branchOfficer.email })
         .from(schema.branchOfficer)

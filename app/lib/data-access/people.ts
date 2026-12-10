@@ -8,7 +8,7 @@ import {
   clampSearchTerm,
   type DB,
   ForbiddenError,
-  isAdmin,
+  can,
   runBatch,
   ValidationError,
 } from "./core";
@@ -104,7 +104,7 @@ export function createPeople(db: DB) {
 
     // Live people (not merged away) whose name, institution or any spelling holds the search words.
     async list(actor: Actor, query = "", limit = 100, offset = 0) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       return db
         .select()
         .from(schema.person)
@@ -116,7 +116,7 @@ export function createPeople(db: DB) {
 
     /** How many people `list` would find with no limit: the real total behind the page. */
     async count(actor: Actor, query = "") {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       const [row] = await db
         .select({ n: count() })
         .from(schema.person)
@@ -125,7 +125,7 @@ export function createPeople(db: DB) {
     },
 
     async get(actor: Actor, id: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       const person = await firstOrNotFound(
         db.select().from(schema.person).where(eq(schema.person.id, id)),
       );
@@ -191,7 +191,7 @@ export function createPeople(db: DB) {
         hidden?: boolean;
       },
     ) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       await refuseIfMerged(id);
       const set: Partial<typeof schema.person.$inferInsert> = {};
       if (patch.displayName !== undefined) {
@@ -224,7 +224,7 @@ export function createPeople(db: DB) {
 
     /** Adds another spelling to a person, so later imports match it. */
     async addName(actor: Actor, id: string, name: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       await refuseIfMerged(id);
       const normalized = normalizeName(name);
       if (!normalized) throw new ValidationError("Enter a name.");
@@ -240,7 +240,7 @@ export function createPeople(db: DB) {
      * merged person's spellings as the winner's.
      */
     async merge(actor: Actor, winnerId: string, loserId: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       if (winnerId === loserId) throw new ValidationError("Choose two different people.");
       const target = await resolve(winnerId);
       const loser = await firstOrNotFound(
@@ -295,7 +295,7 @@ export function createPeople(db: DB) {
      * whose printed name both people used stays with the winner for an admin to move.
      */
     async split(actor: Actor, loserId: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!can(actor, "people")) throw new ForbiddenError();
       const loser = await firstOrNotFound(
         db.select().from(schema.person).where(eq(schema.person.id, loserId)),
       );

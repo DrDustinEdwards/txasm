@@ -13,7 +13,7 @@ import type { Route } from "./+types/admin.editions.$editionId.categories";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin } from "~/lib/auth.server";
+import { requireArea } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { REGISTRATION_KINDS } from "~/lib/vocab";
 import { IntentForm, useResetKey } from "~/components/intent-form";
@@ -29,7 +29,7 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "registrations");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const [edition, fees, editions] = await Promise.all([
     da.editions.getById(actor, params.editionId),
@@ -46,7 +46,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "registrations");
   const form = await readForm(request, FORM_LIMIT);
   const da = getDataAccess(context.get(cloudflareContext).env);
   try {

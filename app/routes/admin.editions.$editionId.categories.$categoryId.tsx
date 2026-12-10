@@ -8,7 +8,7 @@ import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin, requireAdminEdition } from "~/lib/auth.server";
+import { requireArea, requireAreaEdition } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
@@ -19,7 +19,11 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const { actor, da, edition } = await requireAdminEdition(request, params.editionId);
+  const { actor, da, edition } = await requireAreaEdition(
+    request,
+    "registrations",
+    params.editionId,
+  );
   const fees = await da.registrationCategories.listForEdition(actor, params.editionId);
   const fee = fees.find((row) => row.id === params.categoryId);
   if (!fee) throw new Response("Not found", { status: 404 });
@@ -27,7 +31,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireArea(request, "registrations");
   const form = await readForm(request, FORM_LIMIT);
   try {
     const da = getDataAccess(context.get(cloudflareContext).env);
