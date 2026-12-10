@@ -22,7 +22,7 @@ export interface BookAuthor {
   isPresenting: boolean;
   isCorresponding: boolean;
   affiliationOrdinals: number[]; // superscript numbers on the author line
-  personId?: string | null; // the person behind the printed name, for the public page's profile link
+  personId?: string | null; // the person behind the printed name
 }
 
 export interface BookAffiliation {

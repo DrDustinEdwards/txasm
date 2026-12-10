@@ -13,7 +13,6 @@ import { abstractHead, pageHead, siteNameOf } from "~/lib/site-meta";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
-import { PersonLink } from "~/components/person-link";
 
 export const headers = () => publicPageHeaders();
 
@@ -90,9 +89,7 @@ export default function AbstractPage({ loaderData }: Route.ComponentProps) {
               ].filter((p) => p.length > 0);
               return (
                 <li key={`${author.name}-${i}`}>
-                  <strong>
-                    <PersonLink name={author.name} profile={author.profile} />
-                  </strong>
+                  <strong>{author.name}</strong>
                   {author.affiliationOrdinals.length > 0 ? (
                     <sup>{author.affiliationOrdinals.join(",")}</sup>
                   ) : null}

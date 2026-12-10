@@ -51,7 +51,7 @@ const MY_PAGES = [
 ] as const;
 
 // The member's own pages side by side, on every one of them, so no page leaves the next one to be found in the account
-// menu: abstracts, registrations (with the check-in code) and the record (with the public page and certificates).
+// menu: abstracts, registrations (with the check-in code) and the record (with certificates).
 export function MyPagesNav({ current }: { current: (typeof MY_PAGES)[number]["to"] }) {
   return (
     <nav aria-label="My pages" className="cap-cluster">

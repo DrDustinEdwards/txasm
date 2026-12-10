@@ -1,12 +1,6 @@
 import { eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import {
-  DEFAULT_ACTIVE_MONTHS,
-  DEFAULT_WORD_LIMIT,
-  DEFAULT_PROFILE_ROLES,
-  PROFILE_ROLES,
-  type ProfileRole,
-} from "../vocab";
+import { DEFAULT_ACTIVE_MONTHS, DEFAULT_WORD_LIMIT } from "../vocab";
 import { type Actor, type DB, ForbiddenError, isAdmin, ValidationError } from "./core";
 import { DEFAULT_DELETED_RECORD_YEARS } from "../retention-periods";
 import { isEmail } from "@dustinedwards/site-runtime/email";
@@ -31,7 +25,6 @@ export interface PlatformSettings {
   facebookUrl: string | null;
   footerLinks: FooterLink[];
   defaultAbstractWordLimit: number;
-  profileRoles: ProfileRole[];
   activeMonths: number;
   /** The agreement a registrant ticks; empty asks none. */
   conductText: string;
@@ -52,23 +45,11 @@ export interface PlatformSettingsPatch {
   facebookUrl?: string | null;
   footerLinks?: FooterLink[];
   defaultAbstractWordLimit?: number;
-  profileRoles?: string[];
   activeMonths?: number;
   conductText?: string;
   conductUrl?: string | null;
   refundsEndAtEarlyDeadline?: boolean;
   deletedRecordYears?: number;
-}
-
-function parseProfileRoles(raw: string | null): ProfileRole[] {
-  if (raw === null) return [...DEFAULT_PROFILE_ROLES];
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (Array.isArray(parsed)) return PROFILE_ROLES.filter((role) => parsed.includes(role));
-  } catch {
-    // A value that is not JSON reads as the default, like the footer links.
-  }
-  return [...DEFAULT_PROFILE_ROLES];
 }
 
 function parseFooterLinks(raw: string | null): FooterLink[] {
@@ -124,7 +105,6 @@ export function resolveSettings(
     facebookUrl: row.facebookUrl,
     footerLinks: parseFooterLinks(row.footerLinks),
     defaultAbstractWordLimit: row.defaultAbstractWordLimit,
-    profileRoles: parseProfileRoles(row.profileRoles),
     activeMonths: row.activeMonths,
     conductText: row.conductText ?? "",
     conductUrl: row.conductUrl,
@@ -211,15 +191,6 @@ export function createSettings(db: DB) {
           );
         }
         set.defaultAbstractWordLimit = patch.defaultAbstractWordLimit;
-      }
-      if (patch.profileRoles !== undefined) {
-        const unknown = patch.profileRoles.filter(
-          (r) => !(PROFILE_ROLES as readonly string[]).includes(r),
-        );
-        if (unknown.length > 0) throw new ValidationError("Choose profile groups from the list.");
-        set.profileRoles = JSON.stringify(
-          PROFILE_ROLES.filter((r) => patch.profileRoles!.includes(r)),
-        );
       }
       if (patch.activeMonths !== undefined) {
         if (!Number.isInteger(patch.activeMonths) || patch.activeMonths < 1) {

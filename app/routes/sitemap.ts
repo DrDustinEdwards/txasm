@@ -18,13 +18,12 @@ const newest = (dates: Array<Date | null | undefined>) =>
 export async function loader({ context, request }: Route.LoaderArgs) {
   const env = context.get(cloudflareContext).env;
   const da = getDataAccess(env);
-  const [noindex, meetings, withProgram, awards, profiles, changed, tracked, ...documents] =
+  const [noindex, meetings, withProgram, awards, changed, tracked, ...documents] =
     await Promise.all([
       da.pages.noindexPaths(),
       da.editions.listPublic(),
       da.programSessions.listSlugsWithProgram(),
       da.awards.listAll(),
-      da.people.listProfiles(),
       da.sitemap.lastModified(),
       pageRecordStore(env).load(),
       ...(["newsletter", "abstract_book", "program"] as const).map(async (category) => {
@@ -66,7 +65,6 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     }),
     ...abstractPages.flat(),
     ...awards.map((a) => ({ path: `/awards/${a.slug}`, lastmod: changed.award.get(a.id) })),
-    ...profiles.map((p) => ({ path: `/people/${p.slug}`, lastmod: p.updatedAt })),
     ...documents.flatMap((c) => c.docs),
   ];
   const body = sitemapDocument(
