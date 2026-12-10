@@ -78,6 +78,7 @@
     "0073_flows_check_triggers.sql": "e5fc9259565c323192b60555fa449ac6b764415330532fd680c1be1e92ea7e1c",
     "0074_deleted_account_records.sql": "3c24bb92aa180a91432906de56f954f0d07db343cf181a73f824bbc80961bb32",
     "0075_institution_alias.sql": "3d0093987b02fb9e180fc258727073cec98ee18f3b00ceeb212517479c1dc5c2",
-    "0076_institution_alias_more.sql": "7abd66fe78737d56f9e8e1dfb1d0e1dea78f18ee938d969d4e7dfd5a02383174"
+    "0076_institution_alias_more.sql": "7abd66fe78737d56f9e8e1dfb1d0e1dea78f18ee938d969d4e7dfd5a02383174",
+    "0077_mail_forward.sql": "5c19366618ce1df55b04e0abd6b1f8c30a3ca2ef22450dcf6b878c078dcd0356"
   }
 }

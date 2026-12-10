@@ -16,6 +16,7 @@ import { withSecurityHeaders } from "../app/lib/security-headers";
 import { carrelRequestApi } from "../app/lib/carrel/handler.server";
 import { pagePreviewContext } from "../app/lib/preview-context";
 import { allCronJobs, cronJobs } from "../app/lib/cron.server";
+import { handleMail } from "./mail";
 import { setPageRenderer } from "@drdustinedwards/site-helpers/lastmod";
 import { backupStatus } from "../app/lib/backup.server";
 import { earlyRedirect } from "../app/lib/legacy-redirects";
@@ -153,7 +154,8 @@ export class Renderer extends siteRenderer(WorkerEntrypoint<Env>, site) {}
 
 export class CronTicker extends tickerFor((env) => cronJobs(env)) {}
 
-export default siteWorker(site) satisfies ExportedHandler<Env>;
+// Mail for an address at the site's domain comes in through Email Routing's catch-all rule (workers/mail.ts).
+export default { ...siteWorker(site), email: handleMail } satisfies ExportedHandler<Env>;
 
 // The sign-in's per-address limits (RATE_LIMITER, app/lib/auth.server.ts).
 export { RateLimiter } from "@dustinedwards/site-runtime/rate-limit/durable-object";
