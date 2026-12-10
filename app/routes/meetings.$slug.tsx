@@ -10,7 +10,12 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { getDataAccess } from "~/lib/data-access";
 import { pastMeetings } from "~/lib/meeting-archive.server";
-import { abstractContents, groupByTopic, untopicedLabelOf } from "~/lib/meeting-display";
+import {
+  abstractContents,
+  abstractsLabel,
+  groupByTopic,
+  untopicedLabelOf,
+} from "~/lib/meeting-display";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { AbstractContents } from "~/components/abstract-contents";
 
@@ -50,7 +55,7 @@ export default function Meeting({ loaderData }: Route.ComponentProps) {
   const { meeting: m, contents } = loaderData;
   const abstracts = `/meetings/${m.slug}/abstracts`;
   const reading = [
-    ...(m.abstracts > 0 ? [{ label: `${m.abstracts} abstracts`, href: abstracts }] : []),
+    ...(m.abstracts > 0 ? [{ label: abstractsLabel(m.abstracts), href: abstracts }] : []),
     ...[m.program, m.book].filter((d) => d !== null),
   ];
   return (

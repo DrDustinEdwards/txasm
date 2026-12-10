@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  abstractsLabel,
   belongsTo,
   dateRange,
   documentOnlyMeetings,
@@ -144,5 +145,12 @@ describe("groupByTopic", () => {
         ["A", 1],
       ],
     );
+  });
+});
+
+describe("abstractsLabel", () => {
+  it("says one abstract in the singular", () => {
+    assert.equal(abstractsLabel(1), "1 abstract");
+    assert.equal(abstractsLabel(161), "161 abstracts");
   });
 });

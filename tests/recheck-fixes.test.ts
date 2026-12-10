@@ -5,6 +5,13 @@ import { eventDate } from "../app/lib/site-meta";
 import { DECISION_OUTCOME_ACTIONS, DECISION_OUTCOME_LABELS, reviewSummary } from "../app/lib/vocab";
 import { resolveSettings } from "../app/lib/data-access/settings";
 
+test("the nominations deadline leaves a longer day alone", () => {
+  const now = new Date("2026-12-08T12:00:00Z");
+  for (const text of ["Deadline: August 15", "Deadline: August 10", "Deadline: August 1st"]) {
+    assert.equal(withDeadlineYear(`<p>${text}</p>`, now), `<p>${text}</p>`);
+  }
+});
+
 test("the nominations deadline names the next August 1", () => {
   const html = "<p>Deadline: August 1</p><p>Deadline: August 1</p>";
   assert.equal(
