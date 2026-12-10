@@ -1,4 +1,4 @@
-import { index, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { createdAt, edition, pk, tsMs, updatedAt } from "./schema";
 
 import type { SentEmailKind } from "../lib/vocab";
@@ -47,6 +47,19 @@ export const editionCertificate = sqliteTable("edition_certificate", {
   signer2Name: text("signer2_name"),
   signer2Title: text("signer2_title"),
   releasedAt: tsMs("released_at"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+// What a meeting remembers about printing its name badges: the insert stock it prints on (badge-sheets.ts) and the fine
+// adjustment its printer needs, in hundredths of an inch, so the next print starts where the last one lined up.
+export const editionBadgeSetting = sqliteTable("edition_badge_setting", {
+  editionId: text("edition_id")
+    .primaryKey()
+    .references(() => edition.id, { onDelete: "cascade" }),
+  sheet: text("sheet").notNull(),
+  offsetX: integer("offset_x").notNull().default(0),
+  offsetY: integer("offset_y").notNull().default(0),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

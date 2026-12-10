@@ -95,3 +95,10 @@ export function statusOf(
   if (totalCents === 0 || (summary.waivedCents > 0 && summary.balanceCents <= 0)) return "waived";
   return "unpaid";
 }
+
+/**
+ * What owed back would exceed what was received once `entries` are added to `ledger`: a waived price made cheaper has its
+ * waiver come down with it (a waiver entry of this amount), so no one is told they are owed money they never paid.
+ */
+export const unreceivedOwedBackCents = (ledger: Money[], entries: Money[]): number =>
+  negate(summarize([...ledger, ...entries]).balanceCents) - summarize(ledger).receivedCents;

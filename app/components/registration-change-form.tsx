@@ -5,7 +5,7 @@ import { TextField } from "capsomer/react/field";
 import { Panel } from "capsomer/react/panel";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
-import { formatMoney } from "@dustinedwards/site-runtime/money";
+import { formatMoney, moneyInputValue } from "@dustinedwards/site-runtime/money";
 import { ButtonLink } from "capsomer/react/link";
 import { AddonList } from "~/components/addon-list";
 import { IntentForm } from "~/components/intent-form";
@@ -13,7 +13,7 @@ import { errorFor, type FieldError as FieldErrorData } from "~/lib/field-errors"
 import { formatDate } from "capsomer/behavior/time";
 import { DATE_MEDIUM, formatDeadline } from "~/lib/format";
 import type { ChangeQuote } from "~/lib/data-access/registration-change-types";
-import { ATTENDEE_LIMITS } from "~/lib/vocab";
+import { ADJUST_NOTE_MAX, ATTENDEE_LIMITS } from "~/lib/vocab";
 
 export interface ChangeFee {
   id: string;
@@ -46,6 +46,7 @@ export interface ChangeRecord {
   amountCents: number;
   fromTotalCents: number | null;
   toTotalCents: number | null;
+  note?: string | null;
   createdAt: Date;
 }
 
@@ -86,6 +87,7 @@ export function RegistrationChangeForm({
   history,
   backTo,
   controlPasses,
+  canAdjust,
 }: {
   registration: ChangeRegistration;
   fees: ChangeFee[];
@@ -104,6 +106,8 @@ export function RegistrationChangeForm({
   backTo: string;
   /** Handing it over passes control of it to the new person. */
   controlPasses: boolean;
+  /** An organizer of the meeting may also correct the total itself. */
+  canAdjust: boolean;
 }) {
   const submitting = useNavigation().state === "submitting";
   const error = (id: string) => errorFor(errors, id);
@@ -236,6 +240,35 @@ export function RegistrationChangeForm({
         </IntentForm>
       </Panel>
 
+      {canAdjust ? (
+        <Panel title="Adjust Total">
+          <IntentForm intent="adjust" submit="Adjust Total" gap={4}>
+            <Text>
+              Set the total when it is wrong for a reason the type and add-ons do not show. Money
+              already paid stays paid: a higher total leaves a balance due, a lower one is owed
+              back. The change and your note are kept in the history.
+            </Text>
+            <TextField
+              id="total"
+              name="total"
+              label="New total"
+              required
+              inputMode="decimal"
+              autoComplete="off"
+              defaultValue={moneyInputValue(registration.totalCents, registration.currency)}
+            />
+            <TextField
+              id="note"
+              name="note"
+              label="Reason"
+              required
+              autoComplete="off"
+              maxLength={ADJUST_NOTE_MAX}
+            />
+          </IntentForm>
+        </Panel>
+      ) : null}
+
       {history.length > 0 ? (
         <Panel title="Earlier Changes">
           <ul className="divided">
@@ -255,6 +288,9 @@ export function RegistrationChangeForm({
                     ? ` (${money(change.fromTotalCents)} to ${money(change.toTotalCents)})`
                     : ""}
                   .
+                  {canAdjust && change.kind === "adjustment" && change.note
+                    ? ` Reason: ${change.note}.`
+                    : ""}
                 </Text>
               </li>
             ))}

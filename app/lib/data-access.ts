@@ -27,6 +27,8 @@ import { createEditions } from "./data-access/editions";
 import { createRegistrationCategories } from "./data-access/registration-fees";
 import { createRegistrations } from "./data-access/registrations";
 import { createPaymentEvents } from "./data-access/payment-events";
+import { createRegistrationAdjust } from "./data-access/registration-adjust";
+import { createPaymentList } from "./data-access/payment-list";
 import { createPayments } from "./data-access/payments";
 import { createInvitedSpeakers, createSponsors } from "./data-access/speakers-sponsors";
 import { createAwardRecipients, createAwards } from "./data-access/awards";
@@ -46,6 +48,7 @@ import { createNotices } from "./data-access/notices";
 import { createRetention } from "./data-access/retention";
 import { createCheckIn } from "./data-access/check-in";
 import { createEmailLog } from "./data-access/email-log";
+import { createBadges } from "./data-access/badges";
 import { createCertificates } from "./data-access/certificates";
 import { createRegistrationOwn } from "./data-access/registration-own";
 import { createRegistrationChanges } from "./data-access/registration-change";
@@ -143,6 +146,7 @@ function createDataAccess(db: DB) {
     registrationCategories: createRegistrationCategories(db),
     registrations: createRegistrations(db),
     payments: createPayments(db),
+    paymentList: createPaymentList(db),
     abstractCategories: createAbstractCategories(db),
     settings: createSettings(db),
     pages: createPages(db),
@@ -150,9 +154,11 @@ function createDataAccess(db: DB) {
     account: createAccount(db),
     emailLog: createEmailLog(db),
     checkIn: createCheckIn(db),
+    badges: createBadges(db),
     certificates: createCertificates(db),
     registrationOwn: createRegistrationOwn(db),
     registrationChanges: createRegistrationChanges(db),
+    registrationAdjust: createRegistrationAdjust(db),
     presenters: createPresenters(db),
     reminders: createReminders(db),
     attention: createAttention(db),

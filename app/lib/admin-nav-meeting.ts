@@ -63,6 +63,15 @@ export const MEETING: Item[] = [
     rank: 2,
   },
   {
+    id: "payments",
+    group: "Registration",
+    label: "Payments",
+    href: at("/payments"),
+    icon: "payments",
+    rule: { registrations: true },
+    rank: 13,
+  },
+  {
     id: "check-in",
     group: "Registration",
     label: "Check-In",

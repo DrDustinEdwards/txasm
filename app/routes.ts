@@ -101,6 +101,7 @@ export default [
       "admin/editions/:editionId/registrations",
       "routes/admin.editions.$editionId.registrations.tsx",
     ),
+    route("admin/editions/:editionId/payments", "routes/admin.editions.$editionId.payments.tsx"),
     route(
       "admin/editions/:editionId/registrations/:registrationId",
       "routes/admin.editions.$editionId.registrations.$registrationId.tsx",
@@ -136,6 +137,7 @@ export default [
       "routes/admin.editions.$editionId.certificates.tsx",
     ),
     route("admin/editions/:editionId/badges", "routes/admin.editions.$editionId.badges.tsx"),
+    route("admin/editions/:editionId/badges/pdf", "routes/admin.editions.$editionId.badges.pdf.ts"),
     route("admin/editions/:editionId/program", "routes/admin.editions.$editionId.program.tsx"),
     route("admin/editions/:editionId/speakers", "routes/admin.editions.$editionId.speakers.tsx"),
     route("admin/editions/:editionId/sponsors", "routes/admin.editions.$editionId.sponsors.tsx"),
@@ -161,6 +163,10 @@ export default [
   route(
     "admin/editions/:editionId/registrations/export",
     "routes/admin.editions.$editionId.registrations.export.ts",
+  ),
+  route(
+    "admin/editions/:editionId/payments/export",
+    "routes/admin.editions.$editionId.payments.export.ts",
   ),
   route("admin/members/export", "routes/admin.members.export.ts"),
   route(
