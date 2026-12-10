@@ -50,10 +50,19 @@ test("a reader cannot copy certificate wording into a meeting", async () => {
 test("a reader cannot change a meeting's options, the settings or the national meetings", async () => {
   assert.equal(
     await refusedStatus(
+      "../app/routes/admin.editions.$editionId.settings",
+      `/admin/editions/${EDITION}/settings`,
+      { editionId: EDITION },
+      { intent: "save", status: "draft", hideAuthorsFromReviewers: "on" },
+    ),
+    403,
+  );
+  assert.equal(
+    await refusedStatus(
       "../app/routes/admin.editions.$editionId",
       `/admin/editions/${EDITION}`,
       { editionId: EDITION },
-      { intent: "save", status: "draft", hideAuthorsFromReviewers: "on" },
+      { intent: "stage", status: "draft" },
     ),
     403,
   );

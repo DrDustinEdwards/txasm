@@ -1,5 +1,6 @@
 import { logEvent, OWASP_EVENTS } from "@dustinedwards/site-runtime/log";
 import type { FieldError } from "../field-errors";
+import { OFFICER_AREAS, OFFICER_AREA_NAMES, type OfficerArea } from "../officer-areas";
 import { and, eq, inArray } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { BatchItem } from "drizzle-orm/batch";
@@ -93,24 +94,7 @@ interface Grant {
 // The parts of the admin area an admin can open to a current officer, one tick each (the Branch Officers admin page).
 // Settings, email forwards, a meeting's roles and this list itself are the admins' alone; a meeting's reviews, decisions
 // and judging are its chairs'.
-export const OFFICER_AREAS = [
-  "meetings",
-  "registrations",
-  "people",
-  "awards",
-  "content",
-  "messages",
-] as const;
-export type OfficerArea = (typeof OFFICER_AREAS)[number];
-
-export const OFFICER_AREA_NAMES: Record<OfficerArea, string> = {
-  meetings: "Meetings",
-  registrations: "Registrations and Payments",
-  people: "Members and People",
-  awards: "Awards",
-  content: "Site Content",
-  messages: "Messages",
-};
+export { OFFICER_AREAS, OFFICER_AREA_NAMES, type OfficerArea };
 
 /** The areas in a stored or posted list, in OFFICER_AREAS order; a word that is not an area is dropped. */
 export function officerAreas(words: readonly string[]): OfficerArea[] {

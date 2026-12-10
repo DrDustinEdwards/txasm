@@ -41,7 +41,7 @@ import generatedFile from "~/styles/generated-file.css?url";
 export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: generatedFile }];
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Book"));
+  return privateMeta(pageTitle(matches, "Abstract Book"));
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -195,7 +195,7 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
   }
 
   return (
-    <AdminPage title="Book" edition={edition}>
+    <AdminPage title="Abstract Book" edition={edition}>
       <FormStatus status={status} />
 
       {!book ? (

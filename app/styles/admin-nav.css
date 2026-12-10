@@ -1,0 +1,60 @@
+/* The admin menu's groups: a bold label as large as the links, the links indented under it. Capsomer's own label is
+   smaller and lighter than its links, which makes a heading read as a footnote; here the heading is the stronger line.
+   Written for the open menu and the phone's sheet; the icon-only menu keeps Capsomer's divider. */
+.cap-admin:not([data-menu="collapsed"]) .cap-admin-menu {
+  & .cap-admin-group-label {
+    color: var(--text);
+    font-size: var(--fs-body);
+    font-weight: var(--weight-bold);
+  }
+  /* Links sit under their label, one step in; the ungrouped links at the top keep the menu's left edge. */
+  & .cap-admin-group > a {
+    margin-inline-start: var(--space-3);
+  }
+  /* A label that folds its group: a chevron at the end of the row, in a reserved column so nothing moves when the
+     page hydrates and the label becomes a button. */
+  & .cap-admin-group-label[data-nav-toggle] {
+    cursor: pointer;
+    border-radius: var(--radius-m);
+    justify-content: space-between;
+    &::after {
+      content: "";
+      inline-size: 0.5em;
+      block-size: 0.5em;
+      margin-inline-end: var(--space-1);
+      border-inline-end: 2px solid var(--muted);
+      border-block-end: 2px solid var(--muted);
+      rotate: 45deg;
+      translate: 0 -0.15em;
+    }
+    &[aria-expanded="false"]::after {
+      rotate: -45deg;
+      translate: -0.15em 0;
+    }
+    &:hover {
+      background: var(--admin-hover);
+    }
+  }
+}
+
+/* A little air between the way home and the first group, and between groups. */
+.cap-admin:not([data-menu="collapsed"]) .cap-admin-menu .cap-admin-group {
+  margin-block-start: var(--space-4);
+}
+.cap-admin:not([data-menu="collapsed"]) .cap-admin-menu .cap-admin-collapse + a {
+  margin-block-end: var(--space-2);
+}
+
+/* The one main action on a page is the branch red (#a30e28); every other button is Capsomer's navy or plain. */
+.main-action.cap-btn {
+  --cap-btn-bg: #a30e28;
+  --cap-btn-line: #a30e28;
+  --cap-btn-hover: #86091f;
+  --cap-btn-press: #86091f;
+  --cap-btn-fg: #fff;
+}
+
+/* The links of a folded group (the layout marks them data-folded); the icon-only menu shows every link. */
+.cap-admin:not([data-menu="collapsed"]) .cap-admin-menu a[data-folded] {
+  display: none;
+}

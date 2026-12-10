@@ -27,15 +27,16 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireArea(request, "messages");
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const page = Math.min(
-    Math.max(Number(new URL(request.url).searchParams.get("page")) || 1, 1),
-    1000,
-  );
+  const params = new URL(request.url).searchParams;
+  const page = Math.min(Math.max(Number(params.get("page")) || 1, 1), 1000);
+  // The home's "Messages Waiting" tile: only the ones nobody has marked handled.
+  const waiting = params.get("show") === "waiting";
   const { rows, more } = await da.contactMessages.list(actor, {
     limit: MESSAGES_PER_PAGE,
     offset: (page - 1) * MESSAGES_PER_PAGE,
+    waiting,
   });
-  return { rows, more, page };
+  return { rows, more, page, waiting };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -53,12 +54,24 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function Messages({ loaderData }: Route.ComponentProps) {
   const labels = useSiteLabels();
-  const { rows, more, page } = loaderData;
+  const { rows, more, page, waiting } = loaderData;
+  const keep = waiting ? "&show=waiting" : "";
 
   return (
     <AdminPage title="Messages">
+      <nav aria-label="Show" className="cap-cluster filter-links">
+        <Link to="?" aria-current={waiting ? undefined : "page"}>
+          All
+        </Link>
+        <Link to="?show=waiting" aria-current={waiting ? "page" : undefined}>
+          Waiting
+        </Link>
+      </nav>
       {rows.length === 0 ? (
-        <Empty kind="nothing-yet" title="No messages yet." />
+        <Empty
+          kind="nothing-yet"
+          title={waiting ? "No messages are waiting." : "No messages yet."}
+        />
       ) : (
         <Stack as="ul" gap={4}>
           {rows.map((row) => (
@@ -96,8 +109,12 @@ export default function Messages({ loaderData }: Route.ComponentProps) {
       )}
       {page > 1 || more ? (
         <nav aria-label="Pages" className="cap-cluster">
-          {page > 1 ? <Link to={page === 2 ? "?" : `?page=${page - 1}`}>Newer</Link> : null}
-          {more ? <Link to={`?page=${page + 1}`}>Older</Link> : null}
+          {page > 1 ? (
+            <Link to={page === 2 ? (waiting ? "?show=waiting" : "?") : `?page=${page - 1}${keep}`}>
+              Newer
+            </Link>
+          ) : null}
+          {more ? <Link to={`?page=${page + 1}${keep}`}>Older</Link> : null}
         </nav>
       ) : null}
     </AdminPage>

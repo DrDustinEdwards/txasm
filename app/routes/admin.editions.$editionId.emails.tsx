@@ -17,7 +17,7 @@ import "capsomer/pagination.css";
 import "~/styles/admin-pages.css";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Sent Email"));
+  return privateMeta(pageTitle(matches, "Emails"));
 }
 
 const OUTCOME_TONES = { sent: "ok", not_configured: "warn", failed: "crit" } as const;
@@ -62,7 +62,7 @@ export default function EditionEmails({ loaderData }: Route.ComponentProps) {
   const { edition, rows, logged, q, show, counts, page, pageCount, total } = loaderData;
   const base = `/admin/editions/${edition.id}/emails`;
   return (
-    <AdminPage title="Sent Email" edition={edition}>
+    <AdminPage title="Emails" edition={edition}>
       <PageFind
         base={base}
         q={q}

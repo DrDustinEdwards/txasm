@@ -20,6 +20,7 @@ import {
   statusOf,
   summarize,
 } from "../registration-money";
+import { refundFlags } from "./registration-refund-flags";
 import { type EntryInput, ledgerOf, summariesForEdition } from "./registration-ledger";
 import {
   PAID_ONLINE,
@@ -71,33 +72,7 @@ export function createRegistrationAdmin(
         .from(schema.registration)
         .where(eq(schema.registration.editionId, editionId))
         .orderBy(asc(schema.registration.lastName), asc(schema.registration.firstName));
-      // Canceled while a payment for it was in flight: the money was taken but the row never became paid.
-      const orphans = await db
-        .select({ id: schema.registration.id })
-        .from(schema.registration)
-        .innerJoin(
-          schema.paymentRegistration,
-          eq(schema.paymentRegistration.registrationId, schema.registration.id),
-        )
-        .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
-        .where(
-          and(
-            eq(schema.registration.editionId, editionId),
-            eq(schema.registration.status, "canceled"),
-            eq(schema.registration.paymentStatus, "unpaid"),
-            eq(schema.payment.status, "completed"),
-          ),
-        );
-      const orphaned = new Set(orphans.map((o) => o.id));
-      // Charged twice: a second capture landed on a registration another payment had already paid (payment_duplicate).
-      const twice = await db
-        .select({ id: schema.paymentRegistration.registrationId })
-        .from(schema.paymentRegistration)
-        .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
-        .where(
-          and(eq(schema.payment.editionId, editionId), eq(schema.payment.status, "duplicate")),
-        );
-      const paidTwice = new Set(twice.map((o) => o.id));
+      const { orphaned, paidTwice } = await refundFlags(db, [editionId]);
       // A dispute or reversal PayPal reported on a payment that covered it.
       const disputed = await disputedRegistrations(db, editionId);
       // Money taken for a registration that is not shown as paid: a completed payment behind an unpaid row (a canceled

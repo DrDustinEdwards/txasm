@@ -11,7 +11,7 @@ import { getDataAccess } from "~/lib/data-access";
 import { EditionStatusPill } from "~/components/edition-status-pill";
 import { chairSteps } from "~/lib/chair-pages";
 import { Link } from "capsomer/react/link";
-import "~/styles/member.css";
+import { AdminPage } from "~/components/admin-page";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Chair Portal"));
@@ -32,10 +32,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 export default function ChairIndex({ loaderData }: Route.ComponentProps) {
   const { editions } = loaderData;
   return (
-    <div className="member-page">
-      <Title as="h1" size={2}>
-        Chair Portal
-      </Title>
+    <AdminPage title="Chair Portal">
       {editions.length === 0 ? (
         <Empty kind="nothing-yet" title="You do not chair a meeting yet." />
       ) : (
@@ -80,6 +77,6 @@ export default function ChairIndex({ loaderData }: Route.ComponentProps) {
           })}
         </ul>
       )}
-    </div>
+    </AdminPage>
   );
 }

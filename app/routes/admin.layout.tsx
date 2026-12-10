@@ -2,37 +2,69 @@ import { RouteAnnouncer } from "~/components/route-announcer";
 import { PRIVATE_PAGE_HEADERS } from "@dustinedwards/site-runtime/edge-cache";
 import {
   Icon,
-  iconAdd,
   iconAssign,
   iconAward,
+  iconBanknote,
   iconBook,
-  iconCalendar,
-  iconClock,
+  iconBuilding,
+  iconCalendarClock,
+  iconCard,
   iconDecide,
   iconDocument,
+  iconFileCheck,
+  iconGlobe,
+  iconHeart,
+  iconHome,
+  iconIdea,
+  iconImageUp,
+  iconLibrary,
+  iconListOrdered,
+  iconMail,
+  iconMegaphone,
+  iconMic,
   iconOverview,
   iconPeople,
   iconQueue,
   iconRoles,
+  iconScanSearch,
+  iconGraduation,
+  iconScale,
+  iconSend,
   iconSettings,
+  iconShare,
+  iconSliders,
+  iconStar,
   iconTag,
   iconTicket,
+  iconTrophy,
+  iconUser,
+  iconUserCheck,
+  iconAccount,
 } from "capsomer/react/icons";
 import { routerRenderLink } from "capsomer/react/link";
-import { Outlet, useLocation, useParams, useRouteLoaderData } from "react-router";
+import { useCallback, useMemo, useState } from "react";
+import { Outlet, useLocation, useNavigate, useParams, useRouteLoaderData } from "react-router";
 import { AdminShell, type AdminEntry } from "capsomer/react/admin-shell";
+import { LazyCommandMenu, useCommandHost } from "capsomer/react/command-host";
+import { navCommands, type Command } from "capsomer/react/command-menu";
 // compact cards, and the settings page's schema form and repeater.
 import "capsomer/admin-shell.css";
+import "capsomer/command-menu.css";
+import "capsomer/dialog.css";
+import "capsomer/listbox.css";
 import "capsomer/disclosure.css";
 import "capsomer/schema-form.css";
 import "capsomer/repeater-field.css";
+import "~/styles/admin-nav.css";
 import type { Route } from "./+types/admin.layout";
 import type { loader as rootLoader } from "~/root";
 import { getUserContext } from "~/lib/auth.server";
+import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { BrandMark } from "~/components/brand-mark";
+import { NavGroupToggles, readFolded, writeFolded } from "~/components/nav-group-toggles";
 import { initials } from "capsomer/behavior/avatar";
-import { chairSteps } from "~/lib/chair-pages";
-import type { OfficerArea } from "~/lib/data-access";
+import { getDataAccess, can } from "~/lib/data-access";
+import { navFor, phoneTabsFor, type NavIcon, type NavLink } from "~/lib/admin-nav";
 import { THEME_COOKIE, THEME_PREF_KEY } from "~/lib/theme";
 
 // The admin and chair areas are apps: every route under this layout hydrates (root.tsx, the `hydrate` handle).
@@ -41,164 +73,91 @@ export const handle = { hydrate: true };
 // Every admin and chair page is a private page: no Web Analytics beacon (site-runtime PRIVATE_PAGE_HEADERS).
 export const headers = () => PRIVATE_PAGE_HEADERS;
 
-// Admin shell, on Capsomer's AdminShell (the user variant: txasm is not one of
-// the family's own apps, so it has no strip). The shell titles the tab
-// "<menu entry> · TXASM admin", the family's one convention. This layout does NOT gate; each
-// wrapped route keeps its own requireAdmin or requireChair. Here we only read
-// the existing user context to decide which menu entries to show, and the
-// active meeting name for the page.
-export async function loader({ request }: Route.LoaderArgs) {
-  const { user, isAdmin, isReviewer, isJudge, isChair, areas } = await getUserContext(request);
-  return { email: user?.email ?? null, isAdmin, isReviewer, isJudge, isChair, areas };
+// Admin shell, on Capsomer's AdminShell (the user variant: txasm is not one of the family's own apps, so it has no
+// strip). The menu is data (lib/admin-nav.ts); this file draws it. The layout does NOT gate; each wrapped route keeps
+// its own guard. Here we only read what the person holds to decide which pages to list, and the meetings they may
+// open for the switcher.
+export async function loader({ request, params, context }: Route.LoaderArgs) {
+  const ctx = await getUserContext(request);
+  const { user, actor, ...held } = ctx;
+  let meetings: { id: string; name: string }[] = [];
+  if (actor && params.editionId) {
+    const { editions } = getDataAccess(context.get(cloudflareContext).env);
+    const rows =
+      can(actor, "meetings") || can(actor, "registrations")
+        ? await editions.list(actor)
+        : held.isChair
+          ? await editions.listForChair(actor)
+          : [];
+    meetings = rows.map((e) => ({ id: e.id, name: e.name }));
+  }
+  return {
+    email: user?.email ?? null,
+    ...held,
+    meetings,
+    folded: readFolded(request.headers.get("cookie")),
+  };
 }
 
-type Entry = AdminEntry & { end?: boolean };
-
-// Menu glyphs: Capsomer's icon set, drawn at the menu's own size (.cap-admin-icon).
-const ICONS = {
-  meetings: iconCalendar,
-  add: iconAdd,
-  award: iconAward,
+// Menu glyphs: Capsomer's icon set, drawn at the menu's own size (.cap-admin-icon). One glyph per page.
+const ICONS: Record<NavIcon, string> = {
+  home: iconHome,
   people: iconPeople,
-  document: iconDocument,
+  members: iconCard,
+  "names-to-review": iconScanSearch,
+  "school-names": iconGraduation,
+  officers: iconBuilding,
+  documents: iconDocument,
+  awards: iconAward,
+  trail: iconGlobe,
+  messages: iconMail,
+  forwards: iconShare,
   settings: iconSettings,
+  features: iconIdea,
+  "media-kit": iconImageUp,
+  chairs: iconLibrary,
+  reviews: iconQueue,
+  "judging-mine": iconStar,
   overview: iconOverview,
-  ticket: iconTicket,
-  tag: iconTag,
+  "meeting-settings": iconSliders,
+  fees: iconBanknote,
+  categories: iconTag,
   roles: iconRoles,
-  assign: iconAssign,
-  decide: iconDecide,
-  program: iconClock,
+  registrations: iconTicket,
+  "check-in": iconUserCheck,
+  payments: iconBanknote,
+  badges: iconAccount,
+  reviewers: iconAssign,
+  decisions: iconDecide,
+  presenters: iconMic,
+  judging: iconScale,
+  rubric: iconListOrdered,
+  results: iconTrophy,
+  program: iconCalendarClock,
+  speakers: iconMegaphone,
+  sponsors: iconHeart,
   book: iconBook,
-  queue: iconQueue,
-} as const;
-
-// The phone's bottom bar: at most four of the pages a person reaches first, under one-word
-// labels so none crowds or wraps; every page stays in the header's sheet (Capsomer's admin-shell:
-// "up to five ... and no More, because the menu button opens the full list").
-const TAB_LABELS: Record<string, string> = {
-  "All Meetings": "Meetings",
-  "Chair Portal": "Chair",
-  "Branch Officers": "Officers",
-  "My Reviews": "Reviews",
+  certificates: iconFileCheck,
+  served: iconUser,
+  emails: iconSend,
 };
-function phoneTabs(nav: AdminEntry[], editionId?: string): AdminEntry[] {
-  const meeting = `/admin/editions/${editionId}`;
-  const wanted = editionId
-    ? ["/admin", "/chair", meeting, `${meeting}/decisions`, `${meeting}/program`, "/review"]
-    : ["/admin", "/chair", "/admin/awards", "/admin/officers", "/admin/documents", "/review"];
-  return wanted
-    .map((href) => nav.find((n) => n.href === href))
-    .filter((n): n is AdminEntry => n !== undefined)
-    .slice(0, 4)
-    .map(({ group: _group, ...n }) => ({ ...n, label: TAB_LABELS[n.label] ?? n.label }));
-}
 
-// The chair pages an officer given Registrations may open without chairing the meeting (auth.server.ts
-// requireRegistrations guards the same two).
-const REGISTRATION_STEPS = new Set(["Registrations", "Check-In"]);
+// The phone's bottom bar has room for four short words.
+const TAB_LABELS: Record<string, string> = { "Chair Portal": "Chair", "Abstract Book": "Book" };
 
-// The menu, grouped. Entries are shown by what the user already has: admins see
-// meeting config, a selected meeting shows its chair tools, reviewers see their
-// queue.
-function adminNav(
-  {
-    isAdmin,
-    isReviewer,
-    isJudge,
-    isChair,
-    areas,
-  }: {
-    isAdmin: boolean;
-    isReviewer: boolean;
-    isJudge: boolean;
-    isChair: boolean;
-    areas: OfficerArea[];
-  },
-  editionId?: string,
-): Entry[] {
-  // An admin opens every page; an officer the pages of the areas an admin ticked for them.
-  const can = (area: OfficerArea) => isAdmin || areas.includes(area);
-  const when = (show: boolean, ...entries: Entry[]) => (show ? entries : []);
-  const e = (
-    group: string,
-    label: string,
-    href: string,
-    icon: keyof typeof ICONS,
-    end = false,
-  ): Entry => ({
-    id: href,
-    group,
-    label,
-    href,
-    icon: <Icon d={ICONS[icon]} className="cap-admin-icon" />,
-    end,
-  });
-  const meeting = `/admin/editions/${editionId}`;
-  return [
-    ...when(isChair && !isAdmin, e("Meetings", "Chair Portal", "/chair", "meetings", true)),
-    ...when(
-      can("meetings") || can("registrations"),
-      e("Meetings", "All Meetings", "/admin", "meetings", true),
-    ),
-    ...when(can("meetings"), e("Meetings", "New Meeting", "/admin/editions/new", "add")),
-    ...when(can("awards"), e("Platform", "Awards", "/admin/awards", "award")),
-    ...when(can("content"), e("Platform", "Branch Officers", "/admin/officers", "people")),
-    ...when(
-      can("people"),
-      e("Platform", "People", "/admin/people", "people"),
-      e("Platform", "Members", "/admin/members", "people"),
-    ),
-    ...when(
-      can("content"),
-      e("Platform", "Trail", "/admin/trail", "meetings"),
-      e("Platform", "Documents", "/admin/documents", "document"),
-    ),
-    ...when(can("messages"), e("Platform", "Messages", "/admin/messages", "queue")),
-    ...when(
-      isAdmin,
-      e("Platform", "Email Forwards", "/admin/mail", "queue"),
-      e("Platform", "Settings", "/admin/settings", "settings"),
-    ),
-    // The reference page every person who may enter the admin area can read (requireAdminEntry), and the Media Kit beside it (same guard).
-    ...when(
-      isAdmin || isChair || areas.length > 0,
-      e("Platform", "Features", "/admin/features", "document"),
-      e("Platform", "Media Kit", "/admin/media-kit", "document"),
-    ),
-    ...(editionId
-      ? [
-          // A meeting's setup follows the areas; its roles are the admin's. A chair gets the pages they may open
-          // (lib/chair-pages.ts, the one list); an officer who is not a chair gets the registration pages alone.
-          ...when(can("meetings"), e("This meeting", "Overview", meeting, "overview", true)),
-          ...when(
-            can("registrations"),
-            e("This meeting", "Fees", `${meeting}/categories`, "ticket"),
-          ),
-          ...when(
-            can("meetings"),
-            e("This meeting", "Abstract Categories", `${meeting}/abstract-categories`, "tag"),
-          ),
-          ...when(isAdmin, e("This meeting", "Roles", `${meeting}/roles`, "roles")),
-          ...chairSteps(editionId).flatMap((group) =>
-            group.steps
-              .filter(
-                (step) =>
-                  isAdmin ||
-                  isChair ||
-                  (can("registrations") && REGISTRATION_STEPS.has(step.label)),
-              )
-              .map((step) => e("This meeting", step.label, step.to, step.icon)),
-          ),
-        ]
-      : []),
-    ...(isReviewer ? [e("Reviewing", "My Reviews", "/review", "queue")] : []),
-    ...(isJudge ? [e("Reviewing", "My Judging", "/judging", "award")] : []),
-  ];
+function toEntry(link: NavLink, pathname: string): AdminEntry {
+  return {
+    id: link.id,
+    group: link.group ?? undefined,
+    label: link.label,
+    href: link.href,
+    icon: <Icon d={ICONS[link.icon]} className="cap-admin-icon" />,
+    current: pathname === link.href || (!link.end && pathname.startsWith(`${link.href}/`)),
+  };
 }
 
 export default function AdminLayout({ loaderData }: Route.ComponentProps) {
-  const { email } = loaderData;
+  const { email, meetings } = loaderData;
   // What the shell calls itself: a chair, reviewer or judge is not an admin and should not be told they are in "Admin".
   const { isAdmin, isChair, isReviewer, isJudge } = loaderData;
   const area = isAdmin
@@ -214,12 +173,81 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
             : "Admin";
   const { editionId } = useParams();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const rootData = useRouteLoaderData<typeof rootLoader>("root");
   const wordmark = rootData?.settings?.shortName || "TXASM";
-  const nav = adminNav(loaderData, editionId).map(({ end, ...entry }) => ({
-    ...entry,
-    current: pathname === entry.href || (!end && pathname.startsWith(`${entry.href}/`)),
+
+  const meetingName = meetings.find((m) => m.id === editionId)?.name;
+  const links = navFor(loaderData, editionId, meetingName);
+  const nav = links.map((link) => toEntry(link, pathname));
+
+  // Folded groups: the cookie's, kept in state so a click folds at once. A group holding the current page stays open.
+  const [folded, setFolded] = useState<string[]>(loaderData.folded);
+  const onFold = useCallback((label: string) => {
+    setFolded((now) => {
+      const next = now.includes(label) ? now.filter((l) => l !== label) : [...now, label];
+      document.cookie = writeFolded(next);
+      return next;
+    });
+  }, []);
+  const currentGroups = new Set(nav.filter((e) => e.current).map((e) => e.group));
+  const hidden = nav
+    .filter((e) => e.group && folded.includes(e.group) && !currentGroups.has(e.group))
+    .map((e) => e.href);
+  // A folded group's links carry data-folded, which css/admin-nav.css hides in the open menu (and only there: the
+  // phone's sheet and bar keep every page). Set on the server's render too, so nothing moves when the page hydrates.
+  const folds = new Set(hidden);
+  const renderLink = (props: Parameters<typeof routerRenderLink>[0]) =>
+    routerRenderLink(
+      folds.has(props.href) ? ({ ...props, "data-folded": "" } as typeof props) : props,
+    );
+  const groupsSignature = [...new Set(nav.map((e) => e.group))].join("|");
+
+  const tabs = phoneTabsFor(links, editionId !== undefined).map((link) => ({
+    ...toEntry(link, pathname),
+    group: undefined,
+    label: TAB_LABELS[link.label] ?? link.label,
   }));
+
+  const commands = useMemo<Command[]>(
+    () => [
+      ...navCommands(
+        links.map((l) => ({ id: l.id, label: l.label, href: l.href, group: l.group ?? "Pages" })),
+        (href) => void navigate(href),
+      ),
+      ...meetings.map((m) => ({
+        id: `meeting:${m.id}`,
+        label: m.name,
+        group: "Meetings",
+        keywords: ["meeting", "switch"],
+        run: () => void navigate(`/admin/editions/${m.id}`),
+      })),
+    ],
+    // eslint-disable-next-line -- links are derived from the loader data and the open meeting
+    [loaderData, editionId, navigate],
+  );
+  const host = useCommandHost(commands);
+
+  const switchers = editionId
+    ? [
+        {
+          id: "meeting",
+          label: meetingName ?? "Meetings",
+          name: `Switch meeting: ${meetingName ?? "none open"}`,
+          groups: [
+            {
+              label: "Switch Meeting",
+              links: meetings.map((m) => ({
+                id: m.id,
+                label: m.name,
+                href: `/admin/editions/${m.id}`,
+                current: m.id === editionId,
+              })),
+            },
+          ],
+        },
+      ]
+    : undefined;
 
   return (
     <AdminShell
@@ -230,7 +258,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
       // after hydration, or with "admin" alone on a page the menu does not list.
       documentTitle={false}
       nav={nav}
-      tabs={phoneTabs(nav, editionId)}
+      tabs={tabs}
       navLabel={area}
       prefKey="txasm-admin"
       logo={{
@@ -239,10 +267,12 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
         mark: <BrandMark className="txasm-mark" />,
         wordmark: <span aria-hidden="true">{area}</span>,
       }}
+      switchers={switchers}
+      onSearch={() => host.setOpen(true)}
       themePrefKey={THEME_PREF_KEY}
       themeCookie={THEME_COOKIE}
       themeInitial={rootData?.theme ?? undefined}
-      renderLink={routerRenderLink}
+      renderLink={renderLink}
       viewSite="/"
       account={
         email
@@ -254,10 +284,22 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
           : undefined
       }
     >
+      <NavGroupToggles
+        folded={folded}
+        onFold={onFold}
+        skip={meetingName ? [meetingName] : []}
+        signature={groupsSignature}
+      />
       <div className="cap-admin-page">
         <RouteAnnouncer />
         <Outlet />
       </div>
+      <LazyCommandMenu
+        host={host}
+        commands={commands}
+        label="Go to a page or meeting"
+        placeholder="Go to a page or meeting"
+      />
     </AdminShell>
   );
 }
