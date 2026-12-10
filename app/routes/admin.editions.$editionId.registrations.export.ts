@@ -8,7 +8,10 @@ import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "~/lib/vocab";
 /** The meeting's registrations as a CSV file, one row per attendee. */
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireRegistrationsEdition(request, params.editionId);
-  const rows = await da.registrations.listForEdition(actor, edition.id);
+  const every = await da.registrations.listForEdition(actor, edition.id);
+  // `ids` limits the file to ticked rows (Export Selected on the list).
+  const only = new Set(new URL(request.url).searchParams.getAll("ids"));
+  const rows = only.size > 0 ? every.filter((row) => only.has(row.id)) : every;
   // Dietary, access and emergency-contact details are the admin's; a chair's file has no such columns.
   const sensitive = isAdmin(actor);
   const lines: unknown[][] = [

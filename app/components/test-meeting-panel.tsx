@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Panel } from "capsomer/react/panel";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
-import { TextField } from "capsomer/react/field";
 import { ConfirmForm } from "~/components/confirm-form";
 import { plural } from "@drdustinedwards/site-helpers/text";
 
@@ -73,27 +72,30 @@ export function TestMeetingPanel({
           open it. It can never become a real meeting.
         </Text>
         {link ? (
-          <div className="cap-cluster">
-            <div className="grow">
-              <TextField
-                id="testLink"
-                label="Private Link"
-                type="text"
-                readOnly
-                value={link}
-                help="Send this link to the people who will test. It sets a cookie on their browser and then opens the meeting."
-              />
+          <Stack gap={2}>
+            <Text as="span" weight="strong">
+              Private Link
+            </Text>
+            <Text size="small" tone="muted">
+              Send this link to the people who will test. It sets a cookie on their browser and then
+              opens the meeting.
+            </Text>
+            {/* Wraps at any character, so the whole link shows on a phone. */}
+            <code id="testLink" style={{ overflowWrap: "anywhere", userSelect: "all" }}>
+              {link}
+            </code>
+            <div>
+              <button
+                type="button"
+                className="cap-btn"
+                onClick={() => {
+                  void navigator.clipboard.writeText(link).then(() => setCopied(true));
+                }}
+              >
+                {copied ? "Copied" : "Copy"}
+              </button>
             </div>
-            <button
-              type="button"
-              className="cap-btn"
-              onClick={() => {
-                void navigator.clipboard.writeText(link).then(() => setCopied(true));
-              }}
-            >
-              {copied ? "Copied" : "Copy"}
-            </button>
-          </div>
+          </Stack>
         ) : null}
         <div className="cap-cluster">
           <ConfirmForm

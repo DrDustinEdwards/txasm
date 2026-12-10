@@ -1,13 +1,17 @@
 import { Field } from "capsomer/react/field";
+import { AdminForm } from "~/components/admin-form";
+import { FieldPair, FormSection, SectionedPage } from "~/components/form-layout";
+import { fieldErrorsOf } from "~/lib/field-errors";
+import { requireFields } from "~/lib/admin-form.server";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { MEETING_ZONE, MEETING_ZONE_NAME } from "~/lib/format";
-import { Stack } from "capsomer/react/stack";
 import { useState } from "react";
-import { Form, useActionData } from "react-router";
-import { Panel } from "capsomer/react/panel";
-import { ButtonLink } from "capsomer/react/link";
+import { useActionData } from "react-router";
 import { Text } from "capsomer/react/text";
 import "~/styles/admin-pages.css";
+import { TestMeetingPanel } from "~/components/test-meeting-panel";
+import { testLinkPath } from "~/lib/test-meeting-access";
+import { testMeetingAction } from "~/lib/test-meeting-actions.server";
 import type { Route } from "./+types/admin.editions.$editionId.settings";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
@@ -15,9 +19,6 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea, requireAreaEdition } from "~/lib/auth.server";
 import { ValidationError, getDataAccess, isAdmin, type EditionPatch } from "~/lib/data-access";
-import { TestMeetingPanel } from "~/components/test-meeting-panel";
-import { testLinkPath } from "~/lib/test-meeting-access";
-import { testMeetingAction } from "~/lib/test-meeting-actions.server";
 import {
   EDITION_STATUSES,
   EDITION_STATUS_HELP,
@@ -27,13 +28,11 @@ import {
   PAYMENT_INSTRUCTIONS_MAX,
   SEASONS,
   SEASON_LABELS,
-  meetingName,
   type EditionStatus,
   type Season,
 } from "~/lib/vocab";
 import { CharacterCount, Check, DateTimeField, TextField } from "capsomer/react/field";
 import { LIST_NOTE_MAX } from "~/lib/data-access/edition-options";
-import { useSending } from "~/components/intent-form";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT, parseDateTime } from "~/lib/form.server";
 import { NativeSelect } from "capsomer/react/select-native";
@@ -84,6 +83,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
   try {
+    requireFields(form, { name: "the meeting's name", year: "the year" });
     const patch: EditionPatch = {
       status: status as EditionStatus,
       registrationOpensAt: parseDateTime(form.get("registrationOpensAt")),
@@ -135,17 +135,34 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   return { ok: "Settings saved." };
 }
 
+const SECTIONS = [
+  { id: "meeting", label: "Meeting" },
+  { id: "place", label: "Dates and Place" },
+  { id: "registration", label: "Registration" },
+  { id: "abstracts", label: "Abstracts and Reviews" },
+] as const;
+
 export default function EditEdition({ loaderData }: Route.ComponentProps) {
   const { edition, answersUntil, testMeeting } = loaderData;
   const actionData = useActionData<typeof action>();
-  const saving = useSending("save");
   const status = useActionStatus(actionData);
   const [stage, setStage] = useState(edition.status);
   const [instructions, setInstructions] = useState(edition.paymentInstructions ?? "");
   const [listNote, setListNote] = useState(edition.listNote ?? "");
+  const zone = `Times are ${MEETING_ZONE_NAME}.`;
+  const date = (id: string, label: string, value: Date | null, help?: string) => (
+    <DateTimeField
+      timeZone={MEETING_ZONE}
+      id={id}
+      name={id}
+      label={label}
+      help={help}
+      defaultDate={value}
+    />
+  );
 
   return (
-    <AdminPage title="Settings" edition={edition} narrow>
+    <AdminPage title="Settings" edition={edition}>
       <FormStatus status={status} />
 
       {testMeeting ? (
@@ -156,10 +173,17 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
         />
       ) : null}
 
-      <Stack as={Form} method="post" noValidate>
-        <input type="hidden" name="intent" value="save" />
-        <Panel title="Name and Web Address" level={2}>
-          <Stack>
+      <SectionedPage sections={SECTIONS}>
+        <AdminForm
+          intent="save"
+          submit="Save Settings"
+          busy="Saving..."
+          cancelTo={`/admin/editions/${edition.id}`}
+          errors={fieldErrorsOf(actionData)}
+          post={actionData}
+          sticky
+        >
+          <FormSection title="Meeting" id="meeting">
             <TextField
               id="name"
               name="name"
@@ -167,10 +191,9 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
               type="text"
               required
               defaultValue={edition.name}
-              placeholder={meetingName(edition.season as Season, edition.year)}
             />
-            <div className="cap-grid" data-cols="2">
-              <Field label="Season">
+            <FieldPair>
+              <Field label="Season" id="season">
                 <NativeSelect
                   id="season"
                   name="season"
@@ -189,190 +212,111 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
                 required
                 defaultValue={edition.year}
               />
-            </div>
+            </FieldPair>
             <Text size="small" tone="muted">
-              Changing season or year changes the address /meetings/{edition.slug}; old links stop
-              working.
+              Changing the season or year changes the web address /meetings/{edition.slug}; old
+              links stop working.
             </Text>
-          </Stack>
-        </Panel>
+            <Field label="Stage" id="status" help={EDITION_STATUS_HELP[stage]}>
+              <NativeSelect
+                id="status"
+                name="status"
+                value={stage}
+                onChange={(e) => setStage(e.target.value as EditionStatus)}
+                options={EDITION_STATUSES.map((status) => ({
+                  value: status,
+                  label: EDITION_STATUS_LABELS[status],
+                }))}
+              />
+            </Field>
+          </FormSection>
 
-        <Panel title="Stage and Place" level={2}>
-          <Stack>
-            <div className="cap-grid" data-cols="2">
-              <Field label="Stage" help={EDITION_STATUS_HELP[stage]}>
-                <NativeSelect
-                  id="status"
-                  name="status"
-                  value={stage}
-                  onChange={(e) => setStage(e.target.value as EditionStatus)}
-                  options={EDITION_STATUSES.map((status) => ({
-                    value: status,
-                    label: EDITION_STATUS_LABELS[status],
-                  }))}
-                />
-              </Field>
-              <TextField
-                id="venueName"
-                label="Venue"
-                name="venueName"
-                type="text"
-                defaultValue={edition.venueName ?? ""}
-                placeholder="University Conference Center"
-              />
-            </div>
-            <Text size="small" tone="muted">
-              Dates and times are {MEETING_ZONE_NAME}.
-            </Text>
-            <div className="cap-grid" data-cols="2">
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="meetingStartsAt"
-                name="meetingStartsAt"
-                label="Starts"
-                defaultDate={edition.meetingStartsAt}
-              />
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="meetingEndsAt"
-                name="meetingEndsAt"
-                label="Ends"
-                defaultDate={edition.meetingEndsAt}
-              />
-            </div>
-            <div className="cap-grid" data-cols="2">
-              <TextField
-                id="venueAddress"
-                label="Address"
-                name="venueAddress"
-                type="text"
-                defaultValue={edition.venueAddress ?? ""}
-              />
-              <TextField
-                id="city"
-                label="City"
-                name="city"
-                type="text"
-                defaultValue={edition.city ?? ""}
-              />
-            </div>
-          </Stack>
-        </Panel>
+          <FormSection title="Dates and Place" id="place" help={zone}>
+            <FieldPair>
+              {date("meetingStartsAt", "Starts", edition.meetingStartsAt)}
+              {date("meetingEndsAt", "Ends", edition.meetingEndsAt)}
+            </FieldPair>
+            <TextField
+              id="venueName"
+              label="Venue"
+              name="venueName"
+              type="text"
+              defaultValue={edition.venueName ?? ""}
+            />
+            <TextField
+              id="venueAddress"
+              label="Address"
+              name="venueAddress"
+              type="text"
+              defaultValue={edition.venueAddress ?? ""}
+            />
+            <TextField
+              id="city"
+              label="City"
+              name="city"
+              type="text"
+              defaultValue={edition.city ?? ""}
+            />
+          </FormSection>
 
-        <Panel title="Registration and Abstract Dates" level={2}>
-          <Stack>
-            <div className="cap-grid" data-cols="2">
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="registrationOpensAt"
-                name="registrationOpensAt"
-                label="Registration opens"
-                defaultDate={edition.registrationOpensAt}
-              />
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="registrationClosesAt"
-                name="registrationClosesAt"
-                label="Registration closes"
-                defaultDate={edition.registrationClosesAt}
-              />
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="registrantEditsUntil"
-                name="registrantEditsUntil"
-                label="Registrants can change answers until"
-                defaultDate={answersUntil}
-              />
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="submissionOpensAt"
-                name="submissionOpensAt"
-                label="Abstracts open"
-                defaultDate={edition.submissionOpensAt}
-              />
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="submissionDeadline"
-                name="submissionDeadline"
-                label="Abstracts due"
-                defaultDate={edition.submissionDeadline}
-              />
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="reviewDeadline"
-                name="reviewDeadline"
-                label="Reviews due"
-                defaultDate={edition.reviewDeadline}
-              />
-              <DateTimeField
-                timeZone={MEETING_ZONE}
-                id="abstractsPublicAt"
-                name="abstractsPublicAt"
-                label="Abstracts public"
-                defaultDate={edition.abstractsPublicAt}
-              />
-              <TextField
-                id="abstractWordLimit"
-                label="Abstract word limit"
-                name="abstractWordLimit"
-                type="number"
-                min={1}
-                defaultValue={edition.abstractWordLimit ?? ""}
-                placeholder="Platform default"
-              />
-            </div>
-          </Stack>
-        </Panel>
+          <FormSection title="Registration" id="registration" help={zone}>
+            <FieldPair>
+              {date("registrationOpensAt", "Registration Opens", edition.registrationOpensAt)}
+              {date("registrationClosesAt", "Registration Closes", edition.registrationClosesAt)}
+            </FieldPair>
+            {date(
+              "registrantEditsUntil",
+              "Registrants Can Change Answers Until",
+              answersUntil,
+              "After this time registrants can no longer edit their answers.",
+            )}
+            <CharacterCount
+              id="paymentInstructions"
+              name="paymentInstructions"
+              label="Payment Instructions"
+              help="Shown to registrants on the registration page and the invoice. The Pay button appears there when online payment is set up."
+              rows={4}
+              limit={PAYMENT_INSTRUCTIONS_MAX}
+              value={instructions}
+              onChange={(e) => setInstructions(e.target.value)}
+            />
+          </FormSection>
 
-        <Panel title="Payment Instructions" level={2}>
-          <CharacterCount
-            id="paymentInstructions"
-            name="paymentInstructions"
-            label="Payment instructions"
-            help="Shown to registrants on the registration page and the invoice. The Pay button appears there when online payment is set up."
-            rows={4}
-            limit={PAYMENT_INSTRUCTIONS_MAX}
-            value={instructions}
-            onChange={(e) => setInstructions(e.target.value)}
-          />
-        </Panel>
-
-        <Panel title="Reviews" level={2}>
-          <Check
-            id="hideAuthorsFromReviewers"
-            name="hideAuthorsFromReviewers"
-            defaultChecked={edition.hideAuthorsFromReviewers}
-            label="Hide Author Names From Reviewers"
-          />
-        </Panel>
-
-        <Panel title="Public Abstracts List" level={2}>
-          <CharacterCount
-            id="listNote"
-            name="listNote"
-            label="Note"
-            help="Shown under the heading of this meeting's abstracts list."
-            rows={2}
-            limit={LIST_NOTE_MAX}
-            value={listNote}
-            onChange={(e) => setListNote(e.target.value)}
-          />
-        </Panel>
-
-        <div className="cap-cluster">
-          <button
-            type="submit"
-            disabled={saving}
-            className="cap-btn main-action"
-            data-variant="primary"
-          >
-            {saving ? "Saving..." : "Save Settings"}
-          </button>
-          <ButtonLink to={`/admin/editions/${edition.id}`} variant="link">
-            Cancel
-          </ButtonLink>
-        </div>
-      </Stack>
+          <FormSection title="Abstracts and Reviews" id="abstracts" help={zone}>
+            <FieldPair>
+              {date("submissionOpensAt", "Abstracts Open", edition.submissionOpensAt)}
+              {date("submissionDeadline", "Abstracts Due", edition.submissionDeadline)}
+            </FieldPair>
+            <TextField
+              id="abstractWordLimit"
+              label="Abstract Word Limit"
+              name="abstractWordLimit"
+              type="number"
+              min={1}
+              defaultValue={edition.abstractWordLimit ?? ""}
+              help="Leave blank to use the limit set in Site Settings."
+            />
+            {date("reviewDeadline", "Reviews Due", edition.reviewDeadline)}
+            <Check
+              id="hideAuthorsFromReviewers"
+              name="hideAuthorsFromReviewers"
+              defaultChecked={edition.hideAuthorsFromReviewers}
+              label="Hide Author Names From Reviewers"
+            />
+            {date("abstractsPublicAt", "Abstracts Public", edition.abstractsPublicAt)}
+            <CharacterCount
+              id="listNote"
+              name="listNote"
+              label="Note on the Public Abstracts List"
+              help="Shown under the heading of this meeting's abstracts list."
+              rows={2}
+              limit={LIST_NOTE_MAX}
+              value={listNote}
+              onChange={(e) => setListNote(e.target.value)}
+            />
+          </FormSection>
+        </AdminForm>
+      </SectionedPage>
     </AdminPage>
   );
 }

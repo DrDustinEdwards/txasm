@@ -8,7 +8,9 @@ import { Empty } from "capsomer/react/empty";
 import { Check, Field, TextField } from "capsomer/react/field";
 import { NativeSelect } from "capsomer/react/select-native";
 import { IntentForm } from "~/components/intent-form";
-import { data, Form, useActionData, useNavigation } from "react-router";
+import { AdminForm } from "~/components/admin-form";
+import { FieldPair, FormSection } from "~/components/form-layout";
+import { data, useActionData } from "react-router";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { AdminPage } from "~/components/admin-page";
 import type { Route } from "./+types/admin.editions.$editionId.certificates";
@@ -97,17 +99,17 @@ function WordingFields({
   const heading = `${kind}Heading` as const;
   const body = `${kind}Text` as const;
   return (
-    <Stack gap={3}>
+    <FormSection title={KIND_TITLES[kind]}>
       <TextField
         id={heading}
         name={heading}
-        label={`${KIND_TITLES[kind]}: Heading`}
+        label="Heading"
         defaultValue={settings[heading]}
         maxLength={120}
       />
       <Field
         id={body}
-        label={`${KIND_TITLES[kind]}: Wording`}
+        label="Wording"
         help={`Put ${CERTIFICATE_FIELDS[kind].map((field) => `{${field}}`).join(", ")} where the recipient's own words go.`}
       >
         <textarea
@@ -119,7 +121,7 @@ function WordingFields({
           className="cap-input"
         />
       </Field>
-    </Stack>
+    </FormSection>
   );
 }
 
@@ -127,7 +129,6 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
   const { edition, settings, ready, signers, recipients, copySources } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
-  const submitting = useNavigation().state === "submitting";
   const base = `/certificates/${edition.id}`;
   const unset = CERTIFICATE_KINDS.filter((kind) => !ready[kind]);
 
@@ -135,13 +136,13 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
     <AdminPage title="Certificates" edition={edition}>
       <FormStatus status={status} />
       {unset.length > 0 ? (
-        <Banner tone="warn" title="The wording is not set">
+        <Banner tone="warn" title="The Wording Is Not Set">
           {unset.map((kind) => KIND_TITLES[kind]).join(" and ")} cannot be downloaded until their
           heading and wording are filled in below.
         </Banner>
       ) : null}
       {!signers ? (
-        <Banner tone="warn" title="No one is set to sign">
+        <Banner tone="warn" title="No One Is Set to Sign">
           Certificates print without a signature line until a signer is entered below.
         </Banner>
       ) : null}
@@ -160,55 +161,64 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
         </Panel>
       ) : null}
 
-      <Panel title="Wording and Signers">
-        <Stack as={Form} method="post" noValidate gap={5}>
-          <input type="hidden" name="intent" value="save" />
-          {CERTIFICATE_KINDS.map((kind) => (
-            <WordingFields key={kind} kind={kind} settings={settings} />
-          ))}
-          <div className="cap-grid" data-cols="2">
+      <AdminForm
+        intent="save"
+        submit="Save Wording and Signers"
+        busy="Saving..."
+        cancelTo={`/admin/editions/${edition.id}`}
+        post={actionData}
+        sticky
+      >
+        {CERTIFICATE_KINDS.map((kind) => (
+          <WordingFields key={kind} kind={kind} settings={settings} />
+        ))}
+        <FormSection title="Signers" help="Printed under the wording on every certificate.">
+          <FieldPair>
             <TextField
               id="signer1Name"
               name="signer1Name"
-              label="First signer"
+              label="First Signer"
               defaultValue={settings.signer1Name}
               maxLength={100}
             />
             <TextField
               id="signer1Title"
               name="signer1Title"
-              label="First signer's title"
+              label="First Signer's Title"
               defaultValue={settings.signer1Title}
               maxLength={120}
             />
+          </FieldPair>
+          <FieldPair>
             <TextField
               id="signer2Name"
               name="signer2Name"
-              label="Second signer"
+              label="Second Signer"
               defaultValue={settings.signer2Name}
               maxLength={100}
             />
             <TextField
               id="signer2Title"
               name="signer2Title"
-              label="Second signer's title"
+              label="Second Signer's Title"
               defaultValue={settings.signer2Title}
               maxLength={120}
             />
-          </div>
+          </FieldPair>
+        </FormSection>
+        <FormSection title="Release">
           <Check
             id="released"
             name="released"
             defaultChecked={Boolean(settings.releasedAt)}
-            label="Let presenters, award recipients and attendees download their own certificate from their account"
+            label="Release Certificates"
           />
-          <div>
-            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-              Save
-            </button>
-          </div>
-        </Stack>
-      </Panel>
+          <Text size="small" tone="muted">
+            When this is on, presenters, award recipients and attendees can download their own
+            certificate from their account.
+          </Text>
+        </FormSection>
+      </AdminForm>
 
       {CERTIFICATE_KINDS.map((kind) => (
         <Panel key={kind} title={KIND_TITLES[kind]}>
@@ -219,7 +229,7 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
               <div className="cap-cluster">
                 {ready[kind] ? (
                   <a className="cap-btn" data-variant="primary" href={`${base}/${kind}`}>
-                    Download all {recipients[kind].length} as one PDF
+                    Download All {recipients[kind].length} as One PDF
                   </a>
                 ) : null}
               </div>

@@ -6,18 +6,17 @@ import { Empty } from "capsomer/react/empty";
 import { ButtonLink } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
 import { Panel } from "capsomer/react/panel";
-import { DataTable } from "capsomer/react/table";
 import { formatDate } from "capsomer/behavior/time";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { plural } from "@drdustinedwards/site-helpers/text";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import "capsomer/table.css";
 import type { Route } from "./+types/admin.editions.$editionId.payments";
 import { AdminPage } from "~/components/admin-page";
 import { RowAction } from "~/components/confirm-form";
-import { findList, PageFind } from "~/components/page-find";
+import { AdminList, type ListColumn } from "~/components/list-view";
+import { queryList, type ListSpec } from "~/lib/list-query";
 import { requireRegistrations, requireRegistrationsEdition } from "~/lib/auth.server";
 import { paymentMailer } from "~/lib/notify.server";
 import { createTestPayment } from "~/lib/payments/test-provider.server";
@@ -35,41 +34,109 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Payments"));
 }
 
-const SHOWS = ["all", "flagged", "refunded", "disputed", "untaken"] as const;
-const SHOW_LABELS: Record<(typeof SHOWS)[number], string> = {
-  all: "Money Taken",
+type PaymentRow = Awaited<
+  ReturnType<ReturnType<typeof getDataAccess>["paymentList"]["list"]>
+>[number];
+
+const SHOW_LABELS = {
+  taken: "Money Taken",
   flagged: "Needs Attention",
   refunded: "Refunded",
   disputed: "Disputes",
   untaken: "Not Taken",
+} as const;
+
+/** The table's address: ?q=&show=&sort=&dir=. */
+const spec: ListSpec<PaymentRow> = {
+  search: (row) =>
+    `${row.payerName} ${row.payerEmail} ${row.captureId ?? ""} ${row.covers.join(" ")}`,
+  filters: [
+    {
+      key: "show",
+      label: "Show",
+      options: [
+        { value: "taken", label: SHOW_LABELS.taken, test: (row) => Boolean(row.taken) },
+        { value: "flagged", label: SHOW_LABELS.flagged, test: (row) => row.flagged },
+        {
+          value: "refunded",
+          label: SHOW_LABELS.refunded,
+          test: (row) => row.refundedTotalCents > 0,
+        },
+        {
+          value: "disputed",
+          label: SHOW_LABELS.disputed,
+          test: (row) => row.flags.dispute !== null,
+        },
+        { value: "untaken", label: SHOW_LABELS.untaken, test: (row) => !row.taken },
+      ],
+    },
+  ],
+  sorts: {
+    paid: (row) => (row.completedAt ?? row.createdAt).getTime(),
+    payer: (row) => row.payerName || row.payerEmail,
+    gross: (row) => row.grossCents,
+    fee: (row) => row.feeCents,
+    net: (row) => row.netCents,
+    refunded: (row) => row.refundedTotalCents,
+  },
+  sort: { key: "paid", dir: "desc" },
+  perPage: 50,
 };
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireRegistrationsEdition(request, params.editionId);
   const all = await da.paymentList.list(actor, edition.id);
-  const { rows, ...list } = findList(all, new URL(request.url), {
-    shows: SHOWS,
-    keep: {
-      all: (row) => row.taken,
-      flagged: (row) => row.flagged,
-      refunded: (row) => row.refundedTotalCents > 0,
-      disputed: (row) => row.flags.dispute !== null,
-      untaken: (row) => !row.taken,
-    },
-    text: (row) =>
-      `${row.payerName} ${row.payerEmail} ${row.captureId ?? ""} ${row.covers.join(" ")}`,
-    perPage: Math.max(all.length, 1),
-  });
+  const { matching, rows, ...list } = queryList(all, new URL(request.url), spec);
+  // Money and flag sentences are written here, so the page carries no money formatting.
+  const cash = (cents: number | null, currency: string) =>
+    cents === null ? "–" : formatMoney(cents, currency);
+  const shown = rows.map((row) => ({
+    id: row.id,
+    paidOn: formatDate(row.completedAt ?? row.createdAt, DATE_TIME),
+    payerName: row.payerName,
+    payerEmail: row.payerEmail,
+    covers: row.covers,
+    gross: cash(row.grossCents, row.currency),
+    fee: cash(row.feeCents, row.currency),
+    net: cash(row.netCents, row.currency),
+    refunded: cash(row.taken ? row.refundedTotalCents : null, row.currency),
+    status: PAYMENT_ATTEMPT_LABELS[row.status],
+    captureId: row.captureId,
+    pretend: row.pretend,
+    isTest: row.isTest,
+    flags: flagLines(row),
+    // A case that can be marked handled: a dispute that is unreported, or one resolved that still needs a look.
+    caseId:
+      row.flags.dispute &&
+      (row.flags.unreported || (!row.flags.dispute.open && row.flags.dispute.attention))
+        ? row.flags.dispute.id
+        : null,
+  }));
+  const sums = paymentTotals(matching);
   return {
     edition,
     // A test meeting offers tools that simulate a refund, a dispute and a reversal on a Test Payment.
     testMeeting: (await da.testMeetings.find({ editionId: edition.id }))?.isTest === true,
-    rows,
-    ...list,
-    totals: paymentTotals(rows),
-    everyPayment: all.length,
+    list: { ...list, rows: shown },
+    totals: sums.map((own) => ({
+      label: `Totals${sums.length > 1 ? ` (${own.currency.toUpperCase()})` : ""}`,
+      payments: own.payments,
+      gross: cash(own.grossCents, own.currency),
+      fee: cash(own.feeCents, own.currency),
+      net: cash(own.netCents, own.currency),
+      refunded: cash(own.refundedCents, own.currency),
+    })),
+    withoutFee: sums.reduce((count, own) => count + own.withoutFee, 0),
     // Events that matched no payment belong to no meeting: only an admin sees them.
-    unmatched: isAdmin(actor) ? await da.paymentList.unmatched(actor) : null,
+    unmatched: isAdmin(actor)
+      ? (await da.paymentList.unmatched(actor)).map((event) => ({
+          id: event.id,
+          summary: event.summary,
+          handled: event.handledAt !== null,
+          received: formatDate(event.receivedAt, DATE_TIME),
+          providerEventId: event.providerEventId,
+        }))
+      : null,
   };
 }
 
@@ -110,194 +177,176 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   return { ok: "Saved." };
 }
 
+type Shown = Route.ComponentProps["loaderData"]["list"]["rows"][number];
+
 export default function EditionPayments({ loaderData }: Route.ComponentProps) {
-  const { edition, testMeeting, rows, q, show, counts, everyPayment, totals, unmatched } =
-    loaderData;
+  const { edition, testMeeting, list, totals, withoutFee, unmatched } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const base = `/admin/editions/${edition.id}/payments`;
-  const money = (cents: number | null, currency: string) =>
-    cents === null ? "–" : formatMoney(cents, currency);
+  const columns: ListColumn<Shown>[] = [
+    {
+      key: "paid",
+      header: "Paid On",
+      sortable: true,
+      cell: (row) => <span className="nowrap">{row.paidOn}</span>,
+    },
+    {
+      key: "payer",
+      header: "Payer",
+      sortable: true,
+      cell: (row) => (
+        <>
+          {row.payerName || row.payerEmail}
+          {row.payerName ? <span className="sub">{row.payerEmail}</span> : null}
+        </>
+      ),
+    },
+    {
+      key: "covered",
+      header: "Covered",
+      drop: 2,
+      cell: (row) => (
+        <>
+          {row.covers.slice(0, 3).join("; ")}
+          {row.covers.length > 3 ? ` and ${row.covers.length - 3} more` : ""}
+        </>
+      ),
+    },
+    {
+      key: "gross",
+      header: "Gross",
+      num: true,
+      sortable: true,
+      phone: "key",
+      cell: (row) => row.gross,
+    },
+    {
+      key: "fee",
+      header: "Fee at Capture",
+      num: true,
+      sortable: true,
+      drop: 1,
+      cell: (row) => row.fee,
+    },
+    {
+      key: "net",
+      header: "Net at Capture",
+      num: true,
+      sortable: true,
+      drop: 1,
+      cell: (row) => row.net,
+    },
+    {
+      key: "refunded",
+      header: "Refunded",
+      num: true,
+      sortable: true,
+      drop: 2,
+      cell: (row) => row.refunded,
+    },
+    { key: "status", header: "Status", phone: "status", cell: (row) => row.status },
+    {
+      key: "capture",
+      header: "PayPal Transaction",
+      drop: 2,
+      cell: (row) => (
+        <span className="cap-cluster">
+          {row.pretend ? <Pill tone="info">Test Payment</Pill> : null}
+          {!row.pretend && row.isTest ? <Pill tone="warn">Real Payment</Pill> : null}
+          {row.captureId ?? "–"}
+        </span>
+      ),
+    },
+    ...(testMeeting
+      ? [
+          {
+            key: "simulate",
+            header: "Test Tools",
+            drop: 2 as const,
+            cell: (row: Shown) =>
+              row.pretend && row.status === PAYMENT_ATTEMPT_LABELS.completed ? (
+                <span className="cap-cluster">
+                  {SIMULATIONS.map((kind) => (
+                    <RowAction
+                      key={kind}
+                      intent={`simulate-${kind}`}
+                      fields={{ paymentId: row.id }}
+                    >
+                      {SIMULATION_LABELS[kind]}
+                    </RowAction>
+                  ))}
+                </span>
+              ) : (
+                "–"
+              ),
+          },
+        ]
+      : []),
+    {
+      key: "flags",
+      header: "Flags",
+      cell: (row) => (
+        <span className="cap-cluster">
+          {row.flags.map((line) => (
+            <Pill key={line} tone="crit">
+              {line}
+            </Pill>
+          ))}
+          {row.caseId ? (
+            <RowAction intent="case-handled" fields={{ caseId: row.caseId }}>
+              Mark Handled
+            </RowAction>
+          ) : null}
+        </span>
+      ),
+    },
+  ];
   return (
     <AdminPage
       title="Payments"
       edition={edition}
       parent={{ label: "Registrations", href: `/admin/editions/${edition.id}/registrations` }}
       actions={
-        <ButtonLink to={`${base}/export`} size="sm" reloadDocument>
-          Download spreadsheet
+        <ButtonLink to={`${base}/export`} reloadDocument>
+          Download Spreadsheet
         </ButtonLink>
       }
     >
       <FormStatus status={status} />
-      {everyPayment === 0 ? (
-        <Empty kind="nothing-yet" title="No payment has been started for this meeting." />
-      ) : (
-        <>
-          <PageFind
-            base={base}
-            q={q}
-            show={show}
-            labelFor="Find a payer, a registration or a PayPal transaction"
-            placeholder="Find a payer, a registration or a PayPal transaction"
-            shows={SHOWS.map((key) => ({ key, label: SHOW_LABELS[key], count: counts[key] }))}
-          />
-          <DataTable
-            caption="Payments"
-            captionHidden
-            reflow
-            rows={rows}
-            rowKey={(row) => row.id}
-            empty="No payment matches."
-            columns={[
-              {
-                key: "paid",
-                header: "Paid On",
-                sortBy: (row) => (row.completedAt ?? row.createdAt).getTime(),
-                cell: (row) => formatDate(row.completedAt ?? row.createdAt, DATE_TIME),
-              },
-              {
-                key: "payer",
-                header: "Payer",
-                cell: (row) => (
-                  <>
-                    <strong>{row.payerName || row.payerEmail}</strong>
-                    {row.payerName ? <div>{row.payerEmail}</div> : null}
-                  </>
-                ),
-              },
-              {
-                key: "covered",
-                header: "Covered",
-                cell: (row) => (
-                  <>
-                    {row.covers.slice(0, 3).join("; ")}
-                    {row.covers.length > 3 ? ` and ${row.covers.length - 3} more` : ""}
-                  </>
-                ),
-              },
-              {
-                key: "gross",
-                header: "Gross",
-                num: true,
-                sortBy: (row) => row.grossCents ?? -1,
-                cell: (row) => money(row.grossCents, row.currency),
-              },
-              {
-                key: "fee",
-                header: "Fee at Capture",
-                num: true,
-                sortBy: (row) => row.feeCents ?? -1,
-                cell: (row) => money(row.feeCents, row.currency),
-              },
-              {
-                key: "net",
-                header: "Net at Capture",
-                num: true,
-                sortBy: (row) => row.netCents ?? -1,
-                cell: (row) => money(row.netCents, row.currency),
-              },
-              {
-                key: "refunded",
-                header: "Refunded",
-                num: true,
-                sortBy: (row) => row.refundedTotalCents,
-                cell: (row) => money(row.taken ? row.refundedTotalCents : null, row.currency),
-              },
-              {
-                key: "status",
-                header: "Status",
-                cell: (row) => PAYMENT_ATTEMPT_LABELS[row.status],
-              },
-              {
-                key: "capture",
-                header: "PayPal Transaction",
-                cell: (row) =>
-                  row.pretend ? (
-                    <span className="cap-cluster">
-                      <Pill tone="info">Test Payment</Pill>
-                      {row.captureId ?? "–"}
-                    </span>
-                  ) : (
-                    <span className="cap-cluster">
-                      {row.isTest ? <Pill tone="warn">Real Payment</Pill> : null}
-                      {row.captureId ?? "–"}
-                    </span>
-                  ),
-              },
-              ...(testMeeting
-                ? [
-                    {
-                      key: "simulate",
-                      header: "Test Tools",
-                      cell: (row: (typeof rows)[number]) =>
-                        row.pretend && row.status === "completed" ? (
-                          <span className="cap-cluster">
-                            {SIMULATIONS.map((kind) => (
-                              <RowAction
-                                key={kind}
-                                intent={`simulate-${kind}`}
-                                fields={{ paymentId: row.id }}
-                              >
-                                {SIMULATION_LABELS[kind]}
-                              </RowAction>
-                            ))}
-                          </span>
-                        ) : (
-                          "–"
-                        ),
-                    },
-                  ]
-                : []),
-              {
-                key: "flags",
-                header: "Flags",
-                cell: (row) => (
-                  <span className="cap-cluster">
-                    {flagLines(row).map((line) => (
-                      <Pill key={line} tone="crit">
-                        {line}
-                      </Pill>
-                    ))}
-                    {row.flags.dispute &&
-                    (row.flags.unreported ||
-                      (!row.flags.dispute.open && row.flags.dispute.attention)) ? (
-                      <RowAction intent="case-handled" fields={{ caseId: row.flags.dispute.id }}>
-                        Mark Handled
-                      </RowAction>
-                    ) : null}
-                  </span>
-                ),
-              },
-            ]}
-            foot={totals.map((own) => (
-              <tr key={own.currency}>
-                <th scope="row">
-                  Totals{totals.length > 1 ? ` (${own.currency.toUpperCase()})` : ""}
-                </th>
-                <td />
-                <td>{plural(own.payments, "payment")}</td>
-                <td data-num>{money(own.grossCents, own.currency)}</td>
-                <td data-num>{money(own.feeCents, own.currency)}</td>
-                <td data-num>{money(own.netCents, own.currency)}</td>
-                <td data-num>{money(own.refundedCents, own.currency)}</td>
-                <td />
-                <td />
-                <td />
-              </tr>
-            ))}
-          />
-          <Text size="small" tone="muted">
-            Fee and net are the figures PayPal reported when it took the payment; a refund after
-            that does not change them. Totals are kept apart for each currency.
-            {totals.some((own) => own.withoutFee > 0)
-              ? ` ${plural(
-                  totals.reduce((all, own) => all + own.withoutFee, 0),
-                  "payment",
-                )} show a dash: no fee is on file. The site asks PayPal for missing ones a few at a time, once a day for each payment.`
-              : ""}
-          </Text>
-        </>
-      )}
+      <AdminList
+        base={base}
+        spec={spec}
+        view={list}
+        columns={columns}
+        caption="Payments"
+        noun="payments"
+        searchLabel="Search Payments"
+        rowName={(row) => row.payerName || row.payerEmail}
+        empty={<Empty kind="nothing-yet" title="No payment has been started for this meeting." />}
+        foot={totals.map((own) => (
+          <tr key={own.label}>
+            <th scope="row">{own.label}</th>
+            <td />
+            <td>{plural(own.payments, "payment")}</td>
+            <td data-num>{own.gross}</td>
+            <td data-num>{own.fee}</td>
+            <td data-num>{own.net}</td>
+            <td data-num>{own.refunded}</td>
+            <td />
+            <td />
+            <td />
+          </tr>
+        ))}
+      />
+      {list.all > 0 ? (
+        <Text size="small" tone="muted">
+          Fee and net are the figures PayPal reported when it took the payment; a refund after that
+          does not change them. Totals are kept apart for each currency.
+          {withoutFee > 0
+            ? ` ${plural(withoutFee, "payment")} show a dash: no fee is on file. The site asks PayPal for missing ones a few at a time, once a day for each payment.`
+            : ""}
+        </Text>
+      ) : null}
 
       {unmatched ? (
         <Panel title="Events That Matched No Payment">
@@ -310,7 +359,7 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
                   <Stack gap={1}>
                     <div className="cap-spread">
                       <Text as="span">{event.summary}</Text>
-                      {event.handledAt ? (
+                      {event.handled ? (
                         <Pill tone="ok">Handled</Pill>
                       ) : (
                         <RowAction intent="handled" fields={{ eventId: event.id }}>
@@ -319,8 +368,7 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
                       )}
                     </div>
                     <Text as="span" size="small" tone="muted">
-                      Received {formatDate(event.receivedAt, DATE_TIME)}. PayPal event{" "}
-                      {event.providerEventId}.
+                      Received {event.received}. PayPal event {event.providerEventId}.
                     </Text>
                   </Stack>
                 </li>

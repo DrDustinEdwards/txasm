@@ -274,6 +274,9 @@ test("every route that names a meeting does so by a parameter the guard resolves
     "ref", // under /meetings/:slug: an abstract's number, and the slug names the meeting
     "categoryId", // under /admin/editions/:editionId
     "id", // /admin/people/:id
+    "recipientId", // /admin/awards/:slug/recipients/:recipientId: an award recipient, edited by admins only
+    "officerId", // /admin/officers/:officerId: an officer
+    "documentId", // /admin/documents/:documentId: a document, edited by admins only
     "provider", // /api/payments/:provider/webhook: the provider's own call, let in by its signature
     "token", // the private link itself
     "kind", // /certificates/:editionId/:kind: which certificate, and editionId names the meeting

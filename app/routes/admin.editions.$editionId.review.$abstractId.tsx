@@ -1,3 +1,4 @@
+import { plural } from "@drdustinedwards/site-helpers/text";
 import { Text } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { ButtonLink } from "capsomer/react/link";
@@ -62,6 +63,12 @@ export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
       edition={edition}
       current="Reviews"
       parent={{ label: "Reviewers", href: `/admin/editions/${edition.id}/review` }}
+      badges={withheld ? null : <Pill tone="muted">{plural(reviews.length, "review")}</Pill>}
+      actions={
+        <ButtonLink to={`/admin/editions/${edition.id}/decisions`} variant="primary">
+          Open Decisions
+        </ButtonLink>
+      }
     >
       {withheld ? (
         <Banner tone="info">
@@ -74,7 +81,7 @@ export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
           title="No reviews submitted yet."
           action={
             <ButtonLink to={`/admin/editions/${edition.id}/review`}>
-              Check who is assigned
+              Check Who Is Assigned
             </ButtonLink>
           }
         />
@@ -100,7 +107,7 @@ export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
                   {review.overallComment ? (
                     <Stack gap={1}>
                       <Text as="h2" size="small" weight="strong">
-                        Comment to the author
+                        Comment to the Author
                       </Text>
                       <RichText
                         className="cap-text"
@@ -112,7 +119,7 @@ export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
                   {review.confidentialComment ? (
                     <Banner
                       tone="warn"
-                      title="Confidential comment to chairs"
+                      title="Confidential Comment to Chairs"
                       body={
                         <RichText
                           className="cap-text"
