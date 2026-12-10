@@ -1,10 +1,19 @@
-import { desc, eq, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, isNull, or } from "drizzle-orm";
+import { likeContains } from "@dustinedwards/site-runtime/d1";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { CONTACT_MESSAGE_MAX, CONTACT_NAME_MAX } from "../contact-limits";
 import type { FieldError } from "../field-errors";
 import * as schema from "../../db/schema";
-import { firstOrNotFound, type Actor, type DB, FieldErrors, ForbiddenError, can } from "./core";
+import {
+  clampSearchTerm,
+  firstOrNotFound,
+  type Actor,
+  type DB,
+  FieldErrors,
+  ForbiddenError,
+  can,
+} from "./core";
 
 export const MESSAGES_PER_PAGE = 25;
 
@@ -55,6 +64,76 @@ export function createContactMessages(db: DB) {
         .limit(size + 1)
         .offset(Math.max(Math.trunc(offset) || 0, 0));
       return { rows: rows.slice(0, size), more: rows.length > size };
+    },
+
+    /**
+     * One page of the Messages table: a search over the name, email and message, the Waiting / Handled filter and a
+     * sort, each worked out in SQL. `counts` is what each filter would show with the search kept.
+     */
+    async page(
+      actor: Actor,
+      options: {
+        q: string;
+        show: "all" | "waiting" | "handled";
+        sort: "received" | "from" | "status";
+        dir: "asc" | "desc";
+        limit: number;
+        offset: number;
+      },
+    ) {
+      if (!can(actor, "messages")) throw new ForbiddenError();
+      const term = clampSearchTerm(options.q).trim();
+      const t = schema.contactMessage;
+      const found = term
+        ? or(likeContains(t.name, term), likeContains(t.email, term), likeContains(t.message, term))
+        : undefined;
+      const shows = {
+        all: undefined,
+        waiting: isNull(t.handledAt),
+        handled: isNotNull(t.handledAt),
+      };
+      const order = options.dir === "desc" ? desc : asc;
+      const sorted = {
+        received: [order(t.createdAt), order(t.id)],
+        from: [order(t.name), desc(t.createdAt)],
+        status: [order(t.handledAt), desc(t.createdAt)],
+      }[options.sort];
+      const countOf = async (show: keyof typeof shows) => {
+        const [row] = await db.select({ n: count() }).from(t).where(and(found, shows[show]));
+        return row?.n ?? 0;
+      };
+      const [all, waiting, handled] = await Promise.all([
+        countOf("all"),
+        countOf("waiting"),
+        countOf("handled"),
+      ]);
+      const rows = await db
+        .select()
+        .from(t)
+        .where(and(found, shows[options.show]))
+        .orderBy(...sorted)
+        .limit(Math.min(Math.max(options.limit, 1), 100))
+        .offset(Math.max(options.offset, 0));
+      return {
+        rows,
+        total: { all, waiting, handled }[options.show],
+        counts: { all, waiting, handled },
+      };
+    },
+
+    /** Marks each of the given messages handled; a message already handled keeps its first time. */
+    async markManyHandled(actor: Actor, ids: string[]) {
+      if (!can(actor, "messages")) throw new ForbiddenError();
+      let done = 0;
+      for (const id of ids.slice(0, 200)) {
+        const rows = await db
+          .update(schema.contactMessage)
+          .set({ handledAt: new Date(), handledById: actor.userId })
+          .where(and(eq(schema.contactMessage.id, id), isNull(schema.contactMessage.handledAt)))
+          .returning({ id: schema.contactMessage.id });
+        done += rows.length;
+      }
+      return done;
     },
 
     async markHandled(actor: Actor, id: string) {

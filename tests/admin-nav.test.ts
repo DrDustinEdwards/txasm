@@ -202,8 +202,12 @@ test("every admin route is either in the menu or a page reached from one that is
     ["admin/editions/new", "the New Meeting button on Home"],
     ["admin/editions/:editionId/categories/:categoryId", "a fee, from Fees"],
     [
-      "admin/editions/:editionId/registrations/:registrationId/change",
+      "admin/editions/:editionId/registrations/:registrationId",
       "a registration, from Registrations",
+    ],
+    [
+      "admin/editions/:editionId/registrations/:registrationId/change",
+      "a registration's page, from Registrations",
     ],
     ["admin/editions/:editionId/review/:abstractId", "an abstract, from Reviewers"],
     ["admin/access", "Cloudflare Access sign-in"],

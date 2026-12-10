@@ -1,9 +1,8 @@
 import { Form } from "react-router";
 import { Check, TextField } from "capsomer/react/field";
 import { Stack } from "capsomer/react/stack";
-import { Text } from "capsomer/react/text";
+import { Text, Title } from "capsomer/react/text";
 import { ConfirmForm } from "~/components/confirm-form";
-import { EditDisclosure } from "~/components/hidden-subject";
 import { OFFICER_AREAS, OFFICER_AREA_NAMES, type OfficerArea } from "~/lib/officer-areas";
 
 export interface OfficerAccess {
@@ -12,8 +11,8 @@ export interface OfficerAccess {
 }
 
 /**
- * A current officer's way into the admin area, on their line of the admin Branch Officers page: the account they sign
- * in with and one tick per area. Shown to an admin only; the page's action refuses anyone else.
+ * A current officer's way into the admin area, in their edit panel on the admin Branch Officers page: the account they
+ * sign in with and one tick per area. Shown to an admin only; the page's action refuses anyone else.
  */
 export function OfficerAccessForm({
   officerId,
@@ -31,10 +30,10 @@ export function OfficerAccessForm({
 }) {
   const p = `access-${officerId}`;
   return (
-    <EditDisclosure
-      label={access ? "Admin Area Access: On" : "Admin Area Access: Off"}
-      subject={name}
-    >
+    <Stack as="section" gap={4} id="access" aria-labelledby={`${p}-heading`}>
+      <Title as="h3" size={5} id={`${p}-heading`}>
+        Admin Area Access: {access ? "On" : "Off"}
+      </Title>
       <Stack gap={4}>
         <Stack as={Form} method="post" noValidate gap={4}>
           <input type="hidden" name="intent" value="access" />
@@ -75,6 +74,6 @@ export function OfficerAccessForm({
           </ConfirmForm>
         ) : null}
       </Stack>
-    </EditDisclosure>
+    </Stack>
   );
 }

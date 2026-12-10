@@ -3,7 +3,7 @@ import { TextField } from "capsomer/react/field";
 export function SortOrderField({
   id,
   defaultValue = 0,
-  label = "Sort order",
+  label = "Sort Order",
   labelHidden = false,
 }: {
   id: string;

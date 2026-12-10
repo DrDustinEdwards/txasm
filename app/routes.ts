@@ -102,6 +102,10 @@ export default [
       "routes/admin.editions.$editionId.registrations.tsx",
     ),
     route(
+      "admin/editions/:editionId/registrations/:registrationId",
+      "routes/admin.editions.$editionId.registrations.$registrationId.tsx",
+    ),
+    route(
       "admin/editions/:editionId/registrations/:registrationId/change",
       "routes/admin.editions.$editionId.registrations.$registrationId.change.tsx",
     ),

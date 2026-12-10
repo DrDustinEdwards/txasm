@@ -3,15 +3,12 @@ import { Stack } from "capsomer/react/stack";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { routerRenderLink } from "capsomer/react/link";
 import "capsomer/breadcrumb.css";
-import { AdminAction } from "./admin-action";
-import { EditionStatusPill } from "./edition-status-pill";
 
 type Crumb = { label: string; href?: string };
 
 /**
  * The frame of every admin page, so the heading sits in one place: the breadcrumb on a page inside a section (none on
- * a top-level page), the title with the page's main action beside it. A meeting's page under its Overview also shows the
- * meeting's stage and the control that changes it (an admin's, so a chair sees it labeled Admin only).
+ * a top-level page), the title with the page's main action beside it.
  */
 export function AdminPage({
   title,
@@ -45,7 +42,6 @@ export function AdminPage({
         ]
       : []);
   const trail = parents.length > 0 && here ? [...parents, { label: here }] : [];
-  const stage = edition?.status && here !== edition.name ? edition.status : null;
   return (
     <Stack gap={6}>
       <Stack as="header" gap={3}>
@@ -56,12 +52,6 @@ export function AdminPage({
           <h1 className="page-title">{title}</h1>
           {actions ? <div className="cap-cluster">{actions}</div> : null}
         </div>
-        {edition && stage ? (
-          <div className="cap-cluster">
-            <EditionStatusPill status={stage} />
-            <AdminAction to={`/admin/editions/${edition.id}`}>Change stage</AdminAction>
-          </div>
-        ) : null}
       </Stack>
       {narrow ? (
         <Stack gap={6} className="form-page">

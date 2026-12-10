@@ -1,0 +1,365 @@
+import { useActionData } from "react-router";
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
+import { Stack } from "capsomer/react/stack";
+import { Text } from "capsomer/react/text";
+import { Panel } from "capsomer/react/panel";
+import { ButtonLink } from "capsomer/react/link";
+import { Pill } from "capsomer/react/status";
+import { StatTile, StatTiles } from "capsomer/react/stat-tile";
+import { TextField } from "capsomer/react/field";
+import { NativeSelect } from "capsomer/react/select-native";
+import { formatDate } from "capsomer/behavior/time";
+import "capsomer/stat-tile.css";
+import "~/styles/admin-home.css";
+import "~/styles/admin-lists.css";
+import { privateMeta } from "@drdustinedwards/site-helpers/head";
+import { formatMoney, moneyInputValue } from "@dustinedwards/site-runtime/money";
+import { readForm } from "@dustinedwards/site-runtime/body";
+import { cloudflareContext } from "@dustinedwards/site-runtime/context";
+import type { Route } from "./+types/admin.editions.$editionId.registrations.$registrationId";
+import { AdminPage } from "~/components/admin-page";
+import { BalancedTiles } from "~/components/balanced-tiles";
+import { ConfirmForm, RowAction } from "~/components/confirm-form";
+import { IntentForm } from "~/components/intent-form";
+import { FactList } from "~/components/fact-list";
+import { PageMenu } from "~/components/page-menu";
+import { requireRegistrations, requireRegistrationsEdition } from "~/lib/auth.server";
+import { getDataAccess, NotFoundError } from "~/lib/data-access";
+import { DATE_MEDIUM, DATE_TIME, formatDeadline } from "~/lib/format";
+import { FORM_LIMIT } from "~/lib/form.server";
+import { lineItems } from "~/lib/registration-lines";
+import { runRegistrationAction } from "~/lib/registration-actions.server";
+import { registrationStatus } from "~/lib/registration-status";
+import { pageTitle } from "~/lib/site-meta";
+import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "~/lib/vocab";
+
+export function meta({ matches, loaderData }: Route.MetaArgs) {
+  const row = loaderData?.row;
+  return privateMeta(pageTitle(matches, row ? `${row.firstName} ${row.lastName}` : "Registration"));
+}
+
+// One registration of the meeting: who it is, what they bought, the money, the check-in and every action on it.
+export async function loader({ request, params }: Route.LoaderArgs) {
+  const { actor, da, edition } = await requireRegistrationsEdition(request, params.editionId);
+  const row = (await da.registrations.listForEdition(actor, edition.id)).find(
+    (candidate) => candidate.id === params.registrationId,
+  );
+  if (!row) throw new NotFoundError();
+  return {
+    edition,
+    row,
+    history: await da.registrationChanges.history(actor, row.id),
+  };
+}
+
+export async function action({ request, context, params }: Route.ActionArgs) {
+  const { actor } = await requireRegistrations(request, params.editionId);
+  const { env } = context.get(cloudflareContext);
+  return runRegistrationAction(
+    getDataAccess(env),
+    env,
+    actor,
+    params.editionId,
+    await readForm(request, FORM_LIMIT),
+  );
+}
+
+export default function RegistrationDetail({ loaderData }: Route.ComponentProps) {
+  const { edition, row, history } = loaderData;
+  const status = useActionStatus(useActionData<typeof action>());
+  const base = `/admin/editions/${edition.id}/registrations`;
+  const name = `${row.firstName} ${row.lastName}`;
+  const money = (cents: number) => formatMoney(cents, row.currency);
+  const canceled = row.status === "canceled";
+  const state = registrationStatus(row);
+  const fields = { registrationId: row.id };
+  const owesMoney = !canceled && row.balanceCents > 0;
+  const owedBack = row.refundOwedCents > 0 || row.refundNotAssignedCents > 0;
+
+  return (
+    <AdminPage
+      title={name}
+      edition={edition}
+      parent={{ label: "Registrations", href: base }}
+      actions={
+        <>
+          {canceled ? null : (
+            <ButtonLink to={`${base}/${row.id}/change`}>Change Registration</ButtonLink>
+          )}
+          <PageMenu
+            items={[
+              ...(canceled
+                ? []
+                : [{ label: "Hand Over To Another Person", href: `${base}/${row.id}/change` }]),
+              {
+                label: "Download Receipt",
+                href: `/registrations/${row.id}/receipt`,
+                document: true,
+              },
+            ]}
+          />
+        </>
+      }
+    >
+      <FormStatus status={status} />
+      <div className="cap-cluster">
+        <Pill tone={state.tone}>{state.label}</Pill>
+        {row.checkedInAt && !canceled ? <Pill tone="ok">Checked In</Pill> : null}
+        {row.paymentReceived ? (
+          <Pill tone="crit">
+            {row.paymentReceived.owedCents !== null
+              ? `Payment taken, amount differs: ${money(row.paymentReceived.amountCents)} taken, ${money(row.paymentReceived.owedCents)} owed`
+              : `Payment received, check this registration: ${money(row.paymentReceived.amountCents)}`}
+          </Pill>
+        ) : null}
+      </div>
+
+      <BalancedTiles count={3}>
+        <StatTiles label="Money" layout="grid">
+          <StatTile figure={money(row.totalCents)} label="Total" />
+          <StatTile figure={money(row.paidCents)} label="Received" />
+          {owedBack ? (
+            <StatTile
+              figure={money(row.refundOwedCents + row.refundNotAssignedCents)}
+              label="Refund Due"
+              tone="warn"
+            />
+          ) : (
+            <StatTile
+              figure={money(canceled ? 0 : row.balanceCents)}
+              label="Balance Due"
+              tone={owesMoney ? "warn" : undefined}
+            />
+          )}
+        </StatTiles>
+      </BalancedTiles>
+
+      <div className="detail-grid">
+        <Stack gap={6}>
+          <Panel title="Attendee">
+            <FactList
+              facts={[
+                { label: "Name", value: name },
+                { label: "Email", value: row.email },
+                ...(row.institution ? [{ label: "Institution", value: row.institution }] : []),
+                { label: "Badge Name", value: row.badgeName ?? name },
+                { label: "Registration", value: row.categoryLabel },
+                { label: "Registered", value: formatDate(row.createdAt, DATE_MEDIUM) },
+                ...(row.dietary ? [{ label: "Dietary", value: row.dietary }] : []),
+                ...(row.accessNeeds ? [{ label: "Access Needs", value: row.accessNeeds }] : []),
+                ...(row.emergencyContact
+                  ? [{ label: "Emergency Contact", value: row.emergencyContact }]
+                  : []),
+                { label: "Photos", value: row.photoOk ? "Permitted" : "Not permitted" },
+              ]}
+            />
+          </Panel>
+
+          <Panel title="What They Bought">
+            <ul className="bought">
+              {lineItems(row).map((line, index) => (
+                <li key={`${index}-${line.label}`}>
+                  <span>{line.label}</span>
+                  <span className="money">{money(line.cents)}</span>
+                </li>
+              ))}
+              <li className="total">
+                <span>Total</span>
+                <span className="money">{money(row.totalCents)}</span>
+              </li>
+            </ul>
+            {row.noRefundAfter ? (
+              <Text size="small" tone="muted">
+                No refund after {formatDeadline(row.noRefundAfter)}
+                {row.canceledAt ? `; canceled ${formatDate(row.canceledAt, DATE_TIME)}` : ""}.
+              </Text>
+            ) : null}
+          </Panel>
+
+          <Panel title="History">
+            {history.length === 0 ? (
+              <Text tone="muted">Nothing has changed since this person registered.</Text>
+            ) : (
+              <ul className="history">
+                {history.map((change) => (
+                  <li key={change.id}>
+                    <span className="when">{formatDate(change.createdAt, DATE_MEDIUM)}</span>
+                    <span>
+                      {change.kind === "refund"
+                        ? `Refund of ${money(change.amountCents)} recorded`
+                        : change.kind === "waiver"
+                          ? `${money(Math.abs(change.amountCents))} of the price forgiven, because that refund was not owed back`
+                          : change.kind === "transfer"
+                            ? `Handed over: ${change.fromText ?? ""} to ${change.toText ?? ""}`
+                            : `Changed from ${change.fromText ?? ""} to ${change.toText ?? ""}`}
+                      {" by "}
+                      {change.actorRole === "organizer" ? "an organizer" : "the registrant"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </Stack>
+
+        <Stack gap={6}>
+          <Panel title="Payment" id="payment">
+            <Stack gap={4}>
+              <FactList
+                facts={[
+                  { label: "Status", value: PAYMENT_STATUS_LABELS[row.paymentStatus] },
+                  ...(row.paymentMethod
+                    ? [{ label: "Method", value: PAYMENT_METHOD_LABELS[row.paymentMethod] }]
+                    : []),
+                  ...(row.paymentRef ? [{ label: "Reference", value: row.paymentRef }] : []),
+                  ...(row.paidAt
+                    ? [{ label: "Paid On", value: formatDate(row.paidAt, DATE_MEDIUM) }]
+                    : []),
+                ]}
+              />
+              {owesMoney ? (
+                <IntentForm intent="paid" fields={fields} submit="Record Payment" size="sm" inline>
+                  <NativeSelect
+                    name="method"
+                    aria-label={`How ${name} paid`}
+                    size="sm"
+                    defaultValue="check"
+                    options={PAYMENT_METHODS.map((method) => ({
+                      value: method,
+                      label: PAYMENT_METHOD_LABELS[method],
+                    }))}
+                  />
+                  <TextField
+                    name="ref"
+                    label="Check or invoice number"
+                    labelHidden
+                    placeholder="Check or invoice number"
+                  />
+                </IntentForm>
+              ) : null}
+              {canceled ? null : (
+                <div className="cap-cluster">
+                  {row.paymentStatus === "unpaid" ? (
+                    <RowAction intent="waived" fields={fields}>
+                      No Charge
+                    </RowAction>
+                  ) : (
+                    <ConfirmForm
+                      intent="unpaid"
+                      fields={fields}
+                      confirm={{
+                        title: `Mark ${name} not paid?`,
+                        lead: "The payment method and reference are cleared.",
+                        action: "Mark Not Paid",
+                      }}
+                    >
+                      Mark Not Paid
+                    </ConfirmForm>
+                  )}
+                  {row.paymentStatus === "paid" ? (
+                    <ConfirmForm
+                      intent="refunded"
+                      fields={fields}
+                      confirm={{ title: `Mark ${name} refunded?`, action: "Mark Refunded" }}
+                    >
+                      Mark Refunded
+                    </ConfirmForm>
+                  ) : null}
+                </div>
+              )}
+            </Stack>
+          </Panel>
+
+          {owedBack ? (
+            <Panel title="Refund" id="refund">
+              <Stack gap={3}>
+                <Text>
+                  {row.refundOwedCents > 0
+                    ? `${money(row.refundOwedCents)} is owed back.`
+                    : `${money(row.refundNotAssignedCents)} was refunded by the payment provider and is not assigned to this registration yet.`}
+                </Text>
+                <IntentForm
+                  intent="refundReturned"
+                  fields={fields}
+                  submit="Record Refund"
+                  size="sm"
+                  inline
+                >
+                  <TextField
+                    name="amount"
+                    label={`Amount refunded to ${name}`}
+                    labelHidden
+                    placeholder="Amount refunded"
+                    defaultValue={
+                      row.refundOwedCents > 0
+                        ? moneyInputValue(row.refundOwedCents, row.currency)
+                        : ""
+                    }
+                    inputMode="decimal"
+                  />
+                </IntentForm>
+              </Stack>
+            </Panel>
+          ) : null}
+
+          <Panel title="Check-In">
+            <Stack gap={3}>
+              <Text>
+                {canceled
+                  ? "Canceled, so not expected."
+                  : row.checkedInAt
+                    ? `Checked in ${formatDate(row.checkedInAt, DATE_TIME)}.`
+                    : "Not checked in."}
+              </Text>
+              {canceled ? null : row.checkedInAt ? (
+                <div className="cap-cluster">
+                  <RowAction intent="checkout" fields={fields}>
+                    Undo Check-In
+                  </RowAction>
+                </div>
+              ) : (
+                <div className="cap-cluster">
+                  <RowAction intent="checkin" fields={fields} variant="default">
+                    Check In
+                  </RowAction>
+                </div>
+              )}
+            </Stack>
+          </Panel>
+
+          <Panel title={canceled ? "Restore" : "Cancel"}>
+            <Stack gap={3}>
+              <Text size="small" tone="muted">
+                {canceled
+                  ? "Restoring makes this registration active again."
+                  : "A canceled registration keeps its record and any money taken, and is not expected at the meeting."}
+              </Text>
+              {canceled ? (
+                <div className="cap-cluster">
+                  <RowAction intent="restore" fields={fields} variant="default">
+                    Restore Registration
+                  </RowAction>
+                </div>
+              ) : (
+                <div className="cap-cluster">
+                  <ConfirmForm
+                    intent="cancel"
+                    fields={fields}
+                    variant="danger"
+                    confirm={{
+                      title: `Cancel the registration for ${name}?`,
+                      action: "Cancel Registration",
+                      cancelLabel: "Keep Registration",
+                    }}
+                  >
+                    Cancel Registration
+                  </ConfirmForm>
+                </div>
+              )}
+            </Stack>
+          </Panel>
+        </Stack>
+      </div>
+    </AdminPage>
+  );
+}

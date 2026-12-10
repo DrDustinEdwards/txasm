@@ -8,14 +8,18 @@ import "capsomer/disclosure.css";
 import "~/styles/admin-pages.css";
 import { ButtonLink, Link, routerRenderLink } from "capsomer/react/link";
 import { Pagination, pageEnvelope, pageHref, parsePage } from "capsomer/react/pagination";
+import { formatDate } from "capsomer/behavior/time";
 import "capsomer/pagination.css";
-import { TextField } from "capsomer/react/field";
 import { Form, useActionData, useNavigation } from "react-router";
 import type { Route } from "./+types/admin.people";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { AdminPage } from "~/components/admin-page";
+import { AdminList, type ListColumn } from "~/components/list-view";
+import { PageMenu } from "~/components/page-menu";
+import { DATE_MEDIUM } from "~/lib/format";
+import { readListState, type ListShape } from "~/lib/list-query";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -27,13 +31,39 @@ export function meta({ matches }: Route.MetaArgs) {
 
 const PER_PAGE = 50;
 
+/** The People table's address: ?q=&show=&sort=&dir=&page=. The database reads it (da.people.page). */
+const spec = {
+  search: true,
+  filters: [
+    {
+      key: "show",
+      label: "Show",
+      options: [
+        { value: "all", label: "Everyone" },
+        { value: "hidden", label: "Hidden" },
+        { value: "no-email", label: "No Email" },
+      ],
+    },
+  ],
+  sorts: { name: true, institution: true, emails: true, added: true },
+  sort: { key: "name", dir: "asc" },
+  perPage: PER_PAGE,
+} as const satisfies ListShape;
+
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireArea(request, "people");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const url = new URL(request.url);
-  const q = url.searchParams.get("q") ?? "";
-  const total = await da.people.count(actor, q);
-  const paging = pageEnvelope(parsePage(url.searchParams.get("page")), PER_PAGE, total);
+  const state = readListState(url, spec);
+  const found = await da.people.page(actor, {
+    q: state.q,
+    show: state.filters.show as "all" | "hidden" | "no-email",
+    sort: state.sort as "name" | "institution" | "emails" | "added",
+    dir: state.dir,
+    limit: PER_PAGE,
+    offset: (state.page - 1) * PER_PAGE,
+  });
+  const paging = pageEnvelope(state.page, PER_PAGE, found.total);
   // The staged contact addresses that could not be attached, a page at a time (?problems=2).
   const staged = await da.people.stagedCount(actor);
   const problemPaging = pageEnvelope(
@@ -42,17 +72,20 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     staged ? (await da.people.importProblems(actor, 1, 1)).total : 0,
   );
   return {
-    q,
+    list: {
+      state: { ...state, page: paging.page },
+      counts: { show: found.counts },
+      total: found.total,
+      all: await da.people.count(actor, ""),
+      pageCount: paging.pageCount,
+      rows: found.rows,
+    },
     staged,
     problems: staged
       ? await da.people.importProblems(actor, problemPaging.page, PER_PAGE)
       : { total: 0, problems: [] },
     problemPage: problemPaging.page,
     problemPageCount: problemPaging.pageCount,
-    total,
-    page: paging.page,
-    pageCount: paging.pageCount,
-    people: await da.people.list(actor, q, PER_PAGE, paging.offset),
   };
 }
 
@@ -75,7 +108,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function AdminPeople({ loaderData }: Route.ComponentProps) {
-  const { q, people, total, page, pageCount } = loaderData;
+  const { list } = loaderData;
   const { staged, problems, problemPage, problemPageCount } = loaderData;
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
@@ -86,75 +119,75 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
   const emails = actionData && "emails" in actionData ? actionData.emails : null;
   const imported = actionData && "imported" in actionData ? actionData.imported : null;
 
+  const columns: ListColumn<(typeof list.rows)[number]>[] = [
+    {
+      key: "name",
+      header: "Name",
+      sortable: true,
+      cell: (row) => (
+        <>
+          <Link to={`/admin/people/${row.id}`}>{row.displayName}</Link>
+          <span className="sub phone-sub">{row.institution}</span>
+        </>
+      ),
+    },
+    {
+      key: "institution",
+      header: "Institution",
+      sortable: true,
+      cell: (row) => row.institution ?? "–",
+    },
+    {
+      key: "emails",
+      header: "Emails",
+      sortable: true,
+      num: true,
+      drop: 1,
+      cell: (row) => (row.emails > 0 ? row.emails : "None"),
+    },
+    {
+      key: "added",
+      header: "Added",
+      sortable: true,
+      drop: 1,
+      cell: (row) => formatDate(row.createdAt, DATE_MEDIUM),
+    },
+    ...(list.rows.some((row) => row.hidden)
+      ? [
+          {
+            key: "status",
+            header: "Status",
+            phone: "status" as const,
+            cell: (row: (typeof list.rows)[number]) =>
+              row.hidden ? <Pill tone="muted">Hidden</Pill> : null,
+          },
+        ]
+      : []),
+  ];
+
   return (
     <AdminPage
       title="People"
       actions={
         <>
-          <ButtonLink to="/admin/people/schools" size="sm">
-            School names
-          </ButtonLink>
-          <ButtonLink to="/admin/people/review" size="sm">
-            Names to review
-          </ButtonLink>
+          <ButtonLink to="/admin/people/review">Names To Review</ButtonLink>
+          <PageMenu items={[{ label: "School Names", href: "/admin/people/schools" }]} />
         </>
       }
     >
       <FormStatus status={status} />
 
-      <Stack as="section" aria-label="People">
-        {q ? <p>Matching &quot;{q}&quot;</p> : null}
-        <Stack as={Form} method="get" role="search" gap={3}>
-          <TextField
-            id="people-q"
-            name="q"
-            label="Search by name or institution"
-            defaultValue={q}
-          />
-          <div className="cap-cluster">
-            <button type="submit" className="cap-btn" data-size="sm">
-              Search
-            </button>
-          </div>
-        </Stack>
-        {people.length === 0 ? (
-          q ? (
-            <Empty kind="no-match" title="Nobody matches. Try part of a surname." />
-          ) : (
-            <Empty kind="nothing-yet" title="No people yet." />
-          )
-        ) : (
-          <ul className="divided" aria-label="People">
-            {people.map((p) => (
-              <li key={p.id} className="row-pad">
-                <div className="cap-spread">
-                  <Stack gap={1}>
-                    <Link to={`/admin/people/${p.id}`}>
-                      <strong>{p.displayName}</strong>
-                    </Link>
-                    {p.institution ? (
-                      <Text as="span" size="small" tone="muted">
-                        {p.institution}
-                      </Text>
-                    ) : null}
-                  </Stack>
-                  {p.hidden ? <Pill tone="muted">Hidden</Pill> : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        <Pagination
-          page={page}
-          pageCount={pageCount}
-          total={total}
-          perPage={PER_PAGE}
-          noun="people"
-          hrefFor={(n) => pageHref("/admin/people", { q: q || undefined }, n)}
-          label="People pages"
-          renderLink={routerRenderLink}
-        />
-      </Stack>
+      <AdminList
+        base="/admin/people"
+        spec={spec}
+        view={list}
+        columns={columns}
+        caption="People"
+        noun="people"
+        searchLabel="Search People"
+        rowName={(row) => row.displayName}
+        empty={<Empty kind="nothing-yet" title="No people yet." />}
+      />
 
       <Disclosure
         summary="Match names and link records"
@@ -293,9 +326,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                   total={problems.total}
                   perPage={PER_PAGE}
                   noun="addresses"
-                  hrefFor={(n) =>
-                    pageHref("/admin/people", { q: q || undefined }, n, { param: "problems" })
-                  }
+                  hrefFor={(n) => pageHref("/admin/people", {}, n, { param: "problems" })}
                   label="Addresses not attached pages"
                   renderLink={routerRenderLink}
                 />

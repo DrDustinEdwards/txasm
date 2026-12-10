@@ -21,7 +21,7 @@ const reviewerLabel = (r: Reviewer) => (r.name ? `${r.name} (${r.email})` : r.em
 export const reviewState = (submitted: boolean) => (submitted ? "Review sent" : "Review due");
 
 /** The one reviewer picker, a "choose one" select, for a row's Add reviewer and the bulk bar alike. */
-export function reviewerChoice(reviewers: Reviewer[], label: string) {
+function reviewerChoice(reviewers: Reviewer[], label: string) {
   const options: SelectOption[] = reviewers.map((r) => ({
     value: r.userId,
     label: reviewerLabel(r),

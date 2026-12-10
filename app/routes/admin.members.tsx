@@ -1,11 +1,12 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
+import { AdminList, type ListColumn } from "~/components/list-view";
+import { PageMenu } from "~/components/page-menu";
+import { queryList, type ListSpec } from "~/lib/list-query";
 import { Disclosure } from "capsomer/react/disclosure";
-import { ButtonLink, Link, routerRenderLink } from "capsomer/react/link";
+import { Link } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
-import { Text, Title } from "capsomer/react/text";
-import { plural } from "@drdustinedwards/site-helpers/text";
 import { formatDate } from "capsomer/behavior/time";
 import { DATE_MEDIUM } from "~/lib/format";
 import { Form, useActionData, useNavigation } from "react-router";
@@ -14,8 +15,6 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { AdminPage } from "~/components/admin-page";
-import { TabLink, TabsNav } from "capsomer/react/tabs";
-import "capsomer/tabs.css";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { formError } from "~/lib/form.server";
@@ -26,11 +25,46 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Members"));
 }
 
+type Member = Awaited<
+  ReturnType<ReturnType<typeof getDataAccess>["memberships"]["list"]>
+>[number] & { id: string; lapsed: boolean };
+
+/** The table's address: ?q=&show=lapsed&sort=&dir=&page= (the old ?show=lapsed links still work). */
+const spec: ListSpec<Member> = {
+  search: (m) => `${m.name} ${m.institution ?? ""} ${m.email ?? ""}`,
+  filters: [
+    {
+      key: "show",
+      label: "Show",
+      options: [
+        { value: "current", label: "Current", test: (m) => !m.lapsed },
+        { value: "lapsed", label: "Lapsed", test: (m) => m.lapsed },
+      ],
+    },
+  ],
+  sorts: {
+    name: (m) => m.name,
+    institution: (m) => m.institution,
+    kind: (m) => m.kind,
+    until: (m) => m.endsAt.getTime(),
+  },
+  sort: { key: "name", dir: "asc" },
+  perPage: 50,
+};
+
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireArea(request, "people");
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const lapsed = new URL(request.url).searchParams.get("show") === "lapsed";
-  return { lapsed, members: await da.memberships.list(actor, { lapsed }) };
+  const [current, ended] = await Promise.all([
+    da.memberships.list(actor, { lapsed: false }),
+    da.memberships.list(actor, { lapsed: true }),
+  ]);
+  const members: Member[] = [
+    ...current.map((m) => ({ ...m, id: m.personId, lapsed: false })),
+    ...ended.map((m) => ({ ...m, id: m.personId, lapsed: true })),
+  ];
+  const { matching: _matching, ...list } = queryList(members, new URL(request.url), spec);
+  return { list };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -45,72 +79,89 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function AdminMembers({ loaderData }: Route.ComponentProps) {
-  const { lapsed, members } = loaderData;
+  const { list } = loaderData;
+  type Row = (typeof list.rows)[number];
   const status = useActionStatus(useActionData<typeof action>());
   const submitting = useNavigation().state === "submitting";
-  const query = lapsed ? "?show=lapsed" : "";
+  const lapsed = list.state.filters.show === "lapsed";
+
+  const columns: ListColumn<Row>[] = [
+    {
+      key: "name",
+      header: "Name",
+      sortable: true,
+      cell: (m) => (
+        <>
+          <Link to={`/admin/people/${m.personId}`}>{m.name}</Link>
+          <span className="sub phone-sub">{m.institution ?? m.email}</span>
+        </>
+      ),
+    },
+    {
+      key: "institution",
+      header: "Institution",
+      sortable: true,
+      drop: 1,
+      cell: (m) => m.institution ?? "–",
+    },
+    { key: "email", header: "Email", drop: 2, cell: (m) => m.email ?? "–" },
+    {
+      key: "kind",
+      header: "Kind",
+      sortable: true,
+      drop: 1,
+      cell: (m) => (
+        <>
+          {MEMBERSHIP_KIND_LABELS[m.kind]}
+          {m.meeting ? <span className="sub">{m.meeting}</span> : null}
+        </>
+      ),
+    },
+    {
+      key: "until",
+      header: lapsed ? "Ended" : "Until",
+      sortable: true,
+      phone: "status",
+      cell: (m) => (
+        <Pill tone={m.lapsed ? "muted" : "ok"}>{formatDate(m.endsAt, DATE_MEDIUM)}</Pill>
+      ),
+    },
+  ];
 
   return (
     <AdminPage
       title="Members"
       actions={
-        <ButtonLink to={`/admin/members/export${query}`} size="sm" reloadDocument>
-          Download spreadsheet
-        </ButtonLink>
+        <PageMenu
+          items={[
+            {
+              label: "Download Spreadsheet",
+              href: `/admin/members/export${lapsed ? "?show=lapsed" : ""}`,
+              document: true,
+            },
+          ]}
+        />
       }
     >
-      <TabsNav aria-label="Show" variant="line" renderLink={routerRenderLink}>
-        <TabLink href="/admin/members" current={!lapsed}>
-          Current
-        </TabLink>
-        <TabLink href="/admin/members?show=lapsed" current={lapsed}>
-          Lapsed
-        </TabLink>
-      </TabsNav>
-
       <FormStatus status={status} />
 
-      <Stack as="section" gap={2} aria-labelledby="members-heading">
-        <Title as="h2" size={4} id="members-heading">
-          {plural(members.length, lapsed ? "Lapsed Member" : "Current Member")}
-        </Title>
-        {members.length === 0 ? (
-          <Empty
-            kind="nothing-yet"
-            title={lapsed ? "No memberships have lapsed." : "No current members yet."}
-          />
-        ) : (
-          <ul className="divided">
-            {members.map((m) => (
-              <li key={m.personId} className="cap-spread row-pad">
-                <Stack gap={1}>
-                  <Link to={`/admin/people/${m.personId}`}>
-                    <strong>{m.name}</strong>
-                  </Link>
-                  {m.institution || m.email ? (
-                    <Text as="span" size="small" tone="muted">
-                      {[m.institution, m.email].filter(Boolean).join(" \u00b7 ")}
-                    </Text>
-                  ) : null}
-                  <Text as="span" size="small" tone="muted">
-                    {MEMBERSHIP_KIND_LABELS[m.kind]}
-                    {m.meeting ? `: ${m.meeting}` : ""}
-                  </Text>
-                </Stack>
-                <Pill tone={lapsed ? "muted" : "ok"}>
-                  {lapsed ? "Ended" : "Until"} {formatDate(m.endsAt, DATE_MEDIUM)}
-                </Pill>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Stack>
+      <AdminList
+        base="/admin/members"
+        spec={spec}
+        view={list}
+        columns={columns}
+        caption="Members"
+        noun="members"
+        searchLabel="Search Members"
+        rowName={(m) => m.name}
+        empty={<Empty kind="nothing-yet" title="No members yet." />}
+      />
 
-      <Disclosure summary="Rebuild memberships from registrations" variant="card" marker="triangle">
+      <Disclosure summary="Rebuild Memberships From Registrations" variant="card" marker="triangle">
         <Stack as={Form} method="post" gap={4}>
           <div>
             <button type="submit" disabled={submitting} className="cap-btn">
-              {submitting ? "Rebuilding..." : "Rebuild memberships"}
+              {submitting ? "Rebuilding..." : "Rebuild Memberships"}
             </button>
           </div>
         </Stack>
