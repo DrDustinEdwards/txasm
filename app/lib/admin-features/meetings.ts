@@ -24,7 +24,19 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Eight Stages",
-        text: `A meeting is at one stage: ${stages}. You change the stage on the meeting's own page.`,
+        text: `A meeting is at one stage: ${stages}. You change the stage on the meeting's Overview.`,
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Needs Attention",
+        text: "Home counts what waits for you, such as balances due, refunds due, reviews overdue, decisions waiting, messages and names to review. Each count opens the page that clears it.",
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Meeting Overview",
+        text: "A meeting's page shows its stage, its dates with the next one marked, and the figures for registration and abstracts. Each figure opens its page. A chair or an officer sees the figures they may act on.",
         tag: "Officers",
         ...MEETINGS,
       },

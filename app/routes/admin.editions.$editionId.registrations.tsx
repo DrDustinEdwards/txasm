@@ -1,4 +1,5 @@
 import { boughtLine } from "~/lib/registration-lines";
+import { owesRefund, summarizeRegistrations } from "~/lib/registration-summary";
 import { notifyRegistration } from "~/lib/notify.server";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
@@ -30,7 +31,6 @@ import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { parseRefundAmount } from "~/lib/registration-form.server";
 import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
 import {
-  DEFAULT_CURRENCY,
   PAYMENT_METHODS,
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
@@ -43,10 +43,11 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Registrations"));
 }
 
-const SHOWS = ["all", "unpaid", "arriving", "canceled"] as const;
+const SHOWS = ["all", "unpaid", "refund", "arriving", "canceled"] as const;
 const SHOW_LABELS: Record<(typeof SHOWS)[number], string> = {
   all: "Everyone",
   unpaid: "Balance due",
+  refund: "Refund due",
   arriving: "Not checked in",
   canceled: "Canceled",
 };
@@ -56,16 +57,12 @@ const PAYMENT_TONES = { unpaid: "warn", paid: "ok", refunded: "info", waived: "o
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireRegistrationsEdition(request, params.editionId);
   const all = await da.registrations.listForEdition(actor, edition.id);
-  const active = all.filter((row) => row.status === "active");
-  const sum = (list: typeof all) => list.reduce((total, row) => total + row.totalCents, 0);
-  const sumOf = (list: typeof all, cents: (row: (typeof all)[number]) => number) =>
-    list.reduce((total, row) => total + cents(row), 0);
-  const owing = active.filter((row) => row.balanceCents > 0);
   const { rows, ...list } = findList(all, new URL(request.url), {
     shows: SHOWS,
     keep: {
       all: () => true,
       unpaid: (row) => row.balanceCents > 0,
+      refund: owesRefund,
       arriving: (row) => row.status === "active" && !row.checkedInAt,
       canceled: (row) => row.status === "canceled",
     },
@@ -77,17 +74,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     rows,
     ...list,
     registered: all.length,
-    summary: {
-      currency: all[0]?.currency ?? DEFAULT_CURRENCY,
-      active: active.length,
-      received: sumOf(active, (row) => row.paidCents),
-      billed: sum(active),
-      owing: owing.length,
-      owed: sumOf(owing, (row) => row.balanceCents),
-      arrived: active.filter((row) => row.checkedInAt).length,
-      refundsDue: all.filter((row) => row.refundDue || row.paidTwice || row.refundOwedCents > 0)
-        .length,
-    },
+    summary: summarizeRegistrations(all),
   };
 }
 

@@ -4,7 +4,7 @@ import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { ConfirmForm } from "~/components/confirm-form";
 import { EditDisclosure } from "~/components/hidden-subject";
-import { OFFICER_AREAS, OFFICER_AREA_NAMES, type OfficerArea } from "~/lib/data-access/core";
+import { OFFICER_AREAS, OFFICER_AREA_NAMES, type OfficerArea } from "~/lib/officer-areas";
 
 export interface OfficerAccess {
   email: string;

@@ -21,6 +21,7 @@ import {
   isJudgeAnywhere,
   isOfficer,
   isReviewerAnywhere,
+  readsMeeting,
   runsRegistrations,
   type Actor,
   type OfficerArea,
@@ -229,12 +230,16 @@ export interface AdminContext {
 
 export interface UserContext {
   user: SessionUser | null;
+  /** The signed-in user's grants, for a loader that reads more (the admin menu's meeting list). Never returned to the browser. */
+  actor: Actor | null;
   isAdmin: boolean;
   isReviewer: boolean;
   isJudge: boolean;
   isChair: boolean;
   /** The parts of the admin area a current officer may open; empty for everyone else, an admin included. */
   areas: OfficerArea[];
+  /** The meetings they chair by a grant (an admin chairs every meeting and is told apart by isAdmin). */
+  chairOf: string[];
 }
 
 export interface ChairContext {
@@ -368,6 +373,18 @@ export async function requireAreaEdition(request: Request, area: OfficerArea, ed
   return { actor, da, edition: await da.editions.getById(actor, editionId) };
 }
 
+// Require someone who may read a meeting's own page (its overview): a chair of it, an officer given Meetings or
+// Registrations, or an admin. What the page lets them change is checked again by each action.
+export async function requireMeetingRead(
+  request: Request,
+  editionId: string,
+): Promise<AdminContext> {
+  const { user, actor } = await requireActor(request);
+  if (!readsMeeting(actor, editionId)) throw forbidden(request, "chair");
+  if (isAdmin(actor)) await requireAdminAccess(request);
+  return { user, actor };
+}
+
 // Require someone who runs the meeting's registrations: a chair of it, an officer given Registrations, or an admin.
 export async function requireRegistrations(
   request: Request,
@@ -400,19 +417,23 @@ export async function getUserContext(request: Request): Promise<UserContext> {
   if (!user)
     return {
       user: null,
+      actor: null,
       isAdmin: false,
       isReviewer: false,
       isJudge: false,
       isChair: false,
       areas: [],
+      chairOf: [],
     };
   const actor = await getActor(env, user);
   return {
     user,
+    actor,
     isAdmin: isAdmin(actor),
     isReviewer: isReviewerAnywhere(actor),
     isJudge: isJudgeAnywhere(actor),
     isChair: isChairAnywhere(actor),
     areas: actor.areas ?? [],
+    chairOf: actor.grants.flatMap((g) => (g.role === "chair" && g.editionId ? [g.editionId] : [])),
   };
 }

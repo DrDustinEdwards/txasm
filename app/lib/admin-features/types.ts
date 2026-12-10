@@ -30,8 +30,8 @@ export const AREA_NAMES = {
   messages: "Messages",
 } as const;
 
-// A page that belongs to one meeting cannot be linked without a meeting: its card links All Meetings.
-export const MEETINGS = { to: "/admin", label: "All Meetings" } as const;
+// A page that belongs to one meeting cannot be linked without a meeting: its card links Home, which lists them.
+export const MEETINGS = { to: "/admin", label: "Home" } as const;
 export const SETTINGS = { to: "/admin/settings", label: "Settings" } as const;
 export const ACCOUNT = { to: "/account", label: "Account" } as const;
 export const PUBLIC_PAGES = PAGES;

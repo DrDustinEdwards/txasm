@@ -343,6 +343,50 @@ export function createPeopleMatching(db: DB) {
       };
     },
 
+    /**
+     * How many different printed names are still not linked to a person: the cheap figure for the admin home. It reads
+     * the unlinked rows only and never runs the matcher, so it costs a few indexed reads, not the whole pass `listToReview`
+     * makes. A name with only an initial for a first name is left out, as the matcher leaves it out too. It can be
+     * higher than the review page's total, which also joins near spellings into one suggestion.
+     */
+    async countUnlinkedNames(actor: Actor): Promise<number> {
+      if (!can(actor, "people")) throw new ForbiddenError();
+      const names = new Set<string>();
+      const add = (name: string | null) => {
+        const key = normalizeName((name ?? "").trim());
+        if (key && !initialOnly(key)) names.add(key);
+      };
+      for (const r of await db
+        .selectDistinct({ name: schema.branchOfficer.name })
+        .from(schema.branchOfficer)
+        .where(isNull(schema.branchOfficer.personId)))
+        add(r.name);
+      for (const r of await db
+        .selectDistinct({ name: schema.meetingRole.name })
+        .from(schema.meetingRole)
+        .where(isNull(schema.meetingRole.personId)))
+        add(r.name);
+      for (const r of await db
+        .selectDistinct({ name: schema.awardRecipient.personName })
+        .from(schema.awardRecipient)
+        .where(isNull(schema.awardRecipient.personId)))
+        add(r.name);
+      for (const r of await db
+        .selectDistinct({ name: schema.awardRecipient.mentor })
+        .from(schema.awardRecipient)
+        .where(isNull(schema.awardRecipient.mentorPersonId)))
+        add(r.name);
+      for (const r of await db
+        .selectDistinct({ first: schema.author.firstName, last: schema.author.lastName })
+        .from(schema.author)
+        .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
+        .where(
+          and(isNull(schema.author.personId), inArray(schema.abstract.status, LINKABLE_STATUSES)),
+        ))
+        add(`${r.first} ${r.last}`);
+      return names.size;
+    },
+
     /** The same for abstract authors, whose institution is the first affiliation printed for them. */
     async linkAuthors(actor: Actor): Promise<LinkReport> {
       if (!can(actor, "people")) throw new ForbiddenError();

@@ -82,6 +82,7 @@ export default [
     route("admin/trail", "routes/admin.trail.tsx"),
     route("admin/editions/new", "routes/admin.editions.new.tsx"),
     route("admin/editions/:editionId", "routes/admin.editions.$editionId.tsx"),
+    route("admin/editions/:editionId/settings", "routes/admin.editions.$editionId.settings.tsx"),
     route(
       "admin/editions/:editionId/categories",
       "routes/admin.editions.$editionId.categories.tsx",

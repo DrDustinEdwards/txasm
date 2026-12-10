@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, isNull } from "drizzle-orm";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { CONTACT_MESSAGE_MAX, CONTACT_NAME_MAX } from "../contact-limits";
@@ -43,13 +43,14 @@ export function createContactMessages(db: DB) {
       return row;
     },
 
-    /** One page, newest first. Asks for one more than `limit` so the caller knows whether an older page exists. */
-    async list(actor: Actor, { limit = MESSAGES_PER_PAGE, offset = 0 } = {}) {
+    /** One page, newest first (only those not yet handled when `waiting`). Asks for one more than `limit` so the caller knows whether an older page exists. */
+    async list(actor: Actor, { limit = MESSAGES_PER_PAGE, offset = 0, waiting = false } = {}) {
       if (!can(actor, "messages")) throw new ForbiddenError();
       const size = Math.min(Math.max(Math.trunc(limit) || MESSAGES_PER_PAGE, 1), 100);
       const rows = await db
         .select()
         .from(schema.contactMessage)
+        .where(waiting ? isNull(schema.contactMessage.handledAt) : undefined)
         .orderBy(desc(schema.contactMessage.createdAt), desc(schema.contactMessage.id))
         .limit(size + 1)
         .offset(Math.max(Math.trunc(offset) || 0, 0));
