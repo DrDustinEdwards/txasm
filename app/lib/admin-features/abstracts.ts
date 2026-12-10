@@ -1,0 +1,100 @@
+import { MEETINGS, PUBLIC_PAGES, type FeatureSection } from "./types";
+
+export const ABSTRACT_SECTIONS: FeatureSection[] = [
+  {
+    id: "abstracts",
+    title: "Abstracts, Review and Decisions",
+    intro: "From an author's first draft to the decision email.",
+    items: [
+      {
+        name: "Write an Abstract",
+        text: "Authors enter a title, body, topic, level, authors and affiliations, and prefer oral or poster. They can save a draft, submit and withdraw.",
+        tag: "Signed In",
+        to: "/my/abstracts",
+        label: "My Abstracts",
+      },
+      {
+        name: "Submission Checks",
+        text: "A title, a body within the word limit, a topic, a level and one author are required. A submitted abstract can be changed until submission closes.",
+        tag: "Signed In",
+      },
+      {
+        name: "Student Awards Entry",
+        text: "Undergraduate and graduate students can enter the student award competition when they submit.",
+        tag: "Signed In",
+      },
+      {
+        name: "Author Emails",
+        text: "Authors are emailed when they submit or withdraw an abstract.",
+        tag: "Signed In",
+      },
+      {
+        name: "Add Roles",
+        text: "Add chairs, reviewers and judges by email on a meeting's Roles page. The person is emailed and must have signed in once.",
+        tag: "Admins",
+        ...MEETINGS,
+      },
+      {
+        name: "Assign Reviewers",
+        text: "Give one abstract to a reviewer, or tick several for one reviewer. An author, or a reviewer who declared a conflict, cannot be assigned.",
+        tag: "Chairs",
+        ...MEETINGS,
+      },
+      {
+        name: "Write a Review",
+        text: "Reviewers recommend accept, revise or reject, with a shared comment and a confidential comment for chairs. Reviews close on the Reviews due date.",
+        tag: "Signed In",
+        to: "/review",
+        label: "My Reviews",
+      },
+      {
+        name: "Declare a Conflict",
+        text: "A reviewer with a conflict of interest can declare it, which removes the assignment.",
+        tag: "Signed In",
+      },
+      {
+        name: "Read Reviews",
+        text: "Read every review of an abstract, including the confidential comments.",
+        tag: "Chairs",
+        ...MEETINGS,
+      },
+      {
+        name: "Review Reminders",
+        text: "Email reviewers with unfinished reviews. Nobody is emailed twice within 12 hours.",
+        tag: "Chairs",
+        ...MEETINGS,
+      },
+      {
+        name: "Record Decisions",
+        text: "Accept as oral or poster, reject, or ask for revision, with a message to the author. Tick several abstracts to accept them at once.",
+        tag: "Chairs",
+        ...MEETINGS,
+      },
+      {
+        name: "Release Decisions",
+        text: "Decisions stay private until released, and releasing emails each author. A chair's own abstracts are left for another chair or an admin.",
+        tag: "Chairs",
+        ...MEETINGS,
+      },
+      {
+        name: "Presenter List",
+        text: "See who presents each accepted abstract and who has registered. Email the ones who have not.",
+        tag: "Chairs",
+        ...MEETINGS,
+      },
+      {
+        name: "Abstract Spreadsheet",
+        text: "Download status, level, topic, format, authors, affiliations and decision from the Reviewers or Decisions page.",
+        tag: "Chairs",
+        ...MEETINGS,
+      },
+      {
+        name: "Search Abstracts",
+        text: "When a meeting's abstracts are public, anyone can search them by author, title or topic.",
+        tag: "Everyone",
+        to: PUBLIC_PAGES.abstracts.path,
+        label: PUBLIC_PAGES.abstracts.name,
+      },
+    ],
+  },
+];
