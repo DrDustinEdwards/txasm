@@ -273,8 +273,8 @@ test("the home's tiles name the page that resolves each count, worst first", asy
       ["Balance Due", 1, "/admin/editions/ed-b/registrations?show=unpaid"],
       ["No Reviewer", 3, "/admin/editions/ed-a/review?show=none"],
       ["Decisions Waiting", 4, "/admin/editions/ed-a/decisions?show=undecided"],
-      ["Messages Waiting", 2, "/admin/messages"],
-      ["Names to Review", 3, "/admin/people/review"],
+      ["Messages Waiting", 2, "/admin/messages?show=waiting"],
+      ["Unlinked Names", 3, "/admin/people/review"],
     ],
   );
   assert.deepEqual(attentionTiles({ meetings: [], messagesWaiting: 0 }, { namesToReview: 0 }), []);
@@ -323,4 +323,28 @@ test("the timeline puts the dates in order and marks exactly the next one", () =
     }),
     [],
   );
+});
+
+test("messages waiting are the ones the tile's link lists, and unlinked names cost a few plain reads", async () => {
+  const all = await da.contactMessages.list(treasurer);
+  const waiting = await da.contactMessages.list(treasurer, { waiting: true });
+  assert.equal(all.rows.length, 3);
+  assert.deepEqual(waiting.rows.map((m) => m.id).sort(), ["m-1", "m-2"]);
+  assert.equal((await da.attention.home(treasurer, new Date(NOW))).messagesWaiting, 2);
+
+  const people: Actor = { userId: "u-p", grants: [], areas: ["people"] } as Actor;
+  // Officers the migrations seed are already counted; what these rows add is what the test reads.
+  const seeded = await da.people.countUnlinkedNames(people);
+  await d1.exec(
+    "INSERT INTO branch_officer (id, section, role, name, sort_order, created_at, updated_at) VALUES " +
+      "('bo-a', 'officer', 'Chair', 'Ada Example', 0, 1, 1), " +
+      "('bo-b', 'officer', 'Past Chair', 'ada  EXAMPLE', 1, 1, 1), " +
+      "('bo-c', 'officer', 'Treasurer', 'Grace Sample', 2, 1, 1), " +
+      "('bo-d', 'officer', 'Secretary', 'A Torres', 3, 1, 1)",
+  );
+  const before = queries;
+  // The same name printed twice counts once, and a name with only an initial is left out, as the matcher leaves it.
+  assert.equal((await da.people.countUnlinkedNames(people)) - seeded, 2);
+  assert.ok(queries - before <= 6, `${queries - before} reads`);
+  await assert.rejects(da.people.countUnlinkedNames(treasurer), ForbiddenError);
 });

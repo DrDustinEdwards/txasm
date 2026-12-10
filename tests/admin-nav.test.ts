@@ -40,7 +40,7 @@ test("an admin outside a meeting sees the platform in plain-word groups", () => 
     People: ["People", "Members", "Names to Review", "School Names", "Branch Officers"],
     Content: ["Documents", "Awards", "Trail"],
     Mail: ["Messages", "Email Forwards"],
-    "Site Setup": ["Settings", "Features"],
+    "Site Setup": ["Settings", "Features", "Media Kit"],
   });
 });
 
@@ -63,23 +63,23 @@ test("an admin inside a meeting sees every one of the meeting's pages, grouped b
     People: ["People", "Members", "Names to Review", "School Names", "Branch Officers"],
     Content: ["Documents", "Awards", "Trail"],
     Mail: ["Messages", "Email Forwards"],
-    "Site Setup": ["Settings", "Features"],
+    "Site Setup": ["Settings", "Features", "Media Kit"],
   });
 });
 
 test("an officer with one area sees that area's pages and no others", () => {
-  assert.deepEqual(tree(treasurer), { "(top)": ["Home"], "Site Setup": ["Features"] });
+  assert.deepEqual(tree(treasurer), { "(top)": ["Home"], "Site Setup": ["Features", "Media Kit"] });
   assert.deepEqual(tree(treasurer, "ed-a"), {
     "(top)": ["Home"],
     "2027 Spring Meeting": ["Overview"],
     Setup: ["Fees"],
     Registration: ["Registrations", "Check-In", "Badges"],
-    "Site Setup": ["Features"],
+    "Site Setup": ["Features", "Media Kit"],
   });
   assert.deepEqual(tree({ ...none, areas: ["messages"] }), {
     "(top)": ["Home"],
     Mail: ["Messages"],
-    "Site Setup": ["Features"],
+    "Site Setup": ["Features", "Media Kit"],
   });
 });
 
@@ -90,7 +90,10 @@ test("a chair of one meeting sees that meeting's chair pages and nothing of anot
   assert.equal(own.Setup, undefined, "fees, categories, roles and settings are not a chair's");
   assert.equal(own["(top)"]?.[0], "Chair Portal");
   // Another meeting's address lists no page of it: every one would be a 403.
-  assert.deepEqual(tree(chair, "ed-b"), { "(top)": ["Chair Portal"], "Site Setup": ["Features"] });
+  assert.deepEqual(tree(chair, "ed-b"), {
+    "(top)": ["Chair Portal"],
+    "Site Setup": ["Features", "Media Kit"],
+  });
   assert.deepEqual(tree(none), {});
 });
 
@@ -122,7 +125,12 @@ test("the phone's bar holds the four pages used most where the person is", () =>
   // Without those pages the next ones in use take their place, never fewer than the person has.
   assert.deepEqual(tabs(treasurer, "ed-a"), ["Overview", "Registrations", "Check-In", "Fees"]);
   assert.deepEqual(tabs(chair, "ed-a"), ["Overview", "Registrations", "Check-In", "Reviewers"]);
-  assert.deepEqual(tabs({ ...none, areas: ["awards"] }), ["Home", "Awards", "Features"]);
+  assert.deepEqual(tabs({ ...none, areas: ["awards"] }), [
+    "Home",
+    "Awards",
+    "Features",
+    "Media Kit",
+  ]);
 });
 
 test("every page the chair's front door lists is in the menu, under the same name", () => {
@@ -228,4 +236,35 @@ test("a folded group is remembered in a cookie, names intact", () => {
   assert.deepEqual(readFolded(null), []);
   assert.deepEqual(readFolded("txasm_nav_folded=%E0%A4%A"), []);
   assert.equal(OFFICER_AREAS.length, 6);
+});
+
+test("Media Kit is shown to exactly the people who see Features", () => {
+  for (const who of [admin, treasurer, chair, { ...none, areas: ["awards"] }, none] as NavWho[]) {
+    const names = (list: ReturnType<typeof navFor>) => list.map((l) => l.label);
+    const links = navFor(who);
+    assert.equal(names(links).includes("Media Kit"), names(links).includes("Features"));
+  }
+  assert.ok(navFor(admin).some((l) => l.label === "Media Kit" && l.href === "/admin/media-kit"));
+});
+
+test("tile columns never leave one tile alone on the last row when a better count exists", async () => {
+  const { lastSpan, tileColumns, tileSteps } = await import("../app/lib/tile-columns");
+  for (let count = 2; count <= 12; count += 1) {
+    for (let max = 2; max <= 6; max += 1) {
+      const columns = tileColumns(count, max);
+      assert.ok(columns >= 1 && columns <= Math.max(max, count <= max ? count : max));
+      const hasGood = Array.from({ length: max - 1 }, (_, i) => i + 2).some(
+        (c) => count <= c || count % c !== 1,
+      );
+      if (hasGood && count > 1)
+        assert.notEqual(count % columns, 1, `${count} tiles, at most ${max}`);
+    }
+  }
+  assert.equal(tileColumns(6, 4), 3);
+  assert.equal(tileColumns(7, 4), 4);
+  assert.equal(tileColumns(5, 6), 5);
+  assert.equal(lastSpan(7, 3), 3);
+  assert.equal(lastSpan(7, 4), 1);
+  assert.equal(lastSpan(6, 3), 1);
+  assert.deepEqual(tileSteps(6, 6), { narrow: 2, mid: 3, wide: 3, full: 6 });
 });

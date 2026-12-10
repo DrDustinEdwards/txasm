@@ -3,6 +3,7 @@
 // nothing else, so a new page is one line here. Pure (no data or server imports): tests/admin-nav.test.ts runs it for
 // every kind of person.
 import { OFFICER_AREAS, type OfficerArea } from "./data-access/core";
+import { MEETING, MEETING_GROUP } from "./admin-nav-meeting";
 
 /** The keys of the icon table in routes/admin.layout.tsx; no two entries in this file share one. */
 export type NavIcon =
@@ -19,6 +20,7 @@ export type NavIcon =
   | "forwards"
   | "settings"
   | "features"
+  | "media-kit"
   | "chairs"
   | "reviews"
   | "judging-mine"
@@ -68,10 +70,7 @@ type Rule =
   | { judge: true }
   | { chairNotAdmin: true };
 
-/** The group name that stands for the open meeting's own name. */
-const MEETING_GROUP = "@meeting";
-
-interface Item {
+export interface Item {
   id: string;
   group: string | null;
   label: string;
@@ -85,7 +84,6 @@ interface Item {
 }
 
 const fixed = (href: string) => () => href;
-const at = (path: string) => (id: string) => `/admin/editions/${id}${path}`;
 
 // Outside a meeting: the platform, grouped by what the pages are for.
 const PLATFORM: Item[] = [
@@ -218,6 +216,15 @@ const PLATFORM: Item[] = [
     rank: 12,
   },
   {
+    id: "media-kit",
+    group: "Site Setup",
+    label: "Media Kit",
+    href: fixed("/admin/media-kit"),
+    icon: "media-kit",
+    rule: { entry: true },
+    rank: 40,
+  },
+  {
     id: "my-reviews",
     group: "Reviewing",
     label: "My Reviews",
@@ -234,200 +241,6 @@ const PLATFORM: Item[] = [
     icon: "judging-mine",
     rule: { judge: true },
     rank: 3,
-  },
-];
-
-// Inside a meeting, by the phase of running it. The labels are the names the pages give themselves.
-const MEETING: Item[] = [
-  {
-    id: "overview",
-    group: MEETING_GROUP,
-    label: "Overview",
-    href: at(""),
-    icon: "overview",
-    rule: { entry: true },
-    end: true,
-    rank: 1,
-  },
-  {
-    id: "settings",
-    group: "Setup",
-    label: "Settings",
-    href: at("/settings"),
-    icon: "meeting-settings",
-    rule: { area: "meetings" },
-    rank: 20,
-  },
-  {
-    id: "fees",
-    group: "Setup",
-    label: "Fees",
-    href: at("/categories"),
-    icon: "fees",
-    rule: { area: "registrations" },
-    rank: 8,
-  },
-  {
-    id: "categories",
-    group: "Setup",
-    label: "Abstract Categories",
-    href: at("/abstract-categories"),
-    icon: "categories",
-    rule: { area: "meetings" },
-    rank: 21,
-  },
-  {
-    id: "roles",
-    group: "Setup",
-    label: "Roles",
-    href: at("/roles"),
-    icon: "roles",
-    rule: { admin: true },
-    rank: 22,
-  },
-  {
-    id: "registrations",
-    group: "Registration",
-    label: "Registrations",
-    href: at("/registrations"),
-    icon: "registrations",
-    rule: { registrations: true },
-    rank: 2,
-  },
-  {
-    id: "check-in",
-    group: "Registration",
-    label: "Check-In",
-    href: at("/check-in"),
-    icon: "check-in",
-    rule: { registrations: true },
-    rank: 3,
-  },
-  {
-    id: "badges",
-    group: "Registration",
-    label: "Badges",
-    href: at("/badges"),
-    icon: "badges",
-    rule: { registrations: true },
-    rank: 9,
-  },
-  {
-    id: "reviewers",
-    group: "Abstracts",
-    label: "Reviewers",
-    href: at("/review"),
-    icon: "reviewers",
-    rule: { chair: true },
-    rank: 4,
-  },
-  {
-    id: "decisions",
-    group: "Abstracts",
-    label: "Decisions",
-    href: at("/decisions"),
-    icon: "decisions",
-    rule: { chair: true },
-    rank: 5,
-  },
-  {
-    id: "presenters",
-    group: "Abstracts",
-    label: "Presenters",
-    href: at("/presenters"),
-    icon: "presenters",
-    rule: { chair: true },
-    rank: 10,
-  },
-  {
-    id: "judging",
-    group: "Abstracts",
-    label: "Judging",
-    href: at("/judging"),
-    icon: "judging",
-    rule: { chair: true },
-    rank: 7,
-  },
-  {
-    id: "rubric",
-    group: "Abstracts",
-    label: "Judging Rubric",
-    href: at("/judging/rubric"),
-    icon: "rubric",
-    rule: { chair: true },
-    rank: 11,
-  },
-  {
-    id: "results",
-    group: "Abstracts",
-    label: "Judging Results",
-    href: at("/judging/results"),
-    icon: "results",
-    rule: { chair: true },
-    rank: 12,
-  },
-  {
-    id: "program",
-    group: "Program",
-    label: "Program",
-    href: at("/program"),
-    icon: "program",
-    rule: { chair: true },
-    rank: 6,
-  },
-  {
-    id: "speakers",
-    group: "Program",
-    label: "Speakers",
-    href: at("/speakers"),
-    icon: "speakers",
-    rule: { chair: true },
-    rank: 13,
-  },
-  {
-    id: "sponsors",
-    group: "Program",
-    label: "Sponsors",
-    href: at("/sponsors"),
-    icon: "sponsors",
-    rule: { chair: true },
-    rank: 14,
-  },
-  {
-    id: "book",
-    group: "Program",
-    label: "Abstract Book",
-    href: at("/book"),
-    icon: "book",
-    rule: { chair: true },
-    rank: 15,
-  },
-  {
-    id: "certificates",
-    group: "Program",
-    label: "Certificates",
-    href: at("/certificates"),
-    icon: "certificates",
-    rule: { chair: true },
-    rank: 16,
-  },
-  {
-    id: "served",
-    group: "Program",
-    label: "Who Served",
-    href: at("/people"),
-    icon: "served",
-    rule: { chair: true },
-    rank: 17,
-  },
-  {
-    id: "emails",
-    group: "Communication",
-    label: "Emails",
-    href: at("/emails"),
-    icon: "emails",
-    rule: { chair: true },
-    rank: 18,
   },
 ];
 

@@ -129,3 +129,51 @@
 .stat-stack .cap-tile-figure small {
   font-size: var(--fs-detail);
 }
+
+/* Tiles in whole rows at any width: the column count follows the block's own width (the menu takes a share of the
+   screen) and the number of tiles, both worked out in BalancedTiles. A phone's last tile of an odd count takes the
+   whole row. */
+.stat-host {
+  container-type: inline-size;
+}
+.stat-balanced {
+  display: grid;
+  gap: var(--space-3);
+  --tiles-columns: repeat(var(--cols-narrow), minmax(0, 1fr));
+}
+@container (width >= 28rem) {
+  .stat-balanced {
+    --tiles-columns: repeat(var(--cols-mid), minmax(0, 1fr));
+  }
+}
+@container (width >= 40rem) {
+  .stat-balanced {
+    --tiles-columns: repeat(var(--cols-wide), minmax(0, 1fr));
+  }
+}
+@container (width >= 54rem) {
+  .stat-balanced {
+    --tiles-columns: repeat(var(--cols-full), minmax(0, 1fr));
+  }
+}
+.stat-balanced > :not(.stat-wide) li:last-child {
+  grid-column: span var(--last-narrow);
+}
+@container (width >= 28rem) {
+  .stat-balanced > :not(.stat-wide) li:last-child {
+    grid-column: span var(--last-mid);
+  }
+}
+@container (width >= 40rem) {
+  .stat-balanced > :not(.stat-wide) li:last-child {
+    grid-column: span var(--last-wide);
+  }
+}
+@container (width >= 54rem) {
+  .stat-balanced > :not(.stat-wide) li:last-child {
+    grid-column: span var(--last-full);
+  }
+}
+.stat-wide {
+  --tiles-columns: minmax(0, 1fr);
+}

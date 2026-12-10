@@ -10,6 +10,7 @@ import { formatMoney } from "@dustinedwards/site-runtime/money";
 import "capsomer/stat-tile.css";
 import "~/styles/admin-home.css";
 import type { Route } from "./+types/admin.editions.$editionId";
+import { BalancedTiles } from "~/components/balanced-tiles";
 import { AdminPage } from "~/components/admin-page";
 import { DateTimeline } from "~/components/date-timeline";
 import { EditionStatusPill } from "~/components/edition-status-pill";
@@ -198,18 +199,19 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
           <Title as="h2" size={4} id="registration-heading">
             Registration
           </Title>
-          <div className="stat-stack">
+          <BalancedTiles count={6}>
             <StatTiles label="Registration figures" layout="grid">
               <StatTile
                 href={`${base}/registrations`}
                 renderLink={routerRenderLink}
                 figure={registrations.active}
                 label="Registered"
-                detail={
-                  registrations.registered > registrations.active
-                    ? `${registrations.registered - registrations.active} canceled`
-                    : undefined
-                }
+              />
+              <StatTile
+                href={`${base}/registrations?show=canceled`}
+                renderLink={routerRenderLink}
+                figure={registrations.registered - registrations.active}
+                label="Canceled"
               />
               <StatTile
                 href={`${base}/registrations`}
@@ -241,7 +243,7 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
                 label="Checked In"
               />
             </StatTiles>
-          </div>
+          </BalancedTiles>
         </Stack>
       ) : null}
 
@@ -250,7 +252,7 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
           <Title as="h2" size={4} id="abstracts-heading">
             Abstracts
           </Title>
-          <div className="stat-stack">
+          <BalancedTiles count={states.length}>
             <StatTiles label="Abstract figures" layout="grid">
               {states.map((s) => (
                 <StatTile
@@ -261,15 +263,19 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
                   label={ABSTRACT_STATUS_LABELS[s.status]}
                 />
               ))}
-              <StatTile
-                href={`${base}/review?show=waiting`}
-                renderLink={routerRenderLink}
-                figure={figures.reviews.sent}
-                unit={`of ${figures.reviews.assigned}`}
-                label="Reviews In"
-              />
             </StatTiles>
-          </div>
+            <div className="stat-wide">
+              <StatTiles label="Review figures" layout="grid">
+                <StatTile
+                  href={`${base}/review?show=waiting`}
+                  renderLink={routerRenderLink}
+                  figure={figures.reviews.sent}
+                  unit={`of ${figures.reviews.assigned}`}
+                  label="Reviews In"
+                />
+              </StatTiles>
+            </div>
+          </BalancedTiles>
         </Stack>
       ) : null}
     </AdminPage>

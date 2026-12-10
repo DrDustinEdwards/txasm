@@ -86,7 +86,7 @@ export function attentionTiles(home: HomeAttention, extras: Extras): AttentionTi
       count: home.messagesWaiting,
       label: "Messages Waiting",
       detail: "From the contact form",
-      to: "/admin/messages",
+      to: "/admin/messages?show=waiting",
       tone: "info",
     });
   }
@@ -94,8 +94,8 @@ export function attentionTiles(home: HomeAttention, extras: Extras): AttentionTi
     tiles.push({
       id: "names",
       count: extras.namesToReview,
-      label: "Names to Review",
-      detail: "Possible matches among people",
+      label: "Unlinked Names",
+      detail: "Not yet matched to a person",
       to: "/admin/people/review",
       tone: "info",
     });

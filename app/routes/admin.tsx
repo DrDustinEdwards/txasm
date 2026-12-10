@@ -7,6 +7,7 @@ import "capsomer/stat-tile.css";
 import { dateRange } from "~/lib/meeting-display";
 import { redirect } from "react-router";
 import type { Route } from "./+types/admin";
+import { BalancedTiles } from "~/components/balanced-tiles";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -47,15 +48,13 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const now = new Date();
   // Four independent reads at most, whatever the number of meetings: the meetings, what waits in them, the names the
   // matching left alone, and (inside attention.home) the counts in a fixed number of queries.
-  const [editions, attention, review] = await Promise.all([
+  const [editions, attention, unlinkedNames] = await Promise.all([
     seesMeetings ? da.editions.list(actor) : [],
     da.attention.home(actor, now),
-    can(actor, "people") ? da.people.listToReview(actor) : null,
+    can(actor, "people") ? da.people.countUnlinkedNames(actor) : null,
   ]);
   const tiles = attentionTiles(attention, {
-    namesToReview: review
-      ? review.officers.suggestions.length + review.authors.suggestions.length
-      : null,
+    namesToReview: unlinkedNames,
   });
   // The soonest closing date of a meeting still being run that the person may open.
   const deadline =
@@ -139,7 +138,7 @@ export default function AdminHome({ loaderData }: Route.ComponentProps) {
       title="Home"
       actions={
         canMeetings ? (
-          <ButtonLink to="/admin/editions/new" variant="primary" className="main-action">
+          <ButtonLink to="/admin/editions/new" variant="primary">
             New Meeting
           </ButtonLink>
         ) : undefined
@@ -152,7 +151,7 @@ export default function AdminHome({ loaderData }: Route.ComponentProps) {
         {tiles.length === 0 ? (
           <Text>Nothing needs your attention.</Text>
         ) : (
-          <div className="stat-stack">
+          <BalancedTiles count={tiles.length} widest={4}>
             <StatTiles label="What needs attention" layout="grid">
               {tiles.map((tile) => (
                 <StatTile
@@ -166,7 +165,7 @@ export default function AdminHome({ loaderData }: Route.ComponentProps) {
                 />
               ))}
             </StatTiles>
-          </div>
+          </BalancedTiles>
         )}
         {deadline ? (
           <p className="next-deadline">
