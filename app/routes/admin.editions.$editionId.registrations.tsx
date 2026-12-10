@@ -35,6 +35,8 @@ type Row = Awaited<
   ReturnType<ReturnType<typeof getDataAccess>["registrations"]["listForEdition"]>
 >[number];
 
+type ShownRow = Row & { totalText: string; balanceText: string };
+
 /** The list's search, filter and sorts: the address holds all of it (?q=&show=&sort=&dir=&page=). */
 const spec: ListSpec<Row> = {
   search: (row) =>
@@ -78,8 +80,26 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireRegistrationsEdition(request, params.editionId);
   const all = await da.registrations.listForEdition(actor, edition.id);
   const view = queryList(all, new URL(request.url), spec);
-  const { matching: _matching, ...list } = view;
-  return { edition, list, summary: summarizeRegistrations(all) };
+  const { matching: _matching, rows, ...rest } = view;
+  const summary = summarizeRegistrations(all);
+  // Amounts arrive as text: formatting here keeps the shared money module out of this route's browser chunk, so it
+  // stays in the one chunk the public registration pages load.
+  const money = (cents: number) => formatMoney(cents, summary.currency);
+  const shown = rows.map((row) => ({
+    ...row,
+    totalText: money(row.totalCents),
+    balanceText: money(row.balanceCents),
+  }));
+  return {
+    edition,
+    list: { ...rest, rows: shown },
+    summary: {
+      ...summary,
+      receivedText: money(summary.received),
+      billedText: money(summary.billed),
+      owedText: money(summary.owed),
+    },
+  };
 }
 
 export async function action(args: Route.ActionArgs) {
@@ -89,10 +109,9 @@ export async function action(args: Route.ActionArgs) {
 export default function EditionRegistrations({ loaderData }: Route.ComponentProps) {
   const { edition, list, summary } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
-  const money = (cents: number) => formatMoney(cents, summary.currency);
   const base = `/admin/editions/${edition.id}/registrations`;
 
-  const columns: ListColumn<Row>[] = [
+  const columns: ListColumn<ShownRow>[] = [
     {
       key: "name",
       header: "Name",
@@ -119,7 +138,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
       sortable: true,
       num: true,
       phone: "key",
-      cell: (row) => <span className="money">{formatMoney(row.totalCents, row.currency)}</span>,
+      cell: (row) => <span className="money">{row.totalText}</span>,
     },
     {
       key: "balance",
@@ -129,7 +148,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
       drop: 2,
       cell: (row) =>
         row.status === "active" && row.balanceCents > 0 ? (
-          <span className="money">{formatMoney(row.balanceCents, row.currency)}</span>
+          <span className="money">{row.balanceText}</span>
         ) : (
           "–"
         ),
@@ -227,10 +246,10 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
           <StatTiles label="Registration figures" layout="grid">
             {tile("Registered", summary.active, base)}
             {tile("Canceled", summary.registered - summary.active, `${base}?show=canceled`)}
-            {tile("Received", money(summary.received), base, {
-              unit: `of ${money(summary.billed)}`,
+            {tile("Received", summary.receivedText, base, {
+              unit: `of ${summary.billedText}`,
             })}
-            {tile("Balance Due", money(summary.owed), `${base}?show=unpaid`, {
+            {tile("Balance Due", summary.owedText, `${base}?show=unpaid`, {
               detail: plural(summary.owing, "registration"),
               warn: summary.owing > 0,
             })}

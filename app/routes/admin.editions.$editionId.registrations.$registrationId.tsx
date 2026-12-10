@@ -22,6 +22,7 @@ import { IntentForm } from "~/components/intent-form";
 import { FactList } from "~/components/fact-list";
 import { PageMenu } from "~/components/page-menu";
 import { requireRegistrationsEdition } from "~/lib/auth.server";
+import type { getDataAccess } from "~/lib/data-access";
 import { NotFoundError } from "~/lib/data-access";
 import { DATE_MEDIUM, DATE_TIME, formatDeadline } from "~/lib/format";
 import { lineItems } from "~/lib/registration-lines";
@@ -35,6 +36,10 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, row ? `${row.firstName} ${row.lastName}` : "Registration"));
 }
 
+type Row = Awaited<
+  ReturnType<ReturnType<typeof getDataAccess>["registrations"]["listForEdition"]>
+>[number];
+
 // One registration of the meeting: who it is, what they bought, the money, the check-in and every action on it.
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireRegistrationsEdition(request, params.editionId);
@@ -42,10 +47,32 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     (candidate) => candidate.id === params.registrationId,
   );
   if (!row) throw new NotFoundError();
+  const history = await da.registrationChanges.history(actor, row.id);
+  return { edition, row, history, ...moneyText(row, history) };
+}
+
+// Every amount the page shows arrives as text, and the refund box's starting amount with it: formatting here keeps the
+// shared money module out of this route's browser chunk, so it stays in the one chunk the public registration pages load.
+function moneyText(
+  row: Row,
+  history: Array<{ amountCents: number }>,
+): { amounts: Record<number, string>; refundInput: string } {
+  const cents = [
+    row.totalCents,
+    row.paidCents,
+    row.balanceCents,
+    row.refundOwedCents,
+    row.refundNotAssignedCents,
+    row.refundOwedCents + row.refundNotAssignedCents,
+    row.paymentReceived?.amountCents ?? 0,
+    row.paymentReceived?.owedCents ?? 0,
+    0,
+    ...lineItems(row).map((line) => line.cents),
+    ...history.map((change) => Math.abs(change.amountCents)),
+  ];
   return {
-    edition,
-    row,
-    history: await da.registrationChanges.history(actor, row.id),
+    amounts: Object.fromEntries(cents.map((c) => [c, formatMoney(c, row.currency)])),
+    refundInput: moneyInputValue(row.refundOwedCents, row.currency),
   };
 }
 
@@ -54,11 +81,11 @@ export async function action(args: Route.ActionArgs) {
 }
 
 export default function RegistrationDetail({ loaderData }: Route.ComponentProps) {
-  const { edition, row, history } = loaderData;
+  const { edition, row, history, amounts, refundInput } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const base = `/admin/editions/${edition.id}/registrations`;
   const name = `${row.firstName} ${row.lastName}`;
-  const money = (cents: number) => formatMoney(cents, row.currency);
+  const money = (cents: number) => amounts[cents];
   const canceled = row.status === "canceled";
   const state = registrationStatus(row);
   const fields = { registrationId: row.id };
@@ -278,11 +305,7 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
                     label={`Amount refunded to ${name}`}
                     labelHidden
                     placeholder="Amount refunded"
-                    defaultValue={
-                      row.refundOwedCents > 0
-                        ? moneyInputValue(row.refundOwedCents, row.currency)
-                        : ""
-                    }
+                    defaultValue={row.refundOwedCents > 0 ? refundInput : ""}
                     inputMode="decimal"
                   />
                 </IntentForm>
