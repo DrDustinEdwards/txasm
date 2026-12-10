@@ -203,15 +203,17 @@ async function buildAuth(env: Env) {
 
 type AuthInstance = Awaited<ReturnType<typeof buildAuth>>;
 
-const cache = new WeakMap<Env, Promise<AuthInstance>>();
+// Only a finished setup is kept, never one still being built: Workers does not let a promise settle in a request other
+// than the one that made it, so a second request waiting on a first request's build fails when that first request
+// ends before the build does ("This promise was created by a request that has since ended"). Two requests that meet
+// a cold isolate each build their own; the later one to finish replaces the earlier in the cache.
+const cache = new WeakMap<Env, AuthInstance>();
 
-export function getAuth(env: Env): Promise<AuthInstance> {
+export async function getAuth(env: Env): Promise<AuthInstance> {
   const existing = cache.get(env);
   if (existing) return existing;
-  const auth = buildAuth(env);
+  const auth = await buildAuth(env);
   cache.set(env, auth);
-  // A build that failed (a database read at a cold start) is not kept: the next call builds again.
-  auth.catch(() => cache.delete(env));
   return auth;
 }
 
