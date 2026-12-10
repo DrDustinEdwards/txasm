@@ -5,6 +5,7 @@ import type { Capture, PaymentProviderId } from "../payments/provider";
 import { type DB, runBatch } from "./core";
 import { PaymentBusyError, PROVIDER_METHOD } from "./payment-flags";
 import { statusOf, summarize } from "../registration-money";
+import { createPaymentRecords } from "./payment-records";
 import { entryWrites, guardedUpdate, ledgerOf } from "./registration-ledger";
 import { refusedByBatch } from "./registration-pricing";
 import {
@@ -20,6 +21,17 @@ import {
 // A checkout never approved is closed after this long without asking the provider: PayPal keeps an unapproved order for
 // 6 hours. A capture that still lands on it afterwards counts all the same (payments.ts's OPEN).
 const UNAPPROVED_ENDS_MS = 7 * 60 * 60 * 1000;
+/**
+ * One refund the provider reports. `raise` is for money returned by a dispute or a reversal: its id names the capture, not
+ * the case, so the dispute's outcome and the reversal PayPal sends for it are one refund, the larger amount counted once.
+ */
+export interface ReportedRefund {
+  id: string;
+  amountCents: number;
+  cumulative: boolean;
+  raise?: boolean;
+}
+
 // How many open attempts one scheduled check asks the provider about.
 const CHECKED_PER_RUN = 10;
 
@@ -40,7 +52,7 @@ export function createPaymentEvents(db: DB) {
     provider: PaymentProviderId,
     captureId: string,
     refundedCents: number,
-    refund?: { id: string; amountCents: number; cumulative: boolean },
+    refund?: ReportedRefund,
   ) => {
     const row = await db.query.payment.findFirst({
       where: and(
@@ -67,7 +79,15 @@ export function createPaymentEvents(db: DB) {
           providerRefundId: refund.id,
           amountCents: refund.amountCents,
         })
-        .onConflictDoNothing();
+        .onConflictDoUpdate({
+          target: [schema.paymentRefund.paymentId, schema.paymentRefund.providerRefundId],
+          // A repeated delivery changes nothing; a dispute's money only ever goes up to the larger amount reported.
+          set: {
+            amountCents: refund.raise
+              ? sql`max(${schema.paymentRefund.amountCents}, ${refund.amountCents})`
+              : sql`${schema.paymentRefund.amountCents}`,
+          },
+        });
       if (!refund.cumulative) {
         const [sum] = await db
           .select({ cents: sql<number>`coalesce(sum(${schema.paymentRefund.amountCents}), 0)` })
@@ -187,7 +207,10 @@ export function createPaymentEvents(db: DB) {
     return "refunded" as const;
   };
 
+  const records = createPaymentRecords(db);
+
   return {
+    ...records,
     byOrder,
 
     /**
@@ -248,14 +271,19 @@ export function createPaymentEvents(db: DB) {
     async completed(provider: PaymentProviderId, orderId: string, capture: Capture) {
       const row = await byOrder(provider, orderId);
       if (!row) return { outcome: "unknown" as const, paymentId: "" };
-      return { outcome: await settle(db, row, capture), paymentId: row.id };
+      const outcome = await settle(db, row, capture);
+      // A payment recorded before fees were kept (or by a call that carried none) takes them from this capture.
+      await records.fillFees(row.id, capture);
+      return { outcome, paymentId: row.id };
     },
 
+    /** The attempt ended without money; returns the payment's id when this call is what ended it, else null. */
     async failed(provider: PaymentProviderId, orderId: string) {
-      await endAttempt(
+      const [ended] = await endAttempt(
         db,
         and(eq(schema.payment.provider, provider), eq(schema.payment.providerOrderId, orderId)),
-      );
+      ).returning({ id: schema.payment.id });
+      return ended?.id ?? null;
     },
     /**
      * A refund the provider reports. One of the whole capture marks the payment refunded and gives every covered
@@ -270,7 +298,7 @@ export function createPaymentEvents(db: DB) {
       provider: PaymentProviderId,
       captureId: string,
       refundedCents: number,
-      refund?: { id: string; amountCents: number; cumulative: boolean },
+      refund?: ReportedRefund,
     ) {
       // A registration written to meanwhile refuses the batch (guardedUpdate); the next pass reads it again.
       for (let pass = 0; ; pass += 1) {

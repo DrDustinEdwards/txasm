@@ -160,11 +160,10 @@ function adminNav(
       e("Platform", "Email Forwards", "/admin/mail", "queue"),
       e("Platform", "Settings", "/admin/settings", "settings"),
     ),
-    // The reference page every person who may enter the admin area can read (requireAdminEntry), and the Media Kit beside it (same guard).
+    // The reference page every person who may enter the admin area can read (requireAdminEntry).
     ...when(
       isAdmin || isChair || areas.length > 0,
       e("Platform", "Features", "/admin/features", "document"),
-      e("Platform", "Media Kit", "/admin/media-kit", "document"),
     ),
     ...(editionId
       ? [

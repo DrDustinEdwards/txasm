@@ -23,8 +23,13 @@ import { getDataAccess, getRetention } from "~/lib/data-access";
 import { purgeWhenAbstractsOpen } from "~/lib/abstracts-open.server";
 import { runPageDates } from "~/lib/page-dates.server";
 import { getPaymentEvents } from "~/lib/data-access";
-import { notifyPayment } from "~/lib/notify.server";
-import { paymentProvider, reconcileOpenPayments } from "~/lib/payments/checkout.server";
+import { paymentMailer } from "~/lib/notify.server";
+import {
+  fillMissingFees,
+  paymentProvider,
+  reconcileOpenPayments,
+} from "~/lib/payments/checkout.server";
+import { PaymentProviderError } from "~/lib/payments/provider";
 
 const MINUTE_CRON = "* * * * *";
 const DAILY_CRON = "0 3 * * *";
@@ -71,9 +76,17 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
             getPaymentEvents(env),
             provider,
             PAYMENT_CHECK_MINUTES * 60_000,
-            (paymentId) => notifyPayment(env, paymentId),
+            paymentMailer(env),
           );
           if (counts.checked) logEvent("payments_checked", counts);
+          // Payments recorded before fees were kept get theirs from PayPal's record of the capture.
+          try {
+            const filled = await fillMissingFees(getPaymentEvents(env), provider);
+            if (filled) logEvent("payment_fees_filled", { payments: filled });
+          } catch (error) {
+            if (!(error instanceof PaymentProviderError)) throw error;
+            logEvent("payment_provider_error", { reason: error.message }, { level: "error" });
+          }
         },
       },
     ],

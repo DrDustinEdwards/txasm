@@ -3,7 +3,7 @@
 // does not know. Not edited by hand: change this script and build.
 //   Content-hashed or versioned names never change under one address, so they are kept a year and never revalidated:
 //   /pdfjs-<version>/ (scripts/sync-pdfjs.ts names the folder for the package version) and /pagedjs/paged.polyfill-<version>.js.
-//   Fonts, icons, the share card, the logos and the Media Kit files keep their names when they change, so a browser keeps them five minutes
+//   Fonts, icons, the share card and the logos keep their names when they change, so a browser keeps them five minutes
 //   and then asks again with the ETag (a 304 when nothing changed): a deploy reaches returning readers within minutes.
 import { writeFileSync } from "node:fs";
 import { TDM_RESERVATION_HEADERS } from "@drdustinedwards/site-helpers/robots";
@@ -23,7 +23,6 @@ const paths: Record<string, Record<string, string>> = {
   "/apple-touch-icon.png": revalidate,
   "/og-card.png": revalidate,
   "/txasm-*": revalidate,
-  "/media-kit/*": revalidate,
 };
 
 const entry = { ...txasm, assets: { ...txasm.assets, paths } };

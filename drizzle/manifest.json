@@ -87,6 +87,8 @@
     "0082_refund_check_triggers.sql": "cd66689e29fb39cdd24c59f6e8136117aed3c73761811c46a58931b76a3dde01",
     "0083_registration_held.sql": "9328a46907d477bc8daa533e7ad314167ce1f8155bd934017d6ed8efed41bf65",
     "0084_held_check_triggers.sql": "65ae7f4c65d54e165edba7ddb0f32c6470479eea2d6d48bd3057b5b0ecdfdfee",
-    "0085_registration_revision.sql": "8a409ebc65362a8180ff59ac5fd25786584d6412780ca480131d41f1a0cbef6c"
+    "0085_registration_revision.sql": "8a409ebc65362a8180ff59ac5fd25786584d6412780ca480131d41f1a0cbef6c",
+    "0086_payment_fees_disputes.sql": "277f395bdcd55fcd66d8ad71aba56a94dc6607cc1f2cd09b3f308093b8149cd2",
+    "0087_dispute_check_triggers.sql": "a2e249c616438b1b8be85eaab9d49ae74321d0a8a709d05ec8d498450c816ffc"
   }
 }

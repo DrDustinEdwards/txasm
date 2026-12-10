@@ -86,6 +86,42 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
         ...MEETINGS,
       },
       {
+        name: "Payments List",
+        text: "Every payment for a meeting with who paid, what it covered, what PayPal took and kept, what was refunded and its PayPal transaction. Totals at the bottom, filters, and a spreadsheet download.",
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Payment Disputes",
+        text: "When PayPal reports a dispute or reverses a payment, the payment and its registrations are flagged and the organizers are emailed. Money PayPal gives back is recorded as a refund.",
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Unplaced PayPal Events",
+        text: "A PayPal event that matches no payment is kept on the Payments list, with no personal details, until an admin marks it handled.",
+        tag: "Admins",
+        ...MEETINGS,
+      },
+      {
+        name: "Payment Problem Emails",
+        text: "A person is emailed when their payment was a second payment, was for another amount than owed, could not be applied to a canceled registration, or was not accepted by PayPal.",
+        tag: "Signed In",
+        ...MY_REGISTRATIONS,
+      },
+      {
+        name: "Price Stays As Shown",
+        text: "The total shown when a person registers is what they pay, even if they pay after an early price ends. A checkout charges the amount shown on the page.",
+        tag: "Signed In",
+        ...MY_REGISTRATIONS,
+      },
+      {
+        name: "Adjust a Total",
+        text: "Correct a registration's total with a reason. Money already paid stays paid, so the person owes the difference or is owed it back, and the change is kept in the history.",
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
         name: "Change a Registration",
         text: "While registration is open, a person can choose another type or add-ons and sees the new price first. A paid one that costs more pays only the difference; one that costs less shows the amount owed back. Organizers can change any registration until the meeting is complete.",
         tag: "Signed In",

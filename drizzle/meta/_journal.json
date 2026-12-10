@@ -603,6 +603,20 @@
       "when": 1796928055614,
       "tag": "0085_registration_revision",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "6",
+      "when": 1796930688480,
+      "tag": "0086_payment_fees_disputes",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "6",
+      "when": 1796930689480,
+      "tag": "0087_dispute_check_triggers",
+      "breakpoints": true
     }
   ]
 }

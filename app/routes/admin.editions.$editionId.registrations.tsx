@@ -27,6 +27,7 @@ import { requireRegistrations, requireRegistrationsEdition } from "~/lib/auth.se
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
+import { words } from "~/lib/payment-notices";
 import { parseRefundAmount } from "~/lib/registration-form.server";
 import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
 import {
@@ -166,6 +167,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
             in {summary.arrived} of {summary.active}.
           </Text>
           <div className="cap-cluster">
+            <ButtonLink to={`${base}/payments`}>Open the payments list</ButtonLink>
             <ButtonLink to={`${base}/check-in`}>Open the check-in desk</ButtonLink>
             <ButtonLink to={`${base}/badges`} reloadDocument>
               Download name badges
@@ -235,6 +237,15 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                             </Pill>
                           )}
                           {row.paidTwice ? <Pill tone="crit">Paid twice: refund due</Pill> : null}
+                          {row.dispute ? (
+                            <Pill tone="crit">
+                              {row.dispute.kind === "reversal"
+                                ? "Payment reversed by PayPal"
+                                : row.dispute.open
+                                  ? "Payment disputed"
+                                  : `Dispute resolved: ${words(row.dispute.outcome) || "no outcome given"}`}
+                            </Pill>
+                          ) : null}
                           {!canceled && row.balanceCents > 0 && row.paymentStatus === "paid" ? (
                             <Pill tone="warn">
                               Balance due {formatMoney(row.balanceCents, row.currency)}

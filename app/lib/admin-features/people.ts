@@ -142,13 +142,6 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
         label: "Trail",
       },
       {
-        name: "Media Kit",
-        text: "Download the logo in SVG and PNG, and see the brand colors, typefaces and name for flyers, slides and social posts.",
-        tag: "Officers",
-        to: "/admin/media-kit",
-        label: "Media Kit",
-      },
-      {
         name: "Site Settings",
         text: "Set the site's names, contact email, footer links, default word limit, active months, refund rule and how long deleted accounts' records stay.",
         tag: "Admins",

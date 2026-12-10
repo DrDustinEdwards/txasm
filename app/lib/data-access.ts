@@ -27,6 +27,8 @@ import { createEditions } from "./data-access/editions";
 import { createRegistrationCategories } from "./data-access/registration-fees";
 import { createRegistrations } from "./data-access/registrations";
 import { createPaymentEvents } from "./data-access/payment-events";
+import { createRegistrationAdjust } from "./data-access/registration-adjust";
+import { createPaymentList } from "./data-access/payment-list";
 import { createPayments } from "./data-access/payments";
 import { createInvitedSpeakers, createSponsors } from "./data-access/speakers-sponsors";
 import { createAwardRecipients, createAwards } from "./data-access/awards";
@@ -141,6 +143,7 @@ function createDataAccess(db: DB) {
     registrationCategories: createRegistrationCategories(db),
     registrations: createRegistrations(db),
     payments: createPayments(db),
+    paymentList: createPaymentList(db),
     abstractCategories: createAbstractCategories(db),
     settings: createSettings(db),
     pages: createPages(db),
@@ -151,6 +154,7 @@ function createDataAccess(db: DB) {
     certificates: createCertificates(db),
     registrationOwn: createRegistrationOwn(db),
     registrationChanges: createRegistrationChanges(db),
+    registrationAdjust: createRegistrationAdjust(db),
     presenters: createPresenters(db),
     reminders: createReminders(db),
     awardRecords: createAwardRecords(db),

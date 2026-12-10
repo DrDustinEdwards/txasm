@@ -6,13 +6,13 @@ import {
   type CaptureResult,
   centsToDecimal,
   type CheckoutRequest,
-  decimalToCents,
   type OrderState,
-  type PaymentEvent,
   type PaymentProvider,
   PaymentProviderError,
+  type WebhookDelivery,
   WebhookRefusedError,
 } from "./provider";
+import { type Json, list, obj, readEvent, str, taken } from "./paypal-events";
 
 export interface PayPalConfig {
   clientId: string;
@@ -22,15 +22,10 @@ export interface PayPalConfig {
 }
 
 type Fetch = typeof fetch;
-type Json = Record<string, unknown>;
 
 const WEBHOOK_LIMIT = 256 * 1024;
 /** Longest the site waits for PayPal on any one request; a Worker request is not left hanging on a slow provider. */
 const PAYPAL_TIMEOUT_MS = 10_000;
-const obj = (value: unknown): Json =>
-  value && typeof value === "object" && !Array.isArray(value) ? (value as Json) : {};
-const list = (value: unknown): Json[] => (Array.isArray(value) ? value.map(obj) : []);
-const str = (value: unknown) => (typeof value === "string" ? value : "");
 
 // One token per client per isolate, reused until shortly before PayPal says it ends.
 const tokens = new Map<string, { token: string; until: number }>();
@@ -126,20 +121,6 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
     if (status !== "COMPLETED" && status !== "PARTIALLY_REFUNDED")
       return { status: "failed", reason: status.toLowerCase() };
     return { status: "completed", ...taken(capture) };
-  }
-
-  // The id, amount and currency of a completed capture. One that cannot be read is an error, never a guess: the money
-  // moved, so the caller keeps the attempt open and asks again.
-  function taken(capture: Json) {
-    const amount = obj(capture.amount);
-    const read = {
-      captureId: str(capture.id),
-      amountCents: decimalToCents(amount.value),
-      currency: str(amount.currency_code).toLowerCase(),
-    };
-    if (!read.captureId || !Number.isFinite(read.amountCents) || !read.currency)
-      throw new PaymentProviderError("PayPal reported a capture that cannot be read");
-    return read;
   }
 
   // Where the payer approves an order. With a payment source PayPal names the link payer-action; without one, approve.
@@ -243,7 +224,7 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
       return str(obj(obj(body.supplementary_data).related_ids).order_id) || null;
     },
 
-    async readWebhook(request: Request): Promise<PaymentEvent> {
+    async readWebhook(request: Request): Promise<WebhookDelivery> {
       const raw = await readText(request, WEBHOOK_LIMIT);
       let event: Json;
       try {
@@ -272,41 +253,7 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
       }
       if (verify.body.verification_status !== "SUCCESS") throw new WebhookRefusedError();
 
-      const type = str(event.event_type);
-      const resource = obj(event.resource);
-      const orderId = str(obj(obj(resource.supplementary_data).related_ids).order_id);
-      if (type === "PAYMENT.CAPTURE.COMPLETED" && orderId) {
-        return { kind: "completed", orderId, ...taken(resource) };
-      }
-      if (type === "PAYMENT.CAPTURE.PENDING" && orderId) return { kind: "pending", orderId };
-      // The resource of an order event is the order itself.
-      if (type === "CHECKOUT.ORDER.APPROVED" && str(resource.id)) {
-        return { kind: "approved", orderId: str(resource.id) };
-      }
-      if ((type === "PAYMENT.CAPTURE.DENIED" || type === "PAYMENT.CAPTURE.DECLINED") && orderId) {
-        return { kind: "failed", orderId };
-      }
-      if (type === "PAYMENT.CAPTURE.REFUNDED" || type === "PAYMENT.CAPTURE.REVERSED") {
-        // The resource is the refund; its "up" link is the capture it came out of.
-        const up = str(list(resource.links).find((link) => link.rel === "up")?.href);
-        const captureId = up.split("/").pop() ?? "";
-        const total = obj(obj(resource.seller_payable_breakdown).total_refunded_amount).value;
-        const refundAmountCents = decimalToCents(obj(resource.amount).value);
-        const refundedCents = total === undefined ? refundAmountCents : decimalToCents(total);
-        if (captureId && Number.isFinite(refundedCents)) {
-          return {
-            kind: "refunded",
-            captureId,
-            refundedCents,
-            refundId: str(resource.id),
-            refundAmountCents: Number.isFinite(refundAmountCents)
-              ? refundAmountCents
-              : refundedCents,
-            cumulative: total !== undefined,
-          };
-        }
-      }
-      return { kind: "ignored", type };
+      return readEvent(event);
     },
   };
 }

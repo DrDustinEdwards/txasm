@@ -66,7 +66,6 @@ export default [
     route("admin", "routes/admin.tsx"),
     route("chair", "routes/chair.tsx"),
     route("admin/features", "routes/admin.features.tsx"),
-    route("admin/media-kit", "routes/admin.media-kit.tsx"),
     route("admin/settings", "routes/admin.settings.tsx"),
     route("admin/awards", "routes/admin.awards.tsx"),
     route("admin/awards/:slug", "routes/admin.awards.$slug.tsx"),
@@ -100,6 +99,7 @@ export default [
       "admin/editions/:editionId/registrations",
       "routes/admin.editions.$editionId.registrations.tsx",
     ),
+    route("admin/editions/:editionId/payments", "routes/admin.editions.$editionId.payments.tsx"),
     route(
       "admin/editions/:editionId/registrations/:registrationId/change",
       "routes/admin.editions.$editionId.registrations.$registrationId.change.tsx",
@@ -156,6 +156,10 @@ export default [
   route(
     "admin/editions/:editionId/registrations/export",
     "routes/admin.editions.$editionId.registrations.export.ts",
+  ),
+  route(
+    "admin/editions/:editionId/payments/export",
+    "routes/admin.editions.$editionId.payments.export.ts",
   ),
   route("admin/members/export", "routes/admin.members.export.ts"),
   route(

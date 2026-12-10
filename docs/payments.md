@@ -19,9 +19,12 @@ Do all of this once in the sandbox (a developer can do the sandbox run alone: "T
 3. On the same app page, under "Webhooks", add a webhook:
    - URL: `https://txasm.org/api/payments/paypal/webhook`.
    - Events: `Checkout order approved`, `Payment capture completed`, `Payment capture pending`,
-     `Payment capture denied`, `Payment capture declined`, `Payment capture refunded`, `Payment capture reversed`. In
-     PayPal's own names: `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`,
-     `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`, `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.CAPTURE.REVERSED`.
+     `Payment capture denied`, `Payment capture declined`, `Payment capture refunded`, `Payment capture reversed`,
+     `Customer dispute created`, `Customer dispute updated`, `Customer dispute resolved`. In PayPal's own names:
+     `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`,
+     `PAYMENT.CAPTURE.DECLINED`, `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.CAPTURE.REVERSED`, `CUSTOMER.DISPUTE.CREATED`,
+     `CUSTOMER.DISPUTE.UPDATED`, `CUSTOMER.DISPUTE.RESOLVED`. The three dispute events are new: add them to the existing
+     webhook in PayPal (an app that was set up before this change does not send them until they are added).
      An event the site does not act on is answered and ignored, so a longer list does no harm.
    - After saving, the list shows the webhook's **Webhook ID**.
 4. Send the three values to the site's owner by a private channel, never by email in plain text.
@@ -132,8 +135,9 @@ PayPal's own pages, so that step cannot run in CI. Everything else is covered of
   gets its share back as a refund entry in its ledger (see "The ledger"). A part refund is kept on the payment and
   changes no registration (see "Part refunds"). A refund event for a capture the site has not recorded (its completion still on
   the way) has the site ask PayPal which order the capture belongs to, settle that payment, then apply the refund.
-- A webhook about money that matches no record here (an unknown order's capture, an unknown capture's refund) is
-  logged as an error, never passed over quietly.
+- A webhook about money that matches no record here (an unknown order's capture, an unknown capture's refund, a dispute
+  or reversal for an unknown capture, or one that cannot be read) is logged as an error and also stored (see "Events
+  that match nothing"), never passed over quietly.
 - Every request to PayPal times out after 10 seconds (`PAYPAL_TIMEOUT_MS` in `paypal.server.ts`), and a network
   failure, a timeout or an unreadable answer is a `PaymentProviderError`, never a refusal. Starting a checkout then
   says "Nothing was charged. Try again."; a capture that gets no answer leaves the attempt open and shows "pending",
@@ -143,7 +147,7 @@ PayPal's own pages, so that step cannot run in CI. Everything else is covered of
   refusal marks an attempt failed. A webhook whose verification call cannot reach PayPal (no answer, or a 5xx) answers 500, so PayPal
   sends it again; any other answer but a verified one is a 400, which PayPal also sends again.
 - The payer is mailed once when a payment completes, by whichever of the return, the webhook and the scheduled check
-  records it (`notifyPayment` in `notify.server.ts`).
+  records it (`notifyPayment` in `notify.server.ts`). See "Mail about a payment" for the other notices.
 
 ## The ledger
 
@@ -184,6 +188,93 @@ not assigned" on the organizers' list until an organizer opens the registration'
 that writes a refund entry to its ledger (never more than it has paid). The same Record Refund records a refund for a
 canceled paid registration, which clears its "refund due". A refund event with no id still adds up (each is one refund of its amount), and cumulative totals arriving out of order never lower the total (the larger is kept). A refund of the whole capture is the one case the site assigns by
 itself, and only to a registration that capture paid (a registration canceled before the capture landed counts, so a whole refund clears its refund due): one with a payment entry carrying the capture's id, or, before the ledger, whose payment reference is the capture. A registration paid by check is left alone. The site never asks PayPal to refund: the treasurer does that in PayPal first.
+
+## The payments list
+
+Officers of the "Registrations and Payments" area, the meeting's chairs and admins open Payments from the registrations
+page (`app/routes/admin.editions.$editionId.payments.tsx`, built by `da.paymentList.list`, which refuses everyone else).
+One row per payment: paid-on date, payer, what it covered, gross captured, PayPal fee, net, refunded, status, PayPal
+capture id and flags (amount mismatch, orphan, unassigned refund, dispute). The filters are Money Taken (the default),
+Needs Attention, Refunded, Disputes and Not Taken (attempts that took no money); the page searches payer, email, capture
+id and what was covered. The totals row sums what the filter shows. The CSV (`.../payments/export`) has the same columns
+for every payment that took money, whatever the page filter, and prefixes a cell that opens like a formula with an
+apostrophe (`csvFile`).
+
+Fee and net are `payment.fee_cents` and `payment.net_cents`, read from the capture's `seller_receivable_breakdown`
+(`paypal_fee`, `net_amount`) when the return, the webhook or the scheduled check records it. Both are null when PayPal sent
+no breakdown, and the list and CSV then show a dash and leave that payment out of the fee and net totals. A payment from
+before these columns existed is filled by the scheduled check (`fillMissingFees`, at most five a run, each payment asked
+about at most once a day) by reading the capture from PayPal; a capture PayPal reports as fully refunded is not readable
+that way and keeps its dash. No migration rewrote old rows.
+
+## Disputes and reversals
+
+`CUSTOMER.DISPUTE.CREATED`, `UPDATED` and `RESOLVED` and `PAYMENT.CAPTURE.REVERSED` are recorded in `payment_dispute`
+(one row per PayPal dispute id, or per reversal id), against the payment found by the dispute's `seller_transaction_id`
+(the capture id), else its `invoice_number` (our payment id, which the order carries as `invoice_id`). The row holds the
+status, life-cycle stage, reason, amount, the seller's response due date, the outcome and the amount returned. A repeated
+delivery changes nothing; an update moves an open dispute only, and a resolved one is final.
+
+- Flags: the payments list and the registration row show "Dispute" while one is open, and the outcome after.
+- Mail: opening, resolving and a reversal mail the organizers once each (see "Mail about a payment").
+- Money: a resolved dispute whose outcome returns money to the payer (`dispute_outcome.amount_refunded`), and a reversal
+  (its amount), go through the refund path of any refund, under one refund key per capture (`chargeback:<capture id>`) that
+  keeps the larger amount reported. So the same money reported by a reversal and by a dispute counts once; a whole return
+  marks the payment and its registrations refunded; a part return shows "Refund received, not assigned" until an organizer
+  records it. Limit: two separate disputes on one capture share that one key, so the larger counts, not their sum.
+- A seller-favour outcome records the outcome and returns nothing. A buyer-favour outcome that carries no refunded
+  amount records zero returned: the site does not guess an amount.
+
+## Events that match nothing
+
+An event about money that matches no payment (and an unreadable dispute or reversal) is stored in
+`unmatched_payment_event`: the provider's event id (unique, so a repeat is one row), type, resource id, amount, received
+time and a short summary built from the type, id and amount. The full payload is never stored, because it carries personal
+data. Admins see the open ones under the payments list with a Mark Handled button; the first mark (who, when) is kept.
+These events belong to no meeting, so only admins see them and no one is mailed. Approval and other events the site never
+acts on are not stored.
+
+## Mail about a payment
+
+All of these go through the notices layout and are recorded in the sent-mail log under the kind "Payments".
+The payer is told once for each of: a second payment for registrations already paid (duplicate), a payment taken for an
+amount other than the one owed (mismatch), a payment taken for a registration that was canceled meanwhile (the payment
+could not be matched to a live registration), and a payment PayPal denied or declined. Each says what happens next and
+points to the contact address from the site settings (the Contact page when none is set); no refund timing or policy is
+promised. The organizers (the meeting's chairs, officers with the registrations area, and the settings contact address) are
+mailed when a dispute opens, when it resolves and when a capture is reversed.
+
+## Which price a checkout charges
+
+A registration holds the price it was bought at (`feePrice` returns the held attendance price), so the total is a snapshot
+taken at registration. A checkout charges the balance the payer saw at review, `dueCentsOf` of the registration, and
+`stillOwed` and `current` compare the order against that same figure. So an early price does not lapse for someone who
+registered before the early deadline, even if they pay after it, and nobody is charged a different amount than the one
+shown; a registration made after the deadline pays the regular price. The deadline therefore limits registering, not
+paying. If the society wants "pay by the deadline", that is a rule on payment, not on the price, and has to be added there.
+
+## Adjusting a total
+
+An organizer corrects a registration's total on its Change page ("Adjust Total", with a required reason). It is a change like
+any other (`createRegistrationAdjust`): one guarded batch writes the new total, an adjustment entry in the ledger (the
+difference, the old and new total, the reason and the organizer) and closes open checkouts, so the balance, status and
+history follow. A dearer total on a paid registration owes the difference; a cheaper one is owed back and handled by Record
+Refund. A waived price made cheaper brings its waiver down with it. The new total cannot be below the add-ons, a canceled,
+refunded or finished-meeting registration is refused, and a registration written to meanwhile asks the organizer to open it
+again. The registrant sees the history line; the reason is shown to organizers only.
+
+## Sources for PayPal names
+
+Webhook event names: PayPal's event-names reference (developer.paypal.com/api/rest/webhooks/event-names). Envelope (`id`,
+`event_type`, `resource_type`, `summary`, `resource`) and the capture resource with `seller_receivable_breakdown`
+(`gross_amount`, `paypal_fee`, `net_amount`): the webhooks overview sample and the Payments v2 OpenAPI file. Dispute
+fields (`dispute_id`, `status`, `dispute_life_cycle_stage`, `reason`, `dispute_amount`, `disputed_transactions[]`
+with `seller_transaction_id` and `invoice_number`, `dispute_outcome` with `outcome_code` and `amount_refunded`,
+`seller_response_due_date`): the Customer Disputes v1 OpenAPI file. Not confirmed from PayPal's documents, and so read
+defensively: that a `CUSTOMER.DISPUTE.*` event's `resource` is that dispute object; the body of a
+`PAYMENT.CAPTURE.REVERSED` resource (read by its `/v2/payments/captures/` link and its `amount`; anything else is stored
+as unmatched); and that `seller_transaction_id` is the capture id (the invoice number is the fallback). Check these in the
+sandbox before relying on them.
 
 ## Adding Stripe
 

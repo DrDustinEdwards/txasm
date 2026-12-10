@@ -96,6 +96,7 @@ export function createNotices(db: DB) {
           ...meetingColumns,
           amountCents: schema.payment.amountCents,
           currency: schema.payment.currency,
+          captureId: schema.payment.providerCaptureId,
           email: schema.user.email,
           name: schema.user.name,
         })
@@ -103,6 +104,63 @@ export function createNotices(db: DB) {
         .innerJoin(schema.edition, eq(schema.edition.id, schema.payment.editionId))
         .innerJoin(schema.user, eq(schema.user.id, schema.payment.payerId))
         .where(eq(schema.payment.id, paymentId));
+      return row ?? null;
+    },
+
+    /**
+     * Who is told when money needs an organizer: the meeting's chairs and the current officers given Registrations and
+     * Payments. (The settings' contact address is added by the caller; an admin comes from the site's own list, not a row.)
+     */
+    async organizers(editionId: string): Promise<string[]> {
+      const chairs = await db
+        .select({ email: schema.user.email })
+        .from(schema.roleGrant)
+        .innerJoin(schema.user, eq(schema.user.id, schema.roleGrant.userId))
+        .where(
+          and(
+            eq(schema.roleGrant.role, "chair"),
+            eq(schema.roleGrant.status, "active"),
+            eq(schema.roleGrant.editionId, editionId),
+          ),
+        );
+      const officers = await db
+        .select({ email: schema.user.email, areas: schema.officerAccess.areas })
+        .from(schema.officerAccess)
+        .innerJoin(schema.user, eq(schema.user.id, schema.officerAccess.userId))
+        .innerJoin(
+          schema.branchOfficer,
+          eq(schema.officerAccess.officerId, schema.branchOfficer.id),
+        )
+        .where(eq(schema.branchOfficer.section, "officer"));
+      return [
+        ...chairs.map((row) => row.email),
+        ...officers
+          .filter((row) => row.areas.split(",").includes("registrations"))
+          .map((row) => row.email),
+      ];
+    },
+
+    /** The latest dispute or reversal on a payment, with what the payment was. */
+    async dispute(paymentId: string) {
+      const [row] = await db
+        .select({
+          ...meetingColumns,
+          kind: schema.paymentDispute.kind,
+          status: schema.paymentDispute.status,
+          reason: schema.paymentDispute.reason,
+          outcome: schema.paymentDispute.outcome,
+          amountCents: schema.paymentDispute.amountCents,
+          returnedCents: schema.paymentDispute.returnedCents,
+          currency: schema.paymentDispute.currency,
+          respondBy: schema.paymentDispute.respondBy,
+          captureId: schema.payment.providerCaptureId,
+        })
+        .from(schema.paymentDispute)
+        .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentDispute.paymentId))
+        .innerJoin(schema.edition, eq(schema.edition.id, schema.paymentDispute.editionId))
+        .where(eq(schema.paymentDispute.paymentId, paymentId))
+        .orderBy(desc(schema.paymentDispute.updatedAt))
+        .limit(1);
       return row ?? null;
     },
 
