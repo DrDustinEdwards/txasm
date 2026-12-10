@@ -8,19 +8,17 @@ import { queryList, type ListSpec } from "~/lib/list-query";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import { AdminPage } from "~/components/admin-page";
-import { FeeFields } from "~/components/fee-fields";
 import type { Route } from "./+types/admin.editions.$editionId.categories";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
-import { IntentForm, useResetKey } from "~/components/intent-form";
+import { IntentForm } from "~/components/intent-form";
 import { formatDeadline } from "~/lib/format";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
-import { parseFee } from "~/lib/registration-form.server";
 import { NativeSelect } from "capsomer/react/select-native";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -98,9 +96,6 @@ export async function action({ request, context, params }: Route.ActionArgs) {
           String(form.get("fromEditionId") ?? ""),
         );
         return { ok: "Fees copied." };
-      case "create":
-        await da.registrationCategories.create(actor, params.editionId, parseFee(form));
-        return { ok: "Fee added.", added: true };
       default:
         return data({ error: "Unknown action." }, { status: 400 });
     }
@@ -113,7 +108,6 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
   const { edition, list, others } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
-  const addKey = useResetKey(actionData, !!actionData && "added" in actionData);
 
   const columns: ListColumn<(typeof list.rows)[number]>[] = [
     {
@@ -162,8 +156,8 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
       title="Fees"
       edition={edition}
       actions={
-        <ButtonLink to="#add-fee" variant="primary">
-          Add a Fee
+        <ButtonLink to={`/admin/editions/${edition.id}/categories/new`} variant="primary">
+          Add Fee
         </ButtonLink>
       }
     >
@@ -185,12 +179,6 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
         )}
         empty={<Empty kind="nothing-yet" title="No fees yet." />}
       />
-
-      <Panel title="Add a Fee" id="add-fee">
-        <IntentForm key={addKey} intent="create" submit="Add Fee" busy="Adding...">
-          <FeeFields />
-        </IntentForm>
-      </Panel>
 
       {list.all === 0 && others.length > 0 ? (
         <Panel title="Copy Another Meeting's Fees">

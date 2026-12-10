@@ -1,13 +1,14 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { data, redirect, useActionData } from "react-router";
-import { IntentForm } from "~/components/intent-form";
-import { AwardTextFields } from "~/components/award-fields";
-import { Panel } from "capsomer/react/panel";
+import { AwardFields } from "~/components/award-fields";
+import { AdminForm } from "~/components/admin-form";
+import { AddPanel, useAddPanel } from "~/components/form-layout";
+import { fieldErrorsOf } from "~/lib/field-errors";
+import { requireFields } from "~/lib/admin-form.server";
 import { ButtonLink, Link } from "capsomer/react/link";
 import { AdminList, type ListColumn } from "~/components/list-view";
 import { queryList, type ListSpec } from "~/lib/list-query";
 import { Empty } from "capsomer/react/empty";
-import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.awards";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea } from "~/lib/auth.server";
@@ -70,6 +71,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   try {
     if (intent === "create") {
+      requireFields(form, { name: "the award's name" });
       const created = await da.awards.create(actor, {
         slug: String(form.get("slug") ?? ""),
         name: String(form.get("name") ?? ""),
@@ -90,6 +92,8 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
   const { list } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
+  const add = useAddPanel(actionData);
+  const errors = fieldErrorsOf(actionData);
 
   const columns: ListColumn<AwardRow>[] = [
     {
@@ -125,12 +129,25 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
     <AdminPage
       title="Awards"
       actions={
-        <ButtonLink to="#add-award" variant="primary">
-          Add an Award
-        </ButtonLink>
+        <button type="button" className="cap-btn" data-variant="primary" onClick={add.show}>
+          Add Award
+        </button>
       }
     >
       <FormStatus status={status} />
+
+      <AddPanel open={add.open} title="Add Award" id="add-award">
+        <AdminForm
+          intent="create"
+          submit="Add Award"
+          busy="Adding..."
+          onCancel={add.hide}
+          errors={errors}
+          post={actionData}
+        >
+          <AwardFields errors={errors} />
+        </AdminForm>
+      </AddPanel>
 
       <AdminList
         base="/admin/awards"
@@ -148,15 +165,6 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
         )}
         empty={<Empty kind="nothing-yet" title="No awards yet." />}
       />
-
-      <Panel title="Add an Award" id="add-award" headingId="add-award-heading">
-        <IntentForm intent="create" submit="Add Award" busy="Adding...">
-          <AwardTextFields />
-          <div className="short-field">
-            <SortOrderField id="sortOrder" />
-          </div>
-        </IntentForm>
-      </Panel>
     </AdminPage>
   );
 }

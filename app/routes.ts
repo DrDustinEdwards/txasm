@@ -70,6 +70,10 @@ export default [
     route("admin/settings", "routes/admin.settings.tsx"),
     route("admin/awards", "routes/admin.awards.tsx"),
     route("admin/awards/:slug", "routes/admin.awards.$slug.tsx"),
+    route(
+      "admin/awards/:slug/recipients/:recipientId",
+      "routes/admin.awards.$slug.recipients.$recipientId.tsx",
+    ),
     route("admin/documents", "routes/admin.documents.tsx"),
     route("admin/documents/:documentId", "routes/admin.documents.$documentId.tsx"),
     route("admin/messages", "routes/admin.messages.tsx"),

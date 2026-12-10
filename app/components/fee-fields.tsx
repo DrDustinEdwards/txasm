@@ -1,6 +1,8 @@
 import { Field } from "capsomer/react/field";
 import { Check, DateTimeField, MoneyField, TextField } from "capsomer/react/field";
-import { MEETING_ZONE } from "~/lib/format";
+import { MEETING_ZONE, MEETING_ZONE_NAME } from "~/lib/format";
+import { FieldPair, FormSection } from "~/components/form-layout";
+import { errorFor, type FieldError } from "~/lib/field-errors";
 import { SortOrderField } from "~/components/sort-order-field";
 import { REGISTRATION_KINDS, REGISTRATION_KIND_LABELS, type RegistrationKind } from "~/lib/vocab";
 import { NativeSelect } from "capsomer/react/select-native";
@@ -17,12 +19,12 @@ interface Fee {
   active: boolean;
 }
 
-/** The fields of one fee type or add-on, for the add form (no fee) and the edit form. */
-export function FeeFields({ fee }: { fee?: Fee }) {
+/** The fields of one fee type or add-on, for the add page (no fee) and the edit page: a section each for what it is, what it costs and who can have it. */
+export function FeeFields({ fee, errors = [] }: { fee?: Fee; errors?: FieldError[] }) {
   return (
     <>
-      <div className="cap-grid" data-cols="2">
-        <Field label="Kind">
+      <FormSection title="Fee">
+        <Field label="Kind" id="kind">
           <NativeSelect
             id="kind"
             name="kind"
@@ -40,56 +42,62 @@ export function FeeFields({ fee }: { fee?: Fee }) {
           type="text"
           required
           defaultValue={fee?.label}
-          placeholder="Presenting student"
+          error={errorFor(errors, "label")}
         />
-      </div>
-      <TextField
-        id="description"
-        label="Note Under the Name"
-        name="description"
-        type="text"
-        defaultValue={fee?.description ?? ""}
-      />
-      <div className="cap-grid" data-cols="3">
+        <TextField
+          id="description"
+          label="Note Under the Name"
+          name="description"
+          type="text"
+          defaultValue={fee?.description ?? ""}
+        />
+      </FormSection>
+      <FormSection title="Price" help={`Early price times are ${MEETING_ZONE_NAME}.`}>
         <MoneyField
           id="fee"
           name="fee"
           label="Price"
           required
           defaultCents={fee?.amountCents}
-          placeholder="45.00"
+          error={errorFor(errors, "fee")}
         />
-        <MoneyField
-          id="earlyFee"
-          name="earlyFee"
-          label="Early Price"
-          defaultCents={fee?.earlyAmountCents ?? undefined}
-        />
-        <DateTimeField
-          timeZone={MEETING_ZONE}
-          id="earlyUntil"
-          name="earlyUntil"
-          label="Early Price Ends"
-          defaultDate={fee?.earlyUntil ?? null}
-        />
-      </div>
-      <div className="cap-grid" data-cols="3">
+        <FieldPair>
+          <MoneyField
+            id="earlyFee"
+            name="earlyFee"
+            label="Early Price"
+            defaultCents={fee?.earlyAmountCents ?? undefined}
+          />
+          <DateTimeField
+            timeZone={MEETING_ZONE}
+            id="earlyUntil"
+            name="earlyUntil"
+            label="Early Price Ends"
+            defaultDate={fee?.earlyUntil ?? null}
+          />
+        </FieldPair>
+      </FormSection>
+      <FormSection title="Places and Order">
         <TextField
           id="capacity"
           label="Limit on Places"
-          placeholder="No limit"
           name="capacity"
           type="number"
           min={1}
           defaultValue={fee?.capacity ?? ""}
+          help="Leave blank for no limit."
         />
-        <SortOrderField id="sortOrder" defaultValue={fee?.sortOrder} label="Sort Order" />
-      </div>
-      <Check
-        name="active"
-        defaultChecked={fee?.active ?? true}
-        label="Offered on the Registration Form"
-      />
+        <Check
+          name="active"
+          defaultChecked={fee?.active ?? true}
+          label="Offered on the Registration Form"
+        />
+        <SortOrderField
+          id="sortOrder"
+          defaultValue={fee?.sortOrder}
+          help="Fees are listed lowest number first."
+        />
+      </FormSection>
     </>
   );
 }
