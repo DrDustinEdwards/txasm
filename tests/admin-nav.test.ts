@@ -213,6 +213,7 @@ test("every admin route is either in the menu or a page reached from one that is
     ["admin/editions/:editionId/program-document/download", "a download"],
     ["admin/editions/:editionId/registrations/export", "a download"],
     ["admin/editions/:editionId/payments/export", "a download"],
+    ["admin/editions/:editionId/badges/pdf", "a download"],
     ["admin/members/export", "a download"],
     ["admin/editions/:editionId/judging/results/export", "a download"],
     ["admin/editions/:editionId/abstracts/export", "a download"],

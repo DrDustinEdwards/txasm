@@ -624,6 +624,13 @@
       "when": 1796935075849,
       "tag": "0088_dispute_handled",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "6",
+      "when": 1796939311587,
+      "tag": "0089_badge_printing",
+      "breakpoints": true
     }
   ]
 }

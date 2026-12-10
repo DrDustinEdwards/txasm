@@ -48,6 +48,7 @@ import { createNotices } from "./data-access/notices";
 import { createRetention } from "./data-access/retention";
 import { createCheckIn } from "./data-access/check-in";
 import { createEmailLog } from "./data-access/email-log";
+import { createBadges } from "./data-access/badges";
 import { createCertificates } from "./data-access/certificates";
 import { createRegistrationOwn } from "./data-access/registration-own";
 import { createRegistrationChanges } from "./data-access/registration-change";
@@ -153,6 +154,7 @@ function createDataAccess(db: DB) {
     account: createAccount(db),
     emailLog: createEmailLog(db),
     checkIn: createCheckIn(db),
+    badges: createBadges(db),
     certificates: createCertificates(db),
     registrationOwn: createRegistrationOwn(db),
     registrationChanges: createRegistrationChanges(db),
