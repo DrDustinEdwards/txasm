@@ -46,6 +46,10 @@ test("the migration files are exactly what the generator prints", () => {
     readFileSync("drizzle/0082_refund_check_triggers.sql", "utf8"),
     laterMigrationSql(3),
   );
+  assert.equal(
+    readFileSync("drizzle/0087_dispute_check_triggers.sql", "utf8"),
+    laterMigrationSql(5),
+  );
   assert.ok(constraintRules().length > rulesAt0061().length, "0067 holds the rules 0061 lacks");
   assert.ok(constraintRules().length > 40, "the schema's word lists are all covered");
 });

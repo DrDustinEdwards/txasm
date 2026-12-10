@@ -35,6 +35,7 @@ import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
   type PaymentMethod,
+  words,
 } from "~/lib/vocab";
 import "capsomer/disclosure.css";
 
@@ -153,6 +154,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
             in {summary.arrived} of {summary.active}.
           </Text>
           <div className="cap-cluster">
+            <ButtonLink to={`${base}/payments`}>Open the payments list</ButtonLink>
             <ButtonLink to={`${base}/check-in`}>Open the check-in desk</ButtonLink>
             <ButtonLink to={`${base}/badges`} reloadDocument>
               Download name badges
@@ -222,6 +224,15 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
                             </Pill>
                           )}
                           {row.paidTwice ? <Pill tone="crit">Paid twice: refund due</Pill> : null}
+                          {row.dispute ? (
+                            <Pill tone="crit">
+                              {row.dispute.kind === "reversal"
+                                ? "Payment reversed by PayPal"
+                                : row.dispute.open
+                                  ? "Payment disputed"
+                                  : `Dispute resolved: ${words(row.dispute.outcome) || "no outcome given"}`}
+                            </Pill>
+                          ) : null}
                           {!canceled && row.balanceCents > 0 && row.paymentStatus === "paid" ? (
                             <Pill tone="warn">
                               Balance due {formatMoney(row.balanceCents, row.currency)}

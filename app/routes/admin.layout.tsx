@@ -125,6 +125,7 @@ const ICONS: Record<NavIcon, string> = {
   roles: iconRoles,
   registrations: iconTicket,
   "check-in": iconUserCheck,
+  payments: iconBanknote,
   badges: iconAccount,
   reviewers: iconAssign,
   decisions: iconDecide,

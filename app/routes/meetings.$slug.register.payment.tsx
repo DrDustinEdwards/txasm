@@ -1,5 +1,5 @@
 import { PRIVATE_PAGE_HEADERS } from "@dustinedwards/site-runtime/edge-cache";
-import { notifyPayment } from "~/lib/notify.server";
+import { paymentMailer } from "~/lib/notify.server";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { ButtonLink } from "capsomer/react/link";
@@ -47,7 +47,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       actor,
       new URL(request.url).searchParams.get("payment") ?? "",
       form.get("intent") === "cancel",
-      (paymentId) => notifyPayment(env, paymentId),
+      paymentMailer(env),
     ),
   );
   return redirect(`${registerPath(params.slug)}?payment=${outcome}`);

@@ -7,6 +7,7 @@ import type { Capture, Checkout, PaymentProviderId } from "../payments/provider"
 import { type Actor, type DB, NotFoundError, runBatch, ValidationError } from "./core";
 import { membershipWrites } from "./membership";
 import {
+  feeOf,
   markMismatch,
   moneyBehind,
   OPEN,
@@ -156,7 +157,12 @@ async function settleOnce(db: DB, row: Payment, capture: Capture): Promise<Settl
     // Another attempt (or an organizer) already paid what this one covered: the money moved twice.
     const [marked] = await db
       .update(schema.payment)
-      .set({ status: "duplicate", providerCaptureId: capture.captureId, completedAt: now })
+      .set({
+        status: "duplicate",
+        providerCaptureId: capture.captureId,
+        completedAt: now,
+        ...feeOf(capture),
+      })
       .where(open)
       .returning({ id: schema.payment.id });
     if (!marked) return "already";
@@ -204,7 +210,12 @@ async function settleOnce(db: DB, row: Payment, capture: Capture): Promise<Settl
     ...(statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]),
     db
       .update(schema.payment)
-      .set({ status: "completed", providerCaptureId: capture.captureId, completedAt: now })
+      .set({
+        status: "completed",
+        providerCaptureId: capture.captureId,
+        completedAt: now,
+        ...feeOf(capture),
+      })
       .where(open)
       .returning({ id: schema.payment.id }),
   ]);
