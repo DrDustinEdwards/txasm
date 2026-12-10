@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { logEvent } from "@dustinedwards/site-runtime/log";
@@ -9,6 +9,12 @@ type Payment = typeof schema.payment.$inferSelect;
 
 // A capture can still land on an attempt that was given up on: the money moved, so it counts.
 export const OPEN = ["created", "pending", "failed"] as const;
+
+/** The fee and net a capture reported, for the payment's own row; nothing when it reported none (kept as it was). */
+export const feeOf = (capture: { feeCents?: number | null; netCents?: number | null }) =>
+  capture.feeCents == null
+    ? {}
+    : { feeCents: capture.feeCents, netCents: capture.netCents ?? null };
 
 // How a registration records a payment each provider took.
 export const PROVIDER_METHOD = { paypal: "paypal", stripe: "card" } as const;
@@ -111,6 +117,7 @@ export async function markMismatch(db: DB, row: Payment, capture: Capture): Prom
       providerCaptureId: capture.captureId,
       capturedCents: capture.amountCents,
       completedAt: new Date(),
+      ...feeOf(capture),
     })
     .where(and(eq(schema.payment.id, row.id), inArray(schema.payment.status, OPEN)));
   logEvent(
@@ -156,4 +163,58 @@ export class PaymentBusyError extends Error {
     this.name = "PaymentBusyError";
     logEvent("payment_record_busy", { payment: paymentId }, { level: "error" });
   }
+}
+
+/** What a registration shows of a dispute or reversal on a payment that covered it. */
+export interface DisputedRegistration {
+  kind: "dispute" | "reversal";
+  open: boolean;
+  outcome: string | null;
+}
+
+/** Whether a dispute or reversal still needs an organizer: open, or resolved and not yet marked handled. */
+export const needsAttention = (c: { resolvedAt: Date | null; handledAt: Date | null }) =>
+  c.resolvedAt === null || c.handledAt === null;
+
+/**
+ * The case to show for a payment, from its cases oldest first: an open one, else one resolved and not handled (the
+ * newest of each), else the newest. So an earlier case that needs an organizer is not hidden by a later one.
+ */
+export function pickCase<T extends { resolvedAt: Date | null; handledAt: Date | null }>(
+  oldestFirst: T[],
+): T | undefined {
+  const pending = oldestFirst.filter(needsAttention);
+  const pool = pending.length > 0 ? pending : oldestFirst;
+  return [...pool].reverse().find((c) => c.resolvedAt === null) ?? pool.at(-1);
+}
+
+/** The dispute or reversal that needs an organizer on a payment covering each registration of a meeting, so the registrations list flags it. */
+export async function disputedRegistrations(
+  db: DB,
+  editionId: string,
+): Promise<Map<string, DisputedRegistration>> {
+  const rows = await db
+    .select({
+      registrationId: schema.paymentRegistration.registrationId,
+      kind: schema.paymentDispute.kind,
+      resolvedAt: schema.paymentDispute.resolvedAt,
+      handledAt: schema.paymentDispute.handledAt,
+      outcome: schema.paymentDispute.outcome,
+    })
+    .from(schema.paymentDispute)
+    .innerJoin(
+      schema.paymentRegistration,
+      eq(schema.paymentRegistration.paymentId, schema.paymentDispute.paymentId),
+    )
+    .where(eq(schema.paymentDispute.editionId, editionId))
+    // Oldest first, so the newest wins.
+    .orderBy(asc(schema.paymentDispute.updatedAt));
+  const by = new Map<string, typeof rows>();
+  for (const row of rows) by.set(row.registrationId, [...(by.get(row.registrationId) ?? []), row]);
+  const shown = new Map<string, DisputedRegistration>();
+  for (const [id, cases] of by) {
+    const one = pickCase(cases.filter(needsAttention));
+    if (one) shown.set(id, { kind: one.kind, open: one.resolvedAt === null, outcome: one.outcome });
+  }
+  return shown;
 }

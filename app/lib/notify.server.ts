@@ -9,6 +9,13 @@ import { logEvent } from "@dustinedwards/site-runtime/log";
 import { getDataAccess, getNotices } from "./data-access";
 import { formatDeadline } from "./format";
 import { type EmailContent, plainMail, sendEmail } from "./email.server";
+import {
+  type OrganizerKind,
+  organizerNotice,
+  type PayerProblem,
+  payerProblemNotice,
+} from "./payment-notices";
+import type { PaymentNoticeKind, SendReceipt } from "./payments/reconcile.server";
 import type { EntryKind } from "./registration-money";
 import type { SentEmailKind } from "./vocab";
 
@@ -252,18 +259,81 @@ export function notifyRegistration(
   });
 }
 
-export function notifyPayment(env: Env, paymentId: string) {
-  return deliver(env, "registration", "payment_received", async (origin) => {
-    const row = await getNotices(env).payment(paymentId);
-    if (!row) return null;
-    return {
-      to: row.email,
-      name: row.name,
-      meeting: row,
-      content: paymentNotice({ ...row, origin }),
-    };
-  });
+const ORGANIZER_KINDS = new Set<PaymentNoticeKind>([
+  "dispute_opened",
+  "dispute_resolved",
+  "reversed",
+]);
+
+// Told to the chairs, the officers with Registrations and Payments, and the settings' contact address.
+async function notifyOrganizers(env: Env, paymentId: string, kind: OrganizerKind, caseId: string) {
+  try {
+    const notices = getNotices(env);
+    const dispute = await notices.dispute(paymentId, caseId);
+    if (!dispute) return;
+    const settings = await getDataAccess(env).settings.get();
+    const to = [
+      ...new Set(
+        [...(await notices.organizers(dispute.editionId)), settings.contactEmail ?? ""]
+          .map((address) => address.trim().toLowerCase())
+          .filter(Boolean),
+      ),
+    ];
+    for (const address of to) {
+      await deliver(env, "payment", `payment_${kind}`, async (origin) => ({
+        to: address,
+        meeting: dispute,
+        content: organizerNotice(kind, {
+          ...dispute,
+          returnedCents: dispute.returnedCents,
+          paymentsUrl: `${origin}/admin/editions/${dispute.editionId}/payments`,
+        }),
+      }));
+    }
+  } catch (error) {
+    logEvent(
+      "notice_failed",
+      { notice: `payment_${kind}`, reason: error instanceof Error ? error.message : String(error) },
+      { level: "error" },
+    );
+  }
 }
+
+/** One mail about a payment: the payer's receipt (the default), the payer's notice of what went wrong, or the organizers' notice of a dispute. */
+function notifyPayment(
+  env: Env,
+  paymentId: string,
+  kind: PaymentNoticeKind = "received",
+  caseId = "",
+) {
+  if (ORGANIZER_KINDS.has(kind)) {
+    return notifyOrganizers(env, paymentId, kind as OrganizerKind, caseId);
+  }
+  return deliver(
+    env,
+    kind === "received" ? "registration" : "payment",
+    `payment_${kind}`,
+    async (origin) => {
+      const row = await getNotices(env).payment(paymentId);
+      if (!row) return null;
+      const content =
+        kind === "received"
+          ? paymentNotice({ ...row, origin })
+          : payerProblemNotice(kind as PayerProblem, {
+              ...row,
+              origin,
+              contact: (await getDataAccess(env).settings.get()).contactEmail,
+            });
+      return { to: row.email, name: row.name, meeting: row, content };
+    },
+  );
+}
+
+/** The mailer every payment route and the scheduled check hand to the payment code. */
+export const paymentMailer =
+  (env: Env): SendReceipt =>
+  (paymentId, kind, caseId) =>
+    notifyPayment(env, paymentId, kind, caseId);
 
 export function notifyRole(
   env: Env,
