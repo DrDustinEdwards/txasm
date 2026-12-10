@@ -407,7 +407,8 @@ export function createRegistrations(db: DB) {
       if (registrationWindow(await editionOf(row.editionId), now) !== "open") {
         throw new ValidationError("Registration is not open, so ask an organizer to cancel this.");
       }
-      // A payment started for it and not yet answered may still take the money: that waits for an organizer too.
+      // Money a payment took for it that the row does not show (taken after a cancel, or for another amount) waits for
+      // an organizer too. A checkout still open does not: it is closed unpaid when the payer returns (payments.ts).
       if ((await moneyBehind(db, [row.id])).has(row.id)) {
         throw new ValidationError("A payment was taken for this registration. Ask an organizer.");
       }

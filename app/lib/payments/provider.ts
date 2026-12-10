@@ -1,5 +1,5 @@
 // What registration needs from a payment provider, and nothing a provider calls it. PayPal is paypal.server.ts; a
-// second provider (Stripe) is another file with the same three calls. See docs/payments.md.
+// second provider (Stripe) is another file with the same calls. See docs/payments.md.
 
 export type PaymentProviderId = "paypal" | "stripe";
 
@@ -33,9 +33,24 @@ export type CaptureResult =
   | { status: "pending" }
   | { status: "failed"; reason: string };
 
+/** Where a checkout stands at the provider, read from the provider itself. */
+export type OrderState =
+  // Money was taken, or tried: the capture says how it ended.
+  | { state: "captured"; result: CaptureResult }
+  // The payer approved and nothing has been taken yet.
+  | { state: "approved" }
+  // Not approved yet; approveUrl is where the payer can still do so ("" when the provider gives none).
+  | { state: "open"; approveUrl: string }
+  // Voided, expired or unknown to the provider: it can never take money.
+  | { state: "gone" };
+
 export type PaymentEvent =
   | ({ kind: "completed"; orderId: string } & Capture)
   | { kind: "failed"; orderId: string }
+  // The payer approved the checkout; the money is not taken until it is captured.
+  | { kind: "approved"; orderId: string }
+  // A capture is waiting on the provider (a review); a later event reports the end.
+  | { kind: "pending"; orderId: string }
   | { kind: "refunded"; captureId: string; refundedCents: number }
   | { kind: "ignored"; type: string };
 
@@ -46,6 +61,10 @@ export interface PaymentProvider {
   createCheckout(request: CheckoutRequest): Promise<Checkout>;
   /** Takes the money for an approved checkout. Safe to repeat: a second call reports the first one's capture. */
   capture(orderId: string): Promise<CaptureResult>;
+  /** Asks the provider where a checkout stands. Changes nothing. */
+  readOrder(orderId: string): Promise<OrderState>;
+  /** The checkout a capture belongs to, or null when the provider does not know the capture. */
+  orderOfCapture(captureId: string): Promise<string | null>;
   /** Reads one webhook delivery. Throws WebhookRefusedError unless the provider's signature on it holds. */
   readWebhook(request: Request): Promise<PaymentEvent>;
 }
