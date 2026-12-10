@@ -102,6 +102,14 @@ function compare(a: SortValue, b: SortValue) {
 }
 
 /** The address of the list with some of its parts changed (a changed filter or sort starts again at page 1). */
+// The address with the search and every filter back to their defaults; the sort stays.
+export function clearListHref(base: string, spec: ListShape, state: ListState) {
+  return listHref(base, spec, state, {
+    q: "",
+    filters: Object.fromEntries((spec.filters ?? []).map((f) => [f.key, f.options[0].value])),
+  });
+}
+
 export function listHref(
   base: string,
   spec: ListShape,

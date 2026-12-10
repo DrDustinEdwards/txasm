@@ -14,8 +14,6 @@ import "~/styles/admin-home.css";
 import "~/styles/admin-lists.css";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { formatMoney, moneyInputValue } from "@dustinedwards/site-runtime/money";
-import { readForm } from "@dustinedwards/site-runtime/body";
-import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import type { Route } from "./+types/admin.editions.$editionId.registrations.$registrationId";
 import { AdminPage } from "~/components/admin-page";
 import { BalancedTiles } from "~/components/balanced-tiles";
@@ -23,13 +21,12 @@ import { ConfirmForm, RowAction } from "~/components/confirm-form";
 import { IntentForm } from "~/components/intent-form";
 import { FactList } from "~/components/fact-list";
 import { PageMenu } from "~/components/page-menu";
-import { requireRegistrations, requireRegistrationsEdition } from "~/lib/auth.server";
-import { getDataAccess, NotFoundError } from "~/lib/data-access";
+import { requireRegistrationsEdition } from "~/lib/auth.server";
+import { NotFoundError } from "~/lib/data-access";
 import { DATE_MEDIUM, DATE_TIME, formatDeadline } from "~/lib/format";
-import { FORM_LIMIT } from "~/lib/form.server";
 import { lineItems } from "~/lib/registration-lines";
-import { runRegistrationAction } from "~/lib/registration-actions.server";
 import { registrationStatus } from "~/lib/registration-status";
+import { registrationAction } from "~/lib/registration-actions.server";
 import { pageTitle } from "~/lib/site-meta";
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "~/lib/vocab";
 
@@ -52,16 +49,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   };
 }
 
-export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireRegistrations(request, params.editionId);
-  const { env } = context.get(cloudflareContext);
-  return runRegistrationAction(
-    getDataAccess(env),
-    env,
-    actor,
-    params.editionId,
-    await readForm(request, FORM_LIMIT),
-  );
+export async function action(args: Route.ActionArgs) {
+  return registrationAction(args);
 }
 
 export default function RegistrationDetail({ loaderData }: Route.ComponentProps) {
@@ -94,7 +83,6 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
               {
                 label: "Download Receipt",
                 href: `/registrations/${row.id}/receipt`,
-                document: true,
               },
             ]}
           />

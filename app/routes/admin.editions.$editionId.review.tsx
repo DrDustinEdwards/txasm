@@ -266,7 +266,6 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
             {
               label: "Download Spreadsheet",
               href: `/admin/editions/${edition.id}/abstracts/export`,
-              document: true,
             },
           ]}
         />

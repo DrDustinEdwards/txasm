@@ -15,7 +15,7 @@ import {
   can,
 } from "./core";
 
-export const MESSAGES_PER_PAGE = 25;
+const MESSAGES_PER_PAGE = 25;
 
 // The fields as a visitor typed them, trimmed and checked; a refusal names every field in error at once (ids of the page's fields).
 export function checkContactMessage(input: { name: string; email: string; message: string }) {

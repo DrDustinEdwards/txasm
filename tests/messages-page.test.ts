@@ -2,7 +2,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import { type Actor, ForbiddenError } from "../app/lib/data-access";
-import { openTestData } from "./d1";
+import { insertUser, openTestData } from "./d1";
 
 // The Messages table pages, filters, searches and sorts in SQL, and marks ticked messages handled together.
 let mf: Miniflare;
@@ -23,6 +23,7 @@ const ask = (over: Partial<Parameters<typeof da.contactMessages.page>[1]> = {}) 
 
 before(async () => {
   ({ mf, da } = await openTestData());
+  await insertUser((await mf.getD1Database("DB")) as never, "u-admin").run();
   for (const name of ["Cora", "Abe", "Mia"]) {
     const row = await da.contactMessages.submit({
       name: `${name} Kzq`,

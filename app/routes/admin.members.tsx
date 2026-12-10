@@ -137,7 +137,6 @@ export default function AdminMembers({ loaderData }: Route.ComponentProps) {
             {
               label: "Download Spreadsheet",
               href: `/admin/members/export${lapsed ? "?show=lapsed" : ""}`,
-              document: true,
             },
           ]}
         />

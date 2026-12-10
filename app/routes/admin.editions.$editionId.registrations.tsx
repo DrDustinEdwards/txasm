@@ -11,8 +11,6 @@ import { formatDate } from "capsomer/behavior/time";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { plural } from "@drdustinedwards/site-helpers/text";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
-import { readForm } from "@dustinedwards/site-runtime/body";
-import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import type { Route } from "./+types/admin.editions.$editionId.registrations";
 import { AdminAction } from "~/components/admin-action";
 import { AdminPage } from "~/components/admin-page";
@@ -20,14 +18,13 @@ import { BalancedTiles } from "~/components/balanced-tiles";
 import { AdminList, type ListColumn } from "~/components/list-view";
 import { PageMenu } from "~/components/page-menu";
 import { RowAction } from "~/components/confirm-form";
-import { requireRegistrations, requireRegistrationsEdition } from "~/lib/auth.server";
-import { getDataAccess } from "~/lib/data-access";
+import { requireRegistrationsEdition } from "~/lib/auth.server";
+import type { getDataAccess } from "~/lib/data-access";
 import { DATE_MEDIUM } from "~/lib/format";
-import { FORM_LIMIT } from "~/lib/form.server";
 import { queryList, type ListSpec } from "~/lib/list-query";
-import { runRegistrationAction } from "~/lib/registration-actions.server";
 import { registrationStatus } from "~/lib/registration-status";
 import { owesRefund, summarizeRegistrations } from "~/lib/registration-summary";
+import { registrationAction } from "~/lib/registration-actions.server";
 import { pageTitle } from "~/lib/site-meta";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -85,16 +82,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return { edition, list, summary: summarizeRegistrations(all) };
 }
 
-export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireRegistrations(request, params.editionId);
-  const { env } = context.get(cloudflareContext);
-  return runRegistrationAction(
-    getDataAccess(env),
-    env,
-    actor,
-    params.editionId,
-    await readForm(request, FORM_LIMIT),
-  );
+export async function action(args: Route.ActionArgs) {
+  return registrationAction(args);
 }
 
 export default function EditionRegistrations({ loaderData }: Route.ComponentProps) {
@@ -224,8 +213,8 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
           <ButtonLink to={`${base}/check-in`}>Open Check-In Desk</ButtonLink>
           <PageMenu
             items={[
-              { label: "Download Spreadsheet", href: `${base}/export`, document: true },
-              { label: "Download Name Badges", href: `${base}/badges`, document: true },
+              { label: "Download Spreadsheet", href: `${base}/export` },
+              { label: "Download Name Badges", href: `${base}/badges` },
               { label: "Payments", href: `/admin/editions/${edition.id}/payments` },
             ]}
           />

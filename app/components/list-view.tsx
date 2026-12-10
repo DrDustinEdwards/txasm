@@ -10,6 +10,7 @@ import { Empty } from "capsomer/react/empty";
 import { ButtonLink, routerRenderLink } from "capsomer/react/link";
 import {
   isNarrowed,
+  clearListHref,
   listHref,
   type ListShape,
   type ListState,
@@ -72,15 +73,7 @@ function ListBar<T>({
   const { state } = view;
   if (!spec.search && (spec.filters ?? []).length === 0) return null;
   const narrowed = isNarrowed(state, spec);
-  const clear = listHref(
-    base,
-    spec,
-    { ...state, q: "", filters: {}, page: 1 },
-    {
-      q: "",
-      filters: Object.fromEntries((spec.filters ?? []).map((f) => [f.key, f.options[0].value])),
-    },
-  );
+  const clear = clearListHref(base, spec, state);
   return (
     <FilterBar
       label={label}
@@ -244,15 +237,7 @@ export function AdminList<T extends { id: string }>({
   }, [navigation.state, navigation.formData, clearTicks, bulk?.idField]);
   if (view.all === 0) return <>{empty}</>;
   const { state } = view;
-  const clear = listHref(
-    base,
-    spec,
-    { ...state, q: "", filters: {}, page: 1 },
-    {
-      q: "",
-      filters: Object.fromEntries((spec.filters ?? []).map((f) => [f.key, f.options[0].value])),
-    },
-  );
+  const clear = clearListHref(base, spec, state);
   return (
     <div className="admin-list" data-pending={pending ? "" : undefined}>
       <ListBar

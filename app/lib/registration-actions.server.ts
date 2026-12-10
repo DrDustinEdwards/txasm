@@ -1,14 +1,18 @@
 // What an organizer posts about one registration or several, in one place: the Registrations list and a registration's
 // own page both post here (record a payment, record a refund, cancel, restore, check in), and the list's ticked rows
 // check in together.
+import { readForm } from "@dustinedwards/site-runtime/body";
+import { cloudflareContext } from "@dustinedwards/site-runtime/context";
+import { requireRegistrations } from "./auth.server";
+import { getDataAccess } from "./data-access";
 import { notifyRegistration } from "./notify.server";
 import type { Actor, DataAccess } from "./data-access";
-import { formError } from "./form.server";
+import { FORM_LIMIT, formError } from "./form.server";
 import { overLimit, RATES, TOO_MANY } from "./rate-limits.server";
 import { parseRefundAmount } from "./registration-form.server";
 import type { PaymentMethod } from "./vocab";
 
-export async function runRegistrationAction(
+async function runRegistrationAction(
   da: DataAccess,
   env: Env,
   actor: Actor,
@@ -63,4 +67,25 @@ async function checkInMany(da: DataAccess, actor: Actor, editionId: string, ids:
   return {
     ok: `${done} checked in${left.length > 0 ? `; ${left.length} could not be (canceled)` : ""}.`,
   };
+}
+
+// The route action both pages export.
+export async function registrationAction({
+  request,
+  context,
+  params,
+}: {
+  request: Request;
+  context: { get: (key: typeof cloudflareContext) => { env: Env } };
+  params: { editionId: string };
+}) {
+  const { actor } = await requireRegistrations(request, params.editionId);
+  const { env } = context.get(cloudflareContext);
+  return runRegistrationAction(
+    getDataAccess(env),
+    env,
+    actor,
+    params.editionId,
+    await readForm(request, FORM_LIMIT),
+  );
 }
