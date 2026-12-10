@@ -8,14 +8,12 @@ lives and how to check it. Production changes (DNS, secrets, dashboard) are made
 
 ## Before the switch
 
-1. **Email domain.** Put the `txasm.org` zone on Cloudflare DNS (copy every WordPress record first: MX, SPF, any
-   verification TXT, `www`). Onboard the domain for Email Sending (SPF, DKIM and bounce records), so
-   `EMAIL_FROM` (`no-reply@txasm.org`, `wrangler.jsonc`) is a verified sender. Check: the dashboard shows the domain
-   verified.
-2. **Mail switched on, in code.** In `wrangler.jsonc` uncomment `"send_email": [{ "name": "SEND_EMAIL" }]` and set
-   `"EMAIL_ENABLED": "true"`. Until both are set, `emailEnabled()` (`app/lib/email.server.ts`) is false: the sign-in page
-   hides the email form and says email sign-in is not available yet, and no mail (sign-in link, decision, contact copy,
-   security notice) is sent. Check: sign in by email on the new address and receive the mail.
+1. **Email domain.** Done 2026-12-10: the `txasm.org` zone is on Cloudflare DNS and onboarded for Email Sending (SPF,
+   DKIM and bounce records), so `EMAIL_FROM` (`no-reply@txasm.org`, `wrangler.jsonc`) is a verified sender. `_dmarc` is
+   `p=none` while HostGator mailboxes may still send as `@txasm.org`; tighten it once they are retired.
+2. **Mail switched on, in code.** Done 2026-12-10: `wrangler.jsonc` has `"send_email": [{ "name": "SEND_EMAIL" }]` and
+   `"EMAIL_ENABLED": "true"`, so `emailEnabled()` (`app/lib/email.server.ts`) is true and the sign-in page offers the
+   email link. Check after the switch: sign in by email on the new address and receive the mail.
 3. **Turnstile.** The widget's hostname list in the Cloudflare dashboard must include `txasm.org`. The server checks the
    token's hostname against `turnstileHostnames`, which defaults to the hostname of `BETTER_AUTH_URL`
    (site-runtime `./sign-in`), so step 4 changes it too. `/login` always loads React; `/contact` loads it only when
