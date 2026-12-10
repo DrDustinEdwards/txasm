@@ -2,8 +2,9 @@
 // binding (env.SEND_EMAIL). Server-only; it reads env but not the schema or the Drizzle client, so it stays outside the
 // data boundary.
 //
-// Mail goes out when EMAIL_ENABLED is on and the binding exists (both set in wrangler.jsonc). Without them, as in a local
-// run, sendEmail hands ./email no binding and the send comes back not_configured, logged without its body.
+// Dormant until cutover: the binding is commented out in wrangler.jsonc and EMAIL_ENABLED defaults off, so sendEmail
+// hands ./email no binding and the send comes back not_configured, logged without its body. Turning it on later is a
+// config change (uncomment the binding, set EMAIL_ENABLED), not a code change.
 
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { type Mail, type SendOutcome, sendEmail as send } from "@dustinedwards/site-runtime/email";
@@ -11,7 +12,7 @@ import { SIGN_IN_EXPIRES_IN_WORDS, type NoticeDetail } from "@dustinedwards/site
 import { emailChange, magicLink, renderEmail, securityNotice, verification } from "capsomer/email";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
 
-// The email config, read off env without the generated type, so a run with no binding still type-checks.
+// The email config, read off env without the generated type: SEND_EMAIL is not in it while the binding is commented out.
 type EmailEnv = {
   EMAIL_ENABLED?: string;
   EMAIL_FROM?: string;
