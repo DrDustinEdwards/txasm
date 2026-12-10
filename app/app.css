@@ -422,20 +422,6 @@ form .cap-grid {
   }
 }
 
-/* A link inside a list or a table (an abstract's title, an award's name, a meeting's Program link) is told from the
-   plain text beside it by its color and its heavier weight, and a bold one is a row's whole title, so it is underlined
-   only on hover and keyboard focus. Navigation lists and picture credits are left as they are. Its hit area grows to
-   the target height (44 px on a touch screen) without moving the lines. */
-.txasm-main :is(li, td, th):not(nav *, figure *) a:not([class]) {
-  text-decoration-line: none;
-  text-decoration-thickness: var(--line-w);
-  text-underline-offset: 0.2em;
-  padding-block: max(0px, (var(--target) - 1lh) / 2);
-}
-.txasm-main :is(li, td, th):not(nav *, figure *) a:not([class]):is(:hover, :focus-visible) {
-  text-decoration-line: underline;
-}
-
 /* The error page in the public frame (components/public-error-page.tsx): its title, text and actions start at the
    column's edge like every other page's, not centered under a poster title. */
 .txasm-error.cap-error-page {
