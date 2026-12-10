@@ -104,7 +104,10 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
       {
         name: "people-links",
         everyMinutes: DAILY_MINUTES,
-        timeoutMs: 120_000,
+        // The first run after the job was added had the whole archive's unlinked authors to settle, each new person
+        // several D1 writes, and was cut off at two minutes (the batches it had finished were kept). Four minutes
+        // holds a backlog of that size; a normal night finds almost nothing to do.
+        timeoutMs: FOUR_MINUTES,
         run: async () => {
           logEvent("people_links", await getDataAccess(env).people.linkEverythingNow());
         },
