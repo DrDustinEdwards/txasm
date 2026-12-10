@@ -123,8 +123,8 @@ jobs:
       # No gradual rollout yet (D4): 0 deploys at once. With the split at 10%, a page the new version served can ask the old
       # one (90% of requests) for a hashed stylesheet or script only the new one has, and get a 404 (Cloudflare Docs, "Version
       # skew and static assets"). Version affinity prevents it, by a Transform Rule that sets Cloudflare-Workers-Version-Key
-      # on a zone route, and Transform Rules do not run on *.workers.dev, where the site is served until the cutover.
-      # keep-assets above covers the other direction only (an old page asking the new version). After the cutover, once the
+      # on a zone route. The site is on txasm.org since the cutover (2026-12-10), so the rule can now be made.
+      # keep-assets above covers the other direction only (an old page asking the new version). Once the
       # affinity rule exists (docs/cutover.md, "Version affinity"), set this back to 10 and add gradual-minutes: 10.
       # A Durable Object migration (wrangler.jsonc) cannot go out gradually either way.
       gradual-percent: 0
