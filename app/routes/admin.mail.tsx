@@ -1,10 +1,8 @@
 import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
-import { ButtonLink } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
 import { AdminList, type ListColumn } from "~/components/list-view";
 import { PLAIN_SPEC, plainView } from "~/lib/list-query";
-import { Panel } from "capsomer/react/panel";
 import { TextField } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { useActionData } from "react-router";
@@ -17,7 +15,10 @@ import { getDataAccess } from "~/lib/data-access";
 import { FORM_LIMIT, runAdminIntent } from "~/lib/form.server";
 import { AdminPage } from "~/components/admin-page";
 import { ConfirmForm } from "~/components/confirm-form";
-import { IntentForm } from "~/components/intent-form";
+import { AdminForm } from "~/components/admin-form";
+import { AddPanel, FormSection, useAddPanel } from "~/components/form-layout";
+import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
+import { requireFields } from "~/lib/admin-form.server";
 import { pageTitle } from "~/lib/site-meta";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -38,16 +39,28 @@ export async function action({ request, context }: Route.ActionArgs) {
   const form = await readForm(request, FORM_LIMIT);
   const text = (name: string) => String(form.get(name) ?? "");
   return runAdminIntent(text("intent"), "/admin/mail", {
-    add: () =>
-      da.mailForwards.add(actor, { address: text("address"), destination: text("destination") }),
-    "add-officers": () => da.mailForwards.add(actor, { address: text("address") }),
+    add: () => {
+      requireFields(form, { address: "the address", destination: "the address to forward to" });
+      return da.mailForwards.add(actor, {
+        address: text("address"),
+        destination: text("destination"),
+      });
+    },
+    "add-officers": () => {
+      requireFields(form, { address: "the address" }, "-officers");
+      return da.mailForwards.add(actor, { address: text("address") });
+    },
     remove: () => da.mailForwards.remove(actor, text("id")),
   });
 }
 
 export default function AdminMail({ loaderData }: Route.ComponentProps) {
   const { rows, officers, domain } = loaderData;
-  const status = useActionStatus(useActionData<typeof action>());
+  const actionData = useActionData<typeof action>();
+  const status = useActionStatus(actionData);
+  const add = useAddPanel(actionData);
+  const officersAdd = useAddPanel(actionData);
+  const errors = fieldErrorsOf(actionData);
 
   // A site has a few addresses, so the table has no search or paging. An address with several inboxes has a row for each.
   const columns: ListColumn<(typeof rows)[number]>[] = [
@@ -76,12 +89,72 @@ export default function AdminMail({ loaderData }: Route.ComponentProps) {
     <AdminPage
       title="Email Forwards"
       actions={
-        <ButtonLink to="#add-forward" variant="primary">
-          Add a Forward
-        </ButtonLink>
+        <>
+          <button type="button" className="cap-btn" onClick={officersAdd.show}>
+            Add Officers Address
+          </button>
+          <button type="button" className="cap-btn" data-variant="primary" onClick={add.show}>
+            Add Forward
+          </button>
+        </>
       }
     >
       <FormStatus status={status} />
+
+      <AddPanel open={add.open} title="Add Forward" id="add-forward">
+        <AdminForm
+          intent="add"
+          submit="Add Forward"
+          busy="Adding..."
+          onCancel={add.hide}
+          errors={errors}
+          post={actionData}
+        >
+          <FormSection title="Forward">
+            <TextField
+              id="address"
+              name="address"
+              label="Address"
+              help={`The part before @${domain}, such as admin.`}
+              autoComplete="off"
+              required
+              error={errorFor(errors, "address")}
+            />
+            <TextField
+              id="destination"
+              name="destination"
+              label="Forward To"
+              type="email"
+              autoComplete="off"
+              required
+              error={errorFor(errors, "destination")}
+            />
+          </FormSection>
+        </AdminForm>
+      </AddPanel>
+
+      <AddPanel open={officersAdd.open} title="Add Address for All Officers" id="add-officers">
+        <AdminForm
+          intent="add-officers"
+          submit="Add Officers Address"
+          busy="Adding..."
+          onCancel={officersAdd.hide}
+          errors={errors}
+          post={actionData}
+        >
+          <FormSection title="Officers Address">
+            <TextField
+              id="address-officers"
+              name="address"
+              label="Address"
+              help="Reaches the email of every current officer on the Branch Officers page, and follows that page as officers change."
+              autoComplete="off"
+              required
+              error={errorFor(errors, "address-officers")}
+            />
+          </FormSection>
+        </AdminForm>
+      </AddPanel>
       <Text tone="muted">
         Mail sent to an address here is forwarded to the inboxes listed under it. An inbox receives
         mail only after its owner has opened the verification email Cloudflare sends when the inbox
@@ -122,40 +195,6 @@ export default function AdminMail({ loaderData }: Route.ComponentProps) {
         }}
         empty={<Empty kind="nothing-yet" title="No addresses yet." />}
       />
-
-      <Panel title="Add a Forward" id="add-forward">
-        <IntentForm intent="add" submit="Add Forward" gap={3}>
-          <TextField
-            id="forward-address"
-            name="address"
-            label="Address"
-            help={`The part before @${domain}, such as admin.`}
-            autoComplete="off"
-            required
-          />
-          <TextField
-            id="forward-destination"
-            name="destination"
-            label="Forward To"
-            type="email"
-            autoComplete="off"
-            required
-          />
-        </IntentForm>
-      </Panel>
-
-      <Panel title="Add an Address for All Officers">
-        <IntentForm intent="add-officers" submit="Add Officers Address" gap={3}>
-          <TextField
-            id="officers-address"
-            name="address"
-            label="Address"
-            help="Reaches the email of every current officer on the Branch Officers page, and follows that page as officers change."
-            autoComplete="off"
-            required
-          />
-        </IntentForm>
-      </Panel>
     </AdminPage>
   );
 }
