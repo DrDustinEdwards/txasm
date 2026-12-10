@@ -1,11 +1,12 @@
-import { IntentForm } from "~/components/intent-form";
+import { AdminForm } from "~/components/admin-form";
+import { AddPanel, FormSection, useAddPanel } from "~/components/form-layout";
+import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
+import { requireFields } from "~/lib/admin-form.server";
 import { ConfirmForm } from "~/components/confirm-form";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { useActionData } from "react-router";
 import { TextField } from "capsomer/react/field";
 import { Empty } from "capsomer/react/empty";
-import { ButtonLink } from "capsomer/react/link";
-import { Panel } from "capsomer/react/panel";
 import { AdminList, type ListColumn } from "~/components/list-view";
 import { queryList, type ListSpec } from "~/lib/list-query";
 import "~/styles/admin-pages.css";
@@ -49,14 +50,20 @@ export async function action({ request, context }: Route.ActionArgs) {
   const form = await readForm(request, FORM_LIMIT);
   const text = (name: string) => String(form.get(name) ?? "");
   return runAdminIntent(text("intent"), "/admin/people/schools", {
-    create: () => institutionAliases.create(actor, { alias: text("alias"), name: text("name") }),
+    create: () => {
+      requireFields(form, { alias: "another way the school is written", name: "the school" }, "");
+      return institutionAliases.create(actor, { alias: text("alias"), name: text("name") });
+    },
     remove: () => institutionAliases.remove(actor, text("id")),
   });
 }
 
 export default function AdminSchoolNames({ loaderData }: Route.ComponentProps) {
   const { list } = loaderData;
-  const status = useActionStatus(useActionData<typeof action>());
+  const actionData = useActionData<typeof action>();
+  const status = useActionStatus(actionData);
+  const add = useAddPanel(actionData);
+  const errors = fieldErrorsOf(actionData);
 
   const columns: ListColumn<Alias>[] = [
     { key: "school", header: "School", sortable: true, cell: (row) => row.name },
@@ -74,12 +81,42 @@ export default function AdminSchoolNames({ loaderData }: Route.ComponentProps) {
       title="School Names"
       crumbs={[{ label: "People", href: "/admin/people" }]}
       actions={
-        <ButtonLink to="#add-school-name" variant="primary">
-          Add a School Name
-        </ButtonLink>
+        <button type="button" className="cap-btn" data-variant="primary" onClick={add.show}>
+          Add School Name
+        </button>
       }
     >
       <FormStatus status={status} />
+
+      <AddPanel open={add.open} title="Add School Name" id="add-school-name">
+        <AdminForm
+          intent="create"
+          submit="Add School Name"
+          busy="Adding..."
+          onCancel={add.hide}
+          errors={errors}
+          post={actionData}
+        >
+          <FormSection title="School Name">
+            <TextField
+              id="name"
+              name="name"
+              label="School"
+              required
+              help="The school's full name."
+              error={errorFor(errors, "name")}
+            />
+            <TextField
+              id="alias"
+              name="alias"
+              label="Also Written"
+              required
+              help="An abbreviation, an older name or another spelling."
+              error={errorFor(errors, "alias")}
+            />
+          </FormSection>
+        </AdminForm>
+      </AddPanel>
 
       <AdminList
         base="/admin/people/schools"
@@ -95,33 +132,19 @@ export default function AdminSchoolNames({ loaderData }: Route.ComponentProps) {
             intent="remove"
             fields={{ id: row.id }}
             variant="default"
-            confirm={{ title: `Remove ${row.alias}?`, action: "Remove" }}
+            confirm={{
+              title: `Remove ${row.alias}?`,
+              body: [
+                `People whose school is written “${row.alias}” are no longer matched to ${row.name}.`,
+              ],
+              action: "Remove Spelling",
+            }}
           >
             Remove<span className="cap-sr-only"> {row.alias}</span>
           </ConfirmForm>
         )}
         empty={<Empty kind="nothing-yet" title="No other spellings listed yet." />}
       />
-
-      <Panel title="Add a School Name" id="add-school-name">
-        <IntentForm intent="create" submit="Add School Name" busy="Adding...">
-          <div className="cap-grid" data-cols="2">
-            <TextField
-              id="alias"
-              name="alias"
-              label="Also Written"
-              placeholder="UTSA"
-              help="An abbreviation, an older name or another spelling."
-            />
-            <TextField
-              id="name"
-              name="name"
-              label="School"
-              placeholder="University of Texas at San Antonio"
-            />
-          </div>
-        </IntentForm>
-      </Panel>
     </AdminPage>
   );
 }

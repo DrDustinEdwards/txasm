@@ -1,12 +1,7 @@
 import { AdminList, type ListColumn } from "~/components/list-view";
-import { EditToggle, useOpenRows } from "~/components/row-edit";
 import { queryList, type ListSpec } from "~/lib/list-query";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Stack } from "capsomer/react/stack";
-import { Check, Field, TextField } from "capsomer/react/field";
-import { data, Form, redirect, useActionData } from "react-router";
-import { IntentForm, useSending } from "~/components/intent-form";
-import { Panel } from "capsomer/react/panel";
+import { useActionData } from "react-router";
 import { ButtonLink } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
@@ -15,26 +10,16 @@ import type { Route } from "./+types/admin.documents";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
-import { createDocument, optionalText, seasonValue } from "~/lib/document-upload.server";
-import { SEASONS, SEASON_LABELS } from "~/lib/vocab";
+import { documentAction } from "~/lib/document-actions.server";
+import { SEASON_LABELS } from "~/lib/vocab";
 import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_CATEGORY_LABELS,
-  IMAGE_MIME_TYPES,
-  PDF_MIME_TYPE,
   type DocumentCategory,
 } from "~/lib/document-vocab";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
-import { readForm } from "@dustinedwards/site-runtime/body";
-import { formError, optionalId, parseYear, FORM_LIMIT } from "~/lib/form.server";
-import { multipartBoundary } from "@dustinedwards/site-runtime/body";
-import { ConfirmForm } from "~/components/confirm-form";
-import { NativeSelect } from "capsomer/react/select-native";
-
-// Only filters the OS dialog; the per-category MIME check in the action is the gate.
-const UPLOAD_ACCEPT = [PDF_MIME_TYPE, ...IMAGE_MIME_TYPES].join(",");
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Documents"));
@@ -104,136 +89,19 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     }))
     // Defensive: a brand image is an image file, even if a stray PDF were ever filed under that category.
     .filter((d) => d.category !== "brand_image" || d.fileKind === "image");
-  const editionRows = await da.editions.list(actor);
-  const editions = editionRows.map((e) => ({ id: e.id, name: e.name }));
   const { matching: _matching, ...list } = queryList(documents, new URL(request.url), spec);
-  return { list, editions };
+  return { list };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const { actor } = await requireArea(request, "content");
-  const { env } = context.get(cloudflareContext);
-  const da = getDataAccess(env);
-
-  try {
-    if (multipartBoundary(request.headers.get("Content-Type")))
-      return await createDocument(request, env, da, actor);
-
-    const form = await readForm(request, FORM_LIMIT);
-    const intent = String(form.get("intent") ?? "");
-    if (intent === "remove") {
-      const id = String(form.get("documentId") ?? "");
-      if (id) {
-        await da.documents.remove(actor, id, async (file) => {
-          const bucket = file.source === "generated" ? env.BOOKS : env.UPLOADS;
-          await bucket.delete(file.r2Key);
-        });
-      }
-      return redirect("/admin/documents");
-    }
-
-    if (intent === "update") {
-      const id = String(form.get("documentId") ?? "");
-      const category = String(form.get("category") ?? "") as DocumentCategory;
-      await da.documents.update(actor, id, {
-        category,
-        title: String(form.get("title") ?? ""),
-        year: parseYear(form.get("year")),
-        season: seasonValue(form.get("season")),
-        editionId: optionalId(form.get("editionId")),
-        editor: optionalText(form.get("editor")),
-        slug: optionalText(form.get("slug")),
-        status: form.get("publish") && category !== "brand_image" ? "published" : "draft",
-      });
-      return redirect("/admin/documents");
-    }
-  } catch (error) {
-    return formError(error);
-  }
-
-  return data({ error: "Unknown action." }, { status: 400 });
+  return documentAction(request, context.get(cloudflareContext).env);
 }
 
 type Doc = DocRow;
-type Edition = Route.ComponentProps["loaderData"]["editions"][number];
-
-function MetaFields({ doc, editions }: { doc?: Doc; editions: Edition[] }) {
-  const base = doc ? doc.id : "new";
-  return (
-    <div className="cap-grid" data-cols="2">
-      <TextField
-        id={`title-${base}`}
-        label="Title"
-        name="title"
-        type="text"
-        required
-        defaultValue={doc?.title ?? ""}
-      />
-      <Field label="Category" id={`category-${base}`}>
-        <NativeSelect
-          name="category"
-          defaultValue={doc?.category ?? "newsletter"}
-          options={DOCUMENT_CATEGORIES.map((c) => ({
-            value: c,
-            label: DOCUMENT_CATEGORY_LABELS[c],
-          }))}
-        />
-      </Field>
-      <TextField
-        id={`year-${base}`}
-        label="Year"
-        name="year"
-        type="number"
-        step="1"
-        defaultValue={doc?.year ?? ""}
-      />
-      <Field label="Season" id={`season-${base}`}>
-        <NativeSelect
-          name="season"
-          defaultValue={doc?.season ?? ""}
-          options={[
-            { value: "", label: "None" },
-            ...SEASONS.map((s) => ({ value: s, label: SEASON_LABELS[s] })),
-          ]}
-        />
-      </Field>
-      <TextField
-        id={`editor-${base}`}
-        label="Editor"
-        name="editor"
-        type="text"
-        defaultValue={doc?.editor ?? ""}
-      />
-      <Field label="Meeting" id={`edition-${base}`}>
-        <NativeSelect
-          name="editionId"
-          defaultValue={doc?.editionId ?? ""}
-          options={[
-            { value: "", label: "Not Linked to a Meeting" },
-            ...editions.map((e) => ({ value: e.id, label: e.name })),
-          ]}
-        />
-      </Field>
-      <div className="span-2">
-        <TextField
-          id={`slug-${base}`}
-          label="Slug"
-          name="slug"
-          defaultValue={doc?.slug ?? ""}
-          placeholder="fall-1991-newsletter"
-          help="Leave blank to make it from the title."
-        />
-      </div>
-    </div>
-  );
-}
 
 export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
-  const { list, editions } = loaderData;
-  const actionData = useActionData<typeof action>();
-  const uploading = useSending("create");
-  const status = useActionStatus(actionData);
-  const { open, toggle } = useOpenRows();
+  const { list } = loaderData;
+  const status = useActionStatus(useActionData<typeof action>());
 
   const columns: ListColumn<Doc>[] = [
     {
@@ -299,8 +167,8 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
     <AdminPage
       title="Documents"
       actions={
-        <ButtonLink to="#upload-document" variant="primary">
-          Upload a Document
+        <ButtonLink to="/admin/documents/new" variant="primary">
+          Upload Document
         </ButtonLink>
       }
     >
@@ -316,73 +184,12 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
         searchLabel="Search Documents"
         rowName={(doc) => doc.title}
         rowAction={(doc) => (
-          <EditToggle
-            open={open.has(doc.id)}
-            onToggle={() => toggle(doc.id)}
-            label="Edit"
-            subject={doc.title}
-          />
+          <ButtonLink to={`/admin/documents/${doc.id}`} size="sm">
+            Edit<span className="cap-sr-only"> {doc.title}</span>
+          </ButtonLink>
         )}
-        rowDetail={(doc) =>
-          open.has(doc.id) ? (
-            <Stack gap={4}>
-              <IntentForm
-                intent="update"
-                fields={{ documentId: doc.id }}
-                submit="Save Details"
-                size="sm"
-                gap={4}
-              >
-                <MetaFields doc={doc} editions={editions} />
-                <Check
-                  name="publish"
-                  defaultChecked={doc.status === "published"}
-                  label="Published"
-                />
-              </IntentForm>
-              <div>
-                <ConfirmForm
-                  intent="remove"
-                  fields={{ documentId: doc.id }}
-                  variant="default"
-                  confirm={{ title: `Remove ${doc.title}?`, action: "Remove Document" }}
-                >
-                  Remove<span className="cap-sr-only"> {doc.title}</span>
-                </ConfirmForm>
-              </div>
-            </Stack>
-          ) : null
-        }
         empty={<Empty kind="nothing-yet" title="No documents yet." />}
       />
-
-      <Panel title="Upload a Document" headingId="upload-heading" id="upload-document">
-        <Stack as={Form} method="post" encType="multipart/form-data" noValidate>
-          <input type="hidden" name="intent" value="create" />
-          <MetaFields editions={editions} />
-          <Field
-            label="File"
-            id="file"
-            required
-            help="PDF for newsletters, abstract books, and programs; PNG, JPEG, WebP, GIF, or SVG for brand images. Up to 50 MB for PDFs, 5 MB for images."
-          >
-            <input
-              id="file"
-              name="file"
-              type="file"
-              accept={UPLOAD_ACCEPT}
-              required
-              className="cap-input"
-            />
-          </Field>
-          <Check name="publish" defaultChecked label="Publish Immediately" />
-          <div>
-            <button type="submit" disabled={uploading} className="cap-btn" data-variant="primary">
-              {uploading ? "Uploading..." : "Upload Document"}
-            </button>
-          </div>
-        </Stack>
-      </Panel>
     </AdminPage>
   );
 }

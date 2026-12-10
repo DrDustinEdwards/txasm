@@ -4,11 +4,12 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { NativeSelect } from "capsomer/react/select-native";
 import { data, useActionData } from "react-router";
 import { ConfirmForm } from "~/components/confirm-form";
-import { IntentForm, useResetKey } from "~/components/intent-form";
+import { AdminForm } from "~/components/admin-form";
+import { AddPanel, FormSection, useAddPanel } from "~/components/form-layout";
+import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
+import { requireFields } from "~/lib/admin-form.server";
 import { GRANTABLE_ROLE_LABELS } from "~/lib/vocab";
-import { Panel } from "capsomer/react/panel";
 import { Empty } from "capsomer/react/empty";
-import { ButtonLink } from "capsomer/react/link";
 import { formatDate } from "capsomer/behavior/time";
 import { AdminList, type ListColumn } from "~/components/list-view";
 import { queryList, type ListSpec } from "~/lib/list-query";
@@ -92,6 +93,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     }
 
     if (intent === "grant") {
+      requireFields(form, { email: "the person's email address" });
       const email = String(form.get("email") ?? "");
       const { role } = await da.roles.grant(actor, {
         editionId: params.editionId,
@@ -99,7 +101,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         role: String(form.get("role") ?? ""),
       });
       await notifyRole(env, { editionId: params.editionId, email, role });
-      return { ok: `${GRANTABLE_ROLE_LABELS[role].one} added.`, added: true };
+      return { ok: `${GRANTABLE_ROLE_LABELS[role].one} added.` };
     }
   } catch (error) {
     return formError(error);
@@ -112,7 +114,8 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
   const { edition, list, roles } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
-  const addKey = useResetKey(actionData, !!actionData && "added" in actionData);
+  const add = useAddPanel(actionData);
+  const errors = fieldErrorsOf(actionData);
 
   const columns: ListColumn<(typeof list.rows)[number]>[] = [
     {
@@ -148,12 +151,47 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
       title="Roles"
       edition={edition}
       actions={
-        <ButtonLink to="#add-role" variant="primary">
-          Add a Person
-        </ButtonLink>
+        <button type="button" className="cap-btn" data-variant="primary" onClick={add.show}>
+          Add Person
+        </button>
       }
     >
       <FormStatus status={status} />
+
+      <AddPanel open={add.open} title="Add Person" id="add-role">
+        <AdminForm
+          intent="grant"
+          submit="Add Role"
+          busy="Adding..."
+          onCancel={add.hide}
+          errors={errors}
+          post={actionData}
+        >
+          <FormSection title="Role">
+            <TextField
+              id="email"
+              label="Email"
+              name="email"
+              type="email"
+              required
+              autoComplete="off"
+              help="The person is emailed that they have been given the role."
+              error={errorFor(errors, "email")}
+            />
+            <Field label="Role" id="role">
+              <NativeSelect
+                id="role"
+                name="role"
+                defaultValue="reviewer"
+                options={roles.map((role) => ({
+                  value: role,
+                  label: GRANTABLE_ROLE_LABELS[role].one,
+                }))}
+              />
+            </Field>
+          </FormSection>
+        </AdminForm>
+      </AddPanel>
 
       <AdminList
         base={`/admin/editions/${edition.id}/roles`}
@@ -174,6 +212,9 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
               variant="default"
               confirm={{
                 title: `Remove ${who} as ${role?.one ?? grant.role}?`,
+                body: [
+                  `${who} can no longer use this meeting's ${(role?.one ?? grant.role).toLowerCase()} pages. Their account is not deleted.`,
+                ],
                 action: "Remove Role",
               }}
             >
@@ -187,33 +228,6 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
         }}
         empty={<Empty kind="nothing-yet" title="Nobody has a role on this meeting yet." />}
       />
-
-      <Panel title="Add a Person" id="add-role">
-        <IntentForm key={addKey} intent="grant" submit="Add Role" busy="Adding...">
-          <div className="cap-grid" data-cols="2">
-            <TextField
-              id="email"
-              label="Email"
-              name="email"
-              type="email"
-              required
-              autoComplete="off"
-              placeholder="person@university.edu"
-            />
-            <Field label="Role" id="role">
-              <NativeSelect
-                id="role"
-                name="role"
-                defaultValue="reviewer"
-                options={roles.map((role) => ({
-                  value: role,
-                  label: GRANTABLE_ROLE_LABELS[role].one,
-                }))}
-              />
-            </Field>
-          </div>
-        </IntentForm>
-      </Panel>
     </AdminPage>
   );
 }

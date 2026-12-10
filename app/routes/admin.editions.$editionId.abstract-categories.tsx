@@ -1,14 +1,15 @@
-import { IntentForm, useResetKey } from "~/components/intent-form";
+import { AdminForm } from "~/components/admin-form";
+import { AddPanel, FormSection, useAddPanel, useEditPanels } from "~/components/form-layout";
+import { errorFor, fieldErrorsOf, type FieldError } from "~/lib/field-errors";
+import { requireFields } from "~/lib/admin-form.server";
 import { ConfirmForm } from "~/components/confirm-form";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { TextField } from "capsomer/react/field";
 import { data, useActionData } from "react-router";
-import { Panel } from "capsomer/react/panel";
 import { Empty } from "capsomer/react/empty";
-import { ButtonLink } from "capsomer/react/link";
 import { Stack } from "capsomer/react/stack";
 import { AdminList, type ListColumn } from "~/components/list-view";
-import { EditToggle, useOpenRows } from "~/components/row-edit";
+import { EditToggle } from "~/components/row-edit";
 import { PLAIN_SPEC, plainView } from "~/lib/list-query";
 import "~/styles/admin-pages.css";
 import { AdminPage } from "~/components/admin-page";
@@ -46,6 +47,8 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     }
 
     if (intent === "update" || intent === "create") {
+      const suffix = intent === "update" ? `-${String(form.get("categoryId") ?? "")}` : "-new";
+      requireFields(form, { name: "the category's name" }, suffix);
       const name = String(form.get("name") ?? "");
       const sortOrder = parseSortOrder(form.get("sortOrder"));
       if (intent === "update") {
@@ -60,7 +63,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         name,
         sortOrder,
       });
-      return { ok: "Category added.", added: true };
+      return { ok: "Category added." };
     }
   } catch (error) {
     return formError(error);
@@ -69,12 +72,42 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   return data({ error: "Unknown action." }, { status: 400 });
 }
 
+function CategoryFields({
+  category,
+  errors,
+}: {
+  category?: { id: string; name: string; sortOrder: number };
+  errors: FieldError[];
+}) {
+  const idBase = category ? category.id : "new";
+  const nameId = `name-${idBase}`;
+  return (
+    <FormSection title="Category">
+      <TextField
+        id={nameId}
+        label="Name"
+        name="name"
+        type="text"
+        required
+        defaultValue={category?.name ?? ""}
+        error={errorFor(errors, nameId)}
+      />
+      <SortOrderField
+        id={`sort-${idBase}`}
+        defaultValue={category?.sortOrder}
+        help="Categories are listed lowest number first."
+      />
+    </FormSection>
+  );
+}
+
 export default function AbstractCategories({ loaderData }: Route.ComponentProps) {
   const { edition, categories } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
-  const addKey = useResetKey(actionData, !!actionData && "added" in actionData);
-  const { open, toggle } = useOpenRows();
+  const { open, toggle } = useEditPanels(actionData);
+  const add = useAddPanel(actionData);
+  const errors = fieldErrorsOf(actionData);
 
   // A meeting has a handful of categories, so the table has no search or paging.
   const columns: ListColumn<(typeof categories)[number]>[] = [
@@ -93,12 +126,26 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
       title="Abstract Categories"
       edition={edition}
       actions={
-        <ButtonLink to="#add-category" variant="primary">
-          Add a Category
-        </ButtonLink>
+        <button type="button" className="cap-btn" data-variant="primary" onClick={add.show}>
+          Add Category
+        </button>
       }
     >
       <FormStatus status={status} />
+
+      <AddPanel open={add.open} title="Add Category" id="add-category">
+        <AdminForm
+          intent="create"
+          submit="Add Category"
+          busy="Adding..."
+          onCancel={add.hide}
+          errors={errors}
+          scope="-new"
+          post={actionData}
+        >
+          <CategoryFields errors={errors} />
+        </AdminForm>
+      </AddPanel>
 
       <AdminList
         base={`/admin/editions/${edition.id}/abstract-categories`}
@@ -118,35 +165,31 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
         )}
         rowDetail={(category) =>
           open.has(category.id) ? (
-            <Stack gap={4}>
-              <IntentForm
+            <Stack gap={6}>
+              <AdminForm
                 intent="update"
                 fields={{ categoryId: category.id }}
                 submit="Save Category"
-                size="sm"
-                inline
+                busy="Saving..."
+                onCancel={() => toggle(category.id)}
+                errors={errors}
+                scope={`-${category.id}`}
+                post={actionData}
               >
-                <TextField
-                  id={`name-${category.id}`}
-                  name="name"
-                  label={`Name of ${category.name}`}
-                  labelHidden
-                  defaultValue={category.name}
-                  required
-                />
-                <SortOrderField
-                  id={`sort-${category.id}`}
-                  label={`Sort Order of ${category.name}`}
-                  labelHidden
-                  defaultValue={category.sortOrder}
-                />
-              </IntentForm>
+                <CategoryFields category={category} errors={errors} />
+              </AdminForm>
               <div>
                 <ConfirmForm
                   intent="remove"
                   fields={{ categoryId: category.id }}
                   variant="default"
-                  confirm={{ title: `Remove ${category.name}?`, action: "Remove Category" }}
+                  confirm={{
+                    title: `Remove ${category.name}?`,
+                    body: [
+                      "The category is deleted. One that abstracts already use cannot be removed.",
+                    ],
+                    action: "Remove Category",
+                  }}
                 >
                   Remove<span className="cap-sr-only"> {category.name}</span>
                 </ConfirmForm>
@@ -156,22 +199,6 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
         }
         empty={<Empty kind="nothing-yet" title="No categories yet." />}
       />
-
-      <Panel title="Add a Category" id="add-category">
-        <IntentForm key={addKey} intent="create" submit="Add Category" busy="Adding...">
-          <div className="cap-grid" data-cols="2">
-            <TextField
-              id="name"
-              label="Name"
-              name="name"
-              type="text"
-              required
-              placeholder="Environmental Microbiology"
-            />
-            <SortOrderField id="sortOrder" label="Sort Order" />
-          </div>
-        </IntentForm>
-      </Panel>
     </AdminPage>
   );
 }

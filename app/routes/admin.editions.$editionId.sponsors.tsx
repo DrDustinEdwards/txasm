@@ -1,14 +1,15 @@
-import { IntentForm } from "~/components/intent-form";
+import { AdminForm } from "~/components/admin-form";
+import { AddPanel, FormSection, useAddPanel, useEditPanels } from "~/components/form-layout";
+import { errorFor, fieldErrorsOf, type FieldError } from "~/lib/field-errors";
+import { requireFields } from "~/lib/admin-form.server";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { TextField } from "capsomer/react/field";
 import { useActionData } from "react-router";
-import { Panel } from "capsomer/react/panel";
 import { Stack } from "capsomer/react/stack";
-import { ButtonLink } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import { AdminList, type ListColumn } from "~/components/list-view";
-import { EditToggle, useOpenRows } from "~/components/row-edit";
+import { EditToggle } from "~/components/row-edit";
 import { queryList, type ListSpec } from "~/lib/list-query";
 import { AdminPage } from "~/components/admin-page";
 import { SortOrderField } from "~/components/sort-order-field";
@@ -89,28 +90,33 @@ export async function action({ request, params }: Route.ActionArgs) {
   const id = String(form.get("sponsorId") ?? "");
   return runAdminIntent(intent, back, {
     remove: async () => (id ? da.sponsors.remove(actor, id) : undefined),
-    create: () => da.sponsors.create(actor, { editionId: params.editionId, ...readInput(form) }),
-    update: () => da.sponsors.update(actor, id, readInput(form)),
+    create: () => {
+      requireFields(form, { name: "the sponsor's name" }, "-new");
+      return da.sponsors.create(actor, { editionId: params.editionId, ...readInput(form) });
+    },
+    update: () => {
+      requireFields(form, { name: "the sponsor's name" }, `-${id}`);
+      return da.sponsors.update(actor, id, readInput(form));
+    },
   });
 }
 
 type Sponsor = SponsorRow;
 
-function SponsorFields({ sponsor }: { sponsor?: Sponsor }) {
+function SponsorFields({ sponsor, errors }: { sponsor?: Sponsor; errors: FieldError[] }) {
   const idBase = sponsor ? sponsor.id : "new";
+  const nameId = `name-${idBase}`;
   return (
-    <div className="cap-grid" data-cols="2">
-      <div className="span-2">
-        <TextField
-          id={`name-${idBase}`}
-          label="Name"
-          name="name"
-          type="text"
-          required
-          defaultValue={sponsor?.name ?? ""}
-          placeholder="Acme Biosciences"
-        />
-      </div>
+    <FormSection title="Sponsor">
+      <TextField
+        id={nameId}
+        label="Name"
+        name="name"
+        type="text"
+        required
+        defaultValue={sponsor?.name ?? ""}
+        error={errorFor(errors, nameId)}
+      />
       <TextField
         id={`tier-${idBase}`}
         label="Tier"
@@ -118,25 +124,26 @@ function SponsorFields({ sponsor }: { sponsor?: Sponsor }) {
         type="text"
         list={`tiers-${idBase}`}
         defaultValue={sponsor?.tier ?? ""}
-        placeholder="Gold"
       />
       <datalist id={`tiers-${idBase}`}>
         {SPONSOR_TIERS.map((tier) => (
           <option key={tier} value={tier} />
         ))}
       </datalist>
-      <SortOrderField id={`sort-${idBase}`} defaultValue={sponsor?.sortOrder} />
-      <div className="span-2">
-        <TextField
-          id={`url-${idBase}`}
-          label="Website"
-          name="url"
-          type="url"
-          defaultValue={sponsor?.url ?? ""}
-          placeholder="https://example.com"
-        />
-      </div>
-    </div>
+      <TextField
+        id={`url-${idBase}`}
+        label="Website"
+        name="url"
+        type="url"
+        defaultValue={sponsor?.url ?? ""}
+        help="Starts with https://"
+      />
+      <SortOrderField
+        id={`sort-${idBase}`}
+        defaultValue={sponsor?.sortOrder}
+        help="Sponsors are listed lowest number first."
+      />
+    </FormSection>
   );
 }
 
@@ -144,7 +151,9 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
   const { edition, tiers, list } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
-  const { open, toggle } = useOpenRows();
+  const { open, toggle } = useEditPanels(actionData);
+  const add = useAddPanel(actionData);
+  const errors = fieldErrorsOf(actionData);
   const base = `/admin/editions/${edition.id}/sponsors`;
 
   const columns: ListColumn<Sponsor>[] = [
@@ -182,12 +191,26 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
       title="Sponsors"
       edition={edition}
       actions={
-        <ButtonLink to="#add-sponsor" variant="primary">
-          Add a Sponsor
-        </ButtonLink>
+        <button type="button" className="cap-btn" data-variant="primary" onClick={add.show}>
+          Add Sponsor
+        </button>
       }
     >
       <FormStatus status={status} />
+
+      <AddPanel open={add.open} title="Add Sponsor" id="add-sponsor">
+        <AdminForm
+          intent="create"
+          submit="Add Sponsor"
+          busy="Adding..."
+          onCancel={add.hide}
+          errors={errors}
+          scope="-new"
+          post={actionData}
+        >
+          <SponsorFields errors={errors} />
+        </AdminForm>
+      </AddPanel>
 
       <AdminList
         base={base}
@@ -207,22 +230,29 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
         )}
         rowDetail={(sponsor) =>
           open.has(sponsor.id) ? (
-            <Stack gap={4}>
-              <IntentForm
+            <Stack gap={6}>
+              <AdminForm
                 intent="update"
                 fields={{ sponsorId: sponsor.id }}
                 submit="Save Sponsor"
-                size="sm"
-                gap={4}
+                busy="Saving..."
+                onCancel={() => toggle(sponsor.id)}
+                errors={errors}
+                scope={`-${sponsor.id}`}
+                post={actionData}
               >
-                <SponsorFields sponsor={sponsor} />
-              </IntentForm>
+                <SponsorFields sponsor={sponsor} errors={errors} />
+              </AdminForm>
               <div>
                 <ConfirmForm
                   intent="remove"
                   fields={{ sponsorId: sponsor.id }}
                   variant="default"
-                  confirm={{ title: `Remove ${sponsor.name}?`, action: "Remove Sponsor" }}
+                  confirm={{
+                    title: `Remove ${sponsor.name}?`,
+                    body: ["The sponsor is taken off this meeting's sponsors page."],
+                    action: "Remove Sponsor",
+                  }}
                 >
                   Remove<span className="cap-sr-only"> {sponsor.name}</span>
                 </ConfirmForm>
@@ -232,12 +262,6 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
         }
         empty={<Empty kind="nothing-yet" title="No sponsors yet." />}
       />
-
-      <Panel title="Add a Sponsor" id="add-sponsor">
-        <IntentForm intent="create" submit="Add Sponsor" busy="Adding...">
-          <SponsorFields />
-        </IntentForm>
-      </Panel>
     </AdminPage>
   );
 }
