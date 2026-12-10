@@ -1,4 +1,5 @@
-import { accessAdmin } from "@dustinedwards/site-runtime/access";
+import { redirectDocument } from "react-router";
+import { accessAdmin, accessSignInUrl } from "@dustinedwards/site-runtime/access";
 
 // Platform admins sign in through Cloudflare Access, as on every family site.
 // Chairs and reviewers are not: they are academics with their own accounts, and
@@ -16,4 +17,16 @@ import { accessAdmin } from "@dustinedwards/site-runtime/access";
  */
 export async function adminAccessOk(env: Env, request: Request): Promise<boolean> {
   return (await accessAdmin(request, env)) !== null;
+}
+
+/**
+ * The redirect that sends an admin through Access. Access can only sign someone in on a real page load, and a link
+ * followed inside the app asks for the page's data in the background (`/admin.data`), where Access never runs. So the
+ * redirect makes the browser load the Access path as a document, and comes back to the page, not to its data address.
+ */
+export function accessSignIn(request: Request): Response {
+  const url = new URL(request.url);
+  url.pathname = url.pathname.replace(/\.data$/, "");
+  url.searchParams.delete("_routes");
+  return redirectDocument(accessSignInUrl(new Request(url)));
 }

@@ -5,7 +5,6 @@ import { APIError } from "better-auth/api";
 import { redirect } from "react-router";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { env, waitUntil } from "cloudflare:workers";
-import { accessSignInUrl } from "@dustinedwards/site-runtime/access";
 import { OWASP_EVENTS, logEvent, requestFields } from "@dustinedwards/site-runtime/log";
 import { emailConfirmURL, sessionLookup, signInOptions } from "@dustinedwards/site-runtime/sign-in";
 import * as schema from "../db/schema";
@@ -28,7 +27,7 @@ import {
 import { emailChangeEmail, magicLinkEmail, securityNoticeEmail, sendEmail } from "./email.server";
 import { siteNames } from "./site-names.server";
 import { EMAIL_CONFIRM_PATH } from "./site-meta";
-import { adminAccessOk } from "./access.server";
+import { accessSignIn, adminAccessOk } from "./access.server";
 import { FORM_LIMIT } from "./form.server";
 import { memberNext } from "./sign-in-next";
 import { EMAIL_CHANGE_EXPIRES_IN_SECONDS, EMAIL_CHANGE_EXPIRES_IN_WORDS } from "./vocab";
@@ -320,7 +319,7 @@ export async function requireArea(request: Request, area: OfficerArea): Promise<
 }
 
 async function requireAdminAccess(request: Request) {
-  if (!(await adminAccessOk(env, request))) throw redirect(accessSignInUrl(request));
+  if (!(await adminAccessOk(env, request))) throw accessSignIn(request);
 }
 
 // Require a chair of the meeting (or an admin, who chairs every meeting). Signed-out users go to sign-in;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { adminAccessOk } from "../app/lib/access.server";
+import { accessSignIn, adminAccessOk } from "../app/lib/access.server";
 
 // Platform admin pages open only through Cloudflare Access. Unconfigured, nobody
 // passes, and the dev bypass never works off localhost. Access vouches for any address on the admin roster: the
@@ -11,6 +11,20 @@ test("the admin Access check fails closed", async () => {
   assert.equal(await adminAccessOk(env, live), false);
   assert.equal(await adminAccessOk(env, new Request("http://localhost/admin")), true);
   assert.equal(await adminAccessOk({} as Env, new Request("http://localhost/admin")), false);
+});
+
+// A link followed inside the app asks for /admin.data in the background, where Access cannot sign anyone in: the
+// redirect has to load the Access path as a page and come back to the page itself.
+test("the way to Access is a page load that returns to the page, not to its data address", () => {
+  const response = accessSignIn(
+    new Request("https://txasm.example.com/admin/mail.data?_routes=a&q=1"),
+  );
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get("X-Remix-Reload-Document"), "true");
+  assert.equal(
+    response.headers.get("Location"),
+    `/admin/access?next=${encodeURIComponent("/admin/mail?q=1")}`,
+  );
 });
 
 // Registration and its payment return, and judging, are private like the other signed-in pages.
