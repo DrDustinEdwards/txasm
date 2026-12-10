@@ -20,13 +20,12 @@ export function pageTitle(matches: Matches, pageName: string): string {
 }
 
 /**
- * The production origin: canonicals, the sitemap, robots.txt and the feeds name it, never the request's. Until the
- * cutover txasm.org is still the old site, and these name it on purpose: the new pages say where they will live, so
- * the workers.dev copy is never indexed as a site of its own.
+ * The production origin: canonicals, the sitemap, robots.txt and the feeds name it, never the request's, so a copy
+ * served on another host (a preview) is never indexed as a site of its own.
  */
 export const SITE_ORIGIN = "https://txasm.org";
 // Where the site is served now is site-runtime's publicOrigin(env, SITE_ORIGIN) (wrangler.jsonc vars.PUBLIC_ORIGIN):
-// IndexNow, webmentions, Carrel's links and its preview name it. At the cutover the var becomes SITE_ORIGIN, or goes.
+// IndexNow, webmentions, Carrel's links and its preview name it. Since the cutover (2026-12-10) the var is SITE_ORIGIN.
 
 /** The site's IndexNow key, public by the protocol's design: served as /<key>.txt and sent with each changed page. */
 export const INDEXNOW_KEY = "5e48c50f124668e3b36677ac35cee9de";
@@ -123,8 +122,7 @@ const SECTIONS: Record<string, string> = {
  * A public page's head from Prelum's defineHead: the title (the settings short name as its suffix, dropped where both do
  * not fit), description (cut at a word for search, whole on the share card), canonical on SITE_ORIGIN (a trailing slash
  * dropped, except on "/"), Open Graph and Twitter with the site card, and the WebPage and BreadcrumbList graph. The card
- * is named on the origin the page was served from (the root loader's), not SITE_ORIGIN: until the cutover txasm.org is
- * the old site, which has no card.
+ * is named on the origin the page was served from (the root loader's), not SITE_ORIGIN, so a preview shows its own.
  */
 export function pageHead(
   matches: Matches,

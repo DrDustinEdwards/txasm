@@ -1,85 +1,56 @@
-# Cutover: moving txasm.org from WordPress to this Worker
+# Cutover: txasm.org moved from WordPress to this Worker (2026-12-10)
 
-Until the cutover the site is served at `https://txasm.dustin-edwards.workers.dev` and `txasm.org` is the old
-WordPress site. The code already names `https://txasm.org` in canonicals, the sitemap, `robots.txt` and the feeds
-(`SITE_ORIGIN`, `app/lib/site-meta.ts`); the workers.dev copy answers `Disallow: /` so it is never indexed as a site of
-its own. This lists every place that still names today's address or setup. Do the steps in order; each says where it
-lives and how to check it. Production changes (DNS, secrets, dashboard) are made only when Dustin says to.
+`txasm.org` and `www.txasm.org` (which redirects to the bare name) are custom domains of the Worker since 2026-12-10.
+The zone is on Cloudflare DNS. This records what the move changed, what is still open, and how to go back.
 
-## Before the switch
+## What the move changed
 
-1. **Email domain.** Done 2026-12-10: the `txasm.org` zone is on Cloudflare DNS and onboarded for Email Sending (SPF,
-   DKIM and bounce records), so `EMAIL_FROM` (`no-reply@txasm.org`, `wrangler.jsonc`) is a verified sender. `_dmarc` is
-   `p=none` while HostGator mailboxes may still send as `@txasm.org`; tighten it once they are retired.
-2. **Mail switched on, in code.** Done 2026-12-10: `wrangler.jsonc` has `"send_email": [{ "name": "SEND_EMAIL" }]` and
-   `"EMAIL_ENABLED": "true"`, so `emailEnabled()` (`app/lib/email.server.ts`) is true and the sign-in page offers the
-   email link. Check after the switch: sign in by email on the new address and receive the mail.
-3. **Turnstile.** The widget's hostname list in the Cloudflare dashboard must include `txasm.org`. The server checks the
-   token's hostname against `turnstileHostnames`, which defaults to the hostname of `BETTER_AUTH_URL`
-   (site-runtime `./sign-in`), so step 4 changes it too. `/login` always loads React; `/contact` loads it only when
-   `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are both set (they are, in production). Check: submit the contact
-   form on the new host.
-4. **`BETTER_AUTH_URL` (Worker secret, not in the repo).** Set it to `https://txasm.org` with
-   `npx wrangler secret put BETTER_AUTH_URL`. It is Better Auth's `baseURL` (`app/lib/auth.server.ts`), the base of every
-   sign-in link and security notice, **and the passkey `rpID`** (its hostname). Passkeys made on the workers.dev host do
-   not work on `txasm.org`: every holder signs in by email once and registers a passkey again. Say so in the announcement.
-5. **Access.** The `txasm-login` Access application and its policy name the workers.dev host (the live redirect goes to
-   `.../login/txasm.dustin-edwards.workers.dev`). Add `txasm.org` (`/admin*` and the paths the application covers) to the
-   same application so `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` stay valid. If a second application is made instead, both
-   secrets change. Check: `/admin` on the new host redirects to the Access login, and the daily `access-drift` run is green.
-6. **PayPal.** Change the webhook URL in the PayPal app to `https://txasm.org/api/payments/paypal/webhook`
-   (`docs/payments.md`). The return and cancel URLs are built from `BETTER_AUTH_URL`
-   (`app/routes/meetings.$slug.register.tsx` passes it to `startCheckout`), so they move with step 4 and a payer is sent
-   back to the workers.dev address until then. The webhook ID changes only if a new webhook is made;
-   then set `PAYPAL_WEBHOOK_ID`.
+1. **Email sending.** The zone is onboarded for Email Sending (SPF, DKIM and bounce records), `wrangler.jsonc` has the
+   `send_email` binding and `"EMAIL_ENABLED": "true"`, and `EMAIL_FROM` is `no-reply@txasm.org`.
+2. **`BETTER_AUTH_URL`** (Worker secret) is `https://txasm.org`. It is Better Auth's `baseURL`
+   (`app/lib/auth.server.ts`), the base of every sign-in link, the PayPal return address and the passkey `rpID`. A
+   passkey made on the old workers.dev host does not work here: its holder signs in by email once and adds a new one.
+3. **Turnstile.** The widget's hostname list includes `txasm.org`; the server checks the token's hostname against the
+   hostname of `BETTER_AUTH_URL` (site-runtime `./sign-in`).
+4. **Access.** The `txasm-login` application covers `txasm.org/admin/access` only (same `ACCESS_AUD`). Access may sign
+   an admin in with any address on the admin roster (`app/lib/access.server.ts`), and the way to it is a page load.
+5. **PayPal.** The live app's webhook URL is `https://txasm.org/api/payments/paypal/webhook` (`docs/payments.md`); the
+   webhook ID did not change.
+6. **`wrangler.jsonc`.** `routes` names both hostnames as custom domains and `PUBLIC_ORIGIN` is `https://txasm.org`.
+   Naming routes turns the workers.dev address off, so nothing else serves the site.
+7. **CI.** The live gate (`.github/workflows/ci.yml`) and the drift check (`.github/workflows/access-drift.yml`) read
+   `https://txasm.org` unless the repository variable `SITE_URL` says otherwise.
+8. **Carrel.** `SITE_TXASM_ORIGIN` in Carrel's own configuration is `https://txasm.org`.
+9. **Old addresses.** `app/lib/legacy-redirects.ts` sends every old WordPress URL to its new page.
 
-## The switch
+## Still open
 
-7. **DNS and the Worker's address.** Add the custom domain to `wrangler.jsonc`:
-   `"routes": [{ "pattern": "txasm.org", "custom_domain": true }]` (and `www.txasm.org`, redirecting to the apex), deploy,
-   and let Cloudflare create the DNS record. `app/lib/legacy-redirects.ts` already sends every old WordPress URL to its
-   place, so existing links keep working.
-8. **`PUBLIC_ORIGIN`** (`wrangler.jsonc` vars): set it to `https://txasm.org`, or delete it (the code falls back to
-   `SITE_ORIGIN`). It is where IndexNow, webmention-style links and Carrel's links point.
-9. **CI and the drift check.** The live gate in `.github/workflows/ci.yml` and the drift check in
-   `.github/workflows/access-drift.yml` read the repository variable `SITE_URL` and fall back to the workers.dev address
-   while it is unset. Set it in the same minute as step 7: `gh variable set SITE_URL --body https://txasm.org`. No file
-   changes. (The reusable workflows' `with:` cannot read `env`, so the variable is named in each place it is used.)
-10. **Carrel.** Carrel's record of this site's base URL (its own configuration, not this repo) must name the new
-    address. Check: a Carrel preview link opens on `txasm.org`.
-
-## After the switch
-
-11. **workers.dev.** The workers.dev address keeps answering unless it is turned off, and its pages carry no `noindex`
-    (only `robots.txt` blocks it, which does not stop a link-only listing). Once steps 9 and 10 are done, set
-    `"workers_dev": false` (and `"preview_urls": false`) in `wrangler.jsonc`, or 301 it to `txasm.org`.
-12. **Search engines.** Canonicals, `robots.txt` (the production copy allows everything except the private prefixes and
-    names the sitemap), `/sitemap.xml`, `/llms.txt` and the IndexNow key file already use `txasm.org`; `security.txt`'s
-    `Canonical:` line follows the request host. Check each with a GET on the new host. In Google Search Console, verify
-    the `txasm.org` domain property and submit `https://txasm.org/sitemap.xml`; the old WordPress sitemap URLs
-    (`/wp-sitemap.xml`, `/sitemap_index.xml`) should answer a redirect to `/sitemap.xml`.
-13. **Last checks (GET only).** `/health` reports the deployed sha; `/`, `/meetings`, `/login`, `/sitemap.xml`,
-    `/robots.txt` answer 200 on `txasm.org`; one old WordPress URL answers a redirect to its new page; a document
-    `Range` request answers 206.
+- **Incoming mail.** `MX` still names the old host, whose forwarders deliver mail for `@txasm.org`. The site's own
+  forwards (Email Forwards in the admin area, `workers/mail.ts`) take over when Email Routing is enabled with a
+  catch-all rule to this Worker and every destination inbox is verified in Cloudflare. Then set `_dmarc` from `p=none`
+  to `quarantine` or `reject`.
+- **Search engines.** Verify the `txasm.org` domain property in Google Search Console and submit
+  `https://txasm.org/sitemap.xml`.
+- **Registrar.** The name is still registered at the old registrar; the transfer does not affect serving.
 
 ## Going back
 
-Keep the WordPress host running until step 13 passes. To go back: take the `routes` entry out of `wrangler.jsonc` and
-deploy, point the `txasm.org` DNS record at the WordPress host again, set `BETTER_AUTH_URL` and the `SITE_URL` variable
-back to the workers.dev address (steps 4 and 9), and put the PayPal webhook URL back (step 6). Passkeys made on
-`txasm.org` in between stop working, as in step 4.
+The WordPress host is kept for a few weeks. To go back: take `routes` out of `wrangler.jsonc` and deploy, point the
+`txasm.org` DNS records at the WordPress host, set `BETTER_AUTH_URL`, `PUBLIC_ORIGIN` and the CI default back to the
+workers.dev address, put the Access application's domain and the PayPal webhook URL back. Passkeys made on `txasm.org`
+in between stop working.
 
-## Version affinity and the gradual rollout (after step 11)
+## Version affinity and the gradual rollout
 
 `.github/workflows/ci.yml` deploys at once (`gradual-percent: 0`) because, at a 10% split, a page one version served can
 ask the other for a hashed stylesheet or script and get a 404. Version affinity (every request with the same key reaches
 the same version) is the fix, and it needs a Transform Rule on the zone, which does not run on `*.workers.dev`
-(Cloudflare Docs, "Version affinity" and "Gradual rollouts" under Static assets). After the zone is on Cloudflare and the
-Worker is on `txasm.org` (step 7):
+(Cloudflare Docs, "Version affinity" and "Gradual rollouts" under Static assets). The zone is on Cloudflare and the
+Worker is on `txasm.org`, so the rule can be made:
 
 1. Rules, Transform Rules, Modify Request Header, Create rule on the `txasm.org` zone. Name: `Worker version key`. When
    incoming requests match: Hostname equals `txasm.org` or equals `www.txasm.org` (every hostname that serves the site, and
-   `workers_dev` is off after step 11 so no other one does). Then: Set dynamic, header name `Cloudflare-Workers-Version-Key`,
+   the workers.dev address is off, so no other one does). Then: Set dynamic, header name `Cloudflare-Workers-Version-Key`,
    value `ip.src` (Cloudflare's simplest anonymous-visitor key: people behind one NAT share a version, and a person who
    changes network may move; affinity also ends while a deployment changes).
 2. Check with `curl -s -o /dev/null -D - https://txasm.org/ | head`: a request carrying its own
