@@ -1,6 +1,6 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { notifyRegistration } from "~/lib/notify.server";
-import { Text, Title } from "capsomer/react/text";
+import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation, useRouteLoaderData } from "react-router";
 import { Banner } from "capsomer/react/banner";
@@ -9,10 +9,11 @@ import { FieldSet, TextField } from "capsomer/react/field";
 import { checkInQr } from "~/lib/check-in-qr.server";
 import { RegistrationTickets } from "~/components/check-in-ticket";
 import { AttendeeRow, RegistrationRow } from "~/components/registration-row";
+import { AddonList } from "~/components/addon-list";
 import { dueCentsOf } from "~/lib/registration-money";
 import "capsomer/plan-choice.css";
 import { PlanChoice } from "capsomer/react/price-card";
-import { errorProps, FieldError, FormErrors } from "~/components/form-errors";
+import { FormErrors } from "~/components/form-errors";
 import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import { Empty } from "capsomer/react/empty";
 import type { Route } from "./+types/meetings.$slug.register";
@@ -31,7 +32,7 @@ import {
   type PlatformSettings,
 } from "~/lib/data-access";
 import { DATE_RANGE, formatDeadline, joinMeta, splitName } from "~/lib/format";
-import { ATTENDEE_LIMITS, MAX_ADDON_QUANTITY } from "~/lib/vocab";
+import { ATTENDEE_LIMITS } from "~/lib/vocab";
 import { AttendeeAnswerFields } from "~/components/attendee-answer-fields";
 import { Link } from "capsomer/react/link";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
@@ -307,39 +308,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
               })}
             />
 
-            {addons.length > 0 ? (
-              <FieldSet legend="Add-ons">
-                <ul className="divided">
-                  {addons.map((fee) => (
-                    <li key={fee.id} className="addon-row row-pad">
-                      <label htmlFor={`addon-${fee.id}`}>
-                        <strong>{fee.label}</strong>{" "}
-                        <span className="tabular">
-                          {formatMoney(fee.priceCents, fee.currency)} each
-                        </span>
-                        {fee.description ? (
-                          <Text as="span" size="small" tone="muted" className="block">
-                            {fee.description}
-                          </Text>
-                        ) : null}
-                      </label>
-                      <input
-                        id={`addon-${fee.id}`}
-                        name={`addon:${fee.id}`}
-                        {...errorProps(`addon-${fee.id}`, error(`addon-${fee.id}`))}
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        max={MAX_ADDON_QUANTITY}
-                        defaultValue={typed?.addons?.[fee.id] ?? 0}
-                        className="cap-input quantity"
-                      />
-                      <FieldError id={`addon-${fee.id}`} error={error(`addon-${fee.id}`)} />
-                    </li>
-                  ))}
-                </ul>
-              </FieldSet>
-            ) : null}
+            <AddonList addons={addons} quantities={typed?.addons} error={error} />
 
             <FieldSet legend="Who Is Attending">
               <Stack gap={4}>

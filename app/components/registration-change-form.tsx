@@ -1,19 +1,19 @@
 import { Form, useNavigation } from "react-router";
 import "capsomer/plan-choice.css";
 import { PlanChoice } from "capsomer/react/price-card";
-import { FieldSet, TextField } from "capsomer/react/field";
+import { TextField } from "capsomer/react/field";
 import { Panel } from "capsomer/react/panel";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { ButtonLink } from "capsomer/react/link";
-import { errorProps, FieldError } from "~/components/form-errors";
+import { AddonList } from "~/components/addon-list";
 import { IntentForm } from "~/components/intent-form";
 import { errorFor, type FieldError as FieldErrorData } from "~/lib/field-errors";
 import { formatDate } from "capsomer/behavior/time";
 import { DATE_MEDIUM, formatDeadline } from "~/lib/format";
 import type { ChangeQuote } from "~/lib/data-access/registration-change";
-import { ATTENDEE_LIMITS, MAX_ADDON_QUANTITY } from "~/lib/vocab";
+import { ATTENDEE_LIMITS } from "~/lib/vocab";
 
 export interface ChangeFee {
   id: string;
@@ -140,37 +140,7 @@ export function RegistrationChangeForm({
                   .join(" ") || undefined,
             }))}
           />
-          {addons.length > 0 ? (
-            <FieldSet legend="Add-ons">
-              <ul className="divided">
-                {addons.map((fee) => (
-                  <li key={fee.id} className="addon-row row-pad">
-                    <label htmlFor={`addon-${fee.id}`}>
-                      <strong>{fee.label}</strong>{" "}
-                      <span className="tabular">{money(fee.priceCents, fee.currency)} each</span>
-                      {fee.description ? (
-                        <Text as="span" size="small" tone="muted" className="block">
-                          {fee.description}
-                        </Text>
-                      ) : null}
-                    </label>
-                    <input
-                      id={`addon-${fee.id}`}
-                      name={`addon:${fee.id}`}
-                      {...errorProps(`addon-${fee.id}`, error(`addon-${fee.id}`))}
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={MAX_ADDON_QUANTITY}
-                      defaultValue={chosen.addons?.[fee.id] ?? 0}
-                      className="cap-input quantity"
-                    />
-                    <FieldError id={`addon-${fee.id}`} error={error(`addon-${fee.id}`)} />
-                  </li>
-                ))}
-              </ul>
-            </FieldSet>
-          ) : null}
+          <AddonList addons={addons} quantities={chosen.addons} error={error} />
           <div>
             <button type="submit" disabled={submitting} className="cap-btn">
               Review Change
