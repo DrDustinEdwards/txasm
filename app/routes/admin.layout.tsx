@@ -160,6 +160,11 @@ function adminNav(
       e("Platform", "Email Forwards", "/admin/mail", "queue"),
       e("Platform", "Settings", "/admin/settings", "settings"),
     ),
+    // The reference page every person who may enter the admin area can read (requireAdminEntry).
+    ...when(
+      isAdmin || isChair || areas.length > 0,
+      e("Platform", "Features", "/admin/features", "document"),
+    ),
     ...(editionId
       ? [
           // A meeting's setup follows the areas; its roles are the admin's. A chair gets the pages they may open

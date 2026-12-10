@@ -19,6 +19,7 @@ import {
   isChair,
   isChairAnywhere,
   isJudgeAnywhere,
+  isOfficer,
   isReviewerAnywhere,
   runsRegistrations,
   type Actor,
@@ -314,6 +315,15 @@ export async function requireAdmin(request: Request): Promise<AdminContext> {
 export async function requireArea(request: Request, area: OfficerArea): Promise<AdminContext> {
   const { user, actor } = await requireActor(request);
   if (!can(actor, area)) throw forbidden(request, "admin");
+  if (isAdmin(actor)) await requireAdminAccess(request);
+  return { user, actor };
+}
+
+// Require anyone who may enter the admin area at all: an admin, a current officer with at least one area, or a chair of
+// some meeting. For the pages every one of them may read (Features); a page that changes something needs the narrower guard.
+export async function requireAdminEntry(request: Request): Promise<AdminContext> {
+  const { user, actor } = await requireActor(request);
+  if (!isOfficer(actor) && !isChairAnywhere(actor)) throw forbidden(request, "admin");
   if (isAdmin(actor)) await requireAdminAccess(request);
   return { user, actor };
 }
