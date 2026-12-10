@@ -197,3 +197,9 @@ export function distance(a: string, b: string): number {
   }
   return prev[b.length];
 }
+
+/** "A Torres" is an initial and a surname: far too many people to treat as one. Takes a comparable name. */
+export const initialOnly = (key: string) => {
+  const parts = key.split(" ");
+  return parts.length === 2 && parts[0].length === 1;
+};
