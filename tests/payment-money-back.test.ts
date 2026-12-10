@@ -114,6 +114,17 @@ test("refunded money never exceeds the capture, even when PayPal's running total
   assert.equal((await payment(taken.paymentId))?.status, "refunded");
 });
 
+test("a refund's running total from PayPal and a chargeback add up: the chargeback is not part of that total", async () => {
+  const taken = await paid();
+  await hook(
+    refund(taken.captureId, "10.00", {
+      seller_payable_breakdown: { total_refunded_amount: { currency_code: "USD", value: "10.00" } },
+    }),
+  );
+  await hook(lost(taken.captureId, "20.00"));
+  assert.equal(await held(taken.paymentId), 3000);
+});
+
 test("a dispute's outcome repeated with another amount changes nothing: the first record of a case stands", async () => {
   const taken = await paid();
   await hook(lost(taken.captureId, "10.00"));

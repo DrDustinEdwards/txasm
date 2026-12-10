@@ -79,6 +79,11 @@ test("a dispute lost for the whole payment returns it through the refund path: t
     mails.map(([, kind]) => kind),
     ["dispute_opened", "dispute_resolved"],
   );
+  // Each notice names the case that triggered it, so a payment with several describes the right one.
+  assert.deepEqual(
+    mails.map(([, , caseId]) => caseId),
+    [`PP-D-${taken.captureId}`, `PP-D-${taken.captureId}`],
+  );
   // Delivered again, or an older update arriving late: nothing changes and nobody is told again.
   await hook(resolved);
   await hook(dispute("UPDATED", taken.captureId, { status: "OPEN" }));

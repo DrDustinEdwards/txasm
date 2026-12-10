@@ -193,19 +193,22 @@ itself, and only to a registration that capture paid (a registration canceled be
 
 Officers of the "Registrations and Payments" area, the meeting's chairs and admins open Payments from the registrations
 page (`app/routes/admin.editions.$editionId.payments.tsx`, built by `da.paymentList.list`, which refuses everyone else).
-One row per payment: paid-on date, payer, what it covered, gross captured, PayPal fee, net, refunded, status, PayPal
+One row per payment: paid-on date, payer, what it covered, gross captured, PayPal fee at capture, net at capture, refunded, status, PayPal
 capture id and flags (amount mismatch, orphan, unassigned refund, dispute). The filters are Money Taken (the default),
 Needs Attention, Refunded, Disputes and Not Taken (attempts that took no money); the page searches payer, email, capture
-id and what was covered. The totals row sums what the filter shows. The CSV (`.../payments/export`) has the same columns
+id and what was covered. The totals rows sum what the filter shows, one row for each currency (money of two currencies is never added). The CSV (`.../payments/export`) has the same columns
 for every payment that took money, whatever the page filter, and prefixes a cell that opens like a formula with an
 apostrophe (`csvFile`).
 
 Fee and net are `payment.fee_cents` and `payment.net_cents`, read from the capture's `seller_receivable_breakdown`
-(`paypal_fee`, `net_amount`) when the return, the webhook or the scheduled check records it. Both are null when PayPal sent
-no breakdown, and the list and CSV then show a dash and leave that payment out of the fee and net totals. A payment from
-before these columns existed is filled by the scheduled check (`fillMissingFees`, at most five a run, each payment asked
-about at most once a day) by reading the capture from PayPal; a capture PayPal reports as fully refunded is not readable
-that way and keeps its dash. No migration rewrote old rows.
+(`paypal_fee`, `net_amount`) when the return, the webhook or the scheduled check records it. They are the figures at
+capture: a refund or dispute afterwards does not change them (whether PayPal returns its fee on a refund is not stated in
+the documents read, so the headings say "at capture"). Both are null when PayPal sent no breakdown, and the list and CSV
+then show a dash and leave that payment out of the fee and net totals. A payment from before these columns existed,
+refunded ones included, is filled by the scheduled check (`fillMissingFees`) from `GET /v2/payments/captures/{id}`
+(payments.json 2.12, `captures.get`, which shows a capture in any status): at most five a run, each payment asked at most
+once a day, inside its own 15 seconds, and the first provider failure of any kind ends the run. A payment PayPal gives
+no figures for keeps its dash and is asked again a day later. No migration rewrote old rows.
 
 ## Disputes and reversals
 
@@ -215,15 +218,29 @@ that way and keeps its dash. No migration rewrote old rows.
 status, life-cycle stage, reason, amount, the seller's response due date, the outcome and the amount returned. A repeated
 delivery changes nothing; an update moves an open dispute only, and a resolved one is final.
 
-- Flags: the payments list and the registration row show "Dispute" while one is open, and the outcome after.
-- Mail: opening, resolving and a reversal mail the organizers once each (see "Mail about a payment").
+- Flags: the payments list and the registration row show "Dispute" while one is open, and the outcome after, until an
+  organizer of the meeting (or an admin) marks the payment's resolved cases handled with Mark Handled; it is refused for an
+  open dispute. A later case brings the flag back. Of several cases the list shows an open one, else one not handled yet,
+  else the newest.
+- Mail: opening, resolving and a reversal mail the organizers once each, describing the case that triggered the mail (see
+  "Mail about a payment").
 - Money: a resolved dispute whose outcome returns money to the payer (`dispute_outcome.amount_refunded`), and a reversal
-  (its amount), go through the refund path of any refund, under one refund key per capture (`chargeback:<capture id>`) that
-  keeps the larger amount reported. So the same money reported by a reversal and by a dispute counts once; a whole return
-  marks the payment and its registrations refunded; a part return shows "Refund received, not assigned" until an organizer
-  records it. Limit: two separate disputes on one capture share that one key, so the larger counts, not their sum.
-- A seller-favour outcome records the outcome and returns nothing. A buyer-favour outcome that carries no refunded
-  amount records zero returned: the site does not guess an amount.
+  (its amount), go through the refund path of any refund, each under its own key in `payment_refund`
+  (`dispute:<dispute id>`, `reversal:<reversal id>`), so two disputes on one capture both count and a repeat of one counts
+  once (the first amount recorded for a case stands). The money is applied on every delivery, before the case is recorded
+  and the organizers mailed, so a delivery that failed half way is finished by PayPal's retry. Refunds the seller made keep
+  PayPal's own refund ids and, when PayPal gives a running total, that total; the money taken back by cases is added to it.
+  Held at the capture: the refunded amount is never more than was captured, and when the figures add up to more (PayPal's
+  documents do not say whether a dispute's `amount_refunded` already includes a refund the seller made, or whether a
+  reversal repeats a dispute) the capture is recorded and an admin gets an unplaced event naming both figures. A whole return
+  marks the payment and its registrations refunded; a part return shows "Refund received, not assigned" until an
+  organizer records it.
+- A seller-favour outcome records the outcome and returns nothing. A buyer-favour outcome that carries no refunded amount
+  records zero returned (the site does not guess an amount), keeps an unplaced event for an admin, and flags the payment
+  "Dispute resolved for the payer, no amount reported: check PayPal" until the payment's cases are marked handled; a later
+  reversal does not clear it.
+- An event whose currency is not the payment's (a refund, a dispute or a reversal) applies nothing and is kept as an
+  unplaced event.
 
 ## Events that match nothing
 
@@ -239,9 +256,9 @@ acts on are not stored.
 All of these go through the notices layout and are recorded in the sent-mail log under the kind "Payments".
 The payer is told once for each of: a second payment for registrations already paid (duplicate), a payment taken for an
 amount other than the one owed (mismatch), a payment taken for a registration that was canceled meanwhile (the payment
-could not be matched to a live registration), and a payment PayPal denied or declined. Each says what happens next and
-points to the contact address from the site settings (the Contact page when none is set); no refund timing or policy is
-promised. The organizers (the meeting's chairs, officers with the registrations area, and the settings contact address) are
+could not be matched to a live registration), and a payment PayPal denied or declined. Each says what happened, what the payer
+should not do (pay again) and where to write: the contact address from the site settings (the Contact page when none is
+set). No review, refund or reply is promised, because the site has no stated policy for one. The organizers (the meeting's chairs, officers with the registrations area, and the settings contact address) are
 mailed when a dispute opens, when it resolves and when a capture is reversed.
 
 ## Which price a checkout charges

@@ -93,7 +93,7 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Payment Disputes",
-        text: "When PayPal reports a dispute or reverses a payment, the payment and its registrations are flagged and the organizers are emailed. Money PayPal gives back is recorded as a refund.",
+        text: "When PayPal reports a dispute or reverses a payment, the payment and its registrations are flagged and the organizers are emailed. Money PayPal gives back is recorded as a refund, never more than the payment took, and a resolved case can be marked handled.",
         tag: "Officers",
         ...MEETINGS,
       },
