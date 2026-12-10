@@ -7,6 +7,7 @@ import {
   centsToDecimal,
   type CheckoutRequest,
   decimalToCents,
+  type OrderState,
   type PaymentEvent,
   type PaymentProvider,
   PaymentProviderError,
@@ -91,15 +92,22 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
     path: string,
     options: { body?: string; requestId?: string } = {},
   ) {
-    const response = await send(`${base}${path}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${await token()}`,
-        "Content-Type": "application/json",
-        ...(options.requestId ? { "PayPal-Request-Id": options.requestId } : {}),
-      },
-      body: options.body,
-    });
+    const once = async () =>
+      send(`${base}${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${await token()}`,
+          "Content-Type": "application/json",
+          ...(options.requestId ? { "PayPal-Request-Id": options.requestId } : {}),
+        },
+        body: options.body,
+      });
+    let response = await once();
+    if (response.status === 401) {
+      // The held token was ended early at PayPal: ask for a new one, once.
+      tokens.delete(`${base}|${config.clientId}`);
+      response = await once();
+    }
     // A success whose body cannot be read leaves the outcome unknown (the money may have moved), so it is an error.
     if (response.ok && !response.parsed)
       throw new PaymentProviderError("PayPal answered with an unreadable body");
@@ -114,14 +122,34 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
     const status = str(capture?.status);
     if (!capture || !status) return { status: "failed", reason: "no capture" };
     if (status === "PENDING") return { status: "pending" };
-    if (status !== "COMPLETED") return { status: "failed", reason: status.toLowerCase() };
+    // A capture refunded in part since was still taken; the refund is its own record.
+    if (status !== "COMPLETED" && status !== "PARTIALLY_REFUNDED")
+      return { status: "failed", reason: status.toLowerCase() };
+    return { status: "completed", ...taken(capture) };
+  }
+
+  // The id, amount and currency of a completed capture. One that cannot be read is an error, never a guess: the money
+  // moved, so the caller keeps the attempt open and asks again.
+  function taken(capture: Json) {
     const amount = obj(capture.amount);
-    return {
-      status: "completed",
+    const read = {
       captureId: str(capture.id),
       amountCents: decimalToCents(amount.value),
       currency: str(amount.currency_code).toLowerCase(),
     };
+    if (!read.captureId || !Number.isFinite(read.amountCents) || !read.currency)
+      throw new PaymentProviderError("PayPal reported a capture that cannot be read");
+    return read;
+  }
+
+  // Where the payer approves an order. With a payment source PayPal names the link payer-action; without one, approve.
+  function approveLink(order: Json) {
+    const links = list(order.links);
+    const link =
+      links.find((entry) => entry.rel === "payer-action") ??
+      links.find((entry) => entry.rel === "approve");
+    const href = str(link?.href);
+    return href.startsWith("https://") ? href : "";
   }
 
   return {
@@ -137,6 +165,8 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
             {
               reference_id: request.reference,
               custom_id: request.reference,
+              // Shown to the payer and in PayPal's reports, and PayPal refuses a second order with the same number.
+              invoice_id: request.reference,
               description: request.description.slice(0, 127),
               amount: {
                 currency_code: request.currency.toUpperCase(),
@@ -149,6 +179,8 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
               experience_context: {
                 user_action: "PAY_NOW",
                 shipping_preference: "NO_SHIPPING",
+                // No eCheck or other payment that clears days later: the money is taken at once or not at all.
+                payment_method_preference: "IMMEDIATE_PAYMENT_REQUIRED",
                 return_url: request.returnUrl,
                 cancel_url: request.cancelUrl,
               },
@@ -156,14 +188,9 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
           },
         }),
       });
-      // With a payment source PayPal names the link payer-action; without one it was approve.
-      const links = list(body.links);
-      const approve =
-        links.find((link) => link.rel === "payer-action") ??
-        links.find((link) => link.rel === "approve");
       const orderId = str(body.id);
-      const approveUrl = str(approve?.href);
-      if (!ok || !orderId || !approveUrl.startsWith("https://")) {
+      const approveUrl = approveLink(body);
+      if (!ok || !orderId || !approveUrl) {
         throw new PaymentProviderError(
           `PayPal create order failed (${status} ${issues(body).join(" ")})`,
         );
@@ -187,6 +214,33 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
       if (status === 422)
         return { status: "failed", reason: found.join(" ").toLowerCase() || "refused" };
       throw new PaymentProviderError(`PayPal capture failed (${status} ${found.join(" ")})`);
+    },
+
+    async readOrder(orderId: string): Promise<OrderState> {
+      const { status, ok, body } = await call(
+        "GET",
+        `/v2/checkout/orders/${encodeURIComponent(orderId)}`,
+      );
+      if (status === 404) return { state: "gone" };
+      if (!ok) throw new PaymentProviderError(`PayPal read order failed (${status})`);
+      const captures = list(obj(list(body.purchase_units)[0]?.payments).captures);
+      if (captures.length > 0) return { state: "captured", result: captureOf(body) };
+      const state = str(body.status);
+      if (state === "APPROVED") return { state: "approved" };
+      if (state === "VOIDED") return { state: "gone" };
+      // COMPLETED always carries its capture; one without is not acted on.
+      if (state === "COMPLETED") throw new PaymentProviderError("PayPal order has no capture");
+      return { state: "open", approveUrl: approveLink(body) };
+    },
+
+    async orderOfCapture(captureId: string) {
+      const { status, ok, body } = await call(
+        "GET",
+        `/v2/payments/captures/${encodeURIComponent(captureId)}`,
+      );
+      if (status === 404) return null;
+      if (!ok) throw new PaymentProviderError(`PayPal read capture failed (${status})`);
+      return str(obj(obj(body.supplementary_data).related_ids).order_id) || null;
     },
 
     async readWebhook(request: Request): Promise<PaymentEvent> {
@@ -222,14 +276,12 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
       const resource = obj(event.resource);
       const orderId = str(obj(obj(resource.supplementary_data).related_ids).order_id);
       if (type === "PAYMENT.CAPTURE.COMPLETED" && orderId) {
-        const amount = obj(resource.amount);
-        return {
-          kind: "completed",
-          orderId,
-          captureId: str(resource.id),
-          amountCents: decimalToCents(amount.value),
-          currency: str(amount.currency_code).toLowerCase(),
-        };
+        return { kind: "completed", orderId, ...taken(resource) };
+      }
+      if (type === "PAYMENT.CAPTURE.PENDING" && orderId) return { kind: "pending", orderId };
+      // The resource of an order event is the order itself.
+      if (type === "CHECKOUT.ORDER.APPROVED" && str(resource.id)) {
+        return { kind: "approved", orderId: str(resource.id) };
       }
       if ((type === "PAYMENT.CAPTURE.DENIED" || type === "PAYMENT.CAPTURE.DECLINED") && orderId) {
         return { kind: "failed", orderId };

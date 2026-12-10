@@ -12,6 +12,7 @@ import { finishCheckout, paymentProvider, registerPath } from "~/lib/payments/ch
 import { pageTitle } from "~/lib/site-meta";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { FORM_LIMIT } from "~/lib/form.server";
+import { overLimit, RATES } from "~/lib/rate-limits.server";
 
 // Where the payment provider sends the payer back, approved or canceled. Opening it only shows a page, so a link,
 // a prefetch or a crawler cannot spend or cancel anything; the button's POST takes the money for the payer's own
@@ -33,6 +34,13 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
   await orNotFound(da.editions.get(params.slug));
+  // Each press asks PayPal, so it is counted with the Pay button's presses.
+  if (await overLimit(env, `pay:${actor.userId}`, RATES.pay)) {
+    throw new Response("Too many tries. Wait a few minutes and try again.", {
+      status: 429,
+      headers: { "Retry-After": "600" },
+    });
+  }
   const form = await readForm(request, FORM_LIMIT);
   const outcome = await orNotFound(
     finishCheckout(

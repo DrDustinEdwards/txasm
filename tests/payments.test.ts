@@ -1,224 +1,42 @@
-import { after, before, beforeEach, test } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Miniflare } from "miniflare";
-import {
-  type Actor,
-  getPaymentEvents,
-  NotFoundError,
-  ValidationError,
-} from "../app/lib/data-access";
+import { NotFoundError, ValidationError } from "../app/lib/data-access";
 import {
   finishCheckout,
   handlePaymentWebhook,
   paymentProvider,
   startCheckout,
 } from "../app/lib/payments/checkout.server";
-import { openTestData } from "./d1";
 import { countingLimiter } from "./rate-limiter";
+import {
+  admin,
+  mentor,
+  other,
+  EDITION,
+  ORIGIN,
+  KEYS,
+  paypal,
+  fakeFetch,
+  provider,
+  SIGNED,
+  webhook,
+  captureCompleted,
+  register,
+  start,
+  payment,
+  registrations,
+  providerWith,
+  timeout,
+  paymentWorld,
+  da,
+  db,
+  events,
+} from "./payment-world";
 
 // Online payment (migration 0051, app/lib/payments): the amount is summed on the server, a capture and a webhook
 // each complete a payment and only the first changes anything, a webhook is believed only when PayPal verifies it,
 // and a payment belongs to the account that started it. PayPal is a fake fetch that keeps orders in memory.
-let mf: Miniflare;
-let db: Awaited<ReturnType<Miniflare["getD1Database"]>>;
-let da: Awaited<ReturnType<typeof openTestData>>["da"];
-let events: ReturnType<typeof getPaymentEvents>;
-const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
-const mentor: Actor = { userId: "u-mentor", grants: [] } as Actor;
-const other: Actor = { userId: "u-other", grants: [] } as Actor;
-const EDITION = { id: "ed-open", slug: "spring-2027", name: "Sample meeting" };
-const ORIGIN = "https://txasm.example";
-const KEYS = {
-  PAYPAL_CLIENT_ID: "client",
-  PAYPAL_CLIENT_SECRET: "secret",
-  PAYPAL_WEBHOOK_ID: "WH-1",
-};
-let fee = "";
-let serial = 0;
-
-// The fake PayPal. `calls` is every request it got; `signature` is what verify-webhook-signature answers.
-interface Call {
-  method: string;
-  path: string;
-  host: string;
-  headers: Headers;
-  body: string;
-}
-const paypal = {
-  calls: [] as Call[],
-  orders: new Map<string, { value: string; captureId: string; captured: boolean }>(),
-  signature: "SUCCESS",
-  declined: false,
-  to(path: RegExp) {
-    return this.calls.filter((call) => path.test(call.path));
-  },
-};
-
-const order = (id: string, held: { value: string; captureId: string }) => ({
-  id,
-  status: "COMPLETED",
-  purchase_units: [
-    {
-      payments: {
-        captures: [
-          {
-            id: held.captureId,
-            status: "COMPLETED",
-            amount: { currency_code: "USD", value: held.value },
-          },
-        ],
-      },
-    },
-  ],
-});
-
-const fakeFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-  const url = new URL(String(input));
-  const call = {
-    method: init?.method ?? "GET",
-    path: url.pathname,
-    host: url.host,
-    headers: new Headers(init?.headers),
-    body: typeof init?.body === "string" ? init.body : "",
-  };
-  paypal.calls.push(call);
-  const id = call.path.split("/")[4] ?? "";
-  if (call.path === "/v1/oauth2/token") {
-    return Response.json({ access_token: "token-1", expires_in: 0 });
-  }
-  if (call.path === "/v2/checkout/orders") {
-    const sent = JSON.parse(call.body);
-    const orderId = `ORDER${++serial}`;
-    paypal.orders.set(orderId, {
-      value: sent.purchase_units[0].amount.value,
-      captureId: `CAP${serial}`,
-      captured: false,
-    });
-    return Response.json({
-      id: orderId,
-      status: "PAYER_ACTION_REQUIRED",
-      links: [
-        {
-          rel: "payer-action",
-          href: `https://www.sandbox.paypal.com/checkoutnow?token=${orderId}`,
-        },
-      ],
-    });
-  }
-  const held = paypal.orders.get(id);
-  if (call.path.endsWith("/capture") && held) {
-    const issue = paypal.declined
-      ? "INSTRUMENT_DECLINED"
-      : held.captured
-        ? "ORDER_ALREADY_CAPTURED"
-        : null;
-    if (issue) {
-      return Response.json({ name: "UNPROCESSABLE_ENTITY", details: [{ issue }] }, { status: 422 });
-    }
-    held.captured = true;
-    return Response.json(order(id, held), { status: 201 });
-  }
-  if (call.method === "GET" && held) return Response.json(order(id, held));
-  if (call.path === "/v1/notifications/verify-webhook-signature") {
-    return Response.json({ verification_status: paypal.signature });
-  }
-  return Response.json({ name: "RESOURCE_NOT_FOUND" }, { status: 404 });
-}) as typeof fetch;
-
-const provider = () => {
-  const made = paymentProvider(KEYS as Env, fakeFetch);
-  assert.ok(made);
-  return made;
-};
-
-const SIGNED = {
-  "paypal-auth-algo": "SHA256withRSA",
-  "paypal-cert-url": "https://api.paypal.com/cert.pem",
-  "paypal-transmission-id": "tx-1",
-  "paypal-transmission-sig": "c2ln",
-  "paypal-transmission-time": "2027-02-01T00:00:00Z",
-};
-const webhook = (event: unknown, headers: Record<string, string> = SIGNED) =>
-  handlePaymentWebhook(
-    events,
-    provider(),
-    "paypal",
-    new Request(`${ORIGIN}/api/payments/paypal/webhook`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(event),
-    }),
-  );
-const captureCompleted = (orderId: string, value: string, captureId = "CAP-HOOK") => ({
-  id: "WH-EVENT",
-  event_type: "PAYMENT.CAPTURE.COMPLETED",
-  resource: {
-    id: captureId,
-    status: "COMPLETED",
-    amount: { currency_code: "USD", value },
-    supplementary_data: { related_ids: { order_id: orderId } },
-  },
-});
-
-let person = 0;
-const register = (actor: Actor) =>
-  da.registrations.register(actor, EDITION.id, {
-    categoryId: fee,
-    firstName: "Zed",
-    lastName: "Quillfeather",
-    email: `attendee${++person}@example.com`,
-    photoOk: true,
-  });
-
-async function start(actor: Actor) {
-  const started = await startCheckout(da, provider(), actor, EDITION, ORIGIN);
-  assert.ok("url" in started, JSON.stringify(started));
-  const sent = JSON.parse(paypal.to(/^\/v2\/checkout\/orders$/).at(-1)?.body ?? "{}");
-  const context = sent.payment_source.paypal.experience_context;
-  return {
-    url: started.url,
-    orderId: new URL(started.url).searchParams.get("token") ?? "",
-    paymentId: new URL(context.return_url).searchParams.get("payment") ?? "",
-    sent,
-    context,
-  };
-}
-
-const payment = (id: string) =>
-  db.prepare("SELECT * FROM payment WHERE id = ?").bind(id).first<Record<string, unknown>>();
-const registrations = async (actor: Actor) =>
-  (await da.registrations.listMine(actor, EDITION.id)).filter((row) => row.status === "active");
-
-before(async () => {
-  ({ mf, da } = await openTestData());
-  db = await mf.getD1Database("DB");
-  events = getPaymentEvents({ DB: db } as unknown as Env);
-  await db.batch([
-    db.prepare(
-      "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-admin', 'admin@example.com', 1, 1), ('u-mentor', 'mentor@example.com', 1, 1), ('u-other', 'other@example.com', 1, 1)",
-    ),
-    db.prepare(
-      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-open', 'spring-2027', 'Sample meeting', 'spring', 2027, 'registration_open', 1, 1)",
-    ),
-  ]);
-  fee = (
-    await da.registrationCategories.create(admin, EDITION.id, {
-      kind: "attendance",
-      label: "Student",
-      amountCents: 4550,
-    })
-  ).id;
-});
-
-// Each test starts with nobody owing anything and a quiet PayPal.
-beforeEach(async () => {
-  await db.prepare("UPDATE registration SET status = 'canceled'").run();
-  paypal.calls.length = 0;
-  paypal.signature = "SUCCESS";
-  paypal.declined = false;
-});
-
-after(() => mf.dispose());
+paymentWorld();
 
 test("without all three PayPal values there is no provider, and PAYPAL_ENV picks sandbox or live", async () => {
   assert.equal(paymentProvider({} as Env, fakeFetch), null);
@@ -275,7 +93,10 @@ test("the amount is the sum of the payer's unpaid registrations, worked out on t
 
 test("someone with nothing to pay cannot start a checkout, and PayPal is not asked", async () => {
   await register(mentor);
-  await assert.rejects(startCheckout(da, provider(), other, EDITION, ORIGIN), ValidationError);
+  await assert.rejects(
+    startCheckout(da, events, provider(), other, EDITION, ORIGIN),
+    ValidationError,
+  );
   assert.equal(paypal.to(/orders/).length, 0);
 });
 
@@ -501,28 +322,6 @@ test("the rate helper stops an account after its limit and lets an unreachable c
   );
 });
 
-// A PayPal that cannot be reached. `failing` decides per request; everything else goes to the fake PayPal.
-const unreachable =
-  (failing: (path: string) => unknown) => async (input: RequestInfo | URL, init?: RequestInit) => {
-    const failure = failing(new URL(String(input)).pathname);
-    if (failure === "body") {
-      await fakeFetch(input, init);
-      return {
-        ok: true,
-        status: 201,
-        text: () => Promise.reject(new Error("socket reset")),
-      } as unknown as Response;
-    }
-    if (failure) throw failure;
-    return fakeFetch(input, init);
-  };
-const providerWith = (failing: (path: string) => unknown) => {
-  const made = paymentProvider(KEYS as Env, unreachable(failing) as typeof fetch);
-  assert.ok(made);
-  return made;
-};
-const timeout = () => new DOMException("The operation timed out", "TimeoutError");
-
 test("every PayPal request carries a timeout signal", async () => {
   await register(mentor);
   await start(mentor);
@@ -541,6 +340,7 @@ test("a checkout PayPal cannot be reached for says nothing was charged and leave
   await register(mentor);
   const started = await startCheckout(
     da,
+    events,
     providerWith((path) => path === "/v2/checkout/orders" && new TypeError("fetch failed")),
     mentor,
     EDITION,
@@ -550,6 +350,7 @@ test("a checkout PayPal cannot be reached for says nothing was charged and leave
   assert.match(started.error, /Nothing was charged/);
   const timedOut = await startCheckout(
     da,
+    events,
     providerWith(() => timeout()),
     mentor,
     EDITION,
@@ -612,7 +413,10 @@ for (const [name, order] of [
 ] as const) {
   test(`two attempts both captured: ${name}; the later one is a duplicate with a refund due`, async () => {
     const registered = await register(mentor);
-    const attempts = [await start(mentor), await start(mentor)];
+    // PayPal dropped the first order (it expired), so the second Pay opens a new one; its capture still arrives.
+    const first = await start(mentor);
+    paypal.gone.add(first.orderId);
+    const attempts = [first, await start(mentor)];
     const tag = order.join("");
     const cap = (i: number) => `CAP-DUP-${tag}-${i}`;
     const hooks = attempts.map((a, i) => captureCompleted(a.orderId, "45.50", cap(i)));
@@ -658,34 +462,6 @@ test("a registration an organizer recorded by hand while a checkout was open mak
   );
   assert.equal((await payment(attempt.paymentId))?.status, "duplicate");
   assert.equal((await registrations(mentor))[0].paymentMethod, "check");
-});
-
-test("a second checkout is refused while an earlier capture's answer is unknown, and allowed an hour later", async () => {
-  await register(mentor);
-  const first = await start(mentor);
-  await finishCheckout(
-    da,
-    providerWith((path) => path.endsWith("/capture") && timeout()),
-    mentor,
-    first.paymentId,
-    false,
-  );
-  const orders = paypal.to(/^\/v2\/checkout\/orders$/).length;
-  await assert.rejects(
-    startCheckout(da, provider(), mentor, EDITION, ORIGIN),
-    (error: Error) =>
-      error instanceof ValidationError && /still being confirmed/.test(error.message),
-  );
-  assert.equal(paypal.to(/^\/v2\/checkout\/orders$/).length, orders);
-  // An hour on, the payer may try again, and the old attempt is closed.
-  await db
-    .prepare("UPDATE payment SET updated_at = updated_at - 7200000 WHERE id = ?")
-    .bind(first.paymentId)
-    .run();
-  const next = await start(mentor);
-  assert.equal((await payment(first.paymentId))?.status, "failed");
-  // The webhook finishing the first one would now be a duplicate of the second only if both paid; here only one does.
-  assert.equal(await finishCheckout(da, provider(), mentor, next.paymentId, false), "paid");
 });
 
 test("a webhook whose verification call cannot reach PayPal is a 500, so PayPal sends it again", async () => {

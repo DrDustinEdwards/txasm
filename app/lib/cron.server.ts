@@ -22,11 +22,15 @@ import { logEvent } from "@dustinedwards/site-runtime/log";
 import { getDataAccess, getRetention } from "~/lib/data-access";
 import { purgeWhenAbstractsOpen } from "~/lib/abstracts-open.server";
 import { runPageDates } from "~/lib/page-dates.server";
+import { getPaymentEvents } from "~/lib/data-access";
+import { notifyPayment } from "~/lib/notify.server";
+import { paymentProvider, reconcileOpenPayments } from "~/lib/payments/checkout.server";
 
 const MINUTE_CRON = "* * * * *";
 const DAILY_CRON = "0 3 * * *";
 
 const FOUR_MINUTES = 4 * 60_000;
+const PAYMENT_CHECK_MINUTES = 5;
 
 export function cronJobs(env: Env): Record<string, CronJob[]> {
   return {
@@ -50,6 +54,24 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
         run: async () => {
           const done = await rerenderStalePages(env);
           if (done) logEvent("render_stale", { pages: done });
+        },
+      },
+      // Every checkout that has not ended is settled with the provider (docs/payments.md): a webhook that never came,
+      // or a payer who approved and closed the tab, is caught here within ten minutes of the checkout starting.
+      {
+        name: "payments-check",
+        everyMinutes: PAYMENT_CHECK_MINUTES,
+        timeoutMs: 50_000,
+        run: async () => {
+          const provider = paymentProvider(env);
+          if (!provider) return;
+          const counts = await reconcileOpenPayments(
+            getPaymentEvents(env),
+            provider,
+            PAYMENT_CHECK_MINUTES * 60_000,
+            (paymentId) => notifyPayment(env, paymentId),
+          );
+          if (counts.checked) logEvent("payments_checked", counts);
         },
       },
     ],
