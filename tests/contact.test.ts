@@ -204,6 +204,31 @@ test("Turnstile is required when its keys are set", async () => {
   assert.equal(await count(), 1);
 });
 
+test("a post that fails Turnstile uses up nothing of its network's or address's allowance", async () => {
+  const counter = limiter(5);
+  const env = makeEnv({
+    RATE_LIMITER: counter,
+    TURNSTILE_SITE_KEY: "site",
+    TURNSTILE_SECRET_KEY: "secret",
+  });
+  const siteverify = (success: boolean) =>
+    (async () => Response.json({ success, hostname: "txasm.test" })) as typeof fetch;
+  const before = await count();
+  // A bot behind the same network address as a real sender fails the check many times over.
+  for (let i = 0; i < 8; i += 1) {
+    const bot = post({ ...good, "cf-turnstile-response": "bad" }, "198.51.100.77");
+    const refused = await submitContactForm(env, bot.request, bot.form, {
+      fetch: siteverify(false),
+    });
+    assert.equal(refused.status, 400);
+  }
+  assert.equal(counter.used.size, 0);
+  const real = post({ ...good, "cf-turnstile-response": "ok" }, "198.51.100.77");
+  const sent = await submitContactForm(env, real.request, real.form, { fetch: siteverify(true) });
+  assert.equal(sent.status, 200);
+  assert.equal(await count(), (before ?? 0) + 1);
+});
+
 test("only an admin lists messages or marks one handled", async () => {
   await assert.rejects(da.contactMessages.list(visitor), ForbiddenError);
   const [row] = (await da.contactMessages.list(admin)).rows;

@@ -15,6 +15,7 @@ import { pagedContent } from "@dustinedwards/site-runtime/print-pdf";
 import { PAGED_JS_SCRIPTS } from "./paged";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
 import { DATE_RANGE, joinParts } from "./format";
+import { PRESENTATION_TYPE_LABELS } from "./vocab";
 import { dateRange } from "capsomer/behavior/time";
 
 function authorLine(authors: BookAuthor[]): string {
@@ -86,7 +87,7 @@ function arrangedCover(data: BookRenderData): string {
 function arrangedEntryArticle(entry: BookRenderEntry, anchorId: string): string {
   const code = entry.code ? `<span class="abstract-number">${escapeHtml(entry.code)}</span> ` : "";
   const presentation = entry.presentationType
-    ? `<span class="presentation">${entry.presentationType === "oral" ? "Oral" : "Poster"}</span>`
+    ? `<span class="presentation">${PRESENTATION_TYPE_LABELS[entry.presentationType]}</span>`
     : "";
   return `<article class="abstract" id="${anchorId}">
   <header class="abstract-header">
@@ -144,7 +145,7 @@ function arrangedIndex(data: BookRenderData): string {
     )
     .join("");
   return `<section class="author-index">
-  <h2 class="page-title">Author index</h2>
+  <h2 class="page-title">Author Index</h2>
   <ul class="index-list">${items}</ul>
 </section>`;
 }
@@ -201,7 +202,7 @@ export function renderArrangedBook(data: BookRenderData): string {
   const body =
     data.entryCount === 0
       ? `${arrangedCover(data)}
-<section class="empty-book"><p class="book-note">No abstracts are included in this book yet. Generate from accepted abstracts, then arrange.</p></section>`
+<section class="empty-book"><p class="book-note">No abstracts are included in this book yet.</p></section>`
       : `${arrangedCover(data)}${arrangedTableOfContents(data)}${arrangedBody(data)}${arrangedIndex(data)}`;
 
   return `<!doctype html>

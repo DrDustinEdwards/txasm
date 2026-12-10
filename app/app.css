@@ -96,17 +96,6 @@
   height: 1.5rem;
   width: auto;
 }
-.officer-contact {
-  margin-top: var(--space-4);
-}
-.tier-benefits {
-  margin-top: var(--space-4);
-}
-
-.rule-below {
-  padding-bottom: var(--space-3);
-  border-bottom: var(--line-w) solid var(--line);
-}
 /* The ordinal is a superscript (capsomer/reset.css: line-height 0, raised 0.5em), so the row lines up on
    the text's baseline; stretched, the ordinal sat above its institution. */
 .affiliation {
@@ -116,13 +105,6 @@
 }
 .speaker-bio {
   margin-top: var(--space-3);
-}
-.bullets {
-  list-style: disc;
-  padding-left: var(--space-5-5);
-  & > li + li {
-    margin-top: var(--space-2);
-  }
 }
 
 /* A page's text from Carrel, as Prelum renders it (app/lib/carrel): body text and
@@ -196,9 +178,6 @@
 /* Field widths on the admin screens. */
 .short-field {
   max-width: 10rem;
-}
-.tiny-field {
-  width: 6rem;
 }
 .time-col {
   width: 3.5rem;
@@ -387,10 +366,6 @@
 }
 .method {
   inline-size: auto;
-}
-/* Stat tiles two across on a phone, so the list under them is not pushed off the first screen. */
-.tiles-compact {
-  --tiles-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
 }
 /* A row of filter links: the one in force is plain text with a rule under it, the others are links. */
 .filter-links a[aria-current="page"] {

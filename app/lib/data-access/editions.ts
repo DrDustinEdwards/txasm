@@ -425,6 +425,25 @@ export function createEditions(db: DB) {
       }));
     },
 
+    /**
+     * How many scheduled meetings' abstracts became public in the span after `from` up to `to`. Nothing writes when the
+     * date arrives, so the stored public pages would still hide them until they expire: the cron asks this each minute
+     * and purges the pages when it is not none (app/lib/abstracts-open.server.ts).
+     */
+    async countAbstractsOpenedBetween(from: Date, to: Date): Promise<number> {
+      const [row] = await db
+        .select({ opened: count() })
+        .from(schema.edition)
+        .where(
+          and(
+            eq(schema.edition.status, "scheduled"),
+            sql`${schema.edition.abstractsPublicAt} > ${from.getTime()}`,
+            sql`${schema.edition.abstractsPublicAt} <= ${to.getTime()}`,
+          ),
+        );
+      return row?.opened ?? 0;
+    },
+
     // A meeting for a signed-in member's page (submit, register): a Draft meeting is not open to the public, so only
     // its chairs and admins reach it.
     async getForMember(actor: Actor, slug: string) {

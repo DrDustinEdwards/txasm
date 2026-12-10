@@ -1,4 +1,5 @@
 import { Field } from "capsomer/react/field";
+import { NativeSelect } from "capsomer/react/select-native";
 import {
   ABSTRACT_FORMATS,
   ABSTRACT_FORMAT_LABELS,
@@ -22,15 +23,15 @@ function SelectField<T extends string>({
   value?: string;
 }) {
   return (
-    <Field label={label}>
-      <select id={name} name={name} defaultValue={value} className="cap-select">
-        <option value="">{all}</option>
-        {values.map((v) => (
-          <option key={v} value={v}>
-            {labels[v]}
-          </option>
-        ))}
-      </select>
+    <Field label={label} id={name}>
+      <NativeSelect
+        name={name}
+        defaultValue={value}
+        options={[
+          { value: "", label: all },
+          ...values.map((v) => ({ value: v, label: labels[v] })),
+        ]}
+      />
     </Field>
   );
 }
