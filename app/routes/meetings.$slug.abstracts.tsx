@@ -29,7 +29,6 @@ import {
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { RichText } from "capsomer/react/trusted-html";
-import { PersonLink } from "~/components/person-link";
 
 export const headers = () => publicPageHeaders();
 
@@ -197,7 +196,7 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
                             {abstract.authors.map((a, i) => (
                               <Fragment key={`${a.name}-${i}`}>
                                 {i > 0 ? ", " : null}
-                                <PersonLink name={a.name} profile={a.profile} />
+                                {a.name}
                               </Fragment>
                             ))}
                           </span>

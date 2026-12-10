@@ -1,4 +1,4 @@
-import { and, eq, inArray, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, sql, type SQL } from "drizzle-orm";
 import { isoDay } from "@drdustinedwards/site-helpers/xml";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
@@ -158,14 +158,6 @@ export function abstractsArePublic(
     ed.abstractsPublicAt !== null &&
     ed.abstractsPublicAt.getTime() <= now.getTime()
   );
-}
-
-// The same rule as a query condition on the edition table.
-export function abstractsPublicWhere(now: Date = new Date()): SQL {
-  return or(
-    inArray(schema.edition.status, [...HELD_STATUSES]),
-    and(eq(schema.edition.status, "scheduled"), lte(schema.edition.abstractsPublicAt, now)),
-  ) as SQL;
 }
 
 // The same rule for a raw query that names the edition table "e".

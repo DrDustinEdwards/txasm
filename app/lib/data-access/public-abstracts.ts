@@ -13,7 +13,6 @@ import {
 import { assembleBookAbstracts, inBookOrder } from "./book-model";
 import { groupByTopic } from "../meeting-display";
 import type { DB } from "./core";
-import { profileSlugs } from "./people-profiles";
 import { abstractsArePublic, abstractsPublicSql } from "./program-model";
 
 // Public abstract archive. Read-only views over accepted abstracts of editions
@@ -26,8 +25,6 @@ interface PublicAbstractAuthor {
   affiliationOrdinals: number[];
   isPresenting: boolean;
   isCorresponding: boolean;
-  /** The slug of the author's profile page, when they have one. */
-  profile?: string;
 }
 
 interface PublicAbstractAffiliation {
@@ -203,7 +200,7 @@ async function loadAbstractDetails(
 ): Promise<PublicAbstractDetail[]> {
   if (numbered.length === 0) return [];
   const ids = numbered.map((n) => n.id);
-  const [rows, parts, links] = await Promise.all([
+  const [rows, parts] = await Promise.all([
     db
       .select({
         id: schema.abstract.id,
@@ -217,8 +214,6 @@ async function loadAbstractDetails(
       .from(schema.abstract)
       .where(and(inList(schema.abstract.id, ids), eq(schema.abstract.status, "accepted"))),
     assembleBookAbstracts(db, ids),
-    // An author with a public page is linked to it wherever the name is shown: the listing, search and the detail page.
-    profileSlugs(db),
   ]);
   const rowById = new Map(rows.map((r) => [r.id, r]));
   const details: PublicAbstractDetail[] = [];
@@ -239,7 +234,6 @@ async function loadAbstractDetails(
         affiliationOrdinals: a.affiliationOrdinals,
         isPresenting: a.isPresenting,
         isCorresponding: a.isCorresponding,
-        profile: (a.personId && links.get(a.personId)) || undefined,
       })),
       affiliations: parts.get(row.id)?.affiliations ?? [],
       bodyText: "bodyText" in row ? (row.bodyText ?? null) : null,

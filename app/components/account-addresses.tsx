@@ -22,7 +22,7 @@ interface Address {
 }
 
 /**
- * The addresses on the signed-in person's record (the one record their public page, officers, awards and abstracts are
+ * The addresses on the signed-in person's record (the one record their officers, awards and abstracts are
  * linked to). Imported contact addresses are listed and labeled; one becomes theirs when they confirm it. A person with
  * no record yet sees only the form: the first address added makes the record from the account's name.
  */

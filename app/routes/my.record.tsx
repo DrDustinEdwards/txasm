@@ -5,13 +5,9 @@ import type { Route } from "./+types/my.record";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { readForm } from "@dustinedwards/site-runtime/body";
-import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { data, useActionData } from "react-router";
-import { IntentForm } from "~/components/intent-form";
 import { joinMeta } from "~/lib/format";
 import { Panel } from "capsomer/react/panel";
-import { requireActor, requireUser } from "~/lib/auth.server";
+import { requireActor } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { PersonRecordPanels } from "~/components/person-record";
 import { MeetingsList, MembershipLine } from "~/components/person-service";
@@ -25,29 +21,15 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor, user } = await requireActor(request);
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [record, page, certificates] = await Promise.all([
+  const [record, certificates] = await Promise.all([
     da.people.recordForEmail(user.email),
-    da.people.ownPage(user),
     da.certificates.mine(actor),
   ]);
-  return { record, page, certificates };
-}
-
-// Hiding or showing the person's own public page (/people/<slug>). A write under /my purges the stored pages
-// (workers/app.ts purgeAfter), so the page and the links to it go or come back at once.
-export async function action({ request, context }: Route.ActionArgs) {
-  const user = await requireUser(request);
-  const da = getDataAccess(context.get(cloudflareContext).env);
-  const form = await readForm(request, 1024);
-  if (form.get("intent") !== "page") return data({ error: "Unknown action." }, { status: 400 });
-  const hidden = form.get("hidden") === "1";
-  await da.people.setOwnPageHidden(user, hidden);
-  return { ok: hidden ? "Your page is hidden." : "Your page is shown." };
+  return { record, certificates };
 }
 
 export default function MyRecord({ loaderData }: Route.ComponentProps) {
-  const { record, page, certificates } = loaderData;
-  const status = useActionStatus(useActionData<typeof action>());
+  const { record, certificates } = loaderData;
   if (!record) {
     return (
       <div className="member-page">
@@ -86,31 +68,6 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
           kind="nothing-yet"
           title="No service, awards or accepted abstracts are on record yet."
         />
-      ) : null}
-
-      <FormStatus status={status} />
-
-      {page?.qualifies ? (
-        <Panel title="Your Public Page">
-          <IntentForm
-            intent="page"
-            fields={{ hidden: page.hidden ? "0" : "1" }}
-            submit={page.hidden ? "Show my page" : "Hide my page"}
-            gap={3}
-          >
-            <p>
-              {page.hidden ? (
-                "Your page is hidden."
-              ) : page.slug ? (
-                <>
-                  Your page is at <Link to={`/people/${page.slug}`}>/people/{page.slug}</Link>.
-                </>
-              ) : (
-                "Your page gets its address at the next daily update."
-              )}
-            </p>
-          </IntentForm>
-        </Panel>
       ) : null}
 
       <PersonRecordPanels

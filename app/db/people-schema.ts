@@ -52,8 +52,9 @@ export const person = sqliteTable(
     familyName: text("family_name"),
     institution: text("institution"), // the most recent printed institution, for the admin to read
     orcid: text("orcid"),
-    // The address of the person's public page, /people/<slug>. Made from the name when a page is first allowed, then never
-    // changed, so a link to it keeps working (data-access/people-profiles.ts).
+    // slug and hidden belonged to the public pages at /people/<slug>. Those pages are gone (Dustin, 2026-12-09: no pages
+    // for individuals; a person sees their own record on My Record), so nothing reads them; they go at the next rebuild
+    // of this table.
     slug: text("slug"),
     hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
     mergedIntoId: text("merged_into_id").references((): AnySQLiteColumn => person.id, {

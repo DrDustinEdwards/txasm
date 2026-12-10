@@ -79,13 +79,6 @@ test("the account page answers an unknown intent with 400 and signs no device ou
   );
 });
 
-test("My Record answers an unknown intent with 400", async () => {
-  assert.equal(
-    await postedStatus("../app/routes/my.record", "/my/record", "reader", { intent: "drop" }),
-    400,
-  );
-});
-
 test("My Abstracts says an abstract was withdrawn after the edit page withdraws it", async () => {
   const { justDid } = await import("../app/routes/my.abstracts");
   const mine = [{ id: "a1" }];

@@ -43,6 +43,7 @@ test("a program page with no sessions is not listed for the sitemap and llms.txt
     assert.ok(!paths.includes(`/meetings/${bare.slug}/program`));
     assert.ok(paths.includes(`/meetings/${bare.slug}/abstracts`), "its abstracts are still listed");
     assert.ok(paths.includes(`/meetings/${bare.slug}`), "its own page is always listed");
+    assert.ok(!paths.some((path) => path.startsWith("/people")), "no page for an individual");
     await da.programSessions.create(admin, { editionId: bare.id, title: "Opening" });
     paths = await listed();
     assert.ok(paths.includes(`/meetings/${bare.slug}/program`));

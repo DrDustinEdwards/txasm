@@ -2,7 +2,7 @@ import { Stack } from "capsomer/react/stack";
 import { useState } from "react";
 import { Form, useActionData, useNavigation } from "react-router";
 import { SchemaFields } from "capsomer/react/schema-form";
-import { Check, TextField } from "capsomer/react/field";
+import { TextField } from "capsomer/react/field";
 import { RepeaterField } from "capsomer/react/repeater-field";
 import { rowsFromForm } from "capsomer/behavior/repeater-field";
 import type { FieldSpec } from "capsomer/behavior/schema-form";
@@ -22,7 +22,6 @@ import {
 } from "~/lib/data-access";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, parseYear, FORM_LIMIT } from "~/lib/form.server";
-import { PROFILE_ROLES, PROFILE_ROLE_LABELS } from "~/lib/vocab";
 import "~/styles/member.css";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -148,7 +147,6 @@ export async function action({ request, context }: Route.ActionArgs) {
       facebookUrl: String(form.get("facebookUrl") ?? ""),
       footerLinks: parseFooterLinks(form),
       defaultAbstractWordLimit: parseWordLimit(form.get("defaultAbstractWordLimit")),
-      profileRoles: form.getAll("profileRoles").map(String),
       activeMonths: parseWhole(form.get("activeMonths"), "Active months"),
       conductText: String(form.get("conductText") ?? ""),
       conductUrl: String(form.get("conductUrl") ?? ""),
@@ -229,21 +227,7 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
         </Panel>
 
         <Panel title="People">
-          <Stack gap={4}>
-            <fieldset className="member-checks">
-              <legend>Groups with a Public Page</legend>
-              {PROFILE_ROLES.map((role) => (
-                <Check
-                  key={role}
-                  name="profileRoles"
-                  value={role}
-                  defaultChecked={settings.profileRoles.includes(role)}
-                  label={PROFILE_ROLE_LABELS[role]}
-                />
-              ))}
-            </fieldset>
-            <SchemaFields specs={PEOPLE} values={settings} />
-          </Stack>
+          <SchemaFields specs={PEOPLE} values={settings} />
         </Panel>
 
         <div className="cap-cluster">

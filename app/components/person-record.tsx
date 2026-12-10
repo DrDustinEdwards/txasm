@@ -6,12 +6,10 @@ import { RichText } from "capsomer/react/trusted-html";
 import { termLabel } from "~/lib/data-access/officers";
 import { MEETING_ROLE_LABELS, type MeetingRole } from "~/lib/vocab";
 import "~/styles/member.css";
-import { PersonLink } from "~/components/person-link";
 
 /**
- * What the one person record holds, as the person's own page (My Record) and their public page (/people/<slug>) both show
- * it: terms served, service at meetings, awards received and mentored, accepted abstracts. The same panels, words and
- * links on both, so a change to the record reads the same everywhere.
+ * What the one person record holds, as the person's own page (My Record) shows it: terms served, service at meetings,
+ * awards received and mentored, accepted abstracts.
  */
 export function PersonRecordPanels({
   officers,
@@ -34,8 +32,6 @@ export function PersonRecordPanels({
     year: string;
     award: string;
     student: string;
-    /** The student's profile slug, when they have a page. */
-    studentProfile?: string | null;
   }>;
   abstracts: Array<{
     id: string;
@@ -95,7 +91,7 @@ export function PersonRecordPanels({
               <li key={a.id}>
                 <span className="when">{yearText(a.year)}</span>
                 <span>
-                  Mentor of <PersonLink name={a.student} profile={a.studentProfile} />, {a.award}
+                  Mentor of {a.student}, {a.award}
                 </span>
               </li>
             ))}

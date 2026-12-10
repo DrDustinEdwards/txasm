@@ -11,7 +11,7 @@ import type { EditionStatus, MeetingTie } from "../vocab";
 // into another counts for the one they were merged into, so the answer is by the top person.
 
 /** The ids that fold into `id`: itself and every person merged into it, however deep. */
-export async function mergedGroup(db: DB, id: string): Promise<string[]> {
+async function mergedGroup(db: DB, id: string): Promise<string[]> {
   const group = [id];
   for (let i = 0; i < group.length && group.length < 200; i += 1) {
     const from = await db

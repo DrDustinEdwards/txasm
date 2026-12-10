@@ -16,7 +16,6 @@ import { normalizeName, splitPersonName } from "./people-names";
 import { MERGE_HOPS } from "./people-find";
 import { createPeopleMatching, type LinkReport } from "./people-match";
 import { createPeopleAccount } from "./people-account";
-import { assignSlugs, createPersonProfiles } from "./people-profiles";
 import { createPersonAddresses } from "./people-addresses";
 import { createPeopleImport } from "./people-import";
 import { lastActive, meetingsAttended } from "./people-activity";
@@ -74,30 +73,20 @@ export function createPeople(db: DB) {
     }
   }
 
-  // What makes a person eligible for a public page changes with matching, merging and showing a hidden page, so each of
-  // those gives the new pages their addresses (the daily job catches the rest).
   const matching = createPeopleMatching(db);
-  const withSlugs =
-    <A extends unknown[], R>(run: (...args: A) => Promise<R>) =>
-    (...args: A): Promise<R> =>
-      run(...args).then((result) => assignSlugs(db).then(() => result));
 
   const account = createPeopleAccount(db);
   const imports = createPeopleImport(db);
 
   return {
     ...matching,
-    linkOfficersAndAwardees: withSlugs(matching.linkOfficersAndAwardees),
-    linkAuthors: withSlugs(matching.linkAuthors),
-    linkAwardsToAbstracts: withSlugs(matching.linkAwardsToAbstracts),
-    ...createPersonProfiles(db),
     ...account,
     ...imports,
 
     /**
      * The nightly run of the People page's buttons, in their order, so the records keep up without anyone pressing them:
      * match officers, award names and authors to people, point awards at the abstracts that won, file the addresses on
-     * record and the imported ones, then give new pages their addresses. Each step is safe to run again, and a name the
+     * record and the imported ones. Each step is safe to run again, and a name the
      * matching cannot settle is left for the review page, as when a person presses the button.
      */
     async linkEverythingNow() {
@@ -109,8 +98,7 @@ export function createPeople(db: DB) {
       const awards = await matching.linkAwardsToAbstracts(job);
       const emails = await account.collectEmails(job);
       const imported = await imports.attachImportedAddresses(job);
-      const pages = await assignSlugs(db);
-      return { officers, authors, awards, emails, imported, pages };
+      return { officers, authors, awards, emails, imported };
     },
     ...createPersonAddresses(db),
 
@@ -231,7 +219,6 @@ export function createPeople(db: DB) {
           .values({ personId: id, name: set.displayName, normalized })
           .onConflictDoNothing();
       }
-      await assignSlugs(db);
       return updated;
     },
 
@@ -301,7 +288,6 @@ export function createPeople(db: DB) {
       if (results[7].length === 0) {
         throw new ValidationError("That person is already merged.");
       }
-      await assignSlugs(db);
     },
 
     /**
@@ -405,7 +391,6 @@ export function createPeople(db: DB) {
         );
       }
       await runBatch(db, statements);
-      await assignSlugs(db);
     },
   };
 }

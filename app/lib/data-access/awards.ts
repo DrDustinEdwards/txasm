@@ -1,6 +1,5 @@
 import { slugify } from "@drdustinedwards/site-helpers/slug";
 import { sameName } from "./people-names";
-import { profileSlugs } from "./people-profiles";
 import { likeContains } from "@dustinedwards/site-runtime/d1";
 import {
   type AnyColumn,
@@ -296,29 +295,15 @@ const recipientColumns = {
   mentorPersonId: schema.awardRecipient.mentorPersonId,
 };
 
-// The person ids a row carries become the slugs of their profile pages; the ids themselves are not sent on.
-async function withProfiles<T extends { personId: string | null; mentorPersonId: string | null }>(
-  db: DB,
+// The person ids a row carries are not sent on.
+function withoutPeople<T extends { personId: string | null; mentorPersonId: string | null }>(
   rows: T[],
-): Promise<
-  Array<
-    Omit<T, "personId" | "mentorPersonId"> & {
-      profile: string | null;
-      mentorProfile: string | null;
-    }
-  >
-> {
-  const links = await profileSlugs(db);
-  return rows.map(({ personId, mentorPersonId, ...row }) => ({
-    ...row,
-    profile: (personId && links.get(personId)) || null,
-    mentorProfile: (mentorPersonId && links.get(mentorPersonId)) || null,
-  }));
+): Array<Omit<T, "personId" | "mentorPersonId">> {
+  return rows.map(({ personId: _person, mentorPersonId: _mentor, ...row }) => row);
 }
 
 async function recipientsForAward(db: DB, awardId: string): Promise<AwardRecipientView[]> {
-  return withProfiles(
-    db,
+  return withoutPeople(
     await db
       .select(recipientColumns)
       .from(schema.awardRecipient)
@@ -489,7 +474,7 @@ export function createAwardRecipients(db: DB) {
         )
         .limit(AWARD_SEARCH_LIMIT + 1);
       return {
-        results: await withProfiles(db, rows.slice(0, AWARD_SEARCH_LIMIT)),
+        results: withoutPeople(rows.slice(0, AWARD_SEARCH_LIMIT)),
         more: rows.length > AWARD_SEARCH_LIMIT,
       };
     },
