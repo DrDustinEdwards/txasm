@@ -3,6 +3,7 @@ import { ServerRouter } from "react-router";
 import { isbot } from "isbot";
 import { renderToReadableStream } from "react-dom/server";
 import { getNonce } from "@dustinedwards/site-runtime/context";
+import { logEvent } from "@dustinedwards/site-runtime/log";
 
 // React Router prints every route error, so each scanner 404 wrote a stack trace; a route 404 is counted, not logged.
 export { handleServerError as handleError } from "@dustinedwards/site-runtime/log";
@@ -31,7 +32,7 @@ export default async function handleRequest(
         // errors encountered during initial shell rendering since they'll
         // reject and get logged in handleDocumentRequest.
         if (shellRendered) {
-          console.error(error);
+          logEvent("render_stream_failed", { error: String(error) }, { level: "error" });
         }
       },
     },

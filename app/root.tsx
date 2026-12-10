@@ -1,6 +1,4 @@
-import "~/lib/focusgroup-guard";
 import { Outlet, useMatches, useRouteLoaderData } from "react-router";
-
 import type { Route } from "./+types/root";
 import { iconLinks } from "@drdustinedwards/site-helpers/icons";
 import { LinkPrefetch } from "capsomer/react/link";

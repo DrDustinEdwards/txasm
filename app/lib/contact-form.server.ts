@@ -34,8 +34,8 @@ export type ContactOutcome =
   | { status: 400 | 429; body: { error: string; values: Values } };
 
 /**
- * What the contact form does with a post: the honeypot, the checks, the per-visitor limit, Turnstile (required when
- * its keys are set), then the message is stored and the branch told. Nothing the visitor wrote reaches a log.
+ * What the contact form does with a post: the honeypot, the checks, Turnstile (required when its keys are set), the
+ * per-visitor limits, then the message is stored and the branch told. Nothing the visitor wrote reaches a log.
  */
 export async function submitContactForm(
   env: Env,
@@ -61,6 +61,21 @@ export async function submitContactForm(
     return { status: 400, body: { error: error.message, values } };
   }
 
+  if (signInMethods(env).turnstileSiteKey) {
+    const check = await verifyTurnstile(
+      String(form.get("cf-turnstile-response") ?? ""),
+      env.TURNSTILE_SECRET_KEY,
+      {
+        remoteIp: request.headers.get("CF-Connecting-IP"),
+        hostname: new URL(env.BETTER_AUTH_URL).hostname,
+        fetch: options.fetch,
+      },
+    );
+    if (!check.ok) {
+      return { status: 400, body: { error: "The check did not pass. Try again.", values } };
+    }
+  }
+
   const verdict = await limit(env.RATE_LIMITER, ipKey("contact", request).key, NETWORK_RULES, {
     onUnavailable: "allow",
   });
@@ -80,22 +95,7 @@ export async function submitContactForm(
     };
   }
 
-  if (signInMethods(env).turnstileSiteKey) {
-    const check = await verifyTurnstile(
-      String(form.get("cf-turnstile-response") ?? ""),
-      env.TURNSTILE_SECRET_KEY,
-      {
-        remoteIp: request.headers.get("CF-Connecting-IP"),
-        hostname: new URL(env.BETTER_AUTH_URL).hostname,
-        fetch: options.fetch,
-      },
-    );
-    if (!check.ok) {
-      return { status: 400, body: { error: "The check did not pass. Try again.", values } };
-    }
-  }
-
-  // A cap for everyone together, counted only once the sender's own limits and Turnstile have passed, so a flood of
+  // A cap for everyone together, counted only once Turnstile and the sender's own limits have passed, so a flood of
   // many addresses cannot fill the messages list. Normal use is a few messages a day, far under it.
   if (await overLimit(env, "contact-day:all", RATES.contactDay)) {
     return {

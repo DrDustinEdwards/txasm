@@ -483,3 +483,31 @@ test("a reviewer reads the abstract's level and topic, and a withdrawn one canno
   await d1.prepare("UPDATE abstract SET status = 'withdrawn' WHERE id = 'a-wd'").run();
   await assert.rejects(dataAccess.reviews.getAssignmentForReview(reviewer, "as-wd"), NotFoundError);
 });
+
+test("a mailer that throws fails that author's notice, names why, and the next run mails the author", async () => {
+  await d1
+    .prepare(
+      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES ('a-throw', 'ed-a', 'u-author', 'Mailer down', 'submitted', 1, 1)",
+    )
+    .run();
+  await dataAccess.decisions.setDecision(chair, {
+    abstractId: "a-throw",
+    outcome: "accept",
+    presentationType: "poster",
+  });
+  const down = async () => {
+    throw new Error("the mailer is down");
+  };
+  const first = await dataAccess.decisions.releaseDecisions(chair, "ed-a", down);
+  assert.ok(first.failed >= 1);
+  assert.match(first.firstError ?? "", /the mailer is down/);
+  // The decision itself was released: only the notice failed.
+  assert.equal(await count("decision_release WHERE abstract_id = 'a-throw'"), 1);
+  const mailed: string[] = [];
+  const second = await dataAccess.decisions.releaseDecisions(chair, "ed-a", async (m) => {
+    mailed.push(m.title);
+    return { sent: true as const, messageId: null };
+  });
+  assert.equal(second.failed, 0);
+  assert.ok(mailed.includes("Mailer down"));
+});

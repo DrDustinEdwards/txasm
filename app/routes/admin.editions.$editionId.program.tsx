@@ -15,13 +15,12 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireChair, requireChairEdition } from "~/lib/auth.server";
 import { getDataAccess, type ProgramItemKind } from "~/lib/data-access";
 import { renderProgramBook } from "~/lib/program-book";
-import { paperPdf } from "~/lib/print-pdf.server";
+import { generatePdf } from "~/lib/generated-pdf.server";
 import {
   ConcurrentSessionForm,
   SessionCard,
   SessionFields,
 } from "~/components/program-builder/sessions";
-import { PDF_MIME_TYPE } from "~/lib/document-vocab";
 import { dayKeys, dayLabel, dayRange, NO_DATE, pickDay } from "capsomer/behavior/schedule";
 import { Schedule, ScheduleDayNav } from "capsomer/react/schedule";
 import { GeneratedFile } from "capsomer/react/generated-file";
@@ -95,44 +94,25 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   // Generate the program PDF only on this explicit intent, never on load. Runs
   // Browser Rendering, so it is its own path with its own error handling.
   if (intent === "document-generate") {
-    let generatingId: string;
-    try {
-      const claim = await da.documents.recordGenerating(actor, {
-        editionId,
-        category: "program",
-      });
-      generatingId = claim.id;
-    } catch (error) {
-      return formError(error);
-    }
     try {
       const data = await da.program.getProgramData(actor, editionId);
-      const html = renderProgramBook(data);
-      const bytes = await paperPdf(env, html, {
+      const result = await generatePdf(env, da, actor, {
+        editionId,
+        category: "program",
+        stem: "program",
+        html: renderProgramBook(data),
         origin: new URL(request.url).origin,
         what: "the program",
+        fileName: () => `${data.meeting.name} Program.pdf`,
       });
-
-      const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-      const r2Key = `editions/${editionId}/program-${stamp}.pdf`;
-      const fileName = `${data.meeting.name} Program.pdf`;
-
-      await env.BOOKS.put(r2Key, bytes, {
-        httpMetadata: { contentType: PDF_MIME_TYPE },
-      });
-      await da.documents.recordReady(actor, generatingId, {
-        r2Key,
-        fileName,
-      });
-      return { ok: "The program PDF is ready." };
-    } catch (error) {
-      await da.documents.recordFailed(actor, generatingId);
-      // The detail can name internal addresses, so it goes to the log and the chair gets a fixed message.
-      console.error("[program] generation failed", error);
+      if (result === "ready") return { ok: "The program PDF is ready." };
+      // The detail is in the log, so the chair gets a fixed message.
       return {
         error:
           "The program could not be generated. Try again, and tell the site's owner if it keeps failing.",
       };
+    } catch (error) {
+      return formError(error);
     }
   }
 

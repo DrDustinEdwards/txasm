@@ -1,4 +1,4 @@
-import { limit } from "@dustinedwards/site-runtime/rate-limit";
+import { ipKey, limit } from "@dustinedwards/site-runtime/rate-limit";
 
 // Caps on what a signed-in account (or, for the payment provider's webhook, an address) can start, on RATE_LIMITER
 // like the contact form's. Generous: an organizer registering a lab group never reaches them. A counter that cannot be
@@ -17,6 +17,8 @@ export const RATES = {
   ],
   /** Document views and downloads from one address: a PDF viewer asks for a file in many ranges, so a page is a handful. */
   document: [{ limit: 300, windowSeconds: 60 }],
+  /** Searches of the abstracts and the award recipients from one address: each is a full-text query on D1. */
+  search: [{ limit: 60, windowSeconds: 60 }],
   /** Deliveries to the payment webhook from one address. */
   webhook: [{ limit: 300, windowSeconds: 60 }],
   /**
@@ -38,3 +40,15 @@ export async function overLimit(
 }
 
 export const TOO_MANY = "That is too many tries in a short time. Wait a while, then try again.";
+
+/**
+ * A public search: past the cap for one address in a minute it answers 429 (never stored by the edge), so a script cannot
+ * drive full-text queries on D1 without limit. A reader paging through results never gets near it.
+ */
+export async function refuseSearchFlood(env: Pick<Env, "RATE_LIMITER">, request: Request) {
+  if (!(await overLimit(env, ipKey("search", request).key, RATES.search))) return;
+  throw new Response(TOO_MANY, {
+    status: 429,
+    headers: { "Retry-After": "60", "Cache-Control": "private, no-store" },
+  });
+}

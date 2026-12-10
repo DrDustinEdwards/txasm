@@ -40,7 +40,7 @@ import "~/styles/member.css";
 
 import { PAYMENT_NOTICES } from "~/lib/payments/notices";
 import { registrationClosedLine, registrationDateLine } from "~/lib/window-notices";
-import { PAYMENT_OUTCOMES, paymentProvider, startCheckout } from "~/lib/payments/checkout.server";
+import { paymentNoticeFor, paymentProvider, startCheckout } from "~/lib/payments/checkout.server";
 
 export const handle = { hydrate: true };
 
@@ -87,7 +87,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     me: { firstName, lastName, email: user.email },
     // The provider's name while online payment is set up, else null and organizers record payments by hand.
     payWith: paymentProvider(env)?.label ?? null,
-    paymentNotice: PAYMENT_OUTCOMES.find((known) => known === outcome) ?? null,
+    paymentNotice: paymentNoticeFor(outcome, mine),
   };
 }
 
