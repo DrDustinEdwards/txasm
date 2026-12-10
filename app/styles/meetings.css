@@ -45,9 +45,6 @@
   border-block-end: var(--line-w) solid var(--line);
   text-decoration: none;
 }
-.abstracts-jump a:hover {
-  text-decoration: underline;
-}
 
 .abstracts-count {
   margin-inline-start: var(--space-2);
