@@ -46,6 +46,7 @@ export function ArchiveDocument({
         />
       }
       download={{ href: `/documents/${doc.slug}/download`, label: "Download", bytes }}
+      open={{ href: `/documents/${doc.slug}/inline` }}
       prev={prev}
       next={next}
       collection={backTitle}
@@ -65,7 +66,12 @@ export function ArchiveDocument({
         lang="en"
         className="pdf-region"
       >
-        <PdfViewer src={`/documents/${doc.slug}/inline`} title={doc.title} pdfjs={PDFJS_PATH} />
+        <PdfViewer
+          src={`/documents/${doc.slug}/inline`}
+          title={doc.title}
+          pdfjs={PDFJS_PATH}
+          link={false}
+        />
         {/* The reader's own bar counts the pages and Download names the format and size; a scan says what it lacks. */}
         {scan ? (
           <p className="pdf-facts cap-muted">
