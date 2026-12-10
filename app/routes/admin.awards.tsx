@@ -2,7 +2,7 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { data, redirect, useActionData } from "react-router";
 import { AwardFields } from "~/components/award-fields";
 import { AdminForm } from "~/components/admin-form";
-import { AddPanel, useAddPanel } from "~/components/form-layout";
+import { AddPanel, useAddPanel, PanelButton } from "~/components/form-layout";
 import { fieldErrorsOf } from "~/lib/field-errors";
 import { requireFields } from "~/lib/admin-form.server";
 import { ButtonLink, Link } from "capsomer/react/link";
@@ -129,9 +129,9 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
     <AdminPage
       title="Awards"
       actions={
-        <button type="button" className="cap-btn" data-variant="primary" onClick={add.show}>
+        <PanelButton panel={add} primary>
           Add Award
-        </button>
+        </PanelButton>
       }
     >
       <FormStatus status={status} />

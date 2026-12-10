@@ -102,7 +102,7 @@ export default function AdminOfficer({ loaderData }: Route.ComponentProps) {
     <AdminPage
       title={row ? (row.name ?? "Not Recorded") : "Add Person"}
       crumbs={[{ label: "Branch Officers", href: back }]}
-      actions={
+      badges={
         row ? (
           <span className="cap-cluster">
             <Pill tone="info">{OFFICER_SECTION_LABELS[row.section as OfficerSection]}</Pill>

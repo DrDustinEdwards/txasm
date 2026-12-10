@@ -1,5 +1,11 @@
 import { AdminForm } from "~/components/admin-form";
-import { AddPanel, FormSection, useAddPanel, useEditPanels } from "~/components/form-layout";
+import {
+  AddPanel,
+  FormSection,
+  useAddPanel,
+  useEditPanels,
+  PanelButton,
+} from "~/components/form-layout";
 import { fieldErrorsOf, errorFor, type FieldError } from "~/lib/field-errors";
 import { requireFields } from "~/lib/admin-form.server";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
@@ -113,7 +119,7 @@ function SpeakerFields({ speaker, errors }: { speaker?: Speaker; errors: FieldEr
   const idBase = speaker ? speaker.id : "new";
   const nameId = `name-${idBase}`;
   return (
-    <FormSection title="Speaker">
+    <FormSection>
       <TextField
         id={nameId}
         label="Name"
@@ -212,9 +218,9 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
       title="Speakers"
       edition={edition}
       actions={
-        <button type="button" className="cap-btn" data-variant="primary" onClick={add.show}>
+        <PanelButton panel={add} primary>
           Add Speaker
-        </button>
+        </PanelButton>
       }
     >
       <FormStatus status={status} />

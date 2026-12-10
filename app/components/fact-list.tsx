@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "capsomer/react/link";
+import "~/styles/admin-lists.css";
 
 export interface Fact {
   label: string;

@@ -5,7 +5,7 @@ import { NativeSelect } from "capsomer/react/select-native";
 import { data, useActionData } from "react-router";
 import { ConfirmForm } from "~/components/confirm-form";
 import { AdminForm } from "~/components/admin-form";
-import { AddPanel, FormSection, useAddPanel } from "~/components/form-layout";
+import { AddPanel, FormSection, useAddPanel, PanelButton } from "~/components/form-layout";
 import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import { requireFields } from "~/lib/admin-form.server";
 import { GRANTABLE_ROLE_LABELS } from "~/lib/vocab";
@@ -151,9 +151,9 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
       title="Roles"
       edition={edition}
       actions={
-        <button type="button" className="cap-btn" data-variant="primary" onClick={add.show}>
+        <PanelButton panel={add} primary>
           Add Person
-        </button>
+        </PanelButton>
       }
     >
       <FormStatus status={status} />
@@ -167,7 +167,7 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
           errors={errors}
           post={actionData}
         >
-          <FormSection title="Role">
+          <FormSection>
             <TextField
               id="email"
               label="Email"

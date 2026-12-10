@@ -1,5 +1,11 @@
 import { AdminForm } from "~/components/admin-form";
-import { AddPanel, FormSection, useAddPanel, useEditPanels } from "~/components/form-layout";
+import {
+  AddPanel,
+  FormSection,
+  useAddPanel,
+  useEditPanels,
+  PanelButton,
+} from "~/components/form-layout";
 import { errorFor, fieldErrorsOf, type FieldError } from "~/lib/field-errors";
 import { requireFields } from "~/lib/admin-form.server";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
@@ -107,7 +113,7 @@ function SponsorFields({ sponsor, errors }: { sponsor?: Sponsor; errors: FieldEr
   const idBase = sponsor ? sponsor.id : "new";
   const nameId = `name-${idBase}`;
   return (
-    <FormSection title="Sponsor">
+    <FormSection>
       <TextField
         id={nameId}
         label="Name"
@@ -191,9 +197,9 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
       title="Sponsors"
       edition={edition}
       actions={
-        <button type="button" className="cap-btn" data-variant="primary" onClick={add.show}>
+        <PanelButton panel={add} primary>
           Add Sponsor
-        </button>
+        </PanelButton>
       }
     >
       <FormStatus status={status} />

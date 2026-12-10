@@ -5,7 +5,7 @@ import { Empty } from "capsomer/react/empty";
 import { data, redirect, useActionData } from "react-router";
 import { AwardFields } from "~/components/award-fields";
 import { AdminForm } from "~/components/admin-form";
-import { AddPanel, DangerSection, useAddPanel } from "~/components/form-layout";
+import { AddPanel, DangerSection, useAddPanel, PanelButton } from "~/components/form-layout";
 import { fieldErrorsOf } from "~/lib/field-errors";
 import { requireFields } from "~/lib/admin-form.server";
 import { plural } from "@drdustinedwards/site-helpers/text";
@@ -177,14 +177,17 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
     <AdminPage
       title={award.name}
       crumbs={[{ label: "Awards", href: "/admin/awards" }]}
-      actions={
+      badges={
         <>
           {award.forStudents ? <Pill tone="info">Student Award</Pill> : null}
+          <Pill tone="muted">{plural(list.all, "recipient")}</Pill>
+        </>
+      }
+      actions={
+        <>
           <ButtonLink to={`/awards/${award.slug}`}>Public Page</ButtonLink>
-          <button type="button" className="cap-btn" onClick={edit.show}>
-            Edit Award
-          </button>
-          <ButtonLink to={`${base}/recipients/new`} variant="primary">
+          <PanelButton panel={edit}>Edit Award</PanelButton>
+          <ButtonLink to={`${base}/recipients/new`} variant={edit.open ? undefined : "primary"}>
             Add Recipient
           </ButtonLink>
         </>

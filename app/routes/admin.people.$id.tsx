@@ -1,5 +1,11 @@
 import { AdminForm } from "~/components/admin-form";
-import { AddPanel, DangerSection, FormSection, useAddPanel } from "~/components/form-layout";
+import {
+  AddPanel,
+  DangerSection,
+  FormSection,
+  useAddPanel,
+  PanelButton,
+} from "~/components/form-layout";
 import { FactList } from "~/components/fact-list";
 import { fieldErrorsOf, errorFor } from "~/lib/field-errors";
 import { requireFields } from "~/lib/admin-form.server";
@@ -120,9 +126,9 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
             {person.slug && !person.hidden ? (
               <ButtonLink to={`/people/${person.slug}`}>Public Page</ButtonLink>
             ) : null}
-            <button type="button" className="cap-btn" data-variant="primary" onClick={edit.show}>
+            <PanelButton panel={edit} primary>
               Edit Details
-            </button>
+            </PanelButton>
           </>
         )
       }
@@ -169,7 +175,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
           errors={errors}
           post={actionData}
         >
-          <FormSection title="Person">
+          <FormSection>
             <TextField
               id="displayName"
               name="displayName"
@@ -266,9 +272,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
           </AdminForm>
         ) : (
           <div>
-            <button type="button" className="cap-btn" onClick={spelling.show}>
-              Add Spelling
-            </button>
+            <PanelButton panel={spelling}>Add Spelling</PanelButton>
           </div>
         )}
         {emails.length > 0 ? (

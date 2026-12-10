@@ -189,7 +189,7 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
           <FormSection
             title="Footer Links"
             id="footer"
-            help="Shown in the footer of every public page, in this order."
+            help="Shown in the footer of every public page, in this order. A path starts with a slash."
           >
             <RepeaterField
               legend={<span className="cap-sr-only">Footer Links</span>}
@@ -216,7 +216,6 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
                     name={name("url")}
                     value={link.url}
                     onChange={(e) => set({ url: e.target.value })}
-                    help={index === 0 ? "A path starts with a slash." : undefined}
                   />
                 </>
               )}

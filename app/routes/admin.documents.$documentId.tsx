@@ -69,7 +69,7 @@ export default function AdminDocument({ loaderData }: Route.ComponentProps) {
     <AdminPage
       title={doc ? doc.title : "Upload Document"}
       crumbs={[{ label: "Documents", href: "/admin/documents" }]}
-      actions={
+      badges={
         doc ? (
           <span className="cap-cluster">
             <Pill tone={!doc.hasFile ? "crit" : doc.status === "published" ? "ok" : "warn"}>

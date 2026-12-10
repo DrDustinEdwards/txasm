@@ -1,6 +1,6 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { AdminForm } from "~/components/admin-form";
-import { AddPanel, FormSection, useAddPanel } from "~/components/form-layout";
+import { AddPanel, FormSection, useAddPanel, PanelButton } from "~/components/form-layout";
 import { Stack } from "capsomer/react/stack";
 import { Text, Title } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
@@ -119,9 +119,9 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
       edition={edition}
       parent={{ label: "Judging", href: `/admin/editions/${edition.id}/judging` }}
       actions={
-        <button type="button" className="cap-btn" data-variant="primary" onClick={add.show}>
+        <PanelButton panel={add} primary>
           Add Item
-        </button>
+        </PanelButton>
       }
     >
       <Text size="small" tone="muted">
@@ -138,7 +138,7 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
           onCancel={add.hide}
           post={actionData}
         >
-          <FormSection title="Rubric Item">
+          <FormSection>
             <CriterionFields id="new" />
           </FormSection>
         </AdminForm>

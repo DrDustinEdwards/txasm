@@ -16,7 +16,7 @@ import { FORM_LIMIT, runAdminIntent } from "~/lib/form.server";
 import { AdminPage } from "~/components/admin-page";
 import { ConfirmForm } from "~/components/confirm-form";
 import { AdminForm } from "~/components/admin-form";
-import { AddPanel, FormSection, useAddPanel } from "~/components/form-layout";
+import { AddPanel, FormSection, useAddPanel, PanelButton } from "~/components/form-layout";
 import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import { requireFields } from "~/lib/admin-form.server";
 import { pageTitle } from "~/lib/site-meta";
@@ -90,12 +90,10 @@ export default function AdminMail({ loaderData }: Route.ComponentProps) {
       title="Email Forwards"
       actions={
         <>
-          <button type="button" className="cap-btn" onClick={officersAdd.show}>
-            Add Officers Address
-          </button>
-          <button type="button" className="cap-btn" data-variant="primary" onClick={add.show}>
+          <PanelButton panel={officersAdd}>Add Officers Address</PanelButton>
+          <PanelButton panel={add} primary>
             Add Forward
-          </button>
+          </PanelButton>
         </>
       }
     >
@@ -110,7 +108,7 @@ export default function AdminMail({ loaderData }: Route.ComponentProps) {
           errors={errors}
           post={actionData}
         >
-          <FormSection title="Forward">
+          <FormSection>
             <TextField
               id="address"
               name="address"
@@ -142,7 +140,7 @@ export default function AdminMail({ loaderData }: Route.ComponentProps) {
           errors={errors}
           post={actionData}
         >
-          <FormSection title="Officers Address">
+          <FormSection>
             <TextField
               id="address-officers"
               name="address"

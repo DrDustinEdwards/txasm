@@ -6,8 +6,12 @@ import "~/styles/admin-forms.css";
 
 /**
  * The one layout of an admin form: a single column about 640 px wide, in sections under plain headings, then a bar
- * with the one primary button and a plain Cancel. Every admin page that edits something is built from these parts
- * (see docs/admin-forms.md for the rules).
+ * with the one primary button and a plain Cancel. Every admin page that edits something is built from these parts.
+ *
+ * The rule for add and edit, on every admin page: a form of about six fields or fewer opens on demand, as a panel over
+ * its list (an Add button in the page header) or under its row (the row's Edit button), and closes on Cancel or a good
+ * save. A longer form has a page of its own, with a back link in its breadcrumb, which the list's Add button and the
+ * row's Edit button open. No form sits open under a list.
  */
 
 /** A group of related fields under a plain heading, with a line of help only where the group needs one. */
@@ -17,22 +21,25 @@ export function FormSection({
   help,
   children,
 }: {
-  title: string;
+  /** Left out where the form is one section under its own heading (a panel's). */
+  title?: string;
   id?: string;
   help?: ReactNode;
   children: ReactNode;
 }) {
-  const headingId = id ? `${id}-title` : undefined;
+  const headingId = id && title ? `${id}-title` : undefined;
   return (
     <section className="form-section" id={id} aria-labelledby={headingId}>
-      <div className="form-section-head">
-        <h2 id={headingId}>{title}</h2>
-        {help ? (
-          <Text size="small" tone="muted">
-            {help}
-          </Text>
-        ) : null}
-      </div>
+      {title || help ? (
+        <div className="form-section-head">
+          {title ? <h2 id={headingId}>{title}</h2> : null}
+          {help ? (
+            <Text size="small" tone="muted">
+              {help}
+            </Text>
+          ) : null}
+        </div>
+      ) : null}
       <div className="form-fields">{children}</div>
     </section>
   );
@@ -194,5 +201,28 @@ export function AddPanel({
       <h2>{title}</h2>
       {children}
     </section>
+  );
+}
+
+/** The page's button that opens an add or edit panel. It goes while the panel is open, so the page has one primary button: the panel's own. */
+export function PanelButton({
+  panel,
+  primary = false,
+  children,
+}: {
+  panel: { open: boolean; show: () => void };
+  primary?: boolean;
+  children: ReactNode;
+}) {
+  if (panel.open) return null;
+  return (
+    <button
+      type="button"
+      className="cap-btn"
+      data-variant={primary ? "primary" : undefined}
+      onClick={panel.show}
+    >
+      {children}
+    </button>
   );
 }

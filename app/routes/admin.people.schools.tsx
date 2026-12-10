@@ -1,5 +1,5 @@
 import { AdminForm } from "~/components/admin-form";
-import { AddPanel, FormSection, useAddPanel } from "~/components/form-layout";
+import { AddPanel, FormSection, useAddPanel, PanelButton } from "~/components/form-layout";
 import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import { requireFields } from "~/lib/admin-form.server";
 import { ConfirmForm } from "~/components/confirm-form";
@@ -81,9 +81,9 @@ export default function AdminSchoolNames({ loaderData }: Route.ComponentProps) {
       title="School Names"
       crumbs={[{ label: "People", href: "/admin/people" }]}
       actions={
-        <button type="button" className="cap-btn" data-variant="primary" onClick={add.show}>
+        <PanelButton panel={add} primary>
           Add School Name
-        </button>
+        </PanelButton>
       }
     >
       <FormStatus status={status} />
@@ -97,7 +97,7 @@ export default function AdminSchoolNames({ loaderData }: Route.ComponentProps) {
           errors={errors}
           post={actionData}
         >
-          <FormSection title="School Name">
+          <FormSection>
             <TextField
               id="name"
               name="name"

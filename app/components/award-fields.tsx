@@ -24,7 +24,7 @@ export function AwardFields({
   student?: boolean;
 }) {
   return (
-    <FormSection title="Award">
+    <FormSection>
       <TextField
         id="name"
         label="Name"

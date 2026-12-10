@@ -1,5 +1,11 @@
 import { AdminForm } from "~/components/admin-form";
-import { AddPanel, FormSection, useAddPanel, useEditPanels } from "~/components/form-layout";
+import {
+  AddPanel,
+  FormSection,
+  useAddPanel,
+  useEditPanels,
+  PanelButton,
+} from "~/components/form-layout";
 import { errorFor, fieldErrorsOf, type FieldError } from "~/lib/field-errors";
 import { requireFields } from "~/lib/admin-form.server";
 import { ConfirmForm } from "~/components/confirm-form";
@@ -82,7 +88,7 @@ function CategoryFields({
   const idBase = category ? category.id : "new";
   const nameId = `name-${idBase}`;
   return (
-    <FormSection title="Category">
+    <FormSection>
       <TextField
         id={nameId}
         label="Name"
@@ -126,9 +132,9 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
       title="Abstract Categories"
       edition={edition}
       actions={
-        <button type="button" className="cap-btn" data-variant="primary" onClick={add.show}>
+        <PanelButton panel={add} primary>
           Add Category
-        </button>
+        </PanelButton>
       }
     >
       <FormStatus status={status} />

@@ -33,8 +33,8 @@ export const EDITION_STATUSES = [
 export type EditionStatus = (typeof EDITION_STATUSES)[number];
 export const EDITION_STATUS_LABELS: Record<EditionStatus, string> = {
   draft: "Draft",
-  registration_open: "Registration open",
-  submission_open: "Submission open",
+  registration_open: "Registration Open",
+  submission_open: "Submission Open",
   review: "Review",
   decisions: "Decisions",
   scheduled: "Scheduled",
