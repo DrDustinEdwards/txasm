@@ -25,8 +25,8 @@ const chair2: Actor = { userId: "u-chair2", grants: [{ role: "chair", editionId:
 
 // a-sub: the chair submitted it. a-user: the chair is an author by account. a-addr: by the account's address.
 // a-second: by a second address on the person record. a-name: listed by name only. a-person: by the matched person.
-// a-other: nothing to do with the chair.
-const OWN = ["a-sub", "a-user", "a-addr", "a-second", "a-name", "a-person"];
+// a-mentor: the chair is the faculty mentor named on it (by a second address). a-other: nothing to do with the chair.
+const OWN = ["a-sub", "a-user", "a-addr", "a-second", "a-name", "a-person", "a-mentor"];
 const ALL = [...OWN, "a-other"];
 
 before(async () => {
@@ -56,7 +56,7 @@ before(async () => {
       "INSERT INTO person_name (id, person_id, name, normalized, created_at) VALUES ('pn1', 'p-chair', 'Chai Rman', 'chai rman', 1)",
     ),
     abstract("a-sub", "u-chair"),
-    ...["a-user", "a-addr", "a-second", "a-name", "a-person", "a-other"].map((id) =>
+    ...["a-user", "a-addr", "a-second", "a-name", "a-person", "a-mentor", "a-other"].map((id) =>
       abstract(id, "u-sub"),
     ),
     d1.prepare(
@@ -67,6 +67,9 @@ before(async () => {
        ('au4', 'a-name', NULL, 'Chai', 'Rman', NULL, NULL, 0, 1),
        ('au5', 'a-person', NULL, 'X', 'Y', NULL, 'p-chair', 0, 1),
        ('au6', 'a-other', NULL, 'Chai', 'Rman', 'someone@else.org', NULL, 0, 1)`,
+    ),
+    d1.prepare(
+      "UPDATE abstract SET mentor_name = 'Chai Rman', mentor_email = 'Chair.Home@example.org' WHERE id = 'a-mentor'",
     ),
     // Every abstract has one submitted review with a confidential comment, one reviewer assigned, a staged decision.
     ...ALL.flatMap((id) => [

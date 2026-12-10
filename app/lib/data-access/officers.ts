@@ -203,8 +203,11 @@ export function createBranchOfficers(db: DB) {
           .where(eq(schema.branchOfficer.id, id)),
       );
       // A different name in this row is a different human: it does not inherit the old person's record, emails and
-      // sign-in access. Matching links it again.
+      // sign-in access, nor their way into the admin area. Matching links the person again; an admin gives access again.
       const renamed = normalizeName(row.name ?? "") !== normalizeName(values.name ?? "");
+      if (renamed) {
+        await db.delete(schema.officerAccess).where(eq(schema.officerAccess.officerId, id));
+      }
       return firstOrNotFound(
         db
           .update(schema.branchOfficer)

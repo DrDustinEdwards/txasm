@@ -72,8 +72,6 @@ export {
   can,
   isOfficer,
   runsRegistrations,
-  OFFICER_AREAS,
-  OFFICER_AREA_NAMES,
 } from "./data-access/core";
 export type { Actor, OfficerArea } from "./data-access/core";
 export { authorMayEdit, submissionWindow } from "./data-access/abstract-rules";

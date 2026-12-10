@@ -5,7 +5,7 @@ import { type Actor, type DB, isAdmin, isChair, ValidationError } from "./core";
 import { normalizeName } from "./people-names";
 import { personIdForEmail, provesIdentity } from "./people-find";
 
-// A chair does not run the review of an abstract they wrote or submitted: another chair, or an admin, assigns its
+// A chair does not run the review of an abstract they wrote, submitted or mentored: another chair, or an admin, assigns its
 // reviewers, reads its reviews and decides it. A chair who is an author of it gets the author's view of it and nothing
 // more. An admin is the last resort, so is not held to this.
 
@@ -83,7 +83,20 @@ export async function ownAbstractIds(
         ),
       ),
     );
-  const own = new Set(submitted.map((row) => row.id));
+  // The faculty mentor named on a student's abstract stands as close to it as an author does.
+  const mentored =
+    emails.size > 0
+      ? await db
+          .select({ id: schema.abstract.id })
+          .from(schema.abstract)
+          .where(
+            and(
+              inList(schema.abstract.id, abstractIds),
+              sql`lower(${schema.abstract.mentorEmail}) IN (SELECT value FROM json_each(${JSON.stringify([...emails])}))`,
+            ),
+          )
+      : [];
+  const own = new Set([...submitted, ...mentored].map((row) => row.id));
   for (const row of written) {
     const byName =
       !row.userId &&
@@ -103,7 +116,7 @@ export async function ownAbstractIds(
 export async function refuseOwnAbstract(db: DB, actor: Actor, abstractId: string, what: string) {
   if ((await ownAbstractIds(db, actor, [abstractId])).has(abstractId)) {
     throw new ValidationError(
-      `This is your own abstract. Another chair or an admin has to ${what} it.`,
+      `This is your own abstract or your student's. Another chair or an admin has to ${what} it.`,
     );
   }
 }
