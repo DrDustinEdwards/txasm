@@ -304,6 +304,82 @@ jo@example.org,Jo,Lindqvist,Student,University of North Texas
   assert.deepEqual((await da.people.listToReview(admin)).members.suggestions, []);
 });
 
+test("a name on file with a middle initial can be said to be the person, and a wrong join is taken off again", async () => {
+  await person("p-kit", "Kit R Ashby", "University of Houston – Clear Lake");
+  // Another Kit Ashby, at another school, sends the line to review.
+  await person("p-kit2", "Kit Ashby", "Texas Tech University");
+  await person("p-lu", "Lu Brandt", "Rice University", "lu@example.org");
+  const csv = `Email,First,Last,Membership,Affiliation
+kit@example.org,Kit,Ashby,Full Membership,Baylor College of Medicine
+`;
+  await run(stagingSql(readMemberListCsv(csv), "2026-12-11"));
+  await da.memberList.loadMemberList(admin);
+  assert.equal(await personOf("kit@example.org"), null);
+
+  // The review page offers the person whose name differs by a middle initial, and the join takes it.
+  const onFile = await da.memberList.peopleNamed(admin, ["Kit Ashby"]);
+  assert.deepEqual(
+    onFile.get("kit ashby")?.map((p) => p.id),
+    ["p-kit", "p-kit2"],
+  );
+  await assert.rejects(
+    da.memberList.linkMemberListPeople(admin, "Kit Ashby", "p-lu"),
+    /not on file under this name/,
+  );
+  assert.equal(await da.memberList.linkMemberListPeople(admin, "Kit Ashby", "p-kit"), 1);
+  assert.equal(await personOf("kit@example.org"), "p-kit");
+  assert.equal(
+    await count(
+      "SELECT count(*) AS n FROM person_name WHERE person_id = 'p-kit' AND normalized = 'kit ashby'",
+    ),
+    1,
+  );
+
+  // Taking the line off sends it back to review and takes off the address the join filed.
+  const [line] = await da.memberList.linesOf(admin, "p-kit");
+  assert.equal(line.givenName, "Kit");
+  await assert.rejects(da.memberList.unlinkMemberListLine(nobody, line.id), ForbiddenError);
+  const waiting = (await da.memberList.memberListSummary(admin)).waiting;
+  await da.memberList.unlinkMemberListLine(admin, line.id);
+  assert.equal(await personOf("kit@example.org"), null);
+  assert.equal(
+    await count("SELECT count(*) AS n FROM person_email WHERE email = 'kit@example.org'"),
+    0,
+  );
+  assert.deepEqual(await da.memberList.linesOf(admin, "p-kit"), []);
+  assert.equal(
+    await count(
+      "SELECT count(*) AS n FROM person_name WHERE person_id = 'p-kit' AND normalized = 'kit ashby'",
+    ),
+    0,
+  );
+  assert.deepEqual(
+    (await da.memberList.peopleNamed(admin, ["Kit Ashby"])).get("kit ashby")?.length,
+    2,
+  );
+  assert.equal((await da.memberList.memberListSummary(admin)).waiting, waiting + 1);
+  await assert.rejects(da.memberList.unlinkMemberListLine(admin, line.id), /not joined/);
+
+  // A line that made its person, or joined by an address already on file, is not taken off.
+  const made = (await da.memberList.linesOf(admin, (await personOf("di@example.org")) ?? "")).at(0);
+  assert.ok(made);
+  await assert.rejects(da.memberList.unlinkMemberListLine(admin, made.id), /made this person/);
+  await run(
+    stagingSql(
+      readMemberListCsv(
+        "Email,First,Last,Membership,Affiliation\nlu@example.org,Lu,Brandt,Student,\n",
+      ),
+      "2026-12-12",
+    ),
+  );
+  await da.memberList.loadMemberList(admin);
+  const [lu] = await da.memberList.linesOf(admin, "p-lu");
+  await assert.rejects(da.memberList.unlinkMemberListLine(admin, lu.id), /apart from the list/);
+
+  await da.memberList.addMemberListPeople(admin, "Kit Ashby");
+  assert.equal((await da.memberList.memberListSummary(admin)).waiting, waiting);
+});
+
 test("a bounced address is filed on its member and stays marked", async () => {
   await da.undeliverable.mark("gus@example.org", "hard_bounce");
   await run(

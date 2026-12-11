@@ -152,7 +152,7 @@ export function constraintRules(): Rule[] {
 }
 
 // Rules the schema gained after 0061 was written: a table's triggers are fixed when its migration runs, so these come in
-// later migrations (0067, 0073, 0080, 0082, 0084, then 0087, then 0090, then 0092) that each add another pair of triggers, and the earlier files stay exactly what
+// later migrations (0067, 0073, 0080, 0082, 0084, then 0087, then 0090, then 0092, then 0094) that each add another pair of triggers, and the earlier files stay exactly what
 // they printed. A null list is a whole new table.
 type LaterColumns = Record<string, string[] | null>;
 const LATER: { suffix: string; columns: LaterColumns }[] = [
@@ -197,7 +197,8 @@ const LATER: { suffix: string; columns: LaterColumns }[] = [
       payment: ["is_test", "pretend"],
     },
   },
-  { suffix: "_member_list", columns: { member_list_entry: null } },
+  { suffix: "_member_list", columns: { member_list_entry: ["email_added", "person_created"] } },
+  { suffix: "_spelling", columns: { member_list_entry: ["spelling_added"] } },
 ];
 const inColumns = (columns: LaterColumns, rule: Rule) => {
   const later = columns[rule.table];
