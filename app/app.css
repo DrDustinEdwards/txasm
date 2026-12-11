@@ -459,3 +459,8 @@ form .cap-grid {
 .cap-admin-bar:has(> .cap-admin-bar-text:empty) {
   display: none;
 }
+
+/* The test-meeting notice under the public header (public.layout.tsx): a gap so it does not touch the header's rule. */
+[data-test-banner] {
+  padding-block-start: var(--space-4);
+}

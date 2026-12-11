@@ -238,11 +238,23 @@ test("the Test Payment's refund, dispute and reversal tools work on pretend paym
     .first<{ id: string }>())!;
   assert.ok(done);
   await simulatePayment(da, events, createTestPayment(), admin, edition.id, done.id, "refund");
+  // The whole refund, as a real one lands: the payment, the registration and its ledger.
   const after = await db
-    .prepare("SELECT status FROM payment WHERE id = ?")
+    .prepare(
+      "SELECT p.status, p.refunded_cents AS refunded, p.amount_cents AS amount, r.payment_status AS registration, (SELECT group_concat(kind || ':' || amount_cents) FROM registration_entry e WHERE e.registration_id = r.id) AS ledger FROM payment p JOIN payment_registration pr ON pr.payment_id = p.id JOIN registration r ON r.id = pr.registration_id WHERE p.id = ?",
+    )
     .bind(done.id)
-    .first<{ status: string }>();
-  assert.match(String(after?.status), /refund/);
+    .first<{
+      status: string;
+      refunded: number;
+      amount: number;
+      registration: string;
+      ledger: string;
+    }>();
+  assert.equal(after?.status, "refunded");
+  assert.equal(after?.refunded, after?.amount);
+  assert.equal(after?.registration, "refunded");
+  assert.match(String(after?.ledger), /refund:\d+$/);
   // A Real Payment and a real meeting's payment are not simulable: the same payment, made each in turn.
   const refused = /Only a Test Payment in a test meeting can be simulated/;
   const sim = (editionId: string) =>
