@@ -123,7 +123,7 @@ export function createPeople(db: DB) {
       actor: Actor,
       options: {
         q: string;
-        show: "all" | "hidden" | "no-email";
+        show: "all" | "no-email";
         sort: "name" | "institution" | "emails" | "added";
         dir: "asc" | "desc";
         limit: number;
@@ -134,7 +134,6 @@ export function createPeople(db: DB) {
       const emails = sql<number>`(select count(*) from person_email where person_email.person_id = ${schema.person.id})`;
       const filters = {
         all: undefined,
-        hidden: eq(schema.person.hidden, true),
         "no-email": sql`${emails} = 0`,
       };
       const base = liveMatching(db, options.q);
@@ -152,19 +151,14 @@ export function createPeople(db: DB) {
           .where(and(base, filters[show]));
         return row?.n ?? 0;
       };
-      const [all, hidden, noEmail] = await Promise.all([
-        countOf("all"),
-        countOf("hidden"),
-        countOf("no-email"),
-      ]);
-      const counts = { all, hidden, "no-email": noEmail };
+      const [all, noEmail] = await Promise.all([countOf("all"), countOf("no-email")]);
+      const counts = { all, "no-email": noEmail };
       const total = counts[options.show];
       const rows = await db
         .select({
           id: schema.person.id,
           displayName: schema.person.displayName,
           institution: schema.person.institution,
-          hidden: schema.person.hidden,
           createdAt: schema.person.createdAt,
           emails,
         })
@@ -255,7 +249,6 @@ export function createPeople(db: DB) {
         displayName?: string;
         institution?: string | null;
         orcid?: string | null;
-        hidden?: boolean;
       },
     ) {
       if (!can(actor, "people")) throw new ForbiddenError();
@@ -274,7 +267,6 @@ export function createPeople(db: DB) {
         }
         set.orcid = orcid;
       }
-      if (patch.hidden !== undefined) set.hidden = patch.hidden;
       const updated = await firstOrNotFound(
         db.update(schema.person).set(set).where(eq(schema.person.id, id)).returning(),
       );

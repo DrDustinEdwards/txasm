@@ -9,7 +9,6 @@ import {
 import { FactList } from "~/components/fact-list";
 import { fieldErrorsOf, errorFor } from "~/lib/field-errors";
 import { requireFields } from "~/lib/admin-form.server";
-import { ButtonLink } from "capsomer/react/link";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Panel } from "capsomer/react/panel";
@@ -20,7 +19,7 @@ import { Pill } from "capsomer/react/status";
 import { isActive } from "~/lib/data-access/people-activity";
 import "capsomer/disclosure.css";
 import "~/styles/admin-pages.css";
-import { Check, TextField } from "capsomer/react/field";
+import { TextField } from "capsomer/react/field";
 import { Form, redirect, useActionData } from "react-router";
 import { ConfirmForm, RowAction } from "~/components/confirm-form";
 import type { Route } from "./+types/admin.people.$id";
@@ -78,7 +77,6 @@ export async function action({ request, params, context }: Route.ActionArgs) {
           displayName: text("displayName"),
           institution: text("institution"),
           orcid: text("orcid"),
-          hidden: form.get("hidden") === "on",
         });
         return { ok: "Saved." };
       case "addName":
@@ -122,18 +120,12 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
       badges={
         <>
           <Pill tone={active ? "ok" : "muted"}>{active ? "Active" : "Not Active"}</Pill>
-          {person.hidden ? <Pill tone="warn">Hidden</Pill> : null}
           {mergedInto ? <Pill tone="muted">Merged</Pill> : null}
         </>
       }
       actions={
         mergedInto ? undefined : (
           <>
-            {person.slug && !person.hidden ? (
-              <ButtonLink to={`/people/${person.slug}`} variant="secondary">
-                Public Page
-              </ButtonLink>
-            ) : null}
             <PanelButton panel={edit} primary>
               Edit Details
             </PanelButton>
@@ -205,12 +197,6 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
               defaultValue={person.orcid ?? ""}
               help="Sixteen digits in four groups, such as 0000-0002-1825-0097."
             />
-            <Check
-              id="hidden"
-              name="hidden"
-              defaultChecked={person.hidden}
-              label="Hidden: No Public Page for This Person"
-            />
           </FormSection>
         </AdminForm>
       </AddPanel>
@@ -226,15 +212,6 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
                 ? `The meeting of ${formatDate(lastActive, DATE_MEDIUM)}`
                 : "No meeting or address date on record",
             },
-            ...(person.slug && !person.hidden
-              ? [
-                  {
-                    label: "Public Page",
-                    value: `/people/${person.slug}`,
-                    href: `/people/${person.slug}`,
-                  },
-                ]
-              : []),
           ]}
         />
       </Panel>
