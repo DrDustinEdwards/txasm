@@ -8,6 +8,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { joinParts } from "~/lib/format";
 import { dateRange, venueLine } from "~/lib/meeting-display";
+import { AbstractSlotLine } from "~/components/abstract-slot";
 import { ABSTRACT_FORMAT_LABELS, ABSTRACT_LEVEL_LABELS, meetingName } from "~/lib/vocab";
 import { abstractHead, pageHead, siteNameOf } from "~/lib/site-meta";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
@@ -31,15 +32,20 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
   // The abstract's own id, not its place in the list: an acceptance or a withdrawal moves places, and an old link must not open another paper.
   // With its previous and next in the order the meeting's abstracts page lists them (by topic).
-  const page = await da.publicAbstracts.getOne(params.slug, params.ref);
+  // Its slot on the program, once the program is published: the day, time and room a presenter or a visitor looks for.
+  const [page, slots] = await Promise.all([
+    da.publicAbstracts.getOne(params.slug, params.ref),
+    da.program.slotsFor([params.ref]),
+  ]);
   if (!page) {
     throw new Response("Not found", { status: 404 });
   }
-  return page;
+  const slot = slots.get(params.ref);
+  return { ...page, slot: slot?.editionSlug === params.slug ? slot : null };
 }
 
 export default function AbstractPage({ loaderData }: Route.ComponentProps) {
-  const { edition, abstract, prev, next } = loaderData;
+  const { edition, abstract, prev, next, slot } = loaderData;
   const when = [
     dateRange(edition.meetingStartsAt, edition.meetingEndsAt),
     venueLine(edition.venueName, edition.city),
@@ -74,6 +80,12 @@ export default function AbstractPage({ loaderData }: Route.ComponentProps) {
           <Text>{[codeLabel, level, format, abstract.topic].filter(Boolean).join(" · ")}</Text>
           {when ? <Text tone="muted">{when}</Text> : null}
         </Stack>
+        {slot ? (
+          <AbstractSlotLine
+            slot={slot}
+            calendarHref={`/meetings/${edition.slug}/abstracts/${abstract.id}/calendar.ics`}
+          />
+        ) : null}
       </Stack>
 
       {abstract.authors.length > 0 ? (

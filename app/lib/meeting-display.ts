@@ -178,3 +178,46 @@ export function untopicedLabelOf(
     ? "Oral Presentations"
     : "Other Presentations";
 }
+
+/** The part of a program slot a page shows; the data layer's AbstractSlot carries it. */
+export type SlotTimes = {
+  day: Date | string | null;
+  startsAt: Date | string | null;
+  endsAt: Date | string | null;
+  ownTime: boolean;
+};
+
+const WEEKDAY = new Intl.DateTimeFormat("en-US", {
+  timeZone: MEETING_ZONE,
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+});
+const CLOCK = new Intl.DateTimeFormat("en-US", {
+  timeZone: MEETING_ZONE,
+  hour: "numeric",
+  minute: "2-digit",
+});
+const CLOCK_ZONE = new Intl.DateTimeFormat("en-US", {
+  timeZone: MEETING_ZONE,
+  hour: "numeric",
+  minute: "2-digit",
+  timeZoneName: "short",
+});
+
+/**
+ * When a slot is, in Central: "Friday, October 16, 2:00–3:30 PM CDT" for a session, "Friday, October 16, 2:15 PM CDT"
+ * for a talk with its own time (its end is not on the program), the day alone when no time is set, or "".
+ */
+export function slotWhen(slot: SlotTimes): string {
+  const at = (value: Date | string | null) => (value === null ? null : new Date(value));
+  const day = at(slot.day);
+  const start = at(slot.startsAt);
+  const end = slot.ownTime ? null : at(slot.endsAt);
+  const time = start
+    ? end && end > start
+      ? `${CLOCK.format(start)}–${CLOCK_ZONE.format(end)}`
+      : CLOCK_ZONE.format(start)
+    : "";
+  return [day ? WEEKDAY.format(day) : "", time].filter((p) => p.length > 0).join(", ");
+}

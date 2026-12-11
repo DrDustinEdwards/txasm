@@ -22,7 +22,7 @@ import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
 import { env } from "cloudflare:workers";
 import { DATE_TIME } from "~/lib/format";
 import { formError } from "~/lib/form.server";
-import { remindPresenters } from "~/lib/outreach.server";
+import { emailPresenterTimes, remindPresenters } from "~/lib/outreach.server";
 import "capsomer/disclosure.css";
 import "~/styles/admin-pages.css";
 
@@ -86,11 +86,29 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   );
   const { matching: _matching, ...list } = queryList(rows, new URL(request.url), spec);
   const unregistered = rows.filter((row) => !row.registered).length;
-  return { edition, list, registered: rows.length - unregistered, unregistered };
+  // The abstracts with a slot on the published program: the ones whose presenters can be sent their times.
+  const slots = await da.program.slotsFor(abstracts.map((abs) => abs.abstractId));
+  return {
+    edition,
+    list,
+    registered: rows.length - unregistered,
+    unregistered,
+    scheduled: slots.size,
+  };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
   const { actor, da, form, intent } = await requireChairForm(request, params.editionId);
+  if (intent === "times") {
+    const note = String(form.get("note") ?? "").trim();
+    try {
+      const edition = await da.editions.getById(actor, params.editionId);
+      const result = await emailPresenterTimes(env, da, actor, edition, note || null);
+      return { ok: result.summary };
+    } catch (error) {
+      return formError(error);
+    }
+  }
   if (intent !== "remind") return { error: "Unknown action." };
   const subject = String(form.get("subject") ?? "").trim();
   const message = String(form.get("message") ?? "").trim();
@@ -105,7 +123,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 }
 
 export default function EditionPresenters({ loaderData }: Route.ComponentProps) {
-  const { edition, list, registered, unregistered } = loaderData;
+  const { edition, list, registered, unregistered, scheduled } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const busy = useNavigation().state === "submitting";
   const base = `/admin/editions/${edition.id}`;
@@ -237,6 +255,38 @@ export default function EditionPresenters({ loaderData }: Route.ComponentProps) 
                 }}
               >
                 Send Email
+              </ConfirmButton>
+            </div>
+          </Stack>
+        </Disclosure>
+      ) : null}
+      {scheduled > 0 ? (
+        <Disclosure summary="Email Presenters Their Times" size="sm" marker="triangle">
+          <Stack as={Form} method="post" gap={3} noValidate>
+            <input type="hidden" name="intent" value="times" />
+            <Text size="small" tone="muted">
+              Each presenter of the {scheduled === 1 ? "abstract" : `${scheduled} abstracts`} on the
+              published program gets its day, time, session and room, and a link to its page, which
+              has an Add to Calendar button. Anyone emailed in the last 12 hours is skipped.
+            </Text>
+            <Field label="Note at the Top (Optional)">
+              <textarea id="note" name="note" rows={3} maxLength={2000} className="cap-input" />
+            </Field>
+            <div>
+              <ConfirmButton
+                disabled={busy}
+                className="cap-btn"
+                data-variant="primary"
+                data-size="sm"
+                confirm={{
+                  title: "Email presenters their times?",
+                  body: [
+                    `Each presenter on the ${edition.name} program gets their day, time and room. Sent email cannot be recalled.`,
+                  ],
+                  action: "Send Emails",
+                }}
+              >
+                Send Times
               </ConfirmButton>
             </div>
           </Stack>

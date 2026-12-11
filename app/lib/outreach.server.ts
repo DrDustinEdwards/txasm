@@ -8,10 +8,12 @@ import {
   type EmailContent,
   decisionEmail,
   presenterReminderEmail,
+  presenterTimesEmail,
   reviewReminderEmail,
 } from "./email.server";
 import { sendDeliverable } from "./deliverability.server";
 import { formatDeadline } from "./format";
+import { slotWhen } from "./meeting-display";
 import type { ReminderRole } from "./data-access/reminders";
 
 interface Outgoing extends EmailContent {
@@ -183,6 +185,66 @@ export async function remindPresenters(
   return {
     summary:
       outreachSummary(result, unregistered.size - fresh.length) +
+      (later > 0 ? ` ${later} more are left: send again.` : ""),
+  };
+}
+
+/**
+ * Emails each presenter of an abstract on the published program their day, time, session and room, one mail per person
+ * listing all of theirs, and logs each send. A person emailed in the last 12 hours is skipped; one click mails at most
+ * MAIL_BATCH people.
+ */
+export async function emailPresenterTimes(
+  env: Env,
+  da: DataAccess,
+  actor: Actor,
+  edition: { id: string; name: string; slug: string },
+  note: string | null,
+): Promise<{ summary: string }> {
+  const [rows, recent] = await Promise.all([
+    da.presenters.listForEdition(actor, edition.id),
+    da.emailLog.lastSent(actor, edition.id, "presenter_times", new Date(Date.now() - RECENT_MS)),
+  ]);
+  const slots = await da.program.slotsFor(rows.map((abs) => abs.abstractId));
+  const people = new Map<
+    string,
+    { name: string; items: Array<{ title: string; when: string; where: string; url: string }> }
+  >();
+  for (const abs of rows) {
+    const slot = slots.get(abs.abstractId);
+    if (!slot) continue;
+    const item = {
+      title: abs.title,
+      when: slotWhen(slot),
+      where: [slot.sessionTitle, slot.location].filter(Boolean).join(", "),
+      url: `${env.BETTER_AUTH_URL}/meetings/${edition.slug}/abstracts/${abs.abstractId}`,
+    };
+    for (const person of abs.presenters) {
+      if (!person.email) continue;
+      const entry = people.get(person.email) ?? { name: person.name, items: [] };
+      entry.items.push(item);
+      people.set(person.email, entry);
+    }
+  }
+  const fresh = [...people].filter(([email]) => recent.get(email)?.outcome !== "sent");
+  const batch = fresh.slice(0, MAIL_BATCH);
+  const programUrl = `${env.BETTER_AUTH_URL}/meetings/${edition.slug}/program`;
+  const result = await sendLogged(
+    env,
+    da,
+    actor,
+    edition.id,
+    "presenter_times",
+    batch.map(([email, person]) => ({
+      to: email,
+      name: person.name,
+      ...presenterTimesEmail({ meetingName: edition.name, note, items: person.items, programUrl }),
+    })),
+  );
+  const later = fresh.length - batch.length;
+  return {
+    summary:
+      outreachSummary(result, people.size - fresh.length) +
       (later > 0 ? ` ${later} more are left: send again.` : ""),
   };
 }
