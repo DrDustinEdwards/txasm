@@ -41,7 +41,6 @@ const spec = {
       label: "Show",
       options: [
         { value: "all", label: "Everyone" },
-        { value: "hidden", label: "Hidden" },
         { value: "no-email", label: "No Email" },
       ],
     },
@@ -58,7 +57,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const state = readListState(url, spec);
   const found = await da.people.page(actor, {
     q: state.q,
-    show: state.filters.show as "all" | "hidden" | "no-email",
+    show: state.filters.show as "all" | "no-email",
     sort: state.sort as "name" | "institution" | "emails" | "added",
     dir: state.dir,
     limit: PER_PAGE,
@@ -153,17 +152,6 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
       drop: 1,
       cell: (row) => formatDate(row.createdAt, DATE_MEDIUM),
     },
-    ...(list.rows.some((row) => row.hidden)
-      ? [
-          {
-            key: "status",
-            header: "Status",
-            phone: "status" as const,
-            cell: (row: (typeof list.rows)[number]) =>
-              row.hidden ? <Pill tone="muted">Hidden</Pill> : null,
-          },
-        ]
-      : []),
   ];
 
   return (

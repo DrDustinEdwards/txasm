@@ -64,11 +64,9 @@ test("searches, pages and counts each filter with the search kept", async () => 
   assert.equal(paged.total, 3);
 });
 
-test("the filters split people by hidden and by having no email", async () => {
+test("the filter splits people by having no email", async () => {
   const all = await ask();
-  assert.equal(all.counts.hidden, 0);
   assert.equal(all.counts["no-email"], 3);
   const none = await ask({ show: "no-email" });
   assert.equal(none.total, 3);
-  assert.equal((await ask({ show: "hidden" })).rows.length, 0);
 });
