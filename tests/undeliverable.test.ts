@@ -11,8 +11,8 @@ import { openTestData } from "./d1";
 let mf: Miniflare;
 let da: Awaited<ReturnType<typeof openTestData>>["da"];
 let db: Awaited<ReturnType<Miniflare["getD1Database"]>>;
-const admin = { userId: "u-admin", admin: true, grants: [], areas: [] } as unknown as Actor;
-const plain = { userId: "u-plain", grants: [], areas: [] } as unknown as Actor;
+const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
+const plain: Actor = { userId: "u-plain", grants: [] } as Actor;
 
 const sent: string[] = [];
 let refuse = new Set<string>();
