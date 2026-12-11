@@ -202,7 +202,7 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
           <Title as="h2" size={4} id="dates-heading">
             Dates
           </Title>
-          <DateTimeline label="The meeting's dates, earliest first" steps={steps} />
+          <DateTimeline label="The Meeting's Dates, Earliest First" steps={steps} />
         </Stack>
       ) : null}
 

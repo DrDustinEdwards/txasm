@@ -46,7 +46,10 @@ export function ReminderPanel({
         </Text>
         {people.length > 0 ? (
           <>
-            <ul className="plain-lines" aria-label={`${noun} with work open`}>
+            <ul
+              className="plain-lines"
+              aria-label={`${noun.charAt(0).toUpperCase()}${noun.slice(1)} With Work Open`}
+            >
               {people.map((person) => (
                 <li key={person.userId}>
                   <Text as="span" size="small">

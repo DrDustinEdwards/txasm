@@ -124,7 +124,9 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
         mergedInto ? undefined : (
           <>
             {person.slug && !person.hidden ? (
-              <ButtonLink to={`/people/${person.slug}`}>Public Page</ButtonLink>
+              <ButtonLink to={`/people/${person.slug}`} variant="secondary">
+                Public Page
+              </ButtonLink>
             ) : null}
             <PanelButton panel={edit} primary>
               Edit Details
@@ -244,7 +246,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
             <Text size="small" tone="muted">
               From the merged record <Link to={`/admin/people/${m.id}`}>{m.displayName}</Link>:
             </Text>
-            <ul className="divided" aria-label={`Spellings from ${m.displayName}`}>
+            <ul className="divided" aria-label={`Spellings From ${m.displayName}`}>
               {(m.names.length > 0 ? m.names.map((n) => n.name) : [m.displayName]).map((name) => (
                 <li key={name} className="row-pad">
                   {name}
@@ -325,7 +327,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
       </Panel>
 
       <Panel title="Where This Person Appears" headingId="rows-heading">
-        <ul className="divided" aria-label="Where this person appears">
+        <ul className="divided" aria-label="Where This Person Appears">
           {officers.map((o) => (
             <li key={o.id} className="row-pad">
               {o.role ?? "Advisory board"}, {termLabel(o) ?? "dates not recorded"}: printed as{" "}
