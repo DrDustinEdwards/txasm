@@ -18,11 +18,14 @@ import {
 } from "~/lib/meeting-display";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { AbstractContents } from "~/components/abstract-contents";
+import { RegistrationInfo } from "~/components/registration-info";
+import { registrationInfo } from "~/lib/registration-info.server";
+import { testMeetingContext } from "~/lib/test-meeting-guard.server";
 
 export const headers = () => publicPageHeaders();
 
 export function meta({ matches, location, loaderData }: Route.MetaArgs) {
-  const m = loaderData?.meeting;
+  const m = loaderData && "meeting" in loaderData ? loaderData.meeting : null;
   return pageHead(matches, {
     path: location.pathname,
     name: m?.label ?? "Meeting",
@@ -36,6 +39,11 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
 // the next meeting's page is Registration Information.
 export async function loader({ context, params }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
+  // A test meeting the guard let this visitor into has no archive entry: its page is its registration information, which
+  // leads to registering, submitting, its program and its abstracts.
+  if (context.get(testMeetingContext)?.slug === params.slug) {
+    return { test: await registrationInfo(da, await da.editions.get(params.slug), null) };
+  }
   const [meetings, upcoming] = await Promise.all([
     pastMeetings(da, { slug: params.slug }),
     da.editions.listUpcoming(),
@@ -48,10 +56,11 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   const contents = listing
     ? abstractContents(groupByTopic(listing.abstracts), untopicedLabelOf(listing.abstracts))
     : null;
-  return { meeting, contents };
+  return { test: null, meeting, contents };
 }
 
 export default function Meeting({ loaderData }: Route.ComponentProps) {
+  if (loaderData.test) return <RegistrationInfo {...loaderData.test} />;
   const { meeting: m, contents } = loaderData;
   const abstracts = `/meetings/${m.slug}/abstracts`;
   const reading = [

@@ -53,6 +53,8 @@ export function createPaymentList(db: DB) {
           id: schema.payment.id,
           status: schema.payment.status,
           provider: schema.payment.provider,
+          pretend: schema.payment.pretend,
+          isTest: schema.payment.isTest,
           captureId: schema.payment.providerCaptureId,
           currency: schema.payment.currency,
           amountCents: schema.payment.amountCents,

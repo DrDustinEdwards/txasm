@@ -13,11 +13,19 @@ import {
   OPEN,
   PaymentBusyError,
   PROVIDER_METHOD,
+  providerOf,
+  storedProvider,
 } from "./payment-flags";
 import { dueCentsOf, statusOf, summarize } from "../registration-money";
 import { controlsWhere } from "./registration-attendee";
 import { entryWrites, guardedUpdate, ledgerOf } from "./registration-ledger";
 import { refusedByBatch } from "./registration-pricing";
+import { isTestMeeting } from "./real-only";
+import { channelOf as channelIn, MIXED_CART, type PaymentChannel } from "./payment-channel";
+
+export { MIXED_CART, type PaymentChannel };
+export { covered, endAttempt, giveUp };
+import { covered, endAttempt, giveUp } from "./payment-attempts";
 
 export type Payment = typeof schema.payment.$inferSelect;
 
@@ -27,6 +35,8 @@ export const STILL_CONFIRMING =
 /** What a checkout is for, worked out here from the payer's unpaid registrations. */
 export interface CheckoutQuote {
   paymentId: string;
+  /** Which provider takes it: decided here from the meeting and the fees, never from the browser (see `channelFor`). */
+  channel: PaymentChannel;
   amountCents: number;
   currency: string;
   count: number;
@@ -36,12 +46,6 @@ export type SettleOutcome = "completed" | "already" | "mismatch" | "orphan" | "d
 
 // How many of a payer's open attempts a new checkout asks the provider about first.
 const CHECKED_PER_RUN = 10;
-
-export const covered = (db: DB, paymentId: string) =>
-  db
-    .select({ id: schema.paymentRegistration.registrationId })
-    .from(schema.paymentRegistration)
-    .where(eq(schema.paymentRegistration.paymentId, paymentId));
 
 // What a payment took for each registration it covers, by registration.
 async function linesOf(db: DB, paymentId: string) {
@@ -178,7 +182,7 @@ async function settleOnce(db: DB, row: Payment, capture: Capture): Promise<Settl
     const entry = {
       kind: "payment" as const,
       amountCents: -(owed.get(reg.id) ?? 0),
-      method: PROVIDER_METHOD[row.provider],
+      method: PROVIDER_METHOD[providerOf(row)],
       paymentId: row.id,
       providerRef: capture.captureId,
       createdAt: now,
@@ -196,7 +200,7 @@ async function settleOnce(db: DB, row: Payment, capture: Capture): Promise<Settl
         reg.status === "active"
           ? {
               paymentStatus: status,
-              paymentMethod: PROVIDER_METHOD[row.provider],
+              paymentMethod: PROVIDER_METHOD[providerOf(row)],
               paymentRef: capture.captureId,
               paidAt: now,
             }
@@ -261,21 +265,6 @@ export async function stillOwed(db: DB, row: Payment) {
   return owing.length === asked.size && owing.every((reg) => dueCentsOf(reg) === asked.get(reg.id));
 }
 
-// Closes attempts nothing was taken for yet: the payer backed out, changed what they owe, or never approved. A
-// `pending` attempt may already hold the payer's money, so it is never closed here, only by the provider's own word.
-export const giveUp = (db: DB, where: ReturnType<typeof and>) =>
-  db
-    .update(schema.payment)
-    .set({ status: "failed" })
-    .where(and(where, eq(schema.payment.status, "created")));
-
-// The provider says the attempt took nothing and never will (refused, denied, voided, expired).
-export const endAttempt = (db: DB, where: ReturnType<typeof and>) =>
-  db
-    .update(schema.payment)
-    .set({ status: "failed" })
-    .where(and(where, inArray(schema.payment.status, ["created", "pending"])));
-
 /** A signed-in person paying for the registrations they made. Every method is the payer's own. */
 export function createPayments(db: DB) {
   const mine = async (actor: Actor, paymentId: string) => {
@@ -310,6 +299,17 @@ export function createPayments(db: DB) {
       .filter((row) => row.owedCents > 0);
 
   return {
+    /** The channel the actor's cart for a meeting would be paid through (a ValidationError for a mixed cart). */
+    async channelFor(actor: Actor, editionId: string): Promise<PaymentChannel> {
+      const due = await owing(actor, editionId);
+      if (due.length === 0) throw new ValidationError("There is nothing to pay.");
+      return channelIn(
+        db,
+        editionId,
+        due.map((row) => row.id),
+      );
+    },
+
     /**
      * Starts a checkout for every unpaid registration the actor made for a meeting. The amount is summed here and
      * handed to `open`, which asks the provider for a checkout of exactly that; nothing about it comes from the form.
@@ -366,7 +366,24 @@ export function createPayments(db: DB) {
       if (waiting) throw new ValidationError(STILL_CONFIRMING);
       const id = crypto.randomUUID();
       const amountCents = due.reduce((sum, row) => sum + row.owedCents, 0);
-      const opened = await open({ paymentId: id, amountCents, currency, count: due.length });
+      const channel = await channelIn(
+        db,
+        editionId,
+        due.map((row) => row.id),
+      );
+      const opened = await open({
+        paymentId: id,
+        channel,
+        amountCents,
+        currency,
+        count: due.length,
+      });
+      // The provider that answered is the one the cart is for: the Test Payment only for a test meeting's pretend fees,
+      // and never the live provider for them. Checked again here because a wrong one would be money, or a pretend row.
+      if ((opened.provider === "test") !== (channel === "test")) {
+        throw new ValidationError("This payment cannot be taken that way.");
+      }
+      const test = (await isTestMeeting(db, editionId)) || false;
 
       const lines = due.map((row) => ({
         paymentId: id,
@@ -382,7 +399,9 @@ export function createPayments(db: DB) {
           id,
           editionId,
           payerId: actor.userId,
-          provider: opened.provider,
+          provider: storedProvider(opened.provider),
+          pretend: opened.provider === "test",
+          isTest: test,
           providerOrderId: opened.orderId,
           amountCents,
           currency,

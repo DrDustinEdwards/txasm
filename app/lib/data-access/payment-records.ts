@@ -3,7 +3,7 @@ import { formatMoney } from "@dustinedwards/site-runtime/money";
 import * as schema from "../../db/schema";
 import type { PaymentEvent, PaymentProviderId, WebhookDelivery } from "../payments/provider";
 import type { DB } from "./core";
-import { feeOf } from "./payment-flags";
+import { feeOf, providerIs, storedProvider } from "./payment-flags";
 import type { Payment } from "./payments";
 
 export type DisputeEvent = Extract<PaymentEvent, { kind: "dispute" }>;
@@ -29,10 +29,7 @@ export function createPaymentRecords(db: DB) {
   return {
     byCapture: (provider: PaymentProviderId, captureId: string) =>
       db.query.payment.findFirst({
-        where: and(
-          eq(schema.payment.provider, provider),
-          eq(schema.payment.providerCaptureId, captureId),
-        ),
+        where: and(providerIs(provider), eq(schema.payment.providerCaptureId, captureId)),
       }),
 
     byId: (id: string) => db.query.payment.findFirst({ where: eq(schema.payment.id, id) }),
@@ -175,7 +172,7 @@ export function createPaymentRecords(db: DB) {
       await db
         .insert(schema.unmatchedPaymentEvent)
         .values({
-          provider,
+          provider: storedProvider(provider),
           providerEventId: delivery.eventId || `${delivery.type}:${delivery.resourceId}`,
           eventType: delivery.type,
           resourceId: delivery.resourceId,

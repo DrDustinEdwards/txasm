@@ -45,6 +45,8 @@ export function parseFee(form: FormData): FeeInput {
     capacity: capacity ? Number(capacity) : null,
     sortOrder: parseSortOrder(form.get("sortOrder")),
     active: form.get("active") != null,
+    // The Real Payment box is on the form only for an admin in a test meeting; a form without it leaves the fee as it was.
+    realPayment: form.get("realPaymentShown") != null ? form.get("realPayment") != null : undefined,
   };
 }
 

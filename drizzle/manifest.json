@@ -91,6 +91,7 @@
     "0086_payment_fees_disputes.sql": "277f395bdcd55fcd66d8ad71aba56a94dc6607cc1f2cd09b3f308093b8149cd2",
     "0087_dispute_check_triggers.sql": "a2e249c616438b1b8be85eaab9d49ae74321d0a8a709d05ec8d498450c816ffc",
     "0088_dispute_handled.sql": "ceba11d14dccb27d16501015d764b17d9322f59ae77b019480b8ff44f24a16db",
-    "0089_badge_printing.sql": "14ff2fd198bf0ef76bf164650833ddc2ca95e73d7ccba2547ebe9b385dc2f3be"
+    "0089_badge_printing.sql": "14ff2fd198bf0ef76bf164650833ddc2ca95e73d7ccba2547ebe9b385dc2f3be",
+    "0090_test_meeting.sql": "c7e73451da5c505c8858f4923963e46769e28ef20c077e768fcb53221353722a"
   }
 }

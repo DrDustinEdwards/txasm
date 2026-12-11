@@ -13,6 +13,7 @@ const meetingColumns = {
   editionId: schema.edition.id,
   meetingName: schema.edition.name,
   meetingSlug: schema.edition.slug,
+  isTest: schema.edition.isTest,
 };
 
 export function createNotices(db: DB) {

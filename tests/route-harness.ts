@@ -32,7 +32,7 @@ registerHooks({
         : next(specifier, context),
   load: (url, context, next) =>
     // A route's stylesheet imports are the bundler's; a test has no use for them.
-    url.endsWith(".css")
+    /\.css(\?url)?$/.test(url)
       ? { format: "module", source: "export default {};", shortCircuit: true }
       : url === "txasm-test:cloudflare-workers"
         ? {

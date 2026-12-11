@@ -14,6 +14,7 @@ import {
   splitPersonName,
 } from "./people-names";
 import { mostCommon, type NameSuggestion, suggestionsFor } from "./people-suggestions";
+import { inRealMeeting, realMeeting } from "./real-only";
 
 // Matching printed names to people. Cautious by design (the design doc, "Matching old names to people"): the same full
 // name with a compatible institution links by itself; a name at institutions that do not fit, a middle name or initial,
@@ -91,7 +92,8 @@ async function officerEntries(db: DB): Promise<Entry[]> {
       personId: schema.awardRecipient.personId,
       mentorPersonId: schema.awardRecipient.mentorPersonId,
     })
-    .from(schema.awardRecipient);
+    .from(schema.awardRecipient)
+    .where(inRealMeeting(schema.awardRecipient.editionId));
   // Rows of who served at a meeting (meeting_role) that no email linked.
   const served = await db
     .select({
@@ -100,7 +102,7 @@ async function officerEntries(db: DB): Promise<Entry[]> {
       institution: schema.meetingRole.institution,
     })
     .from(schema.meetingRole)
-    .where(isNull(schema.meetingRole.personId));
+    .where(and(inRealMeeting(schema.meetingRole.editionId), isNull(schema.meetingRole.personId)));
   const out: (Entry | null)[] = [];
   for (const r of served) out.push(entry("served", r.id, r.name, r.institution));
   for (const r of officers) out.push(entry("officer", r.id, r.name, r.institution));
@@ -122,7 +124,13 @@ async function authorEntries(db: DB): Promise<Entry[]> {
     })
     .from(schema.author)
     .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
-    .where(and(isNull(schema.author.personId), inArray(schema.abstract.status, LINKABLE_STATUSES)));
+    .where(
+      and(
+        inRealMeeting(schema.abstract.editionId),
+        isNull(schema.author.personId),
+        inArray(schema.abstract.status, LINKABLE_STATUSES),
+      ),
+    );
   const affiliations = await db
     .select({
       authorId: schema.authorAffiliation.authorId,
@@ -409,7 +417,12 @@ export function createPeopleMatching(db: DB) {
           editionId: schema.awardRecipient.editionId,
         })
         .from(schema.awardRecipient)
-        .where(isNull(schema.awardRecipient.abstractId));
+        .where(
+          and(
+            inRealMeeting(schema.awardRecipient.editionId),
+            isNull(schema.awardRecipient.abstractId),
+          ),
+        );
       const authors = await db
         .select({
           abstractId: schema.author.abstractId,
@@ -421,7 +434,7 @@ export function createPeopleMatching(db: DB) {
         .from(schema.author)
         .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
         .innerJoin(schema.edition, eq(schema.edition.id, schema.abstract.editionId))
-        .where(eq(schema.abstract.status, "accepted"));
+        .where(and(realMeeting, eq(schema.abstract.status, "accepted")));
       // By the year of the meeting, and by the meeting itself for a recipient row that names its meeting.
       const byNameYear = new Map<string, Set<string>>();
       const add = (key: string, abstractId: string) =>

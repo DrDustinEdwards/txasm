@@ -2,7 +2,13 @@ import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
 import { footerLinks, sectionLinks } from "~/lib/footer-links";
 import { Stack } from "capsomer/react/stack";
 import { routerRenderLink } from "capsomer/react/link";
-import { Outlet, useLocation, useMatches, useRouteLoaderData } from "react-router";
+import {
+  Outlet,
+  type ShouldRevalidateFunction,
+  useLocation,
+  useMatches,
+  useRouteLoaderData,
+} from "react-router";
 import { isHttpUrl } from "@dustinedwards/site-runtime/url";
 import { initials } from "capsomer/behavior/avatar";
 import { SiteHeader, type HeaderGroup, type HeaderSection } from "capsomer/react/site-header";
@@ -10,6 +16,7 @@ import type { Route } from "./+types/public.layout";
 import type { loader as rootLoader } from "~/root";
 import { getUserContext } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
+import { testMeetingContext } from "~/lib/test-meeting-guard.server";
 import { dateRange } from "~/lib/meeting-display";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { BrandFooter } from "~/components/brand-footer";
@@ -65,8 +72,24 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     isOfficer: areas.length > 0,
     // The Meetings menu leads with the next meeting.
     next: upcoming[0] ? menuMeeting(upcoming[0]) : null,
+    // Set by the guard (test-meeting-guard.server.ts) on a page of a test meeting the visitor may open.
+    // The words come from here so the layout's code, which every public page loads, carries none of them.
+    testMeeting:
+      context.get(testMeetingContext) === null
+        ? null
+        : ([
+            "Test Meeting",
+            "Nothing here is real. Only a fee marked Real Payment takes money.",
+          ] as const),
   };
 }
+
+// The banner follows the address, so a client-side move to or from a test meeting's page changes it.
+export const shouldRevalidate: ShouldRevalidateFunction = ({
+  currentUrl,
+  nextUrl,
+  defaultShouldRevalidate,
+}) => currentUrl.pathname !== nextUrl.pathname || defaultShouldRevalidate;
 
 const AWARDS_GROUPS: HeaderGroup[] = [
   {
@@ -223,8 +246,10 @@ function PublicFooter({ settings }: { settings: PlatformSettings | undefined }) 
 // error page's header is the signed-out one.
 function Frame({
   user,
+  test = null,
   children,
 }: {
+  test?: readonly [string, string] | null;
   user?: {
     email: string | null;
     isAdmin: boolean;
@@ -246,6 +271,18 @@ function Frame({
         wordmark={siteLabelsOf(settings).short}
         theme={rootData?.theme ?? null}
       />
+      {test ? (
+        // Capsomer's banner as its own markup (banner.md), not the component: no page that is not a test meeting's
+        // pays for the component's code.
+        <div className="cap-page" data-test-banner>
+          <div className="cap-banner" data-tone="warn" role="status">
+            <div className="cap-banner-body">
+              <p className="cap-banner-title">{test[0]}</p>
+              <p className="cap-banner-text">{test[1]}</p>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <main id="main" tabIndex={-1} className="cap-page txasm-main">
         {children}
       </main>
@@ -255,8 +292,9 @@ function Frame({
 }
 
 export default function PublicLayout({ loaderData }: Route.ComponentProps) {
+  const { testMeeting, ...user } = loaderData;
   return (
-    <Frame user={loaderData}>
+    <Frame user={user} test={testMeeting}>
       <Outlet />
     </Frame>
   );

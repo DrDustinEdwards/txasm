@@ -8,6 +8,7 @@
 //   npx tsx scripts/db-constraints.ts --refunds     drizzle/0082_refund_check_triggers.sql
 //   npx tsx scripts/db-constraints.ts --held        drizzle/0084_held_check_triggers.sql
 //   npx tsx scripts/db-constraints.ts --disputes    drizzle/0087_dispute_check_triggers.sql
+//   npx tsx scripts/db-constraints.ts --test-meeting  the triggers at the end of drizzle/0090_test_meeting.sql
 //   npx tsx scripts/db-constraints.ts --violations
 import {
   laterMigrationSql,
@@ -32,5 +33,7 @@ process.stdout.write(
               ? laterMigrationSql(4)
               : flag("--disputes")
                 ? laterMigrationSql(5)
-                : migrationSql(),
+                : flag("--test-meeting")
+                  ? laterMigrationSql(6)
+                  : migrationSql(),
 );

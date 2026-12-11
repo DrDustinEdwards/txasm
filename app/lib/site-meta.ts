@@ -94,6 +94,8 @@ export const ROBOTS_DISALLOW = [
   // A wildcard (one path segment, as in robots.txt and the prefetch rules): a meeting's registration and its payment
   // return. isPrivatePath reads it too.
   "/meetings/*/register",
+  // A test meeting's private link: the token is in the address, so no crawler is pointed at it and no cache keeps it.
+  "/test-meeting/",
   "/login",
   "/sign-in",
   "/signout",

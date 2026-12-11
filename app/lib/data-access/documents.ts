@@ -137,6 +137,8 @@ export function createDocuments(db: DB) {
           and(
             inArray(schema.document.category, ["program", "abstract_book"]),
             eq(schema.document.status, "published"),
+            // A document of a test meeting is no archive record.
+            sql`(${schema.document.editionId} is null or ${schema.document.editionId} not in (select id from edition where is_test = 1))`,
           ),
         )
         .orderBy(schema.document.sortOrder, desc(schema.document.year), schema.document.slug);

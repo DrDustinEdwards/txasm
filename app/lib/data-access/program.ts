@@ -24,6 +24,7 @@ import {
   type PublicProgram,
 } from "./program-model";
 import { PLATFORM_SETTINGS_ID, resolveSettings } from "./settings";
+import { realMeeting } from "./real-only";
 
 // Program sessions. Chair/admin, except getPublicProgram which is public by
 // design and returns data only for a meeting at a public stage.
@@ -215,6 +216,7 @@ export function createProgramSessions(db: DB) {
         .innerJoin(schema.edition, eq(schema.edition.id, schema.programSession.editionId))
         .where(
           and(
+            realMeeting,
             inArray(schema.edition.status, PROGRAM_PUBLIC_STATUSES),
             only ? eq(schema.edition.slug, only.slug) : undefined,
           ),

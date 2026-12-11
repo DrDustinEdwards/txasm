@@ -12,6 +12,7 @@ import {
 } from "./core";
 import { heldEditionMeetings, summarizeTrail } from "../trail";
 import { SEASONS, type Season } from "../vocab";
+import { realMeeting } from "./real-only";
 
 export interface TrailCityInput {
   name: string;
@@ -111,7 +112,8 @@ export function createTrail(db: DB) {
           meetingStartsAt: schema.edition.meetingStartsAt,
           meetingEndsAt: schema.edition.meetingEndsAt,
         })
-        .from(schema.edition),
+        .from(schema.edition)
+        .where(realMeeting),
     ]);
     const derived = heldEditionMeetings(editions, stored, cityRows, new Date());
     // Newest first; within a year the fall meeting comes before the spring one.

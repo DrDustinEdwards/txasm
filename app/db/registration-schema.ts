@@ -26,6 +26,9 @@ export const registrationCategory = sqliteTable(
     currency: text("currency").notNull().default("usd"),
     active: integer("active", { mode: "boolean" }).notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
+    // Only in a test meeting: this fee is paid through the live provider, so real money moves. Every other fee of a test
+    // meeting is paid with the Test Payment. Never set on a real meeting's fee (data-access/registration-fees.ts).
+    realPayment: integer("real_payment", { mode: "boolean" }).notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [index("ix_reg_category_edition").on(t.editionId)],

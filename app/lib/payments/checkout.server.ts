@@ -3,8 +3,15 @@
 // name no provider; adding one is a file beside paypal.server.ts and a branch in paymentProvider (docs/payments.md).
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import type { Actor, DataAccess } from "../data-access";
-import { PaymentBusyError, STILL_CONFIRMING } from "../data-access";
+import {
+  MIXED_CART,
+  PaymentBusyError,
+  providerOf,
+  STILL_CONFIRMING,
+  ValidationError,
+} from "../data-access";
 import { createPayPal } from "./paypal.server";
+import { createTestPayment } from "./test-provider.server";
 import { type PaymentProvider, PaymentProviderError } from "./provider";
 import {
   type PaymentEvents,
@@ -27,6 +34,33 @@ export function paymentProvider(env: Env, fetcher: typeof fetch = fetch): Paymen
   if (!clientId || !clientSecret || !webhookId) return null;
   const live = env.PAYPAL_ENV?.trim().toLowerCase() === "live";
   return createPayPal({ clientId, clientSecret, webhookId, live }, fetcher);
+}
+
+/**
+ * How a payer's cart for a meeting is paid, for the registration page: the provider's name for the Pay button, and
+ * whether it is the pretend one. Decided on the server from the meeting and its fees (PaymentChannel), never from
+ * anything the browser sends. Null when nothing can be paid online: no cart, a mixed test cart (the page says so), or the
+ * live provider is not set up.
+ */
+export async function payChoice(
+  da: DataAccess,
+  env: Env,
+  actor: Actor,
+  editionId: string,
+  testProvider: PaymentProvider = createTestPayment(),
+): Promise<{ label: string; pretend: boolean } | { error: string } | null> {
+  let channel: Awaited<ReturnType<DataAccess["payments"]["channelFor"]>>;
+  try {
+    channel = await da.payments.channelFor(actor, editionId);
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return error.message === MIXED_CART ? { error: MIXED_CART } : null;
+    }
+    throw error;
+  }
+  if (channel === "test") return { label: testProvider.label, pretend: true };
+  const live = paymentProvider(env);
+  return live ? { label: live.label, pretend: false } : null;
 }
 
 const PAYMENT_OUTCOMES = ["paid", "pending", "failed", "stale", "canceled", "review"] as const;
@@ -58,15 +92,29 @@ const returnPath = (slug: string) => `${registerPath(slug)}/payment`;
 export async function startCheckout(
   da: DataAccess,
   events: PaymentEvents,
-  provider: PaymentProvider,
+  live: PaymentProvider | null,
   actor: Actor,
   edition: { id: string; slug: string; name: string },
   origin: string,
   receipt?: SendReceipt,
+  testProvider: PaymentProvider = createTestPayment(),
 ): Promise<{ url: string } | { error: string } | { settled: PaymentOutcome }> {
+  // The data layer says what takes this cart's money: the live provider for a real meeting and for a test meeting's cart
+  // of Real Payment fees, the Test Payment for the rest, and a mixed cart is refused.
+  let channel: "live" | "test";
+  try {
+    channel = await da.payments.channelFor(actor, edition.id);
+  } catch (error) {
+    // Only the mixed cart is the payer's to read; "nothing to pay" and the rest are refused as before.
+    if (error instanceof ValidationError && error.message === MIXED_CART)
+      return { error: MIXED_CART };
+    throw error;
+  }
+  const provider = channel === "test" ? testProvider : live;
+  if (!provider) return { error: "Online payment is not available. An organizer records it." };
   try {
     for (const row of await da.payments.openFor(actor, edition.id)) {
-      if (row.provider !== provider.id) continue;
+      if (providerOf(row) !== provider.id) continue;
       const found = await reconcilePayment(events, provider, row, receipt);
       if (found.state === "paid" || found.state === "review") return { settled: found.state };
       if (found.state === "pending") return { error: STILL_CONFIRMING };
@@ -83,6 +131,9 @@ export async function startCheckout(
   }
   try {
     const { approveUrl } = await da.payments.start(actor, edition.id, async (quote) => {
+      // The cart changed between the two reads (a registration added or removed): the payer starts again.
+      if (quote.channel !== channel)
+        throw new ValidationError("Your registrations changed. Try again.");
       const back = new URL(returnPath(edition.slug), origin);
       back.searchParams.set("payment", quote.paymentId);
       const checkout = await provider.createCheckout({
@@ -106,13 +157,16 @@ export async function startCheckout(
 /** The payer is back from the provider: take the money if the attempt still stands, and say how it ended. */
 export async function finishCheckout(
   da: DataAccess,
-  provider: PaymentProvider | null,
+  live: PaymentProvider | null,
   actor: Actor,
   paymentId: string,
   canceled: boolean,
   receipt?: SendReceipt,
+  testProvider: PaymentProvider = createTestPayment(),
 ): Promise<PaymentOutcome> {
   const { payment, state } = await da.payments.forCapture(actor, paymentId);
+  // A payment row says which provider made it (pretend ones the Test Payment): the row decides, not the request.
+  const provider = providerOf(payment) === "test" ? testProvider : live;
   if (state === "done") return "paid";
   if (state === "review") return "review";
   // A capture was tried and its end is not known: neither the payer nor this page closes it. The provider's answer does.
@@ -121,7 +175,7 @@ export async function finishCheckout(
     await da.payments.markFailed(actor, paymentId);
     return "canceled";
   }
-  if (state === "stale" || provider?.id !== payment.provider) return "stale";
+  if (state === "stale" || provider?.id !== providerOf(payment)) return "stale";
   let result: Awaited<ReturnType<PaymentProvider["capture"]>>;
   try {
     result = await provider.capture(payment.providerOrderId);

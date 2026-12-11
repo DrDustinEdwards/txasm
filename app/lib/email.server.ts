@@ -5,6 +5,7 @@
 // Mail goes out when EMAIL_ENABLED is on and the binding exists (both set in wrangler.jsonc). Without them, as in a local
 // run, sendEmail hands ./email no binding and the send comes back not_configured, logged without its body.
 
+import { TEST_MAIL_LINE, TEST_MAIL_PREFIX } from "./test-meeting-access";
 import { type Mail, type SendOutcome, sendEmail as send } from "@dustinedwards/site-runtime/email";
 import { SIGN_IN_EXPIRES_IN_WORDS, type NoticeDetail } from "@dustinedwards/site-runtime/sign-in";
 import {
@@ -62,9 +63,14 @@ export function emailEnabled(env: Env): boolean {
 export function sendEmail(
   env: Env,
   { plain, ...message }: Omit<Mail, "from"> & { plain?: PlainBody },
-  options: { secrets?: readonly string[]; names?: SiteNames } = {},
+  options: { secrets?: readonly string[]; names?: SiteNames; testMeeting?: boolean } = {},
 ): Promise<SendOutcome> {
   const e = env as unknown as EmailEnv;
+  // A mail from a test meeting goes out as any other, so it can be seen, and says at once that it is a test.
+  if (options.testMeeting) {
+    const marked = inTestMeeting({ ...message, plain });
+    return sendEmail(env, marked, { ...options, testMeeting: false });
+  }
   const on = emailEnabled(env);
   const from = {
     email: e.EMAIL_FROM ?? "",
@@ -72,6 +78,21 @@ export function sendEmail(
   };
   const html = plain ? plainHtml(message, plain, from.name) : message.html;
   return send(on ? e.SEND_EMAIL : undefined, { ...message, html, from }, options);
+}
+
+/** A mail as a test meeting sends it: "[Test]" before the subject and a first line saying where it is from. */
+export function inTestMeeting<
+  T extends { subject: string; text?: string; html?: string; plain?: PlainBody },
+>(mail: T): T {
+  return {
+    ...mail,
+    subject: `${TEST_MAIL_PREFIX} ${mail.subject}`,
+    text: mail.text ? `${TEST_MAIL_LINE}\n\n${mail.text}` : TEST_MAIL_LINE,
+    ...(mail.html ? { html: `<p>${TEST_MAIL_LINE}</p>${mail.html}` } : {}),
+    ...(mail.plain
+      ? { plain: { ...mail.plain, lines: [TEST_MAIL_LINE, ...mail.plain.lines] } }
+      : {}),
+  };
 }
 
 // Template builders. Pure functions returning EmailContent. Plain professional

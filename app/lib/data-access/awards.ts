@@ -41,6 +41,7 @@ import type {
   AwardWithStats,
   AwardYearGroup,
 } from "./award-types";
+import { inRealMeeting } from "./real-only";
 
 /** The most award recipients one search returns. */
 export const AWARD_SEARCH_LIMIT = 200;
@@ -153,7 +154,13 @@ export function createAwards(db: DB) {
           lastYear: max(schema.awardRecipient.year),
         })
         .from(schema.award)
-        .leftJoin(schema.awardRecipient, eq(schema.awardRecipient.awardId, schema.award.id))
+        .leftJoin(
+          schema.awardRecipient,
+          and(
+            eq(schema.awardRecipient.awardId, schema.award.id),
+            inRealMeeting(schema.awardRecipient.editionId),
+          ),
+        )
         .groupBy(schema.award.id)
         .orderBy(schema.award.sortOrder, schema.award.name);
       return rows.map(({ award, ...stats }) => ({ ...award, ...stats }));
@@ -307,7 +314,12 @@ async function recipientsForAward(db: DB, awardId: string): Promise<AwardRecipie
     await db
       .select(recipientColumns)
       .from(schema.awardRecipient)
-      .where(eq(schema.awardRecipient.awardId, awardId))
+      .where(
+        and(
+          eq(schema.awardRecipient.awardId, awardId),
+          inRealMeeting(schema.awardRecipient.editionId),
+        ),
+      )
       .orderBy(
         // Years newest first by their first four digits ("2023-24" is 2023), whatever sort order each row holds.
         desc(sql`cast(substr(${schema.awardRecipient.year}, 1, 4) as integer)`),
@@ -322,7 +334,10 @@ export function createAwardRecipients(db: DB) {
   return {
     /** Public, read-only: how many recipients the awards list. */
     async count(): Promise<number> {
-      const [row] = await db.select({ n: count() }).from(schema.awardRecipient);
+      const [row] = await db
+        .select({ n: count() })
+        .from(schema.awardRecipient)
+        .where(inRealMeeting(schema.awardRecipient.editionId));
       return row?.n ?? 0;
     },
 
@@ -466,7 +481,7 @@ export function createAwardRecipients(db: DB) {
         })
         .from(schema.awardRecipient)
         .innerJoin(schema.award, eq(schema.awardRecipient.awardId, schema.award.id))
-        .where(conditions.length ? and(...conditions) : undefined)
+        .where(and(inRealMeeting(schema.awardRecipient.editionId), ...conditions))
         .orderBy(
           desc(schema.awardRecipient.year),
           schema.award.sortOrder,

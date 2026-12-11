@@ -1,7 +1,12 @@
 // What stands behind the webhook (docs/payments.md): the one place an open attempt is brought in line with what the
 // provider says, the scheduled check that runs it, and the moves every path makes once a payment settles.
 import { logEvent } from "@dustinedwards/site-runtime/log";
-import type { Payment, SettleOutcome, getPaymentEvents } from "../data-access";
+import {
+  providerOf,
+  type Payment,
+  type SettleOutcome,
+  type getPaymentEvents,
+} from "../data-access";
 import type { PaymentOutcome } from "./checkout.server";
 import { type PaymentProvider, PaymentProviderError } from "./provider";
 
@@ -127,7 +132,7 @@ export async function reconcileOpenPayments(
   const until = Date.now() + budgetMs;
   let fault: unknown;
   for (const row of await events.unsettled(quietMs)) {
-    if (row.provider !== provider.id) continue;
+    if (providerOf(row) !== provider.id) continue;
     // Out of time, or the provider is down: the rest wait for the next run, which starts with the longest unasked.
     if (Date.now() > until || counts.unreachable > 0) break;
     counts.checked += 1;
@@ -173,7 +178,7 @@ export async function fillMissingFees(
   const started = now();
   let filled = 0;
   for (const row of await events.withoutFees(limit)) {
-    if (row.provider !== provider.id || !row.providerCaptureId) continue;
+    if (providerOf(row) !== provider.id || !row.providerCaptureId) continue;
     if (now() - started >= budgetMs) return { filled, stopped: "time" as const };
     let figures;
     try {

@@ -12,6 +12,7 @@ import { getDataAccess } from "~/lib/data-access";
 import { readThemeCookie } from "capsomer/theme-server";
 import { THEME_COOKIE } from "~/lib/theme";
 import { errorPageTitle } from "~/lib/site-meta";
+import { testMeetingGuard } from "~/lib/test-meeting-guard.server";
 // Inter from txasm's own origin (Fontsource, the file Google Fonts serves, bundled under /assets/): no stylesheet
 // from fonts.googleapis.com blocking the first paint, and no second origin to connect to. The variable file carries
 // Inter's optical sizes, as the Google request asked for.
@@ -20,6 +21,9 @@ import "@fontsource-variable/inter/opsz-italic.css";
 import "./app.css";
 // The short utility names the pages use (.small, .grow, .span-2), after app.css so they win a tie with its rules.
 import "./styles/utilities.css";
+
+// The guard in front of every page under a meeting: a test meeting is a 404 without its link (docs/test-meeting.md).
+export const middleware: Route.MiddlewareFunction[] = [testMeetingGuard];
 
 export const links: Route.LinksFunction = () => [
   // The starburst mark, squared: legible at tab size where the full wordmark would not.

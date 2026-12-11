@@ -40,3 +40,10 @@ export const platformSettings = sqliteTable("platform_settings", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+// The outcome of each AI feature's last failed model call, kept by site-runtime's recordAiOutcome through d1FireStore
+// (./routine) and read by /health's aiOutcomeCheck.
+export const aiOutcomes = sqliteTable("ai_outcomes", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});

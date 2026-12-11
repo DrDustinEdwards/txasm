@@ -2,6 +2,7 @@
 // provider reports that no record here matches is kept for an admin (unmatched_payment_event), never only logged.
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import type { Payment } from "../data-access";
+import { providerOf } from "../data-access";
 import { disputeMoneyKey, reversalKey } from "../data-access/payment-records";
 import type { DisputeEvent, ReversalEvent } from "../data-access/payment-records";
 import { BUYER_FAVOR } from "../vocab";
@@ -88,27 +89,16 @@ async function applyReversal(
 }
 
 /**
- * One webhook delivery. 400 when the signature does not hold; 200 for everything the provider need not send again,
- * including events about payments this site does not know (those are stored for an admin); a thrown error (500) asks the
- * provider to retry.
+ * What a verified delivery does to the site's records. The webhook route reaches it after the provider's signature held;
+ * a test meeting's simulated refund, dispute and reversal (test-events.server.ts) reach it with an event made on the
+ * server, so a simulated event takes the very path a real one does.
  */
-export async function handlePaymentWebhook(
+export async function applyDelivery(
   events: PaymentEvents,
-  provider: PaymentProvider | null,
-  named: string | undefined,
-  request: Request,
+  provider: PaymentProvider,
+  delivery: WebhookDelivery,
   receipt?: SendReceipt,
-): Promise<Response> {
-  if (!provider || provider.id !== named) return new Response("Not found", { status: 404 });
-  let delivery: WebhookDelivery;
-  try {
-    delivery = await provider.readWebhook(request);
-  } catch (error) {
-    if (!(error instanceof WebhookRefusedError)) throw error;
-    // Every delivery refused means a wrong webhook id or a forger; either way someone must look.
-    logEvent("payment_webhook_refused", { provider: provider.id }, { level: "error" });
-    return new Response("Signature not verified", { status: 400 });
-  }
+): Promise<void> {
   const { event } = delivery;
   let outcome: string = event.kind;
   // Why the event is kept for an admin, when it is.
@@ -174,7 +164,7 @@ export async function handlePaymentWebhook(
     const row =
       (await paymentOfCapture(events, provider, event.captureId, receipt)) ??
       (event.invoiceId ? await events.byId(event.invoiceId) : undefined);
-    if (!row || row.provider !== provider.id) {
+    if (!row || providerOf(row) !== provider.id) {
       outcome = "unknown";
       unplaced = "no payment here has this transaction";
     } else if (!sameCurrency(row, event.currency)) {
@@ -202,5 +192,30 @@ export async function handlePaymentWebhook(
     // Money the provider reports that no record here matches is never passed over quietly.
     unplaced ? { level: "error" } : undefined,
   );
+}
+
+/**
+ * One webhook delivery. 400 when the signature does not hold; 200 for everything the provider need not send again,
+ * including events about payments this site does not know (those are stored for an admin); a thrown error (500) asks the
+ * provider to retry.
+ */
+export async function handlePaymentWebhook(
+  events: PaymentEvents,
+  provider: PaymentProvider | null,
+  named: string | undefined,
+  request: Request,
+  receipt?: SendReceipt,
+): Promise<Response> {
+  if (!provider || provider.id !== named) return new Response("Not found", { status: 404 });
+  let delivery: WebhookDelivery;
+  try {
+    delivery = await provider.readWebhook(request);
+  } catch (error) {
+    if (!(error instanceof WebhookRefusedError)) throw error;
+    // Every delivery refused means a wrong webhook id or a forger; either way someone must look.
+    logEvent("payment_webhook_refused", { provider: provider.id }, { level: "error" });
+    return new Response("Signature not verified", { status: 400 });
+  }
+  await applyDelivery(events, provider, delivery, receipt);
   return new Response(null, { status: 204 });
 }

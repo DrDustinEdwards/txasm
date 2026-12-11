@@ -50,6 +50,11 @@ test("the migration files are exactly what the generator prints", () => {
     readFileSync("drizzle/0087_dispute_check_triggers.sql", "utf8"),
     laterMigrationSql(5),
   );
+  // 0090 also holds drizzle's ALTERs and a hand-written trigger, so it must contain the generator's triggers whole.
+  assert.ok(
+    readFileSync("drizzle/0090_test_meeting.sql", "utf8").includes(laterMigrationSql(6).trim()),
+    "0090 holds the generated triggers",
+  );
   assert.ok(constraintRules().length > rulesAt0061().length, "0067 holds the rules 0061 lacks");
   assert.ok(constraintRules().length > 40, "the schema's word lists are all covered");
 });

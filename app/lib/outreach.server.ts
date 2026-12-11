@@ -44,11 +44,12 @@ async function sendLogged(
   const result: OutreachResult = { sent: 0, notSent: 0, failed: 0 };
   const rows = [];
   const names = messages.length > 0 ? await da.settings.get() : undefined;
+  const testMeeting = (await da.testMeetings.find({ editionId }))?.isTest === true;
   for (const message of messages) {
     const outcome = await sendEmail(
       env,
       { to: message.to, subject: message.subject, text: message.text, plain: message.plain },
-      { names },
+      { names, testMeeting },
     );
     if (outcome.sent) result.sent += 1;
     else if (outcome.code === "not_configured") result.notSent += 1;
@@ -193,7 +194,8 @@ export function loggedDecisionSender(env: Env, da: DataAccess, actor: Actor, edi
   ) => {
     const names = await da.settings.get();
     const mail = decisionEmail({ ...payload, names, origin: env.BETTER_AUTH_URL });
-    const outcome = await sendEmail(env, { to: payload.to, ...mail }, { names });
+    const testMeeting = (await da.testMeetings.find({ editionId }))?.isTest === true;
+    const outcome = await sendEmail(env, { to: payload.to, ...mail }, { names, testMeeting });
     await da.emailLog.record(actor, [
       {
         editionId,

@@ -5,6 +5,7 @@ import * as schema from "../../db/schema";
 import type { DB } from "./core";
 import { topIn } from "./people-find";
 import type { EditionStatus, MeetingTie } from "../vocab";
+import { realMeeting } from "./real-only";
 
 // When a person was last active: the later of the last meeting an address of theirs was used for (person_email.last_used_at,
 // set by an outside list's import) and the start of the last meeting they registered for or presented at. A person merged
@@ -40,7 +41,13 @@ export async function lastActive(db: DB, only?: string): Promise<Map<string, num
       .select({ personId: schema.registration.personId, at: max(schema.edition.meetingStartsAt) })
       .from(schema.registration)
       .innerJoin(schema.edition, eq(schema.edition.id, schema.registration.editionId))
-      .where(and(eq(schema.registration.status, "active"), scoped(schema.registration.personId)))
+      .where(
+        and(
+          realMeeting,
+          eq(schema.registration.status, "active"),
+          scoped(schema.registration.personId),
+        ),
+      )
       .groupBy(schema.registration.personId),
     db
       .select({ personId: schema.author.personId, at: max(schema.edition.meetingStartsAt) })
@@ -49,6 +56,7 @@ export async function lastActive(db: DB, only?: string): Promise<Map<string, num
       .innerJoin(schema.edition, eq(schema.edition.id, schema.abstract.editionId))
       .where(
         and(
+          realMeeting,
           eq(schema.author.isPresenting, true),
           eq(schema.abstract.status, "accepted"),
           isNull(schema.abstract.withdrawnAt),
@@ -113,7 +121,11 @@ export async function meetingsAttended(db: DB, id: string): Promise<MeetingAtten
       .from(schema.registration)
       .innerJoin(schema.edition, eq(schema.edition.id, schema.registration.editionId))
       .where(
-        and(eq(schema.registration.status, "active"), inList(schema.registration.personId, group)),
+        and(
+          realMeeting,
+          eq(schema.registration.status, "active"),
+          inList(schema.registration.personId, group),
+        ),
       ),
     db
       .select({ ...editionCols, presenting: schema.author.isPresenting })
@@ -122,6 +134,7 @@ export async function meetingsAttended(db: DB, id: string): Promise<MeetingAtten
       .innerJoin(schema.edition, eq(schema.edition.id, schema.abstract.editionId))
       .where(
         and(
+          realMeeting,
           eq(schema.abstract.status, "accepted"),
           isNull(schema.abstract.withdrawnAt),
           inList(schema.author.personId, group),
@@ -131,7 +144,7 @@ export async function meetingsAttended(db: DB, id: string): Promise<MeetingAtten
       .select(editionCols)
       .from(schema.meetingRole)
       .innerJoin(schema.edition, eq(schema.edition.id, schema.meetingRole.editionId))
-      .where(inList(schema.meetingRole.personId, group)),
+      .where(and(realMeeting, inList(schema.meetingRole.personId, group))),
     db
       .select({ ...editionCols, role: schema.contactImport.role })
       .from(schema.contactImport)

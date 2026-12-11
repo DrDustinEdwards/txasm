@@ -92,6 +92,12 @@ function moneyAndScoreRules(): Rule[] {
     },
     cents("registration", "total_cents"),
     {
+      table: "registration_category",
+      name: "a Real Payment fee belongs to a test meeting",
+      columns: ["real_payment", "edition_id"],
+      expr: "NEW.real_payment = 0 OR EXISTS (SELECT 1 FROM edition WHERE id = NEW.edition_id AND is_test = 1)",
+    },
+    {
       table: "registration_entry",
       name: "amount_cents is a whole number of cents",
       columns: ["amount_cents"],
@@ -146,7 +152,7 @@ export function constraintRules(): Rule[] {
 }
 
 // Rules the schema gained after 0061 was written: a table's triggers are fixed when its migration runs, so these come in
-// later migrations (0067, 0073, 0080, 0082, 0084, then 0087) that each add another pair of triggers, and the earlier files stay exactly what
+// later migrations (0067, 0073, 0080, 0082, 0084, then 0087, then 0090) that each add another pair of triggers, and the earlier files stay exactly what
 // they printed. A null list is a whole new table.
 type LaterColumns = Record<string, string[] | null>;
 const LATER: { suffix: string; columns: LaterColumns }[] = [
@@ -181,6 +187,14 @@ const LATER: { suffix: string; columns: LaterColumns }[] = [
       payment: ["fee_cents", "net_cents"],
       payment_dispute: null,
       unmatched_payment_event: null,
+    },
+  },
+  {
+    suffix: "_test_meeting",
+    columns: {
+      edition: ["is_test"],
+      registration_category: ["real_payment"],
+      payment: ["is_test", "pretend"],
     },
   },
 ];
