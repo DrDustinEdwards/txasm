@@ -5,12 +5,14 @@
 // UPLOADS down only figures, camera-ready files and library pictures fail, with BOOKS down only generated books and the
 // backup.
 //
+// SEND_EMAIL is probed by presence only (emailCheck sends nothing).
 // Not probed: the two rate limit bindings (a read spends the count) and BROWSER (a probe opens a billed session).
 // `sha` is the deployed commit, passed by CI's deploy as DEPLOY_SHA. No table names, counts or keys.
 import {
   authSpikeCheck,
   browserCheck,
   durableObjectCheck,
+  emailCheck,
   aiOutcomeCheck,
   imagesCheck,
   r2Check,
@@ -33,6 +35,8 @@ export function loader({ context }: Route.LoaderArgs) {
       imagesCheck("images", env.IMAGES),
       durableObjectCheck("rate-limiter", env.RATE_LIMITER),
       browserCheck("browser", env.BROWSER),
+      // Proves the SEND_EMAIL binding is there; it mails no one.
+      emailCheck("email", env.SEND_EMAIL),
       // A run of failed sign-ins or sign-in mails in the last hour (auth_events), warn only.
       authSpikeCheck(env.DB),
       aiOutcomeCheck("alt-text", d1FireStore(env.DB, "ai_outcomes")),
