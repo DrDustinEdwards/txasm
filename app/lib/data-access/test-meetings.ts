@@ -1,4 +1,5 @@
 import { and, count, desc, eq, sql } from "drizzle-orm";
+import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import { safeEqual } from "@dustinedwards/site-runtime/compare";
 import { base64url } from "@dustinedwards/site-runtime/encoding";
 import * as schema from "../../db/schema";
@@ -353,10 +354,17 @@ export function createTestMeetings(db: DB) {
         .select({ r2Key: schema.document.r2Key, source: schema.document.source })
         .from(schema.document)
         .where(eq(schema.document.editionId, editionId));
+      // Each statement carries the test-meeting condition itself, as the meeting's own delete does, so none of them can
+      // touch a real meeting's rows whatever was checked above.
+      const ofThis = (column: AnySQLiteColumn) =>
+        and(
+          eq(column, editionId),
+          sql`exists (select 1 from edition where id = ${editionId} and is_test = 1)`,
+        );
       const [, , , gone] = await db.batch([
-        db.delete(schema.document).where(eq(schema.document.editionId, editionId)),
-        db.delete(schema.awardRecipient).where(eq(schema.awardRecipient.editionId, editionId)),
-        db.delete(schema.membership).where(eq(schema.membership.editionId, editionId)),
+        db.delete(schema.document).where(ofThis(schema.document.editionId)),
+        db.delete(schema.awardRecipient).where(ofThis(schema.awardRecipient.editionId)),
+        db.delete(schema.membership).where(ofThis(schema.membership.editionId)),
         db
           .delete(schema.edition)
           .where(and(eq(schema.edition.id, editionId), eq(schema.edition.isTest, true)))
