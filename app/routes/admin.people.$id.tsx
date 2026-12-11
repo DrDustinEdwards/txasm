@@ -54,8 +54,10 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     : [];
   const merged = new URL(request.url).searchParams.get("merged");
   const { activeMonths } = await da.settings.get();
+  const listLines = await da.memberList.linesOf(actor, detail.person.id);
   return {
     ...detail,
+    listLines,
     active: isActive(detail.lastActive, activeMonths),
     activeMonths,
     find: q,
@@ -90,6 +92,10 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       case "split":
         await da.people.split(actor, params.id);
         return { ok: "Merge undone." };
+      case "unlinkListLine":
+        // A wrong "same person" answer on Names to Review: the line goes back there.
+        await da.memberList.unlinkMemberListLine(actor, text("lineId"));
+        return { ok: "Taken off. The line waits on Names to Review again." };
       case "clearUndeliverable":
         await da.undeliverable.clear(actor, text("addressId"), (email) =>
           liftSuppression(context.get(cloudflareContext).env, email),
@@ -106,7 +112,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
   const { person, names, emails, officers, awards, mentored, find, candidates } = loaderData;
   const { roles, membership, mergedInto, mergedFrom, justMerged, lastActive, meetings } =
     loaderData;
-  const { active, activeMonths } = loaderData;
+  const { active, activeMonths, listLines } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const errors = fieldErrorsOf(actionData);
@@ -305,6 +311,34 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
             Active means within {activeMonths} months (Settings).
           </Text>
         </p>
+        {listLines.length > 0 ? (
+          <ul className="divided" aria-label="Membership List Lines">
+            {listLines.map((line) => (
+              <li key={line.id} className="row-pad">
+                Membership list of {line.batch}: {line.givenName} {line.familyName}
+                {line.category ? `, ${line.category}` : ""}
+                {line.affiliation ? `, ${line.affiliation}` : ""}{" "}
+                {line.personCreated ? null : (
+                  <ConfirmForm
+                    intent="unlinkListLine"
+                    fields={{ lineId: line.id }}
+                    variant="default"
+                    label={`Take the ${line.batch} line off ${person.displayName}`}
+                    confirm={{
+                      title: `Take this line off ${person.displayName}?`,
+                      body: [
+                        `The line leaves ${person.displayName}, with the address it filed on them, and waits on Names to Review again.`,
+                      ],
+                      action: "Take Off",
+                    }}
+                  >
+                    Not This Person
+                  </ConfirmForm>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {roles.length === 0 ? (
           <Text tone="muted">No service at a meeting is linked yet.</Text>
         ) : (

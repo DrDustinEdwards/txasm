@@ -7,6 +7,7 @@ import {
   institutionKey,
   namedInstitution,
   normalizeName,
+  sameButMiddle,
   sameName,
   splitAuthorName,
   splitPersonName,
@@ -41,6 +42,17 @@ test("names compare without accents, titles, suffixes or punctuation, and 'Last,
     givenName: "Zed",
     familyName: "Quillfeather",
   });
+});
+
+test("two names are one but for a middle name when the first and last words agree and the middles fit", () => {
+  assert.ok(sameButMiddle("ken p dickson", "ken dickson"));
+  assert.ok(sameButMiddle("ken paul dickson", "ken p dickson"));
+  assert.ok(sameButMiddle("ken dickson", "ken dickson"));
+  assert.ok(!sameButMiddle("ken paul dickson", "ken peter dickson"));
+  assert.ok(!sameButMiddle("ken p dickson", "kent dickson"));
+  assert.ok(!sameButMiddle("ken p q dickson", "ken p dickson"));
+  assert.ok(!sameButMiddle("anna van berg", "anna berg"));
+  assert.ok(!sameButMiddle("k p dickson", "k dickson"));
 });
 
 test("only an admin can match people", async () => {
