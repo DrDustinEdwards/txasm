@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import type { Actor } from "../app/lib/data-access";
 import { ValidationError } from "../app/lib/data-access/core";
+import { termLabel } from "../app/lib/data-access/officers";
 import { openTestData } from "./d1";
 
 // A president's term runs June to June, so a two-year term spans three calendar years: it is stored as a start
@@ -37,9 +38,8 @@ test("a term with years shows as start-end, one without keeps the old text", asy
   assert.deepEqual(terms.sort(), ["1965", "1976", "2024–2026"]);
 });
 
-test("a term needs both years, in order, from 1941", async () => {
+test("a term's years are in order, from 1941, and an end year needs a start year", async () => {
   for (const bad of [
-    { termStart: 2024 },
     { termEnd: 2026 },
     { termStart: 2026, termEnd: 2024 },
     { termStart: 1900, termEnd: 1902 },
@@ -47,6 +47,40 @@ test("a term needs both years, in order, from 1941", async () => {
   ]) {
     await assert.rejects(da.branchOfficers.create(admin, past(bad)), ValidationError);
   }
+});
+
+test("a term can have a start year and no end year", async () => {
+  await da.branchOfficers.create(admin, past({ name: "Open past", termStart: 2019 }));
+  await da.branchOfficers.create(admin, {
+    section: "officer",
+    role: "Archivist",
+    name: "Open now",
+    termStart: 2023,
+  });
+  await da.branchOfficers.create(admin, {
+    section: "officer",
+    role: "President",
+    name: "Open president",
+    termStart: 2027,
+  });
+  await assert.rejects(
+    da.branchOfficers.create(admin, {
+      section: "officer",
+      role: "President",
+      name: "Even year",
+      termStart: 2026,
+    }),
+    ValidationError,
+  );
+  assert.equal(
+    termLabel({ term: null, termStart: 2019, termEnd: null, section: "past" }),
+    "From 2019",
+  );
+  assert.equal(
+    termLabel({ term: null, termStart: 2023, termEnd: null, section: "officer" }),
+    "Since 2023",
+  );
+  assert.equal(termLabel({ term: null, termStart: 1965, termEnd: 1965, section: "past" }), "1965");
 });
 
 test("an officer's email must be an address, or empty", async () => {

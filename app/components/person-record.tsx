@@ -21,6 +21,7 @@ export function PersonRecordPanels({
   officers: Array<{
     id: string;
     role: string | null;
+    section: string;
     term: string | null;
     termStart: number | null;
     termEnd: number | null;

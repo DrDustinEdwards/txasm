@@ -59,14 +59,17 @@ type Row = typeof schema.branchOfficer.$inferSelect;
 const optional = (v: string | null) => v ?? undefined;
 
 /** A term as the page shows it: "2025–2027" (an en dash) from its start and end years, else the old page's text with its
- * year ranges given the same dash. */
+ * year ranges given the same dash. A start year with no end year reads "Since 2023" for someone serving now and
+ * "From 2023" on a past line, so an unknown end is never shown as a one-year term. */
 export function termLabel(r: {
   term: string | null;
   termStart: number | null;
   termEnd: number | null;
+  section: string | null;
 }) {
   if (r.termStart === null) return optional(r.term)?.replace(/\d{4}\s*-\s*\d{2,4}/g, yearText);
-  return yearRange(r.termStart, r.termEnd ?? r.termStart);
+  if (r.termEnd === null) return `${r.section === "past" ? "From" : "Since"} ${r.termStart}`;
+  return yearRange(r.termStart, r.termEnd);
 }
 
 function tabId(label: string): string {
@@ -116,22 +119,26 @@ function clean(value: string | null | undefined): string | null {
   return v.length > 0 ? v : null;
 }
 
-// Both years or neither; a term ends on June 30 of its end year, so the end year is not before the start year. A
-// current president serves two years from July 1 of an odd year (July 1, 2025 to June 30, 2027 is 2025 and 2027).
+// A start year, with an end year when it is known: an officer can be serving with no end set, and an old line can have
+// lost its end. A term ends on June 30 of its end year, so the end year is not before the start year. A current
+// president serves two years from July 1 of an odd year (July 1, 2025 to June 30, 2027 is 2025 and 2027).
 function termYears(input: BranchOfficerInput, role: string | null) {
   const termStart = input.termStart ?? null;
   const termEnd = input.termEnd ?? null;
   if (termStart === null && termEnd === null) return { termStart, termEnd };
   const year = (y: number | null) => y !== null && Number.isInteger(y) && y >= 1941 && y <= 2100;
-  if (!year(termStart) || !year(termEnd)) {
-    throw new ValidationError("A term needs a start year and an end year, from 1941.");
+  if (termStart === null) throw new ValidationError("A term with an end year needs a start year.");
+  if (!year(termStart) || (termEnd !== null && !year(termEnd))) {
+    throw new ValidationError("A term's years are whole years from 1941.");
   }
-  if (termEnd! < termStart!) throw new ValidationError("A term cannot end before it starts.");
+  if (termEnd !== null && termEnd < termStart) {
+    throw new ValidationError("A term cannot end before it starts.");
+  }
   if (
     input.section === "officer" &&
     role !== null &&
     /^president$/i.test(role) &&
-    (termStart! % 2 === 0 || termEnd! !== termStart! + 2)
+    (termStart % 2 === 0 || (termEnd !== null && termEnd !== termStart + 2))
   ) {
     throw new ValidationError(
       "A president serves two years, July 1 to June 30, starting in an odd year: 2025 and 2027, say.",
