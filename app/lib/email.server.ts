@@ -289,6 +289,34 @@ export function presenterReminderEmail(input: {
   });
 }
 
+// A presenter's day, time and room for each of their abstracts, from the published program, with the page that adds
+// it to a calendar. One mail for a person with several abstracts.
+export function presenterTimesEmail(input: {
+  meetingName: string;
+  note: string | null;
+  items: Array<{ title: string; when: string; where: string; url: string }>;
+  programUrl: string;
+}): EmailContent {
+  const one = input.items.length === 1 ? input.items[0] : null;
+  return plainMail(
+    `Your presentation time at ${input.meetingName}`,
+    [
+      input.note ?? "",
+      `The program for ${input.meetingName} is out. Here is when and where you present:`,
+      ...input.items.map(
+        (item) =>
+          `${richTextPlain(item.title).trim() || "Untitled abstract"}: ${[item.when, item.where]
+            .filter((part) => part.length > 0)
+            .join(", ")}.${one ? "" : ` ${item.url}`}`,
+      ),
+      "Each abstract's page has an Add to Calendar button.",
+    ],
+    one
+      ? { label: "Open Your Abstract", url: one.url }
+      : { label: "Open the Program", url: input.programUrl },
+  );
+}
+
 // What a reviewer or a judge still has open for a meeting: each abstract by title, then the page that lists them.
 export function reviewReminderEmail(input: {
   meetingName: string;
