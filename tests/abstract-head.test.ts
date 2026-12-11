@@ -109,7 +109,7 @@ test("a long abstract title is the page title whole, not cut with dots", () => {
   assert.ok(!title.includes("..."));
 });
 
-test("the dates a machine reads are the Central calendar day, whatever hour the meeting starts", () => {
+test("the citation date is the Central calendar day, and the Event gives the start instant itself", () => {
   // 9 pm Central on the 15th is the 16th in UTC: the citation says the 15th, and the Event (the program page's own,
   // shared) gives the instant itself, which is the 15th in Central.
   const evening = { ...edition, meetingStartsAt: new Date("2026-10-16T02:00:00Z") };

@@ -255,4 +255,7 @@ INSERT OR IGNORE INTO `institution_alias` (`id`, `alias`, `name`, `former_until`
 ('alias-233', 'St. Edwards', 'St. Edward''s University', NULL, 1796947200000, 1796947200000),
 ('alias-234', 'St. Edwards University', 'St. Edward''s University', NULL, 1796947200000, 1796947200000),
 ('alias-235', 'Saint Edwards University', 'St. Edward''s University', NULL, 1796947200000, 1796947200000),
-('alias-236', 'Wharton Community College', 'Wharton County Junior College', NULL, 1796947200000, 1796947200000);
+('alias-236', 'Wharton Community College', 'Wharton County Junior College', NULL, 1796947200000, 1796947200000);--> statement-breakpoint
+-- contract: two former names from 0075 get the year they stopped, which only an update can give rows that exist.
+UPDATE `institution_alias` SET `former_until` = 2013 WHERE `alias` = 'Texas State University-San Marcos';--> statement-breakpoint
+UPDATE `institution_alias` SET `former_until` = 2013 WHERE `alias` = 'Texas A&M University Health Science Center';
