@@ -161,7 +161,7 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Check-In Desk",
-        text: "Scan a ticket with the camera or type its code, or find a person by name. The desk says if they already checked in or still owe.",
+        text: "Scan a ticket with the camera or type its code, or find a person by name. The desk says if they already checked in or still owe, and shows how many are in and how many have not arrived yet.",
         tag: "Officers",
         ...MEETINGS,
       },

@@ -195,13 +195,41 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
   }
 
   return (
-    <AdminPage title="Abstract Book" edition={edition}>
+    <AdminPage
+      title="Abstract Book"
+      edition={edition}
+      actions={
+        book ? (
+          published ? (
+            <RowAction
+              intent="reopen"
+              fields={{}}
+              fetcher={fetcher}
+              variant="default"
+              disabled={busy}
+            >
+              Reopen to Edit
+            </RowAction>
+          ) : (
+            <RowAction
+              intent="publish"
+              fields={{}}
+              fetcher={fetcher}
+              variant="primary"
+              disabled={busy}
+            >
+              Publish
+            </RowAction>
+          )
+        ) : null
+      }
+    >
       <FormStatus status={status} />
 
       {!book ? (
         <Empty
           kind="nothing-yet"
-          title="No book yet."
+          title="No book yet. Generate a draft from the accepted abstracts."
           action={
             <IntentForm
               intent="generate"
@@ -231,7 +259,9 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
               <Text as="span" size="small" tone="muted">
                 {joinMeta([
                   `${book.includedCount} included`,
-                  book.publishedAt ? `published ${formatDate(book.publishedAt, DATE_TIME)}` : null,
+                  published && book.publishedAt
+                    ? `published ${formatDate(book.publishedAt, DATE_TIME)}`
+                    : null,
                 ])}
               </Text>
               <span className="cap-cluster cap-push">
@@ -244,27 +274,6 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
                   Open Preview
                   <span className="cap-sr-only"> (opens in a new tab)</span>
                 </ButtonLink>
-                {published ? (
-                  <RowAction
-                    intent="reopen"
-                    fields={{}}
-                    fetcher={fetcher}
-                    variant="default"
-                    disabled={busy}
-                  >
-                    Reopen to Edit
-                  </RowAction>
-                ) : (
-                  <RowAction
-                    intent="publish"
-                    fields={{}}
-                    fetcher={fetcher}
-                    variant="primary"
-                    disabled={busy}
-                  >
-                    Publish
-                  </RowAction>
-                )}
                 <ConfirmForm
                   intent="generate"
                   fields={{}}

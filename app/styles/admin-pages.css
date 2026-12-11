@@ -28,7 +28,13 @@
   flex: 1 1 14rem;
   min-inline-size: 0;
 }
+.sort-book .cap-sortable-steps {
+  flex: 1 1 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
 .sort-book .cap-select {
+  inline-size: 100%;
   max-inline-size: 100%;
 }
 
@@ -150,4 +156,55 @@
 }
 .media-kit-values code {
   user-select: all;
+}
+
+/* The check-in desk: a person found or scanned, the name and what they bought over the one button, which takes the
+   full width on a phone so it is reachable by a thumb. */
+.desk-people {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.desk-person {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  border-block-start: var(--line-w) solid var(--line);
+}
+.desk-person:first-child {
+  border-block-start: 0;
+  padding-block-start: 0;
+}
+.desk-person-who {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.desk-person-act .cap-btn {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+}
+.desk-find {
+  display: grid;
+  gap: var(--space-3);
+  align-items: end;
+}
+.desk-find .cap-btn {
+  min-block-size: 2.75rem;
+}
+@media (width >= 30rem) {
+  .desk-person {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .desk-person-act .cap-btn {
+    inline-size: auto;
+  }
+  .desk-find {
+    grid-template-columns: minmax(0, 24rem) max-content;
+    justify-content: start;
+  }
 }
