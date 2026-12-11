@@ -16,10 +16,10 @@ interface TxasmSecrets extends SiteSecrets {
   PAYPAL_WEBHOOK_ID?: string;
   /** "live" for real money; anything else, or unset, is PayPal's sandbox. */
   PAYPAL_ENV?: string;
-  // The nightly read of Cloudflare's email suppression list (app/lib/suppression-sync.server.ts, docs/mail.md). Both
-  // optional: without them the job logs that it did nothing.
+  // Cloudflare's email suppression list: the nightly read and Clear Bounce's delete (app/lib/suppression-sync.server.ts,
+  // docs/mail.md). Both optional: without them the job logs that it did nothing.
   CLOUDFLARE_ACCOUNT_ID?: string;
-  /** An API token with Email Sending Read, and nothing else. */
+  /** An API token with Email Sending Write (the read needs Read, Clear Bounce's delete needs Write), and nothing else. */
   EMAIL_SUPPRESSIONS_TOKEN?: string;
 }
 
