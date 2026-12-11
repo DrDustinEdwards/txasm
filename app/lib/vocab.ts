@@ -255,11 +255,7 @@ export const UNDELIVERABLE_LABELS = {
   complaint: "Spam Complaint",
   suppressed: "Bounced",
 } as const;
-export type MembershipKind = "registration" | "dues";
-export const MEMBERSHIP_KIND_LABELS: Record<MembershipKind, string> = {
-  registration: "Registered for a meeting",
-  dues: "Paid dues",
-};
+export type MembershipKind = "registration" | "dues" | "list";
 export const PAYMENT_METHODS = ["card", "paypal", "check", "invoice", "other"] as const;
 /** The longest payment reference (a check number, an invoice number) a registration keeps. */
 export const PAYMENT_REF_MAX = 200;

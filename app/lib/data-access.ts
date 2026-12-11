@@ -37,6 +37,7 @@ import { createBranchOfficers } from "./data-access/officers";
 import { createPeople } from "./data-access/people";
 import { createMeetingRoles } from "./data-access/service";
 import { createMemberships } from "./data-access/membership";
+import { createMemberList } from "./data-access/member-list";
 import { createTrail } from "./data-access/trail";
 import { createDocuments } from "./data-access/documents";
 import { createSettings } from "./data-access/settings";
@@ -143,6 +144,7 @@ function createDataAccess(db: DB) {
     people: createPeople(db),
     meetingRoles: createMeetingRoles(db),
     memberships: createMemberships(db),
+    memberList: createMemberList(db),
     trail: createTrail(db),
     publicAbstracts: createPublicAbstracts(db),
     institutions: createInstitutions(db),

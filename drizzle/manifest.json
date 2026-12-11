@@ -93,6 +93,7 @@
     "0088_dispute_handled.sql": "ceba11d14dccb27d16501015d764b17d9322f59ae77b019480b8ff44f24a16db",
     "0089_badge_printing.sql": "14ff2fd198bf0ef76bf164650833ddc2ca95e73d7ccba2547ebe9b385dc2f3be",
     "0090_test_meeting.sql": "c7e73451da5c505c8858f4923963e46769e28ef20c077e768fcb53221353722a",
-    "0091_undeliverable_address.sql": "fa177e330ad867b20104a082e614453c59de289c66c9d073c70065df2180e1ff"
+    "0091_undeliverable_address.sql": "fa177e330ad867b20104a082e614453c59de289c66c9d073c70065df2180e1ff",
+    "0092_member_list.sql": "3529097d6b5828236da979da5d2d4570efdef9a98b38d57158d3c0d51a8d5e73"
   }
 }

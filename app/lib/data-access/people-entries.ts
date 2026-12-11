@@ -1,0 +1,141 @@
+// The printed rows matching reads (people-match.ts), each as an entry: its name, and the institution printed beside it.
+// Officers, award recipients, mentors and rows of who served; abstract authors; and the lines of the membership list.
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import * as schema from "../../db/schema";
+import type { DB } from "./core";
+import { LINKABLE_STATUSES } from "./people-coauthors";
+import { institutionKey, namedInstitution, normalizeName } from "./people-names";
+import { inRealMeeting } from "./real-only";
+
+export type Source = "officer" | "award" | "mentor" | "author" | "served" | "member";
+
+export interface Entry {
+  source: Source;
+  id: string;
+  name: string;
+  key: string;
+  institution: string; // institutionKey, for comparing
+  printedInstitution: string; // as printed, for the person's institution
+  /** A mentor field that names several people ("A/B", "A and B"): never matched, only reported. */
+  several?: boolean;
+}
+
+// What separates two people in one printed mentor field: "Garsin/Lorenz", "Mak and Romeo", "A & B", "A; B".
+const SEVERAL_PEOPLE = /[/&;]|\sand\s/i;
+
+function entry(
+  source: Source,
+  id: string,
+  name: string | null,
+  institution: string | null,
+): Entry | null {
+  const trimmed = (name ?? "").trim();
+  const key = normalizeName(trimmed);
+  if (!key) return null;
+  return {
+    source,
+    id,
+    name: trimmed,
+    key,
+    institution: institutionKey(namedInstitution(institution)),
+    printedInstitution: (institution ?? "").trim(),
+    ...(source === "mentor" && SEVERAL_PEOPLE.test(trimmed) ? { several: true } : {}),
+  };
+}
+
+export async function officerEntries(db: DB): Promise<Entry[]> {
+  const officers = await db
+    .select({
+      id: schema.branchOfficer.id,
+      name: schema.branchOfficer.name,
+      institution: schema.branchOfficer.affiliation,
+    })
+    .from(schema.branchOfficer)
+    .where(isNull(schema.branchOfficer.personId));
+  const awards = await db
+    .select({
+      id: schema.awardRecipient.id,
+      name: schema.awardRecipient.personName,
+      institution: schema.awardRecipient.institution,
+      mentor: schema.awardRecipient.mentor,
+      personId: schema.awardRecipient.personId,
+      mentorPersonId: schema.awardRecipient.mentorPersonId,
+    })
+    .from(schema.awardRecipient)
+    .where(inRealMeeting(schema.awardRecipient.editionId));
+  // Rows of who served at a meeting (meeting_role) that no email linked.
+  const served = await db
+    .select({
+      id: schema.meetingRole.id,
+      name: schema.meetingRole.name,
+      institution: schema.meetingRole.institution,
+    })
+    .from(schema.meetingRole)
+    .where(and(inRealMeeting(schema.meetingRole.editionId), isNull(schema.meetingRole.personId)));
+  const out: (Entry | null)[] = [];
+  for (const r of served) out.push(entry("served", r.id, r.name, r.institution));
+  for (const r of officers) out.push(entry("officer", r.id, r.name, r.institution));
+  for (const r of awards) {
+    if (!r.personId) out.push(entry("award", r.id, r.name, r.institution));
+    // A mentor is usually at the student's institution: that is the evidence a mentor's name matches the right person.
+    if (!r.mentorPersonId) out.push(entry("mentor", r.id, r.mentor, r.institution));
+  }
+  return out.filter((e): e is Entry => e !== null);
+}
+
+// An author's institution is the first affiliation printed for them.
+export async function authorEntries(db: DB): Promise<Entry[]> {
+  const authors = await db
+    .select({
+      id: schema.author.id,
+      firstName: schema.author.firstName,
+      lastName: schema.author.lastName,
+    })
+    .from(schema.author)
+    .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
+    .where(
+      and(
+        inRealMeeting(schema.abstract.editionId),
+        isNull(schema.author.personId),
+        inArray(schema.abstract.status, LINKABLE_STATUSES),
+      ),
+    );
+  const affiliations = await db
+    .select({
+      authorId: schema.authorAffiliation.authorId,
+      institution: schema.affiliation.institution,
+      ordinal: schema.affiliation.ordinal,
+    })
+    .from(schema.authorAffiliation)
+    .innerJoin(
+      schema.affiliation,
+      eq(schema.affiliation.id, schema.authorAffiliation.affiliationId),
+    )
+    .innerJoin(schema.author, eq(schema.author.id, schema.authorAffiliation.authorId))
+    .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
+    .where(and(isNull(schema.author.personId), inArray(schema.abstract.status, LINKABLE_STATUSES)))
+    .orderBy(asc(schema.affiliation.ordinal));
+  const first = new Map<string, string>();
+  for (const a of affiliations) if (!first.has(a.authorId)) first.set(a.authorId, a.institution);
+  return authors
+    .map((a) => entry("author", a.id, `${a.firstName} ${a.lastName}`, first.get(a.id) ?? null))
+    .filter((e): e is Entry => e !== null);
+}
+
+// The lines of the branch's membership list (member_list_entry) not yet loaded and whose address no person has: an
+// address on file decides the person by itself (member-list.ts), so only the rest are matched by name and school.
+export async function memberEntries(db: DB): Promise<Entry[]> {
+  const rows = await db
+    .select({
+      id: schema.memberListEntry.id,
+      given: schema.memberListEntry.givenName,
+      family: schema.memberListEntry.familyName,
+      institution: schema.memberListEntry.affiliation,
+    })
+    .from(schema.memberListEntry)
+    .leftJoin(schema.personEmail, eq(schema.personEmail.email, schema.memberListEntry.email))
+    .where(and(isNull(schema.memberListEntry.personId), isNull(schema.personEmail.id)));
+  return rows
+    .map((r) => entry("member", r.id, `${r.given} ${r.family}`, r.institution))
+    .filter((e): e is Entry => e !== null);
+}

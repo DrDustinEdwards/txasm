@@ -157,6 +157,42 @@ export const contactImport = sqliteTable(
   ],
 );
 
+// The branch's own membership list (Dustin, 2026-12-10: "use that list as the membership list"), one row for each line of
+// it, staged by an operator with the SQL scripts/member-list-sql.ts writes and loaded by the Members page
+// (data-access/member-list.ts). A loaded row is a membership: person_id is the person the line was matched to, starts_at
+// the day the list was received and ends_at a year later, the length a registration gives. The list carries no dates of
+// its own. It is not a membership row: that table's kind trigger (0061) admits only registration and dues, and widening
+// it means dropping a trigger, which is a contract migration. email_added and person_created record what the load made,
+// so the undo removes only that. The id and the time have SQL defaults, so a plain INSERT of the other columns is enough.
+export const memberListEntry = sqliteTable(
+  "member_list_entry",
+  {
+    id: text("id")
+      .primaryKey()
+      .default(sql`(lower(hex(randomblob(16))))`),
+    batch: text("batch").notNull(), // names one list: the day it was received, "2026-12-10"
+    givenName: text("given_name").notNull(),
+    familyName: text("family_name").notNull(),
+    email: text("email").notNull(), // lowercased
+    category: text("category"), // the list's own words for the membership: "Student", "Full Membership"
+    affiliation: text("affiliation"),
+    startsAt: tsMs("starts_at").notNull(),
+    endsAt: tsMs("ends_at").notNull(),
+    personId: text("person_id").references((): AnySQLiteColumn => person.id, {
+      onDelete: "set null",
+    }),
+    emailAdded: integer("email_added", { mode: "boolean" }).notNull().default(false),
+    personCreated: integer("person_created", { mode: "boolean" }).notNull().default(false),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(CAST(strftime('%s','now') AS INTEGER) * 1000)`),
+  },
+  (t) => [
+    uniqueIndex("uq_member_list_entry").on(t.batch, t.email),
+    index("ix_member_list_entry_person").on(t.personId),
+  ],
+);
+
 // The branch officers page, one row per person: officers, advisory board, past officers (role = office, the tabs).
 // A president serves two years, July 1 to June 30, starting in an odd year, so a term spans three calendar years
 // (term_start 2025, term_end 2027). The code holds a current president to that rule; past rows are only checked for

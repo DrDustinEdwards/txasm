@@ -6,6 +6,7 @@ import {
   MEETING_TIE_LABELS,
   MEETING_TIES,
   type MeetingRole,
+  type MembershipKind,
   type MeetingTie,
 } from "~/lib/vocab";
 
@@ -15,11 +16,22 @@ const DAY = DATE_MEDIUM;
 export function MembershipLine({
   membership,
 }: {
-  membership: { endsAt: Date; current: boolean; meeting: string | null } | null;
+  membership: {
+    kind: MembershipKind;
+    endsAt: Date;
+    current: boolean;
+    meeting: string | null;
+    category: string | null;
+  } | null;
 }) {
   if (!membership)
     return <>Not a member yet. Membership starts when a registration is paid, or has no charge.</>;
-  const from = membership.meeting ? `, from registering for ${membership.meeting}` : "";
+  const from =
+    membership.kind === "list"
+      ? `, from the branch's membership list${membership.category ? ` (${membership.category})` : ""}`
+      : membership.meeting
+        ? `, from registering for ${membership.meeting}`
+        : "";
   return membership.current ? (
     <>
       Member until {formatDate(membership.endsAt, DAY)}
