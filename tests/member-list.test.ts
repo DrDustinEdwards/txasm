@@ -264,7 +264,8 @@ test("the review page's answer makes a name at another school a new person with 
   assert.equal((await da.memberList.memberListSummary(admin)).waiting, 0);
 });
 
-test("an undeliverable address still makes a member but is not filed", async () => {
+test("a bounced address is filed on its member and stays marked", async () => {
+  await da.undeliverable.mark("gus@example.org", "hard_bounce");
   await run(
     stagingSql(
       readMemberListCsv(
@@ -273,13 +274,12 @@ test("an undeliverable address still makes a member but is not filed", async () 
       "2027-01-05",
     ),
   );
-  const report = await da.memberList.loadMemberList(admin, {
-    undeliverable: new Set(["gus@example.org"]),
-  });
+  const report = await da.memberList.loadMemberList(admin);
   assert.equal(report.memberships, 1);
-  assert.equal(report.addressesAdded, 0);
+  assert.equal(report.addressesAdded, 1);
   assert.ok(await personOf("gus@example.org"));
-  assert.equal(await holderOfEmail(getDb(env), "gus@example.org"), null);
+  assert.ok(await holderOfEmail(getDb(env), "gus@example.org"));
+  assert.equal((await da.undeliverable.among(["gus@example.org"])).size, 1);
 });
 
 test("the undo removes what the load of that list made and nothing else", async () => {

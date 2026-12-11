@@ -36,10 +36,10 @@ export function createMemberList(db: DB) {
   const matching = createPeopleMatching(db);
 
   /**
-   * Files each loaded line's address on its person as an imported contact, unless the address is on file already or is
-   * one `undeliverable` names (mail to it bounced: the bounce list, when there is one, passes its addresses here).
+   * Files each loaded line's address on its person as an imported contact, unless the address is on file already. A
+   * bounced address is filed too: its mark (undeliverable_address, by address) keeps mail off it, and the record keeps the fact.
    */
-  async function fileAddresses(undeliverable: ReadonlySet<string>): Promise<number> {
+  async function fileAddresses(): Promise<number> {
     const rows = await db
       .select({
         id: schema.memberListEntry.id,
@@ -57,7 +57,7 @@ export function createMemberList(db: DB) {
       );
     const statements: BatchItem<"sqlite">[] = [];
     for (const row of rows) {
-      if (!row.personId || undeliverable.has(row.email)) continue;
+      if (!row.personId) continue;
       statements.push(
         db
           .insert(schema.personEmail)
@@ -91,7 +91,7 @@ export function createMemberList(db: DB) {
      */
     async loadMemberList(
       actor: Actor,
-      options: { dryRun?: boolean; undeliverable?: ReadonlySet<string> } = {},
+      options: { dryRun?: boolean } = {},
     ): Promise<MemberListReport> {
       if (!can(actor, "people")) throw new ForbiddenError();
       const dryRun = options.dryRun ?? false;
@@ -129,9 +129,7 @@ export function createMemberList(db: DB) {
       // (b), (c) and (d): the rest by name and school.
       const named = await matching.linkMemberList(actor, dryRun);
       const byEmail = statements.length;
-      const addressesAdded = dryRun
-        ? named.linked
-        : await fileAddresses(options.undeliverable ?? new Set());
+      const addressesAdded = dryRun ? named.linked : await fileAddresses();
       return {
         byEmail,
         byNameAndSchool: named.joined,
@@ -188,7 +186,7 @@ export function createMemberList(db: DB) {
         );
       }
       await runBatch(db, statements);
-      await fileAddresses(new Set());
+      await fileAddresses();
       return rows.length;
     },
   };
