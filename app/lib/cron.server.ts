@@ -5,7 +5,8 @@
 // Every minute: site-api's upkeep (Carrel's failed hooks tried again), with 50 seconds so a hung run never runs into the
 // next minute's, the purge of the stored pages when a meeting's abstracts go public, and the re-render of stale pages.
 // Daily at 03:00 UTC: the nightly D1 backup, the uploads copy, the page dates, the retention prune, the people links
-// and the 404 and auth-event pruning, each stopped at its own timeout below. The dump must land before capsid-backups' 11:23 UTC Amazon copy, or the copy
+// and the 404 and auth-event pruning, each stopped at its own timeout below. Weekly, Mondays at 03:00 UTC: the read of
+// Cloudflare's email suppression list. The dump must land before capsid-backups' 11:23 UTC Amazon copy, or the copy
 // takes the day before's dump and ages past 30 hours.
 import {
   backupJob,
@@ -33,6 +34,9 @@ import {
 
 const MINUTE_CRON = "* * * * *";
 const DAILY_CRON = "0 3 * * *";
+/** Mondays at 03:00 UTC (Sunday evening in Texas). */
+const WEEKLY_CRON = "0 3 * * 1";
+const WEEKLY_MINUTES = 7 * DAILY_MINUTES;
 
 const FOUR_MINUTES = 4 * 60_000;
 const PAYMENT_CHECK_MINUTES = 5;
@@ -101,16 +105,6 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
         timeoutMs: 2 * 60_000,
         run: () => runPageDates(env),
       },
-      // The addresses Cloudflare Email Service refuses (hard bounces and spam complaints) are marked undeliverable on the
-      // people they belong to (app/lib/suppression-sync.server.ts, docs/mail.md).
-      {
-        name: "suppression-sync",
-        everyMinutes: DAILY_MINUTES,
-        timeoutMs: 2 * 60_000,
-        run: async () => {
-          await syncSuppressions(env);
-        },
-      },
       // Dietary, access and emergency-contact details 90 days after a meeting, contact messages after 12 months.
       {
         name: "retention",
@@ -135,6 +129,19 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
       },
       pruneNotFoundJob(env.DB),
       pruneAuthEventsJob(env.DB),
+    ],
+    [WEEKLY_CRON]: [
+      // The bounces Cloudflare learns of after it accepted a message (hard bounces and spam complaints) are marked
+      // undeliverable on the people they belong to. A send Cloudflare refuses is marked at once, so weekly is enough
+      // (Dustin, 2026-12-11; app/lib/suppression-sync.server.ts, docs/mail.md).
+      {
+        name: "suppression-sync",
+        everyMinutes: WEEKLY_MINUTES,
+        timeoutMs: 2 * 60_000,
+        run: async () => {
+          await syncSuppressions(env);
+        },
+      },
     ],
   };
 }
