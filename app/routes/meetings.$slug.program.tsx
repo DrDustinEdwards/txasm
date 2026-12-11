@@ -70,6 +70,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
       meetingStartsAt: edition.meetingStartsAt,
       meetingEndsAt: edition.meetingEndsAt,
       venueName: edition.venueName,
+      venueAddress: edition.venueAddress,
       city: edition.city,
       // A past meeting's program says each day with its year.
       past: edition.status === "complete" || edition.status === "archived",

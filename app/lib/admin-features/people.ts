@@ -51,14 +51,14 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Match Names",
-        text: "Buttons match officers, award recipients, mentors and authors to people. Uncertain matches, and names on the membership list at another school, are listed to review.",
+        text: "Buttons match officers, award recipients, mentors and authors to people. Uncertain matches, and names on the membership list at another school, are listed to review: Same Person files a member under the person on file, Add as New Person makes a new one.",
         tag: "Officers",
         to: "/admin/people/review",
         label: "Names to Review",
       },
       {
         name: "School Names",
-        text: "Record other ways a school is written, such as UTSA, so they count as one school.",
+        text: "Record other ways a school is written, such as UTSA, and its former names with the last year used, so they count as one school. Old records keep the old name; forms offer only current names.",
         tag: "Officers",
         to: "/admin/people/schools",
         label: "School Names",

@@ -59,6 +59,17 @@ test("the description starts with the abstract's text and og:type is article", (
   assert.ok(tags.some((t) => t.property === "og:type" && t.content === "article"));
 });
 
+test("a meeting with no place or no start date has no Event, which Google would read as broken", () => {
+  const bare = abstractHead([], "/meetings/fall-1991/abstracts/abc", {
+    edition: { ...edition, venueName: null, city: null },
+    abstract,
+  }) as Tag[];
+  const ld = bare
+    .map((t) => t["script:ld+json"] as Ld | undefined)
+    .find((node) => node?.["@type"] === "ScholarlyArticle")!;
+  assert.equal(ld.isPartOf, undefined);
+});
+
 test("a ScholarlyArticle names its authors, their institutions and the meeting", () => {
   const ld = head()
     .map((t) => t["script:ld+json"] as Ld | undefined)
@@ -75,6 +86,12 @@ test("a ScholarlyArticle names its authors, their institutions and the meeting",
   );
   assert.equal(ld.isPartOf["@type"], "Event");
   assert.equal(ld.isPartOf.name, "2026 Fall Meeting");
+  // Everything Search Console asks of an Event (12-11: description, image, eventStatus, location.address, endDate).
+  for (const field of ["description", "image", "eventStatus", "endDate", "startDate"]) {
+    assert.ok(ld.isPartOf[field], field);
+  }
+  const { addressLocality, addressRegion } = ld.isPartOf.location.address;
+  assert.deepEqual([addressLocality, addressRegion], ["Houston", "TX"]);
   assert.match(ld.abstract, /^Gram-negative/);
 });
 
@@ -93,7 +110,8 @@ test("a long abstract title is the page title whole, not cut with dots", () => {
 });
 
 test("the dates a machine reads are the Central calendar day, whatever hour the meeting starts", () => {
-  // 9 pm Central on the 15th is the 16th in UTC: the citation and the Event both say the 15th.
+  // 9 pm Central on the 15th is the 16th in UTC: the citation says the 15th, and the Event (the program page's own,
+  // shared) gives the instant itself, which is the 15th in Central.
   const evening = { ...edition, meetingStartsAt: new Date("2026-10-16T02:00:00Z") };
   const tags = abstractHead([], "/meetings/fall-2026/abstracts/abc", {
     edition: evening,
@@ -104,7 +122,7 @@ test("the dates a machine reads are the Central calendar day, whatever hour the 
     .map((t) => t["script:ld+json"] as Ld | undefined)
     .find((node) => node?.["@type"] === "ScholarlyArticle")!;
   assert.equal(ld.datePublished, "2026-10-15");
-  assert.equal(ld.isPartOf.startDate, "2026-10-15");
+  assert.equal(ld.isPartOf.startDate, "2026-10-16T02:00:00.000Z");
 });
 
 test("an error page's title ends with the short name, as every other page's does", () => {
