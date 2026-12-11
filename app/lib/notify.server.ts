@@ -8,7 +8,8 @@ import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { getDataAccess, getNotices } from "./data-access";
 import { formatDeadline } from "./format";
-import { type EmailContent, plainMail, sendEmail } from "./email.server";
+import { type EmailContent, plainMail } from "./email.server";
+import { sendDeliverable } from "./deliverability.server";
 import {
   type OrganizerKind,
   organizerNotice,
@@ -206,7 +207,7 @@ async function deliver(
     const notice = await build(env.BETTER_AUTH_URL);
     if (!notice) return;
     const names = await getDataAccess(env).settings.get();
-    const outcome = await sendEmail(
+    const outcome = await sendDeliverable(
       env,
       { to: notice.to, ...notice.content },
       { names, testMeeting: notice.meeting.isTest },

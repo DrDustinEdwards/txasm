@@ -22,6 +22,7 @@ import { logEvent } from "@dustinedwards/site-runtime/log";
 import { getDataAccess, getRetention } from "~/lib/data-access";
 import { purgeWhenAbstractsOpen } from "~/lib/abstracts-open.server";
 import { runPageDates } from "~/lib/page-dates.server";
+import { syncSuppressions } from "~/lib/suppression-sync.server";
 import { getPaymentEvents } from "~/lib/data-access";
 import { paymentMailer } from "~/lib/notify.server";
 import {
@@ -99,6 +100,16 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
         everyMinutes: DAILY_MINUTES,
         timeoutMs: 2 * 60_000,
         run: () => runPageDates(env),
+      },
+      // The addresses Cloudflare Email Service refuses (hard bounces and spam complaints) are marked undeliverable on the
+      // people they belong to (app/lib/suppression-sync.server.ts, docs/mail.md).
+      {
+        name: "suppression-sync",
+        everyMinutes: DAILY_MINUTES,
+        timeoutMs: 2 * 60_000,
+        run: async () => {
+          await syncSuppressions(env);
+        },
       },
       // Dietary, access and emergency-contact details 90 days after a meeting, contact messages after 12 months.
       {
