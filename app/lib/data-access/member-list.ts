@@ -5,7 +5,7 @@ import { type Actor, type DB, ForbiddenError, ValidationError, can, runBatch } f
 import { topIn } from "./people-find";
 import { schoolReader } from "./people-institutions";
 import { createPeopleMatching } from "./people-match";
-import { normalizeName, splitPersonName } from "./people-names";
+import { normalizeName, sameButMiddle, splitPersonName } from "./people-names";
 
 // Loading the branch's membership list (member_list_entry, staged with SQL by scripts/member-list-sql.ts). Each line finds
 // its person in this order: (a) its address is on file for a person, proved or only imported: that person; (b) its name
@@ -167,25 +167,36 @@ export function createMemberList(db: DB) {
           })
           .from(schema.person),
       ]);
-      const wanted = new Set(keys);
+      // A name on file that differs only by a middle name or initial is offered too ("Kit R. Ashby" beside "Kit
+      // Ashby"), found through its first and last word.
+      const ends = (key: string) => {
+        const words = key.split(" ");
+        return `${words[0]} ${words.at(-1)}`;
+      };
+      const wanted = new Map<string, string[]>();
+      for (const key of keys) wanted.set(ends(key), [...(wanted.get(ends(key)) ?? []), key]);
       const parent = new Map(people.map((p) => [p.id, p.mergedIntoId]));
       const byId = new Map(people.map((p) => [p.id, p]));
       for (const r of rows) {
-        if (!wanted.has(r.normalized)) continue;
-        const person = byId.get(topIn(parent, r.personId));
-        if (!person) continue;
-        const list = out.get(r.normalized) ?? [];
-        if (!list.some((p) => p.id === person.id)) {
-          list.push({ id: person.id, name: person.name, institution: person.institution });
+        for (const key of wanted.get(ends(r.normalized)) ?? []) {
+          if (!sameButMiddle(key, r.normalized)) continue;
+          const person = byId.get(topIn(parent, r.personId));
+          if (!person) continue;
+          const list = out.get(key) ?? [];
+          if (!list.some((p) => p.id === person.id)) {
+            list.push({ id: person.id, name: person.name, institution: person.institution });
+          }
+          out.set(key, list);
         }
-        out.set(r.normalized, list);
       }
       return out;
     },
 
     /**
      * The review page's answer for a name on the membership list that is a person on file after all (someone who moved
-     * schools, or whose record names none): each waiting line of that name goes to that person, with its address.
+     * schools, or whose record names none): each waiting line of that name goes to that person, with its address. The
+     * person must be on file under that name, or under it with a middle name or initial more or less; the list's spelling
+     * is then added to the person's spellings.
      */
     async linkMemberListPeople(actor: Actor, name: string, personId: string): Promise<number> {
       if (!can(actor, "people")) throw new ForbiddenError();
@@ -200,9 +211,10 @@ export function createMemberList(db: DB) {
         .select({ normalized: schema.personName.normalized })
         .from(schema.personName)
         .where(eq(schema.personName.personId, target));
-      if (!key || !named.some((n) => n.normalized === key)) {
+      if (!key || !named.some((n) => sameButMiddle(n.normalized, key))) {
         throw new ValidationError("That person is not on file under this name.");
       }
+      const newSpelling = !named.some((n) => n.normalized === key);
       const rows = (
         await db
           .select({
@@ -216,17 +228,129 @@ export function createMemberList(db: DB) {
       ).filter((r) => normalizeName(`${r.given} ${r.family}`) === key);
       if (rows.length === 0)
         throw new ValidationError("No waiting line of the list has that name.");
-      await runBatch(
-        db,
-        rows.map((row) =>
-          db
-            .update(schema.memberListEntry)
-            .set({ personId: target })
-            .where(eq(schema.memberListEntry.id, row.id)),
-        ),
+      const statements: BatchItem<"sqlite">[] = rows.map((row) =>
+        db
+          .update(schema.memberListEntry)
+          .set({ personId: target, spellingAdded: newSpelling })
+          .where(eq(schema.memberListEntry.id, row.id)),
       );
+      if (newSpelling) {
+        const printed = `${rows[0].given.trim()} ${rows[0].family.trim()}`;
+        statements.push(
+          db
+            .insert(schema.personName)
+            .values({ personId: target, name: printed, normalized: key })
+            .onConflictDoNothing(),
+        );
+      }
+      await runBatch(db, statements);
       await fileAddresses();
       return rows.length;
+    },
+
+    /** The membership list's lines a person holds, for their admin page: each can be taken off them again. */
+    async linesOf(actor: Actor, personId: string) {
+      if (!can(actor, "people")) throw new ForbiddenError();
+      return db
+        .select({
+          id: schema.memberListEntry.id,
+          batch: schema.memberListEntry.batch,
+          givenName: schema.memberListEntry.givenName,
+          familyName: schema.memberListEntry.familyName,
+          category: schema.memberListEntry.category,
+          affiliation: schema.memberListEntry.affiliation,
+          personCreated: schema.memberListEntry.personCreated,
+        })
+        .from(schema.memberListEntry)
+        .where(eq(schema.memberListEntry.personId, personId))
+        .orderBy(schema.memberListEntry.batch);
+    },
+
+    /**
+     * Undoes a join that was wrong: the line leaves the person and waits on the review page again, and the address and
+     * the spelling the join filed on them are taken off. A line that made its person is not joined (merge that person instead), and one
+     * whose address the person had already, or has proved since, is theirs by that address.
+     */
+    async unlinkMemberListLine(actor: Actor, entryId: string): Promise<void> {
+      if (!can(actor, "people")) throw new ForbiddenError();
+      const [line] = await db
+        .select({
+          personId: schema.memberListEntry.personId,
+          email: schema.memberListEntry.email,
+          emailAdded: schema.memberListEntry.emailAdded,
+          personCreated: schema.memberListEntry.personCreated,
+          spellingAdded: schema.memberListEntry.spellingAdded,
+          given: schema.memberListEntry.givenName,
+          family: schema.memberListEntry.familyName,
+        })
+        .from(schema.memberListEntry)
+        .where(eq(schema.memberListEntry.id, entryId));
+      if (!line?.personId) throw new ValidationError("That line is not joined to anyone.");
+      if (line.personCreated) {
+        throw new ValidationError(
+          "This line made this person. If they are someone already on file, merge them into that person.",
+        );
+      }
+      const [address] = await db
+        .select({
+          id: schema.personEmail.id,
+          personId: schema.personEmail.personId,
+          verified: schema.personEmail.verified,
+          source: schema.personEmail.source,
+        })
+        .from(schema.personEmail)
+        .where(eq(schema.personEmail.email, line.email));
+      const filedByJoin =
+        line.emailAdded &&
+        address?.personId === line.personId &&
+        address.source === "imported" &&
+        !address.verified;
+      if (address?.personId === line.personId && !filedByJoin) {
+        throw new ValidationError(
+          "This line's address is on file for this person apart from the list, so the line stays with them.",
+        );
+      }
+      // The spelling the join added goes too, unless another line the join brought still holds it.
+      const key = normalizeName(`${line.given} ${line.family}`);
+      const others = line.spellingAdded
+        ? (
+            await db
+              .select({
+                id: schema.memberListEntry.id,
+                given: schema.memberListEntry.givenName,
+                family: schema.memberListEntry.familyName,
+              })
+              .from(schema.memberListEntry)
+              .where(
+                and(
+                  eq(schema.memberListEntry.personId, line.personId),
+                  eq(schema.memberListEntry.spellingAdded, true),
+                ),
+              )
+          ).filter((r) => r.id !== entryId && normalizeName(`${r.given} ${r.family}`) === key)
+        : [];
+      const dropSpelling = line.spellingAdded && others.length === 0;
+      await runBatch(db, [
+        ...(filedByJoin && address
+          ? [db.delete(schema.personEmail).where(eq(schema.personEmail.id, address.id))]
+          : []),
+        ...(dropSpelling
+          ? [
+              db
+                .delete(schema.personName)
+                .where(
+                  and(
+                    eq(schema.personName.personId, line.personId),
+                    eq(schema.personName.normalized, key),
+                  ),
+                ),
+            ]
+          : []),
+        db
+          .update(schema.memberListEntry)
+          .set({ personId: null, emailAdded: false, spellingAdded: false })
+          .where(eq(schema.memberListEntry.id, entryId)),
+      ]);
     },
 
     /**

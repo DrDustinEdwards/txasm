@@ -203,3 +203,24 @@ export const initialOnly = (key: string) => {
   const parts = key.split(" ");
   return parts.length === 2 && parts[0].length === 1;
 };
+
+/**
+ * Whether two comparable names (normalizeName) are one name but for middle names: the same first and last word, and
+ * middles that agree where both print them, an initial standing for a word that starts with it ("kit r ashby" and
+ * "kit ashby", "kit rowan ashby" and "kit r ashby"). A word that can open a family name ("de", "van") is never
+ * taken for a middle name, and neither name may be only an initial and a surname.
+ */
+export function sameButMiddle(a: string, b: string): boolean {
+  if (a === b) return true;
+  const [x, y] = [a.split(" "), b.split(" ")];
+  if (x.length < 2 || y.length < 2 || initialOnly(a) || initialOnly(b)) return false;
+  if (x[0] !== y[0] || x.at(-1) !== y.at(-1)) return false;
+  const [mx, my] = [x.slice(1, -1), y.slice(1, -1)];
+  if ([...mx, ...my].some((w) => PARTICLES.has(w))) return false;
+  if (mx.length === 0 || my.length === 0) return true;
+  if (mx.length !== my.length) return false;
+  return mx.every((w, i) => {
+    const v = my[i];
+    return w === v || (w.length === 1 && v.startsWith(w)) || (v.length === 1 && w.startsWith(v));
+  });
+}
