@@ -123,7 +123,7 @@ export function createInstitutions(db: DB) {
       actor: Actor,
       input: { name: string; city?: string; region?: string; country?: string },
     ) {
-      const name = input.name.trim();
+      let name = input.name.trim();
       if (!name) throw new ValidationError("Institution name is required.");
       if (name.length > INSTITUTION_NAME_MAX) {
         throw new ValidationError(
@@ -137,7 +137,6 @@ export function createInstitutions(db: DB) {
           );
         }
       }
-      const normalized = normalizeInstitutionName(name);
       await requireSubmitted(actor);
       // A former name or another spelling of a listed school is not a new school: the list keeps current names only.
       const key = institutionKey(name);
@@ -150,8 +149,11 @@ export function createInstitutions(db: DB) {
           where: eq(schema.institution.normalizedName, normalizeInstitutionName(currentName)),
         });
         if (row) return row;
+        // The current school is not listed yet: it is added under its current name, never the former one.
+        name = currentName;
       }
 
+      const normalized = normalizeInstitutionName(name);
       const existing = await db.query.institution.findFirst({
         where: eq(schema.institution.normalizedName, normalized),
       });

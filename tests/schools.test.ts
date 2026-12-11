@@ -80,6 +80,8 @@ test("a former name reads as the school's current name, and its records keep the
       .printed,
     "University of Texas at Tyler",
   );
+  // A chain: migration 0075 made this spelling another name of UT Health Science Center at San Antonio, and 0093 makes
+  // that a former name of UTSA, so the old spelling reads through to the current school.
   assert.equal(read("UT Health San Antonio").printed, "University of Texas at San Antonio");
   const aliases = await schools.da.institutionAliases.list(chair);
   assert.equal(aliases.find((a) => a.alias === "Texas A&M University-Commerce")?.formerUntil, 2024);
@@ -108,6 +110,12 @@ test("the autocomplete offers current names only, found by any of a school's nam
     "SELECT count(*) AS n FROM institution WHERE normalized_name = 'houston baptist university'",
   ).first<{ n: number }>();
   assert.equal(added?.n, 0);
+  // When the current school is not on the list yet, it is added under its current name.
+  await schools.env.DB.prepare(
+    "DELETE FROM institution WHERE normalized_name = 'houston christian university'",
+  ).run();
+  const again = await schools.da.institutions.ensure(chair, { name: "Houston Baptist University" });
+  assert.equal(again.name, "Houston Christian University");
   // An admin's former name carries its last year, and a year that cannot be is refused.
   await assert.rejects(
     schools.da.institutionAliases.create(chair, {
