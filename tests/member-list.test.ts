@@ -9,7 +9,7 @@ import {
   provedAddressesOf,
 } from "../app/lib/data-access/people-find";
 import { getDb } from "../app/db/index.server";
-import { readMemberListCsv, stagingSql, undoSql } from "../scripts/member-list-sql";
+import { readMemberListCsv, repairMojibake, stagingSql, undoSql } from "../scripts/member-list-sql";
 import { openTestData } from "./d1";
 
 // The branch's membership list (migration 0092): staged with the SQL scripts/member-list-sql.ts writes, then loaded. A
@@ -351,4 +351,18 @@ test("the undo removes what the load of that list made and nothing else", async 
   );
   // The other list's line and its person are untouched.
   assert.ok(await personOf("gus@example.org"));
+});
+
+test("a cell garbled by a Windows-1252 round trip is put back, and nothing else changes", () => {
+  assert.equal(repairMojibake("LabontÃ©"), "Labonté");
+  assert.equal(repairMojibake("NÃºÃ±ez"), "Núñez");
+  assert.equal(repairMojibake("Texas Womanâ€™s University"), "Texas Woman’s University");
+  for (const plain of ["Labonté", "Núñez", "Texas Woman's University", "Ã alone", "São Paulo"]) {
+    assert.equal(repairMojibake(plain), plain);
+  }
+  const [line] = readMemberListCsv(
+    "First,Last,Email,Membership,Affiliation\nMaxine,CaÃ±elas,m@example.com,Student,Texas Womanâ€™s University\n",
+  );
+  assert.equal(line?.family, "Cañelas");
+  assert.equal(line?.affiliation, "Texas Woman’s University");
 });
