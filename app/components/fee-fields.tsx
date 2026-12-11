@@ -1,4 +1,5 @@
 import { Field } from "capsomer/react/field";
+import { Text } from "capsomer/react/text";
 import { Check, DateTimeField, MoneyField, TextField } from "capsomer/react/field";
 import { MEETING_ZONE, MEETING_ZONE_NAME } from "~/lib/format";
 import { FieldPair, FormSection } from "~/components/form-layout";
@@ -17,10 +18,19 @@ interface Fee {
   capacity: number | null;
   sortOrder: number;
   active: boolean;
+  realPayment?: boolean;
 }
 
 /** The fields of one fee type or add-on, for the add page (no fee) and the edit page: a section each for what it is, what it costs and who can have it. */
-export function FeeFields({ fee, errors = [] }: { fee?: Fee; errors?: FieldError[] }) {
+export function FeeFields({
+  fee,
+  errors = [],
+  allowReal = false,
+}: {
+  fee?: Fee;
+  errors?: FieldError[];
+  allowReal?: boolean;
+}) {
   return (
     <>
       <FormSection title="Fee">
@@ -98,6 +108,21 @@ export function FeeFields({ fee, errors = [] }: { fee?: Fee; errors?: FieldError
           help="Fees are listed lowest number first."
         />
       </FormSection>
+      {allowReal ? (
+        <FormSection title="Payment">
+          <input type="hidden" name="realPaymentShown" value="1" />
+          <Check
+            name="realPayment"
+            defaultChecked={fee?.realPayment ?? false}
+            label="Charge for Real Through PayPal"
+          />
+          <Text size="small" tone="muted">
+            Real money moves. A registration with this fee goes through PayPal as in a real meeting,
+            and the payment is kept out of the real meetings' records. Every other fee of this test
+            meeting is paid with a Test Payment.
+          </Text>
+        </FormSection>
+      ) : null}
     </>
   );
 }

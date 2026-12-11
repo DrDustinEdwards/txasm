@@ -27,6 +27,8 @@ export const EXCLUDED_TABLES = [
 // Columns named like a credential that the dump keeps, each with why (d1-dump's
 // credential-column check refuses any other).
 export const CREDENTIAL_ALLOW: Record<string, string> = {
+  "edition.test_token":
+    "a test meeting's private-link key, which opens only that hidden practice meeting and nothing real; the dump goes to the site's own private bucket and the off-account copy, and a restore must keep it or the link an admin sent stops working (an admin can make a new one)",
   "passkey.credential_id":
     "a passkey's public id, sent to every browser that signs in with it; the private key never leaves the device, and a restore must keep it or every passkey stops working",
 };

@@ -168,6 +168,11 @@ export const edition = sqliteTable(
       .default(false),
     // A note about this meeting's public abstracts list (meetings.$slug.abstracts.tsx), such as what its printed book left out.
     listNote: text("list_note"),
+    // A test meeting (docs/test-meeting.md): hidden from everyone but those holding its private link (testToken, kept plain
+    // so an admin can show the link again) and the people who run it, and counted in no real record. Set only while the
+    // meeting is empty; never cleared (data-access/test-meetings.ts).
+    isTest: integer("is_test", { mode: "boolean" }).notNull().default(false),
+    testToken: text("test_token").unique("uq_edition_test_token"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -698,13 +703,6 @@ export const mediaRevision = sqliteTable(
 export const mediaChange = sqliteTable("media_change", {
   seq: integer("seq").primaryKey({ autoIncrement: true }),
   mediaKey: text("media_key").notNull(),
-});
-
-// The outcome of each AI feature's last failed model call, kept by site-runtime's recordAiOutcome through d1FireStore
-// (./routine) and read by /health's aiOutcomeCheck.
-export const aiOutcomes = sqliteTable("ai_outcomes", {
-  key: text("key").primaryKey(),
-  value: text("value").notNull(),
 });
 
 // The day each code-written page last changed, for /sitemap.xml's lastmod: one row, Prelum's trackPageDates record, kept by

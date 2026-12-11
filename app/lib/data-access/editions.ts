@@ -29,6 +29,7 @@ import { registrationWindow } from "./registrations";
 import { submissionWindow } from "./abstract-rules";
 import { generatedDocMeta } from "./documents";
 import { publicEditionSummary, type PublicMeeting } from "./public-abstracts";
+import { realMeeting } from "./real-only";
 
 export interface EditionInput {
   name: string;
@@ -366,6 +367,7 @@ export function createEditions(db: DB) {
         .from(schema.edition)
         .where(
           and(
+            realMeeting,
             inArray(schema.edition.status, [...PROGRAM_PUBLIC_STATUSES]),
             only ? eq(schema.edition.slug, only.slug) : undefined,
           ),
@@ -403,14 +405,17 @@ export function createEditions(db: DB) {
         .select()
         .from(schema.edition)
         .where(
-          inArray(schema.edition.status, [
-            "registration_open",
-            "submission_open",
-            "review",
-            "decisions",
-            // The program is out, but the meeting is still ahead: it stays the next meeting until it is complete.
-            "scheduled",
-          ]),
+          and(
+            realMeeting,
+            inArray(schema.edition.status, [
+              "registration_open",
+              "submission_open",
+              "review",
+              "decisions",
+              // The program is out, but the meeting is still ahead: it stays the next meeting until it is complete.
+              "scheduled",
+            ]),
+          ),
         )
         // A meeting with no date yet comes after the dated ones, never first.
         .orderBy(sql`${schema.edition.meetingStartsAt} is null`, schema.edition.meetingStartsAt);
@@ -436,6 +441,7 @@ export function createEditions(db: DB) {
         .from(schema.edition)
         .where(
           and(
+            realMeeting,
             eq(schema.edition.status, "scheduled"),
             sql`${schema.edition.abstractsPublicAt} > ${from.getTime()}`,
             sql`${schema.edition.abstractsPublicAt} <= ${to.getTime()}`,

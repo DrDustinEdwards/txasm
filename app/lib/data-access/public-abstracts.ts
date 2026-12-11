@@ -363,7 +363,7 @@ export function createPublicAbstracts(db: DB) {
       // Text that holds no word (only symbols) matches nothing.
       if (match === null) return empty;
 
-      const where: SQL[] = [sql`a.status = 'accepted'`, abstractsPublicSql()];
+      const where: SQL[] = [sql`a.status = 'accepted'`, sql`e.is_test = 0`, abstractsPublicSql()];
       if (match) where.push(sql`abstract_fts MATCH ${match}`);
       if (filters.level && ABSTRACT_LEVELS.includes(filters.level)) {
         where.push(sql`a.level = ${filters.level}`);

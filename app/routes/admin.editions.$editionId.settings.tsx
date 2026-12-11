@@ -9,13 +9,16 @@ import { useState } from "react";
 import { useActionData } from "react-router";
 import { Text } from "capsomer/react/text";
 import "~/styles/admin-pages.css";
+import { TestMeetingPanel } from "~/components/test-meeting-panel";
+import { testLinkPath } from "~/lib/test-meeting-access";
+import { testMeetingAction } from "~/lib/test-meeting-actions.server";
 import type { Route } from "./+types/admin.editions.$editionId.settings";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea, requireAreaEdition } from "~/lib/auth.server";
-import { ValidationError, getDataAccess, type EditionPatch } from "~/lib/data-access";
+import { ValidationError, getDataAccess, isAdmin, type EditionPatch } from "~/lib/data-access";
 import {
   EDITION_STATUSES,
   EDITION_STATUS_HELP,
@@ -39,9 +42,21 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const { edition, da } = await requireAreaEdition(request, "meetings", params.editionId);
+  const { actor, edition, da } = await requireAreaEdition(request, "meetings", params.editionId);
   const { setting } = await da.registrationOwn.answersWindow(edition.id);
-  return { edition, answersUntil: setting };
+  // The Test Meeting section is the admins' alone (docs/test-meeting.md).
+  const admin = isAdmin(actor);
+  const token = admin ? await da.testMeetings.tokenFor(actor, edition.id) : null;
+  return {
+    edition,
+    answersUntil: setting,
+    testMeeting: admin
+      ? {
+          counts: await da.testMeetings.counts(edition.id),
+          link: token ? `${new URL(request.url).origin}${testLinkPath(edition.slug, token)}` : null,
+        }
+      : null,
+  };
 }
 
 // An empty field uses the platform default word limit (null); anything else must be a whole number.
@@ -56,6 +71,9 @@ function parseWordLimit(value: FormDataEntryValue | null): number | null {
 export async function action({ request, context, params }: Route.ActionArgs) {
   const { actor } = await requireArea(request, "meetings");
   const form = await readForm(request, FORM_LIMIT);
+  const intent = String(form.get("intent") ?? "");
+  if (intent.startsWith("test-"))
+    return testMeetingAction(actor, params.editionId, intent, context);
   const status = String(form.get("status") ?? "");
 
   if (!EDITION_STATUSES.includes(status as EditionStatus)) {
@@ -125,7 +143,7 @@ const SECTIONS = [
 ] as const;
 
 export default function EditEdition({ loaderData }: Route.ComponentProps) {
-  const { edition, answersUntil } = loaderData;
+  const { edition, answersUntil, testMeeting } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const [stage, setStage] = useState(edition.status);
@@ -146,6 +164,14 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
   return (
     <AdminPage title="Settings" edition={edition}>
       <FormStatus status={status} />
+
+      {testMeeting ? (
+        <TestMeetingPanel
+          isTest={edition.isTest}
+          link={testMeeting.link}
+          counts={testMeeting.counts}
+        />
+      ) : null}
 
       <SectionedPage sections={SECTIONS}>
         <AdminForm

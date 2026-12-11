@@ -5,7 +5,9 @@ import { StatTile, StatTiles } from "capsomer/react/stat-tile";
 import { ButtonLink, Link, routerRenderLink } from "capsomer/react/link";
 import "capsomer/stat-tile.css";
 import { dateRange } from "~/lib/meeting-display";
-import { redirect } from "react-router";
+import { Form, redirect } from "react-router";
+import { Pill } from "capsomer/react/status";
+import { formError } from "~/lib/form.server";
 import type { Route } from "./+types/admin";
 import { BalancedTiles } from "~/components/balanced-tiles";
 import { AdminPage } from "~/components/admin-page";
@@ -69,6 +71,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     editions,
     canMeetings,
     seesMeetings,
+    admin: isAdmin(actor),
     tiles,
     deadline: deadline
       ? {
@@ -84,6 +87,19 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         }
       : null,
   };
+}
+
+// Admins only: a new test meeting with example settings, ready to try (docs/test-meeting.md).
+export async function action({ request, context }: Route.ActionArgs) {
+  const { actor } = await requireAdmin(request);
+  try {
+    const created = await getDataAccess(context.get(cloudflareContext).env).testMeetings.create(
+      actor,
+    );
+    return redirect(`/admin/editions/${created.id}`);
+  } catch (error) {
+    return formError(error);
+  }
 }
 
 type EditionRow = Route.ComponentProps["loaderData"]["editions"][number];
@@ -112,7 +128,10 @@ function MeetingList({ label, rows }: { label: string; rows: EditionRow[] }) {
                     </Text>
                   ) : null}
                 </Stack>
-                <EditionStatusPill status={edition.status} />
+                <span className="cap-cluster">
+                  {edition.isTest ? <Pill tone="warn">Test</Pill> : null}
+                  <EditionStatusPill status={edition.status} />
+                </span>
               </div>
             </li>
           );
@@ -123,7 +142,7 @@ function MeetingList({ label, rows }: { label: string; rows: EditionRow[] }) {
 }
 
 export default function AdminHome({ loaderData }: Route.ComponentProps) {
-  const { editions, canMeetings, seesMeetings, tiles, deadline } = loaderData;
+  const { editions, canMeetings, seesMeetings, admin, tiles, deadline } = loaderData;
   const past = editions.filter((e) => e.status === "complete" || e.status === "archived");
   // The meeting nearest in time first; the finished ones stay newest first, as the data access lists them.
   const current = editions
@@ -138,9 +157,18 @@ export default function AdminHome({ loaderData }: Route.ComponentProps) {
       title="Home"
       actions={
         canMeetings ? (
-          <ButtonLink to="/admin/editions/new" variant="primary">
-            New Meeting
-          </ButtonLink>
+          <span className="cap-cluster">
+            {admin ? (
+              <Form method="post">
+                <button type="submit" className="cap-btn">
+                  New Test Meeting
+                </button>
+              </Form>
+            ) : null}
+            <ButtonLink to="/admin/editions/new" variant="primary">
+              New Meeting
+            </ButtonLink>
+          </span>
         ) : undefined
       }
     >

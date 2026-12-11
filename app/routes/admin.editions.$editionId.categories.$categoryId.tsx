@@ -10,7 +10,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea, requireAreaEdition } from "~/lib/auth.server";
-import { getDataAccess, NotFoundError } from "~/lib/data-access";
+import { getDataAccess, isAdmin, NotFoundError } from "~/lib/data-access";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { parseFee } from "~/lib/registration-form.server";
@@ -25,11 +25,13 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     "registrations",
     params.editionId,
   );
-  if (params.categoryId === "new") return { edition, fee: null };
+  // The Real Payment setting is the admins' alone and only in a test meeting (docs/test-meeting.md).
+  const allowReal = isAdmin(actor) && edition.isTest;
+  if (params.categoryId === "new") return { edition, fee: null, allowReal };
   const fees = await da.registrationCategories.listForEdition(actor, params.editionId);
   const fee = fees.find((row) => row.id === params.categoryId);
   if (!fee) throw new Response("Not found", { status: 404 });
-  return { edition, fee };
+  return { edition, fee, allowReal };
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
@@ -53,7 +55,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function EditFee({ loaderData }: Route.ComponentProps) {
-  const { edition, fee } = loaderData;
+  const { edition, fee, allowReal } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const errors = fieldErrorsOf(actionData);
@@ -76,7 +78,7 @@ export default function EditFee({ loaderData }: Route.ComponentProps) {
         post={actionData}
         sticky
       >
-        <FeeFields fee={fee ?? undefined} errors={errors} />
+        <FeeFields fee={fee ?? undefined} errors={errors} allowReal={allowReal} />
       </AdminForm>
     </AdminPage>
   );

@@ -4,6 +4,8 @@ import { ADDRESS_CONFIRM_PATH, EMAIL_CONFIRM_PATH, FEED_PATH } from "./lib/site-
 
 export default [
   route("sitemap.xml", "routes/sitemap.ts"),
+  // A test meeting's private link: sets the cookie that opens that meeting and moves on (app/lib/test-meeting-access.ts).
+  route("test-meeting/:slug/:token", "routes/test-meeting.$slug.$token.ts"),
   route("llms.txt", "routes/llms.ts"),
   route(FEED_PATH.slice(1), "routes/rss.ts"),
   layout("routes/public.layout.tsx", [

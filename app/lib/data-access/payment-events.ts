@@ -3,7 +3,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import type { Capture, PaymentProviderId } from "../payments/provider";
 import { type DB, runBatch } from "./core";
-import { PaymentBusyError, PROVIDER_METHOD } from "./payment-flags";
+import { PaymentBusyError, PROVIDER_METHOD, providerIs } from "./payment-flags";
 import { statusOf, summarize } from "../registration-money";
 import { createPaymentRecords, isChargebackKey } from "./payment-records";
 import { entryWrites, guardedUpdate, ledgerOf } from "./registration-ledger";
@@ -42,10 +42,7 @@ const CHECKED_PER_RUN = 10;
 export function createPaymentEvents(db: DB) {
   const byOrder = (provider: PaymentProviderId, orderId: string) =>
     db.query.payment.findFirst({
-      where: and(
-        eq(schema.payment.provider, provider),
-        eq(schema.payment.providerOrderId, orderId),
-      ),
+      where: and(providerIs(provider), eq(schema.payment.providerOrderId, orderId)),
     });
 
   const refundedOnce = async (
@@ -55,10 +52,7 @@ export function createPaymentEvents(db: DB) {
     refund?: ReportedRefund,
   ) => {
     const row = await db.query.payment.findFirst({
-      where: and(
-        eq(schema.payment.provider, provider),
-        eq(schema.payment.providerCaptureId, captureId),
-      ),
+      where: and(providerIs(provider), eq(schema.payment.providerCaptureId, captureId)),
     });
     if (!row) return "unknown" as const;
     const records = createPaymentRecords(db);
@@ -268,7 +262,7 @@ export function createPaymentEvents(db: DB) {
         .set({ status: "pending", updatedAt: new Date() })
         .where(
           and(
-            eq(schema.payment.provider, provider),
+            providerIs(provider),
             eq(schema.payment.providerOrderId, orderId),
             inArray(schema.payment.status, ["created", "pending"]),
           ),
@@ -288,7 +282,7 @@ export function createPaymentEvents(db: DB) {
     async failed(provider: PaymentProviderId, orderId: string) {
       const [ended] = await endAttempt(
         db,
-        and(eq(schema.payment.provider, provider), eq(schema.payment.providerOrderId, orderId)),
+        and(providerIs(provider), eq(schema.payment.providerOrderId, orderId)),
       ).returning({ id: schema.payment.id });
       return ended?.id ?? null;
     },
@@ -316,10 +310,7 @@ export function createPaymentEvents(db: DB) {
           if (pass >= 2) {
             const known = await db.query.payment.findFirst({
               columns: { id: true },
-              where: and(
-                eq(schema.payment.provider, provider),
-                eq(schema.payment.providerCaptureId, captureId),
-              ),
+              where: and(providerIs(provider), eq(schema.payment.providerCaptureId, captureId)),
             });
             throw new PaymentBusyError(known?.id ?? captureId);
           }

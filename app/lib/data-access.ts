@@ -60,6 +60,7 @@ import { createReviewFacts } from "./data-access/review-facts";
 import { createEditionOptions } from "./data-access/edition-options";
 import { createTrailNational } from "./data-access/trail-national";
 import { createInstitutionAliases } from "./data-access/people-institutions";
+import { createTestMeetings } from "./data-access/test-meetings";
 
 export {
   ForbiddenError,
@@ -84,8 +85,9 @@ export type { Actor, OfficerArea } from "./data-access/core";
 export { authorMayEdit, submissionWindow } from "./data-access/abstract-rules";
 export { refundsEndAt, registrationWindow } from "./data-access/registrations";
 export type { Payment, SettleOutcome } from "./data-access/payments";
+export { MIXED_CART } from "./data-access/payments";
 export { STILL_CONFIRMING } from "./data-access/payments";
-export { PaymentBusyError } from "./data-access/payment-flags";
+export { PaymentBusyError, providerOf } from "./data-access/payment-flags";
 export type { AuthorInput, AffiliationInput } from "./data-access/abstracts";
 export { GRANTABLE_ROLES } from "./data-access/roles";
 export type {
@@ -167,6 +169,7 @@ function createDataAccess(db: DB) {
     editionOptions: createEditionOptions(db),
     trailNational: createTrailNational(db),
     institutionAliases: createInstitutionAliases(db),
+    testMeetings: createTestMeetings(db),
   };
 }
 

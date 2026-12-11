@@ -1,4 +1,4 @@
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import * as schema from "../../db/schema";
 import { MEETING_ROLES, type MeetingRole } from "../vocab";
@@ -14,6 +14,7 @@ import {
 import { personIdForEmail } from "./people-find";
 import { sameName as sameNameKey } from "./people-names";
 import { createRoles, type GrantableRole } from "./roles";
+import { realMeeting } from "./real-only";
 
 // Who served at a meeting. These rows are the record of service; what an account may do stays in role_grant and is
 // only ever changed through ./roles. A row's name is kept as typed and gains a pointer to its person.
@@ -75,7 +76,7 @@ export function meetingRolesOf(db: DB, personId: string) {
     })
     .from(schema.meetingRole)
     .innerJoin(schema.edition, eq(schema.edition.id, schema.meetingRole.editionId))
-    .where(eq(schema.meetingRole.personId, personId))
+    .where(and(realMeeting, eq(schema.meetingRole.personId, personId)))
     .orderBy(desc(schema.edition.year), asc(schema.meetingRole.sortOrder));
 }
 

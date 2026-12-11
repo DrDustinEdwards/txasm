@@ -147,7 +147,12 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
       key: "status",
       header: "Status",
       phone: "status",
-      cell: (fee) => (fee.active ? null : <Pill tone="muted">Not Offered</Pill>),
+      cell: (fee) => (
+        <span className="cap-cluster">
+          {fee.realPayment ? <Pill tone="warn">Real Payment</Pill> : null}
+          {fee.active ? null : <Pill tone="muted">Not Offered</Pill>}
+        </span>
+      ),
     },
   ];
 
