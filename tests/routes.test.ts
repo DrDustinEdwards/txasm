@@ -480,8 +480,8 @@ test("the cron lists the minute, daily and weekly jobs, and the daily retention 
   const jobs = cronJobs(env);
   assert.deepEqual(Object.keys(jobs).sort(), ["* * * * *", "0 3 * * *", "0 3 * * 1"]);
   assert.deepEqual(
-    jobs["0 3 * * 1"].map((job) => job.name),
-    ["suppression-sync"],
+    jobs["0 3 * * 1"].map((job) => [job.name, job.everyMinutes]),
+    [["suppression-sync", 7 * 24 * 60]],
   );
   const names = allCronJobs(env).map((job) => job.name);
   for (const name of ["rerender-stale", "abstracts-public", "page-dates", "retention"]) {
