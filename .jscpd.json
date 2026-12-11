@@ -8,7 +8,8 @@
     "oxfmt.config.ts",
     "oxlint.config.ts",
     "react-router.config.ts",
-    "vite.config.ts"
+    "vite.config.ts",
+    "mcp"
   ],
   "format": ["typescript", "tsx", "css"],
   "ignore": [
