@@ -208,10 +208,12 @@ export function AddPanel({
 export function PanelButton({
   panel,
   primary = false,
+  disabled = false,
   children,
 }: {
   panel: { open: boolean; show: () => void };
   primary?: boolean;
+  disabled?: boolean;
   children: ReactNode;
 }) {
   if (panel.open) return null;
@@ -220,6 +222,7 @@ export function PanelButton({
       type="button"
       className="cap-btn"
       data-variant={primary ? "primary" : undefined}
+      disabled={disabled}
       onClick={panel.show}
     >
       {children}

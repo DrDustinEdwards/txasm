@@ -2,11 +2,15 @@ import { boughtLine } from "~/lib/registration-lines";
 import { useEffect, useRef } from "react";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Panel } from "capsomer/react/panel";
+import { StatTile, StatTiles } from "capsomer/react/stat-tile";
+import "capsomer/stat-tile.css";
+import "~/styles/admin-home.css";
+import { BalancedTiles } from "~/components/balanced-tiles";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { Banner } from "capsomer/react/banner";
 import { Empty } from "capsomer/react/empty";
-import { Link } from "capsomer/react/link";
+import { ButtonLink, routerRenderLink } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
 import { TextField } from "capsomer/react/field";
 import { Form, useActionData, useFetcher } from "react-router";
@@ -29,6 +33,16 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Check-In"));
 }
 
+/** The desk's tally: who is in, who is registered and active, and who has not arrived yet. */
+async function checkInCounts(
+  da: ReturnType<typeof getDataAccess>,
+  actor: Parameters<ReturnType<typeof getDataAccess>["checkIn"]["counts"]>[0],
+  editionId: string,
+) {
+  const { here, active } = await da.checkIn.counts(actor, editionId);
+  return { here, active, waiting: Math.max(active - here, 0) };
+}
+
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireRegistrationsEdition(request, params.editionId);
   const url = new URL(request.url);
@@ -46,7 +60,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     code,
     opened,
     results: q ? await da.checkIn.search(actor, edition.id, q) : [],
-    counts: await da.checkIn.counts(actor, edition.id),
+    counts: await checkInCounts(da, actor, edition.id),
   };
 }
 
@@ -85,44 +99,45 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
 type Person = Route.ComponentProps["loaderData"]["results"][number];
 
-function PersonRow({ person }: { person: Person }) {
+/** One registered person at the desk: who they are, what they bought, what is outstanding, and the one button. */
+function PersonRow({ person, lead = false }: { person: Person; lead?: boolean }) {
   const canceled = person.status === "canceled";
   return (
-    <li className="row-pad">
-      <div className="cap-spread">
-        <Stack gap={1}>
-          <strong>{person.name}</strong>
-          <Text as="span" size="small" tone="muted">
-            {joinMeta([
-              person.badgeName ? `Badge: ${person.badgeName}` : null,
-              person.institution,
-              person.email,
-            ])}
-          </Text>
-          <Text as="span" size="small">
-            {boughtLine(person)}
-          </Text>
-        </Stack>
-        <span className="cap-cluster" data-justify="end">
+    <li className="desk-person">
+      <div className="desk-person-who">
+        <strong>{person.name}</strong>
+        <Text as="span" size="small" tone="muted">
+          {joinMeta([
+            person.badgeName ? `Badge: ${person.badgeName}` : null,
+            person.institution,
+            person.email,
+          ])}
+        </Text>
+        <Text as="span" size="small">
+          {boughtLine(person)}
+        </Text>
+        <span className="cap-cluster" data-gap="2">
           {canceled ? <Pill tone="muted">Canceled</Pill> : null}
           {!canceled && person.balanceCents > 0 ? (
             <Pill tone="warn">Payment Outstanding</Pill>
           ) : null}
           {person.checkedInAt ? (
-            <Pill tone="ok">Checked in {formatDate(person.checkedInAt, DATE_TIME)}</Pill>
+            <Pill tone="ok">Checked In {formatDate(person.checkedInAt, DATE_TIME)}</Pill>
           ) : null}
-          {canceled ? null : (
-            <RowAction
-              intent={person.checkedInAt ? "checkout" : "checkin"}
-              fields={{ registrationId: person.id }}
-              variant={person.checkedInAt ? "link" : "primary"}
-            >
-              {person.checkedInAt ? "Undo check-in" : "Check in"}
-              <span className="cap-sr-only"> {person.name}</span>
-            </RowAction>
-          )}
         </span>
       </div>
+      {canceled ? null : (
+        <div className="desk-person-act">
+          <RowAction
+            intent={person.checkedInAt ? "checkout" : "checkin"}
+            fields={{ registrationId: person.id }}
+            variant={person.checkedInAt ? "default" : lead ? "primary" : "default"}
+          >
+            {person.checkedInAt ? "Undo Check-In" : "Check In"}
+            <span className="cap-sr-only"> {person.name}</span>
+          </RowAction>
+        </div>
+      )}
     </li>
   );
 }
@@ -135,7 +150,7 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
   const scan = scanner.data && "scan" in scanner.data ? scanner.data.scan : null;
   const typedScan = typed.data && "scan" in typed.data ? typed.data.scan : null;
   const shown = typedScan ?? scan;
-  const announce = useRef<HTMLParagraphElement>(null);
+  const announce = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (shown) announce.current?.focus();
   }, [shown]);
@@ -145,19 +160,34 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
       title="Check-In"
       edition={edition}
       parent={{ label: "Registrations", href: `${base}/registrations` }}
+      actions={<ButtonLink to={`${base}/registrations`}>All Registrations</ButtonLink>}
     >
       <FormStatus status={status} />
-      <Text size="small" tone="muted">
-        {counts.here} of {counts.active} registered people have checked in.{" "}
-        <Link to={`${base}/registrations`}>See Every Registration</Link>
-      </Text>
+      <BalancedTiles count={2}>
+        <StatTiles label="Check-in progress" layout="grid">
+          <StatTile
+            href={`${base}/registrations?show=arrived`}
+            renderLink={routerRenderLink}
+            label="Checked In"
+            figure={counts.here}
+            detail={`of ${counts.active}`}
+            tone={counts.active > 0 && counts.here === counts.active ? "ok" : undefined}
+          />
+          <StatTile
+            href={`${base}/registrations?show=arriving`}
+            renderLink={routerRenderLink}
+            label="Not Here Yet"
+            figure={counts.waiting}
+          />
+        </StatTiles>
+      </BalancedTiles>
 
       <div role="status" aria-live="polite">
         {shown ? (
           <Banner
             tone={shown.result === "in" ? "ok" : shown.result === "already" ? "info" : "warn"}
           >
-            <p ref={announce} tabIndex={-1}>
+            <span ref={announce} tabIndex={-1}>
               {shown.result === "in"
                 ? `${shown.name} is checked in.${shown.owing ? " Payment outstanding." : ""}`
                 : shown.result === "already"
@@ -165,20 +195,57 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
                   : shown.result === "canceled"
                     ? `${shown.name} canceled this registration.`
                     : "No registration has that code."}
-            </p>
+            </span>
           </Banner>
         ) : null}
       </div>
 
       {opened ? (
         <Panel title="Scanned Code" level={2}>
-          <ul className="divided">
-            <PersonRow person={opened} />
+          <ul className="desk-people">
+            <PersonRow person={opened} lead />
           </ul>
         </Panel>
       ) : code ? (
         <Banner tone="warn">No registration for this meeting has that code.</Banner>
       ) : null}
+
+      <Panel title="Find a Person" level={2}>
+        <Stack gap={4}>
+          <Form method="get" className="desk-find" role="search">
+            <TextField
+              id="q"
+              name="q"
+              type="search"
+              label="Name, Email or Badge Name"
+              defaultValue={q}
+              autoComplete="off"
+              enterKeyHint="search"
+            />
+            <button type="submit" className="cap-btn">
+              Find
+            </button>
+          </Form>
+          {q && results.length === 0 ? (
+            <Empty
+              kind="no-match"
+              title={
+                q.length < 2
+                  ? "Type at least two characters of a name, email or badge name."
+                  : "No registration matches. Check the spelling, or try the email."
+              }
+              action={<ButtonLink to={`${base}/registrations`}>See Every Registration</ButtonLink>}
+            />
+          ) : null}
+          {results.length > 0 ? (
+            <ul className="desk-people" aria-label="Registrations found">
+              {results.map((person) => (
+                <PersonRow key={person.id} person={person} lead={results.length === 1} />
+              ))}
+            </ul>
+          ) : null}
+        </Stack>
+      </Panel>
 
       <Panel title="Scan a Ticket" level={2}>
         <Stack gap={4}>
@@ -187,7 +254,7 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
               void scanner.submit({ intent: "scan", code: text }, { method: "post" })
             }
           />
-          <typed.Form method="post" className="cap-cluster">
+          <typed.Form method="post" className="desk-find">
             <input type="hidden" name="intent" value="scan" />
             <TextField
               id="typed-code"
@@ -197,32 +264,10 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
               autoCapitalize="characters"
               spellCheck={false}
             />
-            <button type="submit" className="cap-btn" data-size="sm">
+            <button type="submit" className="cap-btn">
               Check In
             </button>
           </typed.Form>
-        </Stack>
-      </Panel>
-
-      <Panel title="Find a Person" level={2}>
-        <Stack gap={4}>
-          <Form method="get" className="cap-cluster" role="search">
-            <label htmlFor="q">Name, Email or Badge Name</label>
-            <input id="q" name="q" type="search" defaultValue={q} className="cap-input find" />
-            <button type="submit" className="cap-btn" data-size="sm">
-              Find
-            </button>
-          </Form>
-          {q && results.length === 0 ? (
-            <Empty kind="no-match" title="No registration matches." />
-          ) : null}
-          {results.length > 0 ? (
-            <ul className="divided" aria-label="Registrations found">
-              {results.map((person) => (
-                <PersonRow key={person.id} person={person} />
-              ))}
-            </ul>
-          ) : null}
         </Stack>
       </Panel>
     </AdminPage>

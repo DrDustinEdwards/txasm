@@ -1,23 +1,18 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Banner } from "capsomer/react/banner";
-import { Panel } from "capsomer/react/panel";
-import { Stack } from "capsomer/react/stack";
-import { Empty } from "capsomer/react/empty";
-import { AdminList, type ListColumn } from "~/components/list-view";
-import { EditToggle, useOpenRows } from "~/components/row-edit";
-import { PLAIN_SPEC, plainView, queryList, type ListSpec } from "~/lib/list-query";
-import { htmlToText } from "@drdustinedwards/site-helpers/text";
-import { ButtonLink, Link } from "capsomer/react/link";
+import { queryList } from "~/lib/list-query";
+import { useOpenRows } from "~/components/row-edit";
+import { JudgesList, PresentationsList } from "~/components/judging-lists";
+import { groupKey, specFor } from "~/lib/judging-list";
+import { Link } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
-import { Text, Title } from "capsomer/react/text";
-import { RichText } from "capsomer/react/trusted-html";
+import { Text } from "capsomer/react/text";
 import { TextField } from "capsomer/react/field";
-import { NativeSelect } from "capsomer/react/select-native";
 import { useActionData } from "react-router";
-import { AdminAction } from "~/components/admin-action";
 import { ConfirmForm, RowAction } from "~/components/confirm-form";
-import { IntentForm } from "~/components/intent-form";
-import { joinMeta } from "~/lib/format";
+import { AdminForm } from "~/components/admin-form";
+import { AddPanel, FormSection, PanelButton, useAddPanel } from "~/components/form-layout";
+import { PageMenu } from "~/components/page-menu";
 import { ReminderPanel } from "~/components/reminder-panel";
 import { remindOpenWork } from "~/lib/outreach.server";
 import { env } from "cloudflare:workers";
@@ -35,60 +30,6 @@ import { DEFAULT_JUDGES_PER_ENTRY } from "~/lib/vocab";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Judging"));
-}
-
-type Board = Awaited<ReturnType<ReturnType<typeof getDataAccess>["judging"]["board"]>>;
-type Entry = Board["entries"][number];
-type Judge = Board["judges"][number] & { id: string };
-
-const groupKey = (entry: Pick<Entry, "level" | "format">) => `${entry.level}:${entry.format}`;
-
-/** The presentations table's address: ?q=&show=&group=&sort=&dir=&page=. The groups are the ones that have an entry. */
-function specFor(groups: readonly { value: string; label: string }[]): ListSpec<Entry> {
-  return {
-    search: (row) =>
-      `${row.code ?? ""} ${htmlToText(row.title)} ${row.presenter} ${row.institutions.join(" ")}`,
-    filters: [
-      {
-        key: "show",
-        label: "Show",
-        options: [
-          { value: "all", label: "All Presentations", test: () => true },
-          {
-            value: "short",
-            label: `Fewer Than ${MIN_JUDGES} Judges`,
-            test: (row) => row.judges.length < MIN_JUDGES,
-          },
-          {
-            value: "unscored",
-            label: "Scores Still Due",
-            test: (row) => row.judges.some((judge) => !judge.scored),
-          },
-        ],
-      },
-      {
-        key: "group",
-        label: "Group",
-        options: [
-          { value: "all", label: "All Groups", test: () => true },
-          ...groups.map((group) => ({
-            value: group.value,
-            label: group.label,
-            test: (row: Entry) => groupKey(row) === group.value,
-          })),
-        ],
-      },
-    ],
-    sorts: {
-      code: (row) => row.code,
-      title: (row) => htmlToText(row.title),
-      presenter: (row) => row.presenter,
-      group: (row) => competitionGroupTitle(row.level, row.format),
-      judges: (row) => row.judges.length,
-    },
-    sort: { key: "code", dir: "asc" },
-    perPage: 30,
-  };
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -181,89 +122,14 @@ export async function action({ request, params }: Route.ActionArgs) {
 
 export default function EditionJudging({ loaderData }: Route.ComponentProps) {
   const { edition, closed, judges, list, groups, hasRubric, owing, lastRun, short } = loaderData;
-  const status = useActionStatus(useActionData<typeof action>());
+  const actionData = useActionData<typeof action>();
+  const status = useActionStatus(actionData);
   const base = `/admin/editions/${edition.id}`;
-  const { open, toggle } = useOpenRows();
+  const rows = useOpenRows();
+  const assign = useAddPanel(actionData);
 
   const scored = judges.reduce((sum, judge) => sum + judge.scored, 0);
   const assigned = judges.reduce((sum, judge) => sum + judge.assigned, 0);
-
-  const judgeColumns: ListColumn<Judge>[] = [
-    {
-      key: "name",
-      header: "Judge",
-      cell: (judge) => (
-        <>
-          {judge.name || judge.email}
-          {judge.name ? <span className="sub">{judge.email}</span> : null}
-        </>
-      ),
-    },
-    {
-      key: "institution",
-      header: "Institution",
-      drop: 1,
-      cell: (judge) => judge.institution || "Not set",
-    },
-    {
-      key: "scored",
-      header: "Scoring",
-      phone: "status",
-      cell: (judge) => (
-        <Pill
-          tone={judge.assigned === 0 ? "muted" : judge.scored === judge.assigned ? "ok" : "info"}
-        >
-          {judge.assigned === 0
-            ? "Nothing Assigned"
-            : `${judge.scored} of ${judge.assigned} Scored`}
-        </Pill>
-      ),
-    },
-  ];
-
-  const entryColumns: ListColumn<Entry>[] = [
-    {
-      key: "title",
-      header: "Presentation",
-      sortable: true,
-      cell: (entry) => (
-        <>
-          <span className="clamp-2">
-            {entry.code ? `${entry.code} ` : ""}
-            <RichText as="span" html={entry.title} fallback="Untitled" />
-          </span>
-          <span className="sub">{joinMeta([entry.presenter, ...entry.institutions])}</span>
-        </>
-      ),
-    },
-    {
-      key: "group",
-      header: "Group",
-      sortable: true,
-      drop: 1,
-      cell: (entry) => competitionGroupTitle(entry.level, entry.format),
-    },
-    {
-      key: "judges",
-      header: "Judges",
-      sortable: true,
-      drop: 2,
-      phone: "key",
-      cell: (entry) =>
-        entry.judges.length === 0
-          ? "None"
-          : entry.judges
-              .map((judge) => `${judge.name}${judge.scored ? " (scored)" : ""}`)
-              .join(", "),
-    },
-    {
-      key: "status",
-      header: "Status",
-      phone: "status",
-      cell: (entry) =>
-        entry.judges.length < MIN_JUDGES ? <Pill tone="warn">Fewer Than {MIN_JUDGES}</Pill> : null,
-    },
-  ];
 
   return (
     <AdminPage
@@ -271,8 +137,15 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
       edition={edition}
       actions={
         <>
-          <ButtonLink to={`${base}/judging/rubric`}>Rubric</ButtonLink>
-          <ButtonLink to={`${base}/judging/results`}>Results</ButtonLink>
+          <PanelButton panel={assign} primary disabled={closed}>
+            Assign Automatically
+          </PanelButton>
+          <PageMenu
+            items={[
+              { label: "Judging Rubric", href: `${base}/judging/rubric` },
+              { label: "Judging Results", href: `${base}/judging/results` },
+            ]}
+          />
         </>
       }
     >
@@ -315,165 +188,41 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
         )}
       </div>
 
-      <Panel title="Assign Automatically">
-        <IntentForm intent="auto" submit="Assign Automatically" size="sm" disabled={closed} inline>
-          <TextField
-            id="perEntry"
-            name="perEntry"
-            label="Judges for Each Presentation"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={10}
-            defaultValue={DEFAULT_JUDGES_PER_ENTRY}
-            size={4}
-          />
-        </IntentForm>
-      </Panel>
+      <AddPanel open={assign.open} title="Assign Automatically" id="assign-automatically">
+        <AdminForm
+          intent="auto"
+          submit="Assign Automatically"
+          busy="Assigning..."
+          onCancel={assign.hide}
+          post={actionData}
+        >
+          <FormSection
+            help={`Brings each presentation up to this many judges, leaving out any judge with a conflict. Judges already assigned stay.`}
+          >
+            <TextField
+              id="perEntry"
+              name="perEntry"
+              label="Judges for Each Presentation"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={10}
+              defaultValue={DEFAULT_JUDGES_PER_ENTRY}
+              size={4}
+            />
+          </FormSection>
+        </AdminForm>
+      </AddPanel>
 
-      <Stack as="section" gap={3} aria-labelledby="entries-heading">
-        <Title as="h2" size={4} id="entries-heading">
-          Presentations
-        </Title>
-        <AdminList
-          base={`${base}/judging`}
-          spec={specFor(groups)}
-          view={list}
-          columns={entryColumns}
-          caption="Presentations in the competition"
-          noun="presentations"
-          searchLabel="Search by Code, Title or Presenter"
-          rowName={(entry) => entry.code ?? entry.presenter}
-          rowAction={(entry) => (
-            <EditToggle
-              open={open.has(entry.id)}
-              onToggle={() => toggle(entry.id)}
-              label="Judges"
-              subject={`for ${entry.code ?? entry.presenter}`}
-            />
-          )}
-          rowDetail={(entry) =>
-            open.has(entry.id) ? (
-              <Stack gap={3}>
-                {entry.judges.length > 0 ? (
-                  <ul className="cap-cluster" aria-label="Judges assigned">
-                    {entry.judges.map((judge) => (
-                      <li key={judge.assignmentId} className="cap-cluster" data-gap="1">
-                        <Pill tone={judge.scored ? "ok" : "muted"}>
-                          {judge.name}
-                          {judge.scored ? ", Scored" : ""}
-                        </Pill>
-                        <ConfirmForm
-                          intent="unassign"
-                          fields={{ assignmentId: judge.assignmentId }}
-                          label={`Remove ${judge.name}`}
-                          confirm={{
-                            title: `Remove ${judge.name} from this presentation?`,
-                            ...(judge.scored
-                              ? { lead: "The scores this judge gave it are deleted." }
-                              : {}),
-                            action: "Remove Judge",
-                          }}
-                        >
-                          Remove
-                        </ConfirmForm>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {entry.steppedAside.map((judge) => (
-                  <Text size="small" tone="muted" key={judge.name}>
-                    {judge.name} declared a conflict{judge.note ? `: ${judge.note}` : ""}
-                  </Text>
-                ))}
-                {entry.free.length === 0 ? (
-                  <Text as="span" size="small" tone="muted">
-                    No other judge is free of a conflict.
-                  </Text>
-                ) : (
-                  <IntentForm
-                    intent="assign"
-                    fields={{ abstractId: entry.id }}
-                    submit="Add Judge"
-                    size="sm"
-                    disabled={closed}
-                    inline
-                  >
-                    <NativeSelect
-                      name="judgeId"
-                      defaultValue=""
-                      aria-label={`Judge for ${entry.code ?? entry.presenter}`}
-                      size="sm"
-                      options={[
-                        { value: "", label: "Choose a Judge", disabled: true },
-                        ...entry.free.map((judge) => ({
-                          value: judge.userId,
-                          label: judge.name,
-                        })),
-                      ]}
-                    />
-                  </IntentForm>
-                )}
-              </Stack>
-            ) : null
-          }
-          empty={<Empty kind="nothing-yet" title="No presentations in the competition yet." />}
-        />
-      </Stack>
+      <PresentationsList
+        base={`${base}/judging`}
+        groups={groups}
+        list={list}
+        closed={closed}
+        rows={rows}
+      />
 
-      <Stack as="section" gap={3} aria-labelledby="judges-heading">
-        <Title as="h2" size={4} id="judges-heading">
-          Judges
-        </Title>
-        <AdminList
-          base={`${base}/judging`}
-          spec={PLAIN_SPEC}
-          view={plainView(judges)}
-          columns={judgeColumns}
-          caption="Judges"
-          noun="judges"
-          searchLabel="Search Judges"
-          rowName={(judge) => judge.name || judge.email}
-          rowAction={(judge) => (
-            <EditToggle
-              open={open.has(judge.id)}
-              onToggle={() => toggle(judge.id)}
-              label="Institution"
-              subject={`of ${judge.name || judge.email}`}
-            />
-          )}
-          rowDetail={(judge) =>
-            open.has(judge.id) ? (
-              <IntentForm
-                intent="institution"
-                fields={{ userId: judge.userId }}
-                submit="Save Institution"
-                size="sm"
-                inline
-              >
-                <TextField
-                  id={`inst-${judge.userId}`}
-                  name="institution"
-                  label="Institution"
-                  help="Used to keep a judge from scoring work from their own institution."
-                  defaultValue={judge.institution}
-                />
-              </IntentForm>
-            ) : null
-          }
-          empty={
-            <Empty
-              kind="nothing-yet"
-              title="No judges yet."
-              action={
-                <AdminAction to={`${base}/roles`} button>
-                  Add Judges
-                </AdminAction>
-              }
-            />
-          }
-        />
-      </Stack>
+      <JudgesList base={`${base}/judging`} judges={judges} rows={rows} />
 
       {assigned > 0 ? <ReminderPanel noun="judges" people={owing} lastRun={lastRun} /> : null}
     </AdminPage>
