@@ -6,10 +6,12 @@ import { holderOfEmail, provedRow, provesIdentity, topIn, topPersonId } from "./
 import { lastActive } from "./people-activity";
 import { normalizeName, splitPersonName } from "./people-names";
 import { inRealMeeting, isTestMeeting } from "./real-only";
+import type { MembershipKind } from "../vocab";
 
 // Membership. A member is someone who registers for a meeting or pays dues; each is a dated row. An active
 // registration that is paid or no charge gives membership from the day of registration until one year after the
 // meeting ends (one year after registration when the meeting has no end date). Any other state removes the row.
+// A line of the branch's own membership list is one too (member-list.ts): from the day the list was received for a year.
 
 type Registration = typeof schema.registration.$inferSelect;
 export type MembershipSource = Pick<
@@ -216,7 +218,18 @@ export async function personOnFile(db: DB, registeredById: string, email: string
 
 /** A person's membership: the row that ends last, and whether it covers today. Null when they never were one. */
 export async function membershipOf(db: DB, personId: string, now = Date.now()) {
-  const [row] = await db
+  // A loaded line of the membership list is a membership too: kind "list", its category, no meeting.
+  const [listed] = await db
+    .select({
+      startsAt: schema.memberListEntry.startsAt,
+      endsAt: schema.memberListEntry.endsAt,
+      category: schema.memberListEntry.category,
+    })
+    .from(schema.memberListEntry)
+    .where(eq(schema.memberListEntry.personId, personId))
+    .orderBy(desc(schema.memberListEntry.endsAt))
+    .limit(1);
+  const [registered] = await db
     .select({
       kind: schema.membership.kind,
       startsAt: schema.membership.startsAt,
@@ -230,7 +243,23 @@ export async function membershipOf(db: DB, personId: string, now = Date.now()) {
     )
     .orderBy(desc(schema.membership.endsAt))
     .limit(1);
-  return row ? { ...row, current: row.endsAt.getTime() > now } : null;
+  const fromList = listed ? { kind: "list" as const, ...listed, meeting: null } : null;
+  const row =
+    fromList && (!registered || fromList.endsAt > registered.endsAt)
+      ? fromList
+      : registered
+        ? { ...registered, category: null }
+        : null;
+  return row
+    ? {
+        kind: row.kind,
+        startsAt: row.startsAt,
+        endsAt: row.endsAt,
+        meeting: row.meeting,
+        category: row.category,
+        current: row.endsAt.getTime() > now,
+      }
+    : null;
 }
 
 export function createMemberships(db: DB) {
@@ -258,9 +287,37 @@ export function createMemberships(db: DB) {
         .leftJoin(schema.personEmail, eq(schema.personEmail.personId, schema.membership.personId))
         .where(inRealMeeting(schema.membership.editionId))
         .orderBy(desc(schema.membership.endsAt), desc(schema.personEmail.preferred));
+      const listed = await db
+        .select({
+          personId: schema.person.id,
+          name: schema.person.displayName,
+          familyName: schema.person.familyName,
+          institution: schema.person.institution,
+          startsAt: schema.memberListEntry.startsAt,
+          endsAt: schema.memberListEntry.endsAt,
+          category: schema.memberListEntry.category,
+          email: schema.memberListEntry.email,
+        })
+        .from(schema.memberListEntry)
+        .innerJoin(schema.person, eq(schema.person.id, schema.memberListEntry.personId))
+        .orderBy(desc(schema.memberListEntry.endsAt));
       const active = await lastActive(db);
-      const latest = new Map<string, (typeof rows)[number]>();
-      for (const row of rows) if (!latest.has(row.personId)) latest.set(row.personId, row);
+      type Row = Omit<(typeof rows)[number], "kind"> & {
+        kind: MembershipKind;
+        category: string | null;
+      };
+      // Each person's membership that ends last; on a tie a registration's, which names its meeting.
+      const all: Row[] = [
+        ...rows.map((row) => ({ ...row, category: null })),
+        ...listed.map((row) => ({
+          ...row,
+          kind: "list" as const,
+          meeting: null,
+          registrationEmail: null,
+        })),
+      ].sort((a, b) => b.endsAt.getTime() - a.endsAt.getTime());
+      const latest = new Map<string, Row>();
+      for (const row of all) if (!latest.has(row.personId)) latest.set(row.personId, row);
       return [...latest.values()]
         .filter((row) => row.endsAt.getTime() > now !== Boolean(options.lapsed))
         .map(({ registrationEmail, familyName, ...row }) => ({
