@@ -228,7 +228,10 @@ export function createPeople(db: DB) {
         person,
         names,
         // Each address with the mark that stopped mail to it, if any.
-        emails: emails.map((e) => ({ ...e, undeliverable: marked.get(e.email) ?? null })),
+        emails: emails.map((e) => ({
+          ...e,
+          undeliverable: marked.get(e.email.trim().toLowerCase()) ?? null,
+        })),
         lastActive: (await lastActive(db, id)).get(id) ?? null,
         meetings: await meetingsAttended(db, id),
         officers,

@@ -227,4 +227,12 @@ test("an address stored with capitals is still marked and skipped", async () => 
   sent.length = 0;
   assert.equal((await sendDeliverable(env, mail("Cara@Example.org"))).sent, true);
   assert.deepEqual(sent, ["Cara.Lab@Example.org"]);
+  const detail = await da.people.get(admin, "p3");
+  assert.deepEqual(
+    detail.emails.map((e) => [e.email, e.undeliverable?.reason ?? null]),
+    [
+      ["Cara@Example.org", "hard_bounce"],
+      ["Cara.Lab@Example.org", null],
+    ],
+  );
 });
