@@ -9,7 +9,7 @@ import {
   provedAddressesOf,
 } from "../app/lib/data-access/people-find";
 import { getDb } from "../app/db/index.server";
-import { readList, stagingSql, undoSql } from "../scripts/member-list-sql";
+import { readMemberListCsv, stagingSql, undoSql } from "../scripts/member-list-sql";
 import { openTestData } from "./d1";
 
 // The branch's membership list (migration 0092): staged with the SQL scripts/member-list-sql.ts writes, then loaded. A
@@ -87,13 +87,13 @@ before(async () => {
   await person("p-ada", "Ada Quill", "Rice University", "ada.old@example.org");
   await person("p-bo", "Bo Rivera", "Baylor University");
   await person("p-cy", "Cy Dunmore", "Rice University");
-  await run(stagingSql(readList(CSV), "2026-12-10"));
+  await run(stagingSql(readMemberListCsv(CSV), "2026-12-10"));
 });
 
 after(() => mf.dispose());
 
 test("the script reads the list's columns in any order and refuses a line with no address", () => {
-  const lines = readList(CSV);
+  const lines = readMemberListCsv(CSV);
   assert.equal(lines.length, 7);
   assert.deepEqual(lines[3], {
     given: "Di",
@@ -104,10 +104,13 @@ test("the script reads the list's columns in any order and refuses a line with n
   });
   assert.equal(lines[6].email, "flo2@example.org");
   assert.throws(
-    () => readList("First,Last,Email,Membership,Affiliation\nNo,Address,,Student,\n"),
+    () => readMemberListCsv("First,Last,Email,Membership,Affiliation\nNo,Address,,Student,\n"),
     /Row 2/,
   );
-  assert.throws(() => readList("First,Last,Email\nA,B,a@example.org\n"), /membership column/);
+  assert.throws(
+    () => readMemberListCsv("First,Last,Email\nA,B,a@example.org\n"),
+    /membership column/,
+  );
 });
 
 test("a preview counts what a load would do and writes nothing", async () => {
@@ -225,7 +228,7 @@ test("loading again, or staging the same list again, adds nothing", async () => 
     count("SELECT count(*) AS n FROM person_email"),
     count("SELECT count(*) AS n FROM member_list_entry"),
   ]);
-  await run(stagingSql(readList(CSV), "2026-12-10"));
+  await run(stagingSql(readMemberListCsv(CSV), "2026-12-10"));
   assert.deepEqual(await da.memberList.loadMemberList(admin), {
     byEmail: 0,
     byNameAndSchool: 0,
@@ -264,7 +267,9 @@ test("the review page's answer makes a name at another school a new person with 
 test("an undeliverable address still makes a member but is not filed", async () => {
   await run(
     stagingSql(
-      readList("First,Last,Email,Membership,Affiliation\nGus,Holloway,gus@example.org,Student,\n"),
+      readMemberListCsv(
+        "First,Last,Email,Membership,Affiliation\nGus,Holloway,gus@example.org,Student,\n",
+      ),
       "2027-01-05",
     ),
   );

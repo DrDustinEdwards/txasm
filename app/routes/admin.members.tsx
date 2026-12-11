@@ -19,7 +19,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { readForm } from "@dustinedwards/site-runtime/body";
-import { MEMBERSHIP_KIND_LABELS } from "~/lib/vocab";
+import { MEMBERSHIP_KIND_LABELS } from "~/lib/membership-labels";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Members"));

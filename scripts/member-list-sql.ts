@@ -35,7 +35,7 @@ const COLUMNS = {
 };
 
 /** The lines of the list's CSV text. A line with no address, or one that is not an address, is refused by name of row. */
-export function readList(text: string): ListLine[] {
+export function readMemberListCsv(text: string): ListLine[] {
   const [header, ...records] = parseCsv(text);
   const at = Object.fromEntries(
     Object.entries(COLUMNS).map(([key, name]) => {
@@ -137,7 +137,7 @@ function main() {
     );
     exit(1);
   }
-  const lines = readList(readFileSync(file, "utf8"));
+  const lines = readMemberListCsv(readFileSync(file, "utf8"));
   const emails = new Set(lines.map((l) => l.email));
   const names = new Map<string, number>();
   for (const l of lines) {

@@ -4,7 +4,7 @@ import { requireArea } from "~/lib/auth.server";
 import { csvFile } from "~/lib/csv.server";
 import { getDataAccess } from "~/lib/data-access";
 import { centralDay } from "~/lib/format";
-import { MEMBERSHIP_KIND_LABELS } from "~/lib/vocab";
+import { MEMBERSHIP_KIND_LABELS } from "~/lib/membership-labels";
 
 const day = centralDay;
 
