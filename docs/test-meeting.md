@@ -12,7 +12,7 @@ A test meeting is a meeting nobody can find, reachable only by a private link an
 ## The private link
 
 - The link is `/test-meeting/<slug>/<token>`. The token is 128 random bits (`crypto.getRandomValues`), stored as is in `edition.test_token` (unique), so an admin can show the link again, as with a check-in code. Only admins read it (`da.testMeetings.tokenFor`).
-- A right token sets a cookie `tm_<editionId>` (HttpOnly, Secure, SameSite=Lax, Path=/, 30 days) holding the token, then redirects to the meeting page with the token gone from the address. A wrong token, another meeting's token and a real meeting's address are all 404.
+- A right token sets a cookie `tm_<editionId>` (HttpOnly, Secure, SameSite=Lax, Path=/, 30 days) holding a digest of the token, never the token itself, then redirects to the meeting page with the token gone from the address. A wrong token, another meeting's token and a real meeting's address are all 404.
 - **Make a New Link** replaces the token: the old link and every cookie made from it stop at once.
 - The cookie opens only the meeting it was made for.
 - Compared with `safeEqual` (constant time).

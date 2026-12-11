@@ -14,6 +14,7 @@ import {
   ValidationError,
 } from "./core";
 import { realMeeting } from "./real-only";
+import { testCookieValue } from "../test-meeting-access";
 
 // Test meetings (docs/test-meeting.md): a meeting an admin marks as a rehearsal, reachable only by a private link and by
 // the people who run it. This module is the one place that knows the rules: who may open one, how its link is made and
@@ -129,14 +130,14 @@ export function createTestMeetings(db: DB) {
       return null;
     },
 
-    /** True when what a visitor presented is this meeting's current link token. Constant time; an unset token admits nobody. */
+    /** True when the cookie a visitor presented is the digest of this meeting's current link token. Constant time; an unset token admits nobody. */
     async admits(editionId: string, presented: string | null | undefined): Promise<boolean> {
       if (!presented) return false;
       const [row] = await db
         .select({ token: schema.edition.testToken })
         .from(schema.edition)
         .where(and(eq(schema.edition.id, editionId), eq(schema.edition.isTest, true)));
-      return row?.token ? safeEqual(presented, row.token) : false;
+      return row?.token ? safeEqual(presented, await testCookieValue(row.token)) : false;
     },
 
     /** Whether the actor runs this meeting: an admin, its chair, or an officer given Meetings or Registrations. */

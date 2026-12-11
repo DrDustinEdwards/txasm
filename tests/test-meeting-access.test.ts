@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
   asRouteContext,
@@ -20,7 +21,10 @@ let b: { id: string; slug: string; token: string };
 let reader = "";
 const admin = { userId: "admin", grants: [{ role: "admin", editionId: null }] } as never;
 
-const cookieOf = (m: { id: string; token: string }) => `tm_${m.id}=${m.token}`;
+// The cookie holds a digest of the token (testCookieValue), worked out here on its own so the test does not lean on it.
+const digest = (token: string) =>
+  createHash("sha256").update(`test-meeting:${token}`).digest("hex");
+const cookieOf = (m: { id: string; token: string }) => `tm_${m.id}=${digest(m.token)}`;
 
 // The guard's answer for a request: "open" when it called next, else the status it threw.
 async function ask(
@@ -121,7 +125,7 @@ test("the link's cookie opens that meeting's pages, and only that meeting's", as
       `${path} with B's cookie`,
     );
     assert.equal(
-      await ask(path, { ...params }, { cookie: `tm_${a.id}=${b.token}` }),
+      await ask(path, { ...params }, { cookie: `tm_${a.id}=${digest(b.token)}` }),
       404,
       `${path} with B's token`,
     );
@@ -190,7 +194,13 @@ test("the link sets one HttpOnly Secure cookie and moves on with the token gone 
   assert.equal(response.status, 302);
   assert.equal(response.headers.get("Location"), `/meetings/${a.slug}`);
   const cookie = response.headers.get("Set-Cookie") ?? "";
-  assert.ok(cookie.startsWith(`tm_${a.id}=${a.token}`));
+  assert.ok(cookie.startsWith(`tm_${a.id}=${digest(a.token)};`));
+  // The token itself is not in the cookie, and presented as one it opens nothing.
+  assert.ok(!cookie.includes(a.token));
+  assert.equal(
+    await ask("/meetings/" + a.slug, { slug: a.slug }, { cookie: `tm_${a.id}=${a.token}` }),
+    404,
+  );
   for (const part of ["HttpOnly", "Secure", "SameSite=Lax", "Path=/"])
     assert.ok(cookie.includes(part), part);
   assert.equal(response.headers.get("Referrer-Policy"), "no-referrer");
@@ -226,13 +236,13 @@ test("Make a New Link ends the old link and every cookie made from it", async ()
   const fresh = await da.testMeetings.renewToken(admin, b.id);
   assert.notEqual(fresh, old);
   assert.equal(
-    await ask("/meetings/" + b.slug, { slug: b.slug }, { cookie: `tm_${b.id}=${old}` }),
+    await ask("/meetings/" + b.slug, { slug: b.slug }, { cookie: `tm_${b.id}=${digest(old)}` }),
     404,
   );
   assert.equal(await da.testMeetings.openLink(b.slug, old), null);
   assert.deepEqual(await da.testMeetings.openLink(b.slug, fresh), { id: b.id, slug: b.slug });
   assert.equal(
-    await ask("/meetings/" + b.slug, { slug: b.slug }, { cookie: `tm_${b.id}=${fresh}` }),
+    await ask("/meetings/" + b.slug, { slug: b.slug }, { cookie: `tm_${b.id}=${digest(fresh)}` }),
     "open",
   );
   // Only an admin makes one, and only for a test meeting.

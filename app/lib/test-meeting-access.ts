@@ -1,4 +1,5 @@
 // What the test meeting's access and banner share, safe on both sides of the server boundary (docs/test-meeting.md).
+import { sha256Hex } from "@dustinedwards/site-runtime/encoding";
 
 /** Where a private link lives: /test-meeting/<slug>/<token>. The one route under it sets the cookie and moves on. */
 export const TEST_LINK_PREFIX = "/test-meeting";
@@ -11,6 +12,12 @@ export const isTestLinkPath = (pathname: string) =>
 
 /** One cookie for each test meeting, so the link of one never opens another. */
 export const testCookieName = (editionId: string) => `tm_${editionId}`;
+
+/**
+ * What the cookie holds: a digest of the link's token, never the token. A cookie value that gets out (a log, a shared
+ * browser) is not the link, so it cannot be passed on as one, and the server compares it with the digest of the token.
+ */
+export const testCookieValue = (token: string) => sha256Hex(`test-meeting:${token}`);
 
 export const TEST_COOKIE_MAX_AGE = 30 * 24 * 60 * 60;
 
