@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "typecheck": "wrangler types && tsc -b",
-    "test": "node --import ./test/resolve-ts.mjs --test \"test/**/*.test.ts\"",
+    "test": "node --import ./test/resolve-ts.ts --test \"test/**/*.test.ts\"",
     "build": "wrangler deploy --dry-run --outdir=dist",
     "check:conformance": "devkit-conformance"
   },
