@@ -236,3 +236,21 @@ test("an address stored with capitals is still marked and skipped", async () => 
     ],
   );
 });
+
+test("a refused delete at Cloudflare keeps the mark", async () => {
+  await da.undeliverable.markKnown([{ email: "ben@example.org", reason: "hard_bounce" }]);
+  const id = (await da.undeliverable.among(["ben@example.org"])).get("ben@example.org")
+    ?.id as string;
+  const refusing = (async (_url: URL | string | Request, init?: RequestInit) =>
+    init?.method === "DELETE"
+      ? new Response("{}", { status: 403 })
+      : Response.json({
+          success: true,
+          result: [{ id: "s3", email: "ben@example.org", read_only: false }],
+        })) as unknown as typeof fetch;
+  await assert.rejects(
+    da.undeliverable.clear(admin, id, (email) => liftSuppression(syncEnv(), email, refusing)),
+    /answered 403/,
+  );
+  assert.equal((await da.undeliverable.among(["ben@example.org"])).size, 1);
+});
