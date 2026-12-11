@@ -10,9 +10,9 @@ import { formatMoney } from "@dustinedwards/site-runtime/money";
 import "capsomer/stat-tile.css";
 import "~/styles/admin-home.css";
 import type { Route } from "./+types/admin.editions.$editionId";
-import { BalancedTiles } from "~/components/balanced-tiles";
 import { AdminPage } from "~/components/admin-page";
-import { DateTimeline } from "~/components/date-timeline";
+import { DateTimeline } from "capsomer/react/date-timeline";
+import "capsomer/date-timeline.css";
 import { EditionStatusPill } from "~/components/edition-status-pill";
 import { useSending } from "~/components/intent-form";
 import { pageTitle } from "~/lib/site-meta";
@@ -22,7 +22,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea, requireMeetingRead } from "~/lib/auth.server";
 import { can, getDataAccess, isChair, runsRegistrations } from "~/lib/data-access";
 import { dateRange } from "~/lib/meeting-display";
-import { joinMeta } from "~/lib/format";
+import { MEETING_ZONE, joinMeta } from "~/lib/format";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { meetingTimeline } from "~/lib/meeting-timeline";
 import { summarizeRegistrations } from "~/lib/registration-summary";
@@ -202,7 +202,11 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
           <Title as="h2" size={4} id="dates-heading">
             Dates
           </Title>
-          <DateTimeline label="The Meeting's Dates, Earliest First" steps={steps} />
+          <DateTimeline
+            label="The Meeting's Dates, Earliest First"
+            steps={steps}
+            zone={MEETING_ZONE}
+          />
         </Stack>
       ) : null}
 
@@ -211,51 +215,49 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
           <Title as="h2" size={4} id="registration-heading">
             Registration
           </Title>
-          <BalancedTiles count={6}>
-            <StatTiles label="Registration figures" layout="grid">
-              <StatTile
-                href={`${base}/registrations`}
-                renderLink={routerRenderLink}
-                figure={registrations.active}
-                label="Registered"
-              />
-              <StatTile
-                href={`${base}/registrations?show=canceled`}
-                renderLink={routerRenderLink}
-                figure={registrations.registered - registrations.active}
-                label="Canceled"
-              />
-              <StatTile
-                href={`${base}/registrations`}
-                renderLink={routerRenderLink}
-                figure={registrations.receivedText}
-                unit={`of ${registrations.billedText}`}
-                label="Received"
-              />
-              <StatTile
-                href={`${base}/registrations?show=unpaid`}
-                renderLink={routerRenderLink}
-                figure={registrations.owedText}
-                label="Balance Due"
-                detail={plural(registrations.owing, "registration")}
-                tone={registrations.owing > 0 ? "warn" : undefined}
-              />
-              <StatTile
-                href={`${base}/registrations?show=refund`}
-                renderLink={routerRenderLink}
-                figure={registrations.refundsDue}
-                label="Refunds Due"
-                tone={registrations.refundsDue > 0 ? "warn" : undefined}
-              />
-              <StatTile
-                href={`${base}/check-in`}
-                renderLink={routerRenderLink}
-                figure={registrations.arrived}
-                unit={`of ${registrations.active}`}
-                label="Checked In"
-              />
-            </StatTiles>
-          </BalancedTiles>
+          <StatTiles label="Registration figures" layout="balanced">
+            <StatTile
+              href={`${base}/registrations`}
+              renderLink={routerRenderLink}
+              figure={registrations.active}
+              label="Registered"
+            />
+            <StatTile
+              href={`${base}/registrations?show=canceled`}
+              renderLink={routerRenderLink}
+              figure={registrations.registered - registrations.active}
+              label="Canceled"
+            />
+            <StatTile
+              href={`${base}/registrations`}
+              renderLink={routerRenderLink}
+              figure={registrations.receivedText}
+              unit={`of ${registrations.billedText}`}
+              label="Received"
+            />
+            <StatTile
+              href={`${base}/registrations?show=unpaid`}
+              renderLink={routerRenderLink}
+              figure={registrations.owedText}
+              label="Balance Due"
+              detail={plural(registrations.owing, "registration")}
+              tone={registrations.owing > 0 ? "warn" : undefined}
+            />
+            <StatTile
+              href={`${base}/registrations?show=refund`}
+              renderLink={routerRenderLink}
+              figure={registrations.refundsDue}
+              label="Refunds Due"
+              tone={registrations.refundsDue > 0 ? "warn" : undefined}
+            />
+            <StatTile
+              href={`${base}/check-in`}
+              renderLink={routerRenderLink}
+              figure={registrations.arrived}
+              unit={`of ${registrations.active}`}
+              label="Checked In"
+            />
+          </StatTiles>
         </Stack>
       ) : null}
 
@@ -264,30 +266,26 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
           <Title as="h2" size={4} id="abstracts-heading">
             Abstracts
           </Title>
-          <BalancedTiles count={states.length}>
-            <StatTiles label="Abstract figures" layout="grid">
-              {states.map((s) => (
-                <StatTile
-                  key={s.status}
-                  href={`${base}/${s.page}`}
-                  renderLink={routerRenderLink}
-                  figure={byStatus.get(s.status) ?? 0}
-                  label={ABSTRACT_STATUS_LABELS[s.status]}
-                />
-              ))}
-            </StatTiles>
-            <div className="stat-wide">
-              <StatTiles label="Review figures" layout="grid">
-                <StatTile
-                  href={`${base}/review?show=waiting`}
-                  renderLink={routerRenderLink}
-                  figure={figures.reviews.sent}
-                  unit={`of ${figures.reviews.assigned}`}
-                  label="Reviews In"
-                />
-              </StatTiles>
-            </div>
-          </BalancedTiles>
+          <StatTiles label="Abstract figures" layout="balanced">
+            {states.map((s) => (
+              <StatTile
+                key={s.status}
+                href={`${base}/${s.page}`}
+                renderLink={routerRenderLink}
+                figure={byStatus.get(s.status) ?? 0}
+                label={ABSTRACT_STATUS_LABELS[s.status]}
+              />
+            ))}
+          </StatTiles>
+          <StatTiles label="Review figures" layout="balanced" widest={1}>
+            <StatTile
+              href={`${base}/review?show=waiting`}
+              renderLink={routerRenderLink}
+              figure={figures.reviews.sent}
+              unit={`of ${figures.reviews.assigned}`}
+              label="Reviews In"
+            />
+          </StatTiles>
         </Stack>
       ) : null}
     </AdminPage>

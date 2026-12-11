@@ -9,7 +9,7 @@
 //   npx tsx scripts/db-constraints.ts --held        drizzle/0084_held_check_triggers.sql
 //   npx tsx scripts/db-constraints.ts --disputes    drizzle/0087_dispute_check_triggers.sql
 //   npx tsx scripts/db-constraints.ts --test-meeting  the triggers at the end of drizzle/0090_test_meeting.sql
-//   npx tsx scripts/db-constraints.ts --member-list  the triggers at the end of drizzle/0091_member_list.sql
+//   npx tsx scripts/db-constraints.ts --member-list  the triggers at the end of drizzle/0092_member_list.sql
 //   npx tsx scripts/db-constraints.ts --violations
 import {
   laterMigrationSql,

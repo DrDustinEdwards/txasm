@@ -1,4 +1,4 @@
-// Writes the SQL that stages the branch's membership list in member_list_entry (migration 0091), and the SQL that undoes a
+// Writes the SQL that stages the branch's membership list in member_list_entry (migration 0092), and the SQL that undoes a
 // load of it. Nothing here touches a database: review the files, run the staging file through D1, then press Preview
 // and Load Membership List on /admin/members (data-access/member-list.ts does the matching, against the live records).
 //

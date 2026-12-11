@@ -18,3 +18,18 @@ export const mailForward = sqliteTable(
     unique("uq_mail_forward").on(t.address, t.destination),
   ],
 );
+
+// Why an address is undeliverable: Cloudflare Email Service refuses it because mail to it hard-bounced ("hard_bounce")
+// or was reported as spam ("complaint"), or the send was refused as suppressed with no reason given ("suppressed").
+export const UNDELIVERABLE_REASONS = ["hard_bounce", "complaint", "suppressed"] as const;
+export type UndeliverableReason = (typeof UNDELIVERABLE_REASONS)[number];
+
+// An address the site stopped mailing, one row per lowercased address (app/lib/data-access/undeliverable.ts). It is keyed
+// by the address, not by a person, because mail also goes to addresses that are on no person_email row (a registration's
+// own address); a person's page lists the rows that match its addresses. A row goes when an admin clears it.
+export const undeliverableAddress = sqliteTable("undeliverable_address", {
+  id: pk(),
+  email: text("email").notNull().unique(), // lowercased
+  reason: text("reason").notNull(), // one of UNDELIVERABLE_REASONS; checked in the data layer, so no trigger set is needed
+  createdAt: createdAt(),
+});

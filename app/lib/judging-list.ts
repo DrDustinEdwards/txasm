@@ -2,7 +2,7 @@ import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import type { getDataAccess } from "~/lib/data-access";
 import { MIN_JUDGES } from "~/lib/data-access/judging-model";
 import { competitionGroupTitle } from "~/lib/competition-group";
-import type { ListSpec } from "~/lib/list-query";
+import type { ListSpec } from "capsomer/behavior/admin-list";
 
 type Board = Awaited<ReturnType<ReturnType<typeof getDataAccess>["judging"]["board"]>>;
 export type Entry = Board["entries"][number];

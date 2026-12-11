@@ -7,8 +7,8 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { useActionData } from "react-router";
 import { TextField } from "capsomer/react/field";
 import { Empty } from "capsomer/react/empty";
-import { AdminList, type ListColumn } from "~/components/list-view";
-import { queryList, type ListSpec } from "~/lib/list-query";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
+import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import "~/styles/admin-pages.css";
 import type { Route } from "./+types/admin.people.schools";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -65,7 +65,7 @@ export default function AdminSchoolNames({ loaderData }: Route.ComponentProps) {
   const add = useAddPanel(actionData);
   const errors = fieldErrorsOf(actionData);
 
-  const columns: ListColumn<Alias>[] = [
+  const columns: AdminListColumn<Alias>[] = [
     { key: "school", header: "School", sortable: true, cell: (row) => row.name },
     {
       key: "alias",

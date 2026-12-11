@@ -249,6 +249,12 @@ export const EMAIL_SOURCE_LABELS = {
   account: "Proved by the person",
   imported: "Imported contact",
 } as const;
+/** What mail to an address came to, as the pill beside it says. */
+export const UNDELIVERABLE_LABELS = {
+  hard_bounce: "Bounced",
+  complaint: "Spam Complaint",
+  suppressed: "Bounced",
+} as const;
 export type MembershipKind = "registration" | "dues" | "list";
 export const MEMBERSHIP_KIND_LABELS: Record<MembershipKind, string> = {
   registration: "Registered for a meeting",

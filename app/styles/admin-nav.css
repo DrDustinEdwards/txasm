@@ -8,32 +8,9 @@
     font-weight: var(--weight-bold);
   }
   /* Links sit under their label, one step in; the ungrouped links at the top keep the menu's left edge. */
-  & .cap-admin-group > a {
+  & .cap-admin-group > a,
+  & .cap-admin-group-links > a {
     margin-inline-start: var(--space-3);
-  }
-  /* A label that folds its group: a chevron at the end of the row, in a reserved column so nothing moves when the
-     page hydrates and the label becomes a button. */
-  & .cap-admin-group-label[data-nav-toggle] {
-    cursor: pointer;
-    border-radius: var(--radius-m);
-    justify-content: space-between;
-    &::after {
-      content: "";
-      inline-size: 0.5em;
-      block-size: 0.5em;
-      margin-inline-end: var(--space-1);
-      border-inline-end: 2px solid var(--muted);
-      border-block-end: 2px solid var(--muted);
-      rotate: 45deg;
-      translate: 0 -0.15em;
-    }
-    &[aria-expanded="false"]::after {
-      rotate: -45deg;
-      translate: -0.15em 0;
-    }
-    &:hover {
-      background: var(--admin-hover);
-    }
   }
 }
 
@@ -52,9 +29,4 @@
   --cap-btn-hover: #86091f;
   --cap-btn-press: #86091f;
   --cap-btn-fg: #fff;
-}
-
-/* The links of a folded group (the layout marks them data-folded); the icon-only menu shows every link. */
-.cap-admin:not([data-menu="collapsed"]) .cap-admin-menu a[data-folded] {
-  display: none;
 }

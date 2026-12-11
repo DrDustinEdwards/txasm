@@ -36,6 +36,13 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
         label: "People",
       },
       {
+        name: "Bounced Addresses",
+        text: "When mail to an address bounces for good or is reported as spam, the site records it with the date beside the address on the person's record and stops mailing it. Clear the bounce if the person gives that address again.",
+        tag: "Officers",
+        to: "/admin/people",
+        label: "People",
+      },
+      {
         name: "Merge People",
         text: "Merge two records when they are the same person.",
         tag: "Officers",

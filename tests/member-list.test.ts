@@ -12,7 +12,7 @@ import { getDb } from "../app/db/index.server";
 import { readList, stagingSql, undoSql } from "../scripts/member-list-sql";
 import { openTestData } from "./d1";
 
-// The branch's membership list (migration 0091): staged with the SQL scripts/member-list-sql.ts writes, then loaded. A
+// The branch's membership list (migration 0092): staged with the SQL scripts/member-list-sql.ts writes, then loaded. A
 // line joins the person its address is on file for, then the person whose name and school fit; a name on file at another
 // school waits for the review page; a name nobody has is a new person. Every loaded line is a membership for a year from
 // the day the list was received, and its address is filed as an imported contact that signs nobody in. All invented.

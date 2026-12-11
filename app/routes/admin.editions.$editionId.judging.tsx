@@ -1,6 +1,6 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Banner } from "capsomer/react/banner";
-import { queryList } from "~/lib/list-query";
+import { queryList } from "capsomer/behavior/admin-list";
 import { useOpenRows } from "~/components/row-edit";
 import { JudgesList, PresentationsList } from "~/components/judging-lists";
 import { groupKey, specFor } from "~/lib/judging-list";
