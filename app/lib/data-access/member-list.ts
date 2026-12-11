@@ -167,8 +167,8 @@ export function createMemberList(db: DB) {
           })
           .from(schema.person),
       ]);
-      // A name on file that differs only by a middle name or initial is offered too ("Ken P. Dickson" beside "Ken
-      // Dickson"), found through its first and last word.
+      // A name on file that differs only by a middle name or initial is offered too ("Kit R. Ashby" beside "Kit
+      // Ashby"), found through its first and last word.
       const ends = (key: string) => {
         const words = key.split(" ");
         return `${words[0]} ${words.at(-1)}`;
@@ -231,7 +231,7 @@ export function createMemberList(db: DB) {
       const statements: BatchItem<"sqlite">[] = rows.map((row) =>
         db
           .update(schema.memberListEntry)
-          .set({ personId: target })
+          .set({ personId: target, spellingAdded: newSpelling })
           .where(eq(schema.memberListEntry.id, row.id)),
       );
       if (newSpelling) {
@@ -267,8 +267,8 @@ export function createMemberList(db: DB) {
     },
 
     /**
-     * Undoes a join that was wrong: the line leaves the person and waits on the review page again, and the address the
-     * join filed on them is taken off. A line that made its person is not joined (merge that person instead), and one
+     * Undoes a join that was wrong: the line leaves the person and waits on the review page again, and the address and
+     * the spelling the join filed on them are taken off. A line that made its person is not joined (merge that person instead), and one
      * whose address the person had already, or has proved since, is theirs by that address.
      */
     async unlinkMemberListLine(actor: Actor, entryId: string): Promise<void> {
@@ -279,6 +279,9 @@ export function createMemberList(db: DB) {
           email: schema.memberListEntry.email,
           emailAdded: schema.memberListEntry.emailAdded,
           personCreated: schema.memberListEntry.personCreated,
+          spellingAdded: schema.memberListEntry.spellingAdded,
+          given: schema.memberListEntry.givenName,
+          family: schema.memberListEntry.familyName,
         })
         .from(schema.memberListEntry)
         .where(eq(schema.memberListEntry.id, entryId));
@@ -307,13 +310,45 @@ export function createMemberList(db: DB) {
           "This line's address is on file for this person apart from the list, so the line stays with them.",
         );
       }
+      // The spelling the join added goes too, unless another line the join brought still holds it.
+      const key = normalizeName(`${line.given} ${line.family}`);
+      const others = line.spellingAdded
+        ? (
+            await db
+              .select({
+                id: schema.memberListEntry.id,
+                given: schema.memberListEntry.givenName,
+                family: schema.memberListEntry.familyName,
+              })
+              .from(schema.memberListEntry)
+              .where(
+                and(
+                  eq(schema.memberListEntry.personId, line.personId),
+                  eq(schema.memberListEntry.spellingAdded, true),
+                ),
+              )
+          ).filter((r) => r.id !== entryId && normalizeName(`${r.given} ${r.family}`) === key)
+        : [];
+      const dropSpelling = line.spellingAdded && others.length === 0;
       await runBatch(db, [
         ...(filedByJoin && address
           ? [db.delete(schema.personEmail).where(eq(schema.personEmail.id, address.id))]
           : []),
+        ...(dropSpelling
+          ? [
+              db
+                .delete(schema.personName)
+                .where(
+                  and(
+                    eq(schema.personName.personId, line.personId),
+                    eq(schema.personName.normalized, key),
+                  ),
+                ),
+            ]
+          : []),
         db
           .update(schema.memberListEntry)
-          .set({ personId: null, emailAdded: false })
+          .set({ personId: null, emailAdded: false, spellingAdded: false })
           .where(eq(schema.memberListEntry.id, entryId)),
       ]);
     },

@@ -347,6 +347,16 @@ kit@example.org,Kit,Ashby,Full Membership,Baylor College of Medicine
     0,
   );
   assert.deepEqual(await da.memberList.linesOf(admin, "p-kit"), []);
+  assert.equal(
+    await count(
+      "SELECT count(*) AS n FROM person_name WHERE person_id = 'p-kit' AND normalized = 'kit ashby'",
+    ),
+    0,
+  );
+  assert.deepEqual(
+    (await da.memberList.peopleNamed(admin, ["Kit Ashby"])).get("kit ashby")?.length,
+    2,
+  );
   assert.equal((await da.memberList.memberListSummary(admin)).waiting, waiting + 1);
   await assert.rejects(da.memberList.unlinkMemberListLine(admin, line.id), /not joined/);
 

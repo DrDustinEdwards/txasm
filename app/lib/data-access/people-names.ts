@@ -206,8 +206,8 @@ export const initialOnly = (key: string) => {
 
 /**
  * Whether two comparable names (normalizeName) are one name but for middle names: the same first and last word, and
- * middles that agree where both print them, an initial standing for a word that starts with it ("ken p dickson" and
- * "ken dickson", "ken paul dickson" and "ken p dickson"). A word that can open a family name ("de", "van") is never
+ * middles that agree where both print them, an initial standing for a word that starts with it ("kit r ashby" and
+ * "kit ashby", "kit rowan ashby" and "kit r ashby"). A word that can open a family name ("de", "van") is never
  * taken for a middle name, and neither name may be only an initial and a surname.
  */
 export function sameButMiddle(a: string, b: string): boolean {

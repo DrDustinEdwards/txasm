@@ -183,6 +183,9 @@ export const memberListEntry = sqliteTable(
     }),
     emailAdded: integer("email_added", { mode: "boolean" }).notNull().default(false),
     personCreated: integer("person_created", { mode: "boolean" }).notNull().default(false),
+    // The join on Names to Review added the line's spelling to its person (a middle initial apart): undoing the join
+    // takes the spelling off again.
+    spellingAdded: integer("spelling_added", { mode: "boolean" }).notNull().default(false),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .default(sql`(CAST(strftime('%s','now') AS INTEGER) * 1000)`),
