@@ -474,11 +474,15 @@ test("a document answers a byte range and an ETag the browser already holds", as
 
 // ---- Cron, the feed, the payment return and the book's PDF ----------------------------------------------------------
 
-test("the cron lists the minute and daily jobs, and the daily retention job prunes", async () => {
+test("the cron lists the minute, daily and weekly jobs, and the daily retention job prunes", async () => {
   const { cronJobs, allCronJobs } = await import("../app/lib/cron.server");
   const env = workerEnv as unknown as Env;
   const jobs = cronJobs(env);
-  assert.deepEqual(Object.keys(jobs).sort(), ["* * * * *", "0 3 * * *"]);
+  assert.deepEqual(Object.keys(jobs).sort(), ["* * * * *", "0 3 * * *", "0 3 * * 1"]);
+  assert.deepEqual(
+    jobs["0 3 * * 1"].map((job) => job.name),
+    ["suppression-sync"],
+  );
   const names = allCronJobs(env).map((job) => job.name);
   for (const name of ["rerender-stale", "abstracts-public", "page-dates", "retention"]) {
     assert.ok(names.includes(name), `${name} is scheduled`);

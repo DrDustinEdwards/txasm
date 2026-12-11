@@ -27,7 +27,7 @@ event for an ordinary recipient ever shows up in a queue, a consumer is a small 
 1. **A refused send marks the address.** `sendDeliverable` (`app/lib/deliverability.server.ts`) is the send for mail to a
    person (notices, reminders, decisions). When the binding answers `E_RECIPIENT_SUPPRESSED`, the address gets a row in
    `undeliverable_address` with the reason `suppressed`.
-2. **A nightly read marks the rest.** The `suppression-sync` job (03:00 UTC, `app/lib/suppression-sync.server.ts`) reads the
+2. **A weekly read marks the rest.** The `suppression-sync` job (Mondays 03:00 UTC, `app/lib/suppression-sync.server.ts`) reads the
    account's suppression list (`GET /accounts/{account_id}/email/sending/suppressions`, `reason` `hard_bounce` and
    `complaint`, up to 10,000 of each; a longer list logs `suppression_sync_truncated` and the run reports `truncated`) and marks every address the site holds on a person, an account or a registration
    with the reason `hard_bounce` or `complaint`. A soft bounce is never marked.
@@ -38,13 +38,13 @@ event for an ordinary recipient ever shows up in a queue, a consumer is a small 
 4. **Admins see it as a fact.** The person page shows a **Bounced** (or **Spam Complaint**) pill with the date beside the
    address, and a **Clear Bounce** button for when a person gives that address again. There is no list, count or filter of
    bounced people: a bounce is a record, not a task. Clearing first deletes the address from Cloudflare's suppression list
-   (`DELETE .../suppressions/{id}`), so the nightly read does not mark it again. An entry Cloudflare holds `read_only`
+   (`DELETE .../suppressions/{id}`), so the weekly read does not mark it again. An entry Cloudflare holds `read_only`
    cannot be lifted by the account, so the clear is refused and the bounce stays.
 
 ## Steps at merge (Cloudflare, by hand)
 
 1. **Check the setting.** Email Service, the `txasm.org` sending domain: **Drop suppressed recipients** is off.
-2. **Make an API token** with the single permission Account, Email Sending, Write (`Email Sending Write`: the nightly
+2. **Make an API token** with the single permission Account, Email Sending, Write (`Email Sending Write`: the weekly
    read needs Read, and Clear Bounce deletes the Cloudflare entry, which needs Write).
 3. **Set the two values on the Worker:**
    `npx wrangler secret put EMAIL_SUPPRESSIONS_TOKEN` (the token) and `npx wrangler secret put CLOUDFLARE_ACCOUNT_ID` (the
