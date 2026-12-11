@@ -62,6 +62,7 @@ export function FormActions({
   cancelTo,
   onCancel,
   sticky = false,
+  quiet = false,
   children,
 }: {
   submit: string;
@@ -71,6 +72,8 @@ export function FormActions({
   cancelTo?: string;
   onCancel?: () => void;
   sticky?: boolean;
+  /** The button is not the page's primary action (a second form on a page whose main action is another): a plain button. */
+  quiet?: boolean;
   /** Anything else the bar carries, after Cancel (a note on what the button does). */
   children?: ReactNode;
 }) {
@@ -79,7 +82,7 @@ export function FormActions({
       <button
         type="submit"
         className="cap-btn"
-        data-variant="primary"
+        data-variant={quiet ? undefined : "primary"}
         disabled={disabled || sending}
         aria-busy={sending || undefined}
       >

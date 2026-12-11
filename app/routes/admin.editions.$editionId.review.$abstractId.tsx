@@ -11,8 +11,16 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { refuse, requireChairEdition } from "~/lib/auth.server";
 import { ValidationError } from "~/lib/data-access";
-import { DATE_TIME } from "~/lib/format";
-import { DECISION_OUTCOME_ACTIONS, type DecisionOutcome } from "~/lib/vocab";
+import { DATE_MEDIUM, DATE_TIME } from "~/lib/format";
+import { FactList } from "~/components/fact-list";
+import {
+  ABSTRACT_STATUS_LABELS,
+  DECISION_OUTCOME_ACTIONS,
+  PRESENTATION_PREFERENCE_LABELS,
+  type AbstractStatus,
+  type DecisionOutcome,
+  type PresentationPreference,
+} from "~/lib/vocab";
 import { formatDate } from "capsomer/behavior/time";
 import { RichText } from "capsomer/react/trusted-html";
 
@@ -29,6 +37,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   } catch (error) {
     refuse(error, request, "abstract");
   }
+  // The abstract has to be this meeting's: its reviews and confidential comments stay with this meeting's chairs.
+  if (abstract.editionId !== edition.id) throw new Response("Not found", { status: 404 });
 
   // A chair's own abstract is read by another chair or an admin; they see no reviews of it.
   let withheld = false;
@@ -39,9 +49,54 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     if (!(error instanceof ValidationError)) throw error;
     withheld = true;
   }
+  // The facts a chair decides on. A chair's own abstract is read as its author reads it: its decision only once released
+  // (getForAbstract), and its authors only where getForEdit lets that person in.
+  const [decision, edit, category] = await Promise.all([
+    withheld ? null : da.decisions.getForAbstract(actor, abstract.id),
+    da.abstracts.getForEdit(actor, abstract.id).catch(() => null),
+    abstract.categoryId
+      ? da.abstractCategories.listForSubmission(edition.id).then(
+          (list) => list.find((c) => c.id === abstract.categoryId)?.name ?? null,
+          () => null,
+        )
+      : null,
+  ]);
+  const facts: { label: string; value: string }[] = [
+    {
+      label: "Status",
+      value: ABSTRACT_STATUS_LABELS[abstract.status as AbstractStatus] ?? abstract.status,
+    },
+    ...(edit && edit.authors.length > 0
+      ? [
+          {
+            label: "Authors",
+            value: edit.authors.map((a) => `${a.firstName} ${a.lastName}`).join(", "),
+          },
+        ]
+      : []),
+    ...(category ? [{ label: "Category", value: String(category) }] : []),
+    {
+      label: "Presentation Preference",
+      value:
+        PRESENTATION_PREFERENCE_LABELS[abstract.presentationPreference as PresentationPreference] ??
+        String(abstract.presentationPreference),
+    },
+    ...(abstract.submittedAt
+      ? [{ label: "Submitted", value: formatDate(abstract.submittedAt, DATE_MEDIUM) ?? "" }]
+      : []),
+    ...(decision
+      ? [
+          {
+            label: "Decision",
+            value: `${DECISION_OUTCOME_ACTIONS[decision.outcome as DecisionOutcome] ?? decision.outcome}${decision.presentationType ? `, ${decision.presentationType}` : ""}`,
+          },
+        ]
+      : []),
+  ];
   return {
     edition,
     abstract: { id: abstract.id, title: abstract.title },
+    facts,
     reviews,
     withheld,
   };
@@ -56,7 +111,7 @@ function recommendationLabel(value: string | null) {
 const REC_TONES = { accept: "ok", revise: "warn", reject: "muted" } as const;
 
 export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
-  const { edition, abstract, reviews, withheld } = loaderData;
+  const { edition, abstract, facts, reviews, withheld } = loaderData;
   return (
     <AdminPage
       title={<RichText as="span" html={abstract.title} fallback="an untitled abstract" />}
@@ -70,6 +125,7 @@ export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
         </ButtonLink>
       }
     >
+      <FactList facts={facts} />
       {withheld ? (
         <Banner tone="info">
           This is your own abstract or your student's. Another chair or an admin reads its reviews

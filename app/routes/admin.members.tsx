@@ -1,10 +1,9 @@
 import { ConfirmButton } from "~/components/confirm-button";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Stack } from "capsomer/react/stack";
 import { AdminList, type ListColumn } from "~/components/list-view";
 import { PageMenu } from "~/components/page-menu";
+import { FormSection } from "~/components/form-layout";
 import { queryList, type ListSpec } from "~/lib/list-query";
-import { Disclosure } from "capsomer/react/disclosure";
 import { Link } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
@@ -20,7 +19,6 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { formError } from "~/lib/form.server";
 import { MEMBERSHIP_KIND_LABELS } from "~/lib/vocab";
-import "capsomer/disclosure.css";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Members"));
@@ -157,25 +155,27 @@ export default function AdminMembers({ loaderData }: Route.ComponentProps) {
         empty={<Empty kind="nothing-yet" title="No members yet." />}
       />
 
-      <Disclosure summary="Rebuild Memberships From Registrations" variant="card" marker="triangle">
-        <Stack as={Form} method="post" gap={4}>
-          <div>
-            <ConfirmButton
-              disabled={submitting}
-              className="cap-btn"
-              confirm={{
-                title: "Rebuild every membership?",
-                body: [
-                  "Every registration's membership is written again from the registration, for every meeting. It is safe to run more than once, and it can create people records for registrants who have none.",
-                ],
-                action: "Rebuild Memberships",
-              }}
-            >
-              {submitting ? "Rebuilding..." : "Rebuild Memberships"}
-            </ConfirmButton>
-          </div>
-        </Stack>
-      </Disclosure>
+      <FormSection
+        title="Rebuild Memberships From Registrations"
+        id="rebuild"
+        help="Every registration's membership is written again from the registration, for every meeting. It is safe to run more than once."
+      >
+        <Form method="post">
+          <ConfirmButton
+            disabled={submitting}
+            className="cap-btn"
+            confirm={{
+              title: "Rebuild every membership?",
+              body: [
+                "Every registration's membership is written again from the registration, for every meeting. It is safe to run more than once, and it can create people records for registrants who have none.",
+              ],
+              action: "Rebuild Memberships",
+            }}
+          >
+            {submitting ? "Rebuilding..." : "Rebuild Memberships"}
+          </ConfirmButton>
+        </Form>
+      </FormSection>
     </AdminPage>
   );
 }

@@ -54,7 +54,7 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Read Reviews",
-        text: "Read every review of an abstract, including the confidential comments.",
+        text: "Read every review of an abstract, including the confidential comments, under its status, authors, category and decision.",
         tag: "Chairs",
         ...MEETINGS,
       },
@@ -66,7 +66,7 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Record Decisions",
-        text: "Accept as oral or poster, reject, or ask for revision, with a message to the author. Tick several abstracts to accept them at once.",
+        text: "Accept as oral or poster, reject, or ask for revision, with a message to the author. Tick several abstracts to accept them at once: a confirmation names each one, and nothing is released or emailed until you release the decisions.",
         tag: "Chairs",
         ...MEETINGS,
       },

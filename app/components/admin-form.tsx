@@ -18,6 +18,7 @@ export function AdminForm({
   cancelTo,
   onCancel,
   sticky = false,
+  quiet = false,
   errors = [],
   scope,
   post,
@@ -35,6 +36,8 @@ export function AdminForm({
   cancelTo?: string;
   onCancel?: () => void;
   sticky?: boolean;
+  /** Not the page's primary action: a plain button, not the navy one. */
+  quiet?: boolean;
   errors?: FieldError[];
   /** The end of the ids of this form's fields (a row's `-id`), where several forms share a page: only theirs are listed. */
   scope?: string;
@@ -73,6 +76,7 @@ export function AdminForm({
         cancelTo={cancelTo}
         onCancel={onCancel}
         sticky={sticky}
+        quiet={quiet}
       >
         {barNote}
       </FormActions>

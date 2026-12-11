@@ -184,7 +184,7 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Download Certificates",
-        text: "Download all of one kind as one PDF, or one person's.",
+        text: "Search the certificates by name, narrow them to one kind, and download all of one kind as one PDF or one person's.",
         tag: "Chairs",
         ...MEETINGS,
       },

@@ -147,7 +147,7 @@ export function SlotPicker({
     <div
       className="slot-picker"
       role="radiogroup"
-      aria-label="First empty insert on the first sheet"
+      aria-label="First Empty Insert on the First Sheet"
       style={{
         gridTemplateColumns: `repeat(${sheet.columns}, 1fr)`,
         aspectRatio: `${sheet.columns * sheet.insertWidth} / ${sheet.rows * sheet.insertHeight}`,

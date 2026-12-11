@@ -21,6 +21,9 @@ import "capsomer/filter-bar.css";
 import "capsomer/bulk-bar.css";
 import "capsomer/pagination.css";
 import "~/styles/admin-lists.css";
+import { titleCase } from "@drdustinedwards/site-helpers/text";
+
+/** A noun as it reads in a label: "registrations" is "Registrations". */
 
 /** What queryList returns, as far as the view needs it. */
 export interface ListView<T> {
@@ -266,7 +269,7 @@ export function AdminList<T extends { id: string }>({
         base={base}
         spec={spec}
         view={view}
-        label={`Find ${noun}`}
+        label={`Find ${titleCase(noun)}`}
         noun={noun}
         searchLabel={searchLabel}
       />
@@ -291,7 +294,7 @@ export function AdminList<T extends { id: string }>({
                   <input
                     type="checkbox"
                     className="cap-check-input"
-                    aria-label={`Select every ${noun.replace(/s$/, "")} on this page`}
+                    aria-label={`Select Every ${titleCase(noun.replace(/s$/, ""))} on This Page`}
                     checked={ticks.allSelected}
                     ref={(el) => {
                       if (el) el.indeterminate = ticks.someSelected;
@@ -398,7 +401,7 @@ export function AdminList<T extends { id: string }>({
             total={view.rows.length}
             onSelectAll={ticks.toggleAll}
             form={bulk.id}
-            label={`Actions for the selected ${noun}`}
+            label={`Actions for the Selected ${titleCase(noun)}`}
           >
             {bulk.choice}
           </BulkBar>

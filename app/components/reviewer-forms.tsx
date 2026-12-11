@@ -48,7 +48,7 @@ export function ReviewerForms({
   return (
     <Stack gap={3}>
       {assigned.length > 0 ? (
-        <ul className="divided" aria-label="Reviewers on this abstract">
+        <ul className="divided" aria-label="Reviewers on This Abstract">
           {assigned.map((a) => (
             <li key={a.assignmentId} className="row-pad">
               <div className="cap-spread">

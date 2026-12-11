@@ -1,7 +1,7 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { Panel } from "capsomer/react/panel";
+import { ButtonLink } from "capsomer/react/link";
 import { RichText } from "capsomer/react/trusted-html";
 import { Banner } from "capsomer/react/banner";
 import { Empty } from "capsomer/react/empty";
@@ -13,10 +13,14 @@ import { FieldPair, FormSection } from "~/components/form-layout";
 import { data, useActionData } from "react-router";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { AdminPage } from "~/components/admin-page";
+import { AdminList, type ListColumn } from "~/components/list-view";
+import { PageMenu } from "~/components/page-menu";
+import { queryList, type ListSpec } from "~/lib/list-query";
 import type { Route } from "./+types/admin.editions.$editionId.certificates";
 import { pageTitle } from "~/lib/site-meta";
 import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
 import { formError } from "~/lib/form.server";
+import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import {
   CERTIFICATE_FIELDS,
   CERTIFICATE_KINDS,
@@ -41,22 +45,65 @@ const KIND_EMPTY: Record<CertificateKind, string> = {
   attendance: "No one has been checked in at this meeting.",
 };
 
+type Row = { id: string; key: string; kind: CertificateKind; name: string; detail: string };
+
+const PER_PAGE = 25;
+
+/** The table's address: ?q=&show=&sort=&dir=&page=. */
+const spec: ListSpec<Row> = {
+  search: (row) => `${row.name} ${htmlToText(row.detail)}`,
+  filters: [
+    {
+      key: "show",
+      label: "Certificate",
+      options: [
+        { value: "all", label: "All Certificates", test: () => true },
+        ...CERTIFICATE_KINDS.map((kind) => ({
+          value: kind,
+          label: KIND_TITLES[kind],
+          test: (row: Row) => row.kind === kind,
+        })),
+      ],
+    },
+  ],
+  sorts: { name: (row) => row.name, kind: (row) => CERTIFICATE_KINDS.indexOf(row.kind) },
+  sort: { key: "kind", dir: "asc" },
+  perPage: PER_PAGE,
+};
+
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
   const [{ settings, presentations, awards, attendance }, copySources] = await Promise.all([
     da.certificates.list(actor, edition.id),
     da.certificates.copySources(actor, edition.id),
   ]);
+  const rows: Row[] = [
+    ...presentations.map((r) => ({ ...r, kind: "presentation" as const })),
+    ...awards.map((r) => ({ ...r, kind: "award" as const })),
+    ...attendance.map((r) => ({ ...r, kind: "attendance" as const })),
+  ].map((r) => ({
+    id: `${r.kind}:${r.key}`,
+    key: r.key,
+    kind: r.kind,
+    name: r.name,
+    detail: r.detail,
+  }));
+  const { matching: _matching, ...list } = queryList(rows, new URL(request.url), spec);
   return {
     edition,
     settings,
+    list,
     ready: {
       presentation: certificateReady(settings, "presentation"),
       award: certificateReady(settings, "award"),
       attendance: certificateReady(settings, "attendance"),
     },
     signers: signersSet(settings),
-    recipients: { presentation: presentations, award: awards, attendance },
+    counts: {
+      presentation: presentations.length,
+      award: awards.length,
+      attendance: attendance.length,
+    },
     copySources,
   };
 }
@@ -126,26 +173,89 @@ function WordingFields({
 }
 
 export default function Certificates({ loaderData }: Route.ComponentProps) {
-  const { edition, settings, ready, signers, recipients, copySources } = loaderData;
+  const { edition, settings, ready, signers, list, counts, copySources } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const base = `/certificates/${edition.id}`;
   const unset = CERTIFICATE_KINDS.filter((kind) => !ready[kind]);
+  const downloads = CERTIFICATE_KINDS.filter((kind) => ready[kind] && counts[kind] > 0).map(
+    (kind) => ({
+      label: `Download All ${KIND_TITLES[kind]} as One PDF`,
+      href: `${base}/${kind}`,
+    }),
+  );
+
+  const columns: ListColumn<Row>[] = [
+    {
+      key: "name",
+      header: "Name",
+      sortable: true,
+      cell: (row) => (
+        <>
+          {row.name}
+          <span className="sub">
+            <RichText as="span" html={row.detail} />
+          </span>
+        </>
+      ),
+    },
+    {
+      key: "kind",
+      header: "Certificate",
+      sortable: true,
+      phone: "status",
+      cell: (row) => KIND_TITLES[row.kind],
+    },
+  ];
 
   return (
-    <AdminPage title="Certificates" edition={edition}>
+    <AdminPage
+      title="Certificates"
+      edition={edition}
+      actions={downloads.length > 0 ? <PageMenu label="Download" items={downloads} /> : undefined}
+    >
       <FormStatus status={status} />
       {unset.length > 0 ? (
         <Banner tone="warn" title="The Wording Is Not Set">
           {unset.map((kind) => KIND_TITLES[kind]).join(" and ")} cannot be downloaded until their
-          heading and wording are filled in below.
+          heading and wording are filled in <a href="#wording">below</a>.
         </Banner>
       ) : null}
       {!signers ? (
         <Banner tone="warn" title="No One Is Set to Sign">
-          Certificates print without a signature line until a signer is entered below.
+          Certificates print without a signature line until a signer is entered{" "}
+          <a href="#wording">below</a>.
         </Banner>
       ) : null}
+
+      <AdminList
+        base={`/admin/editions/${edition.id}/certificates`}
+        spec={spec}
+        view={list}
+        columns={columns}
+        caption="Certificates"
+        noun="certificates"
+        searchLabel="Search by Name or Title"
+        rowName={(row) => row.name}
+        rowAction={(row) =>
+          ready[row.kind] ? (
+            <ButtonLink to={`${base}/${row.kind}?key=${row.key}`} size="sm" reloadDocument>
+              Download<span className="cap-sr-only"> the certificate for {row.name}</span>
+            </ButtonLink>
+          ) : null
+        }
+        empty={
+          <Empty
+            kind="nothing-yet"
+            title="No certificate can be printed yet."
+            action={
+              <Text size="small" tone="muted">
+                {CERTIFICATE_KINDS.map((kind) => KIND_EMPTY[kind]).join(" ")}
+              </Text>
+            }
+          />
+        }
+      />
 
       {copySources.length > 0 ? (
         <Panel title="Copy Another Meeting's Wording">
@@ -161,13 +271,13 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
         </Panel>
       ) : null}
 
+      <div id="wording" />
       <AdminForm
         intent="save"
         submit="Save Wording and Signers"
         busy="Saving..."
         cancelTo={`/admin/editions/${edition.id}`}
         post={actionData}
-        sticky
       >
         {CERTIFICATE_KINDS.map((kind) => (
           <WordingFields key={kind} kind={kind} settings={settings} />
@@ -219,46 +329,6 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
           </Text>
         </FormSection>
       </AdminForm>
-
-      {CERTIFICATE_KINDS.map((kind) => (
-        <Panel key={kind} title={KIND_TITLES[kind]}>
-          {recipients[kind].length === 0 ? (
-            <Empty kind="nothing-yet" title={KIND_EMPTY[kind]} />
-          ) : (
-            <Stack gap={3}>
-              <div className="cap-cluster">
-                {ready[kind] ? (
-                  <a className="cap-btn" data-variant="primary" href={`${base}/${kind}`}>
-                    Download All {recipients[kind].length} as One PDF
-                  </a>
-                ) : null}
-              </div>
-              <ul className="divided" aria-label={KIND_TITLES[kind]}>
-                {recipients[kind].map((row) => (
-                  <li key={row.key} className="row-pad cap-spread">
-                    <Stack gap={1}>
-                      <strong>{row.name}</strong>
-                      <Text as="span" size="small" tone="muted">
-                        <RichText as="span" html={row.detail} />
-                      </Text>
-                    </Stack>
-                    {ready[kind] ? (
-                      <a
-                        className="cap-btn"
-                        data-variant="link"
-                        data-size="sm"
-                        href={`${base}/${kind}?key=${row.key}`}
-                      >
-                        Download<span className="cap-sr-only"> the certificate for {row.name}</span>
-                      </a>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            </Stack>
-          )}
-        </Panel>
-      ))}
     </AdminPage>
   );
 }

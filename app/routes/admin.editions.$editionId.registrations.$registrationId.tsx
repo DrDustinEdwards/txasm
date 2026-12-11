@@ -243,7 +243,7 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
                 <IntentForm intent="paid" fields={fields} submit="Record Payment" size="sm" inline>
                   <NativeSelect
                     name="method"
-                    aria-label={`How ${name} paid`}
+                    aria-label={`How ${name} Paid`}
                     size="sm"
                     defaultValue="check"
                     options={PAYMENT_METHODS.map((method) => ({

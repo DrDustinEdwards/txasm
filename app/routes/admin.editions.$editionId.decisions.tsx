@@ -36,6 +36,8 @@ import {
   type PresentationType,
 } from "~/lib/vocab";
 import { loggedDecisionSender } from "~/lib/outreach.server";
+import { selectionMatches, selectionToken } from "~/lib/selection-token.server";
+import { BulkConfirm } from "~/components/bulk-confirm";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { htmlToText, plural } from "@drdustinedwards/site-helpers/text";
@@ -117,19 +119,55 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
     if (intent === "accept-many") {
       const type = String(form.get("presentationType") ?? "");
-      const abstractIds = form.getAll("abstractId").map(String);
+      const abstractIds = [...new Set(form.getAll("abstractId").map(String))];
       if (!(PRESENTATION_TYPES as readonly string[]).includes(type)) {
         return { error: "Choose poster or oral." };
       }
       if (abstractIds.length === 0) return { error: "Select at least one abstract." };
-      const r = await da.chairTools.acceptMany(actor, {
+      const secret = env.BETTER_AUTH_SECRET;
+      const selection = (ids: string[]) => ({
+        userId: actor.userId,
         editionId: params.editionId,
-        abstractIds,
-        presentationType: type as PresentationType,
+        what: `accept-many:${type}`,
+        ids,
       });
+      const token = String(form.get("confirmToken") ?? "");
+      if (token) {
+        // The second step: the rows posted must be exactly those the first step showed and signed.
+        if (!(await selectionMatches(secret, selection(abstractIds), token))) {
+          return {
+            error: "The selection changed since you reviewed it. Choose the abstracts again.",
+          };
+        }
+        const r = await da.chairTools.acceptMany(actor, {
+          editionId: params.editionId,
+          abstractIds,
+          presentationType: type as PresentationType,
+        });
+        return {
+          ok: `Saved ${plural(r.decided, "decision")}, not released yet.`,
+          skipped: r.skipped,
+        };
+      }
+      // The first step decides nothing. It names the abstracts this would accept (undecided, not the chair's own, in
+      // this meeting) and signs them, and the page asks.
+      const all = await da.decisions.listForEdition(actor, params.editionId);
+      const wanted = new Set(abstractIds);
+      const shown = all.filter((a) => wanted.has(a.id) && isUndecided(a) && !a.own);
+      if (shown.length === 0) {
+        return {
+          error:
+            "None of the selected abstracts can be accepted here: each already has a decision, is withdrawn, or is your own.",
+        };
+      }
+      const ids = shown.map((a) => a.id);
       return {
-        ok: `Saved ${plural(r.decided, "decision")}, not released yet.`,
-        skipped: r.skipped,
+        confirm: {
+          type,
+          token: await selectionToken(secret, selection(ids)),
+          left: abstractIds.length - shown.length,
+          rows: shown.map((a) => ({ id: a.id, name: htmlToText(a.title) || "Untitled" })),
+        },
       };
     }
 
@@ -178,6 +216,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
   const status = useActionStatus(actionData);
   const { open, toggle } = useOpenRows();
   const base = `/admin/editions/${edition.id}/decisions`;
+  const confirming = Boolean(actionData && "confirm" in actionData && actionData.confirm);
   const stagedLabel = `${unreleased} Unreleased ${unreleased === 1 ? "Decision" : "Decisions"}`;
   // A withdrawn abstract is no longer decided; a chair's own abstract is decided by another chair or an admin.
   const locked = (a: Abstract) => a.status === "withdrawn" || a.own;
@@ -289,7 +328,27 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
         />
       ) : null}
 
-      {unreleased > 0 ? (
+      {actionData && "confirm" in actionData && actionData.confirm ? (
+        <BulkConfirm
+          intent="accept-many"
+          title={`Accept ${plural(actionData.confirm.rows.length, "Abstract")}?`}
+          lead={`Each is accepted as ${actionData.confirm.type === "oral" ? "an oral" : "a poster"} presentation and saved as a decision that is not released yet. ${
+            emailOn
+              ? "No one is emailed now: authors see and are emailed their decisions only when you release them."
+              : `Authors see their decisions only when you release them. ${EMAIL_OFF}`
+          }${actionData.confirm.left > 0 ? ` ${plural(actionData.confirm.left, "selected abstract")} cannot be accepted here (already decided, withdrawn or your own) and ${actionData.confirm.left === 1 ? "is" : "are"} left out.` : ""}`}
+          rows={actionData.confirm.rows}
+          rowNoun="abstract"
+          rowField="abstractId"
+          fields={{ presentationType: actionData.confirm.type }}
+          token={actionData.confirm.token}
+          submit={`Accept ${plural(actionData.confirm.rows.length, "Abstract")}`}
+          busy="Accepting..."
+          cancelTo={base}
+        />
+      ) : null}
+
+      {unreleased > 0 && !confirming ? (
         <Banner
           tone="info"
           actions={

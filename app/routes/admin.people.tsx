@@ -329,7 +329,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
             ) : null}
             {problems.total > 0 ? (
               <>
-                <ul className="divided" aria-label="Addresses not attached">
+                <ul className="divided" aria-label="Addresses Not Attached">
                   {problems.problems.map(({ row, kind, reason }) => (
                     <li key={row.id} className="row-pad">
                       <strong>
