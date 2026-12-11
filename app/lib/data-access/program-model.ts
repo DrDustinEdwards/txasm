@@ -137,6 +137,22 @@ export function programDays(sessions: ProgramSessionResolved[]): ProgramDay[] {
   );
 }
 
+/**
+ * Where and when an abstract is presented, from its meeting's public program: the session's day, the item's own start
+ * (else the session's), the session's end and its room. `ownTime` says the start is the item's own, so the end is the
+ * session's, not the talk's.
+ */
+export interface AbstractSlot {
+  editionSlug: string;
+  sessionTitle: string;
+  kind: ProgramItemKind;
+  day: Date | null;
+  startsAt: Date | null;
+  endsAt: Date | null;
+  ownTime: boolean;
+  location: string | null;
+}
+
 // The stages with a public program; archived meetings keep theirs.
 export const PROGRAM_PUBLIC_STATUSES: readonly EditionStatus[] = [
   "scheduled",

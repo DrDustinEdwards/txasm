@@ -11,6 +11,7 @@ import {
   ValidationError,
 } from "./core";
 import {
+  type AbstractSlot,
   programDays,
   PROGRAM_PUBLIC_STATUSES,
   type ProgramBookData,
@@ -25,6 +26,7 @@ import {
 } from "./program-model";
 import { PLATFORM_SETTINGS_ID, resolveSettings } from "./settings";
 import { realMeeting } from "./real-only";
+import { inList } from "@dustinedwards/site-runtime/d1";
 
 // Program sessions. Chair/admin, except getPublicProgram which is public by
 // design and returns data only for a meeting at a public stage.
@@ -279,6 +281,57 @@ export function createProgramSessions(db: DB) {
 
 export function createProgram(db: DB) {
   return {
+    // Public, not gated: the slot of each abstract on a meeting's published program, keyed by abstract id. Only a
+    // meeting at a public program stage and only an accepted abstract, so nothing shows before the chair publishes the
+    // program; the first item wins when an abstract is placed twice.
+    async slotsFor(abstractIds: readonly string[]): Promise<Map<string, AbstractSlot>> {
+      const slots = new Map<string, AbstractSlot>();
+      const ids = [...new Set(abstractIds)];
+      if (ids.length === 0) return slots;
+      const rows = await db
+        .select({
+          abstractId: schema.programItem.abstractId,
+          kind: schema.programItem.kind,
+          itemStartsAt: schema.programItem.startsAt,
+          sessionTitle: schema.programSession.title,
+          sessionDate: schema.programSession.sessionDate,
+          startsAt: schema.programSession.startsAt,
+          endsAt: schema.programSession.endsAt,
+          location: schema.programSession.location,
+          editionSlug: schema.edition.slug,
+        })
+        .from(schema.programItem)
+        .innerJoin(
+          schema.programSession,
+          eq(schema.programSession.id, schema.programItem.sessionId),
+        )
+        .innerJoin(schema.edition, eq(schema.edition.id, schema.programSession.editionId))
+        .innerJoin(schema.abstract, eq(schema.abstract.id, schema.programItem.abstractId))
+        .where(
+          and(
+            inList(schema.programItem.abstractId, ids),
+            eq(schema.abstract.status, "accepted"),
+            inArray(schema.edition.status, PROGRAM_PUBLIC_STATUSES),
+          ),
+        )
+        .orderBy(schema.programSession.sortOrder, schema.programItem.sortOrder);
+      for (const row of rows) {
+        if (!row.abstractId || slots.has(row.abstractId)) continue;
+        const startsAt = row.itemStartsAt ?? row.startsAt;
+        slots.set(row.abstractId, {
+          editionSlug: row.editionSlug,
+          sessionTitle: row.sessionTitle,
+          kind: row.kind,
+          day: row.sessionDate ?? startsAt,
+          startsAt,
+          endsAt: row.endsAt,
+          ownTime: row.itemStartsAt !== null,
+          location: row.location,
+        });
+      }
+      return slots;
+    },
+
     async getProgramData(actor: Actor, editionId: string): Promise<ProgramBookData> {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
       const ed = await db.query.edition.findFirst({

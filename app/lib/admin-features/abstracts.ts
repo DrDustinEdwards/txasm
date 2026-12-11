@@ -78,7 +78,7 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Presenter List",
-        text: "See who presents each accepted abstract and who has registered. Email the ones who have not.",
+        text: "See who presents each accepted abstract and who has registered. Email the ones who have not, and once the program is published, email every presenter their day, time and room.",
         tag: "Chairs",
         ...MEETINGS,
       },

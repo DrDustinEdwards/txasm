@@ -84,7 +84,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Public Program",
-        text: `The program is public from ${stage("scheduled")}.`,
+        text: `The program is public from ${stage("scheduled")}. Each placed abstract's page and its authors' My Abstracts then show its day, time and room, with Add to Calendar.`,
         tag: "Officers",
         ...MEETINGS,
       },
