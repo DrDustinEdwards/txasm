@@ -1,0 +1,179 @@
+// The admin API: the one door txasm Admin (the admin MCP server in mcp/) reaches the site through. site-runtime's
+// operatorResponse runs it: POST {tool, args} with Authorization: Bearer ADMIN_OPERATOR_TOKEN, GET lists the tools, 30
+// calls a minute, a 4 KiB body. Its own secret, never the OPERATOR_TOKEN Capsid holds, so Capsid's backups cannot reach a
+// person's record and this door cannot be used for anything else.
+//
+// Every tool acts as the site's main admin (the account of ADMIN_EMAIL), read on every call through getActor, so the
+// data layer's own checks run as they do for the admin pages: nothing here decides who may do what. A tool that
+// changes something takes dry_run and says what it would do; the MCP server asks for a confirmation in between.
+
+import { OperatorError, operatorResponse } from "@dustinedwards/site-runtime/operator";
+import { getDataAccess, getMainAdminActor, type Actor, type DataAccess } from "./data-access";
+import { ForbiddenError, NotFoundError, ValidationError } from "./data-access/core";
+import { emailPresenterTimes } from "./outreach.server";
+
+type Args = Record<string, unknown>;
+type Tool = { description: string; run: (args: Args) => Promise<unknown> };
+
+/** The account the tools act as: ADMIN_EMAIL's, with its grants read now. Unset or never signed in: nothing runs. */
+async function adminActor(env: Env): Promise<Actor> {
+  if (!(env.ADMIN_EMAIL ?? "").trim()) {
+    throw new OperatorError("ADMIN_EMAIL is not set, so there is no admin to act as.");
+  }
+  const actor = await getMainAdminActor(env);
+  if (!actor) throw new OperatorError("The admin has not signed in to txasm.org yet.");
+  return actor;
+}
+
+const text = (args: Args, key: string, max = 200): string => {
+  const value = args[key];
+  if (typeof value !== "string" || !value.trim()) throw new OperatorError(`Give ${key}.`);
+  if (value.length > max) throw new OperatorError(`${key} is over ${max} characters.`);
+  return value.trim();
+};
+const flag = (args: Args, key: string): boolean => {
+  const value = args[key] ?? false;
+  if (typeof value !== "boolean") throw new OperatorError(`${key} is true or false.`);
+  return value;
+};
+
+/** A meeting by its slug (fall-2026) or its id, as an admin sees it. */
+async function meetingOf(da: DataAccess, actor: Actor, ref: string) {
+  const meetings = await da.editions.list(actor);
+  const found = meetings.find((m) => m.slug === ref || m.id === ref);
+  if (!found) throw new OperatorError(`No meeting ${ref}. Use list_meetings for the slugs.`);
+  return found;
+}
+
+/** The data layer's refusals, said as the admin pages say them; anything else stays a 500 with a reference. */
+async function plainly<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof ValidationError || error instanceof NotFoundError) {
+      throw new OperatorError(error.message);
+    }
+    if (error instanceof ForbiddenError) throw new OperatorError("The admin may not do that.");
+    throw error;
+  }
+}
+
+function adminTools(env: Env): Record<string, Tool> {
+  const da = getDataAccess(env);
+  const tool =
+    (run: (actor: Actor, args: Args) => Promise<unknown>) =>
+    async (args: Args): Promise<unknown> =>
+      plainly(async () => run(await adminActor(env), args));
+  return {
+    whats_next: {
+      description:
+        "What waits on the admin now: each unfinished meeting's balances, refunds, unassigned and overdue reviews and undecided abstracts; contact messages; unlinked names; and the membership list's lines still waiting.",
+      run: tool(async (actor) => {
+        const [attention, unlinkedNames, memberList] = await Promise.all([
+          da.attention.home(actor),
+          da.people.countUnlinkedNames(actor),
+          da.memberList.memberListSummary(actor),
+        ]);
+        return { ...attention, unlinkedNames, memberList };
+      }),
+    },
+    list_meetings: {
+      description: "Every meeting: slug, name, stage, dates and place.",
+      run: tool(async (actor) =>
+        (await da.editions.list(actor)).map((m) => ({
+          slug: m.slug,
+          name: m.name,
+          status: m.status,
+          meetingStartsAt: m.meetingStartsAt,
+          meetingEndsAt: m.meetingEndsAt,
+          venueName: m.venueName,
+          city: m.city,
+        })),
+      ),
+    },
+    read_meeting: {
+      description:
+        "One meeting by slug: its stage, dates, deadlines and windows, its abstracts by status, and its reviews sent of assigned.",
+      run: tool(async (actor, args) => {
+        const meeting = await meetingOf(da, actor, text(args, "meeting", 80));
+        const [edition, figures] = await Promise.all([
+          da.editions.getById(actor, meeting.id),
+          da.attention.meetingFigures(actor, meeting.id),
+        ]);
+        return { ...edition, ...figures };
+      }),
+    },
+    find_people: {
+      description:
+        "People on file whose name matches the query (at most 25): id, name, institution. For checking a review name.",
+      run: tool(async (actor, args) =>
+        (await da.people.list(actor, text(args, "query", 100), 25)).map((p) => ({
+          id: p.id,
+          name: p.displayName,
+          institution: p.institution,
+        })),
+      ),
+    },
+    names_to_review: {
+      description:
+        "The names that need a person's eye, from the officer list, the abstracts' authors and the membership list: each group's reason, names and institutions.",
+      run: tool(async (actor) => {
+        const review = await da.people.listToReview(actor);
+        return {
+          officers: review.officers.suggestions,
+          authors: review.authors.suggestions,
+          members: review.members.suggestions,
+        };
+      }),
+    },
+    load_member_list: {
+      description:
+        "Loads the membership list's waiting lines: each joins the person its address is on file for, then the person whose name and school fit, or a new person; a name at another school waits for review. dry_run counts and writes nothing.",
+      run: tool(async (actor, args) =>
+        da.memberList.loadMemberList(actor, { dryRun: flag(args, "dry_run") }),
+      ),
+    },
+    same_person: {
+      description:
+        "Says a membership list name waiting for review is the person on file (person_id, from find_people): its lines join them and its addresses are filed. dry_run names the person and changes nothing.",
+      run: tool(async (actor, args) => {
+        const name = text(args, "name");
+        const personId = text(args, "person_id", 80);
+        if (flag(args, "dry_run")) {
+          const person = await da.people.get(actor, personId);
+          return { wouldJoin: name, to: { id: personId, name: person.person.displayName } };
+        }
+        return { linkedLines: await da.memberList.linkMemberListPeople(actor, name, personId) };
+      }),
+    },
+    email_presenter_times: {
+      description:
+        "Emails each presenter on a meeting's published program their day, time, session and room, one mail per person; anyone mailed in the last 12 hours is skipped. dry_run counts who would be mailed and sends nothing.",
+      run: tool(async (actor, args) => {
+        const meeting = await meetingOf(da, actor, text(args, "meeting", 80));
+        const note = typeof args.note === "string" ? args.note.trim().slice(0, 2000) : "";
+        if (flag(args, "dry_run")) {
+          const rows = await da.presenters.listForEdition(actor, meeting.id);
+          const slots = await da.program.slotsFor(rows.map((row) => row.abstractId));
+          const people = new Set(
+            rows
+              .filter((row) => slots.has(row.abstractId))
+              .flatMap((row) => row.presenters.flatMap((p) => (p.email ? [p.email] : []))),
+          );
+          return { meeting: meeting.name, abstractsOnProgram: slots.size, presenters: people.size };
+        }
+        return emailPresenterTimes(env, da, actor, meeting, note || null);
+      }),
+    },
+  };
+}
+
+/** The route's answer: the bearer, the limit and the tools, all site-runtime's operator door. */
+export function adminApiResponse(request: Request, env: Env): Promise<Response> {
+  return operatorResponse(request, {
+    token: env.ADMIN_OPERATOR_TOKEN,
+    limiter: env.RATE_LIMITER,
+    limitKey: "admin-api",
+    tools: adminTools(env),
+  });
+}
