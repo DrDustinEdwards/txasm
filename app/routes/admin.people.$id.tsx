@@ -35,7 +35,7 @@ import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { termLabel } from "~/lib/data-access/officers";
 import { formatDate } from "capsomer/behavior/time";
 import { DATE_MEDIUM } from "~/lib/format";
-import { EMAIL_SOURCE_LABELS } from "~/lib/vocab";
+import { EMAIL_SOURCE_LABELS, UNDELIVERABLE_LABELS } from "~/lib/vocab";
 import { MeetingsList, MembershipLine, ServedList } from "~/components/person-service";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -91,6 +91,9 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       case "split":
         await da.people.split(actor, params.id);
         return { ok: "Merge undone." };
+      case "clearUndeliverable":
+        await da.undeliverable.clear(actor, text("addressId"));
+        return { ok: "Mark cleared." };
     }
   } catch (error) {
     return formError(error);
@@ -290,6 +293,23 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
                     ? `, used for the meeting of ${formatDate(e.lastUsedAt, DATE_MEDIUM)}`
                     : ""}
                 </Text>
+                {e.undeliverable ? (
+                  <>
+                    {" "}
+                    <Pill tone="muted">
+                      {UNDELIVERABLE_LABELS[e.undeliverable.reason]},{" "}
+                      {formatDate(e.undeliverable.createdAt, DATE_MEDIUM)}
+                    </Pill>{" "}
+                    <RowAction
+                      intent="clearUndeliverable"
+                      fields={{ addressId: e.undeliverable.id }}
+                      variant="default"
+                      label={`Clear the bounce on ${e.email}`}
+                    >
+                      Clear Bounce
+                    </RowAction>
+                  </>
+                ) : null}
               </li>
             ))}
           </ul>
