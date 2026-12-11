@@ -1,0 +1,27 @@
+// The dev config for `npm run check:conformance`. NEVER DEPLOYED: it has no routes, no account, no service binding to
+// txasm and a local-only KV. It exists so the gate runs the real protocol layer and the real door under `wrangler dev`
+// without the gitignored wrangler.jsonc. The protocol half passes test/conformance/entry.ts positionally; the door half
+// runs `main`, the deployed entry.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "txasm-admin-mcp-conformance",
+  "main": "../../src/index.ts",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["global_fetch_strictly_public", "enable_request_signal"],
+  "workers_dev": false,
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "00000000000000000000000000000000" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "MCP_RATE_LIMIT", "class_name": "McpRateLimit" },
+      { "name": "TOOL_CALL_LOG", "class_name": "ToolCallLog" },
+    ],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["McpRateLimit", "ToolCallLog"] }],
+  "vars": {
+    // A fake key for the tool-call log's signatures (site-runtime 0.85 requires one).
+    "AUDIT_SIGNING_KEY": "conformance-signing-key-not-a-real-one-0123456789",
+    "PUBLIC_ORIGIN": "http://localhost:8789",
+    "SITE_ORIGIN": "http://localhost:8790",
+    "ACCESS_TEAM_DOMAIN": "https://conformance.cloudflareaccess.com",
+  },
+}
