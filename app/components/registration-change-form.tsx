@@ -1,14 +1,11 @@
-import { Form, useNavigation } from "react-router";
 import "capsomer/plan-choice.css";
 import { PlanChoice } from "capsomer/react/price-card";
 import { TextField } from "capsomer/react/field";
-import { Panel } from "capsomer/react/panel";
-import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { formatMoney, moneyInputValue } from "@dustinedwards/site-runtime/money";
-import { ButtonLink } from "capsomer/react/link";
 import { AddonList } from "~/components/addon-list";
-import { IntentForm } from "~/components/intent-form";
+import { AdminForm } from "~/components/admin-form";
+import { FieldPair, FormSection } from "~/components/form-layout";
 import { errorFor, type FieldError as FieldErrorData } from "~/lib/field-errors";
 import { formatDate } from "capsomer/behavior/time";
 import { DATE_MEDIUM, formatDeadline } from "~/lib/format";
@@ -109,7 +106,6 @@ export function RegistrationChangeForm({
   /** An organizer of the meeting may also correct the total itself. */
   canAdjust: boolean;
 }) {
-  const submitting = useNavigation().state === "submitting";
   const error = (id: string) => errorFor(errors, id);
   const types = fees.filter((fee) => fee.kind === "attendance");
   const addons = fees.filter((fee) => fee.kind === "addon");
@@ -120,14 +116,21 @@ export function RegistrationChangeForm({
   const money = (cents: number, currency = registration.currency) => formatMoney(cents, currency);
   const name = `${registration.firstName} ${registration.lastName}`;
   return (
-    <Stack gap={6}>
-      <Panel title="Type and Add-Ons">
-        <Stack as={Form} method="post" noValidate gap={6} key={review ? "review" : "edit"}>
-          <input type="hidden" name="intent" value="review" />
-          <Text>
-            Now: {registration.categoryLabel}, {money(registration.totalCents)}. Only the difference
-            in money is paid or refunded.
-          </Text>
+    <div className="form-page cap-stack" data-gap="8">
+      {/* The page's main action is the change of type: Review Change, then Confirm Change. Handing over and adjusting the total are
+          other things an organizer or registrant may do, so their buttons are plain. */}
+      <AdminForm
+        intent="review"
+        submit="Review Change"
+        quiet={review !== null}
+        cancelTo={backTo}
+        key={review ? "review" : "edit"}
+      >
+        <FormSection
+          title="Type and Add-Ons"
+          id="type"
+          help={`Now: ${registration.categoryLabel}, ${money(registration.totalCents)}. Only the difference in money is paid or refunded.`}
+        >
           <PlanChoice
             required
             id="categoryId"
@@ -148,17 +151,26 @@ export function RegistrationChangeForm({
             }))}
           />
           <AddonList addons={addons} quantities={chosen.addons} error={error} />
-          <div>
-            <button type="submit" disabled={submitting} className="cap-btn">
-              Review Change
-            </button>
-          </div>
-        </Stack>
-      </Panel>
+        </FormSection>
+      </AdminForm>
 
       {review ? (
-        <Panel title="Confirm the Change">
-          <Stack gap={4}>
+        <AdminForm
+          intent="confirm"
+          submit="Confirm Change"
+          busy="Changing..."
+          fields={{
+            categoryId: review.input.categoryId,
+            reviewedTotal: String(review.quote.toTotalCents),
+            ...Object.fromEntries(
+              Object.entries(review.input.addons ?? {}).map(([id, quantity]) => [
+                `addon:${id}`,
+                String(quantity),
+              ]),
+            ),
+          }}
+        >
+          <FormSection title="Confirm the Change" id="confirm">
             <Text>
               From {review.quote.fromText} to {review.quote.toText}.
             </Text>
@@ -167,36 +179,21 @@ export function RegistrationChangeForm({
                 <li key={line}>{line}</li>
               ))}
             </ul>
-            <Form method="post" className="cap-cluster">
-              <input type="hidden" name="intent" value="confirm" />
-              <input type="hidden" name="categoryId" value={review.input.categoryId} />
-              <input type="hidden" name="reviewedTotal" value={review.quote.toTotalCents} />
-              {Object.entries(review.input.addons ?? {}).map(([id, quantity]) => (
-                <input key={id} type="hidden" name={`addon:${id}`} value={quantity} />
-              ))}
-              <button
-                type="submit"
-                disabled={submitting}
-                className="cap-btn"
-                data-variant="primary"
-              >
-                {submitting ? "Changing..." : "Confirm Change"}
-              </button>
-            </Form>
-          </Stack>
-        </Panel>
+          </FormSection>
+        </AdminForm>
       ) : null}
 
-      <Panel title="Hand to Another Person">
-        <IntentForm intent="handover" submit="Hand Over Registration" gap={4}>
-          <Text>
-            {name} is replaced by someone else. Their badge name, diet, access needs and emergency
-            contact are cleared, and photo permission starts off. No money moves.{" "}
-            {controlPasses
+      <AdminForm intent="handover" submit="Hand Over Registration" quiet>
+        <FormSection
+          title="Hand to Another Person"
+          id="handover"
+          help={`${name} is replaced by someone else. Their badge name, diet, access needs and emergency contact are cleared, and photo permission starts off. No money moves. ${
+            controlPasses
               ? "The new person takes control of this registration: once signed in with their email they can change it, cancel it and pay for it. You will no longer see its answers or ticket, and you keep the receipt for what you paid."
-              : "You keep control of this registration and its payment. The new person sees it once their email is confirmed on the site."}
-          </Text>
-          <div className="cap-grid" data-cols="2">
+              : "You keep control of this registration and its payment. The new person sees it once their email is confirmed on the site."
+          }`}
+        >
+          <FieldPair>
             <TextField
               id="firstName"
               error={error("firstName")}
@@ -217,7 +214,7 @@ export function RegistrationChangeForm({
               maxLength={ATTENDEE_LIMITS.lastName}
               defaultValue={typed?.lastName ?? ""}
             />
-          </div>
+          </FieldPair>
           <TextField
             id="email"
             error={error("email")}
@@ -237,17 +234,16 @@ export function RegistrationChangeForm({
             maxLength={ATTENDEE_LIMITS.institution}
             defaultValue={typed?.institution ?? ""}
           />
-        </IntentForm>
-      </Panel>
+        </FormSection>
+      </AdminForm>
 
       {canAdjust ? (
-        <Panel title="Adjust Total">
-          <IntentForm intent="adjust" submit="Adjust Total" gap={4}>
-            <Text>
-              Set the total when it is wrong for a reason the type and add-ons do not show. Money
-              already paid stays paid: a higher total leaves a balance due, a lower one is owed
-              back. The change and your note are kept in the history.
-            </Text>
+        <AdminForm intent="adjust" submit="Adjust Total" quiet>
+          <FormSection
+            title="Adjust Total"
+            id="adjust"
+            help="Set the total when it is wrong for a reason the type and add-ons do not show. Money already paid stays paid: a higher total leaves a balance due, a lower one is owed back. The change and your note are kept in the history."
+          >
             <TextField
               id="total"
               name="total"
@@ -265,12 +261,12 @@ export function RegistrationChangeForm({
               autoComplete="off"
               maxLength={ADJUST_NOTE_MAX}
             />
-          </IntentForm>
-        </Panel>
+          </FormSection>
+        </AdminForm>
       ) : null}
 
       {history.length > 0 ? (
-        <Panel title="Earlier Changes">
+        <FormSection title="Earlier Changes" id="history">
           <ul className="divided">
             {history.map((change) => (
               <li key={change.id} className="row-pad">
@@ -295,12 +291,8 @@ export function RegistrationChangeForm({
               </li>
             ))}
           </ul>
-        </Panel>
+        </FormSection>
       ) : null}
-
-      <div>
-        <ButtonLink to={backTo}>Back</ButtonLink>
-      </div>
-    </Stack>
+    </div>
   );
 }

@@ -40,7 +40,7 @@ export function RegistrationRow({
         </strong>
         <ul
           className="plain-lines"
-          aria-label={`What ${row.firstName} ${row.lastName} is paying for`}
+          aria-label={`What ${row.firstName} ${row.lastName} Is Paying for`}
         >
           {lineItems(row).map((line) => (
             <li key={line.label}>
