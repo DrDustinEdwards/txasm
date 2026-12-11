@@ -34,6 +34,32 @@ const COLUMNS = {
   affiliation: "affiliation",
 };
 
+// The characters Windows-1252 puts at bytes 0x80 to 0x9F, by byte: how a UTF-8 file read as Windows-1252 shows them.
+const CP1252 = "€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008DŽ\u008F\u0090‘’“”•–—˜™š›œ\u009DžŸ";
+const GARBLED = /[ÃÂâÅ][\u0080-\u00BF€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/;
+
+/**
+ * A cell whose UTF-8 was once read as Windows-1252 and saved again ("LabontÃ©", "Womanâ€™s"), put back ("Labonté",
+ * "Woman’s"). The membership list arrived that way: a spreadsheet export that re-encoded it. A cell that does not decode
+ * cleanly back to UTF-8 is left as it is, so a real "Ã" in a name is never changed.
+ */
+export function repairMojibake(value: string): string {
+  if (!GARBLED.test(value)) return value;
+  const bytes: number[] = [];
+  for (const char of value) {
+    const code = char.codePointAt(0)!;
+    const high = CP1252.indexOf(char);
+    if (high >= 0) bytes.push(0x80 + high);
+    else if (code <= 0xff) bytes.push(code);
+    else return value;
+  }
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes));
+  } catch {
+    return value;
+  }
+}
+
 /** The lines of the list's CSV text. A line with no address, or one that is not an address, is refused by name of row. */
 export function readMemberListCsv(text: string): ListLine[] {
   const [header, ...records] = parseCsv(text);
@@ -44,7 +70,8 @@ export function readMemberListCsv(text: string): ListLine[] {
       return [key, i];
     }),
   ) as Record<keyof typeof COLUMNS, number>;
-  const clean = (value: string | undefined) => (value ?? "").trim().replace(/\s+/g, " ");
+  const clean = (value: string | undefined) =>
+    repairMojibake((value ?? "").trim().replace(/\s+/g, " "));
   return records
     .filter((cells) => cells.some((cell) => cell.trim()))
     .map((cells, i) => {

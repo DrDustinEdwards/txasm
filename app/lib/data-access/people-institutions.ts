@@ -4,34 +4,117 @@ import { asc, eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, can, ValidationError } from "./core";
 import { institutionKey, namedInstitution } from "./people-names";
+import { normalizeInstitutionName } from "./institutions";
+
+const MAX_LENGTH = 160;
 
 export interface InstitutionAlias {
   alias: string;
   name: string;
+  /** The last year a former name was the school's name; null or absent for another spelling. */
+  formerUntil?: number | null;
 }
 
-const MAX_LENGTH = 160;
+/** A school on the list, by its current name. */
+export interface School {
+  name: string;
+}
+
+/** An email domain and the school it belongs to. */
+export interface SchoolDomain {
+  domain: string;
+  name: string;
+}
 
 /**
- * Reads printed affiliation lines down to their institution. `lines` is every line being compared, which is what tells
- * a campus from a city ("University of Texas, Austin"); `aliases` makes "UTSA" and "University of Texas at San
- * Antonio" one place, printed by its full name.
+ * The name each other way of writing a school stands for, followed to the end: a spelling listed beside a name that
+ * has since become a former name ("UT Health San Antonio" beside "University of Texas Health Science Center at San
+ * Antonio") reads as the current school.
+ */
+export function currentNames(aliases: ReadonlyArray<InstitutionAlias>): Map<string, string> {
+  const next = new Map(aliases.map((a) => [institutionKey(a.alias), a.name]));
+  const out = new Map<string, string>();
+  for (const [key, first] of next) {
+    let name = first;
+    // A short walk: the list is one step deep for anything an admin adds, two for a renamed school.
+    for (let step = 0; step < 5 && next.has(institutionKey(name)); step += 1) {
+      name = next.get(institutionKey(name))!;
+    }
+    out.set(key, name);
+  }
+  return out;
+}
+
+/**
+ * Reads printed affiliation lines down to their school, by the school list (`schools`) and the other ways a school is
+ * written (`aliases`): "UTSA" and "University of Texas at San Antonio" are one place, printed by its current name.
+ *
+ * A line is read in this order. The part that names the institution ("Department of Biology, Rice University, Houston"
+ * is "Rice University"), kept with the part after a comma only when the two together are a school on the list
+ * ("University of Texas, Austin"), never a city ("University of North Texas, Denton"). When that part is not on the
+ * list, a school the list holds printed anywhere in the line ("South Texas Center for Emerging Infectious Diseases,
+ * The University of Texas at San Antonio"), the longest when several are. When the line names no school on the list,
+ * the school of one of the person's email addresses ("someone@utmb.edu" is at UTMB). Otherwise the line as read.
  */
 export function institutionReader(
-  lines: ReadonlyArray<string | null | undefined>,
   aliases: ReadonlyArray<InstitutionAlias>,
+  schools: ReadonlyArray<School> = [],
+  domains: ReadonlyArray<SchoolDomain> = [],
 ) {
-  const full = new Map(aliases.map((a) => [institutionKey(a.alias), a.name]));
+  const full = currentNames(aliases);
+  const current = (name: string) => full.get(institutionKey(name)) ?? name;
+  const known = new Map<string, string>();
+  for (const s of schools) known.set(institutionKey(s.name), current(s.name));
+  for (const [key, name] of full) {
+    known.set(key, name);
+    known.set(institutionKey(name), name);
+  }
+  known.delete("");
+  const byDomain = new Map(domains.map((d) => [d.domain.trim().toLowerCase(), current(d.name)]));
   const isAlias = (key: string) => full.has(key);
-  const spelled = (text: string) => full.get(institutionKey(text)) ?? text;
-  const named = new Set(
-    lines.map((line) => institutionKey(spelled(namedInstitution(line, undefined, isAlias)))),
-  );
-  const isNamed = (key: string) => named.has(key);
-  return (printed: string | null | undefined) => {
-    const text = spelled(namedInstitution(printed, isNamed, isAlias));
-    return { printed: text, key: institutionKey(text) };
+  const isKnown = (key: string) => known.has(key);
+  const spelled = current;
+  // Longest first, so "University of Houston-Clear Lake" is found before "University of Houston".
+  const keys = [...known.keys()].sort((a, b) => b.length - a.length);
+  const within = (line: string) => {
+    const padded = ` ${institutionKey(line)} `;
+    const key = keys.find((k) => padded.includes(` ${k} `));
+    return key ? known.get(key)! : null;
   };
+  const ofEmail = (email: string) => {
+    let domain = email.trim().toLowerCase().split("@")[1] ?? "";
+    // An address at a school's subdomain ("ag.tamu.edu") is at the school, unless the list names the subdomain itself.
+    while (domain.includes(".")) {
+      const school = byDomain.get(domain);
+      if (school) return school;
+      domain = domain.slice(domain.indexOf(".") + 1);
+    }
+    return null;
+  };
+  const as = (text: string) => ({ printed: text, key: institutionKey(text) });
+  return (printed: string | null | undefined, emails: ReadonlyArray<string> = []) => {
+    const text = spelled(namedInstitution(printed, isKnown, isAlias));
+    if (isKnown(institutionKey(text))) return as(text);
+    const found = printed ? within(printed) : null;
+    if (found) return as(found);
+    for (const email of emails) {
+      const school = ofEmail(email);
+      if (school) return as(school);
+    }
+    return as(text);
+  };
+}
+
+/** The reader for the school list and its other names as they stand in the database. */
+export async function schoolReader(db: DB) {
+  const [aliases, schools, domains] = await Promise.all([
+    createInstitutionAliases(db).all(),
+    db.select({ name: schema.institution.name }).from(schema.institution),
+    db
+      .select({ domain: schema.institutionDomain.domain, name: schema.institutionDomain.name })
+      .from(schema.institutionDomain),
+  ]);
+  return institutionReader(aliases, schools, domains);
 }
 
 function validate(input: InstitutionAlias) {
@@ -44,7 +127,14 @@ function validate(input: InstitutionAlias) {
   if (institutionKey(alias) === institutionKey(name)) {
     throw new ValidationError("Those two already read as the same name.");
   }
-  return { alias, name };
+  const until = input.formerUntil ?? null;
+  if (
+    until !== null &&
+    (!Number.isInteger(until) || until < 1800 || until > new Date().getFullYear())
+  ) {
+    throw new ValidationError("Give the last year the old name was used, such as 2020.");
+  }
+  return { alias, name, formerUntil: until };
 }
 
 export function createInstitutionAliases(db: DB) {
@@ -54,6 +144,7 @@ export function createInstitutionAliases(db: DB) {
         id: schema.institutionAlias.id,
         alias: schema.institutionAlias.alias,
         name: schema.institutionAlias.name,
+        formerUntil: schema.institutionAlias.formerUntil,
       })
       .from(schema.institutionAlias)
       .orderBy(asc(schema.institutionAlias.name), asc(schema.institutionAlias.alias));
@@ -80,6 +171,11 @@ export function createInstitutionAliases(db: DB) {
           "That school is itself listed as another spelling. Use its full name.",
         );
       }
+      // The school beside it is on the school list by that name, so the autocomplete offers it.
+      await db
+        .insert(schema.institution)
+        .values({ name: values.name, normalizedName: normalizeInstitutionName(values.name) })
+        .onConflictDoNothing();
       const [created] = await db.insert(schema.institutionAlias).values(values).returning();
       return created;
     },

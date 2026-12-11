@@ -26,7 +26,7 @@ export function meta({ matches }: Route.MetaArgs) {
 
 // Other ways a school is printed (an abbreviation, an older name, another spelling). Matching names to people reads
 // each as the school beside it.
-type Alias = { id: string; alias: string; name: string };
+type Alias = { id: string; alias: string; name: string; formerUntil: number | null };
 
 /** The table's address: ?q=&sort=&dir=&page=. */
 const spec: ListSpec<Alias> = {
@@ -52,7 +52,12 @@ export async function action({ request, context }: Route.ActionArgs) {
   return runAdminIntent(text("intent"), "/admin/people/schools", {
     create: () => {
       requireFields(form, { alias: "another way the school is written", name: "the school" }, "");
-      return institutionAliases.create(actor, { alias: text("alias"), name: text("name") });
+      const until = text("formerUntil").trim();
+      return institutionAliases.create(actor, {
+        alias: text("alias"),
+        name: text("name"),
+        formerUntil: until ? Number(until) : null,
+      });
     },
     remove: () => institutionAliases.remove(actor, text("id")),
   });
@@ -73,6 +78,11 @@ export default function AdminSchoolNames({ loaderData }: Route.ComponentProps) {
       sortable: true,
       phone: "key",
       cell: (row) => row.alias,
+    },
+    {
+      key: "kind",
+      header: "Kind",
+      cell: (row) => (row.formerUntil ? `Former Name, Until ${row.formerUntil}` : "Other Spelling"),
     },
   ];
 
@@ -103,7 +113,7 @@ export default function AdminSchoolNames({ loaderData }: Route.ComponentProps) {
               name="name"
               label="School"
               required
-              help="The school's full name."
+              help="The school's full current name."
               error={errorFor(errors, "name")}
             />
             <TextField
@@ -111,8 +121,16 @@ export default function AdminSchoolNames({ loaderData }: Route.ComponentProps) {
               name="alias"
               label="Also Written"
               required
-              help="An abbreviation, an older name or another spelling."
+              help="An abbreviation, a former name or another spelling."
               error={errorFor(errors, "alias")}
+            />
+            <TextField
+              id="formerUntil"
+              name="formerUntil"
+              label="Former Name Until"
+              inputMode="numeric"
+              help="For a former name only: the last year the school used it. Records from then keep the old name; new forms offer only the school's current name."
+              error={errorFor(errors, "formerUntil")}
             />
           </FormSection>
         </AdminForm>
