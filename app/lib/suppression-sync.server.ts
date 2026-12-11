@@ -1,4 +1,4 @@
-// The nightly read of Cloudflare Email Service's suppression list (GET /accounts/{account_id}/email/sending/suppressions,
+// The weekly read of Cloudflare Email Service's suppression list (GET /accounts/{account_id}/email/sending/suppressions,
 // developers.cloudflare.com/api/resources/email_sending/subresources/suppressions/). Cloudflare adds an address there
 // after a hard bounce or a spam complaint, but publishes no bounce or complaint events for an ordinary recipient (only
 // for verified destination addresses: developers.cloudflare.com/email-service/reference/event-subscriptions/), and a
