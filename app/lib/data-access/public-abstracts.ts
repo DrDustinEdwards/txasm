@@ -58,6 +58,7 @@ export interface PublicEditionSummary {
   season: Season;
   year: number;
   venueName: string | null;
+  venueAddress: string | null;
   city: string | null;
   meetingStartsAt: Date | null;
   meetingEndsAt: Date | null;
@@ -249,6 +250,7 @@ export function publicEditionSummary(ed: typeof schema.edition.$inferSelect): Pu
     season: ed.season,
     year: ed.year,
     venueName: ed.venueName,
+    venueAddress: ed.venueAddress,
     city: ed.city,
     meetingStartsAt: ed.meetingStartsAt,
     meetingEndsAt: ed.meetingEndsAt,

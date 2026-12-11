@@ -2,6 +2,8 @@ import { and, eq, inArray } from "drizzle-orm";
 import { inList, likeContains } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { DEFAULT_COUNTRY } from "../vocab";
+import { institutionKey } from "./people-names";
+import { currentNames } from "./people-institutions";
 import {
   type Actor,
   type DB,
@@ -14,7 +16,7 @@ import {
 // Institution dedup key: lowercased, trimmed, whitespace collapsed, and "%" and "_" removed, so "Texas A_M" and
 // "Texas AM" are one institution. (The search escapes wildcards itself, with likeContains.) The seed and the ensure path
 // use this same function so the unique index lines up.
-function normalizeInstitutionName(name: string): string {
+export function normalizeInstitutionName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, " ").replace(/[%_]/g, "");
 }
 
@@ -46,22 +48,54 @@ export function createInstitutions(db: DB) {
   }
 
   return {
-    async search(actor: Actor, query: string) {
+    /**
+     * The schools whose current name has the typed text in it, and the schools one of whose other names does ("UTSA",
+     * a former name): only current names are offered, so a new affiliation is never printed under a retired one.
+     */
+    async search(_actor: Actor, query: string) {
       // Cut to what D1's LIKE accepts (core.ts clampSearchTerm): a whole institution name is longer.
       const normalized = clampSearchTerm(normalizeInstitutionName(query));
       if (!normalized) return [];
-      return db
-        .select({
-          id: schema.institution.id,
-          name: schema.institution.name,
-          city: schema.institution.city,
-          region: schema.institution.region,
-          country: schema.institution.country,
-        })
-        .from(schema.institution)
-        .where(likeContains(schema.institution.normalizedName, normalized))
-        .orderBy(schema.institution.name)
-        .limit(10);
+      const columns = {
+        id: schema.institution.id,
+        name: schema.institution.name,
+        city: schema.institution.city,
+        region: schema.institution.region,
+        country: schema.institution.country,
+      };
+      const aliases = await db
+        .select({ alias: schema.institutionAlias.alias, name: schema.institutionAlias.name })
+        .from(schema.institutionAlias);
+      const other = new Set(aliases.map((a) => institutionKey(a.alias)));
+      const current = currentNames(aliases);
+      const viaAlias = [
+        ...new Set(
+          aliases
+            .filter((a) => normalizeInstitutionName(a.alias).includes(normalized))
+            .map((a) => normalizeInstitutionName(current.get(institutionKey(a.alias)) ?? a.name)),
+        ),
+      ];
+      const [named, aliased] = await Promise.all([
+        db
+          .select(columns)
+          .from(schema.institution)
+          .where(likeContains(schema.institution.normalizedName, normalized))
+          .orderBy(schema.institution.name)
+          .limit(40),
+        viaAlias.length
+          ? db
+              .select(columns)
+              .from(schema.institution)
+              .where(inList(schema.institution.normalizedName, viaAlias.slice(0, 40)))
+          : Promise.resolve([]),
+      ]);
+      const seen = new Set<string>();
+      return [...named, ...aliased]
+        .filter(
+          (row) => !other.has(institutionKey(row.name)) && !seen.has(row.id) && seen.add(row.id),
+        )
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .slice(0, 10);
     },
 
     // The state or province of each named institution that has one, by the name as given: an affiliation keeps no region
@@ -89,7 +123,7 @@ export function createInstitutions(db: DB) {
       actor: Actor,
       input: { name: string; city?: string; region?: string; country?: string },
     ) {
-      const name = input.name.trim();
+      let name = input.name.trim();
       if (!name) throw new ValidationError("Institution name is required.");
       if (name.length > INSTITUTION_NAME_MAX) {
         throw new ValidationError(
@@ -103,9 +137,23 @@ export function createInstitutions(db: DB) {
           );
         }
       }
-      const normalized = normalizeInstitutionName(name);
       await requireSubmitted(actor);
+      // A former name or another spelling of a listed school is not a new school: the list keeps current names only.
+      const key = institutionKey(name);
+      const aliases = await db
+        .select({ alias: schema.institutionAlias.alias, name: schema.institutionAlias.name })
+        .from(schema.institutionAlias);
+      const currentName = currentNames(aliases).get(key);
+      if (currentName) {
+        const row = await db.query.institution.findFirst({
+          where: eq(schema.institution.normalizedName, normalizeInstitutionName(currentName)),
+        });
+        if (row) return row;
+        // The current school is not listed yet: it is added under its current name, never the former one.
+        name = currentName;
+      }
 
+      const normalized = normalizeInstitutionName(name);
       const existing = await db.query.institution.findFirst({
         where: eq(schema.institution.normalizedName, normalized),
       });
