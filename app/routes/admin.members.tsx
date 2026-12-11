@@ -17,8 +17,9 @@ import { getDataAccess } from "~/lib/data-access";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
-import { formError } from "~/lib/form.server";
-import { MEMBERSHIP_KIND_LABELS } from "~/lib/vocab";
+import { formError, FORM_LIMIT } from "~/lib/form.server";
+import { readForm } from "@dustinedwards/site-runtime/body";
+import { MEMBERSHIP_KIND_LABELS } from "~/lib/membership-labels";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Members"));
@@ -30,7 +31,7 @@ type Member = Awaited<
 
 /** The table's address: ?q=&show=lapsed&sort=&dir=&page= (the old ?show=lapsed links still work). */
 const spec: ListSpec<Member> = {
-  search: (m) => `${m.name} ${m.institution ?? ""} ${m.email ?? ""}`,
+  search: (m) => `${m.name} ${m.institution ?? ""} ${m.email ?? ""} ${m.category ?? ""}`,
   filters: [
     {
       key: "show",
@@ -63,13 +64,31 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     ...ended.map((m) => ({ ...m, id: m.personId, lapsed: true })),
   ];
   const { matching: _matching, ...list } = queryList(members, new URL(request.url), spec);
-  return { list };
+  return { list, memberList: await da.memberList.memberListSummary(actor) };
 }
+
+const n = (value: number) => value.toLocaleString("en-US");
 
 export async function action({ request, context }: Route.ActionArgs) {
   const { actor } = await requireArea(request, "people");
   const da = getDataAccess(context.get(cloudflareContext).env);
   try {
+    const intent = String((await readForm(request, FORM_LIMIT)).get("intent") ?? "");
+    if (intent === "previewList" || intent === "loadList") {
+      const dryRun = intent === "previewList";
+      const r = await da.memberList.loadMemberList(actor, { dryRun });
+      const would = dryRun ? " would be" : "";
+      return {
+        ok: [
+          dryRun ? "Preview, nothing written:" : "Loaded:",
+          `${n(r.byEmail)} lines matched by email, ${n(r.byNameAndSchool)} by name and school,`,
+          `${n(r.newPeople)} new people for ${n(r.newPeopleLines)} lines,`,
+          `${n(r.toReview)} lines (${n(r.reviewNames)} names) left for Names to Review,`,
+          `${n(r.memberships)} memberships${would} written,`,
+          `${n(r.addressesAdded)} addresses${would} added.`,
+        ].join(" "),
+      };
+    }
     const { written, peopleCreated } = await da.memberships.rebuild(actor);
     return { ok: `${written} memberships written, ${peopleCreated} people added.` };
   } catch (error) {
@@ -78,7 +97,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function AdminMembers({ loaderData }: Route.ComponentProps) {
-  const { list } = loaderData;
+  const { list, memberList } = loaderData;
   type Row = (typeof list.rows)[number];
   const status = useActionStatus(useActionData<typeof action>());
   const submitting = useNavigation().state === "submitting";
@@ -112,7 +131,7 @@ export default function AdminMembers({ loaderData }: Route.ComponentProps) {
       cell: (m) => (
         <>
           {MEMBERSHIP_KIND_LABELS[m.kind]}
-          {m.meeting ? <span className="sub">{m.meeting}</span> : null}
+          {m.meeting || m.category ? <span className="sub">{m.meeting ?? m.category}</span> : null}
         </>
       ),
     },
@@ -154,6 +173,39 @@ export default function AdminMembers({ loaderData }: Route.ComponentProps) {
         rowName={(m) => m.name}
         empty={<Empty kind="nothing-yet" title="No members yet." />}
       />
+
+      {memberList.staged > 0 ? (
+        <FormSection
+          title="Load the Membership List"
+          id="member-list"
+          help={`${n(memberList.staged)} lines of the branch's membership list are staged; ${n(memberList.loaded)} are loaded and ${n(memberList.waiting)} wait. Each line joins the person its email is on file for, then the person whose name and school fit, or a new person; a name on file at another school waits on Names to Review. A line is a membership for a year from the day the list was received. Preview writes nothing; loading again adds nothing twice.`}
+        >
+          <div className="cap-cluster" data-gap="2">
+            <Form method="post">
+              <input type="hidden" name="intent" value="previewList" />
+              <button type="submit" className="cap-btn" disabled={submitting}>
+                Preview
+              </button>
+            </Form>
+            <Form method="post">
+              <input type="hidden" name="intent" value="loadList" />
+              <ConfirmButton
+                disabled={submitting || memberList.waiting === 0}
+                className="cap-btn"
+                confirm={{
+                  title: "Load the membership list?",
+                  body: [
+                    `The ${n(memberList.waiting)} waiting lines are matched to people and become memberships. People are created for names nobody has, and each address is filed as an imported contact, which signs nobody in.`,
+                  ],
+                  action: "Load Membership List",
+                }}
+              >
+                {submitting ? "Loading..." : "Load Membership List"}
+              </ConfirmButton>
+            </Form>
+          </div>
+        </FormSection>
+      ) : null}
 
       <FormSection
         title="Rebuild Memberships From Registrations"

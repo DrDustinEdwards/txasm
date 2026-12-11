@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { topIn } from "./people-find";
@@ -6,13 +6,13 @@ import { createInstitutionAliases, institutionReader } from "./people-institutio
 import { type Actor, type DB, ForbiddenError, can, runBatch } from "./core";
 import { type Coauthors, LINKABLE_STATUSES, loadCoauthors } from "./people-coauthors";
 import {
-  compatible,
-  initialOnly,
-  institutionKey,
-  namedInstitution,
-  normalizeName,
-  splitPersonName,
-} from "./people-names";
+  type Entry,
+  type Source,
+  authorEntries,
+  memberEntries,
+  officerEntries,
+} from "./people-entries";
+import { compatible, initialOnly, normalizeName, splitPersonName } from "./people-names";
 import { mostCommon, type NameSuggestion, suggestionsFor } from "./people-suggestions";
 import { inRealMeeting, realMeeting } from "./real-only";
 
@@ -20,22 +20,11 @@ import { inRealMeeting, realMeeting } from "./real-only";
 // name with a compatible institution links by itself; a name at institutions that do not fit, a middle name or initial,
 // or a near spelling is reported for an admin and writes nothing. Printed text is never changed, only a pointer set.
 
-type Source = "officer" | "award" | "mentor" | "author" | "served";
-
-interface Entry {
-  source: Source;
-  id: string;
-  name: string;
-  key: string;
-  institution: string; // institutionKey, for comparing
-  printedInstitution: string; // as printed, for the person's institution
-  /** A mentor field that names several people ("A/B", "A and B"): never matched, only reported. */
-  several?: boolean;
-}
-
 export interface LinkReport {
   created: number;
   linked: number;
+  /** Of those linked, the rows that joined a person already on file (the rest went to people this run made). */
+  joined: number;
   /** Names with only an initial for a first name: never matched, since "A Torres" is many people. */
   skipped: number;
   /** How many groups need a person's eye; suggestions lists the first 200. */
@@ -51,115 +40,20 @@ export interface AwardLinkReport {
   unmatched: number;
 }
 
-// What separates two people in one printed mentor field: "Garsin/Lorenz", "Mak and Romeo", "A & B", "A; B".
-const SEVERAL_PEOPLE = /[/&;]|\sand\s/i;
-
-function entry(
-  source: Source,
-  id: string,
-  name: string | null,
-  institution: string | null,
-): Entry | null {
-  const trimmed = (name ?? "").trim();
-  const key = normalizeName(trimmed);
-  if (!key) return null;
-  return {
-    source,
-    id,
-    name: trimmed,
-    key,
-    institution: institutionKey(namedInstitution(institution)),
-    printedInstitution: (institution ?? "").trim(),
-    ...(source === "mentor" && SEVERAL_PEOPLE.test(trimmed) ? { several: true } : {}),
-  };
-}
-
-async function officerEntries(db: DB): Promise<Entry[]> {
-  const officers = await db
-    .select({
-      id: schema.branchOfficer.id,
-      name: schema.branchOfficer.name,
-      institution: schema.branchOfficer.affiliation,
-    })
-    .from(schema.branchOfficer)
-    .where(isNull(schema.branchOfficer.personId));
-  const awards = await db
-    .select({
-      id: schema.awardRecipient.id,
-      name: schema.awardRecipient.personName,
-      institution: schema.awardRecipient.institution,
-      mentor: schema.awardRecipient.mentor,
-      personId: schema.awardRecipient.personId,
-      mentorPersonId: schema.awardRecipient.mentorPersonId,
-    })
-    .from(schema.awardRecipient)
-    .where(inRealMeeting(schema.awardRecipient.editionId));
-  // Rows of who served at a meeting (meeting_role) that no email linked.
-  const served = await db
-    .select({
-      id: schema.meetingRole.id,
-      name: schema.meetingRole.name,
-      institution: schema.meetingRole.institution,
-    })
-    .from(schema.meetingRole)
-    .where(and(inRealMeeting(schema.meetingRole.editionId), isNull(schema.meetingRole.personId)));
-  const out: (Entry | null)[] = [];
-  for (const r of served) out.push(entry("served", r.id, r.name, r.institution));
-  for (const r of officers) out.push(entry("officer", r.id, r.name, r.institution));
-  for (const r of awards) {
-    if (!r.personId) out.push(entry("award", r.id, r.name, r.institution));
-    // A mentor is usually at the student's institution: that is the evidence a mentor's name matches the right person.
-    if (!r.mentorPersonId) out.push(entry("mentor", r.id, r.mentor, r.institution));
-  }
-  return out.filter((e): e is Entry => e !== null);
-}
-
-// An author's institution is the first affiliation printed for them.
-async function authorEntries(db: DB): Promise<Entry[]> {
-  const authors = await db
-    .select({
-      id: schema.author.id,
-      firstName: schema.author.firstName,
-      lastName: schema.author.lastName,
-    })
-    .from(schema.author)
-    .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
-    .where(
-      and(
-        inRealMeeting(schema.abstract.editionId),
-        isNull(schema.author.personId),
-        inArray(schema.abstract.status, LINKABLE_STATUSES),
-      ),
-    );
-  const affiliations = await db
-    .select({
-      authorId: schema.authorAffiliation.authorId,
-      institution: schema.affiliation.institution,
-      ordinal: schema.affiliation.ordinal,
-    })
-    .from(schema.authorAffiliation)
-    .innerJoin(
-      schema.affiliation,
-      eq(schema.affiliation.id, schema.authorAffiliation.affiliationId),
-    )
-    .innerJoin(schema.author, eq(schema.author.id, schema.authorAffiliation.authorId))
-    .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
-    .where(and(isNull(schema.author.personId), inArray(schema.abstract.status, LINKABLE_STATUSES)))
-    .orderBy(asc(schema.affiliation.ordinal));
-  const first = new Map<string, string>();
-  for (const a of affiliations) if (!first.has(a.authorId)) first.set(a.authorId, a.institution);
-  return authors
-    .map((a) => entry("author", a.id, `${a.firstName} ${a.lastName}`, first.get(a.id) ?? null))
-    .filter((e): e is Entry => e !== null);
-}
-
 // `dryRun` reads the same matches and writes nothing, so the names that still need a person's eye can be listed at any
 // time, not only in the answer to the run that found them; `keep` is how many suggestions the report carries.
 async function matchEntries(
   db: DB,
   all: Entry[],
   pairs: boolean,
-  { dryRun = false, keep = 200, coauthors = null as Coauthors | null } = {},
+  {
+    dryRun = false,
+    keep = 200,
+    coauthors = null as Coauthors | null,
+    // A name no person has, printed once, makes a new person even with no institution: there is nobody to mistake it for.
+    // The membership list asks this, so everyone on it is on file; the printed records keep the stricter rule.
+    lone = false,
+  } = {},
 ): Promise<LinkReport> {
   // A field naming several people is not one person: it is left unlinked and listed for review.
   const several = all.filter((e) => e.several);
@@ -198,18 +92,20 @@ async function matchEntries(
   const blocked = new Set<string>();
   const statements: BatchItem<"sqlite">[] = [];
   const toLink = new Map<string, { source: Source; personId: string; ids: string[] }>();
+  const made = new Set<string>();
   let created = 0;
   let linked = 0;
+  let joined = 0;
 
   for (const [key, rows] of groups) {
     const institutions = [...new Set(rows.map((r) => r.institution).filter(Boolean))];
     // A row with no institution printed proves nothing about which person it is: it is never compatible with a name
     // at some institution, only reported for an admin.
-    if (rows.some((r) => !r.institution)) {
+    const known = byKey.get(key);
+    if (rows.some((r) => !r.institution) && !(lone && !known && rows.length === 1)) {
       blocked.add(key);
       continue;
     }
-    const known = byKey.get(key);
     if (known && known.size > 1) {
       blocked.add(key);
       continue;
@@ -233,6 +129,7 @@ async function matchEntries(
     let target: string;
     if (personId) {
       target = personId;
+      joined += rows.length;
     } else {
       target = crypto.randomUUID();
       const display = mostCommon(rows.map((r) => r.name));
@@ -253,6 +150,7 @@ async function matchEntries(
             .onConflictDoNothing(),
         );
       }
+      made.add(target);
       created += 1;
     }
     for (const e of rows) {
@@ -289,6 +187,13 @@ async function matchEntries(
             .set({ mentorPersonId: personId })
             .where(inArray(schema.awardRecipient.id, chunk)),
         );
+      } else if (source === "member") {
+        statements.push(
+          db
+            .update(schema.memberListEntry)
+            .set({ personId, personCreated: made.has(personId) })
+            .where(inArray(schema.memberListEntry.id, chunk)),
+        );
       } else if (source === "served") {
         statements.push(
           db
@@ -318,6 +223,7 @@ async function matchEntries(
   return {
     created,
     linked,
+    joined,
     skipped,
     toReview: suggestions.length,
     suggestions: suggestions.slice(0, keep),
@@ -336,8 +242,18 @@ export function createPeopleMatching(db: DB) {
     },
 
     /**
+     * Matches the membership list's lines that no address settled to people by name and school, the same rule as the
+     * printed records, creating a person for a name nobody has. A name at a school that does not fit is left for the
+     * review page. With dryRun it only counts.
+     */
+    async linkMemberList(actor: Actor, dryRun = false): Promise<LinkReport> {
+      if (!can(actor, "people")) throw new ForbiddenError();
+      return matchEntries(db, await memberEntries(db), false, { dryRun, lone: true });
+    },
+
+    /**
      * The names the matching left for a person to decide, read again without changing anything: the officer, award and
-     * mentor names, then the author names. The page behind the "to review" counts.
+     * mentor names, the author names, then the membership list's. The page behind the "to review" counts.
      */
     async listToReview(actor: Actor) {
       if (!can(actor, "people")) throw new ForbiddenError();
@@ -348,6 +264,7 @@ export function createPeopleMatching(db: DB) {
           ...options,
           coauthors: await loadCoauthors(db),
         }),
+        members: await matchEntries(db, await memberEntries(db), false, { ...options, lone: true }),
       };
     },
 

@@ -329,6 +329,10 @@ export function createPeople(db: DB) {
           .set({ personId: target })
           .where(eq(schema.membership.personId, loserId)),
         db
+          .update(schema.memberListEntry)
+          .set({ personId: target })
+          .where(eq(schema.memberListEntry.personId, loserId)),
+        db
           .update(schema.author)
           .set({ personId: target })
           .where(eq(schema.author.personId, loserId)),
@@ -344,7 +348,7 @@ export function createPeople(db: DB) {
           .where(and(eq(schema.person.id, loserId), isNull(schema.person.mergedIntoId)))
           .returning({ id: schema.person.id }),
       ] as const);
-      if (results[7].length === 0) {
+      if (results[8].length === 0) {
         throw new ValidationError("That person is already merged.");
       }
     },
@@ -412,12 +416,16 @@ export function createPeople(db: DB) {
           );
         }
       }
-      // Service, authorship and registrations come back the same way, by the name printed on each row; a membership
-      // follows the registration that made it.
-      const [roles, authors, registrations] = await Promise.all([
+      // Service, authorship, registrations and lines of the membership list come back the same way, by the name printed
+      // on each row; a membership follows the registration that made it.
+      const [roles, authors, registrations, listed] = await Promise.all([
         db.select().from(schema.meetingRole).where(eq(schema.meetingRole.personId, winnerId)),
         db.select().from(schema.author).where(eq(schema.author.personId, winnerId)),
         db.select().from(schema.registration).where(eq(schema.registration.personId, winnerId)),
+        db
+          .select()
+          .from(schema.memberListEntry)
+          .where(eq(schema.memberListEntry.personId, winnerId)),
       ]);
       const back = { personId: loserId };
       const ids = <T extends { id: string }>(rows: T[], name: (row: T) => string) =>
@@ -427,6 +435,7 @@ export function createPeople(db: DB) {
       const roleIds = ids(roles, (r) => r.name);
       const authorIds = ids(authors, full);
       const registrationIds = ids(registrations, full);
+      const listedIds = ids(listed, (row) => `${row.givenName} ${row.familyName}`);
       // D1 takes 100 bound values a statement.
       const chunks = (list: string[]) =>
         Array.from({ length: Math.ceil(list.length / 80) }, (_, i) =>
@@ -447,6 +456,14 @@ export function createPeople(db: DB) {
             .update(schema.membership)
             .set(back)
             .where(inArray(schema.membership.registrationId, part)),
+        );
+      }
+      for (const part of chunks(listedIds)) {
+        statements.push(
+          db
+            .update(schema.memberListEntry)
+            .set(back)
+            .where(inArray(schema.memberListEntry.id, part)),
         );
       }
       await runBatch(db, statements);
