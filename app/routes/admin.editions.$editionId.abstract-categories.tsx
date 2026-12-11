@@ -14,9 +14,9 @@ import { TextField } from "capsomer/react/field";
 import { data, useActionData } from "react-router";
 import { Empty } from "capsomer/react/empty";
 import { Stack } from "capsomer/react/stack";
-import { AdminList, type ListColumn } from "~/components/list-view";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { EditToggle } from "~/components/row-edit";
-import { PLAIN_SPEC, plainView } from "~/lib/list-query";
+import { PLAIN_SPEC, plainView } from "capsomer/behavior/admin-list";
 import "~/styles/admin-pages.css";
 import { AdminPage } from "~/components/admin-page";
 import { SortOrderField } from "~/components/sort-order-field";
@@ -116,7 +116,7 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
   const errors = fieldErrorsOf(actionData);
 
   // A meeting has a handful of categories, so the table has no search or paging.
-  const columns: ListColumn<(typeof categories)[number]>[] = [
+  const columns: AdminListColumn<(typeof categories)[number]>[] = [
     { key: "name", header: "Name", cell: (category) => category.name },
     {
       key: "order",

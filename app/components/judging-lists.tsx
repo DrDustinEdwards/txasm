@@ -8,9 +8,9 @@ import { NativeSelect } from "capsomer/react/select-native";
 import { AdminAction } from "~/components/admin-action";
 import { ConfirmForm } from "~/components/confirm-form";
 import { IntentForm } from "~/components/intent-form";
-import { AdminList, type ListColumn, type ListView } from "~/components/list-view";
+import { AdminList, type AdminListColumn, type AdminListView } from "~/components/admin-list";
 import { EditToggle } from "~/components/row-edit";
-import { PLAIN_SPEC, plainView } from "~/lib/list-query";
+import { PLAIN_SPEC, plainView } from "capsomer/behavior/admin-list";
 import { joinMeta } from "~/lib/format";
 import { competitionGroupTitle } from "~/lib/competition-group";
 import { MIN_JUDGES } from "~/lib/data-access/judging-model";
@@ -31,12 +31,12 @@ export function PresentationsList({
 }: {
   base: string;
   groups: readonly { value: string; label: string }[];
-  list: ListView<Entry>;
+  list: AdminListView<Entry>;
   closed: boolean;
   rows: OpenRows;
 }) {
   const { open, toggle } = rows;
-  const entryColumns: ListColumn<Entry>[] = [
+  const entryColumns: AdminListColumn<Entry>[] = [
     {
       key: "title",
       header: "Presentation",
@@ -183,7 +183,7 @@ export function JudgesList({
   rows: OpenRows;
 }) {
   const { open, toggle } = rows;
-  const judgeColumns: ListColumn<Judge>[] = [
+  const judgeColumns: AdminListColumn<Judge>[] = [
     {
       key: "name",
       header: "Judge",
