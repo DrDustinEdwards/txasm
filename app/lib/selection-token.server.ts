@@ -1,4 +1,5 @@
 import { safeEqual } from "@dustinedwards/site-runtime/compare";
+import { hmacSha256Hex } from "@dustinedwards/site-runtime/encoding";
 
 /**
  * What a confirm step signs so the post that confirms acts on exactly what was shown: the person, the meeting, what is
@@ -13,24 +14,17 @@ export interface Selection {
   ids: readonly string[];
 }
 
-async function sign(secret: string, selection: Selection): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
+const sign = (secret: string, selection: Selection): Promise<string> =>
+  hmacSha256Hex(
+    secret,
+    JSON.stringify([
+      "selection",
+      selection.userId,
+      selection.editionId,
+      selection.what,
+      [...new Set(selection.ids)].sort(),
+    ]),
   );
-  const message = JSON.stringify([
-    "selection",
-    selection.userId,
-    selection.editionId,
-    selection.what,
-    [...new Set(selection.ids)].sort(),
-  ]);
-  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
-  return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 export const selectionToken = sign;
 

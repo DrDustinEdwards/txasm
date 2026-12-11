@@ -44,7 +44,7 @@ export function BulkConfirm({
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
-  // A new post is a new answer: a step that was cancelled shows again if the same rows are asked about again.
+  // A new post is a new answer: a step that was canceled shows again if the same rows are asked about again.
   const posting = useNavigation().state === "submitting";
   if (posting && dismissed !== null) setDismissed(null);
   const sending = useSending(intent, fields);

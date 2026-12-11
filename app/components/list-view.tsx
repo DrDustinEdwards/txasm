@@ -21,9 +21,9 @@ import "capsomer/filter-bar.css";
 import "capsomer/bulk-bar.css";
 import "capsomer/pagination.css";
 import "~/styles/admin-lists.css";
+import { titleCase } from "@drdustinedwards/site-helpers/text";
 
 /** A noun as it reads in a label: "registrations" is "Registrations". */
-const titleCase = (words: string) => words.replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
 /** What queryList returns, as far as the view needs it. */
 export interface ListView<T> {
