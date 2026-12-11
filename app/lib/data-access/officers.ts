@@ -65,7 +65,7 @@ export function termLabel(r: {
   term: string | null;
   termStart: number | null;
   termEnd: number | null;
-  section?: string | null;
+  section: string | null;
 }) {
   if (r.termStart === null) return optional(r.term)?.replace(/\d{4}\s*-\s*\d{2,4}/g, yearText);
   if (r.termEnd === null) return `${r.section === "past" ? "From" : "Since"} ${r.termStart}`;
