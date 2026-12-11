@@ -5,7 +5,6 @@ import { Panel } from "capsomer/react/panel";
 import { StatTile, StatTiles } from "capsomer/react/stat-tile";
 import "capsomer/stat-tile.css";
 import "~/styles/admin-home.css";
-import { BalancedTiles } from "~/components/balanced-tiles";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { Banner } from "capsomer/react/banner";
@@ -163,24 +162,22 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
       actions={<ButtonLink to={`${base}/registrations`}>All Registrations</ButtonLink>}
     >
       <FormStatus status={status} />
-      <BalancedTiles count={2}>
-        <StatTiles label="Check-in progress" layout="grid">
-          <StatTile
-            href={`${base}/registrations?show=arrived`}
-            renderLink={routerRenderLink}
-            label="Checked In"
-            figure={counts.here}
-            detail={`of ${counts.active}`}
-            tone={counts.active > 0 && counts.here === counts.active ? "ok" : undefined}
-          />
-          <StatTile
-            href={`${base}/registrations?show=arriving`}
-            renderLink={routerRenderLink}
-            label="Not Here Yet"
-            figure={counts.waiting}
-          />
-        </StatTiles>
-      </BalancedTiles>
+      <StatTiles label="Check-in progress" layout="balanced">
+        <StatTile
+          href={`${base}/registrations?show=arrived`}
+          renderLink={routerRenderLink}
+          label="Checked In"
+          figure={counts.here}
+          detail={`of ${counts.active}`}
+          tone={counts.active > 0 && counts.here === counts.active ? "ok" : undefined}
+        />
+        <StatTile
+          href={`${base}/registrations?show=arriving`}
+          renderLink={routerRenderLink}
+          label="Not Here Yet"
+          figure={counts.waiting}
+        />
+      </StatTiles>
 
       <div role="status" aria-live="polite">
         {shown ? (
