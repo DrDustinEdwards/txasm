@@ -118,6 +118,12 @@ test("the autocomplete offers current names only, found by any of a school's nam
     "SELECT count(*) AS n FROM institution WHERE normalized_name = 'houston baptist university'",
   ).first<{ n: number }>();
   assert.equal(added?.n, 0);
+  // When the current school is not on the list yet, it is added under its current name.
+  await schools.env.DB.prepare(
+    "DELETE FROM institution WHERE normalized_name = 'houston christian university'",
+  ).run();
+  const again = await schools.da.institutions.ensure(chair, { name: "Houston Baptist University" });
+  assert.equal(again.name, "Houston Christian University");
   // An admin's former name carries its last year, and a year that cannot be is refused.
   await assert.rejects(
     schools.da.institutionAliases.create(chair, {
