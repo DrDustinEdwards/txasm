@@ -1,0 +1,195 @@
+import { and, count, eq, isNotNull, isNull } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
+import * as schema from "../../db/schema";
+import { type Actor, type DB, ForbiddenError, ValidationError, can, runBatch } from "./core";
+import { topIn } from "./people-find";
+import { createInstitutionAliases, institutionReader } from "./people-institutions";
+import { createPeopleMatching } from "./people-match";
+import { normalizeName, splitPersonName } from "./people-names";
+
+// Loading the branch's membership list (member_list_entry, staged with SQL by scripts/member-list-sql.ts). Each line finds
+// its person in this order: (a) its address is on file for a person, proved or only imported: that person; (b) its name
+// is a person's and its school fits theirs, by the rule the printed records use (people-match.ts): that person; (c) a
+// name on file at a school that does not fit is left for the review page, not joined; (d) a name nobody has makes a new
+// person. A line with a person is a membership from the day the list was received for a year. Its address is then filed
+// on the person as an imported contact: never verified, so it signs nobody in (people-find provesIdentity) until its
+// owner proves it.
+
+export interface MemberListReport {
+  /** Lines whose address was already on file. */
+  byEmail: number;
+  /** Lines whose name and school fit a person on file. */
+  byNameAndSchool: number;
+  /** People made for names nobody had, and the lines that went to them. */
+  newPeople: number;
+  newPeopleLines: number;
+  /** Lines left for the review page, and how many names they make there. */
+  toReview: number;
+  reviewNames: number;
+  /** Lines that became memberships in this run. */
+  memberships: number;
+  /** Addresses filed on people as imported contacts (a preview counts every line it would match by name). */
+  addressesAdded: number;
+}
+
+export function createMemberList(db: DB) {
+  const matching = createPeopleMatching(db);
+
+  /**
+   * Files each loaded line's address on its person as an imported contact, unless the address is on file already or is
+   * one `undeliverable` names (mail to it bounced: the bounce list, when there is one, passes its addresses here).
+   */
+  async function fileAddresses(undeliverable: ReadonlySet<string>): Promise<number> {
+    const rows = await db
+      .select({
+        id: schema.memberListEntry.id,
+        personId: schema.memberListEntry.personId,
+        email: schema.memberListEntry.email,
+      })
+      .from(schema.memberListEntry)
+      .leftJoin(schema.personEmail, eq(schema.personEmail.email, schema.memberListEntry.email))
+      .where(
+        and(
+          isNotNull(schema.memberListEntry.personId),
+          eq(schema.memberListEntry.emailAdded, false),
+          isNull(schema.personEmail.id),
+        ),
+      );
+    const statements: BatchItem<"sqlite">[] = [];
+    for (const row of rows) {
+      if (!row.personId || undeliverable.has(row.email)) continue;
+      statements.push(
+        db
+          .insert(schema.personEmail)
+          .values({ personId: row.personId, email: row.email, source: "imported", verified: false })
+          .onConflictDoNothing(),
+        db
+          .update(schema.memberListEntry)
+          .set({ emailAdded: true })
+          .where(eq(schema.memberListEntry.id, row.id)),
+      );
+    }
+    for (let i = 0; i < statements.length; i += 60) await runBatch(db, statements.slice(i, i + 60));
+    return statements.length / 2;
+  }
+
+  return {
+    /** How many lines are staged, how many are loaded, and how many wait (for a load or for the review page). */
+    async memberListSummary(actor: Actor) {
+      if (!can(actor, "people")) throw new ForbiddenError();
+      const [row] = await db
+        .select({ staged: count(), loaded: count(schema.memberListEntry.personId) })
+        .from(schema.memberListEntry);
+      const staged = row?.staged ?? 0;
+      const loaded = row?.loaded ?? 0;
+      return { staged, loaded, waiting: staged - loaded };
+    },
+
+    /**
+     * Loads the staged lines no earlier run loaded: finds each one's person and files its address. Safe to run again: a
+     * loaded line is never read twice, so a second run adds nothing. dryRun counts the same and writes nothing.
+     */
+    async loadMemberList(
+      actor: Actor,
+      options: { dryRun?: boolean; undeliverable?: ReadonlySet<string> } = {},
+    ): Promise<MemberListReport> {
+      if (!can(actor, "people")) throw new ForbiddenError();
+      const dryRun = options.dryRun ?? false;
+      const [pending, filed, people] = await Promise.all([
+        db
+          .select({ id: schema.memberListEntry.id, email: schema.memberListEntry.email })
+          .from(schema.memberListEntry)
+          .where(isNull(schema.memberListEntry.personId)),
+        db
+          .select({ email: schema.personEmail.email, personId: schema.personEmail.personId })
+          .from(schema.personEmail),
+        db
+          .select({ id: schema.person.id, mergedIntoId: schema.person.mergedIntoId })
+          .from(schema.person),
+      ]);
+      const parent = new Map(people.map((p) => [p.id, p.mergedIntoId]));
+      const holder = new Map(filed.map((e) => [e.email, e.personId]));
+      // (a) the address decides: the person it is on file for, or the one that person was merged into.
+      const statements: BatchItem<"sqlite">[] = [];
+      for (const row of pending) {
+        const personId = holder.get(row.email);
+        if (!personId) continue;
+        statements.push(
+          db
+            .update(schema.memberListEntry)
+            .set({ personId: topIn(parent, personId) })
+            .where(eq(schema.memberListEntry.id, row.id)),
+        );
+      }
+      if (!dryRun) {
+        for (let i = 0; i < statements.length; i += 60) {
+          await runBatch(db, statements.slice(i, i + 60));
+        }
+      }
+      // (b), (c) and (d): the rest by name and school.
+      const named = await matching.linkMemberList(actor, dryRun);
+      const byEmail = statements.length;
+      const addressesAdded = dryRun
+        ? named.linked
+        : await fileAddresses(options.undeliverable ?? new Set());
+      return {
+        byEmail,
+        byNameAndSchool: named.joined,
+        newPeople: named.created,
+        newPeopleLines: named.linked - named.joined,
+        toReview: pending.length - byEmail - named.linked,
+        reviewNames: named.toReview,
+        memberships: byEmail + named.linked,
+        addressesAdded,
+      };
+    },
+
+    /**
+     * The review page's answer for a name on the membership list that is not the person on file: each waiting line of
+     * that name becomes a new person, with its membership and address. Two such people who are one can be merged later.
+     */
+    async addMemberListPeople(actor: Actor, name: string): Promise<number> {
+      if (!can(actor, "people")) throw new ForbiddenError();
+      const key = normalizeName(name);
+      const rows = (
+        await db
+          .select({
+            id: schema.memberListEntry.id,
+            given: schema.memberListEntry.givenName,
+            family: schema.memberListEntry.familyName,
+            affiliation: schema.memberListEntry.affiliation,
+          })
+          .from(schema.memberListEntry)
+          .leftJoin(schema.personEmail, eq(schema.personEmail.email, schema.memberListEntry.email))
+          .where(and(isNull(schema.memberListEntry.personId), isNull(schema.personEmail.id)))
+      ).filter((r) => key && normalizeName(`${r.given} ${r.family}`) === key);
+      if (rows.length === 0)
+        throw new ValidationError("No waiting line of the list has that name.");
+      const read = institutionReader(
+        rows.map((r) => r.affiliation),
+        await createInstitutionAliases(db).all(),
+      );
+      const statements: BatchItem<"sqlite">[] = [];
+      for (const row of rows) {
+        const personId = crypto.randomUUID();
+        const display = `${row.given.trim()} ${row.family.trim()}`;
+        statements.push(
+          db.insert(schema.person).values({
+            id: personId,
+            displayName: display,
+            ...splitPersonName(display),
+            institution: row.affiliation ? read(row.affiliation).printed || null : null,
+          }),
+          db.insert(schema.personName).values({ personId, name: display, normalized: key }),
+          db
+            .update(schema.memberListEntry)
+            .set({ personId, personCreated: true })
+            .where(eq(schema.memberListEntry.id, row.id)),
+        );
+      }
+      await runBatch(db, statements);
+      await fileAddresses(new Set());
+      return rows.length;
+    },
+  };
+}

@@ -249,10 +249,11 @@ export const EMAIL_SOURCE_LABELS = {
   account: "Proved by the person",
   imported: "Imported contact",
 } as const;
-export type MembershipKind = "registration" | "dues";
+export type MembershipKind = "registration" | "dues" | "list";
 export const MEMBERSHIP_KIND_LABELS: Record<MembershipKind, string> = {
   registration: "Registered for a meeting",
   dues: "Paid dues",
+  list: "On the branch's membership list",
 };
 export const PAYMENT_METHODS = ["card", "paypal", "check", "invoice", "other"] as const;
 /** The longest payment reference (a check number, an invoice number) a registration keeps. */

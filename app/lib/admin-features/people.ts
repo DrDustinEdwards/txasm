@@ -9,14 +9,21 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
     items: [
       {
         name: "Membership Rules",
-        text: "Someone is a member from the day they register until a year after the meeting ends, once the registration is paid or marked No charge.",
+        text: "Someone is a member from the day they register until a year after the meeting ends, once the registration is paid or marked No charge. Everyone on the branch's membership list is a member for a year from the day the list was received.",
         tag: "Officers",
         to: "/admin/members",
         label: "Members",
       },
       {
         name: "Members List",
-        text: "See current and lapsed members and download either list. A button rebuilds memberships from the registrations.",
+        text: "See current and lapsed members, with how each became one, and download either list. A button rebuilds memberships from the registrations.",
+        tag: "Officers",
+        to: "/admin/members",
+        label: "Members",
+      },
+      {
+        name: "Load the Membership List",
+        text: "Match the branch's staged membership list to people by email, then by name and school, or add new people. Preview the counts first. Imported addresses sign nobody in.",
         tag: "Officers",
         to: "/admin/members",
         label: "Members",
@@ -37,7 +44,7 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Match Names",
-        text: "Buttons match officers, award recipients, mentors and authors to people. Uncertain matches are listed to review.",
+        text: "Buttons match officers, award recipients, mentors and authors to people. Uncertain matches, and names on the membership list at another school, are listed to review.",
         tag: "Officers",
         to: "/admin/people/review",
         label: "Names to Review",

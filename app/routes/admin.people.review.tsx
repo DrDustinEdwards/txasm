@@ -10,6 +10,10 @@ import { AdminList, type ListColumn } from "~/components/list-view";
 import { queryList, type ListSpec } from "~/lib/list-query";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
+import { readForm } from "@dustinedwards/site-runtime/body";
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
+import { Form, useActionData, useNavigation } from "react-router";
+import { formError, FORM_LIMIT } from "~/lib/form.server";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Names to Review"));
@@ -17,6 +21,7 @@ export function meta({ matches }: Route.MetaArgs) {
 
 const OFFICERS = "Officers, Awards and Mentors";
 const AUTHORS = "Abstract Authors";
+const MEMBERS = "Membership List";
 
 type Suggestion = {
   id: string;
@@ -37,6 +42,7 @@ const spec: ListSpec<Suggestion> = {
         { value: "all", label: "Everywhere", test: () => true },
         { value: "officers", label: OFFICERS, test: (row) => row.source === OFFICERS },
         { value: "authors", label: AUTHORS, test: (row) => row.source === AUTHORS },
+        { value: "members", label: MEMBERS, test: (row) => row.source === MEMBERS },
       ],
     },
   ],
@@ -53,17 +59,33 @@ const spec: ListSpec<Suggestion> = {
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireArea(request, "people");
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const { officers, authors } = await da.people.listToReview(actor);
+  const { officers, authors, members } = await da.people.listToReview(actor);
   const all: Suggestion[] = [
     ...officers.suggestions.map((s, i) => ({ ...s, id: `o${i}`, source: OFFICERS })),
     ...authors.suggestions.map((s, i) => ({ ...s, id: `a${i}`, source: AUTHORS })),
+    ...members.suggestions.map((s, i) => ({ ...s, id: `m${i}`, source: MEMBERS })),
   ];
   const { matching: _matching, ...list } = queryList(all, new URL(request.url), spec);
   return { list };
 }
 
+// A name on the membership list that is not the person on file: its waiting lines become new people.
+export async function action({ request, context }: Route.ActionArgs) {
+  const { actor } = await requireArea(request, "people");
+  const da = getDataAccess(context.get(cloudflareContext).env);
+  const form = await readForm(request, FORM_LIMIT);
+  try {
+    const added = await da.memberList.addMemberListPeople(actor, String(form.get("name") ?? ""));
+    return { ok: `${added} ${added === 1 ? "person" : "people"} added from the membership list.` };
+  } catch (error) {
+    return formError(error);
+  }
+}
+
 export default function NamesToReview({ loaderData }: Route.ComponentProps) {
   const { list } = loaderData;
+  const status = useActionStatus(useActionData<typeof action>());
+  const submitting = useNavigation().state === "submitting";
   const columns: ListColumn<Suggestion>[] = [
     {
       key: "names",
@@ -87,6 +109,7 @@ export default function NamesToReview({ loaderData }: Route.ComponentProps) {
   ];
   return (
     <AdminPage title="Names to Review" crumbs={[{ label: "People", href: "/admin/people" }]}>
+      <FormStatus status={status} />
       <AdminList
         base="/admin/people/review"
         spec={spec}
@@ -97,9 +120,19 @@ export default function NamesToReview({ loaderData }: Route.ComponentProps) {
         searchLabel="Search Names"
         rowName={(row) => row.names.join(" and ")}
         rowAction={(row) => (
-          <ButtonLink to={`/admin/people?q=${encodeURIComponent(row.names[0] ?? "")}`} size="sm">
-            Find<span className="cap-sr-only"> {row.names[0]} in People</span>
-          </ButtonLink>
+          <span className="cap-cluster" data-gap="2">
+            <ButtonLink to={`/admin/people?q=${encodeURIComponent(row.names[0] ?? "")}`} size="sm">
+              Find<span className="cap-sr-only"> {row.names[0]} in People</span>
+            </ButtonLink>
+            {row.source === MEMBERS ? (
+              <Form method="post">
+                <input type="hidden" name="name" value={row.names[0] ?? ""} />
+                <button type="submit" className="cap-btn" data-size="sm" disabled={submitting}>
+                  Add as New Person<span className="cap-sr-only"> {row.names[0]}</span>
+                </button>
+              </Form>
+            ) : null}
+          </span>
         )}
         empty={<Empty kind="nothing-yet" title="Nothing to review." />}
       />

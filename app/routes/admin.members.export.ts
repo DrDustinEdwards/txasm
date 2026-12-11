@@ -15,13 +15,24 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const lapsed = new URL(request.url).searchParams.get("show") === "lapsed";
   const members = await da.memberships.list(actor, { lapsed });
   return csvFile(lapsed ? "lapsed-members.csv" : "members.csv", [
-    ["Name", "Institution", "Email", "Became a member", "Meeting", "From", "Until", "Last active"],
+    [
+      "Name",
+      "Institution",
+      "Email",
+      "Became a member",
+      "Meeting",
+      "Category",
+      "From",
+      "Until",
+      "Last active",
+    ],
     ...members.map((m) => [
       m.name,
       m.institution,
       m.email,
       MEMBERSHIP_KIND_LABELS[m.kind],
       m.meeting,
+      m.category,
       day(m.startsAt),
       day(m.endsAt),
       m.lastActive ? day(new Date(m.lastActive)) : "",
