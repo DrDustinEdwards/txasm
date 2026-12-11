@@ -306,7 +306,7 @@ test("a home city printed as a campus reads as the school", async () => {
     "Department of Biology, Texas A&M University, College Station, TX",
     "Department of BioSciences, Rice Universiy, Houston, TX",
   ];
-  const read = institutionReader(lines, await da.institutionAliases.all());
+  const read = institutionReader(await da.institutionAliases.all());
   assert.deepEqual(
     lines.map((line) => read(line).printed),
     ["Texas A&M University", "Texas A&M University", "Rice University"],

@@ -9,7 +9,7 @@ import {
   provedAddressesOf,
 } from "../app/lib/data-access/people-find";
 import { getDb } from "../app/db/index.server";
-import { readMemberListCsv, stagingSql, undoSql } from "../scripts/member-list-sql";
+import { readMemberListCsv, repairMojibake, stagingSql, undoSql } from "../scripts/member-list-sql";
 import { openTestData } from "./d1";
 
 // The branch's membership list (migration 0092): staged with the SQL scripts/member-list-sql.ts writes, then loaded. A
@@ -264,6 +264,46 @@ test("the review page's answer makes a name at another school a new person with 
   assert.equal((await da.memberList.memberListSummary(admin)).waiting, 0);
 });
 
+test("a member line with no school joins by its address's school; one at another school can be said to be the person", async () => {
+  await person("p-gil", "Gil Hartwell", "University of Texas at Arlington");
+  await person(
+    "p-ivy",
+    "Ivy Kestrel",
+    "Department of Biology, Texas A&M University, College Station, TX",
+  );
+  await person("p-jo", "Jo Lindqvist", "University of North Texas, Denton, United States");
+  const csv = `Email,First,Last,Membership,Affiliation
+gil@example.org,Gil,Hartwell,Full Membership,The University of Texas at Dallas
+ivy@tamu.edu,Ivy,Kestrel,Student,
+jo@example.org,Jo,Lindqvist,Student,University of North Texas
+`;
+  await run(stagingSql(readMemberListCsv(csv), "2026-12-10"));
+  await da.memberList.loadMemberList(admin);
+  assert.equal(await personOf("ivy@tamu.edu"), "p-ivy");
+  assert.equal(await personOf("jo@example.org"), "p-jo");
+  assert.equal(await personOf("gil@example.org"), null);
+
+  const onFile = await da.memberList.peopleNamed(admin, ["Gil Hartwell"]);
+  assert.deepEqual(onFile.get("gil hartwell"), [
+    { id: "p-gil", name: "Gil Hartwell", institution: "University of Texas at Arlington" },
+  ]);
+  await assert.rejects(
+    da.memberList.linkMemberListPeople(nobody, "Gil Hartwell", "p-gil"),
+    ForbiddenError,
+  );
+  await assert.rejects(
+    da.memberList.linkMemberListPeople(admin, "Gil Hartwell", "p-ivy"),
+    /not on file under this name/,
+  );
+  assert.equal(await da.memberList.linkMemberListPeople(admin, "Gil Hartwell", "p-gil"), 1);
+  assert.equal(await personOf("gil@example.org"), "p-gil");
+  const filed = await d1
+    .prepare("SELECT person_id FROM person_email WHERE email = 'gil@example.org'")
+    .first<{ person_id: string }>();
+  assert.equal(filed?.person_id, "p-gil");
+  assert.deepEqual((await da.people.listToReview(admin)).members.suggestions, []);
+});
+
 test("a bounced address is filed on its member and stays marked", async () => {
   await da.undeliverable.mark("gus@example.org", "hard_bounce");
   await run(
@@ -311,4 +351,18 @@ test("the undo removes what the load of that list made and nothing else", async 
   );
   // The other list's line and its person are untouched.
   assert.ok(await personOf("gus@example.org"));
+});
+
+test("a cell garbled by a Windows-1252 round trip is put back, and nothing else changes", () => {
+  assert.equal(repairMojibake("LabontÃ©"), "Labonté");
+  assert.equal(repairMojibake("NÃºÃ±ez"), "Núñez");
+  assert.equal(repairMojibake("Texas Womanâ€™s University"), "Texas Woman’s University");
+  for (const plain of ["Labonté", "Núñez", "Texas Woman's University", "Ã alone", "São Paulo"]) {
+    assert.equal(repairMojibake(plain), plain);
+  }
+  const [line] = readMemberListCsv(
+    "First,Last,Email,Membership,Affiliation\nMaxine,CaÃ±elas,m@example.com,Student,Texas Womanâ€™s University\n",
+  );
+  assert.equal(line?.family, "Cañelas");
+  assert.equal(line?.affiliation, "Texas Woman’s University");
 });

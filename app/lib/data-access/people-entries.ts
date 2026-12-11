@@ -18,6 +18,8 @@ export interface Entry {
   printedInstitution: string; // as printed, for the person's institution
   /** A mentor field that names several people ("A/B", "A and B"): never matched, only reported. */
   several?: boolean;
+  /** The address printed beside the name (the membership list's): its school is evidence when the line names none. */
+  email?: string;
 }
 
 // What separates two people in one printed mentor field: "Garsin/Lorenz", "Mak and Romeo", "A & B", "A; B".
@@ -131,11 +133,15 @@ export async function memberEntries(db: DB): Promise<Entry[]> {
       given: schema.memberListEntry.givenName,
       family: schema.memberListEntry.familyName,
       institution: schema.memberListEntry.affiliation,
+      email: schema.memberListEntry.email,
     })
     .from(schema.memberListEntry)
     .leftJoin(schema.personEmail, eq(schema.personEmail.email, schema.memberListEntry.email))
     .where(and(isNull(schema.memberListEntry.personId), isNull(schema.personEmail.id)));
   return rows
-    .map((r) => entry("member", r.id, `${r.given} ${r.family}`, r.institution))
+    .map((r): Entry | null => {
+      const e = entry("member", r.id, `${r.given} ${r.family}`, r.institution);
+      return e ? { ...e, email: r.email } : null;
+    })
     .filter((e): e is Entry => e !== null);
 }

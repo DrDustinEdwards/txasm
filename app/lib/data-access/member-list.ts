@@ -3,7 +3,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, ValidationError, can, runBatch } from "./core";
 import { topIn } from "./people-find";
-import { createInstitutionAliases, institutionReader } from "./people-institutions";
+import { schoolReader } from "./people-institutions";
 import { createPeopleMatching } from "./people-match";
 import { normalizeName, splitPersonName } from "./people-names";
 
@@ -143,6 +143,93 @@ export function createMemberList(db: DB) {
     },
 
     /**
+     * The people on file under each of these names (merged people by whoever they went into), with the school on their
+     * record: what the review page shows beside a waiting name, so an admin can say it is that person.
+     */
+    async peopleNamed(actor: Actor, names: string[]) {
+      if (!can(actor, "people")) throw new ForbiddenError();
+      const keys = [...new Set(names.map(normalizeName).filter(Boolean))];
+      const out = new Map<string, { id: string; name: string; institution: string | null }[]>();
+      if (keys.length === 0) return out;
+      const [rows, people] = await Promise.all([
+        db
+          .select({
+            personId: schema.personName.personId,
+            normalized: schema.personName.normalized,
+          })
+          .from(schema.personName),
+        db
+          .select({
+            id: schema.person.id,
+            mergedIntoId: schema.person.mergedIntoId,
+            name: schema.person.displayName,
+            institution: schema.person.institution,
+          })
+          .from(schema.person),
+      ]);
+      const wanted = new Set(keys);
+      const parent = new Map(people.map((p) => [p.id, p.mergedIntoId]));
+      const byId = new Map(people.map((p) => [p.id, p]));
+      for (const r of rows) {
+        if (!wanted.has(r.normalized)) continue;
+        const person = byId.get(topIn(parent, r.personId));
+        if (!person) continue;
+        const list = out.get(r.normalized) ?? [];
+        if (!list.some((p) => p.id === person.id)) {
+          list.push({ id: person.id, name: person.name, institution: person.institution });
+        }
+        out.set(r.normalized, list);
+      }
+      return out;
+    },
+
+    /**
+     * The review page's answer for a name on the membership list that is a person on file after all (someone who moved
+     * schools, or whose record names none): each waiting line of that name goes to that person, with its address.
+     */
+    async linkMemberListPeople(actor: Actor, name: string, personId: string): Promise<number> {
+      if (!can(actor, "people")) throw new ForbiddenError();
+      const key = normalizeName(name);
+      const people = await db
+        .select({ id: schema.person.id, mergedIntoId: schema.person.mergedIntoId })
+        .from(schema.person);
+      const parent = new Map(people.map((p) => [p.id, p.mergedIntoId]));
+      if (!parent.has(personId)) throw new ValidationError("That person is not on file.");
+      const target = topIn(parent, personId);
+      const named = await db
+        .select({ normalized: schema.personName.normalized })
+        .from(schema.personName)
+        .where(eq(schema.personName.personId, target));
+      if (!key || !named.some((n) => n.normalized === key)) {
+        throw new ValidationError("That person is not on file under this name.");
+      }
+      const rows = (
+        await db
+          .select({
+            id: schema.memberListEntry.id,
+            given: schema.memberListEntry.givenName,
+            family: schema.memberListEntry.familyName,
+          })
+          .from(schema.memberListEntry)
+          .leftJoin(schema.personEmail, eq(schema.personEmail.email, schema.memberListEntry.email))
+          .where(and(isNull(schema.memberListEntry.personId), isNull(schema.personEmail.id)))
+      ).filter((r) => normalizeName(`${r.given} ${r.family}`) === key);
+      if (rows.length === 0)
+        throw new ValidationError("No waiting line of the list has that name.");
+      await runBatch(
+        db,
+        rows.map((row) =>
+          db
+            .update(schema.memberListEntry)
+            .set({ personId: target })
+            .where(eq(schema.memberListEntry.id, row.id)),
+        ),
+      );
+      await fileAddresses();
+      return rows.length;
+    },
+
+    /**
      * The review page's answer for a name on the membership list that is not the person on file: each waiting line of
      * that name becomes a new person, with its membership and address. Two such people who are one can be merged later.
      */
@@ -156,6 +243,7 @@ export function createMemberList(db: DB) {
             given: schema.memberListEntry.givenName,
             family: schema.memberListEntry.familyName,
             affiliation: schema.memberListEntry.affiliation,
+            email: schema.memberListEntry.email,
           })
           .from(schema.memberListEntry)
           .leftJoin(schema.personEmail, eq(schema.personEmail.email, schema.memberListEntry.email))
@@ -163,10 +251,7 @@ export function createMemberList(db: DB) {
       ).filter((r) => key && normalizeName(`${r.given} ${r.family}`) === key);
       if (rows.length === 0)
         throw new ValidationError("No waiting line of the list has that name.");
-      const read = institutionReader(
-        rows.map((r) => r.affiliation),
-        await createInstitutionAliases(db).all(),
-      );
+      const read = await schoolReader(db);
       const statements: BatchItem<"sqlite">[] = [];
       for (const row of rows) {
         const personId = crypto.randomUUID();
@@ -176,7 +261,7 @@ export function createMemberList(db: DB) {
             id: personId,
             displayName: display,
             ...splitPersonName(display),
-            institution: row.affiliation ? read(row.affiliation).printed || null : null,
+            institution: read(row.affiliation, [row.email]).printed || null,
           }),
           db.insert(schema.personName).values({ personId, name: display, normalized: key }),
           db

@@ -240,48 +240,49 @@ function eventAddress(city: string) {
     : thing("PostalAddress", { addressLocality: city.trim() });
 }
 
-/** A meeting as a schema.org Event, on its program page. Fields the edition lacks are left out. */
-function meetingLd(
-  labels: SiteLabels,
-  edition: {
-    name: string;
-    meetingStartsAt: Date | string | null;
-    meetingEndsAt: Date | string | null;
-    venueName: string | null;
-    city: string | null;
-  },
-  path: string,
-) {
+/** What a meeting's Event is built from. */
+interface MeetingFacts {
+  slug?: string;
+  name: string;
+  meetingStartsAt: Date | string | null;
+  meetingEndsAt: Date | string | null;
+  venueName: string | null;
+  venueAddress?: string | null;
+  city: string | null;
+}
+
+/**
+ * A meeting as a schema.org Event: on its program page, and as what an abstract is part of. Every field comes from the
+ * edition; one it lacks is left out. Google reads an Event with no place or no start as broken, so a meeting with
+ * neither a venue nor a city, or with no start date, has no Event at all.
+ */
+function meetingLd(labels: SiteLabels, edition: MeetingFacts, path: string) {
+  const startDate = eventDate(edition.meetingStartsAt);
+  if (!startDate || !(edition.venueName || edition.city)) return null;
+  const locality = edition.city ? eventAddress(edition.city) : undefined;
+  const street = edition.venueAddress?.trim();
   return thing("Event", {
     "@id": `${SITE_ORIGIN}${path}#event`,
     name: edition.name,
-    description: `The ${edition.name} of the ${labels.full}.`,
+    description: `The ${edition.name} of the ${labels.full}${edition.city ? `, in ${edition.city}` : ""}.`,
     url: `${SITE_ORIGIN}${path}`,
-    startDate: eventDate(edition.meetingStartsAt),
-    endDate: eventDate(edition.meetingEndsAt),
+    image: [`${SITE_ORIGIN}/og-card.png`],
+    startDate,
+    endDate: eventDate(edition.meetingEndsAt) ?? undefined,
     eventStatus: "https://schema.org/EventScheduled",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-    location:
-      edition.venueName || edition.city
-        ? thing("Place", {
-            name: edition.venueName ?? edition.city,
-            address: edition.city ? eventAddress(edition.city) : undefined,
-          })
-        : undefined,
+    location: thing("Place", {
+      name: edition.venueName ?? edition.city,
+      address: street
+        ? { ...(locality ?? thing("PostalAddress", {})), streetAddress: street }
+        : locality,
+    }),
     organizer: { "@type": "Organization", name: labels.name, url: `${SITE_ORIGIN}/` },
   });
 }
 
 interface AbstractHeadInput {
-  edition: {
-    slug: string;
-    name: string;
-    year: number;
-    meetingStartsAt: Date | string | null;
-    meetingEndsAt: Date | string | null;
-    venueName: string | null;
-    city: string | null;
-  };
+  edition: MeetingFacts & { slug: string; year: number };
   abstract: {
     id: string;
     title: string; // sanitized HTML
@@ -367,12 +368,7 @@ export function abstractHead(
             affiliation: institutions.map((name) => ({ "@type": "Organization", name })),
           });
         }),
-        isPartOf: thing("Event", {
-          name: edition.name,
-          startDate: published,
-          location: edition.venueName ? { "@type": "Place", name: edition.venueName } : undefined,
-          organizer: { "@type": "Organization", name: labels.name, url: `${SITE_ORIGIN}/` },
-        }),
+        isPartOf: meetingLd(labels, edition, `/meetings/${edition.slug}`) ?? undefined,
         publisher: { "@type": "Organization", name: labels.name, url: `${SITE_ORIGIN}/` },
       }),
     ),
@@ -386,15 +382,7 @@ export function abstractHead(
 export function programHead(
   matches: Matches,
   path: string,
-  edition:
-    | {
-        name: string;
-        meetingStartsAt: Date | string | null;
-        meetingEndsAt: Date | string | null;
-        venueName: string | null;
-        city: string | null;
-      }
-    | undefined,
+  edition: MeetingFacts | undefined,
   hasProgram: boolean,
 ) {
   return [
@@ -407,7 +395,10 @@ export function programHead(
         ? `The program of the ${edition.name} of the ${siteNameOf(matches)}${edition.city ? `, ${edition.city}` : ""}.`
         : `A ${siteNameOf(matches)} meeting program.`,
     }),
-    ...(edition && hasProgram ? [jsonLd(meetingLd(siteLabels(matches), edition, path))] : []),
+    ...(() => {
+      const event = edition && hasProgram ? meetingLd(siteLabels(matches), edition, path) : null;
+      return event ? [jsonLd(event)] : [];
+    })(),
   ];
 }
 

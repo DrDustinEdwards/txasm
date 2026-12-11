@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { topIn } from "./people-find";
-import { createInstitutionAliases, institutionReader } from "./people-institutions";
+import { schoolReader } from "./people-institutions";
 import { type Actor, type DB, ForbiddenError, can, runBatch } from "./core";
 import { type Coauthors, LINKABLE_STATUSES, loadCoauthors } from "./people-coauthors";
 import {
@@ -73,13 +73,21 @@ async function matchEntries(
     .from(schema.person);
   const parent = new Map(people.map((p) => [p.id, p.mergedIntoId]));
   // Each printed line is read down to the institution it names, by its full name where the admin's list has one.
-  const read = institutionReader(
-    [...all.map((e) => e.printedInstitution), ...people.map((p) => p.institution)],
-    await createInstitutionAliases(db).all(),
-  );
+  const read = await schoolReader(db);
+  // A person's addresses say where they are when their printed institution names no school on the list.
+  const emailsOf = new Map<string, string[]>();
+  for (const e of await db
+    .select({ personId: schema.personEmail.personId, email: schema.personEmail.email })
+    .from(schema.personEmail))
+    emailsOf.set(e.personId, [...(emailsOf.get(e.personId) ?? []), e.email]);
   for (const e of all)
-    ({ printed: e.printedInstitution, key: e.institution } = read(e.printedInstitution));
-  const institutionOf = new Map(people.map((p) => [p.id, read(p.institution).key]));
+    ({ printed: e.printedInstitution, key: e.institution } = read(
+      e.printedInstitution,
+      e.email ? [e.email] : [],
+    ));
+  const institutionOf = new Map(
+    people.map((p) => [p.id, read(p.institution, emailsOf.get(p.id) ?? []).key]),
+  );
   const top = (id: string) => topIn(parent, id);
   const existing = await db
     .select({ personId: schema.personName.personId, normalized: schema.personName.normalized })
