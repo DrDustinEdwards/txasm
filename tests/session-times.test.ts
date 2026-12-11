@@ -5,6 +5,7 @@ import type { Actor } from "../app/lib/data-access";
 import { abstractEvent, calendarFile } from "../app/lib/calendar";
 import { slotWhen } from "../app/lib/meeting-display";
 import { emailPresenterTimes } from "../app/lib/outreach.server";
+import { presenterTimesEmail } from "../app/lib/email.server";
 import { openTestData } from "./d1";
 
 // A presenter's slot on the published program: hidden until the program is public, shown as Central day, time and room,
@@ -105,4 +106,45 @@ test("emailing presenters their times sends one mail per person, once", async ()
     [["bea@example.com", "Your presentation time at Sample meeting"]],
     "Bea once for both abstracts; Cal's abstract is not on the program",
   );
+});
+
+test("the mail lists each abstract's time and room, with the note first and one link", () => {
+  const item = (title: string, n: number) => ({
+    title,
+    when: "Friday, October 16, 2:00 PM–3:30 PM CDT",
+    where: "Poster Session A, Exhibit Hall",
+    url: `https://txasm.org/meetings/fall-2026/abstracts/t${n}`,
+  });
+  const one = presenterTimesEmail({
+    meetingName: "Sample meeting",
+    note: "Bring your poster by 1 PM.",
+    items: [item("Poster <i>one</i>", 1)],
+    programUrl: "https://txasm.org/meetings/fall-2026/program",
+  });
+  assert.equal(one.subject, "Your presentation time at Sample meeting");
+  const lines = one.text.split("\n\n");
+  assert.equal(lines[0], "Bring your poster by 1 PM.");
+  assert.ok(
+    lines.includes(
+      "Poster one: Friday, October 16, 2:00 PM–3:30 PM CDT, Poster Session A, Exhibit Hall.",
+    ),
+    one.text,
+  );
+  assert.equal(
+    lines.at(-1),
+    "Open Your Abstract: https://txasm.org/meetings/fall-2026/abstracts/t1",
+  );
+
+  const two = presenterTimesEmail({
+    meetingName: "Sample meeting",
+    note: null,
+    items: [item("Poster one", 1), item("Talk two", 2)],
+    programUrl: "https://txasm.org/meetings/fall-2026/program",
+  });
+  assert.ok(two.text.startsWith("The program for Sample meeting is out."), "no empty note line");
+  assert.match(
+    two.text,
+    /Talk two: .*Exhibit Hall\. https:\/\/txasm\.org\/meetings\/fall-2026\/abstracts\/t2/,
+  );
+  assert.ok(two.text.endsWith("Open the Program: https://txasm.org/meetings/fall-2026/program"));
 });
