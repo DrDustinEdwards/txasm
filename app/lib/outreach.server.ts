@@ -9,8 +9,8 @@ import {
   decisionEmail,
   presenterReminderEmail,
   reviewReminderEmail,
-  sendEmail,
 } from "./email.server";
+import { sendDeliverable } from "./deliverability.server";
 import { formatDeadline } from "./format";
 import type { ReminderRole } from "./data-access/reminders";
 
@@ -46,7 +46,7 @@ async function sendLogged(
   const names = messages.length > 0 ? await da.settings.get() : undefined;
   const testMeeting = (await da.testMeetings.find({ editionId }))?.isTest === true;
   for (const message of messages) {
-    const outcome = await sendEmail(
+    const outcome = await sendDeliverable(
       env,
       { to: message.to, subject: message.subject, text: message.text, plain: message.plain },
       { names, testMeeting },
@@ -195,7 +195,7 @@ export function loggedDecisionSender(env: Env, da: DataAccess, actor: Actor, edi
     const names = await da.settings.get();
     const mail = decisionEmail({ ...payload, names, origin: env.BETTER_AUTH_URL });
     const testMeeting = (await da.testMeetings.find({ editionId }))?.isTest === true;
-    const outcome = await sendEmail(env, { to: payload.to, ...mail }, { names, testMeeting });
+    const outcome = await sendDeliverable(env, { to: payload.to, ...mail }, { names, testMeeting });
     await da.emailLog.record(actor, [
       {
         editionId,

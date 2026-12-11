@@ -17,6 +17,7 @@ import { MERGE_HOPS } from "./people-find";
 import { createPeopleMatching, type LinkReport } from "./people-match";
 import { createPeopleAccount } from "./people-account";
 import { createPersonAddresses } from "./people-addresses";
+import { createUndeliverable } from "./undeliverable";
 import { createPeopleImport } from "./people-import";
 import { lastActive, meetingsAttended } from "./people-activity";
 import { membershipOf } from "./membership";
@@ -156,7 +157,8 @@ export function createPeople(db: DB) {
         countOf("hidden"),
         countOf("no-email"),
       ]);
-      const total = options.show === "all" ? all : options.show === "hidden" ? hidden : noEmail;
+      const counts = { all, hidden, "no-email": noEmail };
+      const total = counts[options.show];
       const rows = await db
         .select({
           id: schema.person.id,
@@ -171,7 +173,7 @@ export function createPeople(db: DB) {
         .orderBy(...sorted)
         .limit(Math.min(Math.max(options.limit, 1), 500))
         .offset(Math.max(options.offset, 0));
-      return { rows, total, counts: { all, hidden, "no-email": noEmail } };
+      return { rows, total, counts };
     },
 
     /** How many people `list` would find with no limit: the real total behind the page. */
@@ -221,10 +223,15 @@ export function createPeople(db: DB) {
               ),
             )
         : [];
+      const marked = await createUndeliverable(db).among(emails.map((e) => e.email));
       return {
         person,
         names,
-        emails,
+        // Each address with the mark that stopped mail to it, if any.
+        emails: emails.map((e) => ({
+          ...e,
+          undeliverable: marked.get(e.email.trim().toLowerCase()) ?? null,
+        })),
         lastActive: (await lastActive(db, id)).get(id) ?? null,
         meetings: await meetingsAttended(db, id),
         officers,
