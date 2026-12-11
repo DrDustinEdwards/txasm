@@ -346,12 +346,25 @@ export function createTestMeetings(db: DB) {
       const row = await edition(editionId);
       if (!row.isTest) throw new ValidationError("Only a test meeting can be deleted.");
       const held = await counts(editionId);
-      const [gone] = await db
-        .delete(schema.edition)
-        .where(and(eq(schema.edition.id, editionId), eq(schema.edition.isTest, true)))
-        .returning({ id: schema.edition.id });
-      if (!gone) throw new NotFoundError();
-      return held;
+      // Most rows go with the meeting by the database's own cascade. Three tables keep a row when its meeting is deleted
+      // (a real meeting's book or award outlives it), which would turn a test row into a real-looking one, so a test
+      // meeting's are deleted here, in the same batch as the meeting.
+      const files = await db
+        .select({ r2Key: schema.document.r2Key, source: schema.document.source })
+        .from(schema.document)
+        .where(eq(schema.document.editionId, editionId));
+      const [, , , gone] = await db.batch([
+        db.delete(schema.document).where(eq(schema.document.editionId, editionId)),
+        db.delete(schema.awardRecipient).where(eq(schema.awardRecipient.editionId, editionId)),
+        db.delete(schema.membership).where(eq(schema.membership.editionId, editionId)),
+        db
+          .delete(schema.edition)
+          .where(and(eq(schema.edition.id, editionId), eq(schema.edition.isTest, true)))
+          .returning({ id: schema.edition.id }),
+      ]);
+      if (gone.length === 0) throw new NotFoundError();
+      // The stored files of its documents, for the caller to delete from storage.
+      return { ...held, files: files.flatMap((f) => (f.r2Key ? [{ ...f, r2Key: f.r2Key }] : [])) };
     },
 
     /** The ids of every test meeting. The admin shell reads it, for a person already let into the admin area, to label their pages. */

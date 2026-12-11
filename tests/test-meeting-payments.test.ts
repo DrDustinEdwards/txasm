@@ -247,10 +247,6 @@ test("the Test Payment's refund, dispute and reversal tools work on pretend paym
     .prepare("SELECT id FROM payment WHERE edition_id = ? AND pretend = 1 AND status = 'completed'")
     .bind(edition.id)
     .first<{ id: string }>())!;
-  const real = await db
-    .prepare("SELECT id FROM payment WHERE edition_id = ? AND pretend = 0")
-    .bind(edition.id)
-    .first<{ id: string }>();
   assert.ok(done);
   await simulatePayment(da, events, createTestPayment(), admin, edition.id, done.id, "refund");
   const after = await db
@@ -258,17 +254,15 @@ test("the Test Payment's refund, dispute and reversal tools work on pretend paym
     .bind(done.id)
     .first<{ status: string }>();
   assert.match(String(after?.status), /refund/);
-  // A real meeting's payment and a Real Payment are not simulable.
-  const live = await db
-    .prepare("SELECT id FROM payment WHERE edition_id = ?")
-    .bind(EDITION.id)
-    .first<{ id: string }>();
-  if (live)
-    await assert.rejects(
-      simulatePayment(da, events, createTestPayment(), admin, EDITION.id, live.id, "refund"),
-    );
-  if (real)
-    await assert.rejects(
-      simulatePayment(da, events, createTestPayment(), admin, edition.id, real.id, "refund"),
-    );
+  // A Real Payment and a real meeting's payment are not simulable: the same payment, made each in turn.
+  const refused = /Only a Test Payment in a test meeting can be simulated/;
+  const sim = (editionId: string) =>
+    simulatePayment(da, events, createTestPayment(), admin, editionId, done.id, "dispute");
+  await db.prepare("UPDATE payment SET pretend = 0 WHERE id = ?").bind(done.id).run();
+  await assert.rejects(sim(edition.id), refused);
+  await db
+    .prepare("UPDATE payment SET pretend = 1, edition_id = ? WHERE id = ?")
+    .bind(EDITION.id, done.id)
+    .run();
+  await assert.rejects(sim(EDITION.id), refused);
 });

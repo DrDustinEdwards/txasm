@@ -210,7 +210,16 @@ test("deleting a test meeting removes everything in it and says how much", async
     )
     .bind(made.id)
     .run();
+  // Rows in the tables that keep a row when its meeting goes: they must go with a test meeting, not turn real.
+  await db
+    .prepare(
+      "INSERT INTO document (id, category, status, source, title, edition_id, r2_key, slug, created_at, updated_at) VALUES ('doc-del', 'program', 'published', 'uploaded', 'Test Program', ?, 'k/doc-del.pdf', 'doc-del', 1, 1)",
+    )
+    .bind(made.id)
+    .run();
   const held = await da.testMeetings.remove(admin, made.id);
+  assert.deepEqual(held.files, [{ r2Key: "k/doc-del.pdf", source: "uploaded" }]);
+  assert.equal(await one("SELECT id FROM document WHERE id = 'doc-del'"), null);
   assert.deepEqual(
     { r: held.registrations, a: held.abstracts, p: held.payments },
     { r: 1, a: 1, p: 0 },
