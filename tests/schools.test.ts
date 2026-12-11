@@ -80,6 +80,8 @@ test("a former name reads as the school's current name, and its records keep the
       .printed,
     "University of Texas at Tyler",
   );
+  // A chain: migration 0075 made this spelling another name of UT Health Science Center at San Antonio, and 0093 makes
+  // that a former name of UTSA, so the old spelling reads through to the current school.
   assert.equal(read("UT Health San Antonio").printed, "University of Texas at San Antonio");
   const aliases = await schools.da.institutionAliases.list(chair);
   assert.equal(aliases.find((a) => a.alias === "Texas A&M University-Commerce")?.formerUntil, 2024);
