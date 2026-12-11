@@ -228,7 +228,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
       edition={edition}
       actions={
         <>
-          <ButtonLink to={`${base}/check-in`}>Open Check-In Desk</ButtonLink>
+          <ButtonLink to={`/admin/editions/${edition.id}/check-in`}>Open Check-In Desk</ButtonLink>
           <PageMenu
             items={[
               { label: "Download Spreadsheet", href: `${base}/export` },

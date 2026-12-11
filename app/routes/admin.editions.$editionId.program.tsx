@@ -1,13 +1,14 @@
 import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { Form, useActionData, useNavigation, useSearchParams } from "react-router";
-import { Panel } from "capsomer/react/panel";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Empty } from "capsomer/react/empty";
 import { Link } from "capsomer/react/link";
 import "~/styles/admin-pages.css";
 import { AdminAction } from "~/components/admin-action";
 import { AdminPage } from "~/components/admin-page";
+import { AdminForm } from "~/components/admin-form";
+import { AddPanel, FormSection, PanelButton, useAddPanel } from "~/components/form-layout";
 import type { Route } from "./+types/admin.editions.$editionId.program";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -251,6 +252,7 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
   const { edition, schedule, unplaced, speakers, document } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
+  const add = useAddPanel(actionData);
   const navigation = useNavigation();
   const busy = navigation.state === "submitting";
   const [searchParams, setSearchParams] = useSearchParams();
@@ -273,7 +275,17 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
   }
 
   return (
-    <AdminPage title="Program" edition={edition}>
+    <AdminPage
+      title="Program"
+      edition={edition}
+      actions={
+        selectedDay === null ? null : (
+          <PanelButton panel={add} primary>
+            Add Session
+          </PanelButton>
+        )
+      }
+    >
       <FormStatus status={status} />
 
       {unplaced.length > 0 ? (
@@ -320,45 +332,64 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
         />
       ) : (
         <Stack gap={7}>
-          <Title size={5}>{dayLabel(selectedDay, { noDate: "No date" })}</Title>
-          <Schedule
-            zone={MEETING_ZONE}
-            days={[day ?? { key: selectedDay, slots: [] }]}
-            level={3}
-            dayHeadings={false}
-            keyOf={(s) => s.id}
-            trackOf={(s) => s.location}
-            noDate="No date"
-            empty="Nothing scheduled on this day yet."
-            renderItem={(session, level) => (
-              <SessionCard
-                session={session}
-                level={level as 4 | 5}
-                dayIndex={flatIndexOf(session.id)}
-                dayCount={flatOrder.length}
-                busy={busy}
-                unplaced={unplaced}
-                speakers={speakers}
-              />
-            )}
-            slotFooter={(slot) => <ConcurrentSessionForm slot={slot} busy={busy} />}
-          />
-
-          <Panel title="Add a Session to This Day" level={3}>
-            <Stack as={Form} method="post" noValidate gap={4}>
-              <input type="hidden" name="intent" value="session-create" />
+          <Title size={5} className="cap-sr-only">
+            {dayLabel(selectedDay, { noDate: "No date" })}
+          </Title>
+          <AddPanel open={add.open} title="Add a Session to This Day" id="add-session">
+            <AdminForm
+              intent="session-create"
+              submit="Add Session"
+              busy="Adding..."
+              onCancel={add.hide}
+              disabled={busy}
+              post={actionData}
+            >
               {/* Keyed by day so the date prefill remounts when the tab changes;
                 an unkeyed defaultValue would keep the previous day's date. */}
-              <SessionFields
-                timesOnDate
-                key={selectedDay}
-                defaultDate={selectedDay === NO_DATE ? "" : (selectedDay ?? "")}
-              />
-              <button type="submit" disabled={busy} className="cap-btn" data-variant="primary">
-                Add Session
-              </button>
-            </Stack>
-          </Panel>
+              <FormSection>
+                <SessionFields
+                  timesOnDate
+                  key={selectedDay}
+                  defaultDate={selectedDay === NO_DATE ? "" : (selectedDay ?? "")}
+                />
+              </FormSection>
+            </AdminForm>
+          </AddPanel>
+          {flatOrder.length === 0 ? (
+            <Empty
+              kind="nothing-yet"
+              title="Nothing is scheduled on this day yet."
+              action={
+                add.open ? null : (
+                  <button type="button" className="cap-btn" onClick={add.show}>
+                    Add a Session
+                  </button>
+                )
+              }
+            />
+          ) : (
+            <Schedule
+              zone={MEETING_ZONE}
+              days={[day ?? { key: selectedDay, slots: [] }]}
+              level={3}
+              dayHeadings={false}
+              keyOf={(s) => s.id}
+              trackOf={(s) => s.location}
+              noDate="No date"
+              renderItem={(session, level) => (
+                <SessionCard
+                  session={session}
+                  level={level as 4 | 5}
+                  dayIndex={flatIndexOf(session.id)}
+                  dayCount={flatOrder.length}
+                  busy={busy}
+                  unplaced={unplaced}
+                  speakers={speakers}
+                />
+              )}
+              slotFooter={(slot) => <ConcurrentSessionForm slot={slot} busy={busy} />}
+            />
+          )}
         </Stack>
       )}
 
