@@ -102,15 +102,25 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     // The provider's name while online payment is set up, else null and organizers record payments by hand. A test
     // meeting's pretend fees say Test Payment; the server decides, from the meeting and its fees.
     ...payFields(await payChoice(da, env, actor, edition.id)),
-    paymentNotice: paymentNoticeFor(outcome, mine),
+    // The notice's words are chosen here, so the page does not carry every outcome's line.
+    paymentNotice: noticeOf(paymentNoticeFor(outcome, mine)),
   };
 }
 
-const payFields = (choice: Awaited<ReturnType<typeof payChoice>>) => ({
-  payWith: choice && "label" in choice ? choice.label : null,
-  payPretend: choice && "label" in choice ? choice.pretend : false,
-  payError: choice && "error" in choice ? choice.error : null,
-});
+const noticeOf = (outcome: ReturnType<typeof paymentNoticeFor>) =>
+  outcome ? PAYMENT_NOTICES[outcome] : null;
+
+// The words are made here, on the server, so the page carries one line for each and no test-meeting text of its own.
+const payFields = (choice: Awaited<ReturnType<typeof payChoice>>) => {
+  const pay = choice && "label" in choice ? choice : null;
+  return {
+    payWith: pay ? (pay.pretend ? `With a ${pay.label}` : `with ${pay.label}`) : null,
+    payNote: pay?.pretend
+      ? "A Test Payment takes no money. It records the payment as a real one would, so the receipt, the emails and the lists can be tried."
+      : null,
+    payError: choice && "error" in choice ? choice.error : null,
+  };
+};
 
 export async function action({ request, context, params }: Route.ActionArgs) {
   const { actor } = await requireActor(request);
@@ -174,7 +184,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
     tickets,
     me,
     payWith,
-    payPretend,
+    payNote,
     payError,
     paymentNotice,
   } = loaderData;
@@ -216,11 +226,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
 
       <FormErrors errors={errors} post={actionData} />
       <FormStatus status={status} />
-      {paymentNotice ? (
-        <Banner tone={PAYMENT_NOTICES[paymentNotice].tone}>
-          {PAYMENT_NOTICES[paymentNotice].text}
-        </Banner>
-      ) : null}
+      {paymentNotice ? <Banner tone={paymentNotice.tone}>{paymentNotice.text}</Banner> : null}
 
       {window === "notYet" ? (
         <Banner tone="info">{registrationClosedLine(edition, "notYet", when)}</Banner>
@@ -269,18 +275,11 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                   className="cap-btn"
                   data-variant="primary"
                 >
-                  {payPretend
-                    ? `Pay ${formatMoney(dueCents, due[0].currency)} With a ${payWith}`
-                    : `Pay ${formatMoney(dueCents, due[0].currency)} with ${payWith}`}
+                  Pay {formatMoney(dueCents, due[0].currency)} {payWith}
                 </button>
               </Form>
             ) : null}
-            {payPretend ? (
-              <p className="small">
-                A Test Payment takes no money. It records the payment as a real one would, so the
-                receipt, the emails and the lists can be tried.
-              </p>
-            ) : null}
+            {payNote ? <p className="small">{payNote}</p> : null}
             {payError ? <Banner tone="warn">{payError}</Banner> : null}
             {due.length > 0 ? (
               <Stack gap={2}>

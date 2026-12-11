@@ -16,7 +16,6 @@ import type { Route } from "./+types/public.layout";
 import type { loader as rootLoader } from "~/root";
 import { getUserContext } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
-import { LazyTestBanner } from "~/components/test-banner-lazy";
 import { testMeetingContext } from "~/lib/test-meeting-guard.server";
 import { dateRange } from "~/lib/meeting-display";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -74,7 +73,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     // The Meetings menu leads with the next meeting.
     next: upcoming[0] ? menuMeeting(upcoming[0]) : null,
     // Set by the guard (test-meeting-guard.server.ts) on a page of a test meeting the visitor may open.
-    testMeeting: context.get(testMeetingContext) !== null,
+    // The words come from here so the layout's code, which every public page loads, carries none of them.
+    testMeeting:
+      context.get(testMeetingContext) === null
+        ? null
+        : ([
+            "Test Meeting",
+            "Nothing here is real. Only a fee marked Real Payment takes money.",
+          ] as const),
   };
 }
 
@@ -240,10 +246,10 @@ function PublicFooter({ settings }: { settings: PlatformSettings | undefined }) 
 // error page's header is the signed-out one.
 function Frame({
   user,
-  test = false,
+  test = null,
   children,
 }: {
-  test?: boolean;
+  test?: readonly [string, string] | null;
   user?: {
     email: string | null;
     isAdmin: boolean;
@@ -265,7 +271,18 @@ function Frame({
         wordmark={siteLabelsOf(settings).short}
         theme={rootData?.theme ?? null}
       />
-      {test ? <LazyTestBanner /> : null}
+      {test ? (
+        // Capsomer's banner as its own markup (banner.md), not the component: no page that is not a test meeting's
+        // pays for the component's code.
+        <div className="cap-page" data-test-banner>
+          <div className="cap-banner" data-tone="warn" role="status">
+            <div className="cap-banner-body">
+              <p className="cap-banner-title">{test[0]}</p>
+              <p className="cap-banner-text">{test[1]}</p>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <main id="main" tabIndex={-1} className="cap-page txasm-main">
         {children}
       </main>

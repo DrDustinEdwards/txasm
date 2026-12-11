@@ -1,5 +1,6 @@
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import { safeEqual } from "@dustinedwards/site-runtime/compare";
+import { base64url } from "@dustinedwards/site-runtime/encoding";
 import * as schema from "../../db/schema";
 import { EDITION_YEAR_MAX, meetingSlug, SEASONS, type Season } from "../vocab";
 import {
@@ -30,11 +31,7 @@ export interface MeetingRef {
 
 /** 128 random bits as 22 URL-safe characters. */
 export function newTestToken(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  return btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
+  return base64url(crypto.getRandomValues(new Uint8Array(16)));
 }
 
 /** The seat (season and year) a new test meeting takes: the highest year no meeting holds, so no real meeting is ever shut out. */
