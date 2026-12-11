@@ -1,0 +1,183 @@
+// The TXASM Admin tool list. Each tool is one tool of the site's admin API (/api/admin, app/lib/admin-api.server.ts),
+// which acts as the main admin and owns every rule; a tool that changes txasm.org previews first (tool-kit.ts).
+import { z } from "zod";
+import {
+  READ_ONLY,
+  apiTool,
+  confirmSchema,
+  confirmationFields,
+  confirmedApiTool,
+  record,
+  type Annotations,
+  type ToolDefinition,
+} from "./tool-kit";
+
+const meetingSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .describe("The meeting's slug, such as spring-2027 (list_meetings gives them).");
+
+const WRITE: Annotations = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+};
+
+const loose = (shape: z.ZodRawShape = {}) =>
+  z.looseObject({ notice: z.string().optional(), ...shape });
+
+export const TOOLS: ToolDefinition[] = [
+  {
+    name: "txasm_whats_next",
+    scope: "read",
+    config: {
+      title: "What waits on the admin",
+      description:
+        "Start here. Each unfinished meeting's balances owed, refunds owed, abstracts with no reviewer, overdue " +
+        "reviews and undecided abstracts; contact messages not handled; how many printed names are not linked to a " +
+        "person; and the membership list's lines staged, loaded and waiting. Read only.",
+      inputSchema: z.strictObject({}),
+      outputSchema: loose({
+        meetings: z.array(record),
+        messagesWaiting: z.number().nullable(),
+        unlinkedNames: z.number(),
+        memberList: record,
+      }),
+      annotations: READ_ONLY,
+    },
+    handler: (env, _args, signal) => apiTool(env, "whats_next", {}, signal),
+  },
+  {
+    name: "txasm_list_meetings",
+    scope: "read",
+    config: {
+      title: "Meetings",
+      description:
+        "Every meeting on file, test meetings included: slug, name, stage (status), start and end, venue and city. Read only.",
+      inputSchema: z.strictObject({}),
+      outputSchema: loose({ items: z.array(record) }),
+      annotations: READ_ONLY,
+    },
+    handler: (env, _args, signal) => apiTool(env, "list_meetings", {}, signal),
+  },
+  {
+    name: "txasm_read_meeting",
+    scope: "read",
+    config: {
+      title: "One meeting",
+      description:
+        "One meeting by slug: its stage, dates, venue, every deadline and window (submission, review, registration, " +
+        "abstracts public), its abstracts counted by status, and its reviews sent of assigned. Read only.",
+      inputSchema: z.strictObject({ meeting: meetingSchema }),
+      outputSchema: loose({ abstracts: z.array(record), reviews: record }),
+      annotations: READ_ONLY,
+    },
+    handler: (env, args, signal) => apiTool(env, "read_meeting", { meeting: args.meeting }, signal),
+  },
+  {
+    name: "txasm_find_people",
+    scope: "read",
+    config: {
+      title: "Find people",
+      description:
+        "People on file whose name matches the query, at most 25: id, name and school. Use it to check a name from " +
+        "txasm_names_to_review before saying it is someone. Read only.",
+      inputSchema: z.strictObject({
+        query: z.string().trim().min(2).max(100).describe("Part of a name, such as Garcia."),
+      }),
+      outputSchema: loose({ items: z.array(record) }),
+      annotations: READ_ONLY,
+    },
+    handler: (env, args, signal) => apiTool(env, "find_people", { query: args.query }, signal),
+  },
+  {
+    name: "txasm_names_to_review",
+    scope: "read",
+    config: {
+      title: "Names to review",
+      description:
+        "The names the site could not settle on its own, from the officer list, abstract authors and the membership " +
+        "list: each with why (different institutions, no institution, near spelling...), the names and the schools. " +
+        "The admin's Names to Review page shows the same. Read only.",
+      inputSchema: z.strictObject({}),
+      outputSchema: loose({
+        officers: z.array(record),
+        authors: z.array(record),
+        members: z.array(record),
+      }),
+      annotations: READ_ONLY,
+    },
+    handler: (env, _args, signal) => apiTool(env, "names_to_review", {}, signal),
+  },
+  {
+    name: "txasm_load_member_list",
+    scope: "write",
+    config: {
+      title: "Load the membership list",
+      description:
+        "Loads the staged membership list lines no run has loaded: each joins the person its address is on file for, " +
+        "then the person whose name and school fit, or a new person; a name on file at another school waits on Names " +
+        "to Review. Safe to run again. The first call counts what it would do and changes nothing.",
+      inputSchema: z.strictObject({ confirm: confirmSchema }),
+      outputSchema: loose({ ...confirmationFields }),
+      annotations: WRITE,
+    },
+    handler: (env, args, signal) => confirmedApiTool(env, "load_member_list", args, signal),
+  },
+  {
+    name: "txasm_same_person",
+    scope: "write",
+    config: {
+      title: "Same person",
+      description:
+        "Says a membership list name waiting on Names to Review is a person already on file (person_id from " +
+        "txasm_find_people): its lines join them and its addresses are filed on them. The first call names the person " +
+        "and changes nothing.",
+      inputSchema: z.strictObject({
+        name: z
+          .string()
+          .trim()
+          .min(2)
+          .max(200)
+          .describe("The name as the membership list prints it."),
+        person_id: z
+          .string()
+          .trim()
+          .min(1)
+          .max(80)
+          .describe("The person's id from txasm_find_people."),
+        confirm: confirmSchema,
+      }),
+      outputSchema: loose({ ...confirmationFields }),
+      annotations: WRITE,
+    },
+    handler: (env, args, signal) => confirmedApiTool(env, "same_person", args, signal),
+  },
+  {
+    name: "txasm_email_presenter_times",
+    scope: "write",
+    config: {
+      title: "Email presenters their times",
+      description:
+        "Emails each presenter on a meeting's published program their day, time, session and room, one mail per " +
+        "person, with an optional note at the top; anyone mailed in the last 12 hours is skipped. The first call " +
+        "counts who would get it and sends nothing. Sent email cannot be recalled.",
+      inputSchema: z.strictObject({
+        meeting: meetingSchema,
+        note: z
+          .string()
+          .trim()
+          .max(2000)
+          .optional()
+          .describe("Optional. A line at the top of every mail."),
+        confirm: confirmSchema,
+      }),
+      outputSchema: loose({ ...confirmationFields }),
+      annotations: { ...WRITE, idempotentHint: false, openWorldHint: true },
+    },
+    handler: (env, args, signal) => confirmedApiTool(env, "email_presenter_times", args, signal),
+  },
+];

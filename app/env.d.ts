@@ -21,6 +21,9 @@ interface TxasmSecrets extends SiteSecrets {
   CLOUDFLARE_ACCOUNT_ID?: string;
   /** An API token with Email Sending Write (the read needs Read, Clear Bounce's delete needs Write), and nothing else. */
   EMAIL_SUPPRESSIONS_TOKEN?: string;
+  /** The admin API's bearer (app/lib/admin-api.server.ts), the same value as the txasm-admin-mcp Worker's. Its own secret,
+   * never OPERATOR_TOKEN. Unset or under 32 characters closes /api/admin. */
+  ADMIN_OPERATOR_TOKEN?: string;
 }
 
 interface Env extends TxasmSecrets {}

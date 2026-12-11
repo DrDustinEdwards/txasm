@@ -192,6 +192,17 @@ export function getActor(env: Env, user: { id: string; email: string }): Promise
   });
 }
 
+// The admin API's caller (app/lib/admin-api.server.ts): the account of ADMIN_EMAIL, the site's main admin, with its grants
+// read now, or null when that address has never signed in. A machine caller acting as that admin, so every data-layer
+// check runs as it does on the admin pages.
+export async function getMainAdminActor(env: Env): Promise<Actor | null> {
+  const email = (env.ADMIN_EMAIL ?? "").trim().toLowerCase();
+  if (!email) return null;
+  const db = getDb(env);
+  const user = await db.query.user.findFirst({ where: (u, { eq }) => eq(u.email, email) });
+  return user ? getActor(env, user) : null;
+}
+
 // The payment provider's webhook, a machine caller like the two below: no acting user, let in by the provider's
 // signature on each delivery. Only app/lib/payments calls it.
 export function getPaymentEvents(env: Env) {

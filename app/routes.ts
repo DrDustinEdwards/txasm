@@ -195,6 +195,8 @@ export default [
   route("documents/:slug/download", "routes/documents.$slug.download.ts"),
   route("api/institutions", "routes/api.institutions.ts"),
   route("api/auth/*", "routes/api.auth.$.ts"),
+  // The admin API txasm Admin (mcp/) calls, behind its own bearer (app/lib/admin-api.server.ts).
+  route("api/admin", "routes/api.admin.ts"),
   // The payment provider's webhook: no session, let in by the provider's signature (app/lib/payments).
   route("api/payments/:provider/webhook", "routes/api.payments.$provider.webhook.ts"),
   route("health", "routes/health.ts"),

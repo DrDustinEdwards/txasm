@@ -1,0 +1,108 @@
+name: CI (admin MCP)
+
+# The TXASM Admin MCP Worker in mcp/: its own package and lockfile, so its own job.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mcp/**"
+      - ".github/workflows/ci-mcp.yml"
+  # Every pull request, with no paths filter: these jobs are required checks, and a required check whose workflow a
+  # paths filter skips stays Pending and blocks the merge (GitHub Docs, "Troubleshooting required status checks").
+  # GitHub's auto-merge waits only for required checks, so they must run on every pull request (2026-11-27).
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels its older run; a push to the default branch never does.
+concurrency:
+  group: ci-mcp-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Admin MCP check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: mcp/package-lock.json
+      - run: npm ci
+      # wrangler.jsonc is gitignored; typegen and the dry-run build need one.
+      - name: Stage wrangler config
+        run: cp wrangler.jsonc.example wrangler.jsonc
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      # Typecheck is not a build: the dry run bundles, so a runtime dependency
+      # missing from package.json fails here.
+      - name: Build (dry run, no deploy)
+        run: npm run build
+
+  # The official MCP conformance suite (devkit-conformance, .conformance.json) against the real protocol layer under
+  # wrangler dev, and the door's authorization server: a regression against the recorded baseline fails.
+  conformance:
+    name: Admin MCP conformance
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: mcp/package-lock.json
+      - run: npm ci
+      - run: npm run check:conformance
+
+  # devkit's shared deploy (worker-deploy.yml), as the web Worker's in ci-cf.yml: a merge to main deploys
+  # txasm-admin-mcp with DEPLOY_SHA set, waits for /health to report it, checks the live door, and rolls
+  # it back on a refusal. The pre-deploy stages wrangler.jsonc from the example and fills the OAUTH_KV id
+  # by the namespace's title, so no id is committed or kept in GitHub. Dormant until the repository variable
+  # MCP_DEPLOY is 'true': its Access app, secrets, KV namespace and bucket come first (docs/admin-mcp.md).
+  deploy:
+    needs: [check, conformance]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MCP_DEPLOY == 'true'
+    permissions:
+      contents: read
+    uses: DrDustinEdwards/devkit/.github/workflows/worker-deploy.yml@ac182e1fa43fc7ef0ac4b91e500639bfd516df23 # v0.75.1
+    with:
+      worker-name: txasm-admin-mcp
+      # site-runtime audit-log's signing key (0.85), minted once by the deploy and never shown (devkit "generated-secrets").
+      generated-secrets: AUDIT_SIGNING_KEY
+      health-url: https://admin-mcp.txasm.org/health
+      working-directory: mcp
+      pre-deploy: >-
+        id=$(npx wrangler kv namespace list | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const n=JSON.parse(s.slice(s.indexOf("["))).find(k=>k.title==="txasm-admin-mcp-oauth");if(!n){console.error("::error::no KV namespace titled txasm-admin-mcp-oauth");process.exit(1)}process.stdout.write(n.id)})') &&
+        sed -e "s|YOUR_OAUTH_KV_ID|$id|" wrangler.jsonc.example > wrangler.jsonc
+      # The live door: the protected-resource metadata names /mcp, a foreign Origin is refused 403 before
+      # any token check, and a bare request is a 401. Exit 0 passes, 1 refuses (rolls back), 3 could not run.
+      verify-command: >-
+        o=https://admin-mcp.txasm.org;
+        prm=$(curl -s --max-time 20 "$o/.well-known/oauth-protected-resource/mcp") || exit 3;
+        echo "$prm" | grep -q "\"resource\":\"$o/mcp\"" || { echo "::error::metadata does not name $o/mcp"; exit 1; };
+        evil=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -X POST -H 'Origin: https://evil.example' -H 'Content-Type: application/json' -d '{}' "$o/mcp");
+        [ "$evil" = 403 ] || { echo "::error::foreign Origin answered $evil, not 403"; exit 1; };
+        bare=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -X POST -H 'Content-Type: application/json' -d '{}' "$o/mcp");
+        [ "$bare" = 401 ] || { echo "::error::no token answered $bare, not 401"; exit 1; };
+        echo "admin MCP verified live at $o"
+      sha-var: DEPLOY_SHA
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

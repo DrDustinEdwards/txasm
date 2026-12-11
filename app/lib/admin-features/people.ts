@@ -103,6 +103,11 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
         tag: "Admins",
       },
       {
+        name: "Admin From Claude",
+        text: "TXASM Admin, an MCP server, lets the main admin ask Claude what waits, check meetings and names to review, load the membership list and email presenters their times. Every change shows a preview first.",
+        tag: "Admins",
+      },
+      {
         name: "Sign In",
         text: "People sign in with a passkey or an emailed link. There are no passwords.",
         tag: "Everyone",

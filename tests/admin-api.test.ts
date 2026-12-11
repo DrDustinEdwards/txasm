@@ -1,0 +1,89 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { asRouteContext, db, request, setUpRouteHarness, workerEnv } from "./route-harness";
+import { countingLimiter } from "./rate-limiter";
+
+// The admin API txasm Admin calls: closed without its own secret, refused without its bearer, never opened by
+// Capsid's OPERATOR_TOKEN, and acting as the main admin so the data layer's own checks run.
+setUpRouteHarness();
+
+const TOKEN = "admin-api-test-token-0123456789-abcdefghij";
+const call = async (tool: string, args: object = {}, bearer: string | null = TOKEN) => {
+  const { action } = await import("../app/routes/api.admin");
+  const response = (await action({
+    request: request("/api/admin", undefined, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
+      },
+      body: JSON.stringify({ tool, args }),
+    }),
+    params: {},
+    context: asRouteContext(),
+  } as never)) as Response;
+  return { status: response.status, body: (await response.json()) as Record<string, unknown> };
+};
+
+test("the admin API is closed without its secret and refuses any other bearer", async () => {
+  workerEnv.RATE_LIMITER = countingLimiter().limiter;
+  workerEnv.OPERATOR_TOKEN = "capsid-operator-token-0123456789-abcdefghij";
+  delete workerEnv.ADMIN_OPERATOR_TOKEN;
+  assert.equal((await call("list_meetings")).status, 503, "no secret: closed");
+  workerEnv.ADMIN_OPERATOR_TOKEN = TOKEN;
+  assert.equal((await call("list_meetings", {}, null)).status, 401);
+  assert.equal(
+    (await call("list_meetings", {}, workerEnv.OPERATOR_TOKEN as string)).status,
+    401,
+    "Capsid's operator token does not open it",
+  );
+  const unknown = await call("drop_tables");
+  assert.equal(unknown.status, 400);
+  assert.match(String(unknown.body.error), /Unknown tool/);
+});
+
+test("the tools act as the main admin and say a bad argument plainly", async () => {
+  workerEnv.RATE_LIMITER = countingLimiter().limiter;
+  workerEnv.ADMIN_OPERATOR_TOKEN = TOKEN;
+  const meetings = await call("list_meetings");
+  assert.equal(meetings.status, 200);
+  assert.ok((meetings.body.data as Array<{ slug: string }>).some((m) => m.slug === "csv-2027"));
+
+  const meeting = await call("read_meeting", { meeting: "csv-2027" });
+  assert.equal(meeting.status, 200);
+  assert.equal((meeting.body.data as { status: string }).status, "registration_open");
+  assert.equal((await call("read_meeting", { meeting: "no-such" })).status, 400);
+  assert.equal((await call("read_meeting", {})).status, 400);
+
+  const next = await call("whats_next");
+  assert.equal(next.status, 200);
+  assert.ok(
+    "unlinkedNames" in (next.body.data as object) && "memberList" in (next.body.data as object),
+  );
+
+  const preview = await call("load_member_list", { dry_run: true });
+  assert.equal(preview.status, 200);
+  assert.equal((await call("load_member_list", { dry_run: "yes" })).status, 400);
+
+  const times = await call("email_presenter_times", { meeting: "csv-2027", dry_run: true });
+  assert.deepEqual(times.body.data, {
+    meeting: "CSV meeting",
+    abstractsOnProgram: 0,
+    presenters: 0,
+  });
+});
+
+test("with no admin account on file, nothing runs", async () => {
+  workerEnv.RATE_LIMITER = countingLimiter().limiter;
+  workerEnv.ADMIN_OPERATOR_TOKEN = TOKEN;
+  const email = workerEnv.ADMIN_EMAIL;
+  workerEnv.ADMIN_EMAIL = "nobody-signed-in@example.com";
+  try {
+    const refused = await call("list_meetings");
+    assert.equal(refused.status, 400);
+    assert.match(String(refused.body.error), /not signed in/);
+  } finally {
+    workerEnv.ADMIN_EMAIL = email;
+  }
+  assert.ok(await db.prepare("SELECT 1 FROM user WHERE email = 'admin@example.com'").first());
+});
