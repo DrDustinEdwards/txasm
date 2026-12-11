@@ -375,6 +375,7 @@ export const OFFICER_SECTION_LABELS: Record<OfficerSection, string> = {
 // The mail the site logs when a chair sends it (data-access/email-log.ts) and the words a chair reads for each.
 export const SENT_EMAIL_KINDS = [
   "presenter_reminder",
+  "presenter_times",
   "reviewer_reminder",
   "judge_reminder",
   "decision",
@@ -388,6 +389,7 @@ export type SentEmailKind = (typeof SENT_EMAIL_KINDS)[number];
 export const SENT_EMAIL_FIND_MAX = 80;
 export const SENT_EMAIL_KIND_LABELS: Record<SentEmailKind, string> = {
   presenter_reminder: "Presenter Reminders",
+  presenter_times: "Presenter Times",
   reviewer_reminder: "Reviewer Reminders",
   judge_reminder: "Judge Reminders",
   decision: "Decisions",

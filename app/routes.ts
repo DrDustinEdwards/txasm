@@ -63,6 +63,10 @@ export default [
     route("meetings/:slug/program", "routes/meetings.$slug.program.tsx"),
     route("meetings/:slug/abstracts", "routes/meetings.$slug.abstracts.tsx"),
     route("meetings/:slug/abstracts/:ref", "routes/meetings.$slug.abstracts.$ref.tsx"),
+    route(
+      "meetings/:slug/abstracts/:ref/calendar.ics",
+      "routes/meetings.$slug.abstracts.$ref.calendar.ts",
+    ),
   ]),
   layout("routes/admin.layout.tsx", [
     route("admin", "routes/admin.tsx"),

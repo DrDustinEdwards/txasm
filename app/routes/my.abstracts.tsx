@@ -22,6 +22,7 @@ import {
 } from "~/lib/vocab";
 import { MyCertificates, MyPagesNav, RowTitle } from "~/components/member-parts";
 import { ConfirmForm } from "~/components/confirm-form";
+import { AbstractSlotLine } from "~/components/abstract-slot";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { data, useActionData } from "react-router";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -46,6 +47,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     da.certificates.mine(actor),
     da.checkIn.editionIds(actor),
   ]);
+  // Each accepted abstract's slot on its meeting's program, once the program is published.
+  const slots = await da.program.slotsFor(
+    abstracts.filter((a) => a.status === "accepted").map((a) => a.id),
+  );
   const registeredIn = new Set(registered);
   // The next step after an acceptance: registering for the meeting, while registration is open and the author has not.
   const accepted = new Set(
@@ -65,6 +70,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     abstracts: abstracts.map((abstract) => ({
       ...abstract,
       decision: decisions.get(abstract.id) ?? null,
+      slot: slots.get(abstract.id) ?? null,
     })),
     // What the author just did: the edit page redirects here with ?sent=, ?saved= or ?withdrawn=<id>.
     notice: justDid(new URL(request.url).searchParams, abstracts),
@@ -220,6 +226,12 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
                           : ""}{" "}
                         Last edited {formatDate(abstract.updatedAt, DATE_TIME)}.
                       </Text>
+                      {abstract.slot ? (
+                        <AbstractSlotLine
+                          slot={abstract.slot}
+                          calendarHref={`/meetings/${abstract.slot.editionSlug}/abstracts/${abstract.id}/calendar.ics`}
+                        />
+                      ) : null}
                     </div>
                     <div className="member-row-side">
                       {decision ? (

@@ -6,6 +6,41 @@ import { meetingPages } from "~/lib/meeting-pages";
 import { FEED_PATH, SITE_ORIGIN, siteLabelsOf } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import type { Route } from "./+types/llms";
+import { dateRange, venueLine } from "~/lib/meeting-display";
+import { formatDeadline } from "~/lib/format";
+
+type Upcoming = Awaited<
+  ReturnType<ReturnType<typeof getDataAccess>["editions"]["listUpcoming"]>
+>[number];
+
+// The next meeting in plain sentences, so an assistant asked "when is the meeting" or "when are abstracts due" answers
+// from the site: its dates and place, the abstract deadline and the registration close while each is open, and its page.
+function nextMeeting(meeting: Upcoming | undefined): string[] | null {
+  if (!meeting) return null;
+  const when = dateRange(meeting.meetingStartsAt, meeting.meetingEndsAt);
+  const where = venueLine(meeting.venueName, meeting.city);
+  const deadline =
+    meeting.submission === "open" ? formatDeadline(meeting.submissionDeadline) : null;
+  const closes =
+    meeting.registration === "open" ? formatDeadline(meeting.registrationClosesAt) : null;
+  return [
+    [`The ${meeting.name}`, when ? `is ${when}` : "has no date yet", where ? `at ${where}` : ""]
+      .filter((part) => part.length > 0)
+      .join(" ")
+      .concat("."),
+    ...(meeting.submission === "open"
+      ? [
+          `Abstracts are open${deadline ? ` until ${deadline}` : ""}: ${SITE_ORIGIN}/submit/${meeting.slug}`,
+        ]
+      : []),
+    ...(meeting.registration === "open"
+      ? [
+          `Registration is open${closes ? ` until ${closes}` : ""}: ${SITE_ORIGIN}/meetings/${meeting.slug}/register`,
+        ]
+      : []),
+    `Meeting page: ${SITE_ORIGIN}/meetings/${meeting.slug}`,
+  ];
+}
 
 const HUBS = [
   {
@@ -79,12 +114,14 @@ const HUBS = [
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [settings, meetings, withProgram, noindex] = await Promise.all([
+  const [settings, meetings, withProgram, noindex, upcoming] = await Promise.all([
     da.settings.get(),
     da.editions.listPublic(),
     da.programSessions.listSlugsWithProgram(),
     da.pages.noindexPaths(),
+    da.editions.listUpcoming(),
   ]);
+  const next = nextMeeting(upcoming[0]);
   const labels = siteLabelsOf(settings);
   return llmsResponse({
     origin: SITE_ORIGIN,
@@ -93,6 +130,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     summary: `The ${labels.full}: annual meetings, abstracts, awards and newsletters for microbiologists across Texas.`,
     intro: [`Citation is welcome. Please cite the ${labels.name} and link the page's URL.`],
     sections: [
+      ...(next ? [{ heading: "Next meeting", body: next }] : []),
       {
         heading: "Site",
         links: HUBS.filter((hub) => !noindex.has(hub.path)).map((hub) => ({
