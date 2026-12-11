@@ -9,7 +9,6 @@ import { Form, redirect } from "react-router";
 import { Pill } from "capsomer/react/status";
 import { formError } from "~/lib/form.server";
 import type { Route } from "./+types/admin";
-import { BalancedTiles } from "~/components/balanced-tiles";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -179,21 +178,19 @@ export default function AdminHome({ loaderData }: Route.ComponentProps) {
         {tiles.length === 0 ? (
           <Text>Nothing needs your attention.</Text>
         ) : (
-          <BalancedTiles count={tiles.length} widest={4}>
-            <StatTiles label="What needs attention" layout="grid">
-              {tiles.map((tile) => (
-                <StatTile
-                  key={tile.id}
-                  href={tile.to}
-                  renderLink={routerRenderLink}
-                  figure={tile.count}
-                  label={tile.label}
-                  detail={tile.detail}
-                  tone={tile.tone === "info" ? undefined : tile.tone}
-                />
-              ))}
-            </StatTiles>
-          </BalancedTiles>
+          <StatTiles label="What needs attention" layout="balanced" widest={4}>
+            {tiles.map((tile) => (
+              <StatTile
+                key={tile.id}
+                href={tile.to}
+                renderLink={routerRenderLink}
+                figure={tile.count}
+                label={tile.label}
+                detail={tile.detail}
+                tone={tile.tone === "info" ? undefined : tile.tone}
+              />
+            ))}
+          </StatTiles>
         )}
         {deadline ? (
           <p className="next-deadline">

@@ -1,7 +1,7 @@
 import { IntentForm } from "~/components/intent-form";
-import { AdminList, type ListColumn } from "~/components/list-view";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { EditToggle, useOpenRows } from "~/components/row-edit";
-import { PLAIN_SPEC, plainView, queryList, type ListSpec } from "~/lib/list-query";
+import { PLAIN_SPEC, plainView, queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import type { ReactNode } from "react";
@@ -260,7 +260,7 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
       </Stack>
     ) : null;
 
-  const meetingColumns: ListColumn<Meeting>[] = [
+  const meetingColumns: AdminListColumn<Meeting>[] = [
     { key: "when", header: "Meeting", sortable: true, cell: (m) => meetingLabel(m) },
     {
       key: "city",
@@ -283,12 +283,12 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
         ),
     },
   ];
-  const nationalColumns: ListColumn<National>[] = [
+  const nationalColumns: AdminListColumn<National>[] = [
     { key: "year", header: "Year", cell: (n) => n.year },
     { key: "city", header: "City", phone: "key", cell: (n) => n.city },
     { key: "name", header: "Meeting", cell: (n) => n.name },
   ];
-  const cityColumns: ListColumn<City>[] = [
+  const cityColumns: AdminListColumn<City>[] = [
     {
       key: "name",
       header: "City",

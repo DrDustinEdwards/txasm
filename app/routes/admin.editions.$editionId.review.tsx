@@ -10,9 +10,9 @@ import { RichText } from "capsomer/react/trusted-html";
 import { useState } from "react";
 import { useActionData } from "react-router";
 import { ReviewerForms } from "~/components/reviewer-forms";
-import { AdminList, type ListColumn } from "~/components/list-view";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { PageMenu } from "~/components/page-menu";
-import { queryList, type ListSpec } from "~/lib/list-query";
+import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import { ABSTRACT_STATUS_LABELS, type AbstractStatus } from "~/lib/vocab";
 import { AdminAction } from "~/components/admin-action";
 import { ReminderPanel } from "~/components/reminder-panel";
@@ -207,7 +207,7 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
       return next;
     });
 
-  const columns: ListColumn<Abstract>[] = [
+  const columns: AdminListColumn<Abstract>[] = [
     {
       key: "title",
       header: "Abstract",
