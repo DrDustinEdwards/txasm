@@ -108,6 +108,46 @@ test("emailing presenters their times sends one mail per person, once", async ()
   );
 });
 
+test("a second click skips anyone mailed in the last 12 hours, and one click mails at most forty", async () => {
+  const sent: Array<{ to: string }> = [];
+  const on = {
+    ...env,
+    DB: db,
+    EMAIL_ENABLED: "true",
+    EMAIL_FROM: "no-reply@example.org",
+    SEND_EMAIL: { send: async (m: { to: string }) => void sent.push(m) },
+  } as unknown as Env;
+  // 41 more presenters, each with a poster on the program.
+  const extra = Array.from({ length: 41 }, (_, n) => n + 10);
+  await db.batch(
+    extra.flatMap((n) => [
+      db.prepare(
+        `INSERT INTO abstract (id, edition_id, submitter_id, title, status, code, created_at, updated_at) VALUES ('x${n}', 'ed-t', 'u-s', 'Poster ${n}', 'accepted', 'X${n}', 1, 1)`,
+      ),
+      db.prepare(
+        `INSERT INTO author (id, abstract_id, first_name, last_name, email, ordinal, is_presenting, created_at) VALUES ('xa${n}', 'x${n}', 'P', 'N${n}', 'p${n}@example.com', 1, 1, 1)`,
+      ),
+      db.prepare(
+        `INSERT INTO program_item (id, session_id, abstract_id, kind, starts_at, sort_order, created_at, updated_at) VALUES ('xi${n}', 's1', 'x${n}', 'poster', NULL, ${n}, 1, 1)`,
+      ),
+    ]),
+  );
+  // Bea was mailed an hour ago (and the try above, with mail off, is cleared).
+  await db.prepare("DELETE FROM sent_email WHERE kind = 'presenter_times'").run();
+  await db
+    .prepare(
+      "INSERT INTO sent_email (id, edition_id, kind, to_email, subject, outcome, created_at) VALUES ('se-bea', 'ed-t', 'presenter_times', 'bea@example.com', 's', 'sent', ?)",
+    )
+    .bind(Date.now() - 60 * 60 * 1000)
+    .run();
+  const first = await emailPresenterTimes(on, da, chair, edition, null);
+  assert.equal(sent.length, 40, "forty a click");
+  assert.ok(!sent.some((m) => m.to === "bea@example.com"), "Bea is not mailed again");
+  assert.match(first.summary, /1 more are left/);
+  await emailPresenterTimes(on, da, chair, edition, null);
+  assert.equal(sent.length, 41, "the second click mails only the one left");
+});
+
 test("the mail lists each abstract's time and room, with the note first and one link", () => {
   const item = (title: string, n: number) => ({
     title,
