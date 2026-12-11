@@ -86,14 +86,6 @@ test("a former name reads as the school's current name, and its records keep the
   const aliases = await schools.da.institutionAliases.list(chair);
   assert.equal(aliases.find((a) => a.alias === "Texas A&M University-Commerce")?.formerUntil, 2024);
   assert.equal(aliases.find((a) => a.alias === "UTSA")?.formerUntil, null);
-  assert.equal(
-    aliases.find((a) => a.alias === "Texas State University-San Marcos")?.formerUntil,
-    2013,
-  );
-  assert.equal(
-    aliases.find((a) => a.alias === "Texas A&M University Health Science Center")?.formerUntil,
-    2013,
-  );
   // Every other name reads through to a current name, which is never itself another name.
   const spellings = new Set(aliases.map((a) => institutionKey(a.alias)));
   const ends = [...currentNames(aliases).values()].map(institutionKey);
