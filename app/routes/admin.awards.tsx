@@ -6,8 +6,8 @@ import { AddPanel, useAddPanel, PanelButton } from "~/components/form-layout";
 import { fieldErrorsOf } from "~/lib/field-errors";
 import { requireFields } from "~/lib/admin-form.server";
 import { ButtonLink, Link } from "capsomer/react/link";
-import { AdminList, type ListColumn } from "~/components/list-view";
-import { queryList, type ListSpec } from "~/lib/list-query";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
+import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import { Empty } from "capsomer/react/empty";
 import type { Route } from "./+types/admin.awards";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
@@ -95,7 +95,7 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
   const add = useAddPanel(actionData);
   const errors = fieldErrorsOf(actionData);
 
-  const columns: ListColumn<AwardRow>[] = [
+  const columns: AdminListColumn<AwardRow>[] = [
     {
       key: "name",
       header: "Award",

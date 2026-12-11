@@ -10,8 +10,8 @@ import { getDataAccess, isAdmin } from "~/lib/data-access";
 import { OFFICER_SECTION_LABELS, OFFICER_SECTIONS, type OfficerSection } from "~/lib/vocab";
 import { termLabel } from "~/lib/data-access/officers";
 import { AdminPage } from "~/components/admin-page";
-import { AdminList, type ListColumn } from "~/components/list-view";
-import { queryList, type ListSpec } from "~/lib/list-query";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
+import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 
@@ -71,7 +71,7 @@ export default function AdminOfficers({ loaderData }: Route.ComponentProps) {
   const current = section === "officer";
   const pageOf = (id: string) => `${base}/${id}?section=${section}`;
 
-  const columns: ListColumn<Row>[] = [
+  const columns: AdminListColumn<Row>[] = [
     {
       key: "name",
       header: "Name",

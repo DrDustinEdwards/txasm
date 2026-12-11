@@ -19,10 +19,10 @@ import { IntentForm } from "~/components/intent-form";
 import { PLACEMENT_MAX } from "~/lib/data-access/award-records";
 import { MIN_JUDGES } from "~/lib/data-access/judging-model";
 import { competitionGroupTitle } from "~/lib/competition-group";
-import { AdminList, type ListColumn } from "~/components/list-view";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { PageMenu } from "~/components/page-menu";
 import { EditToggle, useOpenRows } from "~/components/row-edit";
-import { PLAIN_SPEC, plainView } from "~/lib/list-query";
+import { PLAIN_SPEC, plainView } from "capsomer/behavior/admin-list";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Judging Results"));
@@ -71,7 +71,7 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
   const { open, toggle } = useOpenRows();
 
   // Each group is a short ranked table, so it has no search or paging.
-  const columns: ListColumn<Entry>[] = [
+  const columns: AdminListColumn<Entry>[] = [
     {
       key: "title",
       header: "Presentation",

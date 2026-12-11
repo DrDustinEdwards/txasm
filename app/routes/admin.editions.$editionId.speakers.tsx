@@ -14,9 +14,9 @@ import { Field, TextField } from "capsomer/react/field";
 import { useActionData } from "react-router";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
-import { AdminList, type ListColumn } from "~/components/list-view";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { EditToggle } from "~/components/row-edit";
-import { queryList, type ListSpec } from "~/lib/list-query";
+import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import { AdminPage } from "~/components/admin-page";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.speakers";
@@ -178,7 +178,7 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
   const errors = fieldErrorsOf(actionData);
   const base = `/admin/editions/${edition.id}/speakers`;
 
-  const columns: ListColumn<Speaker>[] = [
+  const columns: AdminListColumn<Speaker>[] = [
     {
       key: "name",
       header: "Name",

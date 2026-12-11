@@ -14,10 +14,10 @@ import {
   searchText,
   type AbstractRow,
 } from "~/components/decision-row";
-import { AdminList, type ListColumn } from "~/components/list-view";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { PageMenu } from "~/components/page-menu";
 import { EditToggle, useOpenRows } from "~/components/row-edit";
-import { queryList, type ListSpec } from "~/lib/list-query";
+import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import { isUndecided, notifyMessage } from "~/lib/decision-words";
 import { AdminAction } from "~/components/admin-action";
 import { AdminPage } from "~/components/admin-page";
@@ -221,7 +221,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
   // A withdrawn abstract is no longer decided; a chair's own abstract is decided by another chair or an admin.
   const locked = (a: Abstract) => a.status === "withdrawn" || a.own;
 
-  const columns: ListColumn<Abstract>[] = [
+  const columns: AdminListColumn<Abstract>[] = [
     {
       key: "title",
       header: "Abstract",

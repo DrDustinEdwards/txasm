@@ -7,7 +7,7 @@ import { topIn } from "../app/lib/data-access/people-find";
 import { leadingAction } from "../app/lib/page-action";
 import { isSending } from "../app/components/intent-form";
 import { joinMeta } from "../app/lib/format";
-import { queryList } from "../app/lib/list-query";
+import { queryList } from "capsomer/behavior/admin-list";
 import { isUndecided, notifyMessage } from "../app/lib/decision-words";
 
 // A filter's count and its rows come from one predicate: "No Decision Yet (1)" lists exactly one abstract.

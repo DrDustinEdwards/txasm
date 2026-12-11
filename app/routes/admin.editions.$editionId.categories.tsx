@@ -3,8 +3,8 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { data, useActionData } from "react-router";
 import { Panel } from "capsomer/react/panel";
 import { ButtonLink } from "capsomer/react/link";
-import { AdminList, type ListColumn } from "~/components/list-view";
-import { queryList, type ListSpec } from "~/lib/list-query";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
+import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import { AdminPage } from "~/components/admin-page";
@@ -109,7 +109,7 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
 
-  const columns: ListColumn<(typeof list.rows)[number]>[] = [
+  const columns: AdminListColumn<(typeof list.rows)[number]>[] = [
     {
       key: "label",
       header: "Fee",

@@ -1,8 +1,8 @@
 import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
-import { AdminList, type ListColumn } from "~/components/list-view";
-import { PLAIN_SPEC, plainView } from "~/lib/list-query";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
+import { PLAIN_SPEC, plainView } from "capsomer/behavior/admin-list";
 import { TextField } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { useActionData } from "react-router";
@@ -63,7 +63,7 @@ export default function AdminMail({ loaderData }: Route.ComponentProps) {
   const errors = fieldErrorsOf(actionData);
 
   // A site has a few addresses, so the table has no search or paging. An address with several inboxes has a row for each.
-  const columns: ListColumn<(typeof rows)[number]>[] = [
+  const columns: AdminListColumn<(typeof rows)[number]>[] = [
     { key: "address", header: "Address", cell: (row) => `${row.address}@${domain}` },
     {
       key: "to",

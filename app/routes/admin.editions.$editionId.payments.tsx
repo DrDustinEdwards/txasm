@@ -15,8 +15,8 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import type { Route } from "./+types/admin.editions.$editionId.payments";
 import { AdminPage } from "~/components/admin-page";
 import { RowAction } from "~/components/confirm-form";
-import { AdminList, type ListColumn } from "~/components/list-view";
-import { queryList, type ListSpec } from "~/lib/list-query";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
+import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import { requireRegistrations, requireRegistrationsEdition } from "~/lib/auth.server";
 import { paymentMailer } from "~/lib/notify.server";
 import { createTestPayment } from "~/lib/payments/test-provider.server";
@@ -183,7 +183,7 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
   const { edition, testMeeting, list, totals, withoutFee, unmatched } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const base = `/admin/editions/${edition.id}/payments`;
-  const columns: ListColumn<Shown>[] = [
+  const columns: AdminListColumn<Shown>[] = [
     {
       key: "paid",
       header: "Paid On",

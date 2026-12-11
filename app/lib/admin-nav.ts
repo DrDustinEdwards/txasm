@@ -2,6 +2,7 @@
 // in, the icon it wears, who may see it and how early it belongs on a phone's bottom bar. The layout reads this and
 // nothing else, so a new page is one line here. Pure (no data or server imports): tests/admin-nav.test.ts runs it for
 // every kind of person.
+import { currentEntryId } from "capsomer/behavior/admin-shell";
 import { OFFICER_AREAS, type OfficerArea } from "./officer-areas";
 import { MEETING, MEETING_GROUP } from "./admin-nav-meeting";
 
@@ -268,6 +269,9 @@ function allowed(who: NavWho, rule: Rule, editionId?: string): boolean {
   return who.isChair && !who.isAdmin;
 }
 
+/** The cookie that holds the folded menu groups. Named for the old toggles, so a stored choice is kept. */
+export const NAV_FOLD_COOKIE = "txasm_nav_folded";
+
 export interface NavLink {
   id: string;
   group: string | null;
@@ -311,4 +315,18 @@ export function navFor(who: NavWho, editionId?: string, meetingName?: string): N
 export function phoneTabsFor(links: readonly NavLink[], inMeeting: boolean): NavLink[] {
   const pool = links.filter((l) => l.id.startsWith(inMeeting ? "meeting:" : "platform:"));
   return [...pool].sort((a, b) => a.rank - b.rank).slice(0, 4);
+}
+
+// The one menu page the address belongs to. A page that is only its own address (Home, a meeting's Overview) is current
+// there and nowhere under it; for the rest the longest address that holds the page wins, so /admin/people/review is
+// Names to Review and not People as well. (Marking every entry whose address is a prefix lit both.)
+export function currentLinkId(links: readonly NavLink[], pathname: string): string | undefined {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  return (
+    links.find((link) => link.end && link.href === path)?.id ??
+    currentEntryId(
+      path,
+      links.filter((link) => !link.end),
+    )
+  );
 }

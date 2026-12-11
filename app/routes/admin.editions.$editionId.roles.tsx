@@ -11,8 +11,8 @@ import { requireFields } from "~/lib/admin-form.server";
 import { GRANTABLE_ROLE_LABELS } from "~/lib/vocab";
 import { Empty } from "capsomer/react/empty";
 import { formatDate } from "capsomer/behavior/time";
-import { AdminList, type ListColumn } from "~/components/list-view";
-import { queryList, type ListSpec } from "~/lib/list-query";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
+import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import { DATE_MEDIUM } from "~/lib/format";
 import { AdminPage } from "~/components/admin-page";
 import type { Route } from "./+types/admin.editions.$editionId.roles";
@@ -117,7 +117,7 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
   const add = useAddPanel(actionData);
   const errors = fieldErrorsOf(actionData);
 
-  const columns: ListColumn<(typeof list.rows)[number]>[] = [
+  const columns: AdminListColumn<(typeof list.rows)[number]>[] = [
     {
       key: "person",
       header: "Person",

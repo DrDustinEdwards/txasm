@@ -13,8 +13,8 @@ import { Form, useActionData, useNavigation } from "react-router";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { formatDate } from "capsomer/behavior/time";
 import { AdminPage } from "~/components/admin-page";
-import { AdminList, type ListColumn } from "~/components/list-view";
-import { queryList, type ListSpec } from "~/lib/list-query";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
+import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import type { Route } from "./+types/admin.editions.$editionId.presenters";
 import { pageTitle } from "~/lib/site-meta";
@@ -110,7 +110,7 @@ export default function EditionPresenters({ loaderData }: Route.ComponentProps) 
   const busy = useNavigation().state === "submitting";
   const base = `/admin/editions/${edition.id}`;
 
-  const columns: ListColumn<PresenterRow>[] = [
+  const columns: AdminListColumn<PresenterRow>[] = [
     {
       key: "name",
       header: "Presenter",

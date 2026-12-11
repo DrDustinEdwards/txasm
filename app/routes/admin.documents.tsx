@@ -1,5 +1,5 @@
-import { AdminList, type ListColumn } from "~/components/list-view";
-import { queryList, type ListSpec } from "~/lib/list-query";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
+import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { useActionData } from "react-router";
 import { ButtonLink } from "capsomer/react/link";
@@ -103,7 +103,7 @@ export default function AdminDocuments({ loaderData }: Route.ComponentProps) {
   const { list } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
 
-  const columns: ListColumn<Doc>[] = [
+  const columns: AdminListColumn<Doc>[] = [
     {
       key: "title",
       header: "Title",

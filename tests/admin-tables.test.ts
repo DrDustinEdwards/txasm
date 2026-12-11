@@ -2,7 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EDITION, asRouteContext, db, request, setUpRouteHarness } from "./route-harness";
 import { insertUser } from "./d1";
-import { PLAIN_SPEC, listHref, plainView, queryList, type ListSpec } from "../app/lib/list-query";
+import {
+  PLAIN_SPEC,
+  listHref,
+  plainView,
+  queryList,
+  type ListSpec,
+} from "capsomer/behavior/admin-list";
 
 // The list loaders of the admin tables (Stage B): each hands the page one view of its rows, with the filter's counts
 // taken from the whole list.

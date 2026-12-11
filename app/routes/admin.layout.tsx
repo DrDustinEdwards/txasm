@@ -42,7 +42,7 @@ import {
   iconAccount,
 } from "capsomer/react/icons";
 import { routerRenderLink } from "capsomer/react/link";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Outlet,
   type ShouldRevalidateFunction,
@@ -51,7 +51,8 @@ import {
   useParams,
   useRouteLoaderData,
 } from "react-router";
-import { AdminShell, type AdminEntry } from "capsomer/react/admin-shell";
+import { AdminShell, type AdminEntry, type AdminShellLabels } from "capsomer/react/admin-shell";
+import { readFolded, writeFolded, withFolded } from "capsomer/admin-shell-fold";
 import { LazyCommandMenu, useCommandHost } from "capsomer/react/command-host";
 import { navCommands, type Command } from "capsomer/react/command-menu";
 // compact cards, and the settings page's schema form and repeater.
@@ -69,10 +70,16 @@ import { getUserContext } from "~/lib/auth.server";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { LazyTestBanner } from "~/components/test-banner-lazy";
 import { BrandMark } from "~/components/brand-mark";
-import { NavGroupToggles, readFolded, writeFolded } from "~/components/nav-group-toggles";
 import { initials } from "capsomer/behavior/avatar";
 import { getDataAccess, can } from "~/lib/data-access";
-import { navFor, phoneTabsFor, type NavIcon, type NavLink } from "~/lib/admin-nav";
+import {
+  NAV_FOLD_COOKIE,
+  currentLinkId,
+  navFor,
+  phoneTabsFor,
+  type NavIcon,
+  type NavLink,
+} from "~/lib/admin-nav";
 import { THEME_COOKIE, THEME_PREF_KEY } from "~/lib/theme";
 
 // The admin and chair areas are apps: every route under this layout hydrates (root.tsx, the `hydrate` handle).
@@ -109,7 +116,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     ...held,
     meetings,
     testMeetings,
-    folded: readFolded(request.headers.get("cookie")),
+    folded: readFolded(request.headers.get("cookie"), NAV_FOLD_COOKIE),
   };
 }
 
@@ -166,14 +173,21 @@ const ICONS: Record<NavIcon, string> = {
 // The phone's bottom bar has room for four short words.
 const TAB_LABELS: Record<string, string> = { "Chair Portal": "Chair", "Abstract Book": "Book" };
 
-function toEntry(link: NavLink, pathname: string): AdminEntry {
+// The menu's own words, in Title Case for labels and buttons (Capsomer's default is sentence case).
+const SHELL_LABELS: Partial<AdminShellLabels> = {
+  collapseMenu: "Collapse Menu",
+  expandMenu: "Expand Menu",
+  refresh: "Refresh",
+};
+
+function toEntry(link: NavLink, currentId: string | undefined): AdminEntry {
   return {
     id: link.id,
     group: link.group ?? undefined,
     label: link.label,
     href: link.href,
     icon: <Icon d={ICONS[link.icon]} className="cap-admin-icon" />,
-    current: pathname === link.href || (!link.end && pathname.startsWith(`${link.href}/`)),
+    current: link.id === currentId,
   };
 }
 
@@ -200,32 +214,15 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
 
   const meetingName = meetings.find((m) => m.id === editionId)?.name;
   const links = navFor(loaderData, editionId, meetingName);
-  const nav = links.map((link) => toEntry(link, pathname));
+  const currentId = currentLinkId(links, pathname);
+  const nav = links.map((link) => toEntry(link, currentId));
 
-  // Folded groups: the cookie's, kept in state so a click folds at once. A group holding the current page stays open.
+  // Folded groups: the cookie's, kept in state so a click folds at once. The shell keeps the group holding the current
+  // page open itself, and the open meeting's own group stays open.
   const [folded, setFolded] = useState<string[]>(loaderData.folded);
-  const onFold = useCallback((label: string) => {
-    setFolded((now) => {
-      const next = now.includes(label) ? now.filter((l) => l !== label) : [...now, label];
-      document.cookie = writeFolded(next);
-      return next;
-    });
-  }, []);
-  const currentGroups = new Set(nav.filter((e) => e.current).map((e) => e.group));
-  const hidden = nav
-    .filter((e) => e.group && folded.includes(e.group) && !currentGroups.has(e.group))
-    .map((e) => e.href);
-  // A folded group's links carry data-folded, which css/admin-nav.css hides in the open menu (and only there: the
-  // phone's sheet and bar keep every page). Set on the server's render too, so nothing moves when the page hydrates.
-  const folds = new Set(hidden);
-  const renderLink = (props: Parameters<typeof routerRenderLink>[0]) =>
-    routerRenderLink(
-      folds.has(props.href) ? ({ ...props, "data-folded": "" } as typeof props) : props,
-    );
-  const groupsSignature = [...new Set(nav.map((e) => e.group))].join("|");
 
   const tabs = phoneTabsFor(links, editionId !== undefined).map((link) => ({
-    ...toEntry(link, pathname),
+    ...toEntry(link, currentId),
     group: undefined,
     label: TAB_LABELS[link.label] ?? link.label,
   }));
@@ -293,7 +290,15 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
       themePrefKey={THEME_PREF_KEY}
       themeCookie={THEME_COOKIE}
       themeInitial={rootData?.theme ?? undefined}
-      renderLink={renderLink}
+      renderLink={routerRenderLink}
+      labels={SHELL_LABELS}
+      foldedGroups={folded}
+      openGroups={meetingName ? [meetingName] : []}
+      onFoldGroup={(label, isFolded) => {
+        const next = withFolded(folded, label, isFolded);
+        document.cookie = writeFolded(next, NAV_FOLD_COOKIE);
+        setFolded(next);
+      }}
       viewSite="/"
       account={
         email
@@ -305,12 +310,6 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
           : undefined
       }
     >
-      <NavGroupToggles
-        folded={folded}
-        onFold={onFold}
-        skip={meetingName ? [meetingName] : []}
-        signature={groupsSignature}
-      />
       <div className="cap-admin-page">
         {editionId && loaderData.testMeetings.includes(editionId) ? <LazyTestBanner /> : null}
         <RouteAnnouncer />

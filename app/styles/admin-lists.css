@@ -1,56 +1,17 @@
-/* Every admin list (components/list-view.tsx): the table dims while the next rows load, the checkbox and action cells
-   keep to their content, and the name column is a link without an underline (the page's links carry the accent). */
-.admin-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-inline-size: 0;
-}
-.admin-list[data-pending] .admin-table {
-  opacity: 0.55;
-  transition: opacity 120ms ease-out;
-}
-.admin-list .list-bar {
-  margin-block-end: 0;
-}
-.admin-table .tick-cell {
-  inline-size: 2.5rem;
-  padding-inline-end: 0;
-}
-.admin-table .action-cell {
-  inline-size: 1%;
-  white-space: nowrap;
-  text-align: end;
-}
-.admin-table .cap-cluster {
+/* The cells of an admin list (Capsomer's AdminList, wrapped in components/admin-list.tsx): the helpers the pages put
+   inside a cell. The list's own layout, ticks, card rows, sort links, bulk bar and loading bar are Capsomer's. */
+.cap-admin-list-table .cap-cluster {
   gap: var(--space-2);
 }
-.admin-table th[scope="row"] {
-  font-weight: 600;
-}
-.admin-table th[scope="row"] a {
-  text-decoration: none;
-  font-weight: 600;
-}
-.admin-table .sub {
+.cap-admin-list-table .sub {
   display: block;
   font-weight: 400;
   color: var(--muted);
   font-size: var(--fs-detail);
 }
-.admin-table .money {
+.cap-admin-list-table .money {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-/* A table must never scroll sideways on a phone: each row is a card (the table's reflow), its action under it. */
-@container cap-table (max-width: 639px) {
-  .admin-table .action-cell {
-    text-align: start;
-    inline-size: auto;
-  }
-  .admin-table .tick-cell {
-    inline-size: auto;
-  }
 }
 
 /* A record's page (a registration): the facts and history on the left, the actions on the right, one column on a phone. */
@@ -94,75 +55,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The search box takes the room the filters leave. */
-.admin-list .list-bar .cap-filter-bar-fields > :first-child {
-  flex: 1 1 18rem;
-  max-inline-size: 30rem;
-}
-
-/* On a phone a row is two lines, never a sideways scroll: the name and the status, then the one figure and the action. */
-@container cap-table (max-width: 639px) {
-  .admin-table .cap-table > tbody > tr {
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: var(--space-3);
-    row-gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-  }
-  .admin-table .cap-table.has-ticks > tbody > tr {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-  .admin-table .cap-table > tbody > tr > :is(td, th)::before {
-    content: none;
-  }
-  .admin-table
-    .cap-table
-    > tbody
-    > tr
-    > td[data-label]:not([data-phone], .action-cell, .tick-cell) {
-    display: none;
-  }
-  .admin-table .cap-table > tbody > tr > th[scope="row"] {
-    grid-column: 1 / 2;
-    grid-row: 1;
-  }
-  .admin-table .cap-table.has-ticks > tbody > tr > .tick-cell {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    padding-block-start: 0.1rem;
-  }
-  .admin-table .cap-table.has-ticks > tbody > tr > th[scope="row"] {
-    grid-column: 2;
-  }
-  .admin-table .cap-table > tbody > tr > [data-phone="status"] {
-    grid-column: -2 / -1;
-    grid-row: 1;
-    justify-self: end;
-  }
-  .admin-table .cap-table > tbody > tr > [data-phone="key"] {
-    grid-column: 1 / 2;
-    grid-row: 2;
-    color: var(--muted);
-  }
-  .admin-table .cap-table.has-ticks > tbody > tr > [data-phone="key"] {
-    grid-column: 2;
-  }
-  .admin-table .cap-table > tbody > tr > [data-phone="key"]::before {
-    content: attr(data-label) " ";
-    display: inline;
-    font-size: var(--fs-detail);
-    text-transform: none;
-    letter-spacing: 0;
-    font-weight: 400;
-    color: var(--muted);
-  }
-  .admin-table .cap-table > tbody > tr > .action-cell {
-    grid-column: -2 / -1;
-    grid-row: 2;
-    justify-self: end;
-    padding: 0;
-  }
-}
-
 .fact-list {
   margin: 0;
   display: flex;
@@ -186,34 +78,21 @@
   overflow-wrap: anywhere;
 }
 
-/* The bar over ticked rows stays in view while the list scrolls. */
-.admin-list .cap-bulk {
-  position: sticky;
-  inset-block-end: var(--space-4);
-  z-index: 3;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.12);
-}
-
 /* A second line under the name that only the phone's card shows (the desktop table has its own column for it). */
-.admin-table .phone-sub {
+.cap-admin-list-table .phone-sub {
   display: none;
 }
 @container cap-table (max-width: 639px) {
-  .admin-table .phone-sub {
+  .cap-admin-list-table .phone-sub {
     display: block;
   }
 }
 
-.admin-table .detail-row > td {
-  padding-block: var(--space-3);
-  background: color-mix(in srgb, var(--text) 3%, transparent);
-}
-
-.admin-table .nowrap {
+.cap-admin-list-table .nowrap {
   white-space: nowrap;
 }
 
-.admin-table .clamp-2 {
+.cap-admin-list-table .clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -228,7 +107,7 @@
 }
 
 /* A name that opens its row (Messages): a button that looks like the other rows' links. */
-.admin-table th[scope="row"] .cap-btn[data-variant="link"] {
+.cap-admin-list-table th[scope="row"] .cap-btn[data-variant="link"] {
   padding-inline: 0;
   min-block-size: 0;
   font-weight: 600;

@@ -14,14 +14,13 @@ import { formatMoney } from "@dustinedwards/site-runtime/money";
 import type { Route } from "./+types/admin.editions.$editionId.registrations";
 import { AdminAction } from "~/components/admin-action";
 import { AdminPage } from "~/components/admin-page";
-import { BalancedTiles } from "~/components/balanced-tiles";
-import { AdminList, type ListColumn } from "~/components/list-view";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { PageMenu } from "~/components/page-menu";
 import { RowAction } from "~/components/confirm-form";
 import { requireRegistrationsEdition } from "~/lib/auth.server";
 import type { getDataAccess } from "~/lib/data-access";
 import { DATE_MEDIUM } from "~/lib/format";
-import { queryList, type ListSpec } from "~/lib/list-query";
+import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import { registrationStatus } from "~/lib/registration-status";
 import { owesRefund, summarizeRegistrations } from "~/lib/registration-summary";
 import { registrationAction } from "~/lib/registration-actions.server";
@@ -111,7 +110,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
   const status = useActionStatus(useActionData<typeof action>());
   const base = `/admin/editions/${edition.id}/registrations`;
 
-  const columns: ListColumn<ShownRow>[] = [
+  const columns: AdminListColumn<ShownRow>[] = [
     {
       key: "name",
       header: "Name",
@@ -241,25 +240,23 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
     >
       <FormStatus status={status} />
       {list.all > 0 ? (
-        <BalancedTiles count={6}>
-          <StatTiles label="Registration figures" layout="grid">
-            {tile("Registered", summary.active, base)}
-            {tile("Canceled", summary.registered - summary.active, `${base}?show=canceled`)}
-            {tile("Received", summary.receivedText, base, {
-              detail: `of ${summary.billedText}`,
-            })}
-            {tile("Balance Due", summary.owedText, `${base}?show=unpaid`, {
-              detail: plural(summary.owing, "registration"),
-              warn: summary.owing > 0,
-            })}
-            {tile("Refunds Due", summary.refundsDue, `${base}?show=refund`, {
-              warn: summary.refundsDue > 0,
-            })}
-            {tile("Checked In", summary.arrived, `${base}?show=arrived`, {
-              detail: `of ${summary.active}`,
-            })}
-          </StatTiles>
-        </BalancedTiles>
+        <StatTiles label="Registration figures" layout="balanced">
+          {tile("Registered", summary.active, base)}
+          {tile("Canceled", summary.registered - summary.active, `${base}?show=canceled`)}
+          {tile("Received", summary.receivedText, base, {
+            detail: `of ${summary.billedText}`,
+          })}
+          {tile("Balance Due", summary.owedText, `${base}?show=unpaid`, {
+            detail: plural(summary.owing, "registration"),
+            warn: summary.owing > 0,
+          })}
+          {tile("Refunds Due", summary.refundsDue, `${base}?show=refund`, {
+            warn: summary.refundsDue > 0,
+          })}
+          {tile("Checked In", summary.arrived, `${base}?show=arrived`, {
+            detail: `of ${summary.active}`,
+          })}
+        </StatTiles>
       ) : null}
       <Stack gap={3}>
         <AdminList

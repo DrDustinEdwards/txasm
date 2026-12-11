@@ -13,9 +13,9 @@ import { FieldPair, FormSection } from "~/components/form-layout";
 import { data, useActionData } from "react-router";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { AdminPage } from "~/components/admin-page";
-import { AdminList, type ListColumn } from "~/components/list-view";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { PageMenu } from "~/components/page-menu";
-import { queryList, type ListSpec } from "~/lib/list-query";
+import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import type { Route } from "./+types/admin.editions.$editionId.certificates";
 import { pageTitle } from "~/lib/site-meta";
 import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
@@ -185,7 +185,7 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
     }),
   );
 
-  const columns: ListColumn<Row>[] = [
+  const columns: AdminListColumn<Row>[] = [
     {
       key: "name",
       header: "Name",

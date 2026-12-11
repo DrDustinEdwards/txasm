@@ -15,8 +15,8 @@ import { requireArea } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { DATE_MEDIUM, DATE_TIME } from "~/lib/format";
 import { RowAction } from "~/components/confirm-form";
-import { AdminList, type ListColumn } from "~/components/list-view";
-import { readListState, type ListShape } from "~/lib/list-query";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
+import { readListState, type ListShape } from "capsomer/behavior/admin-list";
 import { FORM_LIMIT, formError } from "~/lib/form.server";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
@@ -121,7 +121,7 @@ export default function Messages({ loaderData }: Route.ComponentProps) {
   const mailto = (row: Row) =>
     `mailto:${row.email}?subject=${encodeURIComponent(`Your message to the ${labels.name}`)}`;
 
-  const columns: ListColumn<Row>[] = [
+  const columns: AdminListColumn<Row>[] = [
     {
       key: "from",
       header: "From",

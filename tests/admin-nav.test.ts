@@ -4,13 +4,15 @@ import { readFileSync } from "node:fs";
 import {
   MEETING_ITEMS,
   PLATFORM_ITEMS,
+  currentLinkId,
   navFor,
   phoneTabsFor,
   type NavWho,
 } from "../app/lib/admin-nav";
 import { chairSteps } from "../app/lib/chair-pages";
 import { OFFICER_AREAS } from "../app/lib/data-access/core";
-import { readFolded, writeFolded } from "../app/components/nav-group-toggles";
+import { readFolded, writeFolded } from "capsomer/admin-shell-fold";
+import { NAV_FOLD_COOKIE } from "../app/lib/admin-nav";
 
 // The admin menu is data (app/lib/admin-nav.ts). These tests read it for each kind of person and check it against the
 // routes' own guards, so a menu can never list a page its reader would be refused.
@@ -240,10 +242,10 @@ test("every admin route is either in the menu or a page reached from one that is
 
 test("a folded group is remembered in a cookie, names intact", () => {
   const folded = ["Content", "Site Setup", "2027 Spring Meeting, Part 1"];
-  const header = `theme=dark; ${writeFolded(folded).split(";")[0]}`;
-  assert.deepEqual(readFolded(header), folded);
-  assert.deepEqual(readFolded(null), []);
-  assert.deepEqual(readFolded("txasm_nav_folded=%E0%A4%A"), []);
+  const header = `theme=dark; ${writeFolded(folded, NAV_FOLD_COOKIE).split(";")[0]}`;
+  assert.deepEqual(readFolded(header, NAV_FOLD_COOKIE), folded);
+  assert.deepEqual(readFolded(null, NAV_FOLD_COOKIE), []);
+  assert.deepEqual(readFolded(`${NAV_FOLD_COOKIE}=%E0%A4%A`, NAV_FOLD_COOKIE), []);
   assert.equal(OFFICER_AREAS.length, 6);
 });
 
@@ -256,24 +258,20 @@ test("Media Kit is shown to exactly the people who see Features", () => {
   assert.ok(navFor(admin).some((l) => l.label === "Media Kit" && l.href === "/admin/media-kit"));
 });
 
-test("tile columns never leave one tile alone on the last row when a better count exists", async () => {
-  const { lastSpan, tileColumns, tileSteps } = await import("../app/lib/tile-columns");
-  for (let count = 2; count <= 12; count += 1) {
-    for (let max = 2; max <= 6; max += 1) {
-      const columns = tileColumns(count, max);
-      assert.ok(columns >= 1 && columns <= Math.max(max, count <= max ? count : max));
-      const hasGood = Array.from({ length: max - 1 }, (_, i) => i + 2).some(
-        (c) => count <= c || count % c !== 1,
-      );
-      if (hasGood && count > 1)
-        assert.notEqual(count % columns, 1, `${count} tiles, at most ${max}`);
-    }
-  }
-  assert.equal(tileColumns(6, 4), 3);
-  assert.equal(tileColumns(7, 4), 4);
-  assert.equal(tileColumns(5, 6), 5);
-  assert.equal(lastSpan(7, 3), 3);
-  assert.equal(lastSpan(7, 4), 1);
-  assert.equal(lastSpan(6, 3), 1);
-  assert.deepEqual(tileSteps(6, 6), { narrow: 2, mid: 3, wide: 3, full: 6 });
+test("one page is current: a page under another's address is its own, and Home and Overview only on their own address", () => {
+  const platform = navFor(admin);
+  const now = (path: string, links = platform) =>
+    links.find((l) => l.id === currentLinkId(links, path))?.label;
+  assert.equal(now("/admin"), "Home");
+  assert.equal(now("/admin/people"), "People");
+  assert.equal(now("/admin/people/"), "People");
+  assert.equal(now("/admin/people/p-1"), "People");
+  assert.equal(now("/admin/people/review"), "Names to Review");
+  assert.equal(now("/admin/people/schools"), "School Names");
+  assert.equal(now("/admin/members"), "Members");
+  assert.equal(now("/admin/nowhere"), undefined);
+  const meeting = navFor(admin, "ed-a", "2027 Spring Meeting");
+  assert.equal(now("/admin/editions/ed-a", meeting), "Overview");
+  assert.equal(now("/admin/editions/ed-a/registrations", meeting), "Registrations");
+  assert.equal(now("/admin/editions/ed-a/registrations/r-1", meeting), "Registrations");
 });

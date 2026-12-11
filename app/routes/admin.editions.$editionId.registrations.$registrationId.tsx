@@ -16,7 +16,6 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { formatMoney, moneyInputValue } from "@dustinedwards/site-runtime/money";
 import type { Route } from "./+types/admin.editions.$editionId.registrations.$registrationId";
 import { AdminPage } from "~/components/admin-page";
-import { BalancedTiles } from "~/components/balanced-tiles";
 import { ConfirmForm, RowAction } from "~/components/confirm-form";
 import { IntentForm } from "~/components/intent-form";
 import { FactList } from "~/components/fact-list";
@@ -136,25 +135,23 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
         </div>
       ) : null}
 
-      <BalancedTiles count={3}>
-        <StatTiles label="Money" layout="grid">
-          <StatTile figure={money(row.totalCents)} label="Total" />
-          <StatTile figure={money(row.paidCents)} label="Received" />
-          {owedBack ? (
-            <StatTile
-              figure={money(row.refundOwedCents + row.refundNotAssignedCents)}
-              label="Refund Due"
-              tone="warn"
-            />
-          ) : (
-            <StatTile
-              figure={money(canceled ? 0 : row.balanceCents)}
-              label="Balance Due"
-              tone={owesMoney ? "warn" : undefined}
-            />
-          )}
-        </StatTiles>
-      </BalancedTiles>
+      <StatTiles label="Money" layout="balanced">
+        <StatTile figure={money(row.totalCents)} label="Total" />
+        <StatTile figure={money(row.paidCents)} label="Received" />
+        {owedBack ? (
+          <StatTile
+            figure={money(row.refundOwedCents + row.refundNotAssignedCents)}
+            label="Refund Due"
+            tone="warn"
+          />
+        ) : (
+          <StatTile
+            figure={money(canceled ? 0 : row.balanceCents)}
+            label="Balance Due"
+            tone={owesMoney ? "warn" : undefined}
+          />
+        )}
+      </StatTiles>
 
       <div className="detail-grid">
         <Stack gap={6}>

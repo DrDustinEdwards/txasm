@@ -1,9 +1,9 @@
 import { ConfirmButton } from "~/components/confirm-button";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { AdminList, type ListColumn } from "~/components/list-view";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { PageMenu } from "~/components/page-menu";
 import { FormSection } from "~/components/form-layout";
-import { queryList, type ListSpec } from "~/lib/list-query";
+import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import { Link } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
@@ -84,7 +84,7 @@ export default function AdminMembers({ loaderData }: Route.ComponentProps) {
   const submitting = useNavigation().state === "submitting";
   const lapsed = list.state.filters.show === "lapsed";
 
-  const columns: ListColumn<Row>[] = [
+  const columns: AdminListColumn<Row>[] = [
     {
       key: "name",
       header: "Name",

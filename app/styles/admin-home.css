@@ -12,168 +12,23 @@
   gap: var(--space-2);
 }
 
-/* The meeting's dates, earliest first, the next one marked. A rail with a dot per date; a row where there is width,
-   a column on a phone. */
-.date-timeline {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-  gap: var(--space-4) var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.date-step {
-  position: relative;
-  display: grid;
-  align-content: start;
-  gap: var(--space-1);
-  padding-block-start: var(--space-5);
-  color: var(--muted);
-  &::before {
-    content: "";
-    position: absolute;
-    inset-block-start: 0.45rem;
-    inset-inline: 0 calc(var(--space-3) * -1);
-    border-block-start: var(--line-w) solid var(--line-strong);
-  }
-}
-.date-step-dot {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  inline-size: 0.9rem;
-  block-size: 0.9rem;
-  border: 2px solid var(--line-strong);
-  border-radius: 50%;
-  background: var(--ground);
-}
-.date-step-label {
-  color: var(--text);
-  font-weight: var(--weight-semibold);
-}
-.date-step-date {
-  color: var(--text);
-}
-.date-step-time {
-  font-size: var(--fs-detail);
-}
-.date-step[data-state="past"] .date-step-label,
-.date-step[data-state="past"] .date-step-date {
-  color: var(--muted);
-  font-weight: var(--weight-regular);
-}
-.date-step[data-state="past"] .date-step-dot {
-  background: var(--line-strong);
-}
-.date-step[data-state="next"] .date-step-dot {
-  border-color: var(--accent-text);
-  background: var(--accent-text);
-  box-shadow: 0 0 0 4px var(--accent-soft);
-}
-.date-step-flag {
-  justify-self: start;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-s);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  font-size: var(--fs-detail);
-  font-weight: var(--weight-semibold);
-}
-.date-step:last-child::before {
-  inset-inline-end: calc(100% - 0.9rem);
-}
-@media (width < 30rem) {
-  .date-timeline {
-    grid-template-columns: 1fr;
-    gap: 0;
-    padding-inline-start: var(--space-5);
-  }
-  .date-step {
-    padding-block: 0 var(--space-4);
-    padding-inline-start: var(--space-2);
-    &::before {
-      inset-block: 0.9rem calc(var(--space-1) * -1);
-      inset-inline: calc(var(--space-5) * -1 + 0.4rem) auto;
-      border-block-start: 0;
-      border-inline-start: var(--line-w) solid var(--line-strong);
-    }
-  }
-  .date-step:last-child::before {
-    display: none;
-  }
-  .date-step-dot {
-    inset-inline-start: calc(var(--space-5) * -1);
-  }
-}
-
-/* Stat tiles as the dashboards read them: the label on top in the muted ink, the figure large under it, the detail
+/* Stat tiles (the balanced layout) as the dashboards read them: the label on top in the muted ink, the figure large under it, the detail
    last. Capsomer's compact tile keeps figure and label on one line; here the figure is what the eye should land on. */
-.stat-stack {
-  --tiles-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
-}
-.stat-stack .cap-tile-line {
+.cap-tiles[data-layout="balanced"] .cap-tile-line {
   display: grid;
   gap: var(--space-1);
   white-space: normal;
 }
-.stat-stack .cap-tile-label {
+.cap-tiles[data-layout="balanced"] .cap-tile-label {
   order: -1;
   color: var(--muted);
   font-size: var(--fs-detail);
   font-weight: var(--weight-medium);
 }
-.stat-stack .cap-tile-figure {
+.cap-tiles[data-layout="balanced"] .cap-tile-figure {
   font-size: var(--fs-h2);
   line-height: var(--leading-tight);
 }
-.stat-stack .cap-tile-figure small {
+.cap-tiles[data-layout="balanced"] .cap-tile-figure small {
   font-size: var(--fs-detail);
-}
-
-/* Tiles in whole rows at any width: the column count follows the block's own width (the menu takes a share of the
-   screen) and the number of tiles, both worked out in BalancedTiles. A phone's last tile of an odd count takes the
-   whole row. */
-.stat-host {
-  container-type: inline-size;
-}
-.stat-balanced {
-  display: grid;
-  gap: var(--space-3);
-  --tiles-columns: repeat(var(--cols-narrow), minmax(0, 1fr));
-}
-@container (width >= 28rem) {
-  .stat-balanced {
-    --tiles-columns: repeat(var(--cols-mid), minmax(0, 1fr));
-  }
-}
-@container (width >= 40rem) {
-  .stat-balanced {
-    --tiles-columns: repeat(var(--cols-wide), minmax(0, 1fr));
-  }
-}
-@container (width >= 54rem) {
-  .stat-balanced {
-    --tiles-columns: repeat(var(--cols-full), minmax(0, 1fr));
-  }
-}
-.stat-balanced > :not(.stat-wide) li:last-child {
-  grid-column: span var(--last-narrow);
-}
-@container (width >= 28rem) {
-  .stat-balanced > :not(.stat-wide) li:last-child {
-    grid-column: span var(--last-mid);
-  }
-}
-@container (width >= 40rem) {
-  .stat-balanced > :not(.stat-wide) li:last-child {
-    grid-column: span var(--last-wide);
-  }
-}
-@container (width >= 54rem) {
-  .stat-balanced > :not(.stat-wide) li:last-child {
-    grid-column: span var(--last-full);
-  }
-}
-.stat-wide {
-  --tiles-columns: minmax(0, 1fr);
 }

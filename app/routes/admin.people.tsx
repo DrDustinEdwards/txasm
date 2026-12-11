@@ -17,10 +17,10 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { AdminPage } from "~/components/admin-page";
-import { AdminList, type ListColumn } from "~/components/list-view";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { PageMenu } from "~/components/page-menu";
 import { DATE_MEDIUM } from "~/lib/format";
-import { readListState, type ListShape } from "~/lib/list-query";
+import { readListState, type ListShape } from "capsomer/behavior/admin-list";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -120,7 +120,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
   const emails = actionData && "emails" in actionData ? actionData.emails : null;
   const imported = actionData && "imported" in actionData ? actionData.imported : null;
 
-  const columns: ListColumn<(typeof list.rows)[number]>[] = [
+  const columns: AdminListColumn<(typeof list.rows)[number]>[] = [
     {
       key: "name",
       header: "Name",

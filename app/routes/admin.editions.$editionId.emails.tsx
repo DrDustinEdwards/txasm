@@ -5,8 +5,8 @@ import { pageEnvelope } from "capsomer/react/pagination";
 import { formatDate } from "capsomer/behavior/time";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { AdminPage } from "~/components/admin-page";
-import { AdminList, type ListColumn } from "~/components/list-view";
-import { readListState, type ListShape } from "~/lib/list-query";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
+import { readListState, type ListShape } from "capsomer/behavior/admin-list";
 import type { Route } from "./+types/admin.editions.$editionId.emails";
 import { pageTitle } from "~/lib/site-meta";
 import { requireChairEdition } from "~/lib/auth.server";
@@ -75,7 +75,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export default function EditionEmails({ loaderData }: Route.ComponentProps) {
   const { edition, list } = loaderData;
-  const columns: ListColumn<(typeof list.rows)[number]>[] = [
+  const columns: AdminListColumn<(typeof list.rows)[number]>[] = [
     {
       key: "subject",
       header: "Subject",

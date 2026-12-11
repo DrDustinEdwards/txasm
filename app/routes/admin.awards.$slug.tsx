@@ -12,8 +12,8 @@ import { plural } from "@drdustinedwards/site-helpers/text";
 import { Pill } from "capsomer/react/status";
 import { joinMeta } from "~/lib/format";
 import { ButtonLink } from "capsomer/react/link";
-import { AdminList, type ListColumn } from "~/components/list-view";
-import { queryList, type ListSpec } from "~/lib/list-query";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
+import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import type { Route } from "./+types/admin.awards.$slug";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea } from "~/lib/auth.server";
@@ -131,7 +131,7 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
   const errors = fieldErrorsOf(actionData);
   const base = `/admin/awards/${award.slug}`;
 
-  const columns: ListColumn<AwardRecipientView>[] = [
+  const columns: AdminListColumn<AwardRecipientView>[] = [
     {
       key: "name",
       header: "Recipient",
