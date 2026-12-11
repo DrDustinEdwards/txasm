@@ -126,14 +126,24 @@ export function createUndeliverable(db: DB) {
       );
     },
 
-    /** Clears one mark, once the person has a working address. Refused without the People area. */
-    async clear(actor: Actor, id: string): Promise<void> {
+    /**
+     * Clears one mark, once the address works again. Refused without the People area. `lift` runs first with the
+     * address, to take it off Cloudflare's suppression list (suppression-sync.server.ts); if it throws, the mark stays,
+     * because a mark cleared here while Cloudflare still blocks the address would come back with the next send or
+     * nightly read.
+     */
+    async clear(
+      actor: Actor,
+      id: string,
+      lift: (email: string) => Promise<void> = async () => {},
+    ): Promise<void> {
       if (!can(actor, "people")) throw new ForbiddenError();
       const [row] = await db
         .select()
         .from(schema.undeliverableAddress)
         .where(eq(schema.undeliverableAddress.id, id));
       if (!row) throw new NotFoundError();
+      await lift(row.email);
       await db.delete(schema.undeliverableAddress).where(eq(schema.undeliverableAddress.id, id));
     },
   };

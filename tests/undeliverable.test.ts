@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import { type Actor, ForbiddenError } from "../app/lib/data-access";
 import { sendDeliverable } from "../app/lib/deliverability.server";
-import { syncSuppressions } from "../app/lib/suppression-sync.server";
+import { liftSuppression, syncSuppressions } from "../app/lib/suppression-sync.server";
 import { openTestData } from "./d1";
 
 // An address Cloudflare refuses (a hard bounce or a spam complaint) is marked undeliverable, never mailed again, and
@@ -80,7 +80,7 @@ test("a hard bounce on the suppression list marks the address, and a soft bounce
       { email: "stranger@example.org", reason: "hard_bounce" },
     ]),
   );
-  assert.deepEqual(result, { read: 2, marked: 1 });
+  assert.deepEqual(result, { read: 2, marked: 1, truncated: false });
   const marked = await db.prepare("SELECT email, reason FROM undeliverable_address").all();
   assert.deepEqual(marked.results, [{ email: "ana@example.org", reason: "hard_bounce" }]);
 });
@@ -158,4 +158,51 @@ test("an admin clears a mark, and the address is mailed again", async () => {
   sent.length = 0;
   assert.equal((await sendDeliverable(env, mail("ben@example.org"))).sent, true);
   assert.deepEqual(sent, ["ben@example.org"]);
+});
+
+test("a list longer than one run reads is reported as unfinished", async () => {
+  const endless = (async () =>
+    Response.json({
+      success: true,
+      result: [],
+      result_info: { next_cursor: "more" },
+    })) as unknown as typeof fetch;
+  const result = await syncSuppressions(syncEnv(), endless);
+  assert.equal(result?.truncated, true);
+});
+
+test("clearing a mark takes the address off Cloudflare's list first", async () => {
+  await da.undeliverable.markKnown([{ email: "ben@example.org", reason: "hard_bounce" }]);
+  const id = (await da.undeliverable.among(["ben@example.org"])).get("ben@example.org")
+    ?.id as string;
+  const calls: string[] = [];
+  const cloudflare = (async (url: URL | string | Request, init?: RequestInit) => {
+    calls.push(`${init?.method ?? "GET"} ${String(url)}`);
+    if (init?.method === "DELETE") return Response.json({ success: true });
+    return Response.json({
+      success: true,
+      result: [{ id: "s1", email: "ben@example.org", read_only: false }],
+    });
+  }) as unknown as typeof fetch;
+  await da.undeliverable.clear(admin, id, (email) => liftSuppression(syncEnv(), email, cloudflare));
+  assert.equal((await da.undeliverable.among(["ben@example.org"])).size, 0);
+  assert.equal(calls.length, 2);
+  assert.match(calls[0], /^GET .*suppressions\?email=ben%40example\.org$/);
+  assert.match(calls[1], /^DELETE .*suppressions\/s1$/);
+});
+
+test("an entry only Cloudflare can lift keeps the mark", async () => {
+  await da.undeliverable.markKnown([{ email: "ben@example.org", reason: "hard_bounce" }]);
+  const id = (await da.undeliverable.among(["ben@example.org"])).get("ben@example.org")
+    ?.id as string;
+  const readOnly = (async () =>
+    Response.json({
+      success: true,
+      result: [{ id: "s2", email: "ben@example.org", read_only: true }],
+    })) as unknown as typeof fetch;
+  await assert.rejects(
+    da.undeliverable.clear(admin, id, (email) => liftSuppression(syncEnv(), email, readOnly)),
+    /only its support can lift it/,
+  );
+  assert.equal((await da.undeliverable.among(["ben@example.org"])).size, 1);
 });

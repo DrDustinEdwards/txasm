@@ -34,6 +34,7 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { termLabel } from "~/lib/data-access/officers";
 import { formatDate } from "capsomer/behavior/time";
+import { liftSuppression } from "~/lib/suppression-sync.server";
 import { DATE_MEDIUM } from "~/lib/format";
 import { EMAIL_SOURCE_LABELS, UNDELIVERABLE_LABELS } from "~/lib/vocab";
 import { MeetingsList, MembershipLine, ServedList } from "~/components/person-service";
@@ -92,7 +93,9 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         await da.people.split(actor, params.id);
         return { ok: "Merge undone." };
       case "clearUndeliverable":
-        await da.undeliverable.clear(actor, text("addressId"));
+        await da.undeliverable.clear(actor, text("addressId"), (email) =>
+          liftSuppression(context.get(cloudflareContext).env, email),
+        );
         return { ok: "Mark cleared." };
     }
   } catch (error) {
