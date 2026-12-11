@@ -152,7 +152,7 @@ export default function AdminOfficer({ loaderData }: Route.ComponentProps) {
               id="termEnd"
               name="termEnd"
               label="Term End Year"
-              help="A term ends on June 30 of this year."
+              help="A term ends on June 30 of this year. Leave it empty when the end is not known."
               inputMode="numeric"
               defaultValue={row?.termEnd ?? ""}
               error={errorFor(errors, "termEnd")}
