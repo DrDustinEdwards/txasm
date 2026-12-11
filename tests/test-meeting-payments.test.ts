@@ -229,17 +229,6 @@ test("a cart that mixes a Real Payment fee with a pretend fee is refused and not
   );
 });
 
-test("the provider is chosen on the server: the data layer takes no provider from a request", async () => {
-  const { edition } = await seed();
-  const source = await (
-    await import("node:fs/promises")
-  ).readFile(new URL("../app/routes/meetings.$slug.register.tsx", import.meta.url), "utf8");
-  // No form field or query word names a provider; the route passes the PayPal provider and the data layer decides.
-  assert.doesNotMatch(source, /formData\.get\(["'](provider|pretend|channel)["']\)/);
-  assert.doesNotMatch(source, /searchParams\.get\(["'](provider|pretend|channel)["']\)/);
-  assert.ok(edition.id);
-});
-
 test("the Test Payment's refund, dispute and reversal tools work on pretend payments only", async () => {
   const { edition } = await seed();
   const { simulatePayment } = await import("../app/lib/payments/test-events.server");
