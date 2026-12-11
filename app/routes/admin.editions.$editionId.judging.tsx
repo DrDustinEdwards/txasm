@@ -127,6 +127,8 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
   const base = `/admin/editions/${edition.id}`;
   const rows = useOpenRows();
   const assign = useAddPanel(actionData);
+  // A panel left open when judging closes goes away with it: the server refuses the run anyway.
+  const assignOpen = assign.open && !closed;
 
   const scored = judges.reduce((sum, judge) => sum + judge.scored, 0);
   const assigned = judges.reduce((sum, judge) => sum + judge.assigned, 0);
@@ -137,7 +139,7 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
       edition={edition}
       actions={
         <>
-          <PanelButton panel={assign} primary disabled={closed}>
+          <PanelButton panel={{ open: assignOpen, show: assign.show }} primary disabled={closed}>
             Assign Automatically
           </PanelButton>
           <PageMenu
@@ -188,7 +190,7 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
         )}
       </div>
 
-      <AddPanel open={assign.open} title="Assign Automatically" id="assign-automatically">
+      <AddPanel open={assignOpen} title="Assign Automatically" id="assign-automatically">
         <AdminForm
           intent="auto"
           submit="Assign Automatically"
