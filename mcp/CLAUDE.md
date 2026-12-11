@@ -4,7 +4,7 @@ The repo's CLAUDE.md governs this folder too.
 
 ## What this is
 
-TXASM Admin: the admin MCP server for txasm.org, its own Cloudflare Worker `txasm-admin-mcp`, a wrapper over the
+TXASM Admin: the admin MCP server for txasm.org (https://admin-mcp.txasm.org/mcp, on since 2026-12-11), its own Cloudflare Worker `txasm-admin-mcp`, a wrapper over the
 site's `/api/admin` (`app/lib/admin-api.server.ts`), which acts as the main admin and owns every rule. Own package.json
 and npm lockfile (no workspace dependency). Built from Foxing Admin's (foxing `mcp/`).
 
