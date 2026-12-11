@@ -60,5 +60,5 @@ A mail from a test meeting sends normally, with the subject starting "[Test]" an
 
 ## Limits
 
-- Files in storage that a deleted test meeting's documents pointed to are not removed.
+- A stored file of a deleted test meeting that cannot be deleted from storage is logged (`test_meeting_file_not_deleted`) and left; the rows are still removed.
 - Only a Real Payment's refund must be done in PayPal itself.
