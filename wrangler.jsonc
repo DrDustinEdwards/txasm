@@ -92,5 +92,5 @@
   "send_email": [{ "name": "SEND_EMAIL" }],
   // Every minute: the updates Carrel scheduled on the site pages go live (workers/app.ts). 03:00 UTC daily: the
   // backups, the 404 pruning, and the deadline jobs and reminders as they are wired (tune per edition windows).
-  "triggers": { "crons": ["* * * * *", "0 3 * * *", "0 3 * * 1"] },
+  "triggers": { "crons": ["* * * * *", "0 3 * * *"] },
 }
