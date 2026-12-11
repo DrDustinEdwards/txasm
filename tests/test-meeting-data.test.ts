@@ -119,8 +119,14 @@ test("a meeting with a registration, payment or abstract cannot become a test me
     .run()
     .then(
       () => assert.fail("the database let a test meeting become real"),
-      (error: Error) => assert.match(String(error.message), /test/i),
+      (error: Error) =>
+        assert.match(String(error.message), /a test meeting never becomes a real meeting/),
     );
+  // And it stayed one.
+  assert.equal(
+    (await one<{ t: number }>("SELECT is_test AS t FROM edition WHERE id = 'ed-empty'"))?.t,
+    1,
+  );
   for (const held of ["registration", "abstract", "payment"] as const) {
     const id = `ed-${held}`;
     await db
