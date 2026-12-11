@@ -353,7 +353,7 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
           {unmatched.length === 0 ? (
             <Text>No unplaced event.</Text>
           ) : (
-            <ul className="divided" aria-label="Events that matched no payment">
+            <ul className="divided" aria-label="Events That Matched No Payment">
               {unmatched.map((event) => (
                 <li key={event.id} className="row-pad">
                   <Stack gap={1}>

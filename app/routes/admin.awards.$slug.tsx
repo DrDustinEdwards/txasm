@@ -185,7 +185,9 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
       }
       actions={
         <>
-          <ButtonLink to={`/awards/${award.slug}`}>Public Page</ButtonLink>
+          <ButtonLink to={`/awards/${award.slug}`} variant="secondary">
+            Public Page
+          </ButtonLink>
           <PanelButton panel={edit}>Edit Award</PanelButton>
           <ButtonLink to={`${base}/recipients/new`} variant={edit.open ? undefined : "primary"}>
             Add Recipient

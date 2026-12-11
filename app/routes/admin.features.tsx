@@ -47,7 +47,7 @@ function TagFilter({
       className="cap-chips"
       data-variant="solid"
       role="group"
-      aria-label="Filter features by who"
+      aria-label="Filter Features by Who"
     >
       {FILTERS.map((value) => (
         <button

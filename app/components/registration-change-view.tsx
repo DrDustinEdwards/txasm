@@ -1,5 +1,6 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Banner } from "capsomer/react/banner";
+import { ButtonLink } from "capsomer/react/link";
 import { fieldErrorsOf } from "~/lib/field-errors";
 import { FormErrors } from "~/components/form-errors";
 import {
@@ -48,7 +49,14 @@ export function RegistrationChangeView({
     <>
       <FormErrors errors={errors} post={actionData} />
       <FormStatus status={status} />
-      {blocked ? <Banner tone="warn">{blocked}</Banner> : null}
+      {blocked ? (
+        <>
+          <Banner tone="warn">{blocked}</Banner>
+          <div>
+            <ButtonLink to={backTo}>Back</ButtonLink>
+          </div>
+        </>
+      ) : null}
       {options ? (
         <RegistrationChangeForm
           registration={options.registration}

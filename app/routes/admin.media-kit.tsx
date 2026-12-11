@@ -143,7 +143,7 @@ export default function AdminMediaKit() {
                       className="media-kit-chip"
                       style={{ background: color.hex }}
                       role="img"
-                      aria-label={`${color.name} swatch`}
+                      aria-label={`${color.name} Swatch`}
                     />
                     <Title as="h3" size={5}>
                       {color.name}
@@ -158,7 +158,7 @@ export default function AdminMediaKit() {
                             text={color.hex}
                             variant="quiet"
                             size="sm"
-                            aria-label={`Copy ${color.name} hex`}
+                            aria-label={`Copy ${color.name} Hex`}
                           >
                             Copy
                           </CopyButton>
