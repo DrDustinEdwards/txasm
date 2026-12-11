@@ -479,6 +479,12 @@ test("the cron lists the minute, daily and weekly jobs, and the daily retention 
   const env = workerEnv as unknown as Env;
   const jobs = cronJobs(env);
   assert.deepEqual(Object.keys(jobs).sort(), ["* * * * *", "0 3 * * *", "0 3 * * 1"]);
+  // Each list's cron is a trigger the Worker really has, or its jobs never run.
+  const crons = /"crons":\s*\[([^\]]*)\]/.exec(readFileSync("wrangler.jsonc", "utf8"))?.[1] ?? "";
+  assert.deepEqual(
+    [...crons.matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort(),
+    Object.keys(jobs).sort(),
+  );
   assert.deepEqual(
     jobs["0 3 * * 1"].map((job) => [job.name, job.everyMinutes]),
     [["suppression-sync", 7 * 24 * 60]],
