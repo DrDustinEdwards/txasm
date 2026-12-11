@@ -1,10 +1,12 @@
-import { and, asc, eq, inArray, ne } from "drizzle-orm";
+import { type AnyColumn, and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { chunked } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import type { UndeliverableReason } from "../../db/mail-schema";
 import { type Actor, type DB, can, ForbiddenError, NotFoundError } from "./core";
 
 const lower = (email: string) => email.trim().toLowerCase();
+/** A stored address as compared here: marks are kept lowercased, so the address it is matched against is read the same way. */
+const lowered = (column: AnyColumn) => sql<string>`lower(${column})`;
 
 /** How many addresses one query names, under D1's limit on bound values. */
 const ADDRESSES_PER_QUERY = 40;
@@ -21,15 +23,15 @@ export function createUndeliverable(db: DB) {
         db
           .select({ email: schema.personEmail.email })
           .from(schema.personEmail)
-          .where(inArray(schema.personEmail.email, part)),
+          .where(inArray(lowered(schema.personEmail.email), part)),
         db
           .select({ email: schema.user.email })
           .from(schema.user)
-          .where(inArray(schema.user.email, part)),
+          .where(inArray(lowered(schema.user.email), part)),
         db
           .select({ email: schema.registration.email })
           .from(schema.registration)
-          .where(inArray(schema.registration.email, part)),
+          .where(inArray(lowered(schema.registration.email), part)),
       ]);
       for (const row of [...people, ...accounts, ...registrations]) found.add(lower(row.email));
     }
@@ -61,11 +63,12 @@ export function createUndeliverable(db: DB) {
         .from(schema.undeliverableAddress)
         .where(eq(schema.undeliverableAddress.email, email));
       if (!existing) {
-        await db
+        const inserted = await db
           .insert(schema.undeliverableAddress)
           .values({ email, reason })
-          .onConflictDoNothing();
-        return true;
+          .onConflictDoNothing()
+          .returning({ id: schema.undeliverableAddress.id });
+        return inserted.length > 0;
       }
       if (existing.reason === "suppressed" && reason !== "suppressed") {
         await db
@@ -98,7 +101,7 @@ export function createUndeliverable(db: DB) {
       const [own] = await db
         .select({ personId: schema.personEmail.personId })
         .from(schema.personEmail)
-        .where(eq(schema.personEmail.email, email));
+        .where(eq(lowered(schema.personEmail.email), email));
       if (!own) return null;
       const others = await db
         .select({ email: schema.personEmail.email, preferred: schema.personEmail.preferred })
@@ -107,12 +110,14 @@ export function createUndeliverable(db: DB) {
           and(
             eq(schema.personEmail.personId, own.personId),
             eq(schema.personEmail.verified, true),
-            ne(schema.personEmail.email, email),
+            ne(lowered(schema.personEmail.email), email),
           ),
         )
         .orderBy(asc(schema.personEmail.createdAt));
-      const blocked = new Set((await markedAmong(others.map((o) => o.email))).map((m) => m.email));
-      const open = others.filter((o) => !blocked.has(o.email));
+      const blocked = new Set(
+        (await markedAmong(others.map((o) => lower(o.email)))).map((m) => m.email),
+      );
+      const open = others.filter((o) => !blocked.has(lower(o.email)));
       return (open.find((o) => o.preferred) ?? open[0])?.email ?? null;
     },
 

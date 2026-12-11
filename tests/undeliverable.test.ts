@@ -206,3 +206,25 @@ test("an entry only Cloudflare can lift keeps the mark", async () => {
   );
   assert.equal((await da.undeliverable.among(["ben@example.org"])).size, 1);
 });
+
+test("an address stored with capitals is still marked and skipped", async () => {
+  await db.batch([
+    db.prepare(
+      "INSERT INTO person (id, display_name, created_at, updated_at) VALUES ('p3', 'Cara Fenn', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO person_email (id, person_id, email, verified, preferred, created_at) VALUES ('e5', 'p3', 'Cara@Example.org', 1, 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO person_email (id, person_id, email, verified, preferred, created_at) VALUES ('e6', 'p3', 'Cara.Lab@Example.org', 1, 0, 2)",
+    ),
+  ]);
+  const result = await syncSuppressions(
+    syncEnv(),
+    suppressionList([{ email: "cara@example.org", reason: "hard_bounce" }]),
+  );
+  assert.equal(result?.marked, 1);
+  sent.length = 0;
+  assert.equal((await sendDeliverable(env, mail("Cara@Example.org"))).sent, true);
+  assert.deepEqual(sent, ["Cara.Lab@Example.org"]);
+});
