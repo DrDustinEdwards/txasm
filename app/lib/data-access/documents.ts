@@ -130,6 +130,7 @@ export function createDocuments(db: DB) {
           editionSlug: schema.edition.slug,
           year: schema.document.year,
           season: schema.document.season,
+          updatedAt: schema.document.updatedAt,
         })
         .from(schema.document)
         .leftJoin(schema.edition, eq(schema.edition.id, schema.document.editionId))

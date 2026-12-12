@@ -6,6 +6,7 @@
  * Capsid holds.
  */
 
+import type { ApiCallResult } from "@dustinedwards/site-runtime/admin-mcp-kit";
 import { ApiLegError, callApi } from "@dustinedwards/site-runtime/mcp-server";
 
 export interface ApiEnv {
@@ -13,14 +14,6 @@ export interface ApiEnv {
   /** The URL the bound Worker sees. A service binding ignores the host; the app reads its own URL. */
   SITE_ORIGIN: string;
   ADMIN_OPERATOR_TOKEN: string;
-}
-
-export interface ApiCallResult {
-  status: number;
-  ok: boolean;
-  data?: unknown;
-  /** On failure, the API's message VERBATIM. Never summarized or softened. */
-  error?: string;
 }
 
 export { ApiLegError };
@@ -33,7 +26,7 @@ const LEG = {
 };
 
 /** One tool of the admin API (app/lib/admin-api.server.ts in the site). Its JSON comes back as sent. */
-export async function callAdmin(
+export async function callAdminTool(
   env: Partial<ApiEnv>,
   tool: string,
   args: Record<string, unknown> = {},

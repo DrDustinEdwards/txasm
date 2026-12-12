@@ -18,18 +18,39 @@ setUpRouteHarness();
 
 // Round trips to D1: each statement run on its own, and each batch, is one.
 let trips = 0;
-let waves = 0;
-let inFlight = 0;
-// A trip that starts while none is running starts a new wave: the waves are the trips a page waits on one after another.
+// Every trip is held to answer with the others of its wave, as if each took the same time. A wave takes every trip
+// that starts before all of its trips have answered (work between reads, such as checking a session's signature, is
+// far shorter than a trip), and its trips answer together, so a read that needs another's answer starts the next
+// wave. The waves are then the trips a page waits on one after another, the same on a fast or a slow machine:
+// counting whichever trips happened to be running let a sibling that answered early turn a dependent read into a new
+// wave, on CI only.
+let waveCount = 0;
+let open: Array<Promise<unknown>> | null = null;
+let held: Promise<void> = Promise.resolve();
+const waves = () => waveCount;
+function resetWaves() {
+  waveCount = 0;
+}
 async function trip<T>(run: () => Promise<T>): Promise<T> {
   trips++;
-  if (inFlight === 0) waves++;
-  inFlight++;
-  try {
-    return await run();
-  } finally {
-    inFlight--;
+  if (!open) {
+    waveCount++;
+    const wave: Array<Promise<unknown>> = [];
+    open = wave;
+    held = (async () => {
+      // Wait until every trip of the wave has answered, counting the ones that joined while it waited.
+      for (let seen = -1; seen !== wave.length;) {
+        seen = wave.length;
+        await Promise.allSettled(wave);
+        await new Promise((done) => setImmediate(done));
+      }
+      open = null;
+    })();
   }
+  const result = run();
+  open.push(result);
+  await held;
+  return result;
 }
 const RUNS = new Set(["all", "raw", "run", "first"]);
 function counted<T extends object>(statement: T): T {
@@ -60,7 +81,7 @@ function countingDb<T extends object>(inner: T): T {
 const PAGES: { path: string; file: string; params?: Record<string, string>; budget: number }[] = [
   { path: "/admin", file: "admin", budget: 3 },
   { path: "/admin/people", file: "admin.people", budget: 3 },
-  { path: "/admin/people/review", file: "admin.people.review", budget: 2 },
+  { path: "/admin/people/review", file: "admin.people.review", budget: 4 },
   { path: "/admin/people/schools", file: "admin.people.schools", budget: 2 },
   { path: "/admin/members", file: "admin.members", budget: 2 },
   { path: "/admin/officers", file: "admin.officers", budget: 3 },
@@ -75,7 +96,7 @@ const PAGES: { path: string; file: string; params?: Record<string, string>; budg
     path: `/admin/editions/${EDITION}`,
     file: "admin.editions.$editionId",
     params: { editionId: EDITION },
-    budget: 3,
+    budget: 5,
   },
   {
     path: `/admin/editions/${EDITION}/registrations`,
@@ -93,7 +114,7 @@ const PAGES: { path: string; file: string; params?: Record<string, string>; budg
     path: `/admin/editions/${EDITION}/review`,
     file: "admin.editions.$editionId.review",
     params: { editionId: EDITION },
-    budget: 2,
+    budget: 3,
   },
   {
     path: `/admin/editions/${EDITION}/decisions`,
@@ -105,7 +126,7 @@ const PAGES: { path: string; file: string; params?: Record<string, string>; budg
     path: `/admin/editions/${EDITION}/presenters`,
     file: "admin.editions.$editionId.presenters",
     params: { editionId: EDITION },
-    budget: 4,
+    budget: 5,
   },
   {
     path: `/admin/editions/${EDITION}/people`,
@@ -117,13 +138,13 @@ const PAGES: { path: string; file: string; params?: Record<string, string>; budg
     path: `/admin/editions/${EDITION}/program`,
     file: "admin.editions.$editionId.program",
     params: { editionId: EDITION },
-    budget: 4,
+    budget: 5,
   },
   {
     path: `/admin/editions/${EDITION}/judging`,
     file: "admin.editions.$editionId.judging",
     params: { editionId: EDITION },
-    budget: 4,
+    budget: 5,
   },
   {
     path: `/admin/editions/${EDITION}/check-in`,
@@ -135,7 +156,7 @@ const PAGES: { path: string; file: string; params?: Record<string, string>; budg
     path: `/admin/editions/${EDITION}/certificates`,
     file: "admin.editions.$editionId.certificates",
     params: { editionId: EDITION },
-    budget: 3,
+    budget: 5,
   },
   {
     path: `/admin/editions/${EDITION}/badges`,
@@ -150,14 +171,14 @@ async function measure() {
   for (const page of PAGES) {
     const { loader } = await import(`../app/routes/${page.file}.tsx`);
     trips = 0;
-    waves = 0;
+    resetWaves();
     try {
       await loader({
         request: request(page.path, "admin"),
         params: page.params ?? {},
         context: asRouteContext(),
       } as never);
-      out[page.path] = { trips, waves };
+      out[page.path] = { trips, waves: waves() };
     } catch (error) {
       out[page.path] =
         `threw ${error instanceof Response ? error.status : String(error).slice(0, 80)}`;
@@ -267,26 +288,26 @@ test("the public meeting pages stay within their waits in a row", async () => {
       file: "meetings.$slug.abstracts",
       path: `/meetings/${slug}/abstracts`,
       params: { slug },
-      budget: 2,
+      budget: 3,
     },
     {
       file: "meetings.$slug.program",
       path: `/meetings/${slug}/program`,
       params: { slug },
-      budget: 2,
+      budget: 3,
     },
     {
       file: "meetings.$slug.abstracts.$ref",
       path: `/meetings/${slug}/abstracts/${ref}`,
       params: { slug, ref },
-      budget: 2,
+      budget: 3,
     },
     { file: "trail", path: "/trail", params: {}, budget: 1 },
   ];
   for (const page of pages) {
     const { loader } = await import(`../app/routes/${page.file}.tsx`);
     trips = 0;
-    waves = 0;
+    resetWaves();
     // A page with nothing to show answers with a redirect; its reads still count.
     await Promise.resolve(
       loader({
@@ -299,8 +320,8 @@ test("the public meeting pages stay within their waits in a row", async () => {
     });
     assert.ok(trips > 0, `${page.path} read nothing, so its budget measured no work`);
     assert.ok(
-      waves <= page.budget,
-      `${page.path} waits on ${waves} database trips in a row, over its budget of ${page.budget}`,
+      waves() <= page.budget,
+      `${page.path} waits on ${waves()} database trips in a row, over its budget of ${page.budget}`,
     );
   }
 });

@@ -13,7 +13,7 @@ import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireActor, requireAdmin } from "~/lib/auth.server";
+import { asAdmin, requireActor, requireAdmin } from "~/lib/auth.server";
 import {
   can,
   getDataAccess,
@@ -41,7 +41,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   if (!isAdmin(asked.actor) && !isOfficer(asked.actor) && isChairAnywhere(asked.actor)) {
     throw redirect("/chair");
   }
-  const { actor } = isOfficer(asked.actor) ? asked : await requireAdmin(request);
+  const { actor } = isOfficer(asked.actor) ? asked : await asAdmin(request, asked);
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
   const canMeetings = can(actor, "meetings");

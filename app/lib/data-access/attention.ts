@@ -98,21 +98,73 @@ export function createAttention(db: DB) {
           .map((e) => e.id),
       );
 
-      if (money.length > 0) {
-        const regs = await db
-          .select({
-            id: schema.registration.id,
-            editionId: schema.registration.editionId,
-            status: schema.registration.status,
-            paymentStatus: schema.registration.paymentStatus,
-            totalCents: schema.registration.totalCents,
-            balanceCents: schema.registration.balanceCents,
-            noRefundAfter: schema.registration.noRefundAfter,
-            canceledAt: schema.registration.canceledAt,
-          })
-          .from(schema.registration)
-          .where(inList(schema.registration.editionId, money));
-        const { orphaned, paidTwice } = await refundFlags(db, money);
+      // Reviewing and deciding go on in two stages; before them nothing is waiting, after them nothing is open.
+      const reviewIds = open
+        .filter((e) => chairs.includes(e.id) && reviewing.has(e.id))
+        .map((e) => e.id);
+      // Everything after the open meetings is read in one wave.
+      const [regs, flags, abstracts, overdue, waiting] = await Promise.all([
+        money.length > 0
+          ? db
+              .select({
+                id: schema.registration.id,
+                editionId: schema.registration.editionId,
+                status: schema.registration.status,
+                paymentStatus: schema.registration.paymentStatus,
+                totalCents: schema.registration.totalCents,
+                balanceCents: schema.registration.balanceCents,
+                noRefundAfter: schema.registration.noRefundAfter,
+                canceledAt: schema.registration.canceledAt,
+              })
+              .from(schema.registration)
+              .where(inList(schema.registration.editionId, money))
+          : [],
+        money.length > 0 ? refundFlags(db, money) : null,
+        reviewIds.length > 0
+          ? db
+              .select({
+                editionId: schema.abstract.editionId,
+                noReviewer: sql<number>`sum(case when not exists (select 1 from review_assignment ra where ra.abstract_id = abstract.id) then 1 else 0 end)`,
+                undecided: sql<number>`sum(case when not exists (select 1 from decision d where d.abstract_id = abstract.id) then 1 else 0 end)`,
+              })
+              .from(schema.abstract)
+              .where(
+                and(
+                  inList(schema.abstract.editionId, reviewIds),
+                  notInArray(schema.abstract.status, ["draft", "withdrawn"]),
+                ),
+              )
+              .groupBy(schema.abstract.editionId)
+          : [],
+        reviewIds.length > 0
+          ? db
+              .select({ editionId: schema.reviewAssignment.editionId, n: count() })
+              .from(schema.reviewAssignment)
+              .innerJoin(schema.edition, eq(schema.edition.id, schema.reviewAssignment.editionId))
+              .innerJoin(
+                schema.abstract,
+                eq(schema.abstract.id, schema.reviewAssignment.abstractId),
+              )
+              .leftJoin(schema.review, eq(schema.review.assignmentId, schema.reviewAssignment.id))
+              .where(
+                and(
+                  inList(schema.reviewAssignment.editionId, reviewIds),
+                  inArray(schema.abstract.status, ["submitted", "under_review"]),
+                  or(isNull(schema.review.status), ne(schema.review.status, "submitted")),
+                  sql`coalesce(${schema.reviewAssignment.dueAt}, ${schema.edition.reviewDeadline}) < ${now.getTime()}`,
+                ),
+              )
+              .groupBy(schema.reviewAssignment.editionId)
+          : [],
+        can(actor, "messages")
+          ? db
+              .select({ n: count() })
+              .from(schema.contactMessage)
+              .where(isNull(schema.contactMessage.handledAt))
+          : null,
+      ]);
+      if (flags) {
+        const { orphaned, paidTwice } = flags;
         for (const row of regs) {
           const into = rows.get(row.editionId);
           if (!into) continue;
@@ -129,62 +181,17 @@ export function createAttention(db: DB) {
           if (owed) into.refundsDue += 1;
         }
       }
-
-      // Reviewing and deciding go on in two stages; before them nothing is waiting, after them nothing is open.
-      const reviewIds = open
-        .filter((e) => chairs.includes(e.id) && reviewing.has(e.id))
-        .map((e) => e.id);
-      if (reviewIds.length > 0) {
-        const abstracts = await db
-          .select({
-            editionId: schema.abstract.editionId,
-            noReviewer: sql<number>`sum(case when not exists (select 1 from review_assignment ra where ra.abstract_id = abstract.id) then 1 else 0 end)`,
-            undecided: sql<number>`sum(case when not exists (select 1 from decision d where d.abstract_id = abstract.id) then 1 else 0 end)`,
-          })
-          .from(schema.abstract)
-          .where(
-            and(
-              inList(schema.abstract.editionId, reviewIds),
-              notInArray(schema.abstract.status, ["draft", "withdrawn"]),
-            ),
-          )
-          .groupBy(schema.abstract.editionId);
-        for (const row of abstracts) {
-          const into = rows.get(row.editionId);
-          if (!into) continue;
-          into.noReviewer = num(row.noReviewer);
-          into.undecided = num(row.undecided);
-        }
-        // Not sent past its due date: the assignment's own, else the meeting's review deadline.
-        const overdue = await db
-          .select({ editionId: schema.reviewAssignment.editionId, n: count() })
-          .from(schema.reviewAssignment)
-          .innerJoin(schema.edition, eq(schema.edition.id, schema.reviewAssignment.editionId))
-          .innerJoin(schema.abstract, eq(schema.abstract.id, schema.reviewAssignment.abstractId))
-          .leftJoin(schema.review, eq(schema.review.assignmentId, schema.reviewAssignment.id))
-          .where(
-            and(
-              inList(schema.reviewAssignment.editionId, reviewIds),
-              inArray(schema.abstract.status, ["submitted", "under_review"]),
-              or(isNull(schema.review.status), ne(schema.review.status, "submitted")),
-              sql`coalesce(${schema.reviewAssignment.dueAt}, ${schema.edition.reviewDeadline}) < ${now.getTime()}`,
-            ),
-          )
-          .groupBy(schema.reviewAssignment.editionId);
-        for (const row of overdue) {
-          const into = rows.get(row.editionId);
-          if (into) into.reviewsOverdue = row.n;
-        }
+      for (const row of abstracts) {
+        const into = rows.get(row.editionId);
+        if (!into) continue;
+        into.noReviewer = num(row.noReviewer);
+        into.undecided = num(row.undecided);
       }
-
-      let messagesWaiting: number | null = null;
-      if (can(actor, "messages")) {
-        const [waiting] = await db
-          .select({ n: count() })
-          .from(schema.contactMessage)
-          .where(isNull(schema.contactMessage.handledAt));
-        messagesWaiting = waiting?.n ?? 0;
+      for (const row of overdue) {
+        const into = rows.get(row.editionId);
+        if (into) into.reviewsOverdue = row.n;
       }
+      const messagesWaiting = waiting ? (waiting[0]?.n ?? 0) : null;
 
       return {
         meetings: [...rows.values()].filter(

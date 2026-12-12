@@ -3,13 +3,16 @@
 import { z } from "zod";
 import {
   READ_ONLY,
+  type Annotations,
+  type ToolDefinition,
+} from "@dustinedwards/site-runtime/admin-mcp-kit";
+import {
   apiTool,
   confirmSchema,
   confirmationFields,
   confirmedApiTool,
   record,
-  type Annotations,
-  type ToolDefinition,
+  type ToolEnv,
 } from "./tool-kit";
 
 const meetingSchema = z
@@ -29,7 +32,7 @@ const WRITE: Annotations = {
 const loose = (shape: z.ZodRawShape = {}) =>
   z.looseObject({ notice: z.string().optional(), ...shape });
 
-export const TOOLS: ToolDefinition[] = [
+export const TOOLS: ToolDefinition<ToolEnv>[] = [
   {
     name: "txasm_whats_next",
     scope: "read",

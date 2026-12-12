@@ -39,7 +39,7 @@ export const displayName = (row: Pick<BadgeRow, "firstName" | "lastName" | "badg
   row.badgeName?.trim() || `${row.firstName} ${row.lastName}`.trim();
 
 /** The start of `day` (YYYY-MM-DD) in the meeting's zone, in milliseconds; null when it is not a date. */
-export function dayStart(day: string): number | null {
+export function meetingDayStart(day: string): number | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
   const moment = fromDateTimeLocal(`${day}T00:00`, MEETING_ZONE);
   return moment && !Number.isNaN(moment.getTime()) ? moment.getTime() : null;
@@ -61,7 +61,7 @@ export function selectBadges(rows: readonly BadgeRow[], choice: BadgeChoice): Ba
       return rows.filter((row) => wanted.has(row.categoryId));
     }
     case "since": {
-      const from = dayStart(choice.since);
+      const from = meetingDayStart(choice.since);
       return from === null ? [] : rows.filter((row) => row.registeredAt >= from);
     }
   }

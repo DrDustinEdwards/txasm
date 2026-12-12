@@ -1,3 +1,4 @@
+import { spaceSlashes } from "~/lib/format";
 import "../styles/awards.css";
 import { yearText } from "~/lib/year-range";
 import { Title } from "capsomer/react/text";
@@ -135,12 +136,14 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
               {results.map((r) => (
                 <li key={r.id}>
                   <span className="aw-who">{r.personName}</span>
-                  <span className="aw-where">{r.institution}</span>
+                  <span className="aw-where">{spaceSlashes(r.institution)}</span>
                   <span>
                     <Link to={`/awards/${r.awardSlug}`}>{r.awardName}</Link>, {yearText(r.year)}
                     {r.placement ? `, ${r.placement}` : ""}
                   </span>
-                  <span className="aw-with">{r.mentor ? <>Mentor: {r.mentor}</> : ""}</span>
+                  <span className="aw-with">
+                    {r.mentor ? <>Mentor: {spaceSlashes(r.mentor)}</> : ""}
+                  </span>
                 </li>
               ))}
             </ul>

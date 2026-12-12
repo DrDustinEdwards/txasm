@@ -12,29 +12,32 @@ export async function refundFlags(
   db: DB,
   editionIds: string[],
 ): Promise<{ orphaned: Set<string>; paidTwice: Set<string> }> {
-  const orphans = await db
-    .select({ id: schema.registration.id })
-    .from(schema.registration)
-    .innerJoin(
-      schema.paymentRegistration,
-      eq(schema.paymentRegistration.registrationId, schema.registration.id),
-    )
-    .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
-    .where(
-      and(
-        inList(schema.registration.editionId, editionIds),
-        eq(schema.registration.status, "canceled"),
-        eq(schema.registration.paymentStatus, "unpaid"),
-        eq(schema.payment.status, "completed"),
+  // Both read together: one wave.
+  const [orphans, twice] = await Promise.all([
+    db
+      .select({ id: schema.registration.id })
+      .from(schema.registration)
+      .innerJoin(
+        schema.paymentRegistration,
+        eq(schema.paymentRegistration.registrationId, schema.registration.id),
+      )
+      .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
+      .where(
+        and(
+          inList(schema.registration.editionId, editionIds),
+          eq(schema.registration.status, "canceled"),
+          eq(schema.registration.paymentStatus, "unpaid"),
+          eq(schema.payment.status, "completed"),
+        ),
       ),
-    );
-  const twice = await db
-    .select({ id: schema.paymentRegistration.registrationId })
-    .from(schema.paymentRegistration)
-    .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
-    .where(
-      and(inList(schema.payment.editionId, editionIds), eq(schema.payment.status, "duplicate")),
-    );
+    db
+      .select({ id: schema.paymentRegistration.registrationId })
+      .from(schema.paymentRegistration)
+      .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
+      .where(
+        and(inList(schema.payment.editionId, editionIds), eq(schema.payment.status, "duplicate")),
+      ),
+  ]);
   return {
     orphaned: new Set(orphans.map((o) => o.id)),
     paidTwice: new Set(twice.map((o) => o.id)),

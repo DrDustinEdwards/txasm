@@ -1,11 +1,18 @@
-import { defineHead, rootLoaderData, shareCard } from "@drdustinedwards/site-helpers/head";
+import {
+  SERP_TITLE,
+  defineHead,
+  rootLoaderData,
+  serpWidth,
+  shareCard,
+  truncateForSerp,
+} from "@drdustinedwards/site-helpers/head";
 import { graph, jsonLd, thing, website } from "@drdustinedwards/site-helpers/schema";
 import { errorTitle } from "capsomer/react/error-page";
 import { citationTags } from "@drdustinedwards/site-helpers/scholar";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import type { PageSearch, PlatformSettings } from "./data-access";
 import { CATEGORY_PATHS } from "./document-nav";
-import { MEETING_ZONE, centralDay } from "./format";
+import { MEETING_ZONE, centralDay, splitName } from "./format";
 
 type RootData = { settings?: PlatformSettings; origin?: string };
 type Matches = ReadonlyArray<{ id: string; loaderData?: unknown } | undefined>;
@@ -132,10 +139,13 @@ export function pageHead(
     name,
     search,
     noindex,
+    tabTitle,
     ...page
   }: {
     path: string;
     name: string;
+    /** The <title> when it is not the name (the share card keeps the name). */
+    tabTitle?: string;
     description: string;
     fullTitle?: boolean;
     pageType?: string;
@@ -170,8 +180,8 @@ export function pageHead(
     : { ...SITE_CARD, url: `${origin}${SITE_CARD.url}` };
   return head({
     ...page,
-    title: search?.searchTitle ?? name,
-    ...(search?.searchTitle ? { socialTitle: name } : {}),
+    title: search?.searchTitle ?? tabTitle ?? name,
+    ...(search?.searchTitle || tabTitle ? { socialTitle: name } : {}),
     canonical: search?.canonical,
     noindex: search?.noindex || noindex,
     image,
@@ -317,8 +327,29 @@ export function abstractHead(
   const title = htmlToText(abstract.title);
   const text = abstract.bodyText ? htmlToText(abstract.bodyText).replace(/\s+/g, " ").trim() : "";
   const authors = abstract.authors.map((a) => a.name);
+  // The same work is often shown at two meetings, and one lab's posters at a meeting often share a title's opening
+  // words and an abstract's first sentence. So the title and the description carry the first author and the meeting,
+  // the way a citation does: each page's own, never a copy of another's. The paper's title is cut at a word to leave
+  // room for them and the site's name.
+  const meeting = edition.name.replace(/ Meeting$/, "");
+  const lead = authors[0] ? splitName(authors[0]).lastName || authors[0] : "";
+  // The description stays near 150 characters: a first author whose whole name would crowd out the text goes by surname.
+  const etAl = authors.length > 1 ? " et al." : "";
+  const fullByline = authors[0] ? `${authors[0]}${etAl}` : "";
+  const byline =
+    150 - fullByline.length - edition.name.length - 4 >= 80
+      ? fullByline
+      : lead
+        ? `${lead}${etAl}`
+        : "";
+  const meetingTag = ` (${lead ? `${lead}, ` : ""}${meeting})`;
+  const room = {
+    ...SERP_TITLE,
+    px: SERP_TITLE.px - serpWidth(`${meetingTag}${titleSuffix(matches)}`, SERP_TITLE.font),
+  };
+  const pageTitle = `${truncateForSerp(title, room)}${meetingTag}`;
   const description = text
-    ? excerpt(text, 150)
+    ? `${byline ? `${byline}, ` : ""}${edition.name}: ${excerpt(text, 150 - byline.length - edition.name.length - 4)}`
     : `${authors.length ? `${authors.join(", ")}. ` : ""}Abstract from the ${edition.name} of the ${labels.name}.`;
   const url = `${SITE_ORIGIN}${path}`;
   // Scholar wants the date a work would be cited with: the meeting's first day (the Central calendar day), else its year.
@@ -329,8 +360,10 @@ export function abstractHead(
       path,
       type: "article",
       name: title,
-      // A paper's own title, whole: cut to a search result's width it ends in "...", which reads as a different title.
-      fullTitle: true,
+      // The <title> fits a search result's width, as every page's does: Google clips a longer one anyway. The paper's
+      // whole title stays in the heading, og:title, citation_title (what Google Scholar reads,
+      // scholar.google.com/intl/en/scholar/inclusion.html) and the ScholarlyArticle.
+      tabTitle: pageTitle,
       description,
       breadcrumbs: [
         { name: labels.name, path: "/" },
