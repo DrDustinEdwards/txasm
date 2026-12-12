@@ -19,7 +19,7 @@ export const MCP_ROUTE = "/mcp";
 export const SERVER_INFO = {
   name: "txasm-admin-mcp",
   title: "TXASM Admin",
-  version: "0.1.0",
+  version: "1.0.0",
   websiteUrl: "https://txasm.org",
   icons: [{ src: "https://txasm.org/favicon.svg", mimeType: "image/svg+xml" }],
 };
