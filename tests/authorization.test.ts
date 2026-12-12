@@ -540,6 +540,8 @@ test("the same work on a meeting's program twice names both slots and has one ca
       dataAccess.publicAbstracts.getOne("twins-2031", id),
     ),
   );
+  // The canonical one is the first in book order: the lower book number.
+  assert.ok(a!.abstract.number < b!.abstract.number);
   assert.deepEqual(namesake!.alsoPresented, []);
   assert.equal(namesake!.canonicalId, "t-namesake");
   assert.deepEqual(
