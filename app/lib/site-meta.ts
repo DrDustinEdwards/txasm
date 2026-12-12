@@ -1,4 +1,11 @@
-import { defineHead, rootLoaderData, shareCard } from "@drdustinedwards/site-helpers/head";
+import {
+  SERP_TITLE,
+  defineHead,
+  rootLoaderData,
+  serpWidth,
+  shareCard,
+  truncateForSerp,
+} from "@drdustinedwards/site-helpers/head";
 import { graph, jsonLd, thing, website } from "@drdustinedwards/site-helpers/schema";
 import { errorTitle } from "capsomer/react/error-page";
 import { citationTags } from "@drdustinedwards/site-helpers/scholar";
@@ -132,10 +139,13 @@ export function pageHead(
     name,
     search,
     noindex,
+    tabTitle,
     ...page
   }: {
     path: string;
     name: string;
+    /** The <title> when it is not the name (the share card keeps the name). */
+    tabTitle?: string;
     description: string;
     fullTitle?: boolean;
     pageType?: string;
@@ -170,8 +180,8 @@ export function pageHead(
     : { ...SITE_CARD, url: `${origin}${SITE_CARD.url}` };
   return head({
     ...page,
-    title: search?.searchTitle ?? name,
-    ...(search?.searchTitle ? { socialTitle: name } : {}),
+    title: search?.searchTitle ?? tabTitle ?? name,
+    ...(search?.searchTitle || tabTitle ? { socialTitle: name } : {}),
     canonical: search?.canonical,
     noindex: search?.noindex || noindex,
     image,
@@ -317,8 +327,16 @@ export function abstractHead(
   const title = htmlToText(abstract.title);
   const text = abstract.bodyText ? htmlToText(abstract.bodyText).replace(/\s+/g, " ").trim() : "";
   const authors = abstract.authors.map((a) => a.name);
+  // The same work is often shown at two meetings, so the meeting goes in the title and the description: each page's
+  // own, never a copy of another's. The paper's title is cut at a word to leave room for it and the site's name.
+  const meetingTag = ` (${edition.name.replace(/ Meeting$/, "")})`;
+  const room = {
+    ...SERP_TITLE,
+    px: SERP_TITLE.px - serpWidth(`${meetingTag}${titleSuffix(matches)}`, SERP_TITLE.font),
+  };
+  const pageTitle = `${truncateForSerp(title, room)}${meetingTag}`;
   const description = text
-    ? excerpt(text, 150)
+    ? `${edition.name}: ${excerpt(text, 150 - edition.name.length - 2)}`
     : `${authors.length ? `${authors.join(", ")}. ` : ""}Abstract from the ${edition.name} of the ${labels.name}.`;
   const url = `${SITE_ORIGIN}${path}`;
   // Scholar wants the date a work would be cited with: the meeting's first day (the Central calendar day), else its year.
@@ -329,9 +347,10 @@ export function abstractHead(
       path,
       type: "article",
       name: title,
-      // The <title> is cut at a word to a search result's width, as every page's is: Google clips a longer one anyway.
-      // The paper's whole title stays in the heading, og:title, citation_title (what Google Scholar reads,
+      // The <title> fits a search result's width, as every page's does: Google clips a longer one anyway. The paper's
+      // whole title stays in the heading, og:title, citation_title (what Google Scholar reads,
       // scholar.google.com/intl/en/scholar/inclusion.html) and the ScholarlyArticle.
+      tabTitle: pageTitle,
       description,
       breadcrumbs: [
         { name: labels.name, path: "/" },

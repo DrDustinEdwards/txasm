@@ -69,7 +69,12 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     // A meeting known only from its printed program or abstract book has a page too (meeting-archive.server.ts).
     ...documentOnlyMeetings(meetings, meetingDocs).map((m) => ({
       path: `/meetings/${m.slug}`,
-      lastmod: undefined,
+      // When its printed program or abstract book last changed: the page is made from them.
+      lastmod: newest(
+        meetingDocs
+          .filter((d) => d.editionSlug === null && d.year === m.year && d.season === m.season)
+          .map((d) => d.updatedAt),
+      ),
     })),
     ...abstractPages.flat(),
     ...awards.map((a) => ({ path: `/awards/${a.slug}`, lastmod: changed.award.get(a.id) })),
