@@ -43,16 +43,19 @@ export function meta({ matches }: Route.MetaArgs) {
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
-  const schedule = await da.programSessions.getScheduleForEdition(actor, params.editionId);
-  const unplaced = await da.programItems.listUnplacedAbstracts(actor, params.editionId);
-  const speakerRows = await da.invitedSpeakers.listForEdition(actor, params.editionId);
+  // Four independent reads, side by side: one after another, each was a trip to the database the page waited on.
+  const [schedule, unplaced, speakerRows, document] = await Promise.all([
+    da.programSessions.getScheduleForEdition(actor, params.editionId),
+    da.programItems.listUnplacedAbstracts(actor, params.editionId),
+    da.invitedSpeakers.listForEdition(actor, params.editionId),
+    da.documents.getGeneratedForEdition(actor, params.editionId, "program"),
+  ]);
   const speakers = speakerRows.map((s) => ({
     id: s.id,
     name: s.name,
     role: s.role,
     talkTitle: s.talkTitle,
   }));
-  const document = await da.documents.getGeneratedForEdition(actor, params.editionId, "program");
   return {
     edition,
     schedule,

@@ -48,58 +48,58 @@ export function createPaymentList(db: DB) {
     /** Every payment for a meeting, newest first, for its chairs, the officers with Registrations and Payments, and admins. */
     async list(actor: Actor, editionId: string) {
       if (!runsRegistrations(actor, editionId)) throw new ForbiddenError();
-      const payments = await db
-        .select({
-          id: schema.payment.id,
-          status: schema.payment.status,
-          provider: schema.payment.provider,
-          pretend: schema.payment.pretend,
-          isTest: schema.payment.isTest,
-          captureId: schema.payment.providerCaptureId,
-          currency: schema.payment.currency,
-          amountCents: schema.payment.amountCents,
-          capturedCents: schema.payment.capturedCents,
-          feeCents: schema.payment.feeCents,
-          netCents: schema.payment.netCents,
-          refundedCents: schema.payment.refundedCents,
-          completedAt: schema.payment.completedAt,
-          createdAt: schema.payment.createdAt,
-          payerName: schema.user.name,
-          payerEmail: schema.user.email,
-        })
-        .from(schema.payment)
-        .innerJoin(schema.user, eq(schema.user.id, schema.payment.payerId))
-        .where(eq(schema.payment.editionId, editionId))
-        .orderBy(desc(sql`coalesce(${schema.payment.completedAt}, ${schema.payment.createdAt})`));
-      const lines = await db
-        .select({
-          paymentId: schema.paymentRegistration.paymentId,
-          firstName: schema.registration.firstName,
-          lastName: schema.registration.lastName,
-          categoryLabel: schema.registration.categoryLabel,
-          status: schema.registration.status,
-          paymentStatus: schema.registration.paymentStatus,
-        })
-        .from(schema.paymentRegistration)
-        .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
-        .innerJoin(
-          schema.registration,
-          eq(schema.registration.id, schema.paymentRegistration.registrationId),
-        )
-        .where(eq(schema.payment.editionId, editionId))
-        .orderBy(schema.registration.lastName, schema.registration.firstName);
-      const assigned = new Map(
-        (await refundEntriesByPayment(db, editionId)).map((row) => [
-          row.paymentId,
-          Number(row.cents),
-        ]),
-      );
+      // The four reads of the meeting run side by side rather than one trip after another.
+      const [payments, lines, refundRows, disputeRows] = await Promise.all([
+        db
+          .select({
+            id: schema.payment.id,
+            status: schema.payment.status,
+            provider: schema.payment.provider,
+            pretend: schema.payment.pretend,
+            isTest: schema.payment.isTest,
+            captureId: schema.payment.providerCaptureId,
+            currency: schema.payment.currency,
+            amountCents: schema.payment.amountCents,
+            capturedCents: schema.payment.capturedCents,
+            feeCents: schema.payment.feeCents,
+            netCents: schema.payment.netCents,
+            refundedCents: schema.payment.refundedCents,
+            completedAt: schema.payment.completedAt,
+            createdAt: schema.payment.createdAt,
+            payerName: schema.user.name,
+            payerEmail: schema.user.email,
+          })
+          .from(schema.payment)
+          .innerJoin(schema.user, eq(schema.user.id, schema.payment.payerId))
+          .where(eq(schema.payment.editionId, editionId))
+          .orderBy(desc(sql`coalesce(${schema.payment.completedAt}, ${schema.payment.createdAt})`)),
+        db
+          .select({
+            paymentId: schema.paymentRegistration.paymentId,
+            firstName: schema.registration.firstName,
+            lastName: schema.registration.lastName,
+            categoryLabel: schema.registration.categoryLabel,
+            status: schema.registration.status,
+            paymentStatus: schema.registration.paymentStatus,
+          })
+          .from(schema.paymentRegistration)
+          .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
+          .innerJoin(
+            schema.registration,
+            eq(schema.registration.id, schema.paymentRegistration.registrationId),
+          )
+          .where(eq(schema.payment.editionId, editionId))
+          .orderBy(schema.registration.lastName, schema.registration.firstName),
+        refundEntriesByPayment(db, editionId),
+        db
+          .select()
+          .from(schema.paymentDispute)
+          .where(eq(schema.paymentDispute.editionId, editionId))
+          .orderBy(schema.paymentDispute.updatedAt),
+      ]);
+      const assigned = new Map(refundRows.map((row) => [row.paymentId, Number(row.cents)]));
       const cases = new Map<string, Array<typeof schema.paymentDispute.$inferSelect>>();
-      for (const d of await db
-        .select()
-        .from(schema.paymentDispute)
-        .where(eq(schema.paymentDispute.editionId, editionId))
-        .orderBy(schema.paymentDispute.updatedAt)) {
+      for (const d of disputeRows) {
         cases.set(d.paymentId, [...(cases.get(d.paymentId) ?? []), d]);
       }
       const disputes = new Map<string, NonNullable<PaymentFlags["dispute"]>>();
