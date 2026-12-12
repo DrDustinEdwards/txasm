@@ -24,6 +24,9 @@ import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import { registrationStatus } from "~/lib/registration-status";
 import { owesRefund, summarizeRegistrations } from "~/lib/registration-summary";
 import { registrationAction } from "~/lib/registration-actions.server";
+import { RegistrationNeeds } from "~/components/registration-needs";
+import { registrationNeeds } from "~/lib/registration-needs";
+import { isAdmin } from "~/lib/data-access";
 import { pageTitle } from "~/lib/site-meta";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -92,6 +95,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return {
     edition,
     list: { ...rest, rows: shown },
+    // Counts for planning, over every registration (not the table's page or filter); the dietary and access answers
+    // only for an admin, who alone gets them in the rows.
+    needs: registrationNeeds(all, isAdmin(actor)),
     summary: {
       ...summary,
       receivedText: money(summary.received),
@@ -106,7 +112,7 @@ export async function action(args: Route.ActionArgs) {
 }
 
 export default function EditionRegistrations({ loaderData }: Route.ComponentProps) {
-  const { edition, list, summary } = loaderData;
+  const { edition, list, summary, needs } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const base = `/admin/editions/${edition.id}/registrations`;
 
@@ -297,6 +303,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
           }}
         />
       </Stack>
+      <RegistrationNeeds needs={needs} />
     </AdminPage>
   );
 }

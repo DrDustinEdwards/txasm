@@ -41,6 +41,12 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
         ...MEETINGS,
       },
       {
+        name: "Review Progress",
+        text: "Reviewers shows reviews in against assigned, and a bar for each reviewer, so a chair sees who is behind and whether the work is spread evenly.",
+        tag: "Chairs",
+        ...MEETINGS,
+      },
+      {
         name: "Write a Review",
         text: "Reviewers recommend accept, revise or reject, with a shared comment and a confidential comment for chairs. Reviews close on the Reviews due date.",
         tag: "Signed In",

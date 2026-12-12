@@ -26,6 +26,8 @@ import { MEETING_ZONE, joinMeta } from "~/lib/format";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { meetingTimeline } from "~/lib/meeting-timeline";
 import { summarizeRegistrations } from "~/lib/registration-summary";
+import { ActivityChart } from "~/components/activity-chart-lazy";
+import { closingMarks } from "~/lib/activity-chart";
 import {
   ABSTRACT_STATUS_LABELS,
   EDITION_STATUSES,
@@ -50,13 +52,17 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const edition = await da.editions.getById(actor, params.editionId);
   const canRegistrations = runsRegistrations(actor, edition.id);
   const chairs = isChair(actor, edition.id);
-  const [registrations, figures] = await Promise.all([
+  const [registrations, figures, signups, submissions] = await Promise.all([
     canRegistrations ? da.registrations.listForEdition(actor, edition.id) : null,
     chairs ? da.attention.meetingFigures(actor, edition.id) : null,
+    canRegistrations ? da.registrations.signupTimes(actor, edition.id) : null,
+    chairs ? da.attention.submissionTimes(actor, edition.id) : null,
   ]);
+  const now = Date.now();
+  const marks = closingMarks(edition);
   return {
     edition,
-    now: Date.now(),
+    now,
     can: {
       settings: can(actor, "meetings"),
       registrations: canRegistrations,
@@ -66,6 +72,26 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     },
     registrations: registrations ? overviewFigures(registrations) : null,
     figures,
+    // What the sign-up and submission charts add up, as plain numbers: the page draws them (a chart's options hold a
+    // function, which a loader cannot send). Null where the person may not read them.
+    signupChart: signups
+      ? {
+          what: "Registrations",
+          times: signups,
+          opensAt: edition.registrationOpensAt?.getTime() ?? null,
+          marks: marks.registrations,
+          now,
+        }
+      : null,
+    submissionChart: submissions
+      ? {
+          what: "Abstracts",
+          times: submissions,
+          opensAt: edition.submissionOpensAt?.getTime() ?? null,
+          marks: marks.abstracts,
+          now,
+        }
+      : null,
   };
 }
 
@@ -114,7 +140,15 @@ const ABSTRACT_STATES: Array<{ status: AbstractStatus; page: "review" | "decisio
 ];
 
 export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
-  const { edition, now, can: allowed, registrations, figures } = loaderData;
+  const {
+    edition,
+    now,
+    can: allowed,
+    registrations,
+    figures,
+    signupChart,
+    submissionChart,
+  } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const changing = useSending("stage");
@@ -258,6 +292,13 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
               label="Checked In"
             />
           </StatTiles>
+          {signupChart ? (
+            <ActivityChart
+              input={signupChart}
+              title="Registrations Over Time"
+              empty="Nobody has registered yet."
+            />
+          ) : null}
         </Stack>
       ) : null}
 
@@ -286,6 +327,13 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
               label="Reviews In"
             />
           </StatTiles>
+          {submissionChart ? (
+            <ActivityChart
+              input={submissionChart}
+              title="Abstracts Over Time"
+              empty="No abstract has been submitted yet."
+            />
+          ) : null}
         </Stack>
       ) : null}
     </AdminPage>

@@ -29,6 +29,8 @@ export interface PlatformSettings {
   refundsEndAtEarlyDeadline: boolean;
   /** Years after its meeting that a registration keeps the name and email of someone who deleted their account. */
   deletedRecordYears: number;
+  /** Whether the public Meetings page draws its chart of accepted abstracts per meeting. */
+  showArchiveCharts: boolean;
 }
 
 export interface PlatformSettingsPatch {
@@ -43,6 +45,7 @@ export interface PlatformSettingsPatch {
   activeMonths?: number;
   refundsEndAtEarlyDeadline?: boolean;
   deletedRecordYears?: number;
+  showArchiveCharts?: boolean;
 }
 
 function parseFooterLinks(raw: string | null): FooterLink[] {
@@ -101,6 +104,7 @@ export function resolveSettings(
     activeMonths: row.activeMonths,
     refundsEndAtEarlyDeadline: row.refundsEndAtEarlyDeadline,
     deletedRecordYears: row.deletedRecordYears,
+    showArchiveCharts: row.showArchiveCharts,
   };
 }
 
@@ -128,6 +132,7 @@ export function createSettings(db: DB) {
           conductUrl: null,
           refundsEndAtEarlyDeadline: true,
           deletedRecordYears: DEFAULT_DELETED_RECORD_YEARS,
+          showArchiveCharts: true,
         },
       );
     },
@@ -200,6 +205,7 @@ export function createSettings(db: DB) {
       if (patch.refundsEndAtEarlyDeadline !== undefined) {
         set.refundsEndAtEarlyDeadline = patch.refundsEndAtEarlyDeadline;
       }
+      if (patch.showArchiveCharts !== undefined) set.showArchiveCharts = patch.showArchiveCharts;
 
       if (Object.keys(set).length > 0) {
         await db

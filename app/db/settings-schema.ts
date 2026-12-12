@@ -37,6 +37,9 @@ export const platformSettings = sqliteTable("platform_settings", {
   deletedRecordYears: integer("deleted_record_years")
     .notNull()
     .default(DEFAULT_DELETED_RECORD_YEARS),
+  // Whether the public Meetings page draws its chart of accepted abstracts per meeting. The chart counts only what is
+  // already public, so switching it off hides a picture, never a record.
+  showArchiveCharts: integer("show_archive_charts", { mode: "boolean" }).notNull().default(true),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

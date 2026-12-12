@@ -201,6 +201,23 @@ export function createAttention(db: DB) {
       };
     },
 
+    /** When each of a meeting's abstracts was submitted (a withdrawn one left out), oldest first: the overview's chart. */
+    async submissionTimes(actor: Actor, editionId: string): Promise<number[]> {
+      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      const rows = await db
+        .select({ at: schema.abstract.submittedAt })
+        .from(schema.abstract)
+        .where(
+          and(
+            eq(schema.abstract.editionId, editionId),
+            isNull(schema.abstract.withdrawnAt),
+            sql`${schema.abstract.submittedAt} is not null`,
+          ),
+        )
+        .orderBy(schema.abstract.submittedAt);
+      return rows.flatMap((row) => (row.at ? [row.at.getTime()] : []));
+    },
+
     /** Abstracts by state and reviews sent of assigned, for a meeting's chair (an admin included). */
     async meetingFigures(actor: Actor, editionId: string): Promise<MeetingFigures> {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
