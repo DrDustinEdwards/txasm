@@ -140,6 +140,7 @@ export function pageHead(
     search,
     noindex,
     tabTitle,
+    canonicalPath,
     ...page
   }: {
     path: string;
@@ -156,6 +157,8 @@ export function pageHead(
     type?: "article" | "website";
     /** The page asks not to be indexed (a stub with nothing of its own yet). */
     noindex?: boolean;
+    /** Another page's path that is the canonical one for this content (the same work's first slot on a program). */
+    canonicalPath?: string;
   },
 ) {
   const labels = siteLabels(matches);
@@ -182,7 +185,7 @@ export function pageHead(
     ...page,
     title: search?.searchTitle ?? tabTitle ?? name,
     ...(search?.searchTitle || tabTitle ? { socialTitle: name } : {}),
-    canonical: search?.canonical,
+    canonical: canonicalPath ? `${SITE_ORIGIN}${canonicalPath}` : search?.canonical,
     noindex: search?.noindex || noindex,
     image,
   });
@@ -293,6 +296,8 @@ function meetingLd(labels: SiteLabels, edition: MeetingFacts, path: string) {
 
 interface AbstractHeadInput {
   edition: MeetingFacts & { slug: string; year: number };
+  /** The abstract whose page is canonical for this work; the abstract's own id when none comes before it. */
+  canonicalId?: string;
   abstract: {
     id: string;
     title: string; // sanitized HTML
@@ -321,7 +326,7 @@ function excerpt(text: string, max: number): string {
 export function abstractHead(
   matches: Matches,
   path: string,
-  { edition, abstract }: AbstractHeadInput,
+  { edition, abstract, canonicalId }: AbstractHeadInput,
 ) {
   const labels = siteLabels(matches);
   const title = htmlToText(abstract.title);
@@ -364,6 +369,10 @@ export function abstractHead(
       // whole title stays in the heading, og:title, citation_title (what Google Scholar reads,
       // scholar.google.com/intl/en/scholar/inclusion.html) and the ScholarlyArticle.
       tabTitle: pageTitle,
+      // The same work on the program twice (a talk and a poster) has one page for search: the first slot's.
+      ...(canonicalId && canonicalId !== abstract.id
+        ? { canonicalPath: `/meetings/${edition.slug}/abstracts/${canonicalId}` }
+        : {}),
       description,
       breadcrumbs: [
         { name: labels.name, path: "/" },

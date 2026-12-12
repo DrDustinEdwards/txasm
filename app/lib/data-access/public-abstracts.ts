@@ -82,6 +82,16 @@ export interface PublicAbstractNeighbor {
 export interface PublicAbstractPage {
   edition: PublicEditionSummary;
   abstract: PublicAbstractDetail;
+  /**
+   * The same work's other places on this meeting's program: a talk and a poster, or two categories, each with its own
+   * number. Each is an abstract of its own (the program keeps every slot), and they share one public page: the first in
+   * book order is the canonical one.
+   */
+  alsoPresented: Array<
+    Pick<PublicAbstractSummary, "id" | "number" | "code" | "level" | "format" | "topic">
+  >;
+  /** The id of the abstract whose page is the canonical one for this work: its own, unless a twin comes first. */
+  canonicalId: string;
   /** The abstracts before and after it, in the order the meeting's abstracts page lists them (by topic). */
   prev: PublicAbstractNeighbor | null;
   next: PublicAbstractNeighbor | null;
@@ -159,6 +169,33 @@ interface NumberedAbstract {
   id: string;
   number: number;
   categoryId: string | null;
+  /** The work's key (workKey): two accepted abstracts of one meeting with the same one are one work. */
+  work: string;
+}
+
+/**
+ * One work's key: its title and the opening of its text, folded so the same work entered twice compares equal
+ * (tags and spacing dropped, case ignored) and two works that only share a title do not.
+ */
+function workKey(title: string, bodyStart: string | null): string {
+  const fold = (text: string) =>
+    text
+      .replace(/<[^>]*>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  return `${fold(title)}\u0000${fold(bodyStart ?? "")}`;
+}
+
+/** The abstracts that repeat an earlier one's work in book order: the ones whose page is not the canonical one. */
+function repeatedWorks(numbered: NumberedAbstract[]): Set<string> {
+  const seen = new Set<string>();
+  const repeats = new Set<string>();
+  for (const n of numbered) {
+    if (seen.has(n.work)) repeats.add(n.id);
+    seen.add(n.work);
+  }
+  return repeats;
 }
 
 async function numberAcceptedAbstracts(
@@ -172,6 +209,9 @@ async function numberAcceptedAbstracts(
         id: schema.abstract.id,
         categoryId: schema.abstract.categoryId,
         title: schema.abstract.title,
+        // The text's opening tells one work entered twice from two works that share a generic title, without reading
+        // every body of the meeting.
+        bodyStart: sql<string | null>`substr(${schema.abstract.bodyText}, 1, 300)`,
       })
       .from(schema.abstract)
       .where(and(eq(schema.abstract.editionId, editionId), eq(schema.abstract.status, "accepted"))),
@@ -187,6 +227,7 @@ async function numberAcceptedAbstracts(
       id: row.id,
       number: i + 1,
       categoryId: row.categoryId,
+      work: workKey(row.title, row.bodyStart),
     })),
     categoryNameById: new Map(categoryRows.map((c) => [c.id, c.name])),
   };
@@ -307,8 +348,12 @@ export function createPublicAbstracts(db: DB) {
       const at = ordered.findIndex((n) => n.id === abstractId);
       if (at < 0) return null;
       const around = [ordered[at - 1], ordered[at + 1]].filter((n) => n !== undefined);
-      const [[detail], neighbors] = await Promise.all([
-        loadAbstractDetails(db, [ordered[at]], categoryNameById, true),
+      const self = ordered[at]!;
+      // The same work's other slots, in book order, so the first of all of them is the canonical page.
+      const twins = numbered.filter((n) => n.work === self.work && n.id !== self.id);
+      const firstOfWork = numbered.find((n) => n.work === self.work)!;
+      const [[detail, ...twinDetails], neighbors] = await Promise.all([
+        loadAbstractDetails(db, [self, ...twins], categoryNameById, true),
         around.length
           ? db
               .select({
@@ -335,6 +380,17 @@ export function createPublicAbstracts(db: DB) {
       return {
         edition: publicEditionSummary(ed),
         abstract: detail,
+        alsoPresented: twinDetails
+          .filter((t) => t !== undefined)
+          .map(({ id, number, code, level, format, topic }) => ({
+            id,
+            number,
+            code,
+            level,
+            format,
+            topic,
+          })),
+        canonicalId: firstOfWork.id,
         prev: neighbor(ordered[at - 1]),
         next: neighbor(ordered[at + 1]),
       };
@@ -348,7 +404,9 @@ export function createPublicAbstracts(db: DB) {
       });
       if (!ed || !abstractsArePublic(ed)) return null;
       const { numbered } = await numberAcceptedAbstracts(db, ed.id);
-      return numbered.map((n) => n.id);
+      // A work on the program twice has one page: the sitemap lists only the canonical one.
+      const repeats = repeatedWorks(numbered);
+      return numbered.filter((n) => !repeats.has(n.id)).map((n) => n.id);
     },
 
     // Free-text search over title, abstract text, authors, institutions and topic of the accepted abstracts of

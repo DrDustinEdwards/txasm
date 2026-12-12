@@ -45,7 +45,16 @@ export async function loader({ context, params }: Route.LoaderArgs) {
 }
 
 export default function AbstractPage({ loaderData }: Route.ComponentProps) {
-  const { edition, abstract, prev, next, slot } = loaderData;
+  const { edition, abstract, alsoPresented, prev, next, slot } = loaderData;
+  const slotLabel = (a: (typeof alsoPresented)[number]) =>
+    [
+      a.code ?? String(a.number),
+      a.level ? (ABSTRACT_LEVEL_LABELS[a.level] ?? a.level) : null,
+      a.format ? (ABSTRACT_FORMAT_LABELS[a.format] ?? a.format) : null,
+      a.topic,
+    ]
+      .filter(Boolean)
+      .join(" · ");
   const when = [
     dateRange(edition.meetingStartsAt, edition.meetingEndsAt),
     venueLine(edition.venueName, edition.city),
@@ -78,6 +87,12 @@ export default function AbstractPage({ loaderData }: Route.ComponentProps) {
         <RichText as="h1" className="cap-title" data-size="2" html={abstract.title} />
         <Stack gap={1}>
           <Text>{[codeLabel, level, format, abstract.topic].filter(Boolean).join(" · ")}</Text>
+          {alsoPresented.map((twin) => (
+            <Text key={twin.id}>
+              Also presented as{" "}
+              <Link to={`/meetings/${edition.slug}/abstracts/${twin.id}`}>{slotLabel(twin)}</Link>
+            </Text>
+          ))}
           {when ? <Text tone="muted">{when}</Text> : null}
         </Stack>
         {slot ? (
