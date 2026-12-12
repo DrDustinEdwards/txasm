@@ -2,7 +2,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import { type Actor, ForbiddenError, ValidationError } from "../app/lib/data-access";
-import { selectBadges, dayStart, displayName } from "../app/lib/badge-select";
+import { selectBadges, meetingDayStart, displayName } from "../app/lib/badge-select";
 import { chosenFor, readBadgeForm } from "../app/lib/badge-print.server";
 import { openTestData } from "./d1";
 
@@ -168,9 +168,9 @@ test("the choices: everyone, chosen people, types, and registered since a day", 
   const day = new Date(15 * DAY).toISOString().slice(0, 10);
   assert.deepEqual(pick("since", { since: day }), ["r-2", "r-4"]);
   assert.deepEqual(pick("since", { since: "not a date" }), []);
-  assert.equal(dayStart("2027-03-13"), Date.parse("2027-03-13T06:00:00Z"));
+  assert.equal(meetingDayStart("2027-03-13"), Date.parse("2027-03-13T06:00:00Z"));
   assert.equal(
-    dayStart("2027-07-14"),
+    meetingDayStart("2027-07-14"),
     Date.parse("2027-07-14T05:00:00Z"),
     "midnight Central is six hours past UTC in winter and five in summer",
   );
