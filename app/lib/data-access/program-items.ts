@@ -51,17 +51,20 @@ export function createProgramItems(db: DB) {
   return {
     async listUnplacedAbstracts(actor: Actor, editionId: string): Promise<ProgramAbstractOption[]> {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
-      const ordered = await acceptedAbstractsInBookOrder(db, editionId);
+      // Three reads of the meeting, side by side rather than one trip after another.
+      const [ordered, codes, placed] = await Promise.all([
+        acceptedAbstractsInBookOrder(db, editionId),
+        publishedBookCodes(db, editionId),
+        db
+          .select({ abstractId: schema.programItem.abstractId })
+          .from(schema.programItem)
+          .innerJoin(
+            schema.programSession,
+            eq(schema.programItem.sessionId, schema.programSession.id),
+          )
+          .where(eq(schema.programSession.editionId, editionId)),
+      ]);
       if (ordered.length === 0) return [];
-      const codes = await publishedBookCodes(db, editionId);
-      const placed = await db
-        .select({ abstractId: schema.programItem.abstractId })
-        .from(schema.programItem)
-        .innerJoin(
-          schema.programSession,
-          eq(schema.programItem.sessionId, schema.programSession.id),
-        )
-        .where(eq(schema.programSession.editionId, editionId));
       const placedSet = new Set(
         placed.map((p) => p.abstractId).filter((x): x is string => x !== null),
       );

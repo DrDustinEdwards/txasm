@@ -85,7 +85,12 @@ const spec: ListSpec<PaymentRow> = {
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireRegistrationsEdition(request, params.editionId);
-  const all = await da.paymentList.list(actor, edition.id);
+  // The list, the test-meeting flag and (for an admin) the unmatched events side by side, not one trip after another.
+  const [all, testMeeting, unmatched] = await Promise.all([
+    da.paymentList.list(actor, edition.id),
+    da.testMeetings.find({ editionId: edition.id }),
+    isAdmin(actor) ? da.paymentList.unmatched(actor) : null,
+  ]);
   const { matching, rows, ...list } = queryList(all, new URL(request.url), spec);
   // Money and flag sentences are written here, so the page carries no money formatting.
   const cash = (cents: number | null, currency: string) =>
@@ -116,7 +121,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return {
     edition,
     // A test meeting offers tools that simulate a refund, a dispute and a reversal on a Test Payment.
-    testMeeting: (await da.testMeetings.find({ editionId: edition.id }))?.isTest === true,
+    testMeeting: testMeeting?.isTest === true,
     list: { ...list, rows: shown },
     totals: sums.map((own) => ({
       label: `Totals${sums.length > 1 ? ` (${own.currency.toUpperCase()})` : ""}`,
@@ -128,8 +133,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     })),
     withoutFee: sums.reduce((count, own) => count + own.withoutFee, 0),
     // Events that matched no payment belong to no meeting: only an admin sees them.
-    unmatched: isAdmin(actor)
-      ? (await da.paymentList.unmatched(actor)).map((event) => ({
+    unmatched: unmatched
+      ? unmatched.map((event) => ({
           id: event.id,
           summary: event.summary,
           handled: event.handledAt !== null,

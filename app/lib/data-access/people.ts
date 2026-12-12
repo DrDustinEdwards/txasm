@@ -151,22 +151,26 @@ export function createPeople(db: DB) {
           .where(and(base, filters[show]));
         return row?.n ?? 0;
       };
-      const [all, noEmail] = await Promise.all([countOf("all"), countOf("no-email")]);
+      // The two counts and the page side by side rather than one trip after another.
+      const [all, noEmail, rows] = await Promise.all([
+        countOf("all"),
+        countOf("no-email"),
+        db
+          .select({
+            id: schema.person.id,
+            displayName: schema.person.displayName,
+            institution: schema.person.institution,
+            createdAt: schema.person.createdAt,
+            emails,
+          })
+          .from(schema.person)
+          .where(and(base, filters[options.show]))
+          .orderBy(...sorted)
+          .limit(Math.min(Math.max(options.limit, 1), 500))
+          .offset(Math.max(options.offset, 0)),
+      ]);
       const counts = { all, "no-email": noEmail };
       const total = counts[options.show];
-      const rows = await db
-        .select({
-          id: schema.person.id,
-          displayName: schema.person.displayName,
-          institution: schema.person.institution,
-          createdAt: schema.person.createdAt,
-          emails,
-        })
-        .from(schema.person)
-        .where(and(base, filters[options.show]))
-        .orderBy(...sorted)
-        .limit(Math.min(Math.max(options.limit, 1), 500))
-        .offset(Math.max(options.offset, 0));
       return { rows, total, counts };
     },
 

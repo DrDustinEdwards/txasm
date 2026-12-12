@@ -273,49 +273,44 @@ async function resolveProgram(
   allItems: Array<typeof schema.programItem.$inferSelect>,
   publicOnly: boolean,
 ): Promise<ProgramSessionResolved[]> {
-  const codeById = await publishedBookCodes(db, editionId);
-
-  // Invited-speaker items: resolve name and talk title from a direct fetch, so
-  // an item whose speaker was later removed (speaker_id set null) still renders
-  // by its kind label.
   const refIds = [
     ...new Set(allItems.map((i) => i.abstractId).filter((x): x is string => x !== null)),
   ];
-  const absRows = await db
-    .select({
-      id: schema.abstract.id,
-      title: schema.abstract.title,
-      status: schema.abstract.status,
-    })
-    .from(schema.abstract)
-    .where(inList(schema.abstract.id, refIds));
+  // Invited-speaker items: resolve name and talk title from a direct fetch, so an item whose speaker was later removed
+  // (speaker_id set null) still renders by its kind label.
+  const speakerRefIds = [
+    ...new Set(allItems.map((i) => i.speakerId).filter((x): x is string => x !== null)),
+  ];
+  // The four reads need only the items, so they run side by side rather than one trip after another.
+  const [codeById, absRows, speakerRows, presentingById] = await Promise.all([
+    publishedBookCodes(db, editionId),
+    db
+      .select({
+        id: schema.abstract.id,
+        title: schema.abstract.title,
+        status: schema.abstract.status,
+      })
+      .from(schema.abstract)
+      .where(inList(schema.abstract.id, refIds)),
+    speakerRefIds.length > 0
+      ? db
+          .select({
+            id: schema.invitedSpeaker.id,
+            name: schema.invitedSpeaker.name,
+            talkTitle: schema.invitedSpeaker.talkTitle,
+          })
+          .from(schema.invitedSpeaker)
+          .where(inList(schema.invitedSpeaker.id, speakerRefIds))
+      : Promise.resolve([]),
+    presentingAuthorNames(db, refIds),
+  ]);
   const notAccepted = new Set(absRows.filter((a) => a.status !== "accepted").map((a) => a.id));
   const items = publicOnly
     ? allItems.filter((i) => !i.abstractId || !notAccepted.has(i.abstractId))
     : allItems;
-
-  const speakerRefIds = [
-    ...new Set(items.map((i) => i.speakerId).filter((x): x is string => x !== null)),
-  ];
-  const speakerNameById = new Map<string, string>();
-  const speakerTalkById = new Map<string, string | null>();
-  if (speakerRefIds.length > 0) {
-    const speakerRows = await db
-      .select({
-        id: schema.invitedSpeaker.id,
-        name: schema.invitedSpeaker.name,
-        talkTitle: schema.invitedSpeaker.talkTitle,
-      })
-      .from(schema.invitedSpeaker)
-      .where(inList(schema.invitedSpeaker.id, speakerRefIds));
-    for (const s of speakerRows) {
-      speakerNameById.set(s.id, s.name);
-      speakerTalkById.set(s.id, s.talkTitle);
-    }
-  }
-
+  const speakerNameById = new Map(speakerRows.map((sp) => [sp.id, sp.name]));
+  const speakerTalkById = new Map(speakerRows.map((sp) => [sp.id, sp.talkTitle]));
   const titleById = new Map(absRows.map((a) => [a.id, a.title]));
-  const presentingById = await presentingAuthorNames(db, refIds);
 
   const itemsBySession = new Map<string, typeof items>();
   for (const item of items) {
@@ -363,22 +358,22 @@ export async function loadResolvedProgram(
   editionId: string,
   { publicOnly = false } = {},
 ): Promise<ProgramSessionResolved[]> {
-  const sessions = await db
-    .select()
-    .from(schema.programSession)
-    .where(eq(schema.programSession.editionId, editionId))
-    .orderBy(schema.programSession.sortOrder);
+  // The sessions and their items together: the items by their sessions' meeting, so neither waits on the other.
+  const [sessions, joined] = await Promise.all([
+    db
+      .select()
+      .from(schema.programSession)
+      .where(eq(schema.programSession.editionId, editionId))
+      .orderBy(schema.programSession.sortOrder),
+    db
+      .select({ item: schema.programItem })
+      .from(schema.programItem)
+      .innerJoin(schema.programSession, eq(schema.programItem.sessionId, schema.programSession.id))
+      .where(eq(schema.programSession.editionId, editionId))
+      .orderBy(schema.programItem.sortOrder),
+  ]);
   if (sessions.length === 0) return [];
-  const items = await db
-    .select()
-    .from(schema.programItem)
-    .where(
-      inList(
-        schema.programItem.sessionId,
-        sessions.map((s) => s.id),
-      ),
-    )
-    .orderBy(schema.programItem.sortOrder);
+  const items = joined.map((r) => r.item);
   return resolveProgram(db, editionId, sessions, items, publicOnly);
 }
 

@@ -12,15 +12,18 @@ export function createAbstractsChair(db: DB) {
       const { rows, ids, namesByAbstract } = await submittedAbstracts(db, editionId);
       if (rows.length === 0) return [];
 
-      const assignments = await db
-        .select({ abstractId: schema.reviewAssignment.abstractId })
-        .from(schema.reviewAssignment)
-        .where(inList(schema.reviewAssignment.abstractId, ids));
-      const submittedReviews = await db
-        .select({ abstractId: schema.review.abstractId })
-        .from(schema.review)
-        .where(and(inList(schema.review.abstractId, ids), eq(schema.review.status, "submitted")));
-      const own = await ownAbstractIds(db, actor, ids);
+      // Three reads of the same abstracts, side by side rather than one trip after another.
+      const [assignments, submittedReviews, own] = await Promise.all([
+        db
+          .select({ abstractId: schema.reviewAssignment.abstractId })
+          .from(schema.reviewAssignment)
+          .where(inList(schema.reviewAssignment.abstractId, ids)),
+        db
+          .select({ abstractId: schema.review.abstractId })
+          .from(schema.review)
+          .where(and(inList(schema.review.abstractId, ids), eq(schema.review.status, "submitted"))),
+        ownAbstractIds(db, actor, ids),
+      ]);
 
       const assignmentCount = new Map<string, number>();
       for (const a of assignments) {
@@ -51,21 +54,29 @@ export function createAbstractsChair(db: DB) {
 // first, with its author names in order: the rows the chair's dashboard and the
 // decisions page both start from. Does not gate; callers check isChair.
 export async function submittedAbstracts(db: DB, editionId: string) {
-  const rows = await db
-    .select()
-    .from(schema.abstract)
-    .where(and(eq(schema.abstract.editionId, editionId), ne(schema.abstract.status, "draft")))
-    .orderBy(desc(schema.abstract.submittedAt), desc(schema.abstract.createdAt));
+  const submitted = and(
+    eq(schema.abstract.editionId, editionId),
+    ne(schema.abstract.status, "draft"),
+  );
+  // The abstracts and their authors together: the authors by their abstracts' meeting, so neither waits on the other.
+  const [rows, authors] = await Promise.all([
+    db
+      .select()
+      .from(schema.abstract)
+      .where(submitted)
+      .orderBy(desc(schema.abstract.submittedAt), desc(schema.abstract.createdAt)),
+    db
+      .select({
+        abstractId: schema.author.abstractId,
+        firstName: schema.author.firstName,
+        lastName: schema.author.lastName,
+      })
+      .from(schema.author)
+      .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
+      .where(submitted)
+      .orderBy(schema.author.ordinal),
+  ]);
   const ids = rows.map((r) => r.id);
-  const authors = await db
-    .select({
-      abstractId: schema.author.abstractId,
-      firstName: schema.author.firstName,
-      lastName: schema.author.lastName,
-    })
-    .from(schema.author)
-    .where(inList(schema.author.abstractId, ids))
-    .orderBy(schema.author.ordinal);
   const namesByAbstract = new Map<string, string[]>();
   for (const a of authors) {
     const name = `${a.firstName} ${a.lastName}`.trim();

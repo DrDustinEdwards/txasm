@@ -52,11 +52,13 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
   const rows = await db.select().from(schema.contactImport).orderBy(schema.contactImport.createdAt);
   if (rows.length === 0) return [];
   const editionIds = [...new Set(rows.flatMap((r) => (r.editionId ? [r.editionId] : [])))];
-  const [editions, abstracts, emails, merged] = await Promise.all([
+  const inMeetings = editionIds.length ? editionIds : [""];
+  // Every read the plan needs, side by side: one after another, each was a trip to the database the page waited on.
+  const [editions, abstracts, emails, merged, names, authors] = await Promise.all([
     db
       .select({ id: schema.edition.id, startsAt: schema.edition.meetingStartsAt })
       .from(schema.edition)
-      .where(inArray(schema.edition.id, editionIds.length ? editionIds : [""])),
+      .where(inArray(schema.edition.id, inMeetings)),
     db
       .select({
         id: schema.abstract.id,
@@ -64,29 +66,28 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
         title: schema.abstract.title,
       })
       .from(schema.abstract)
-      .where(inArray(schema.abstract.editionId, editionIds.length ? editionIds : [""])),
+      .where(inArray(schema.abstract.editionId, inMeetings)),
     db.select().from(schema.personEmail),
     // Who each merged person now is, read once: asking person by person cost one database trip each.
     db
       .select({ id: schema.person.id, mergedIntoId: schema.person.mergedIntoId })
       .from(schema.person)
       .where(isNotNull(schema.person.mergedIntoId)),
+    db.select({ n: schema.personName.normalized }).from(schema.personName),
+    db
+      .select({
+        abstractId: schema.author.abstractId,
+        first: schema.author.firstName,
+        last: schema.author.lastName,
+        personId: schema.author.personId,
+      })
+      .from(schema.author)
+      .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
+      .where(inArray(schema.abstract.editionId, inMeetings)),
   ]);
-  const namesTaken = new Set(
-    (await db.select({ n: schema.personName.normalized }).from(schema.personName)).map((r) => r.n),
-  );
+  const namesTaken = new Set(names.map((r) => r.n));
   // New people made in this run, by name, so two addresses of one name make one person.
   const fresh = new Map<string, string>();
-  const authors = await db
-    .select({
-      abstractId: schema.author.abstractId,
-      first: schema.author.firstName,
-      last: schema.author.lastName,
-      personId: schema.author.personId,
-    })
-    .from(schema.author)
-    .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
-    .where(inArray(schema.abstract.editionId, editionIds.length ? editionIds : [""]));
 
   const startOf = new Map(editions.map((e) => [e.id, e.startsAt]));
   const byTitle = new Map<string, string[]>(); // edition + title -> abstract ids

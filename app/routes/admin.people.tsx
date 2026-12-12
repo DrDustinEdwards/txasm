@@ -55,21 +55,23 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
   const url = new URL(request.url);
   const state = readListState(url, spec);
-  const found = await da.people.page(actor, {
-    q: state.q,
-    show: state.filters.show as "all" | "no-email",
-    sort: state.sort as "name" | "institution" | "emails" | "added",
-    dir: state.dir,
-    limit: PER_PAGE,
-    offset: (state.page - 1) * PER_PAGE,
-  });
+  // The page of people, the count, the staged addresses and their problems side by side rather than one trip after
+  // another. The problems are the staged contact addresses that could not be attached, a page at a time (?problems=2):
+  // one pass over the staged rows gives the total and the page, and with none staged it is a single read.
+  const [found, all, staged, problems] = await Promise.all([
+    da.people.page(actor, {
+      q: state.q,
+      show: state.filters.show as "all" | "no-email",
+      sort: state.sort as "name" | "institution" | "emails" | "added",
+      dir: state.dir,
+      limit: PER_PAGE,
+      offset: (state.page - 1) * PER_PAGE,
+    }),
+    da.people.count(actor, ""),
+    da.people.stagedCount(actor),
+    da.people.importProblems(actor, parsePage(url.searchParams.get("problems")), PER_PAGE),
+  ]);
   const paging = pageEnvelope(state.page, PER_PAGE, found.total);
-  // The staged contact addresses that could not be attached, a page at a time (?problems=2).
-  const staged = await da.people.stagedCount(actor);
-  // One pass over the staged rows gives the total and the page: the pass reads whole tables, so it runs once.
-  const problems = staged
-    ? await da.people.importProblems(actor, parsePage(url.searchParams.get("problems")), PER_PAGE)
-    : { total: 0, problems: [] };
   const problemPaging = pageEnvelope(
     parsePage(url.searchParams.get("problems")),
     PER_PAGE,
@@ -80,7 +82,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       state: { ...state, page: paging.page },
       counts: { show: found.counts },
       total: found.total,
-      all: await da.people.count(actor, ""),
+      all,
       pageCount: paging.pageCount,
       rows: found.rows,
     },

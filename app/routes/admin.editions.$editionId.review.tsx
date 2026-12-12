@@ -76,11 +76,12 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const { actor } = await requireChair(request, params.editionId);
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
-  const edition = await da.editions.getById(actor, params.editionId);
-  const abstracts = await da.abstracts.listForEdition(actor, params.editionId);
-  const reviewers = await da.roles.listReviewersForEdition(actor, params.editionId);
-  const assignments = await da.reviews.listAssignmentsForEdition(actor, params.editionId);
-  const [owing, lastRun] = await Promise.all([
+  // Six independent reads, side by side: one after another, each was a trip to the database the page waited on.
+  const [edition, abstracts, reviewers, assignments, owing, lastRun] = await Promise.all([
+    da.editions.getById(actor, params.editionId),
+    da.abstracts.listForEdition(actor, params.editionId),
+    da.roles.listReviewersForEdition(actor, params.editionId),
+    da.reviews.listAssignmentsForEdition(actor, params.editionId),
     da.reminders.openWork(actor, params.editionId, "reviewer"),
     da.emailLog.lastRun(actor, params.editionId, "reviewer_reminder"),
   ]);

@@ -72,47 +72,57 @@ export function createRegistrationAdmin(
         .from(schema.registration)
         .where(eq(schema.registration.editionId, editionId))
         .orderBy(asc(schema.registration.lastName), asc(schema.registration.firstName));
-      const { orphaned, paidTwice } = await refundFlags(db, [editionId]);
-      // A dispute or reversal PayPal reported on a payment that covered it.
-      const disputed = await disputedRegistrations(db, editionId);
-      // Money taken for a registration that is not shown as paid: a completed payment behind an unpaid row (a canceled
-      // one is the refund-due case above), or a capture for an amount other than the one owed.
-      // A paid one is accounted for by its completed payments: only a capture for another amount (a balance paid for the
-      // wrong sum) is shown for it.
       const ids = (status: Registration["paymentStatus"]) =>
         rows.filter((row) => row.paymentStatus === status).map((row) => row.id);
-      const behind = new Map([
-        ...(await moneyBehind(db, ids("unpaid"))),
-        ...(await moneyBehind(db, ids("paid"), ["mismatch"])),
+      // Every read below needs only the meeting and its rows, so they run side by side: one after another, each was a
+      // trip to the database the page waited on.
+      const [
+        { orphaned, paidTwice },
+        disputed,
+        behindUnpaid,
+        behindPaid,
+        money_,
+        unassigned,
+        forgivenRows,
+        withTheirItems,
+      ] = await Promise.all([
+        refundFlags(db, [editionId]),
+        // A dispute or reversal PayPal reported on a payment that covered it.
+        disputedRegistrations(db, editionId),
+        // Money taken for a registration that is not shown as paid: a completed payment behind an unpaid row (a canceled
+        // one is the refund-due case above), or a capture for an amount other than the one owed.
+        moneyBehind(db, ids("unpaid")),
+        // A paid one is accounted for by its completed payments: only a capture for another amount (a balance paid for
+        // the wrong sum) is shown for it.
+        moneyBehind(db, ids("paid"), ["mismatch"]),
+        summariesForEdition(db, editionId, rows),
+        // A refund the provider reports for part of a capture, which no registration's ledger holds yet: shown on the
+        // registrations the payment covered until an organizer assigns it.
+        unassignedRefunds(db, editionId),
+        db
+          .select({
+            id: schema.registrationEntry.registrationId,
+            cents: sql<number>`coalesce(-sum(${schema.registrationEntry.amountCents}), 0)`,
+          })
+          .from(schema.registrationEntry)
+          .where(
+            and(
+              eq(schema.registrationEntry.editionId, editionId),
+              eq(schema.registrationEntry.kind, "waiver"),
+              eq(schema.registrationEntry.note, REFUND_WAIVER_NOTE),
+            ),
+          )
+          .groupBy(schema.registrationEntry.registrationId),
+        withItems(rows),
       ]);
-      const money_ = await summariesForEdition(db, editionId, rows);
-      // A refund the provider reports for part of a capture, which no registration's ledger holds yet: shown on the
-      // registrations the payment covered until an organizer assigns it.
-      const unassigned = await unassignedRefunds(db, editionId);
-      const forgiven = new Map(
-        (
-          await db
-            .select({
-              id: schema.registrationEntry.registrationId,
-              cents: sql<number>`coalesce(-sum(${schema.registrationEntry.amountCents}), 0)`,
-            })
-            .from(schema.registrationEntry)
-            .where(
-              and(
-                eq(schema.registrationEntry.editionId, editionId),
-                eq(schema.registrationEntry.kind, "waiver"),
-                eq(schema.registrationEntry.note, REFUND_WAIVER_NOTE),
-              ),
-            )
-            .groupBy(schema.registrationEntry.registrationId)
-        ).map((r) => [r.id, Number(r.cents)]),
-      );
+      const behind = new Map([...behindUnpaid, ...behindPaid]);
+      const forgiven = new Map(forgivenRows.map((r) => [r.id, Number(r.cents)]));
       // Dietary, access and emergency-contact details are for the people who run the meeting: an admin. A chair
       // plans the program and the badges, and does not need them.
       const withheld = isAdmin(actor)
         ? {}
         : { dietary: null, accessNeeds: null, emergencyContact: null };
-      return (await withItems(rows)).map((row) => {
+      return withTheirItems.map((row) => {
         const taken = behind.get(row.id);
         return {
           ...row,

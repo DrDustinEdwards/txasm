@@ -228,11 +228,11 @@ export function createProgramSessions(db: DB) {
 
     async getScheduleForEdition(actor: Actor, editionId: string): Promise<ProgramSchedule> {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
-      const ed = await db.query.edition.findFirst({
-        where: eq(schema.edition.id, editionId),
-      });
+      const [ed, resolved] = await Promise.all([
+        db.query.edition.findFirst({ where: eq(schema.edition.id, editionId) }),
+        loadResolvedProgram(db, editionId),
+      ]);
       if (!ed) throw new NotFoundError("meeting not found");
-      const resolved = await loadResolvedProgram(db, editionId);
       return {
         days: programDays(resolved),
         meetingStartsAt: ed.meetingStartsAt,

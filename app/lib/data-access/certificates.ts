@@ -313,12 +313,21 @@ export function createCertificates(db: DB) {
     /** Every certificate the meeting can print, for the chair. */
     async list(actor: Actor, editionId: string) {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
-      const edition = await editionOf(editionId);
+      const [edition, settings] = await Promise.all([
+        editionOf(editionId),
+        readSettings(editionId),
+      ]);
+      // The three kinds read side by side rather than one trip after another.
+      const [presentations, awards, attendance] = await Promise.all([
+        ownedOf(edition, "presentation"),
+        ownedOf(edition, "award"),
+        ownedOf(edition, "attendance"),
+      ]);
       return {
-        settings: await readSettings(editionId),
-        presentations: (await ownedOf(edition, "presentation")).map(strip),
-        awards: (await ownedOf(edition, "award")).map(strip),
-        attendance: (await ownedOf(edition, "attendance")).map(strip),
+        settings,
+        presentations: presentations.map(strip),
+        awards: awards.map(strip),
+        attendance: attendance.map(strip),
       };
     },
 
