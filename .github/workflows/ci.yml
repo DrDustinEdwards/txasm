@@ -21,7 +21,7 @@ jobs:
     name: Typecheck, lint, test, build
     runs-on: ubuntu-latest
     # The tests alone take 6 to 9 minutes on a GitHub runner (12-12: 6 on a pull request, over 9 on the same code on
-    # main), so 10 cancelled the job, and with it the deploy, on a slow runner. 20 leaves room; a hang still ends.
+    # main), so 10 canceled the job, and with it the deploy, on a slow runner. 20 leaves room; a hang still ends.
     timeout-minutes: 20
 
     steps:
