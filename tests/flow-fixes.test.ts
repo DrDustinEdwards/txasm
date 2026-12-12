@@ -1,7 +1,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { tickOnlyAffiliation } from "../app/lib/abstract-ticks";
-import { splitName } from "../app/lib/format";
+import { spaceSlashes, splitName } from "../app/lib/format";
 import { newestMeetingFirst } from "../app/lib/vocab";
 import type { Miniflare } from "miniflare";
 import {
@@ -554,4 +554,16 @@ test("meetings list newest first by year and season, with or without a start dat
   );
   const all = await da.editions.list(admin);
   assert.deepEqual(all, [...all].sort(newestMeetingFirst));
+});
+
+test("names and schools printed with a slash read with a space on each side, numbers left alone", () => {
+  assert.equal(spaceSlashes("Ana Ruiz/Ben Ode"), "Ana Ruiz / Ben Ode");
+  assert.equal(spaceSlashes("Ana Ruiz /Ben Ode"), "Ana Ruiz / Ben Ode");
+  assert.equal(spaceSlashes("Ruiz Jr./Ode"), "Ruiz Jr. / Ode");
+  assert.equal(
+    spaceSlashes("Gulf Coast College/Hill Country University"),
+    "Gulf Coast College / Hill Country University",
+  );
+  assert.equal(spaceSlashes("1/2 day"), "1/2 day");
+  assert.equal(spaceSlashes(null), null);
 });

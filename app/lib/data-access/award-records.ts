@@ -1,6 +1,7 @@
 // A meeting's judging result recorded as an award: the chair picks the award and the placement on the results page, and
 // the recipient row is copied from the abstract (presenter, institution, mentor, level and format, meeting), so nobody
 // retypes a name that the certificates then match against.
+import { spaceSlashes } from "../format";
 import { and, asc, eq } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
@@ -111,7 +112,7 @@ export function createAwardRecords(db: DB) {
         placement: placement || null,
         personName: entry.presenter,
         institution: entry.presenterInstitutions.join("; ") || null,
-        mentor: abstract?.mentorName?.trim() || null,
+        mentor: spaceSlashes(abstract?.mentorName?.trim() || null),
       });
       return { awardSlug: award.slug, awardName: award.name };
     },

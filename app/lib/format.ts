@@ -63,6 +63,15 @@ export function joinParts(parts: Array<string | null>): string {
     .join(", ");
 }
 
+/**
+ * Names or schools printed with a slash between them ("Ana Ruiz/Ben Ode") read with a space on each side
+ * ("Ana Ruiz / Ben Ode"). Only a slash with a letter on both sides is spaced, so "w/o" style shorthand is the one
+ * exception it does not reach; a number on either side ("1/2") is left alone.
+ */
+export function spaceSlashes<T extends string | null | undefined>(text: T): T {
+  return (text?.replace(/(?<=\p{L}[.)]?)\s*\/\s*(?=\p{L})/gu, " / ") ?? text) as T;
+}
+
 /** A row's secondary line: its facts joined by the middle dot every list uses, the empty ones left out. */
 export function joinMeta(parts: Array<string | null | undefined | false>): string {
   return parts
