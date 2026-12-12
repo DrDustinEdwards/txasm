@@ -309,12 +309,16 @@ export async function requireActor(request: Request) {
 // users go to sign-in; signed-in non-admins get a 403; an admin without
 // Cloudflare Access's cookie goes through Access first (access.server.ts).
 export async function requireAdmin(request: Request): Promise<AdminContext> {
-  const { user, actor } = await requireActor(request);
-  if (!isAdmin(actor)) {
+  return asAdmin(request, await requireActor(request));
+}
+
+// requireAdmin for a loader that already read the actor this request: the same checks, without reading it again.
+export async function asAdmin(request: Request, signedIn: AdminContext): Promise<AdminContext> {
+  if (!isAdmin(signedIn.actor)) {
     throw forbidden(request, "admin");
   }
   await requireAdminAccess(request);
-  return { user, actor };
+  return signedIn;
 }
 
 // Require one part of the admin area: an admin, or a current officer an admin gave that area to (the Branch Officers

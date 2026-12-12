@@ -79,7 +79,7 @@ function countingDb<T extends object>(inner: T): T {
 }
 
 const PAGES: { path: string; file: string; params?: Record<string, string>; budget: number }[] = [
-  { path: "/admin", file: "admin", budget: 7 },
+  { path: "/admin", file: "admin", budget: 3 },
   { path: "/admin/people", file: "admin.people", budget: 3 },
   { path: "/admin/people/review", file: "admin.people.review", budget: 4 },
   { path: "/admin/people/schools", file: "admin.people.schools", budget: 2 },
@@ -102,7 +102,7 @@ const PAGES: { path: string; file: string; params?: Record<string, string>; budg
     path: `/admin/editions/${EDITION}/registrations`,
     file: "admin.editions.$editionId.registrations",
     params: { editionId: EDITION },
-    budget: 5,
+    budget: 4,
   },
   {
     path: `/admin/editions/${EDITION}/payments`,

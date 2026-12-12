@@ -307,34 +307,34 @@ export function createPeopleMatching(db: DB) {
         const key = normalizeName((name ?? "").trim());
         if (key && !initialOnly(key)) names.add(key);
       };
-      for (const r of await db
-        .selectDistinct({ name: schema.branchOfficer.name })
-        .from(schema.branchOfficer)
-        .where(isNull(schema.branchOfficer.personId)))
-        add(r.name);
-      for (const r of await db
-        .selectDistinct({ name: schema.meetingRole.name })
-        .from(schema.meetingRole)
-        .where(isNull(schema.meetingRole.personId)))
-        add(r.name);
-      for (const r of await db
-        .selectDistinct({ name: schema.awardRecipient.personName })
-        .from(schema.awardRecipient)
-        .where(isNull(schema.awardRecipient.personId)))
-        add(r.name);
-      for (const r of await db
-        .selectDistinct({ name: schema.awardRecipient.mentor })
-        .from(schema.awardRecipient)
-        .where(isNull(schema.awardRecipient.mentorPersonId)))
-        add(r.name);
-      for (const r of await db
-        .selectDistinct({ first: schema.author.firstName, last: schema.author.lastName })
-        .from(schema.author)
-        .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
-        .where(
-          and(isNull(schema.author.personId), inArray(schema.abstract.status, LINKABLE_STATUSES)),
-        ))
-        add(`${r.first} ${r.last}`);
+      // One wave: the five lists are read together.
+      const [officers, roles, recipients, mentors, authors] = await Promise.all([
+        db
+          .selectDistinct({ name: schema.branchOfficer.name })
+          .from(schema.branchOfficer)
+          .where(isNull(schema.branchOfficer.personId)),
+        db
+          .selectDistinct({ name: schema.meetingRole.name })
+          .from(schema.meetingRole)
+          .where(isNull(schema.meetingRole.personId)),
+        db
+          .selectDistinct({ name: schema.awardRecipient.personName })
+          .from(schema.awardRecipient)
+          .where(isNull(schema.awardRecipient.personId)),
+        db
+          .selectDistinct({ name: schema.awardRecipient.mentor })
+          .from(schema.awardRecipient)
+          .where(isNull(schema.awardRecipient.mentorPersonId)),
+        db
+          .selectDistinct({ first: schema.author.firstName, last: schema.author.lastName })
+          .from(schema.author)
+          .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
+          .where(
+            and(isNull(schema.author.personId), inArray(schema.abstract.status, LINKABLE_STATUSES)),
+          ),
+      ]);
+      for (const r of [...officers, ...roles, ...recipients, ...mentors]) add(r.name);
+      for (const r of authors) add(`${r.first} ${r.last}`);
       return names.size;
     },
 
