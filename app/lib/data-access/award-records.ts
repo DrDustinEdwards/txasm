@@ -111,7 +111,7 @@ export function createAwardRecords(db: DB) {
         category: competitionGroupLabel(entry.level, entry.format),
         placement: placement || null,
         personName: entry.presenter,
-        institution: entry.presenterInstitutions.join("; ") || null,
+        institution: spaceSlashes(entry.presenterInstitutions.join("; ") || null),
         mentor: spaceSlashes(abstract?.mentorName?.trim() || null),
       });
       return { awardSlug: award.slug, awardName: award.name };

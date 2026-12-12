@@ -166,7 +166,7 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
       drop: 1,
       cell: (recipient) => (
         <>
-          {recipient.institution || "–"}
+          {spaceSlashes(recipient.institution) || "–"}
           {recipient.mentor ? (
             <span className="sub">Mentor: {spaceSlashes(recipient.mentor)}</span>
           ) : null}
