@@ -1,6 +1,6 @@
-import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
-import { inList, isUniqueViolation } from "@dustinedwards/site-runtime/d1";
+import { isUniqueViolation } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import {
   EDITION_STATUSES,
@@ -362,8 +362,15 @@ export function createEditions(db: DB) {
     // No actor: it exposes only meeting metadata and counts, not abstracts.
     // With `slug`, only that meeting (none when it is not public).
     async listPublic(only?: { slug: string }): Promise<PublicMeeting[]> {
+      // One trip: the count rides along as a subquery, so a page that reads this beside other reads waits on it once.
       const rows = await db
-        .select()
+        .select({
+          ...getTableColumns(schema.edition),
+          accepted:
+            sql<number>`(select count(*) from abstract a where a.edition_id = ${schema.edition}.id and a.status = 'accepted')`.mapWith(
+              Number,
+            ),
+        })
         .from(schema.edition)
         .where(
           and(
@@ -373,29 +380,11 @@ export function createEditions(db: DB) {
           ),
         )
         .orderBy(...newestFirst);
-      if (rows.length === 0) return [];
-      const counts = await db
-        .select({
-          editionId: schema.abstract.editionId,
-          count: count(),
-        })
-        .from(schema.abstract)
-        .where(
-          and(
-            inList(
-              schema.abstract.editionId,
-              rows.map((r) => r.id),
-            ),
-            eq(schema.abstract.status, "accepted"),
-          ),
-        )
-        .groupBy(schema.abstract.editionId);
-      const countByEdition = new Map(counts.map((c) => [c.editionId, c.count]));
-      return rows.map((ed) => ({
+      return rows.map(({ accepted, ...ed }) => ({
         ...publicEditionSummary(ed),
         status: ed.status,
         // A scheduled meeting's abstracts are counted, and so linked, only once they are public.
-        abstractCount: abstractsArePublic(ed) ? (countByEdition.get(ed.id) ?? 0) : 0,
+        abstractCount: abstractsArePublic(ed) ? accepted : 0,
       }));
     },
 

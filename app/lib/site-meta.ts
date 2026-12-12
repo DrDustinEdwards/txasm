@@ -329,8 +329,9 @@ export function abstractHead(
       path,
       type: "article",
       name: title,
-      // A paper's own title, whole: cut to a search result's width it ends in "...", which reads as a different title.
-      fullTitle: true,
+      // The <title> is cut at a word to a search result's width, as every page's is: Google clips a longer one anyway.
+      // The paper's whole title stays in the heading, og:title, citation_title (what Google Scholar reads,
+      // scholar.google.com/intl/en/scholar/inclusion.html) and the ScholarlyArticle.
       description,
       breadcrumbs: [
         { name: labels.name, path: "/" },

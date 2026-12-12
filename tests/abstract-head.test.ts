@@ -101,12 +101,13 @@ test("without an author there are no citation tags, and without text the descrip
   assert.match(String(named(tags, "description")[0]), /Abstract from the 2026 Fall Meeting/);
 });
 
-test("a long abstract title is the page title whole, not cut with dots", () => {
+test("a long abstract title is cut at a word in <title>, and Scholar's citation_title keeps it whole", () => {
   const long = `${"Lipopolysaccharide remodeling ".repeat(5)}as a resistance mechanism`;
   const tags = head({ ...abstract, title: long }) as Array<Record<string, unknown>>;
   const title = tags.find((t) => "title" in t)?.title as string;
-  assert.ok(title.startsWith(long), title);
-  assert.ok(!title.includes("..."));
+  assert.ok(title.endsWith("..."), title);
+  assert.ok(long.startsWith(title.slice(0, -3)), title);
+  assert.deepEqual(named(tags as Tag[], "citation_title"), [long]);
 });
 
 test("the citation date is the Central calendar day, and the Event gives the start instant itself", () => {
