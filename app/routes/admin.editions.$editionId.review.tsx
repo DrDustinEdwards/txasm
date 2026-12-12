@@ -10,6 +10,8 @@ import { RichText } from "capsomer/react/trusted-html";
 import { useState } from "react";
 import { useActionData } from "react-router";
 import { ReviewerForms } from "~/components/reviewer-forms";
+import { ReviewProgress } from "~/components/review-progress";
+import { reviewProgress } from "~/lib/review-progress";
 import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { PageMenu } from "~/components/page-menu";
 import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
@@ -101,8 +103,8 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       open: p.open.length,
     })),
     lastRun,
-    assignedTotal: assignments.length,
-    submittedTotal: assignments.filter((a) => a.reviewSubmitted).length,
+    // Over every assignment the chair may see, not only the ones in the table's current page or filter.
+    progress: reviewProgress(assignments),
   };
 }
 
@@ -286,11 +288,7 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
           Assigning a reviewer locks the abstract: its author can no longer edit or withdraw it.
         </Banner>
       ) : null}
-      {list.all > 0 ? (
-        <Text size="small" tone="muted">
-          {loaderData.submittedTotal} of {loaderData.assignedTotal} reviews in.
-        </Text>
-      ) : null}
+      {loaderData.progress ? <ReviewProgress progress={loaderData.progress} /> : null}
 
       {bulk ? (
         <Banner

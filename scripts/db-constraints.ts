@@ -11,6 +11,7 @@
 //   npx tsx scripts/db-constraints.ts --test-meeting  the triggers at the end of drizzle/0090_test_meeting.sql
 //   npx tsx scripts/db-constraints.ts --member-list  the triggers at the end of drizzle/0092_member_list.sql
 //   npx tsx scripts/db-constraints.ts --spelling   the triggers at the end of drizzle/0094_member_list_spelling_added.sql
+//   npx tsx scripts/db-constraints.ts --charts     the triggers at the end of drizzle/0095_archive_charts.sql
 //   npx tsx scripts/db-constraints.ts --violations
 import {
   laterMigrationSql,
@@ -41,5 +42,7 @@ process.stdout.write(
                     ? laterMigrationSql(7)
                     : flag("--spelling")
                       ? laterMigrationSql(8)
-                      : migrationSql(),
+                      : flag("--charts")
+                        ? laterMigrationSql(9)
+                        : migrationSql(),
 );

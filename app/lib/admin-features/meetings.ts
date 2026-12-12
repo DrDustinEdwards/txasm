@@ -4,7 +4,7 @@ import {
   EDITION_STATUS_LABELS,
   type EditionStatus,
 } from "../vocab";
-import { AREA_NAMES, MEETINGS, type FeatureSection } from "./types";
+import { AREA_NAMES, MEETINGS, SETTINGS, type FeatureSection } from "./types";
 
 const stage = (name: EditionStatus) => EDITION_STATUS_LABELS[name];
 const stages = EDITION_STATUSES.map(stage).join(", ");
@@ -39,6 +39,18 @@ export const MEETING_SECTIONS: FeatureSection[] = [
         text: "A meeting's page shows its stage, its dates with the next one marked, and the figures for registration and abstracts. Each figure opens its page. A chair or an officer sees the figures they may act on.",
         tag: "Officers",
         ...MEETINGS,
+      },
+      {
+        name: "Sign-Up Charts",
+        text: "The overview draws registrations and abstracts added up day by day, with the closing date marked, so a chair sees whether the meeting is on pace.",
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
+        name: "Abstracts Chart",
+        text: "The Meetings page draws accepted abstracts at each past meeting, talks and posters stacked. Settings can switch it off.",
+        tag: "Everyone",
+        ...SETTINGS,
       },
       {
         name: "Draft Meetings",

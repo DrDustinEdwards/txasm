@@ -65,6 +65,22 @@ export function createRegistrationAdmin(
   };
 
   return {
+    /** When each of a meeting's active registrations was made, oldest first: what the overview's sign-up chart adds up. */
+    async signupTimes(actor: Actor, editionId: string): Promise<number[]> {
+      if (!runsRegistrations(actor, editionId)) throw new ForbiddenError();
+      const rows = await db
+        .select({ at: schema.registration.createdAt })
+        .from(schema.registration)
+        .where(
+          and(
+            eq(schema.registration.editionId, editionId),
+            eq(schema.registration.status, "active"),
+          ),
+        )
+        .orderBy(asc(schema.registration.createdAt));
+      return rows.map((row) => row.at.getTime());
+    },
+
     async listForEdition(actor: Actor, editionId: string) {
       if (!runsRegistrations(actor, editionId)) throw new ForbiddenError();
       const rows = await db

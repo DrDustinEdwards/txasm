@@ -3,10 +3,13 @@ import { Banner } from "capsomer/react/banner";
 import { queryList } from "capsomer/behavior/admin-list";
 import { useOpenRows } from "~/components/row-edit";
 import { JudgesList, PresentationsList } from "~/components/judging-lists";
+import { JudgeCoverage } from "~/components/judge-coverage";
+import { judgeCoverage } from "~/lib/judge-coverage";
 import { groupKey, specFor } from "~/lib/judging-list";
 import { Link } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
-import { Text } from "capsomer/react/text";
+import { Stack } from "capsomer/react/stack";
+import { Text, Title } from "capsomer/react/text";
 import { TextField } from "capsomer/react/field";
 import { useActionData } from "react-router";
 import { ConfirmForm, RowAction } from "~/components/confirm-form";
@@ -68,6 +71,14 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     })),
     lastRun,
     short: board.entries.filter((entry) => entry.judges.length < MIN_JUDGES).length,
+    // Every entry against every judge: built from the whole board, not the table's current page or filter.
+    coverage: judgeCoverage(
+      board.entries.map((entry) => ({
+        ...entry,
+        judges: entry.judges.map((j) => ({ judgeId: j.judgeId, scored: j.scored })),
+      })),
+      board.judges,
+    ),
   };
 }
 
@@ -121,7 +132,8 @@ export async function action({ request, params }: Route.ActionArgs) {
 }
 
 export default function EditionJudging({ loaderData }: Route.ComponentProps) {
-  const { edition, closed, judges, list, groups, hasRubric, owing, lastRun, short } = loaderData;
+  const { edition, closed, judges, list, groups, hasRubric, owing, lastRun, short, coverage } =
+    loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const base = `/admin/editions/${edition.id}`;
@@ -225,6 +237,15 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
       />
 
       <JudgesList base={`${base}/judging`} judges={judges} rows={rows} />
+
+      {coverage && assigned > 0 ? (
+        <Stack as="section" gap={3} aria-labelledby="coverage-heading">
+          <Title as="h2" size={4} id="coverage-heading">
+            Who Judges What
+          </Title>
+          <JudgeCoverage coverage={coverage} />
+        </Stack>
+      ) : null}
 
       {assigned > 0 ? <ReminderPanel noun="judges" people={owing} lastRun={lastRun} /> : null}
     </AdminPage>

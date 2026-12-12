@@ -111,6 +111,15 @@ const REGISTRATION: FieldSpec[] = [
   },
 ];
 
+const CHARTS: FieldSpec[] = [
+  {
+    key: "showArchiveCharts",
+    label: "Show the Chart of Accepted Abstracts on the Meetings Page",
+    kind: "checkbox",
+    help: "It counts only abstracts that are already public. Switching it off hides the picture, not the abstracts.",
+  },
+];
+
 const PEOPLE: FieldSpec[] = [
   {
     key: "activeMonths",
@@ -138,6 +147,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       activeMonths: parseWhole(form.get("activeMonths"), "Active months"),
       refundsEndAtEarlyDeadline: form.get("refundsEndAtEarlyDeadline") !== null,
       deletedRecordYears: parseWhole(form.get("deletedRecordYears"), "Years to keep a record"),
+      showArchiveCharts: form.get("showArchiveCharts") !== null,
     };
     await getDataAccess(env).settings.update(actor, patch);
   } catch (error) {
@@ -153,6 +163,7 @@ const SECTIONS = [
   { id: "abstracts", label: "Abstracts" },
   { id: "registration", label: "Registration" },
   { id: "people", label: "People" },
+  { id: "charts", label: "Charts" },
 ] as const;
 
 export default function PlatformSettingsScreen({ loaderData }: Route.ComponentProps) {
@@ -232,6 +243,10 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
 
           <FormSection title="People" id="people">
             <SchemaFields specs={PEOPLE} values={settings} />
+          </FormSection>
+
+          <FormSection title="Charts" id="charts">
+            <SchemaFields specs={CHARTS} values={settings} />
           </FormSection>
         </AdminForm>
       </SectionedPage>

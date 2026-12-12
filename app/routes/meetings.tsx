@@ -10,6 +10,8 @@ import { getDataAccess } from "~/lib/data-access";
 import { dateRange, venueLine } from "~/lib/meeting-display";
 import { pastMeetings } from "~/lib/meeting-archive.server";
 import { MeetingTable } from "~/components/meeting-table";
+import { AbstractsChart } from "~/components/abstracts-chart";
+import { abstractMixChart } from "~/lib/meeting-chart";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { PAGES } from "~/lib/page-names";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
@@ -39,13 +41,20 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     throw redirect(`/abstracts${url.search}`, 301);
   }
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [archive, upcoming] = await Promise.all([pastMeetings(da), da.editions.listUpcoming()]);
+  const [archive, upcoming, settings, mix] = await Promise.all([
+    pastMeetings(da),
+    da.editions.listUpcoming(),
+    da.settings.get(),
+    da.editions.abstractMix(),
+  ]);
   // The list kept to the meetings with a program or an abstract book: what /archive/programs and
   // /archive/abstract-books were.
   const has = PAST_FILTERS.find((f) => f.key === url.searchParams.get("has"))?.key ?? "";
   return {
     upcoming,
     has,
+    // The chart of accepted abstracts per meeting: off with the setting, and left out when too few meetings have any.
+    chart: settings.showArchiveCharts ? abstractMixChart(mix) : null,
     archive: archive.filter((m) =>
       has === "program" ? m.program !== null : has === "abstract-book" ? m.book !== null : true,
     ),
@@ -53,7 +62,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 }
 
 export default function Meetings({ loaderData }: Route.ComponentProps) {
-  const { upcoming, has, archive } = loaderData;
+  const { upcoming, has, archive, chart } = loaderData;
 
   const title = (
     <Title as="h1" size={2}>
@@ -94,6 +103,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
         <Title as="h2" id="past-heading" size={4}>
           Past Meetings
         </Title>
+        {chart ? <AbstractsChart chart={chart} /> : null}
         <nav className="past-filter" aria-label="Show past meetings">
           {PAST_FILTERS.map((f) => (
             <Link
