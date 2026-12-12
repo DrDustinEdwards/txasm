@@ -51,12 +51,14 @@ test("Scholar's tags: title, one author tag each, date, conference, no PDF from 
   assert.ok(!tags.some((t) => t.name === "citation_journal_title" || t.name === "citation_doi"));
 });
 
-test("the description is the meeting, then the abstract's text, and og:type is article", () => {
+test("the description is the first author, the meeting, then the abstract's text, and og:type is article", () => {
   const tags = head();
   const description = String(named(tags, "description")[0]);
   assert.match(
     description,
-    new RegExp(`^${edition.name}: Gram-negative bacteria remodel their outer membrane`),
+    new RegExp(
+      `^Ella Stanley et al\\., ${edition.name}: Gram-negative bacteria remodel their outer membrane`,
+    ),
   );
   assert.ok(description.length <= 153);
   assert.ok(tags.some((t) => t.property === "og:type" && t.content === "article"));
@@ -108,7 +110,7 @@ test("a long abstract title is cut at a word in <title>, and Scholar's citation_
   const long = `${"Lipopolysaccharide remodeling ".repeat(5)}as a resistance mechanism`;
   const tags = head({ ...abstract, title: long }) as Array<Record<string, unknown>>;
   const title = tags.find((t) => "title" in t)?.title as string;
-  const tag = ` (${edition.name.replace(/ Meeting$/, "")})`;
+  const tag = ` (Stanley, ${edition.name.replace(/ Meeting$/, "")})`;
   assert.ok(title.endsWith(`...${tag}`), title);
   assert.ok(long.startsWith(title.slice(0, -3 - tag.length)), title);
   assert.deepEqual(named(tags as Tag[], "citation_title"), [long]);
@@ -124,6 +126,27 @@ test("the same work shown at two meetings has a title and a description of its o
   const titleOf = (tags: Array<Record<string, unknown>>) => tags.find((t) => "title" in t)?.title;
   assert.notEqual(titleOf(a), titleOf(b));
   assert.notEqual(named(a as Tag[], "description")[0], named(b as Tag[], "description")[0]);
+});
+
+test("two posters from one lab at one meeting, alike in their opening words, get titles and descriptions of their own", () => {
+  const opening = "Isolation and Characterization of the Novel Actinobacteriophage";
+  const shared = `Bacterial resistance to antibiotics ${"is a growing problem worldwide ".repeat(8)}`;
+  const poster = (title: string, name: string) =>
+    head({
+      ...abstract,
+      title: `${opening} ${title}`,
+      bodyText: shared,
+      authors: [{ name, affiliationOrdinals: [1] }],
+    });
+  const [a, b] = [
+    poster("Ardent and the Annotation of Pell", "Mia Corva"),
+    poster("Bryce and the Annotation of Pell", "Noah Delmar"),
+  ];
+  const titleOf = (tags: Tag[]) => tags.find((t) => "title" in t)?.title as string;
+  assert.match(titleOf(a), /\(Corva, 2026 Fall\)$/);
+  assert.notEqual(titleOf(a), titleOf(b));
+  assert.match(String(named(a, "description")[0]), /^Mia Corva, 2026 Fall Meeting: Bacterial/);
+  assert.notEqual(named(a, "description")[0], named(b, "description")[0]);
 });
 
 test("the citation date is the Central calendar day, and the Event gives the start instant itself", () => {

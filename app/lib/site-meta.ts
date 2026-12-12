@@ -12,7 +12,7 @@ import { citationTags } from "@drdustinedwards/site-helpers/scholar";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import type { PageSearch, PlatformSettings } from "./data-access";
 import { CATEGORY_PATHS } from "./document-nav";
-import { MEETING_ZONE, centralDay } from "./format";
+import { MEETING_ZONE, centralDay, splitName } from "./format";
 
 type RootData = { settings?: PlatformSettings; origin?: string };
 type Matches = ReadonlyArray<{ id: string; loaderData?: unknown } | undefined>;
@@ -327,16 +327,21 @@ export function abstractHead(
   const title = htmlToText(abstract.title);
   const text = abstract.bodyText ? htmlToText(abstract.bodyText).replace(/\s+/g, " ").trim() : "";
   const authors = abstract.authors.map((a) => a.name);
-  // The same work is often shown at two meetings, so the meeting goes in the title and the description: each page's
-  // own, never a copy of another's. The paper's title is cut at a word to leave room for it and the site's name.
-  const meetingTag = ` (${edition.name.replace(/ Meeting$/, "")})`;
+  // The same work is often shown at two meetings, and one lab's posters at a meeting often share a title's opening
+  // words and an abstract's first sentence. So the title and the description carry the first author and the meeting,
+  // the way a citation does: each page's own, never a copy of another's. The paper's title is cut at a word to leave
+  // room for them and the site's name.
+  const meeting = edition.name.replace(/ Meeting$/, "");
+  const lead = authors[0] ? splitName(authors[0]).lastName || authors[0] : "";
+  const byline = authors[0] ? `${authors[0]}${authors.length > 1 ? " et al." : ""}` : "";
+  const meetingTag = ` (${lead ? `${lead}, ` : ""}${meeting})`;
   const room = {
     ...SERP_TITLE,
     px: SERP_TITLE.px - serpWidth(`${meetingTag}${titleSuffix(matches)}`, SERP_TITLE.font),
   };
   const pageTitle = `${truncateForSerp(title, room)}${meetingTag}`;
   const description = text
-    ? `${edition.name}: ${excerpt(text, 150 - edition.name.length - 2)}`
+    ? `${byline ? `${byline}, ` : ""}${edition.name}: ${excerpt(text, Math.max(80, 150 - byline.length - edition.name.length - 4))}`
     : `${authors.length ? `${authors.join(", ")}. ` : ""}Abstract from the ${edition.name} of the ${labels.name}.`;
   const url = `${SITE_ORIGIN}${path}`;
   // Scholar wants the date a work would be cited with: the meeting's first day (the Central calendar day), else its year.
