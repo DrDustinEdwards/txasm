@@ -47,12 +47,16 @@ export async function loader({ context, params }: Route.LoaderArgs) {
 
   const edition = await orNotFound(da.editions.get(params.slug));
 
-  const program = await da.programSessions.getPublicProgram(edition.id);
+  // The archive's documents are read beside the program: a meeting with no built program may still have its printed
+  // program or abstract book there, and waiting to ask cost a second trip.
+  const [program, documents] = await Promise.all([
+    da.programSessions.getPublicProgram(edition.id),
+    da.documents.listMeetingDocuments(),
+  ]);
   if (!program) throw new Response("Not found", { status: 404 });
-  // A meeting with no built program may still have its printed program or abstract book in the archive.
   const printed =
     program.days.length === 0
-      ? meetingDocs([edition], new Set(), await da.documents.listMeetingDocuments())[edition.slug]
+      ? meetingDocs([edition], new Set(), documents)[edition.slug]
       : undefined;
   const archive = [printed?.program, printed?.book].filter((d) => d !== undefined);
   // Nothing built to show (no schedule, speakers or sponsors): the printed program is the program, so go to it, or with

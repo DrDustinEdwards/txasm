@@ -165,20 +165,23 @@ async function numberAcceptedAbstracts(
   db: DB,
   editionId: string,
 ): Promise<{ numbered: NumberedAbstract[]; categoryNameById: Map<string, string> }> {
-  const absRows = await db
-    .select({
-      id: schema.abstract.id,
-      categoryId: schema.abstract.categoryId,
-      title: schema.abstract.title,
-    })
-    .from(schema.abstract)
-    .where(and(eq(schema.abstract.editionId, editionId), eq(schema.abstract.status, "accepted")));
+  // The abstracts and the meeting's categories side by side rather than one trip after another.
+  const [absRows, categoryRows] = await Promise.all([
+    db
+      .select({
+        id: schema.abstract.id,
+        categoryId: schema.abstract.categoryId,
+        title: schema.abstract.title,
+      })
+      .from(schema.abstract)
+      .where(and(eq(schema.abstract.editionId, editionId), eq(schema.abstract.status, "accepted"))),
+    db
+      .select({ id: schema.abstractCategory.id, name: schema.abstractCategory.name })
+      .from(schema.abstractCategory)
+      .where(eq(schema.abstractCategory.editionId, editionId))
+      .orderBy(schema.abstractCategory.sortOrder, schema.abstractCategory.name),
+  ]);
   if (absRows.length === 0) return { numbered: [], categoryNameById: new Map() };
-  const categoryRows = await db
-    .select({ id: schema.abstractCategory.id, name: schema.abstractCategory.name })
-    .from(schema.abstractCategory)
-    .where(eq(schema.abstractCategory.editionId, editionId))
-    .orderBy(schema.abstractCategory.sortOrder, schema.abstractCategory.name);
   return {
     numbered: inBookOrder(absRows, categoryRows).map((row, i) => ({
       id: row.id,
