@@ -31,6 +31,15 @@ import { generatedDocMeta } from "./documents";
 import { publicEditionSummary, type PublicMeeting } from "./public-abstracts";
 import { realMeeting } from "./real-only";
 
+/** One public meeting's accepted abstracts by how they were presented: what the Meetings page chart draws. */
+export interface AbstractMix {
+  slug: string;
+  year: number;
+  season: Season;
+  oral: number;
+  poster: number;
+}
+
 export interface EditionInput {
   name: string;
   season: Season;
@@ -386,6 +395,36 @@ export function createEditions(db: DB) {
         // A scheduled meeting's abstracts are counted, and so linked, only once they are public.
         abstractCount: abstractsArePublic(ed) ? accepted : 0,
       }));
+    },
+
+    /**
+     * What the public chart of accepted abstracts draws: for each public meeting whose abstracts are public, how many
+     * accepted abstracts went on as a talk and how many as a poster. A meeting with none is left out, so it shows as a
+     * gap, never as a zero. No actor: counts only, as in listPublic.
+     */
+    async abstractMix(): Promise<AbstractMix[]> {
+      const rows = await db
+        .select({
+          ...getTableColumns(schema.edition),
+          oral: sql<number>`(select count(*) from abstract a where a.edition_id = ${schema.edition}.id and a.status = 'accepted' and a.format = 'oral')`.mapWith(
+            Number,
+          ),
+          poster:
+            sql<number>`(select count(*) from abstract a where a.edition_id = ${schema.edition}.id and a.status = 'accepted' and a.format = 'poster')`.mapWith(
+              Number,
+            ),
+        })
+        .from(schema.edition)
+        .where(and(realMeeting, inArray(schema.edition.status, [...PROGRAM_PUBLIC_STATUSES])));
+      return rows
+        .filter((ed) => abstractsArePublic(ed) && ed.oral + ed.poster > 0)
+        .map((ed) => ({
+          slug: ed.slug,
+          year: ed.year,
+          season: ed.season,
+          oral: ed.oral,
+          poster: ed.poster,
+        }));
     },
 
     /** Meetings announced but not yet scheduled, soonest first: what the public sees before a program exists. */

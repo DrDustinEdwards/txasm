@@ -17,6 +17,12 @@ export const JUDGING_SECTIONS: FeatureSection[] = [
         ...MEETINGS,
       },
       {
+        name: "Who Judges What",
+        text: "Judging shows each presentation against each judge, filled once scored. A presentation short of judges leads the grid and says how many more it needs.",
+        tag: "Chairs",
+        ...MEETINGS,
+      },
+      {
         name: "Judge Conflicts",
         text: "A judge is not given a presentation they wrote, whose presenter they mentor, or from their own institution. A judge can also declare a conflict.",
         tag: "Chairs",

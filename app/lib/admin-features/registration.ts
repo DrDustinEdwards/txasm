@@ -57,6 +57,12 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
         ...MEETINGS,
       },
       {
+        name: "What to Plan For",
+        text: "Registrations counts what was ordered, fees and add-ons, for the venue and the caterer. An admin also sees the dietary and access answers counted as typed.",
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
         name: "Cancel a Registration",
         text: "Cancel or restore a registration. A paid one that is canceled is flagged as a refund due.",
         tag: "Officers",
