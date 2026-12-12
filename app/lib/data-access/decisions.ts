@@ -117,25 +117,38 @@ export function createDecisions(db: DB) {
       const { rows, ids, namesByAbstract } = await submittedAbstracts(db, editionId);
       if (rows.length === 0) return [];
 
-      const submittedReviews = await db
-        .select({
-          id: schema.review.id,
-          abstractId: schema.review.abstractId,
-          recommendation: schema.review.recommendation,
-        })
-        .from(schema.review)
-        .where(and(inList(schema.review.abstractId, ids), eq(schema.review.status, "submitted")));
-      const scores = submittedReviews.length
-        ? await db
-            .select({ reviewId: schema.reviewScore.reviewId, score: schema.reviewScore.score })
-            .from(schema.reviewScore)
-            .where(
-              inList(
-                schema.reviewScore.reviewId,
-                submittedReviews.map((r) => r.id),
-              ),
-            )
-        : [];
+      const submittedOf = and(
+        inList(schema.review.abstractId, ids),
+        eq(schema.review.status, "submitted"),
+      );
+      // Every read below needs only the abstracts, so they run side by side rather than one trip after another.
+      const [submittedReviews, scores, decisionRows, own] = await Promise.all([
+        db
+          .select({
+            id: schema.review.id,
+            abstractId: schema.review.abstractId,
+            recommendation: schema.review.recommendation,
+          })
+          .from(schema.review)
+          .where(submittedOf),
+        db
+          .select({ reviewId: schema.reviewScore.reviewId, score: schema.reviewScore.score })
+          .from(schema.reviewScore)
+          .innerJoin(schema.review, eq(schema.review.id, schema.reviewScore.reviewId))
+          .where(submittedOf),
+        db
+          .select({
+            decision: schema.decision,
+            releasedAt: schema.decisionRelease.releasedAt,
+          })
+          .from(schema.decision)
+          .leftJoin(
+            schema.decisionRelease,
+            eq(schema.decisionRelease.abstractId, schema.decision.abstractId),
+          )
+          .where(inList(schema.decision.abstractId, ids)),
+        ownAbstractIds(db, actor, ids),
+      ]);
       const totalByReview = new Map<string, number>();
       for (const s of scores) {
         totalByReview.set(s.reviewId, (totalByReview.get(s.reviewId) ?? 0) + s.score);
@@ -147,17 +160,6 @@ export function createDecisions(db: DB) {
             : [],
         ),
       );
-      const decisionRows = await db
-        .select({
-          decision: schema.decision,
-          releasedAt: schema.decisionRelease.releasedAt,
-        })
-        .from(schema.decision)
-        .leftJoin(
-          schema.decisionRelease,
-          eq(schema.decisionRelease.abstractId, schema.decision.abstractId),
-        )
-        .where(inList(schema.decision.abstractId, ids));
 
       const emptySummary = () => ({ accept: 0, reject: 0, revise: 0, total: 0 });
       const summaryByAbstract = new Map<string, ReturnType<typeof emptySummary>>();
@@ -171,8 +173,6 @@ export function createDecisions(db: DB) {
       }
 
       const decisionByAbstract = new Map(decisionRows.map((d) => [d.decision.abstractId, d]));
-      const own = await ownAbstractIds(db, actor, ids);
-
       return rows.map((r) => {
         const isOwn = own.has(r.id);
         // A chair's own abstract is shown as its author would see it: no reviews, and a decision only once released.

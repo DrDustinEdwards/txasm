@@ -59,7 +59,7 @@ function countingDb<T extends object>(inner: T): T {
 
 const PAGES: { path: string; file: string; params?: Record<string, string>; budget: number }[] = [
   { path: "/admin", file: "admin", budget: 3 },
-  { path: "/admin/people", file: "admin.people", budget: 9 },
+  { path: "/admin/people", file: "admin.people", budget: 3 },
   { path: "/admin/people/review", file: "admin.people.review", budget: 2 },
   { path: "/admin/people/schools", file: "admin.people.schools", budget: 2 },
   { path: "/admin/members", file: "admin.members", budget: 2 },
@@ -75,31 +75,31 @@ const PAGES: { path: string; file: string; params?: Record<string, string>; budg
     path: `/admin/editions/${EDITION}`,
     file: "admin.editions.$editionId",
     params: { editionId: EDITION },
-    budget: 8,
+    budget: 3,
   },
   {
     path: `/admin/editions/${EDITION}/registrations`,
     file: "admin.editions.$editionId.registrations",
     params: { editionId: EDITION },
-    budget: 11,
+    budget: 4,
   },
   {
     path: `/admin/editions/${EDITION}/payments`,
     file: "admin.editions.$editionId.payments",
     params: { editionId: EDITION },
-    budget: 8,
+    budget: 3,
   },
   {
     path: `/admin/editions/${EDITION}/review`,
     file: "admin.editions.$editionId.review",
     params: { editionId: EDITION },
-    budget: 9,
+    budget: 2,
   },
   {
     path: `/admin/editions/${EDITION}/decisions`,
     file: "admin.editions.$editionId.decisions",
     params: { editionId: EDITION },
-    budget: 6,
+    budget: 4,
   },
   {
     path: `/admin/editions/${EDITION}/presenters`,
@@ -117,7 +117,7 @@ const PAGES: { path: string; file: string; params?: Record<string, string>; budg
     path: `/admin/editions/${EDITION}/program`,
     file: "admin.editions.$editionId.program",
     params: { editionId: EDITION },
-    budget: 11,
+    budget: 4,
   },
   {
     path: `/admin/editions/${EDITION}/judging`,
@@ -135,7 +135,7 @@ const PAGES: { path: string; file: string; params?: Record<string, string>; budg
     path: `/admin/editions/${EDITION}/certificates`,
     file: "admin.editions.$editionId.certificates",
     params: { editionId: EDITION },
-    budget: 6,
+    budget: 3,
   },
   {
     path: `/admin/editions/${EDITION}/badges`,
