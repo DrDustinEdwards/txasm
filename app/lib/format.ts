@@ -63,6 +63,24 @@ export function joinParts(parts: Array<string | null>): string {
     .join(", ");
 }
 
+/**
+ * Names or schools printed with a slash between them ("Ana Ruiz/Ben Ode") read with a space on each side
+ * ("Ana Ruiz / Ben Ode"). Only a slash with a letter on both sides is spaced: a number on either side ("1/2") is
+ * left alone, and so is lowercase shorthand with a short word on each side ("w/o", "c/o", "and/or").
+ */
+export function spaceSlashes<T extends string | null | undefined>(text: T): T {
+  return (text?.replace(
+    /(\p{L}+)([.)]?)\s*\/\s*(?=(\p{L}+))/gu,
+    (whole, before: string, mark: string, after: string) =>
+      isShorthand(before, mark, after) ? whole : `${before}${mark} / `,
+  ) ?? text) as T;
+}
+
+function isShorthand(before: string, mark: string, after: string): boolean {
+  const short = (word: string) => word.length <= 3 && word === word.toLowerCase();
+  return !mark && short(before) && short(after);
+}
+
 /** A row's secondary line: its facts joined by the middle dot every list uses, the empty ones left out. */
 export function joinMeta(parts: Array<string | null | undefined | false>): string {
   return parts

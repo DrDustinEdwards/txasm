@@ -1,3 +1,4 @@
+import { spaceSlashes } from "../format";
 import { slugify } from "@drdustinedwards/site-helpers/slug";
 import { sameName } from "./people-names";
 import { likeContains } from "@dustinedwards/site-runtime/d1";
@@ -105,8 +106,8 @@ function validateRecipient(input: AwardRecipientInput) {
     category: input.category?.trim() || null,
     placement: input.placement?.trim() || null,
     personName,
-    institution: input.institution?.trim() || null,
-    mentor: input.mentor?.trim() || null,
+    institution: spaceSlashes(input.institution?.trim() || null),
+    mentor: spaceSlashes(input.mentor?.trim() || null),
     sortOrder: input.sortOrder ?? 0,
   };
 }

@@ -21,7 +21,7 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { refuse, requireActor } from "~/lib/auth.server";
 import { DeadlinePassedError, ValidationError, getDataAccess } from "~/lib/data-access";
-import { formatDeadline } from "~/lib/format";
+import { formatDeadline, spaceSlashes } from "~/lib/format";
 import { RichTextField } from "capsomer/react/rich-text-field";
 import { BODY_TAGS } from "~/lib/richtext";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -193,7 +193,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
             <span>{edition.name}</span>
             {authorLine ? <span>{authorLine}</span> : null}
             {people.institutions.length > 0 ? <span>{people.institutions.join("; ")}</span> : null}
-            {people.mentor ? <span>Mentor: {people.mentor}</span> : null}
+            {people.mentor ? <span>Mentor: {spaceSlashes(people.mentor)}</span> : null}
             {facts.topic ? <span>Topic: {facts.topic}</span> : null}
             {facts.level ? (
               <span>

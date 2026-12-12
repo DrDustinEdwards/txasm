@@ -34,7 +34,7 @@ import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { termLabel } from "~/lib/data-access/officers";
 import { formatDate } from "capsomer/behavior/time";
 import { liftSuppression } from "~/lib/suppression-sync.server";
-import { DATE_MEDIUM } from "~/lib/format";
+import { DATE_MEDIUM, spaceSlashes } from "~/lib/format";
 import { EMAIL_SOURCE_LABELS, UNDELIVERABLE_LABELS } from "~/lib/vocab";
 import { MeetingsList, MembershipLine, ServedList } from "~/components/person-service";
 
@@ -377,7 +377,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
           ))}
           {mentored.map((a) => (
             <li key={a.id} className="row-pad">
-              Mentor of {a.personName} ({a.year}): printed as {a.mentor}
+              Mentor of {a.personName} ({a.year}): printed as {spaceSlashes(a.mentor)}
             </li>
           ))}
         </ul>

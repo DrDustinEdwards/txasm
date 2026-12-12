@@ -10,7 +10,7 @@ import { fieldErrorsOf } from "~/lib/field-errors";
 import { requireFields } from "~/lib/admin-form.server";
 import { plural } from "@drdustinedwards/site-helpers/text";
 import { Pill } from "capsomer/react/status";
-import { joinMeta } from "~/lib/format";
+import { joinMeta, spaceSlashes } from "~/lib/format";
 import { ButtonLink } from "capsomer/react/link";
 import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
@@ -166,8 +166,10 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
       drop: 1,
       cell: (recipient) => (
         <>
-          {recipient.institution || "–"}
-          {recipient.mentor ? <span className="sub">Mentor: {recipient.mentor}</span> : null}
+          {spaceSlashes(recipient.institution) || "–"}
+          {recipient.mentor ? (
+            <span className="sub">Mentor: {spaceSlashes(recipient.mentor)}</span>
+          ) : null}
         </>
       ),
     },
