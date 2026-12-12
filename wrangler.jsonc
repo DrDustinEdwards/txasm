@@ -24,6 +24,10 @@
   // The deployed version's id and time: /health's cron check holds a job's "never ran" warning until its first window
   // since the deploy has passed.
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  // Run the Worker next to D1 (primary in ENAM, read replication off), as germomics does. A page waits on D1 round
+  // trips, each a few ms from there instead of tens of ms or more from the visitor's colo; on 2026-12-11 simple admin
+  // pages spent about 250 ms waiting with 25 ms of CPU. Static assets are still served from the visitor's colo.
+  "placement": { "region": "aws:us-east-1" },
   // The public pages' edge cache (workers/app.ts, site-runtime ./edge-cache). The default export is the GATEWAY,
   // cache disabled, so it runs on every request: writes, Carrel's API, signed-in and private pages and any request
   // with a cookie answer there. It calls the Renderer through ctx.exports with the path as the cache key, and the
