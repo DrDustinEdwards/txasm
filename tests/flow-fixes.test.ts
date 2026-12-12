@@ -44,8 +44,14 @@ import { MIGRATED_REGISTRATION_TEXT } from "./migrated-content";
 // file whole (a single case run alone with --test-name-pattern or .only starts from an empty meeting).
 let mf: Miniflare;
 let da: Awaited<ReturnType<typeof openTestData>>["da"];
-const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
-const chair: Actor = { userId: "u-chair", grants: [{ role: "chair", editionId: "ed" }] } as Actor;
+const admin: Actor = {
+  userId: "u-admin",
+  grants: [{ role: "admin", editionId: null }],
+} as Actor;
+const chair: Actor = {
+  userId: "u-chair",
+  grants: [{ role: "chair", editionId: "ed" }],
+} as Actor;
 const guest: Actor = { userId: "u-guest", grants: [] } as Actor;
 const ABSTRACT_STATUSES: AbstractStatus[] = [
   "draft",
@@ -109,7 +115,10 @@ test("marking a payment not paid clears the method and reference", async () => {
     (r) => r.email === "two@example.com",
   );
   assert.ok(row);
-  await da.registrations.markPaid(admin, row.id, { method: "check", ref: "CHK-1001" });
+  await da.registrations.markPaid(admin, row.id, {
+    method: "check",
+    ref: "CHK-1001",
+  });
   await da.registrations.setPayment(admin, row.id, "unpaid");
   const after = (await da.registrations.listForEdition(admin, "ed")).find((r) => r.id === row.id);
   assert.equal(after?.paymentStatus, "unpaid");
@@ -168,14 +177,25 @@ test("two abstract topics that differ only by case are one topic", async () => {
     name: "Antimicrobial Microbiology",
   });
   await assert.rejects(
-    da.abstractCategories.create(admin, { editionId: "ed", name: "antimicrobial microbiology" }),
+    da.abstractCategories.create(admin, {
+      editionId: "ed",
+      name: "antimicrobial microbiology",
+    }),
     AlreadyExistsError,
   );
 });
 
 test("an award year is a year or a school year, and the same recipient is not listed twice", async () => {
-  const award = await da.awards.create(admin, { name: "Sample", slug: "sample", sortOrder: 0 });
-  const recipient = { awardId: award.id, personName: "Test Winner", year: "2023" };
+  const award = await da.awards.create(admin, {
+    name: "Sample",
+    slug: "sample",
+    sortOrder: 0,
+  });
+  const recipient = {
+    awardId: award.id,
+    personName: "Test Winner",
+    year: "2023",
+  };
   for (const year of ["abc", "1850", "23", "2023/24"]) {
     await assert.rejects(
       da.awardRecipients.create(admin, { ...recipient, year }),
@@ -186,7 +206,10 @@ test("an award year is a year or a school year, and the same recipient is not li
   await da.awardRecipients.create(admin, { ...recipient, year: "2023-24" });
   await da.awardRecipients.create(admin, recipient);
   await assert.rejects(
-    da.awardRecipients.create(admin, { ...recipient, personName: "test winner" }),
+    da.awardRecipients.create(admin, {
+      ...recipient,
+      personName: "test winner",
+    }),
     AlreadyExistsError,
   );
   // Editing a row into a copy of another is refused too, and a row may be saved unchanged.
@@ -202,7 +225,11 @@ test("an award year is a year or a school year, and the same recipient is not li
 });
 
 test("a meeting can be renamed, which moves its address, and not onto another meeting's season", async () => {
-  await da.editions.create(admin, { name: "Spring 2028", season: "spring", year: 2028 });
+  await da.editions.create(admin, {
+    name: "Spring 2028",
+    season: "spring",
+    year: 2028,
+  });
   const renamed = await da.editions.rename(admin, "ed", {
     name: "Fall 2027 Meeting",
     season: "fall",
@@ -210,7 +237,11 @@ test("a meeting can be renamed, which moves its address, and not onto another me
   });
   assert.equal(renamed.name, "Fall 2027 Meeting");
   await assert.rejects(
-    da.editions.rename(admin, "ed", { name: "Fall 2027 Meeting", season: "spring", year: 2028 }),
+    da.editions.rename(admin, "ed", {
+      name: "Fall 2027 Meeting",
+      season: "spring",
+      year: 2028,
+    }),
     AlreadyExistsError,
   );
   await assert.rejects(
@@ -245,7 +276,9 @@ test("the payment instructions are saved with the meeting and cleared when empti
     paymentInstructions: "  Make checks out to TB-ASM.  ",
   });
   assert.equal(saved.paymentInstructions, "Make checks out to TB-ASM.");
-  const cleared = await da.editions.update(admin, "ed", { paymentInstructions: "   " });
+  const cleared = await da.editions.update(admin, "ed", {
+    paymentInstructions: "   ",
+  });
   assert.equal(cleared.paymentInstructions, null);
 });
 
@@ -305,7 +338,11 @@ test("the sentences say why a window is closed, from the stage and the dates tog
   );
   assert.match(
     submissionClosedLine(
-      { ...dates, submissionOpensAt: new Date("2027-01-01"), status: "registration_open" },
+      {
+        ...dates,
+        submissionOpensAt: new Date("2027-01-01"),
+        status: "registration_open",
+      },
       "notYet",
       when,
       now,
@@ -325,7 +362,13 @@ test("the sentences say why a window is closed, from the stage and the dates tog
     abstractStatus: Parameters<typeof abstractLockedLine>[0]["abstractStatus"],
     status: EditionStatus,
     at = now,
-  ) => abstractLockedLine({ abstractStatus, edition: { ...dates, status }, when, now: at });
+  ) =>
+    abstractLockedLine({
+      abstractStatus,
+      edition: { ...dates, status },
+      when,
+      now: at,
+    });
   // Deadline in the future, stage moved on: the text must not say the deadline passed.
   assert.doesNotMatch(locked("under_review", "review"), /deadline/);
   assert.match(locked("submitted", "review"), /closed for this meeting/);
@@ -348,7 +391,12 @@ test("the sentences say why a window is closed, from the stage and the dates tog
   for (const abstractStatus of ABSTRACT_STATUSES) {
     for (const [status, at] of windows) {
       const edition = { ...dates, status };
-      const line = abstractLockedLine({ abstractStatus, edition, when, now: at });
+      const line = abstractLockedLine({
+        abstractStatus,
+        edition,
+        when,
+        now: at,
+      });
       const label = `${abstractStatus} in ${status} at ${at}`;
       if (!authorMayEdit(edition, abstractStatus, at)) {
         assert.match(line, /can no longer be edited|cannot be edited/, label);
@@ -383,7 +431,11 @@ test("the sentences say why a window is closed, from the stage and the dates tog
 
 test("renaming a meeting moves its generated documents and Registration Information page with it", async () => {
   const db = await mf.getD1Database("DB");
-  const made = await da.editions.create(admin, { name: "Fall 2031", season: "fall", year: 2031 });
+  const made = await da.editions.create(admin, {
+    name: "Fall 2031",
+    season: "fall",
+    year: 2031,
+  });
   const doc = await da.documents.recordGenerating(admin, {
     editionId: made.id,
     category: "abstract_book",
@@ -397,7 +449,11 @@ test("renaming a meeting moves its generated documents and Registration Informat
     )?.slug,
     "fall-2031-abstract-book",
   );
-  await da.editions.rename(admin, made.id, { name: "Spring 2032", season: "spring", year: 2032 });
+  await da.editions.rename(admin, made.id, {
+    name: "Spring 2032",
+    season: "spring",
+    year: 2032,
+  });
   const moved = await db
     .prepare("SELECT slug, title, year, season FROM document WHERE id = ?")
     .bind(doc.id)
@@ -429,18 +485,32 @@ test("a year outside the meetings' range is refused when a meeting is made", asy
 });
 
 test("of the upcoming meetings, a dated one comes before one with no date", async () => {
-  const dated = await da.editions.create(admin, { name: "Dated", season: "spring", year: 2040 });
-  const undated = await da.editions.create(admin, { name: "Undated", season: "fall", year: 2040 });
+  const dated = await da.editions.create(admin, {
+    name: "Dated",
+    season: "spring",
+    year: 2040,
+  });
+  const undated = await da.editions.create(admin, {
+    name: "Undated",
+    season: "fall",
+    year: 2040,
+  });
   for (const id of [undated.id, dated.id]) {
     await da.editions.update(admin, id, { status: "registration_open" });
   }
-  await da.editions.update(admin, dated.id, { meetingStartsAt: new Date(Date.UTC(2040, 3, 1)) });
+  await da.editions.update(admin, dated.id, {
+    meetingStartsAt: new Date(Date.UTC(2040, 3, 1)),
+  });
   const names = (await da.editions.listUpcoming()).map((e) => e.name);
   assert.ok(names.indexOf("Dated") < names.indexOf("Undated"));
 });
 
 test("two chairs who start a document together: one gets it", async () => {
-  const made = await da.editions.create(admin, { name: "Fall 2041", season: "fall", year: 2041 });
+  const made = await da.editions.create(admin, {
+    name: "Fall 2041",
+    season: "fall",
+    year: 2041,
+  });
   const input = { editionId: made.id, category: "program" as const };
   const first = await da.documents.recordGenerating(admin, input);
   await da.documents.recordFailed(admin, first.id);
@@ -452,22 +522,35 @@ test("two chairs who start a document together: one gets it", async () => {
 });
 
 test("a file kept from an earlier run keeps the time it was generated", async () => {
-  const made = await da.editions.create(admin, { name: "Fall 2042", season: "fall", year: 2042 });
+  const made = await da.editions.create(admin, {
+    name: "Fall 2042",
+    season: "fall",
+    year: 2042,
+  });
   const doc = await da.documents.recordGenerating(admin, {
     editionId: made.id,
     category: "program",
   });
-  await da.documents.recordReady(admin, doc.id, { r2Key: "k/old.pdf", fileName: "old.pdf" });
+  await da.documents.recordReady(admin, doc.id, {
+    r2Key: "k/old.pdf",
+    fileName: "old.pdf",
+  });
   const db = await mf.getD1Database("DB");
   await db.prepare("UPDATE document SET generated_at = 1000 WHERE id = ?").bind(doc.id).run();
   // A failed run reports the old file again: the same key, so the time stays.
-  await da.documents.recordReady(admin, doc.id, { r2Key: "k/old.pdf", fileName: "old.pdf" });
+  await da.documents.recordReady(admin, doc.id, {
+    r2Key: "k/old.pdf",
+    fileName: "old.pdf",
+  });
   const row = await db
     .prepare("SELECT generated_at FROM document WHERE id = ?")
     .bind(doc.id)
     .first<{ generated_at: number }>();
   assert.equal(row?.generated_at, 1000);
-  await da.documents.recordReady(admin, doc.id, { r2Key: "k/new.pdf", fileName: "new.pdf" });
+  await da.documents.recordReady(admin, doc.id, {
+    r2Key: "k/new.pdf",
+    fileName: "new.pdf",
+  });
   const next = await db
     .prepare("SELECT generated_at FROM document WHERE id = ?")
     .bind(doc.id)
@@ -516,7 +599,10 @@ test("with one author and one affiliation the author is ticked for it; any other
 });
 
 test("a signed-in name splits the same way on every form: the last word is the last name", () => {
-  assert.deepEqual(splitName("Mary Ann  Smith "), { firstName: "Mary Ann", lastName: "Smith" });
+  assert.deepEqual(splitName("Mary Ann  Smith "), {
+    firstName: "Mary Ann",
+    lastName: "Smith",
+  });
   assert.deepEqual(splitName("Cher"), { firstName: "Cher", lastName: "" });
   assert.deepEqual(splitName(null), { firstName: "", lastName: "" });
 });
@@ -565,5 +651,25 @@ test("names and schools printed with a slash read with a space on each side, num
     "Gulf Coast College / Hill Country University",
   );
   assert.equal(spaceSlashes("1/2 day"), "1/2 day");
+  assert.equal(spaceSlashes("w/o"), "w/o");
+  assert.equal(spaceSlashes("Ana and/or Ben"), "Ana and/or Ben");
+  assert.equal(spaceSlashes("Ana/Ben/Cy"), "Ana / Ben / Cy");
   assert.equal(spaceSlashes(null), null);
+});
+
+test("an award recipient's school and mentor are saved with the slash spaced", async () => {
+  const award = await da.awards.create(admin, {
+    name: "Slash Sample",
+    slug: "slash-sample",
+    sortOrder: 0,
+  });
+  const saved = await da.awardRecipients.create(admin, {
+    awardId: award.id,
+    personName: "Test Winner",
+    year: "2024",
+    institution: "Gulf Coast College/Hill Country University",
+    mentor: "Ana Ruiz/Ben Ode",
+  });
+  assert.equal(saved.institution, "Gulf Coast College / Hill Country University");
+  assert.equal(saved.mentor, "Ana Ruiz / Ben Ode");
 });

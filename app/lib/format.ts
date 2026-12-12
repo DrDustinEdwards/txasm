@@ -11,7 +11,10 @@ export const MEETING_ZONE = "America/Chicago";
 
 // The zone as a label names it ("Central Time"), read from the zone itself so a label never names another one.
 export const MEETING_ZONE_NAME =
-  new Intl.DateTimeFormat("en-US", { timeZone: MEETING_ZONE, timeZoneName: "longGeneric" })
+  new Intl.DateTimeFormat("en-US", {
+    timeZone: MEETING_ZONE,
+    timeZoneName: "longGeneric",
+  })
     .formatToParts(0)
     .find((part) => part.type === "timeZoneName")?.value ?? MEETING_ZONE;
 
@@ -28,7 +31,11 @@ export const DATE_TIME = {
 // named, so nobody reads a date as the end of the day in their own zone. Every deadline on a page uses this.
 export function formatDeadline(at: Date | number | string | null | undefined): string | null {
   const day = formatDate(at, { style: "long", zone: MEETING_ZONE });
-  const time = formatDate(at, { style: "time", zone: MEETING_ZONE, zoneName: true });
+  const time = formatDate(at, {
+    style: "time",
+    zone: MEETING_ZONE,
+    zoneName: true,
+  });
   return day && time ? `${day}, ${time}` : null;
 }
 
@@ -65,11 +72,20 @@ export function joinParts(parts: Array<string | null>): string {
 
 /**
  * Names or schools printed with a slash between them ("Ana Ruiz/Ben Ode") read with a space on each side
- * ("Ana Ruiz / Ben Ode"). Only a slash with a letter on both sides is spaced, so "w/o" style shorthand is the one
- * exception it does not reach; a number on either side ("1/2") is left alone.
+ * ("Ana Ruiz / Ben Ode"). Only a slash with a letter on both sides is spaced: a number on either side ("1/2") is
+ * left alone, and so is lowercase shorthand with a short word on each side ("w/o", "c/o", "and/or").
  */
 export function spaceSlashes<T extends string | null | undefined>(text: T): T {
-  return (text?.replace(/(?<=\p{L}[.)]?)\s*\/\s*(?=\p{L})/gu, " / ") ?? text) as T;
+  return (text?.replace(
+    /(\p{L}+)([.)]?)\s*\/\s*(?=(\p{L}+))/gu,
+    (whole, before: string, mark: string, after: string) =>
+      isShorthand(before, mark, after) ? whole : `${before}${mark} / `,
+  ) ?? text) as T;
+}
+
+function isShorthand(before: string, mark: string, after: string): boolean {
+  const short = (word: string) => word.length <= 3 && word === word.toLowerCase();
+  return !mark && short(before) && short(after);
 }
 
 /** A row's secondary line: its facts joined by the middle dot every list uses, the empty ones left out. */
