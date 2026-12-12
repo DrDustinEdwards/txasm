@@ -7,6 +7,7 @@ import { pageRecordStore, TRACKED_PATHS } from "~/lib/page-dates.server";
 import { getDataAccess } from "~/lib/data-access";
 import { categoryPath } from "~/lib/document-nav";
 import { meetingPages } from "~/lib/meeting-pages";
+import { documentOnlyMeetings } from "~/lib/meeting-display";
 import { SITE_ORIGIN } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { sha256Hex } from "@dustinedwards/site-runtime/encoding";
@@ -18,7 +19,7 @@ const newest = (dates: Array<Date | null | undefined>) =>
 export async function loader({ context, request }: Route.LoaderArgs) {
   const env = context.get(cloudflareContext).env;
   const da = getDataAccess(env);
-  const [noindex, meetings, withProgram, awards, changed, tracked, ...documents] =
+  const [noindex, meetings, withProgram, awards, changed, tracked, meetingDocs, ...documents] =
     await Promise.all([
       da.pages.noindexPaths(),
       da.editions.listPublic(),
@@ -26,6 +27,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
       da.awards.listAll(),
       da.sitemap.lastModified(),
       pageRecordStore(env).load(),
+      da.documents.listMeetingDocuments(),
       ...(["newsletter", "abstract_book", "program"] as const).map(async (category) => {
         const basePath = categoryPath(category)?.basePath;
         const docs = (await da.documents.listByCategory(category)).map((d) => ({
@@ -46,6 +48,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   );
   const listed: Record<string, Date | undefined> = {
     "/meetings": newest([...changed.edition.values()]),
+    "/abstracts": newest([...changed.edition.values()]),
     "/awards": newest([...changed.award.values()]),
     "/awardees": newest([...changed.award.values()]),
     "/branch-officers": changed.officers,
@@ -63,6 +66,11 @@ export async function loader({ context, request }: Route.LoaderArgs) {
       const lastmod = changed.edition.get(m.slug);
       return meetingPages(m, withProgram).map(({ path }) => ({ path, lastmod }));
     }),
+    // A meeting known only from its printed program or abstract book has a page too (meeting-archive.server.ts).
+    ...documentOnlyMeetings(meetings, meetingDocs).map((m) => ({
+      path: `/meetings/${m.slug}`,
+      lastmod: undefined,
+    })),
     ...abstractPages.flat(),
     ...awards.map((a) => ({ path: `/awards/${a.slug}`, lastmod: changed.award.get(a.id) })),
     ...documents.flatMap((c) => c.docs),

@@ -6,7 +6,8 @@ import { meetingPages } from "~/lib/meeting-pages";
 import { FEED_PATH, SITE_ORIGIN, siteLabelsOf } from "~/lib/site-meta";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import type { Route } from "./+types/llms";
-import { dateRange, venueLine } from "~/lib/meeting-display";
+import { dateRange, documentOnlyMeetings, venueLine } from "~/lib/meeting-display";
+import { meetingName } from "~/lib/vocab";
 import { formatDeadline } from "~/lib/format";
 
 type Upcoming = Awaited<
@@ -47,6 +48,11 @@ const HUBS = [
     path: "/meetings",
     title: "Meetings",
     description: "Past meetings, their programs, and their abstract archives.",
+  },
+  {
+    path: "/abstracts",
+    title: "Abstracts",
+    description: "Search the accepted abstracts of every meeting by author, title, or topic.",
   },
   {
     path: "/awards",
@@ -114,12 +120,13 @@ const HUBS = [
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [settings, meetings, withProgram, noindex, upcoming] = await Promise.all([
+  const [settings, meetings, withProgram, noindex, upcoming, meetingDocs] = await Promise.all([
     da.settings.get(),
     da.editions.listPublic(),
     da.programSessions.listSlugsWithProgram(),
     da.pages.noindexPaths(),
     da.editions.listUpcoming(),
+    da.documents.listMeetingDocuments(),
   ]);
   const next = nextMeeting(upcoming[0]);
   const labels = siteLabelsOf(settings);
@@ -140,12 +147,20 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       },
       {
         heading: "Meetings",
-        links: meetings.flatMap((meeting) =>
-          meetingPages(meeting, withProgram).map(({ kind, path }) => ({
-            title: kind === "meeting" ? meeting.name : `${meeting.name}: ${kind}`,
-            url: `${SITE_ORIGIN}${path}`,
-          })),
-        ),
+        links: meetings
+          .flatMap((meeting) =>
+            meetingPages(meeting, withProgram).map(({ kind, path }) => ({
+              title: kind === "meeting" ? meeting.name : `${meeting.name}: ${kind}`,
+              url: `${SITE_ORIGIN}${path}`,
+            })),
+          )
+          .concat(
+            // A meeting known only from its printed program or abstract book (meeting-archive.server.ts).
+            documentOnlyMeetings(meetings, meetingDocs).map((m) => ({
+              title: meetingName(m.season, m.year),
+              url: `${SITE_ORIGIN}/meetings/${m.slug}`,
+            })),
+          ),
       },
     ],
   });
