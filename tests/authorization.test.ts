@@ -500,7 +500,8 @@ test("public abstract numbers agree across the listing, the page, the search and
 });
 
 // A work on the program twice (a talk and a poster, each its own abstract and number) has one page for search: both
-// pages name the other slot, the second points its canonical at the first, and the sitemap lists only the first.
+// pages name the other slot, the second points its canonical at the first, and the sitemap lists only the first. Another
+// abstract that only shares the title is its own work.
 test("the same work on a meeting's program twice names both slots and has one canonical page", async () => {
   for (const statement of [
     d1.prepare(
@@ -511,28 +512,36 @@ test("the same work on a meeting's program twice names both slots and has one ca
     ),
     ...(
       [
-        ["t-talk", "GO1", "oral", "Quorum sensing in <em>Vibrio</em>"],
-        ["t-poster", "GP34", "poster", "Quorum  sensing in Vibrio"],
-        ["t-other", "GP35", "poster", "Biofilms on catheters"],
+        ["t-talk", "GO1", "oral", "Quorum sensing in <em>Vibrio</em>", "<p>Vibrio signals.</p>"],
+        ["t-poster", "GP34", "poster", "Quorum  sensing in Vibrio", "<p>Vibrio  signals.</p>"],
+        ["t-other", "GP35", "poster", "Biofilms on catheters", "<p>Catheters.</p>"],
+        // Another lab's poster with the same title but its own text is a work of its own.
+        ["t-namesake", "GP36", "poster", "Quorum sensing in Vibrio", "<p>A different study.</p>"],
       ] as const
-    ).map(([id, code, format, title]) =>
+    ).map(([id, code, format, title, body]) =>
       d1
         .prepare(
-          "INSERT INTO abstract (id, edition_id, submitter_id, title, body_text, code, format, level, status, created_at, updated_at) VALUES (?, 'ed-t', 'u-twins', ?, 'body', ?, ?, 'graduate', 'accepted', 1, 1)",
+          "INSERT INTO abstract (id, edition_id, submitter_id, title, body_text, code, format, level, status, created_at, updated_at) VALUES (?, 'ed-t', 'u-twins', ?, ?, ?, ?, 'graduate', 'accepted', 1, 1)",
         )
-        .bind(id, title, code, format),
+        .bind(id, title, body, code, format),
     ),
   ]) {
     await statement.run();
   }
   const ids = await dataAccess.publicAbstracts.listIdsForEdition("twins-2031");
   const listing = await dataAccess.publicAbstracts.listForEdition("twins-2031");
-  const order = listing!.abstracts.map((a) => a.id).filter((id) => id !== "t-other");
+  const order = listing!.abstracts
+    .map((a) => a.id)
+    .filter((id) => id === "t-talk" || id === "t-poster");
   const [first, second] = order;
-  assert.deepEqual([...ids!].sort(), [first, "t-other"].sort());
-  const [a, b, other] = await Promise.all(
-    [first, second, "t-other"].map((id) => dataAccess.publicAbstracts.getOne("twins-2031", id)),
+  assert.deepEqual([...ids!].sort(), [first, "t-namesake", "t-other"].sort());
+  const [a, b, other, namesake] = await Promise.all(
+    [first, second, "t-other", "t-namesake"].map((id) =>
+      dataAccess.publicAbstracts.getOne("twins-2031", id),
+    ),
   );
+  assert.deepEqual(namesake!.alsoPresented, []);
+  assert.equal(namesake!.canonicalId, "t-namesake");
   assert.deepEqual(
     a!.alsoPresented.map((t) => t.id),
     [second],

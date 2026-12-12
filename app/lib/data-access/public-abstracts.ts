@@ -169,17 +169,22 @@ interface NumberedAbstract {
   id: string;
   number: number;
   categoryId: string | null;
-  /** The work's title folded for comparison: two accepted abstracts of one meeting with the same one are one work. */
+  /** The work's key (workKey): two accepted abstracts of one meeting with the same one are one work. */
   work: string;
 }
 
-/** A title folded so the same work entered twice compares equal: tags and spacing dropped, case ignored. */
-function workKey(title: string): string {
-  return title
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
+/**
+ * One work's key: its title and the opening of its text, folded so the same work entered twice compares equal
+ * (tags and spacing dropped, case ignored) and two works that only share a title do not.
+ */
+function workKey(title: string, bodyStart: string | null): string {
+  const fold = (text: string) =>
+    text
+      .replace(/<[^>]*>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  return `${fold(title)}\u0000${fold(bodyStart ?? "")}`;
 }
 
 /** The abstracts that repeat an earlier one's work in book order: the ones whose page is not the canonical one. */
@@ -204,6 +209,9 @@ async function numberAcceptedAbstracts(
         id: schema.abstract.id,
         categoryId: schema.abstract.categoryId,
         title: schema.abstract.title,
+        // The text's opening tells one work entered twice from two works that share a generic title, without reading
+        // every body of the meeting.
+        bodyStart: sql<string | null>`substr(${schema.abstract.bodyText}, 1, 300)`,
       })
       .from(schema.abstract)
       .where(and(eq(schema.abstract.editionId, editionId), eq(schema.abstract.status, "accepted"))),
@@ -219,7 +227,7 @@ async function numberAcceptedAbstracts(
       id: row.id,
       number: i + 1,
       categoryId: row.categoryId,
-      work: workKey(row.title),
+      work: workKey(row.title, row.bodyStart),
     })),
     categoryNameById: new Map(categoryRows.map((c) => [c.id, c.name])),
   };
