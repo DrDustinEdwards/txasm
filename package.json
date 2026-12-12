@@ -10,7 +10,7 @@
     "dev": "react-router dev",
     "typecheck": "devkit-bootstrap --types-only && react-router typegen && tsc -b",
     "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives-severity=error",
-    "test": "tsx --test --test-concurrency=2 --test-timeout=120000 tests/*.test.ts",
+    "test": "tsx --test --test-concurrency=4 --test-timeout=120000 tests/*.test.ts",
     "check:console": "devkit-console",
     "check:migrations": "devkit-migrations drizzle",
     "check:dead-methods": "tsx scripts/check-dead-methods.ts",

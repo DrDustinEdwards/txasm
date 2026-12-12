@@ -249,3 +249,58 @@ test("no admin page asks the database once per row, and each stays within its wa
     );
   }
 });
+
+// The public pages a visitor or a crawler opens most, on a meeting that is over: a cache miss renders each of them.
+test("the public meeting pages stay within their waits in a row", async () => {
+  workerEnv.DB = countingDb(db);
+  await db.prepare("UPDATE edition SET status = 'archived' WHERE id = ?").bind(EDITION).run();
+  const ref = (await db
+    .prepare("SELECT id FROM abstract WHERE edition_id = ? AND status = 'accepted' LIMIT 1")
+    .bind(EDITION)
+    .first<{ id: string }>())!.id;
+  const slug = "csv-2027";
+  const pages: { file: string; path: string; params: Record<string, string>; budget: number }[] = [
+    { file: "meetings", path: "/meetings", params: {}, budget: 1 },
+    { file: "abstracts", path: "/abstracts", params: {}, budget: 1 },
+    { file: "meetings.$slug", path: `/meetings/${slug}`, params: { slug }, budget: 4 },
+    {
+      file: "meetings.$slug.abstracts",
+      path: `/meetings/${slug}/abstracts`,
+      params: { slug },
+      budget: 2,
+    },
+    {
+      file: "meetings.$slug.program",
+      path: `/meetings/${slug}/program`,
+      params: { slug },
+      budget: 2,
+    },
+    {
+      file: "meetings.$slug.abstracts.$ref",
+      path: `/meetings/${slug}/abstracts/${ref}`,
+      params: { slug, ref },
+      budget: 2,
+    },
+    { file: "trail", path: "/trail", params: {}, budget: 1 },
+  ];
+  for (const page of pages) {
+    const { loader } = await import(`../app/routes/${page.file}.tsx`);
+    trips = 0;
+    waves = 0;
+    // A page with nothing to show answers with a redirect; its reads still count.
+    await Promise.resolve(
+      loader({
+        request: request(page.path),
+        params: page.params,
+        context: asRouteContext(),
+      } as never),
+    ).catch((thrown: unknown) => {
+      if (!(thrown instanceof Response)) throw thrown;
+    });
+    assert.ok(trips > 0, `${page.path} read nothing, so its budget measured no work`);
+    assert.ok(
+      waves <= page.budget,
+      `${page.path} waits on ${waves} database trips in a row, over its budget of ${page.budget}`,
+    );
+  }
+});
