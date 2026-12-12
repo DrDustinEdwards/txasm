@@ -13,7 +13,7 @@ const ctx = (path: string) =>
 test("the sitemap and llms.txt list /abstracts and a meeting known only from its printed program", async () => {
   await db
     .prepare(
-      "INSERT INTO document (id, category, status, source, title, year, season, slug, created_at, updated_at) VALUES ('doc-1961', 'program', 'published', 'uploaded', 'Spring 1961 program', 1961, 'spring', 'program-spring-1961', 1, 1)",
+      "INSERT INTO document (id, category, status, source, title, year, season, slug, created_at, updated_at) VALUES ('doc-1961', 'program', 'published', 'uploaded', 'Spring 1961 program', 1961, 'spring', 'program-spring-1961', 1, 1700000000000)",
     )
     .run();
   for (const name of ["sitemap", "llms"]) {
@@ -25,5 +25,10 @@ test("the sitemap and llms.txt list /abstracts and a meeting known only from its
       body.includes(`](${SITE_ORIGIN}${path})`);
     assert.ok(listed("/meetings/spring-1961"), `${name} lists the 1961 meeting`);
     assert.ok(listed("/abstracts"), `${name} lists /abstracts`);
+    if (name === "sitemap")
+      assert.ok(
+        body.includes(`<loc>${SITE_ORIGIN}/meetings/spring-1961</loc><lastmod>2023-11-14`),
+        "the 1961 meeting's lastmod is its program's",
+      );
   }
 });
