@@ -50,7 +50,7 @@ export function activityChart(input: ActivityInput): ActivityChart | null {
     .map((m) => ({ at: dayStart(m.at), label: m.label }))
     .filter((m) => m.at >= first && m.at <= today + LOOKAHEAD_DAYS * DAY);
   const lastMark = Math.max(today, ...marks.map((m) => m.at));
-  // A marked date is labelled to the right of its line, so the chart runs past the last one to leave the label room.
+  // A marked date is labeled to the right of its line, so the chart runs past the last one to leave the label room.
   const last =
     marks.length > 0
       ? lastMark + Math.max(3, Math.ceil((lastMark - first) / DAY / 4)) * DAY
