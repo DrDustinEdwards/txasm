@@ -81,7 +81,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MCP_DEPLOY == 'true'
     permissions:
       contents: read
-    uses: DrDustinEdwards/devkit/.github/workflows/worker-deploy.yml@51e59e3c0f818b3a454c280d987d35d83c4bd8ee # v0.76.2
+    uses: DrDustinEdwards/devkit/.github/workflows/worker-deploy.yml@22aa462eaf6a28474454666d2059a7ce624482a2 # v0.76.3
     with:
       worker-name: txasm-admin-mcp
       # site-runtime audit-log's signing key (0.85), minted once by the deploy and never shown (devkit "generated-secrets").
