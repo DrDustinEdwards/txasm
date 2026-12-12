@@ -1,0 +1,8 @@
+/* The loading screen's mark in a quiet shade of the page's own ground instead of the brand red, so a slow page
+   doesn't flash a bright logo (Dustin, 12-12). The mark's shape comes from txasm-mark.svg as a mask, painted with
+   a token, so it follows the light and dark themes; the image's own red pixels are pushed out of its box. */
+.cap-route-splash-mark {
+  object-position: 0 200px;
+  background: var(--line-strong);
+  mask: url("/txasm-mark.svg") center / contain no-repeat;
+}
