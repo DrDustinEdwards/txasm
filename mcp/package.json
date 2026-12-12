@@ -1,6 +1,6 @@
 {
   "name": "txasm-admin-mcp",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "txasm Admin: the admin MCP server for txasm.org, a wrapper over /api/admin. Contains no policy.",
   "type": "module",
