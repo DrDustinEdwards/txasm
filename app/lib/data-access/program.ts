@@ -196,11 +196,12 @@ export function createProgramSessions(db: DB) {
       });
       if (!ed) return null;
       if (!PROGRAM_PUBLIC_STATUSES.includes(ed.status)) return null;
-      const resolved = await loadResolvedProgram(db, editionId, { publicOnly: true });
-
-      const sponsorRows = await listEditionSponsors(db, editionId);
-
-      const speakerRows = await listEditionSpeakers(db, editionId);
+      // The program, sponsors and speakers side by side rather than one trip after another.
+      const [resolved, sponsorRows, speakerRows] = await Promise.all([
+        loadResolvedProgram(db, editionId, { publicOnly: true }),
+        listEditionSponsors(db, editionId),
+        listEditionSpeakers(db, editionId),
+      ]);
 
       return {
         days: programDays(resolved),
