@@ -162,6 +162,20 @@ test("two posters from one lab at one meeting, alike in their opening words, get
   assert.ok(longDescription.length <= 153, longDescription);
 });
 
+test("the second slot of a work on the program points its canonical at the first slot's page", () => {
+  const canonicalOf = (canonicalId?: string) =>
+    (
+      abstractHead([], "/meetings/fall-2026/abstracts/abc", {
+        edition,
+        abstract,
+        canonicalId,
+      }) as Tag[]
+    ).find((t) => t.tagName === "link" && t.rel === "canonical")?.href;
+  assert.equal(canonicalOf("first"), "https://txasm.org/meetings/fall-2026/abstracts/first");
+  assert.equal(canonicalOf("abc"), "https://txasm.org/meetings/fall-2026/abstracts/abc");
+  assert.equal(canonicalOf(), "https://txasm.org/meetings/fall-2026/abstracts/abc");
+});
+
 test("the citation date is the Central calendar day, and the Event gives the start instant itself", () => {
   // 9 pm Central on the 15th is the 16th in UTC: the citation says the 15th, and the Event (the program page's own,
   // shared) gives the instant itself, which is the 15th in Central.
