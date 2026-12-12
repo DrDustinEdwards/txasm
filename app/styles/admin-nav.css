@@ -30,3 +30,8 @@
   --cap-btn-press: #86091f;
   --cap-btn-fg: #fff;
 }
+
+/* The loading screen (routes/admin.layout.tsx) sits under the admin bar, so it fills the page area, not the window. */
+.cap-admin-page .cap-route-splash {
+  min-block-size: 60dvh;
+}

@@ -42,15 +42,18 @@ import {
   iconAccount,
 } from "capsomer/react/icons";
 import { routerRenderLink } from "capsomer/react/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Outlet,
   type ShouldRevalidateFunction,
   useLocation,
   useNavigate,
+  useNavigation,
   useParams,
   useRouteLoaderData,
 } from "react-router";
+import { RouteSplash } from "capsomer/react/route-splash";
+import { SPLASH_AFTER_MS, adminSplashWanted } from "~/lib/admin-splash";
 import { AdminShell, type AdminEntry, type AdminShellLabels } from "capsomer/react/admin-shell";
 import { readFolded, writeFolded, withFolded } from "capsomer/admin-shell-fold";
 import { LazyCommandMenu, useCommandHost } from "capsomer/react/command-host";
@@ -63,6 +66,7 @@ import "capsomer/listbox.css";
 import "capsomer/disclosure.css";
 import "capsomer/schema-form.css";
 import "capsomer/repeater-field.css";
+import "capsomer/route-splash.css";
 import "~/styles/admin-nav.css";
 import type { Route } from "./+types/admin.layout";
 import type { loader as rootLoader } from "~/root";
@@ -180,6 +184,20 @@ const SHELL_LABELS: Partial<AdminShellLabels> = {
   refresh: "Refresh",
 };
 
+// Whether the loading screen shows: once a navigation to another admin page has run SPLASH_AFTER_MS (lib/admin-splash.ts).
+function useAdminSplash(pathname: string): boolean {
+  const navigation = useNavigation();
+  const target = adminSplashWanted(navigation, pathname) ? navigation.location?.key : undefined;
+  // The navigation that has run long enough; a new one (another key) waits its own SPLASH_AFTER_MS.
+  const [lateKey, setLateKey] = useState<string>();
+  useEffect(() => {
+    if (!target) return;
+    const timer = setTimeout(() => setLateKey(target), SPLASH_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [target]);
+  return target !== undefined && lateKey === target;
+}
+
 function toEntry(link: NavLink, currentId: string | undefined): AdminEntry {
   return {
     id: link.id,
@@ -211,6 +229,8 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
   const navigate = useNavigate();
   const rootData = useRouteLoaderData<typeof rootLoader>("root");
   const wordmark = rootData?.settings?.shortName || rootData?.settings?.orgName || "Admin";
+
+  const splash = useAdminSplash(pathname);
 
   const meetingName = meetings.find((m) => m.id === editionId)?.name;
   const links = navFor(loaderData, editionId, meetingName);
@@ -313,7 +333,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
       <div className="cap-admin-page">
         {editionId && loaderData.testMeetings.includes(editionId) ? <LazyTestBanner /> : null}
         <RouteAnnouncer />
-        <Outlet />
+        {splash ? <RouteSplash mark={{ src: "/icon-512.png", alt: "" }} /> : <Outlet />}
       </div>
       <LazyCommandMenu
         host={host}
