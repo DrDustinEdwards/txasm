@@ -1,9 +1,9 @@
-/* The loading screen's mark without the brand red, so a slow page doesn't flash a bright logo (Dustin, 12-12): white
-   on the dark theme, and a quiet gray on the light one, where white would vanish. light-dark() follows Capsomer's
-   color-scheme, which the theme toggle sets. The mark's shape comes from txasm-mark.svg as a mask, painted with that
-   color; the image's own red pixels are pushed out of its box. */
+/* The loading screen's mark, muted to just off the page's ground so it is hardly noticed while a slow page loads,
+   instead of the brand red (Dustin, 12-12). Mixed from the theme's own ground and text, so it follows the theme
+   toggle. The mark's shape comes from txasm-mark.svg as a mask, painted with that color; the image's own red pixels
+   are pushed out of its box. */
 .cap-route-splash-mark {
   object-position: 0 200px;
-  background: light-dark(var(--line-strong), #fff);
+  background: color-mix(in oklab, var(--ground), var(--text) 14%);
   mask: url("/txasm-mark.svg") center / contain no-repeat;
 }
