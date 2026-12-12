@@ -297,6 +297,7 @@ test("the public meeting pages stay within their waits in a row", async () => {
     ).catch((thrown: unknown) => {
       if (!(thrown instanceof Response)) throw thrown;
     });
+    assert.ok(trips > 0, `${page.path} read nothing, so its budget measured no work`);
     assert.ok(
       waves <= page.budget,
       `${page.path} waits on ${waves} database trips in a row, over its budget of ${page.budget}`,
