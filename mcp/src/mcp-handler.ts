@@ -6,7 +6,7 @@ import type { McpServerInfo } from "@dustinedwards/site-runtime/mcp-server";
 import { isLegacyRequest, McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 
-import { SCOPES, type Caller } from "./auth";
+import { SCOPES } from "./auth";
 import type { ToolEnv } from "./tool-kit";
 import { TOOLS } from "./tools";
 
