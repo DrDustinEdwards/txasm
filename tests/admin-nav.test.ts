@@ -275,3 +275,15 @@ test("one page is current: a page under another's address is its own, and Home a
   assert.equal(now("/admin/editions/ed-a/registrations", meeting), "Registrations");
   assert.equal(now("/admin/editions/ed-a/registrations/r-1", meeting), "Registrations");
 });
+
+test("the loading screen shows on a move to another admin page, never after a form post or within the same page", async () => {
+  const { adminSplashWanted } = await import("../app/lib/admin-splash");
+  const going = (pathname: string, formMethod?: string) =>
+    ({ state: "loading", formMethod, location: { pathname } }) as const;
+  assert.equal(adminSplashWanted(going("/admin/people"), "/admin"), true);
+  assert.equal(adminSplashWanted(going("/admin/people/"), "/admin/members"), true);
+  assert.equal(adminSplashWanted(going("/admin/people"), "/admin/people/"), false);
+  assert.equal(adminSplashWanted(going("/admin/people", "POST"), "/admin/people/x"), false);
+  assert.equal(adminSplashWanted(going("/meetings"), "/admin"), false);
+  assert.equal(adminSplashWanted({ state: "idle" }, "/admin"), false);
+});
