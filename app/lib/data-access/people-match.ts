@@ -40,6 +40,44 @@ export interface AwardLinkReport {
   unmatched: number;
 }
 
+type MatchContext = Awaited<ReturnType<typeof loadMatchContext>>;
+
+/**
+ * What matching reads about the people on file: each person's institution as the school list reads it, and who goes by
+ * each spelling. A merged person's spellings belong to whoever it was merged into.
+ */
+async function loadMatchContext(db: DB) {
+  const [people, read, emails, existing] = await Promise.all([
+    db
+      .select({
+        id: schema.person.id,
+        mergedIntoId: schema.person.mergedIntoId,
+        institution: schema.person.institution,
+      })
+      .from(schema.person),
+    // Each printed line is read down to the institution it names, by its full name where the admin's list has one.
+    schoolReader(db),
+    // A person's addresses say where they are when their printed institution names no school on the list.
+    db
+      .select({ personId: schema.personEmail.personId, email: schema.personEmail.email })
+      .from(schema.personEmail),
+    db
+      .select({ personId: schema.personName.personId, normalized: schema.personName.normalized })
+      .from(schema.personName),
+  ]);
+  const parent = new Map(people.map((p) => [p.id, p.mergedIntoId]));
+  const emailsOf = new Map<string, string[]>();
+  for (const e of emails) emailsOf.set(e.personId, [...(emailsOf.get(e.personId) ?? []), e.email]);
+  const institutionOf = new Map(
+    people.map((p) => [p.id, read(p.institution, emailsOf.get(p.id) ?? []).key]),
+  );
+  const byKey = new Map<string, Set<string>>();
+  for (const r of existing) {
+    byKey.set(r.normalized, (byKey.get(r.normalized) ?? new Set()).add(topIn(parent, r.personId)));
+  }
+  return { read, institutionOf, byKey };
+}
+
 // `dryRun` reads the same matches and writes nothing, so the names that still need a person's eye can be listed at any
 // time, not only in the answer to the run that found them; `keep` is how many suggestions the report carries.
 async function matchEntries(
@@ -53,6 +91,8 @@ async function matchEntries(
     // A name no person has, printed once, makes a new person even with no institution: there is nobody to mistake it for.
     // The membership list asks this, so everyone on it is on file; the printed records keep the stricter rule.
     lone = false,
+    // What every pass reads about the people on file, loaded once when several passes run without writing.
+    context = null as MatchContext | null,
   } = {},
 ): Promise<LinkReport> {
   // A field naming several people is not one person: it is left unlinked and listed for review.
@@ -63,39 +103,12 @@ async function matchEntries(
   const groups = new Map<string, Entry[]>();
   for (const e of entries) groups.set(e.key, [...(groups.get(e.key) ?? []), e]);
 
-  // A merged person's spellings belong to whoever it was merged into.
-  const people = await db
-    .select({
-      id: schema.person.id,
-      mergedIntoId: schema.person.mergedIntoId,
-      institution: schema.person.institution,
-    })
-    .from(schema.person);
-  const parent = new Map(people.map((p) => [p.id, p.mergedIntoId]));
-  // Each printed line is read down to the institution it names, by its full name where the admin's list has one.
-  const read = await schoolReader(db);
-  // A person's addresses say where they are when their printed institution names no school on the list.
-  const emailsOf = new Map<string, string[]>();
-  for (const e of await db
-    .select({ personId: schema.personEmail.personId, email: schema.personEmail.email })
-    .from(schema.personEmail))
-    emailsOf.set(e.personId, [...(emailsOf.get(e.personId) ?? []), e.email]);
+  const { read, institutionOf, byKey } = context ?? (await loadMatchContext(db));
   for (const e of all)
     ({ printed: e.printedInstitution, key: e.institution } = read(
       e.printedInstitution,
       e.email ? [e.email] : [],
     ));
-  const institutionOf = new Map(
-    people.map((p) => [p.id, read(p.institution, emailsOf.get(p.id) ?? []).key]),
-  );
-  const top = (id: string) => topIn(parent, id);
-  const existing = await db
-    .select({ personId: schema.personName.personId, normalized: schema.personName.normalized })
-    .from(schema.personName);
-  const byKey = new Map<string, Set<string>>();
-  for (const r of existing) {
-    byKey.set(r.normalized, (byKey.get(r.normalized) ?? new Set()).add(top(r.personId)));
-  }
 
   const blocked = new Set<string>();
   const statements: BatchItem<"sqlite">[] = [];
@@ -265,14 +278,19 @@ export function createPeopleMatching(db: DB) {
      */
     async listToReview(actor: Actor) {
       if (!can(actor, "people")) throw new ForbiddenError();
-      const options = { dryRun: true, keep: Number.MAX_SAFE_INTEGER };
+      // Nothing is written, so the three passes share one read of the people on file, and every read runs at once.
+      const [context, officers, authors, members, coauthors] = await Promise.all([
+        loadMatchContext(db),
+        officerEntries(db),
+        authorEntries(db),
+        memberEntries(db),
+        loadCoauthors(db),
+      ]);
+      const options = { dryRun: true, keep: Number.MAX_SAFE_INTEGER, context };
       return {
-        officers: await matchEntries(db, await officerEntries(db), true, options),
-        authors: await matchEntries(db, await authorEntries(db), false, {
-          ...options,
-          coauthors: await loadCoauthors(db),
-        }),
-        members: await matchEntries(db, await memberEntries(db), false, { ...options, lone: true }),
+        officers: await matchEntries(db, officers, true, options),
+        authors: await matchEntries(db, authors, false, { ...options, coauthors }),
+        members: await matchEntries(db, members, false, { ...options, lone: true }),
       };
     },
 

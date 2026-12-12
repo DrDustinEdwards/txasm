@@ -55,16 +55,16 @@ const spec: ListSpec<Member> = {
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireArea(request, "people");
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const [current, ended] = await Promise.all([
-    da.memberships.list(actor, { lapsed: false }),
-    da.memberships.list(actor, { lapsed: true }),
+  const [{ current, lapsed: ended }, memberList] = await Promise.all([
+    da.memberships.split(actor),
+    da.memberList.memberListSummary(actor),
   ]);
   const members: Member[] = [
     ...current.map((m) => ({ ...m, id: m.personId, lapsed: false })),
     ...ended.map((m) => ({ ...m, id: m.personId, lapsed: true })),
   ];
   const { matching: _matching, ...list } = queryList(members, new URL(request.url), spec);
-  return { list, memberList: await da.memberList.memberListSummary(actor) };
+  return { list, memberList };
 }
 
 const n = (value: number) => value.toLocaleString("en-US");

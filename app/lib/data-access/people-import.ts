@@ -1,9 +1,9 @@
-import { eq, inArray, sql } from "drizzle-orm";
+import { eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, can, runBatch } from "./core";
-import { topPersonId } from "./people-find";
+import { topIn } from "./people-find";
 import { normalizeName } from "./people-names";
 
 // Attaching imported contact addresses (migration 0065). An operator stages rows from an outside list in contact_import with
@@ -52,7 +52,7 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
   const rows = await db.select().from(schema.contactImport).orderBy(schema.contactImport.createdAt);
   if (rows.length === 0) return [];
   const editionIds = [...new Set(rows.flatMap((r) => (r.editionId ? [r.editionId] : [])))];
-  const [editions, abstracts, emails] = await Promise.all([
+  const [editions, abstracts, emails, merged] = await Promise.all([
     db
       .select({ id: schema.edition.id, startsAt: schema.edition.meetingStartsAt })
       .from(schema.edition)
@@ -66,6 +66,11 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
       .from(schema.abstract)
       .where(inArray(schema.abstract.editionId, editionIds.length ? editionIds : [""])),
     db.select().from(schema.personEmail),
+    // Who each merged person now is, read once: asking person by person cost one database trip each.
+    db
+      .select({ id: schema.person.id, mergedIntoId: schema.person.mergedIntoId })
+      .from(schema.person)
+      .where(isNotNull(schema.person.mergedIntoId)),
   ]);
   const namesTaken = new Set(
     (await db.select({ n: schema.personName.normalized }).from(schema.personName)).map((r) => r.n),
@@ -97,11 +102,8 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
     byAbstract.set(a.abstractId, [...(byAbstract.get(a.abstractId) ?? []), a]);
   // The addresses as they will stand while this runs, so two staged rows for one address agree.
   const filed = new Map(emails.map((e) => [e.email, { personId: e.personId, at: e.lastUsedAt }]));
-  const tops = new Map<string, string>();
-  const top = async (id: string) => {
-    if (!tops.has(id)) tops.set(id, await topPersonId(db, id));
-    return tops.get(id)!;
-  };
+  const parent = new Map(merged.map((p) => [p.id, p.mergedIntoId]));
+  const top = (id: string) => topIn(parent, id);
 
   const planned: Array<{ row: Staged; outcome: ImportOutcome }> = [];
   for (const row of rows) {
@@ -117,7 +119,7 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
     for (const id of byTitle.get(`${row.editionId}|${normalizeTitle(row.abstractTitle)}`) ?? []) {
       for (const a of byAbstract.get(id) ?? []) {
         if (a.personId && normalizeName(`${a.first} ${a.last}`) === name)
-          found.add(await top(a.personId));
+          found.add(top(a.personId));
       }
     }
     // (a2) the title is spelled another way in the outside list: the one person who is an author under this name at
@@ -126,7 +128,7 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
       for (const id of byMeeting.get(row.editionId ?? "") ?? []) {
         for (const a of byAbstract.get(id) ?? []) {
           if (a.personId && normalizeName(`${a.first} ${a.last}`) === name)
-            found.add(await top(a.personId));
+            found.add(top(a.personId));
         }
       }
     }
@@ -138,7 +140,7 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
     if (found.size === 1) personId = [...found][0];
     // (b) an address already on file
     const onFile = filed.get(email);
-    if (!personId && onFile) personId = await top(onFile.personId);
+    if (!personId && onFile) personId = top(onFile.personId);
     if (!personId && fresh.has(name)) personId = fresh.get(name)!;
     else if (!personId) {
       const named =
@@ -166,7 +168,7 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
     if (!onFile) {
       filed.set(email, { personId, at });
       planned.push({ row, outcome: { kind: "attach", personId, at } });
-    } else if ((await top(onFile.personId)) !== personId) {
+    } else if (top(onFile.personId) !== personId) {
       planned.push({
         row,
         outcome: { kind: "conflict", reason: "The address belongs to another person." },
@@ -267,7 +269,9 @@ export function createPeopleImport(db: DB) {
       );
       problems.sort((a, b) => Number(a.kind === "conflict") - Number(b.kind === "conflict"));
       const total = problems.length;
-      return { total, problems: problems.slice((page - 1) * perPage, page * perPage) };
+      // A page past the end shows the last page, as the pager does.
+      const at = Math.min(Math.max(page, 1), Math.max(1, Math.ceil(total / perPage)));
+      return { total, problems: problems.slice((at - 1) * perPage, at * perPage) };
     },
   };
 }

@@ -266,8 +266,14 @@ export function createMemberships(db: DB) {
   return {
     /** Members, one line per person from the membership that ends last: current ones, or those that have lapsed. */
     async list(actor: Actor, options: { lapsed?: boolean } = {}, now = Date.now()) {
+      const { current, lapsed } = await this.split(actor, now);
+      return options.lapsed ? lapsed : current;
+    },
+
+    /** Both halves of `list` from one read of the tables: the Members page shows them together. */
+    async split(actor: Actor, now = Date.now()) {
       if (!can(actor, "people")) throw new ForbiddenError();
-      const rows = await db
+      const registered = db
         .select({
           personId: schema.membership.personId,
           name: schema.person.displayName,
@@ -287,7 +293,7 @@ export function createMemberships(db: DB) {
         .leftJoin(schema.personEmail, eq(schema.personEmail.personId, schema.membership.personId))
         .where(inRealMeeting(schema.membership.editionId))
         .orderBy(desc(schema.membership.endsAt), desc(schema.personEmail.preferred));
-      const listed = await db
+      const fromList = db
         .select({
           personId: schema.person.id,
           name: schema.person.displayName,
@@ -301,7 +307,7 @@ export function createMemberships(db: DB) {
         .from(schema.memberListEntry)
         .innerJoin(schema.person, eq(schema.person.id, schema.memberListEntry.personId))
         .orderBy(desc(schema.memberListEntry.endsAt));
-      const active = await lastActive(db);
+      const [rows, listed, active] = await Promise.all([registered, fromList, lastActive(db)]);
       type Row = Omit<(typeof rows)[number], "kind"> & {
         kind: MembershipKind;
         category: string | null;
@@ -318,8 +324,7 @@ export function createMemberships(db: DB) {
       ].sort((a, b) => b.endsAt.getTime() - a.endsAt.getTime());
       const latest = new Map<string, Row>();
       for (const row of all) if (!latest.has(row.personId)) latest.set(row.personId, row);
-      return [...latest.values()]
-        .filter((row) => row.endsAt.getTime() > now !== Boolean(options.lapsed))
+      const people = [...latest.values()]
         .map(({ registrationEmail, familyName, ...row }) => ({
           ...row,
           email: registrationEmail ?? row.email,
@@ -327,6 +332,10 @@ export function createMemberships(db: DB) {
           sortName: `${familyName ?? ""} ${row.name}`.trim().toLowerCase(),
         }))
         .sort((a, b) => a.sortName.localeCompare(b.sortName));
+      return {
+        current: people.filter((row) => row.endsAt.getTime() > now),
+        lapsed: people.filter((row) => row.endsAt.getTime() <= now),
+      };
     },
 
     /**
