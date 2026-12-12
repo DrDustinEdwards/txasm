@@ -67,6 +67,7 @@ import "capsomer/disclosure.css";
 import "capsomer/schema-form.css";
 import "capsomer/repeater-field.css";
 import "capsomer/route-splash.css";
+import "~/styles/admin-splash.css";
 import "~/styles/admin-nav.css";
 import type { Route } from "./+types/admin.layout";
 import type { loader as rootLoader } from "~/root";
@@ -333,7 +334,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
       <div className="cap-admin-page">
         {editionId && loaderData.testMeetings.includes(editionId) ? <LazyTestBanner /> : null}
         <RouteAnnouncer />
-        {splash ? <RouteSplash mark={{ src: "/icon-512.png", alt: "" }} /> : <Outlet />}
+        {splash ? <RouteSplash mark={{ src: "/txasm-mark.svg", alt: "" }} /> : <Outlet />}
       </div>
       <LazyCommandMenu
         host={host}
