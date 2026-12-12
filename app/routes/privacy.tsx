@@ -130,7 +130,5 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
     ],
     choices: ["You can delete your account from your account page."],
   });
-  return (
-    <LegalDoc title={policy.title} updated={policy.updated} sections={policy.sections} />
-  );
+  return <LegalDoc title={policy.title} updated={policy.updated} sections={policy.sections} />;
 }
