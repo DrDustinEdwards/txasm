@@ -1,5 +1,5 @@
 /* The loading screen's mark without the brand red, so a slow page doesn't flash a bright logo (Dustin, 12-12): white
-   on the dark theme, and a quiet grey on the light one, where white would vanish. The mark's shape comes from
+   on the dark theme, and a quiet gray on the light one, where white would vanish. The mark's shape comes from
    txasm-mark.svg as a mask, painted with a color, so it follows the theme toggle; the image's own red pixels are
    pushed out of its box. */
 .cap-route-splash-mark {
