@@ -51,10 +51,13 @@ test("Scholar's tags: title, one author tag each, date, conference, no PDF from 
   assert.ok(!tags.some((t) => t.name === "citation_journal_title" || t.name === "citation_doi"));
 });
 
-test("the description starts with the abstract's text and og:type is article", () => {
+test("the description is the meeting, then the abstract's text, and og:type is article", () => {
   const tags = head();
   const description = String(named(tags, "description")[0]);
-  assert.match(description, /^Gram-negative bacteria remodel their outer membrane/);
+  assert.match(
+    description,
+    new RegExp(`^${edition.name}: Gram-negative bacteria remodel their outer membrane`),
+  );
   assert.ok(description.length <= 153);
   assert.ok(tags.some((t) => t.property === "og:type" && t.content === "article"));
 });
@@ -105,9 +108,22 @@ test("a long abstract title is cut at a word in <title>, and Scholar's citation_
   const long = `${"Lipopolysaccharide remodeling ".repeat(5)}as a resistance mechanism`;
   const tags = head({ ...abstract, title: long }) as Array<Record<string, unknown>>;
   const title = tags.find((t) => "title" in t)?.title as string;
-  assert.ok(title.endsWith("..."), title);
-  assert.ok(long.startsWith(title.slice(0, -3)), title);
+  const tag = ` (${edition.name.replace(/ Meeting$/, "")})`;
+  assert.ok(title.endsWith(`...${tag}`), title);
+  assert.ok(long.startsWith(title.slice(0, -3 - tag.length)), title);
   assert.deepEqual(named(tags as Tag[], "citation_title"), [long]);
+});
+
+test("the same work shown at two meetings has a title and a description of its own on each", () => {
+  const at = (name: string) =>
+    abstractHead([], "/meetings/x/abstracts/abc", {
+      edition: { ...edition, name },
+      abstract,
+    }) as Array<Record<string, unknown>>;
+  const [a, b] = [at("2025 Spring Meeting"), at("2026 Spring Meeting")];
+  const titleOf = (tags: Array<Record<string, unknown>>) => tags.find((t) => "title" in t)?.title;
+  assert.notEqual(titleOf(a), titleOf(b));
+  assert.notEqual(named(a as Tag[], "description")[0], named(b as Tag[], "description")[0]);
 });
 
 test("the citation date is the Central calendar day, and the Event gives the start instant itself", () => {
