@@ -66,10 +66,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const paging = pageEnvelope(state.page, PER_PAGE, found.total);
   // The staged contact addresses that could not be attached, a page at a time (?problems=2).
   const staged = await da.people.stagedCount(actor);
+  // One pass over the staged rows gives the total and the page: the pass reads whole tables, so it runs once.
+  const problems = staged
+    ? await da.people.importProblems(actor, parsePage(url.searchParams.get("problems")), PER_PAGE)
+    : { total: 0, problems: [] };
   const problemPaging = pageEnvelope(
     parsePage(url.searchParams.get("problems")),
     PER_PAGE,
-    staged ? (await da.people.importProblems(actor, 1, 1)).total : 0,
+    problems.total,
   );
   return {
     list: {
@@ -81,9 +85,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       rows: found.rows,
     },
     staged,
-    problems: staged
-      ? await da.people.importProblems(actor, problemPaging.page, PER_PAGE)
-      : { total: 0, problems: [] },
+    problems,
     problemPage: problemPaging.page,
     problemPageCount: problemPaging.pageCount,
   };
