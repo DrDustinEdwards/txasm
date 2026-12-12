@@ -9,7 +9,7 @@ export const WAITING = "Waiting";
 /** A bar for each of at most this many reviewers: more would not fit a phone; the ones with the most waiting come first. */
 export const MAX_REVIEWERS = 30;
 /** Fewer reviewers than this and the overall meter says all there is to say. */
-export const MIN_REVIEWERS = 2;
+const MIN_REVIEWERS = 2;
 
 export interface AssignmentLine {
   reviewerId: string;

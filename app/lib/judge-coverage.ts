@@ -15,7 +15,7 @@ type JudgeLike = { userId: string; name: string | null; email: string };
 
 export type CoverageState = "scored" | "waiting";
 
-export interface CoverageRow {
+interface CoverageRow {
   id: string;
   label: string;
   seated: number;
