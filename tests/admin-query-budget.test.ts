@@ -270,6 +270,12 @@ test("the public meeting pages stay within their waits in a row", async () => {
       budget: 2,
     },
     {
+      file: "meetings.$slug.program",
+      path: `/meetings/${slug}/program`,
+      params: { slug },
+      budget: 2,
+    },
+    {
       file: "meetings.$slug.abstracts.$ref",
       path: `/meetings/${slug}/abstracts/${ref}`,
       params: { slug, ref },
@@ -281,11 +287,16 @@ test("the public meeting pages stay within their waits in a row", async () => {
     const { loader } = await import(`../app/routes/${page.file}.tsx`);
     trips = 0;
     waves = 0;
-    await loader({
-      request: request(page.path),
-      params: page.params,
-      context: asRouteContext(),
-    } as never);
+    // A page with nothing to show answers with a redirect; its reads still count.
+    await Promise.resolve(
+      loader({
+        request: request(page.path),
+        params: page.params,
+        context: asRouteContext(),
+      } as never),
+    ).catch((thrown: unknown) => {
+      if (!(thrown instanceof Response)) throw thrown;
+    });
     assert.ok(
       waves <= page.budget,
       `${page.path} waits on ${waves} database trips in a row, over its budget of ${page.budget}`,
