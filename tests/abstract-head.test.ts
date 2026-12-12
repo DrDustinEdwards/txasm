@@ -147,6 +147,19 @@ test("two posters from one lab at one meeting, alike in their opening words, get
   assert.notEqual(titleOf(a), titleOf(b));
   assert.match(String(named(a, "description")[0]), /^Mia Corva, 2026 Fall Meeting: Bacterial/);
   assert.notEqual(named(a, "description")[0], named(b, "description")[0]);
+  const long = abstractHead([], "/meetings/x/abstracts/abc", {
+    edition: {
+      ...edition,
+      name: "2026 Fall Meeting of the Texas Branch and the Southwest Section",
+    },
+    abstract: {
+      ...abstract,
+      authors: [{ name: "Maximiliana Wolfeschlegel-Steinhausen Corva", affiliationOrdinals: [1] }],
+    },
+  }) as Tag[];
+  const longDescription = String(named(long, "description")[0]);
+  assert.match(longDescription, /^Corva, 2026 Fall Meeting of/);
+  assert.ok(longDescription.length <= 153, longDescription);
 });
 
 test("the citation date is the Central calendar day, and the Event gives the start instant itself", () => {

@@ -333,7 +333,15 @@ export function abstractHead(
   // room for them and the site's name.
   const meeting = edition.name.replace(/ Meeting$/, "");
   const lead = authors[0] ? splitName(authors[0]).lastName || authors[0] : "";
-  const byline = authors[0] ? `${authors[0]}${authors.length > 1 ? " et al." : ""}` : "";
+  // The description stays near 150 characters: a first author whose whole name would crowd out the text goes by surname.
+  const etAl = authors.length > 1 ? " et al." : "";
+  const fullByline = authors[0] ? `${authors[0]}${etAl}` : "";
+  const byline =
+    150 - fullByline.length - edition.name.length - 4 >= 80
+      ? fullByline
+      : lead
+        ? `${lead}${etAl}`
+        : "";
   const meetingTag = ` (${lead ? `${lead}, ` : ""}${meeting})`;
   const room = {
     ...SERP_TITLE,
@@ -341,7 +349,7 @@ export function abstractHead(
   };
   const pageTitle = `${truncateForSerp(title, room)}${meetingTag}`;
   const description = text
-    ? `${byline ? `${byline}, ` : ""}${edition.name}: ${excerpt(text, Math.max(80, 150 - byline.length - edition.name.length - 4))}`
+    ? `${byline ? `${byline}, ` : ""}${edition.name}: ${excerpt(text, 150 - byline.length - edition.name.length - 4)}`
     : `${authors.length ? `${authors.join(", ")}. ` : ""}Abstract from the ${edition.name} of the ${labels.name}.`;
   const url = `${SITE_ORIGIN}${path}`;
   // Scholar wants the date a work would be cited with: the meeting's first day (the Central calendar day), else its year.
