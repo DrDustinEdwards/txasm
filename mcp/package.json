@@ -20,7 +20,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@dustinedwards/devkit": "github:DrDustinEdwards/devkit#v0.76.1",
+    "@dustinedwards/devkit": "github:DrDustinEdwards/devkit#v0.76.2",
     "@modelcontextprotocol/conformance": "0.2.0-alpha.12",
     "typescript": "7.0.2",
     "wrangler": "4.168.0"
