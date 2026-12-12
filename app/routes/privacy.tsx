@@ -1,3 +1,4 @@
+import "capsomer/legal-doc.css";
 import { privacyPolicy } from "@drdustinedwards/site-helpers/privacy";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
