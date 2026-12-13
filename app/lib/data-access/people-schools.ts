@@ -7,7 +7,7 @@ import { type Actor, can, type DB, ForbiddenError, ValidationError } from "./cor
 // person's current school (people-match.ts), so a name printed at either finds them.
 
 /** Each person's other schools by name, there-now ones first (no last year), for a list that shows a school beside a name. */
-export async function otherSchoolsOf(db: DB, personIds: readonly string[]) {
+async function otherSchoolsOf(db: DB, personIds: readonly string[]) {
   const byPerson = new Map<string, string[]>();
   if (personIds.length === 0) return byPerson;
   const rows = await db
@@ -20,6 +20,15 @@ export async function otherSchoolsOf(db: DB, personIds: readonly string[]) {
     byPerson.set(r.personId, [...(byPerson.get(r.personId) ?? []), r.institution]);
   }
   return byPerson;
+}
+
+/** The rows with each person's other schools added, for a list. */
+export async function withOtherSchools<T extends { id: string }>(db: DB, rows: T[]) {
+  const others = await otherSchoolsOf(
+    db,
+    rows.map((r) => r.id),
+  );
+  return rows.map((r) => ({ ...r, otherSchools: others.get(r.id) ?? [] }));
 }
 
 export function createPersonSchools(db: DB, refuseIfMerged: (id: string) => Promise<void>) {
