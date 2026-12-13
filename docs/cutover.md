@@ -12,7 +12,7 @@ The zone is on Cloudflare DNS. This records what the move changed, what is still
    passkey made on the old workers.dev host does not work here: its holder signs in by email once and adds a new one.
 3. **Turnstile.** The widget's hostname list includes `txasm.org`; the server checks the token's hostname against the
    hostname of `BETTER_AUTH_URL` (site-runtime `./sign-in`).
-4. **Access.** The `txasm-login` application covers `txasm.org/admin/access` only (same `ACCESS_AUD`). Access may sign
+4. **Access.** The `TXASM admin` application covers `txasm.org/admin/access` only (same `ACCESS_AUD`). Access may sign
    an admin in with any address on the admin roster (`app/lib/access.server.ts`), and the way to it is a page load.
 5. **PayPal.** The live app's webhook URL is `https://txasm.org/api/payments/paypal/webhook` (`docs/payments.md`); the
    webhook ID did not change.

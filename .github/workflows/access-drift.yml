@@ -1,6 +1,6 @@
 name: access-drift
 
-# The daily Access drift check (I2), devkit's reusable workflow: it reads the txasm-login Access application's policies
+# The daily Access drift check (I2), devkit's reusable workflow: it reads the TXASM admin Access application's policies
 # and compares who they let in with the site's platform admins, which it reads from the site itself (/admin/access/drift,
 # hashed, to an Access service token only; app/routes/admin.access-drift.ts), so no copy of the admin list is kept here.
 # Chairs and reviewers are not Access users and are not compared. It fails until all four secrets are set, by design.
@@ -18,7 +18,7 @@ jobs:
   drift:
     uses: DrDustinEdwards/devkit/.github/workflows/access-drift.yml@68ac6216fef9b7a4b352eb8c9368b37020f3d1d8 # v1.0.0
     with:
-      app: txasm-login
+      app: TXASM admin
       admins-url: ${{ vars.SITE_URL || 'https://txasm.org' }}/admin/access/drift
       site-runtime-ref: v0.196.0
     secrets:
