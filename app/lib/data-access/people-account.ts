@@ -143,8 +143,14 @@ export function createPeopleAccount(db: DB) {
         membershipOf(db, personId),
       ]);
       const meetings = await meetingsAttended(db, personId);
+      const schools = await db
+        .select()
+        .from(schema.personInstitution)
+        .where(eq(schema.personInstitution.personId, personId))
+        .orderBy(asc(schema.personInstitution.institution));
       return {
         person,
+        schools,
         officers,
         awards,
         mentored,

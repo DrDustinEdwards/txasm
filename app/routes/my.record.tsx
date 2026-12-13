@@ -6,6 +6,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { joinMeta } from "~/lib/format";
+import { schoolLine } from "~/lib/person-schools";
 import { Panel } from "capsomer/react/panel";
 import { requireActor } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
@@ -47,7 +48,7 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
       </div>
     );
   }
-  const { person, officers, awards, mentored, abstracts, roles, membership } = record;
+  const { person, schools, officers, awards, mentored, abstracts, roles, membership } = record;
   const none =
     officers.length + roles.length + awards.length + mentored.length + abstracts.length === 0;
   return (
@@ -57,6 +58,9 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
           My Record
         </Title>
         <p>{joinMeta([person.displayName, person.institution])}</p>
+        {schools.length > 0 ? (
+          <p className="member-facts">Also: {schools.map(schoolLine).join("; ")}</p>
+        ) : null}
         <MyPagesNav current="/my/record" />
         <p className="member-facts">
           <MembershipLine membership={membership} />
