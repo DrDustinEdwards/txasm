@@ -20,6 +20,8 @@ import { isActive } from "~/lib/data-access/people-activity";
 import "capsomer/disclosure.css";
 import "~/styles/admin-pages.css";
 import { TextField } from "capsomer/react/field";
+import { SchoolsPanel } from "~/components/person-schools-panel";
+import { yearFrom } from "~/lib/person-schools";
 import { Form, redirect, useActionData } from "react-router";
 import { ConfirmForm, RowAction } from "~/components/confirm-form";
 import type { Route } from "./+types/admin.people.$id";
@@ -85,6 +87,17 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         requireFields(form, { name: "the spelling" });
         await da.people.addName(actor, params.id, text("name"));
         return { ok: "Spelling added." };
+      case "addSchool":
+        requireFields(form, { institution: "the school" });
+        await da.people.addSchool(actor, params.id, {
+          institution: text("institution"),
+          fromYear: yearFrom(text("fromYear")),
+          toYear: yearFrom(text("toYear")),
+        });
+        return { ok: "School added." };
+      case "removeSchool":
+        await da.people.removeSchool(actor, params.id, text("schoolId"));
+        return { ok: "School removed." };
       case "merge":
         // This person is folded into the one chosen: it stays as a merged record and can be split again.
         await da.people.merge(actor, text("winnerId"), params.id);
@@ -110,6 +123,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
 export default function AdminPerson({ loaderData }: Route.ComponentProps) {
   const { person, names, emails, officers, awards, mentored, find, candidates } = loaderData;
+  const { schools } = loaderData;
   const { roles, membership, mergedInto, mergedFrom, justMerged, lastActive, meetings } =
     loaderData;
   const { active, activeMonths, listLines } = loaderData;
@@ -221,6 +235,14 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
           ]}
         />
       </Panel>
+
+      <SchoolsPanel
+        schools={schools}
+        personName={person.displayName}
+        merged={Boolean(mergedInto)}
+        errors={errors}
+        post={actionData}
+      />
 
       <Panel title="Spellings" headingId="names-heading">
         <ul className="divided" aria-label="Spellings">

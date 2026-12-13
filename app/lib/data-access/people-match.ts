@@ -47,7 +47,7 @@ type MatchContext = Awaited<ReturnType<typeof loadMatchContext>>;
  * each spelling. A merged person's spellings belong to whoever it was merged into.
  */
 async function loadMatchContext(db: DB) {
-  const [people, read, emails, existing] = await Promise.all([
+  const [people, read, emails, existing, schools] = await Promise.all([
     db
       .select({
         id: schema.person.id,
@@ -64,6 +64,13 @@ async function loadMatchContext(db: DB) {
     db
       .select({ personId: schema.personName.personId, normalized: schema.personName.normalized })
       .from(schema.personName),
+    // Schools a person used to be at or holds as well: a name printed at any of them can be the same person.
+    db
+      .select({
+        personId: schema.personInstitution.personId,
+        institution: schema.personInstitution.institution,
+      })
+      .from(schema.personInstitution),
   ]);
   const parent = new Map(people.map((p) => [p.id, p.mergedIntoId]));
   const emailsOf = new Map<string, string[]>();
@@ -71,11 +78,22 @@ async function loadMatchContext(db: DB) {
   const institutionOf = new Map(
     people.map((p) => [p.id, read(p.institution, emailsOf.get(p.id) ?? []).key]),
   );
+  // Every school a person is known at, the current one first. A merged person's schools belong to whoever it was merged into.
+  const institutionsOf = new Map<string, string[]>();
+  for (const p of people) {
+    const own = institutionOf.get(p.id);
+    if (own) institutionsOf.set(p.id, [...(institutionsOf.get(p.id) ?? []), own]);
+  }
+  for (const school of schools) {
+    const key = read(school.institution, []).key;
+    const top = topIn(parent, school.personId);
+    if (key) institutionsOf.set(top, [...new Set([...(institutionsOf.get(top) ?? []), key])]);
+  }
   const byKey = new Map<string, Set<string>>();
   for (const r of existing) {
     byKey.set(r.normalized, (byKey.get(r.normalized) ?? new Set()).add(topIn(parent, r.personId)));
   }
-  return { read, institutionOf, byKey };
+  return { read, institutionsOf, byKey };
 }
 
 // `dryRun` reads the same matches and writes nothing, so the names that still need a person's eye can be listed at any
@@ -103,7 +121,7 @@ async function matchEntries(
   const groups = new Map<string, Entry[]>();
   for (const e of entries) groups.set(e.key, [...(groups.get(e.key) ?? []), e]);
 
-  const { read, institutionOf, byKey } = context ?? (await loadMatchContext(db));
+  const { read, institutionsOf, byKey } = context ?? (await loadMatchContext(db));
   for (const e of all)
     ({ printed: e.printedInstitution, key: e.institution } = read(
       e.printedInstitution,
@@ -134,15 +152,17 @@ async function matchEntries(
     const personId = known ? [...known][0] : null;
     // A person with no institution on record (one made from a registration, say) proves nothing either: a same-named
     // row at some institution is not taken for them, only reported.
-    if (personId && !institutionOf.get(personId)) {
+    if (personId && !institutionsOf.get(personId)?.length) {
       blocked.add(key);
       continue;
     }
     // The institutions printed for these rows must fit each other and, when a person already exists, that person.
-    const against = personId ? [institutionOf.get(personId)!] : [];
-    const all2 = [...institutions, ...against];
+    const against = personId ? institutionsOf.get(personId)! : [];
+    // Each school printed fits the others, and some school the person is known at (a former or joint one counts).
+    const fits =
+      institutions.every((a) => institutions.every((b) => compatible(a, b))) &&
+      (against.length === 0 || institutions.every((a) => against.some((b) => compatible(a, b))));
     // Institutions that do not fit are still one person when shared co-authors tie them together (someone who moved).
-    const fits = all2.every((a) => all2.every((b) => compatible(a, b)));
     if (!fits && !coauthors?.joins(key, (line) => read(line).key, against[0])) {
       blocked.add(key);
       continue;
