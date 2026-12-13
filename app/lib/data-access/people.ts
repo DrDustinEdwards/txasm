@@ -12,7 +12,7 @@ import {
   runBatch,
   ValidationError,
 } from "./core";
-import { createPersonSchools } from "./people-schools";
+import { createPersonSchools, otherSchoolsOf } from "./people-schools";
 import { normalizeName, splitPersonName } from "./people-names";
 import { MERGE_HOPS } from "./people-find";
 import { createPeopleMatching, type LinkReport } from "./people-match";
@@ -104,18 +104,22 @@ export function createPeople(db: DB) {
     },
     ...createPersonAddresses(db),
     ...createPersonSchools(db, refuseIfMerged),
-    ...createPersonSchools(db, refuseIfMerged),
 
     // Live people (not merged away) whose name, institution or any spelling holds the search words.
     async list(actor: Actor, query = "", limit = 100, offset = 0) {
       if (!can(actor, "people")) throw new ForbiddenError();
-      return db
+      const people = await db
         .select()
         .from(schema.person)
         .where(liveMatching(db, query))
         .orderBy(asc(schema.person.familyName), asc(schema.person.displayName))
         .limit(Math.min(Math.max(limit, 1), 500))
         .offset(Math.max(offset, 0));
+      const others = await otherSchoolsOf(
+        db,
+        people.map((p) => p.id),
+      );
+      return people.map((p) => ({ ...p, otherSchools: others.get(p.id) ?? [] }));
     },
 
     /**
@@ -174,7 +178,15 @@ export function createPeople(db: DB) {
       ]);
       const counts = { all, "no-email": noEmail };
       const total = counts[options.show];
-      return { rows, total, counts };
+      const others = await otherSchoolsOf(
+        db,
+        rows.map((r) => r.id),
+      );
+      return {
+        rows: rows.map((r) => ({ ...r, otherSchools: others.get(r.id) ?? [] })),
+        total,
+        counts,
+      };
     },
 
     /** How many people `list` would find with no limit: the real total behind the page. */

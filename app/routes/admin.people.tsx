@@ -1,3 +1,4 @@
+import { schoolsLine } from "~/lib/person-schools";
 import { ConfirmButton } from "~/components/confirm-button";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
@@ -131,7 +132,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
       cell: (row) => (
         <>
           <Link to={`/admin/people/${row.id}`}>{row.displayName}</Link>
-          <span className="sub phone-sub">{row.institution}</span>
+          <span className="sub phone-sub">{schoolsLine(row)}</span>
         </>
       ),
     },
@@ -139,7 +140,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
       key: "institution",
       header: "Institution",
       sortable: true,
-      cell: (row) => row.institution ?? "–",
+      cell: (row) => schoolsLine(row) || "–",
     },
     {
       key: "emails",

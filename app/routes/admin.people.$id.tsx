@@ -93,6 +93,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
           institution: text("institution"),
           fromYear: yearFrom(text("fromYear")),
           toYear: yearFrom(text("toYear")),
+          current: form.get("current") !== null,
         });
         return { ok: "School added." };
       case "removeSchool":
