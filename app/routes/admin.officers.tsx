@@ -69,7 +69,7 @@ export default function AdminOfficers({ loaderData }: Route.ComponentProps) {
   const base = "/admin/officers";
   const section = list.state.filters.show as OfficerSection;
   const current = section === "officer";
-  const pageOf = (id: string) => `${base}/${id}?section=${section}`;
+  const officerHref = (id: string) => `${base}/${id}?section=${section}`;
 
   const columns: AdminListColumn<Row>[] = [
     {
@@ -78,7 +78,7 @@ export default function AdminOfficers({ loaderData }: Route.ComponentProps) {
       sortable: true,
       cell: (r) => (
         <>
-          <Link to={pageOf(r.id)}>{r.name ?? "Not recorded"}</Link>
+          <Link to={officerHref(r.id)}>{r.name ?? "Not recorded"}</Link>
           <span className="sub phone-sub">{r.role}</span>
         </>
       ),
@@ -132,7 +132,7 @@ export default function AdminOfficers({ loaderData }: Route.ComponentProps) {
         searchLabel="Search Officers"
         rowName={(r) => r.name ?? "this entry"}
         rowAction={(r) => (
-          <ButtonLink to={pageOf(r.id)} size="sm">
+          <ButtonLink to={officerHref(r.id)} size="sm">
             Edit<span className="cap-sr-only"> {r.name ?? "this entry"}</span>
           </ButtonLink>
         )}
