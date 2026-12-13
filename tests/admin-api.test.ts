@@ -73,6 +73,54 @@ test("the tools act as the main admin and say a bad argument plainly", async () 
   });
 });
 
+test("add_school and merge_people name what they would do, then do it", async () => {
+  workerEnv.RATE_LIMITER = countingLimiter().limiter;
+  workerEnv.ADMIN_OPERATOR_TOKEN = TOKEN;
+  const person = (id: string, name: string) =>
+    db
+      .prepare("INSERT INTO person (id, display_name, created_at, updated_at) VALUES (?, ?, 0, 0)")
+      .bind(id, name)
+      .run();
+  await person("p-keep", "Test Keeper");
+  await person("p-dupe", "Keeper Test");
+
+  const preview = await call("add_school", {
+    person_id: "p-keep",
+    institution: "Rice University",
+    first_year: 2020,
+    dry_run: true,
+  });
+  assert.deepEqual((preview.body.data as { to: object }).to, { id: "p-keep", name: "Test Keeper" });
+  assert.equal(
+    (await call("add_school", { person_id: "p-keep", institution: "Rice University" })).status,
+    200,
+  );
+  const again = await call("add_school", { person_id: "p-keep", institution: "Rice University" });
+  assert.equal(again.status, 400, "the same school twice is refused plainly");
+  assert.equal(
+    (await call("add_school", { person_id: "p-keep", institution: "X", first_year: 20 })).status,
+    400,
+  );
+
+  const merge = await call("merge_people", {
+    winner_id: "p-keep",
+    loser_id: "p-dupe",
+    dry_run: true,
+  });
+  assert.deepEqual((merge.body.data as { wouldMerge: object }).wouldMerge, {
+    id: "p-dupe",
+    name: "Keeper Test",
+  });
+  assert.equal(
+    (await call("merge_people", { winner_id: "p-keep", loser_id: "p-dupe" })).status,
+    200,
+  );
+  const merged = await db
+    .prepare("SELECT merged_into_id AS m FROM person WHERE id = 'p-dupe'")
+    .first<{ m: string }>();
+  assert.equal(merged?.m, "p-keep");
+});
+
 test("with no admin account on file, nothing runs", async () => {
   workerEnv.RATE_LIMITER = countingLimiter().limiter;
   workerEnv.ADMIN_OPERATOR_TOKEN = TOKEN;
