@@ -150,7 +150,7 @@ function adminTools(env: Env): Record<string, Tool> {
     },
     add_school: {
       description:
-        "Adds a school a person is or was at (person_id from find_people), with optional first_year and last_year; no last year means there now. With current true it becomes the school on their record and the old one is kept as another. Matching reads every school. dry_run names the person and changes nothing.",
+        "Adds a school a person is or was at (person_id from find_people), with optional first_year and last_year; no last year means there now. With current true it becomes the school on their record (also when it is already listed as another) and the old one is kept as another. Matching reads every school. dry_run names the person and changes nothing.",
       run: tool(async (actor, args) => {
         const personId = text(args, "person_id", 80);
         const institution = text(args, "institution");
