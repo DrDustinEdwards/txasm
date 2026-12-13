@@ -121,6 +121,38 @@ test("add_school and merge_people name what they would do, then do it", async ()
   assert.equal(merged?.m, "p-keep");
 });
 
+test("a school added as where they are now becomes the one on the record, and lists show the others", async () => {
+  workerEnv.RATE_LIMITER = countingLimiter().limiter;
+  workerEnv.ADMIN_OPERATOR_TOKEN = TOKEN;
+  await db
+    .prepare(
+      "INSERT INTO person (id, display_name, family_name, institution, created_at, updated_at) VALUES ('p-mover', 'Mira Zephyrwood', 'Zephyrwood', 'Old College of Medicine', 0, 0)",
+    )
+    .run();
+  const added = await call("add_school", {
+    person_id: "p-mover",
+    institution: "New Methodist Hospital",
+    current: true,
+  });
+  assert.equal(added.status, 200);
+  const found = await call("find_people", { query: "Zephyrwood" });
+  assert.deepEqual(found.body.data, [
+    {
+      id: "p-mover",
+      name: "Mira Zephyrwood",
+      institution: "New Methodist Hospital",
+      otherSchools: ["Old College of Medicine"],
+    },
+  ]);
+  const bad = await call("add_school", {
+    person_id: "p-mover",
+    institution: "Third University",
+    current: true,
+    last_year: 2020,
+  });
+  assert.equal(bad.status, 400);
+});
+
 test("with no admin account on file, nothing runs", async () => {
   workerEnv.RATE_LIMITER = countingLimiter().limiter;
   workerEnv.ADMIN_OPERATOR_TOKEN = TOKEN;

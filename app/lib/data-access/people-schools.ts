@@ -1,9 +1,35 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
+import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { type Actor, can, type DB, ForbiddenError, ValidationError } from "./core";
 
 // Another school a person has: one they used to be at, or a second one they hold. Matching reads these beside the
 // person's current school (people-match.ts), so a name printed at either finds them.
+
+/** Each person's other schools by name, there-now ones first (no last year), for a list that shows a school beside a name. */
+async function otherSchoolsOf(db: DB, personIds: readonly string[]) {
+  const byPerson = new Map<string, string[]>();
+  if (personIds.length === 0) return byPerson;
+  const rows = await db
+    .select()
+    .from(schema.personInstitution)
+    .where(inList(schema.personInstitution.personId, personIds))
+    .orderBy(asc(schema.personInstitution.institution));
+  const nowFirst = [...rows].sort((a, b) => Number(a.toYear !== null) - Number(b.toYear !== null));
+  for (const r of nowFirst) {
+    byPerson.set(r.personId, [...(byPerson.get(r.personId) ?? []), r.institution]);
+  }
+  return byPerson;
+}
+
+/** The rows with each person's other schools added, for a list. */
+export async function withOtherSchools<T extends { id: string }>(db: DB, rows: T[]) {
+  const others = await otherSchoolsOf(
+    db,
+    rows.map((r) => r.id),
+  );
+  return rows.map((r) => ({ ...r, otherSchools: others.get(r.id) ?? [] }));
+}
 
 export function createPersonSchools(db: DB, refuseIfMerged: (id: string) => Promise<void>) {
   return {
@@ -18,6 +44,8 @@ export function createPersonSchools(db: DB, refuseIfMerged: (id: string) => Prom
         institution: string;
         fromYear?: number | null;
         toYear?: number | null;
+        /** This is where they are now: it becomes the school on their record, and the one that was there is kept as another. */
+        current?: boolean;
       },
     ) {
       if (!can(actor, "people")) throw new ForbiddenError();
@@ -37,12 +65,31 @@ export function createPersonSchools(db: DB, refuseIfMerged: (id: string) => Prom
       if (fromYear && toYear && fromYear > toYear) {
         throw new ValidationError("The last year is before the first.");
       }
+      if (input.current && toYear) {
+        throw new ValidationError("A school they are at now has no last year.");
+      }
       const [added] = await db
         .insert(schema.personInstitution)
         .values({ personId: id, institution, fromYear, toYear })
         .onConflictDoNothing()
         .returning({ id: schema.personInstitution.id });
       if (!added) throw new ValidationError("That school is already on this person.");
+      if (input.current) {
+        // The record's own school is the one the people list shows: make it this one, and keep the old one beside it.
+        const [person] = await db
+          .select({ institution: schema.person.institution })
+          .from(schema.person)
+          .where(eq(schema.person.id, id));
+        const was = person?.institution?.trim();
+        await db.delete(schema.personInstitution).where(eq(schema.personInstitution.id, added.id));
+        await db.update(schema.person).set({ institution }).where(eq(schema.person.id, id));
+        if (was && was !== institution) {
+          await db
+            .insert(schema.personInstitution)
+            .values({ personId: id, institution: was, toYear: fromYear ? fromYear : null })
+            .onConflictDoNothing();
+        }
+      }
     },
 
     async removeSchool(actor: Actor, id: string, schoolId: string) {

@@ -26,3 +26,10 @@ export function yearFrom(value: string): number | null {
   if (!text) return null;
   return /^\d{4}$/.test(text) ? Number(text) : Number.NaN;
 }
+
+/** A school on a list: the one on their record, then "also" the others they are or were at. */
+export function schoolsLine(p: { institution: string | null; otherSchools: string[] }): string {
+  const main = p.institution ?? "";
+  const others = p.otherSchools.join("; ");
+  return others ? `${main}${main ? "; also " : "Also "}${others}` : main;
+}
