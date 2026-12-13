@@ -181,7 +181,9 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
         current: z
           .boolean()
           .optional()
-          .describe("True when this is where they are now: it becomes the school on their record."),
+          .describe(
+            "True when this is where they are now: it becomes the school on their record, even if it is already listed as another school, and the one that was there is kept as another.",
+          ),
         confirm: confirmSchema,
       }),
       outputSchema: loose({ ...confirmationFields }),

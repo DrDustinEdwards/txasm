@@ -68,28 +68,39 @@ export function createPersonSchools(db: DB, refuseIfMerged: (id: string) => Prom
       if (input.current && toYear) {
         throw new ValidationError("A school they are at now has no last year.");
       }
+      if (input.current) {
+        // The record's own school is the one the people list shows: make it this one, taking it off the other-schools
+        // list if it was there, and keep the one that was there beside it (it ended when this one began).
+        const [person] = await db
+          .select({ institution: schema.person.institution })
+          .from(schema.person)
+          .where(eq(schema.person.id, id));
+        const was = person?.institution?.trim();
+        if (was === institution)
+          throw new ValidationError("That is already the school on their record.");
+        await db
+          .delete(schema.personInstitution)
+          .where(
+            and(
+              eq(schema.personInstitution.personId, id),
+              eq(schema.personInstitution.institution, institution),
+            ),
+          );
+        await db.update(schema.person).set({ institution }).where(eq(schema.person.id, id));
+        if (was) {
+          await db
+            .insert(schema.personInstitution)
+            .values({ personId: id, institution: was, toYear: fromYear })
+            .onConflictDoNothing();
+        }
+        return;
+      }
       const [added] = await db
         .insert(schema.personInstitution)
         .values({ personId: id, institution, fromYear, toYear })
         .onConflictDoNothing()
         .returning({ id: schema.personInstitution.id });
       if (!added) throw new ValidationError("That school is already on this person.");
-      if (input.current) {
-        // The record's own school is the one the people list shows: make it this one, and keep the old one beside it.
-        const [person] = await db
-          .select({ institution: schema.person.institution })
-          .from(schema.person)
-          .where(eq(schema.person.id, id));
-        const was = person?.institution?.trim();
-        await db.delete(schema.personInstitution).where(eq(schema.personInstitution.id, added.id));
-        await db.update(schema.person).set({ institution }).where(eq(schema.person.id, id));
-        if (was && was !== institution) {
-          await db
-            .insert(schema.personInstitution)
-            .values({ personId: id, institution: was, toYear: fromYear ? fromYear : null })
-            .onConflictDoNothing();
-        }
-      }
     },
 
     async removeSchool(actor: Actor, id: string, schoolId: string) {
