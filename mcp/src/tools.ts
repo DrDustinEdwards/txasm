@@ -160,6 +160,51 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
     handler: (env, args, signal) => confirmedApiTool(env, "same_person", args, signal),
   },
   {
+    name: "txasm_add_school",
+    scope: "write",
+    config: {
+      title: "Add a school to a person",
+      description:
+        "Adds a school a person is or was at (person_id from txasm_find_people), with optional first and last years; " +
+        "no last year means there now. The site reads it beside their own school when it matches names. The first " +
+        "call names the person and changes nothing.",
+      inputSchema: z.strictObject({
+        person_id: z
+          .string()
+          .trim()
+          .min(1)
+          .max(80)
+          .describe("The person's id from txasm_find_people."),
+        institution: z.string().trim().min(2).max(200).describe("The school's name."),
+        first_year: z.number().int().min(1900).max(2100).optional(),
+        last_year: z.number().int().min(1900).max(2100).optional(),
+        confirm: confirmSchema,
+      }),
+      outputSchema: loose({ ...confirmationFields }),
+      annotations: WRITE,
+    },
+    handler: (env, args, signal) => confirmedApiTool(env, "add_school", args, signal),
+  },
+  {
+    name: "txasm_merge_people",
+    scope: "write",
+    config: {
+      title: "Merge two people",
+      description:
+        "Folds a duplicate person record (loser_id) into the one to keep (winner_id), both from txasm_find_people: its " +
+        "printed rows, memberships and addresses move to the winner, and the loser stays as a merged record the person " +
+        "page can split again. The first call names both and changes nothing.",
+      inputSchema: z.strictObject({
+        winner_id: z.string().trim().min(1).max(80).describe("The person to keep."),
+        loser_id: z.string().trim().min(1).max(80).describe("The duplicate to fold into them."),
+        confirm: confirmSchema,
+      }),
+      outputSchema: loose({ ...confirmationFields }),
+      annotations: WRITE,
+    },
+    handler: (env, args, signal) => confirmedApiTool(env, "merge_people", args, signal),
+  },
+  {
     name: "txasm_email_presenter_times",
     scope: "write",
     config: {

@@ -146,6 +146,52 @@ function adminTools(env: Env): Record<string, Tool> {
         return { linkedLines: await da.memberList.linkMemberListPeople(actor, name, personId) };
       }),
     },
+    add_school: {
+      description:
+        "Adds a school a person is or was at (person_id from find_people), with optional first_year and last_year; no last year means there now. Matching reads it beside the person's own school. dry_run names the person and changes nothing.",
+      run: tool(async (actor, args) => {
+        const personId = text(args, "person_id", 80);
+        const institution = text(args, "institution");
+        const year = (key: string) => {
+          const value = args[key];
+          if (value === undefined || value === null) return null;
+          if (typeof value !== "number") throw new OperatorError(`${key} is a four-digit year.`);
+          return value;
+        };
+        const fromYear = year("first_year");
+        const toYear = year("last_year");
+        if (flag(args, "dry_run")) {
+          const person = await da.people.get(actor, personId);
+          return {
+            wouldAdd: { institution, fromYear, toYear },
+            to: { id: personId, name: person.person.displayName },
+            alreadyHas: person.schools.map((school) => school.institution),
+          };
+        }
+        await da.people.addSchool(actor, personId, { institution, fromYear, toYear });
+        return { added: institution };
+      }),
+    },
+    merge_people: {
+      description:
+        "Folds one person record into another when they are the same person (both ids from find_people): every printed row, membership and address of the loser moves to the winner, and the loser stays as a merged record that the person page can split again. dry_run names both and changes nothing.",
+      run: tool(async (actor, args) => {
+        const winnerId = text(args, "winner_id", 80);
+        const loserId = text(args, "loser_id", 80);
+        if (flag(args, "dry_run")) {
+          const [winner, loser] = await Promise.all([
+            da.people.get(actor, winnerId),
+            da.people.get(actor, loserId),
+          ]);
+          return {
+            wouldKeep: { id: winnerId, name: winner.person.displayName },
+            wouldMerge: { id: loserId, name: loser.person.displayName },
+          };
+        }
+        await da.people.merge(actor, winnerId, loserId);
+        return { merged: loserId, into: winnerId };
+      }),
+    },
     email_presenter_times: {
       description:
         "Emails each presenter on a meeting's published program their day, time, session and room, one mail per person; anyone mailed in the last 12 hours is skipped. dry_run counts who would be mailed and sends nothing.",
