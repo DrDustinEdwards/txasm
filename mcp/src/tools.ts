@@ -178,6 +178,10 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
         institution: z.string().trim().min(2).max(200).describe("The school's name."),
         first_year: z.number().int().min(1900).max(2100).optional(),
         last_year: z.number().int().min(1900).max(2100).optional(),
+        current: z
+          .boolean()
+          .optional()
+          .describe("True when this is where they are now: it becomes the school on their record."),
         confirm: confirmSchema,
       }),
       outputSchema: loose({ ...confirmationFields }),

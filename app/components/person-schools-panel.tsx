@@ -1,4 +1,4 @@
-import { TextField } from "capsomer/react/field";
+import { Check, TextField } from "capsomer/react/field";
 import { Panel } from "capsomer/react/panel";
 import { Text } from "capsomer/react/text";
 import { AdminForm } from "~/components/admin-form";
@@ -79,6 +79,7 @@ export function SchoolsPanel({
             required
             error={errorFor(errors, "institution")}
           />
+          <Check name="current" label="This is where they are now" />
           <TextField id="fromYear" name="fromYear" label="First Year" inputMode="numeric" />
           <TextField id="toYear" name="toYear" label="Last Year" inputMode="numeric" />
         </AdminForm>

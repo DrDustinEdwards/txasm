@@ -105,12 +105,14 @@ function adminTools(env: Env): Record<string, Tool> {
     },
     find_people: {
       description:
-        "People on file whose name matches the query (at most 25): id, name, institution. For checking a review name.",
+        "People on file whose name matches the query (at most 25): id, name, institution (the school on their record), otherSchools (any others they are or were at). For checking a review name.",
       run: tool(async (actor, args) =>
         (await da.people.list(actor, text(args, "query", 100), 25)).map((p) => ({
           id: p.id,
           name: p.displayName,
           institution: p.institution,
+          // The schools they are or were at besides it, there-now ones first.
+          otherSchools: p.otherSchools,
         })),
       ),
     },
@@ -148,7 +150,7 @@ function adminTools(env: Env): Record<string, Tool> {
     },
     add_school: {
       description:
-        "Adds a school a person is or was at (person_id from find_people), with optional first_year and last_year; no last year means there now. Matching reads it beside the person's own school. dry_run names the person and changes nothing.",
+        "Adds a school a person is or was at (person_id from find_people), with optional first_year and last_year; no last year means there now. With current true it becomes the school on their record and the old one is kept as another. Matching reads every school. dry_run names the person and changes nothing.",
       run: tool(async (actor, args) => {
         const personId = text(args, "person_id", 80);
         const institution = text(args, "institution");
@@ -160,15 +162,16 @@ function adminTools(env: Env): Record<string, Tool> {
         };
         const fromYear = year("first_year");
         const toYear = year("last_year");
+        const current = args.current === true;
         if (flag(args, "dry_run")) {
           const person = await da.people.get(actor, personId);
           return {
-            wouldAdd: { institution, fromYear, toYear },
+            wouldAdd: { institution, fromYear, toYear, becomesTheirSchool: current },
             to: { id: personId, name: person.person.displayName },
             alreadyHas: person.schools.map((school) => school.institution),
           };
         }
-        await da.people.addSchool(actor, personId, { institution, fromYear, toYear });
+        await da.people.addSchool(actor, personId, { institution, fromYear, toYear, current });
         return { added: institution };
       }),
     },
