@@ -94,6 +94,23 @@ describe("a tool that changes txasm.org", () => {
     });
   });
 
+  test("add_school and merge_people preview before they change anything", async () => {
+    site.reply({ body: { ok: true, data: { wouldAdd: { institution: "Rice University" } } } });
+    const add = await call("txasm_add_school", { person_id: "p1", institution: "Rice University" });
+    assert.equal(add.structuredContent?.confirmation_required, true);
+    assert.deepEqual(site.calls[0].body, {
+      tool: "add_school",
+      args: { person_id: "p1", institution: "Rice University", dry_run: true },
+    });
+    site.reply({ body: { ok: true, data: { wouldMerge: { id: "p2" } } } });
+    const merge = await call("txasm_merge_people", { winner_id: "p1", loser_id: "p2" });
+    assert.equal(merge.structuredContent?.confirmation_required, true);
+    assert.deepEqual(site.calls[1].body, {
+      tool: "merge_people",
+      args: { winner_id: "p1", loser_id: "p2", dry_run: true },
+    });
+  });
+
   test("a refused preview issues no token", async () => {
     site.reply({ status: 400, body: { ok: false, error: "Give meeting." } });
     const out = await call("txasm_email_presenter_times", { meeting: "x" });
