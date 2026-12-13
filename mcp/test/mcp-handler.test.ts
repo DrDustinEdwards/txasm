@@ -23,7 +23,7 @@ import {
 const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
 const ERA = "2025-11-25";
 /** The read grant's tools/list hash; the daily check pins the same. Update after reviewing a tool change. */
-const READ_LIST_HASH = "4c00dd26c5017bfe4ae8b5dafba31429017da1b751e0e9e5cc36e71e53acd2e6";
+const READ_LIST_HASH = "6e9d4dabdd4c2568cf4256d721ecf7559cc2e97f42a9d62fb10c3501d64af036";
 
 let site: FakeSite;
 let log: FakeLog;

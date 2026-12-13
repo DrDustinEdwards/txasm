@@ -17,7 +17,7 @@ export const SERVER_INFO = {
   title: "TXASM Admin",
   version: "1.0.0",
   websiteUrl: "https://txasm.org",
-  icons: [{ src: "https://txasm.org/favicon.svg", mimeType: "image/svg+xml" }],
+  icons: [{ src: "https://txasm.org/icon.svg", mimeType: "image/svg+xml" }],
 };
 
 export const SERVER: McpServerInfo = {
