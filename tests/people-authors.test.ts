@@ -298,6 +298,63 @@ test("the same name at two schools is one person only when a co-author is printe
   assert.equal((await personOf(initialAfter))[0].person_id, null);
 });
 
+test("a school added to a person lets a name printed there find the same person", async () => {
+  const fall40 = await meeting("fall", 2040);
+  const first = await abstract(
+    fall40,
+    "Sixteen",
+    [
+      ["Bramble", "Hollowell"],
+      ["Willow", "Fernsby"],
+    ],
+    "Baylor University",
+  );
+  await da.people.linkAuthors(admin);
+  const [bramble, willow] = await personOf(first);
+  assert.ok(bramble.person_id);
+  assert.ok(willow.person_id);
+
+  await da.people.addSchool(admin, bramble.person_id, {
+    institution: "Rice University",
+    fromYear: 2018,
+    toYear: 2020,
+  });
+  await assert.rejects(
+    da.people.addSchool(admin, bramble.person_id, {
+      institution: "Rice University",
+    }),
+    /already/,
+  );
+  await assert.rejects(
+    da.people.addSchool(admin, bramble.person_id, {
+      institution: "Rice University",
+      fromYear: 2021,
+      toYear: 2019,
+    }),
+    /before the first|already/,
+  );
+
+  // The same two names turn up at Rice later: Bramble's former school fits, Willow has no school recorded there.
+  const fall41 = await meeting("fall", 2041);
+  const later = await abstract(fall41, "Seventeen", [["Bramble", "Hollowell"]], "Rice University");
+  // Willow, alone at Rice with no co-author tying her to Baylor, has no recorded school there.
+  const willowAlone = await abstract(
+    fall41,
+    "Eighteen",
+    [["Willow", "Fernsby"]],
+    "Rice University",
+  );
+  await da.people.linkAuthors(admin);
+  assert.equal((await personOf(later))[0].person_id, bramble.person_id);
+  assert.equal((await personOf(willowAlone))[0].person_id, null);
+
+  const detail = await da.people.get(admin, bramble.person_id);
+  assert.equal(detail.schools.length, 1);
+  assert.equal(detail.schools[0].institution, "Rice University");
+  await da.people.removeSchool(admin, bramble.person_id, detail.schools[0].id);
+  assert.equal((await da.people.get(admin, bramble.person_id)).schools.length, 0);
+});
+
 // A line that prints the home city with no comma makes the city look like a campus on every other line; the list
 // says the two are one school (migration 0076).
 test("a home city printed as a campus reads as the school", async () => {

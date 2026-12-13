@@ -12,6 +12,7 @@ import {
   runBatch,
   ValidationError,
 } from "./core";
+import { createPersonSchools } from "./people-schools";
 import { normalizeName, splitPersonName } from "./people-names";
 import { MERGE_HOPS } from "./people-find";
 import { createPeopleMatching, type LinkReport } from "./people-match";
@@ -102,6 +103,8 @@ export function createPeople(db: DB) {
       return { officers, authors, awards, emails, imported };
     },
     ...createPersonAddresses(db),
+    ...createPersonSchools(db, refuseIfMerged),
+    ...createPersonSchools(db, refuseIfMerged),
 
     // Live people (not merged away) whose name, institution or any spelling holds the search words.
     async list(actor: Actor, query = "", limit = 100, offset = 0) {
@@ -189,27 +192,39 @@ export function createPeople(db: DB) {
       const person = await firstOrNotFound(
         db.select().from(schema.person).where(eq(schema.person.id, id)),
       );
-      const [names, emails, officers, awards, mentored, roles, membership, mergedFrom, winner] =
-        await Promise.all([
-          db.select().from(schema.personName).where(eq(schema.personName.personId, id)),
-          db.select().from(schema.personEmail).where(eq(schema.personEmail.personId, id)),
-          db.select().from(schema.branchOfficer).where(eq(schema.branchOfficer.personId, id)),
-          db.select().from(schema.awardRecipient).where(eq(schema.awardRecipient.personId, id)),
-          db
-            .select()
-            .from(schema.awardRecipient)
-            .where(eq(schema.awardRecipient.mentorPersonId, id)),
-          meetingRolesOf(db, id),
-          membershipOf(db, id),
-          // Records merged into this one, with their own spellings: shown beside this person's, and still read by matching.
-          db.select().from(schema.person).where(eq(schema.person.mergedIntoId, id)),
-          person.mergedIntoId
-            ? db
-                .select({ id: schema.person.id, displayName: schema.person.displayName })
-                .from(schema.person)
-                .where(eq(schema.person.id, person.mergedIntoId))
-            : Promise.resolve([]),
-        ]);
+      const [
+        names,
+        emails,
+        officers,
+        awards,
+        mentored,
+        roles,
+        membership,
+        mergedFrom,
+        winner,
+        schools,
+      ] = await Promise.all([
+        db.select().from(schema.personName).where(eq(schema.personName.personId, id)),
+        db.select().from(schema.personEmail).where(eq(schema.personEmail.personId, id)),
+        db.select().from(schema.branchOfficer).where(eq(schema.branchOfficer.personId, id)),
+        db.select().from(schema.awardRecipient).where(eq(schema.awardRecipient.personId, id)),
+        db.select().from(schema.awardRecipient).where(eq(schema.awardRecipient.mentorPersonId, id)),
+        meetingRolesOf(db, id),
+        membershipOf(db, id),
+        // Records merged into this one, with their own spellings: shown beside this person's, and still read by matching.
+        db.select().from(schema.person).where(eq(schema.person.mergedIntoId, id)),
+        person.mergedIntoId
+          ? db
+              .select({ id: schema.person.id, displayName: schema.person.displayName })
+              .from(schema.person)
+              .where(eq(schema.person.id, person.mergedIntoId))
+          : Promise.resolve([]),
+        db
+          .select()
+          .from(schema.personInstitution)
+          .where(eq(schema.personInstitution.personId, id))
+          .orderBy(asc(schema.personInstitution.institution)),
+      ]);
       const mergedNames = mergedFrom.length
         ? await db
             .select()
@@ -225,6 +240,7 @@ export function createPeople(db: DB) {
       return {
         person,
         names,
+        schools,
         // Each address with the mark that stopped mail to it, if any.
         emails: emails.map((e) => ({
           ...e,

@@ -36,6 +36,13 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
         label: "People",
       },
       {
+        name: "Other Schools",
+        text: "Record any school a person is or was at, with optional years, beside the one on their record. Name matching reads them all, so a name printed at an old or a second school finds the same person.",
+        tag: "Officers",
+        to: "/admin/people",
+        label: "People",
+      },
+      {
         name: "Bounced Addresses",
         text: "When mail to an address bounces for good or is reported as spam, the site records it with the date beside the address on the person's record and stops mailing it. Clear the bounce if the person gives that address again.",
         tag: "Officers",

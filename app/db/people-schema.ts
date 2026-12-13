@@ -86,6 +86,27 @@ export const personName = sqliteTable(
   ],
 );
 
+// A school a person is or was at, beside the one on their record: any number, current or past, as with ORCID's
+// affiliations. No end year means they are there now. Matching reads all of them (people-match.ts), so a name printed
+// at an old or a second school finds the same person, and the My Record page lists them.
+export const personInstitution = sqliteTable(
+  "person_institution",
+  {
+    id: pk(),
+    personId: text("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    institution: text("institution").notNull(),
+    fromYear: integer("from_year"),
+    toYear: integer("to_year"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("uq_person_institution").on(t.personId, t.institution),
+    index("ix_person_institution_person").on(t.personId),
+  ],
+);
+
 // Where an address came from. "record" is an address typed on an officer, author or role row; "account" is one the person
 // proved, by signing in with it or by the confirm link; "imported" is one from an outside list (contact_import below),
 // which never signs anyone in until it is verified.
