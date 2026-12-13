@@ -144,6 +144,24 @@ test("a school added as where they are now becomes the one on the record, and li
       otherSchools: ["Old College of Medicine"],
     },
   ]);
+  // A school already on the list can be promoted: the main one swaps places with it.
+  await call("add_school", { person_id: "p-mover", institution: "Old College of Medicine" });
+  const again = await call("add_school", {
+    person_id: "p-mover",
+    institution: "Old College of Medicine",
+    current: true,
+  });
+  assert.equal(again.status, 200);
+  const swapped = await call("find_people", { query: "Zephyrwood" });
+  assert.deepEqual(
+    (swapped.body.data as Array<{ institution: string; otherSchools: string[] }>)[0],
+    {
+      id: "p-mover",
+      name: "Mira Zephyrwood",
+      institution: "Old College of Medicine",
+      otherSchools: ["New Methodist Hospital"],
+    },
+  );
   const bad = await call("add_school", {
     person_id: "p-mover",
     institution: "Third University",
