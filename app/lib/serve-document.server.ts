@@ -23,7 +23,10 @@ export async function serveDocument(
   // The first look at a document reaches the Worker and R2 (the edge cache leaves /documents out, below), so an address
   // that asks for them in a flood is stopped before it reads a row or an object.
   if (await overLimit(env, ipKey("document", request).key, RATES.document)) {
-    throw new Response(TOO_MANY, { status: 429, headers: { "Retry-After": "60" } });
+    throw new Response(TOO_MANY, {
+      status: 429,
+      headers: { "Retry-After": "60" },
+    });
   }
   const user = await getSessionUser(request);
   const actor = user ? await getActor(env, user) : null;
@@ -60,6 +63,9 @@ export async function serveDocument(
     notFound: "The document file is missing.",
   });
   applyDocumentHeaders(response.headers, doc.fileKind);
+  // The download is the same bytes as the inline file, so Google lists it as a duplicate with no canonical (Search
+  // Console, 2026-12-14). The inline address is the one to index; the download only serves a person who asked for it.
+  if (disposition === "attachment") response.headers.set("X-Robots-Tag", "noindex");
   return response;
 }
 
@@ -100,7 +106,9 @@ export async function generatedPdfResponse(
   const { actor } = await requireChair(request, editionId);
   const doc = await getDataAccess(env).documents.getGeneratedForEdition(actor, editionId, category);
   if (!doc || doc.genStatus !== "ready" || !doc.r2Key) {
-    throw new Response(`No ${what} is ready for this meeting.`, { status: 404 });
+    throw new Response(`No ${what} is ready for this meeting.`, {
+      status: 404,
+    });
   }
   return storedFile(request, env.BOOKS, {
     key: doc.r2Key,
