@@ -69,7 +69,7 @@
     "uqr": "0.1.3"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.72.1",
+    "@cloudflare/vite-plugin": "1.72.2",
     "@dustinedwards/devkit": "github:DrDustinEdwards/devkit#v1.0.0",
     "@react-router/dev": "8.5.4",
     "@types/node": "26.6.11",
