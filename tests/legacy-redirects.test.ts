@@ -24,6 +24,22 @@ test("the old /txasm prefix reaches the same page", () => {
   );
 });
 
+test("the Trail prefix, a page's comment feed and the 2019 joint book keep working", () => {
+  assert.equal(
+    legacyRedirect("/trail/txasm/fall-2006-program/"),
+    "/archive/programs/fall-2006-program",
+  );
+  assert.equal(
+    legacyRedirect("/spring-2015-abstracts/feed/"),
+    "/archive/abstract-books/spring-2015-abstract-book",
+  );
+  assert.equal(legacyRedirect("/feed"), "/rss.xml");
+  assert.equal(
+    legacyRedirect("/2019-spring-meeting-program-and-abstract-book/"),
+    "/archive/abstract-books/spring-2019-abstract-book",
+  );
+});
+
 test("award pages, index pages and old logistics pages land on their closest page", () => {
   assert.equal(legacyRedirect("/thomas-s-matney-award/"), "/awards/thomas-s-matney-award");
   assert.equal(legacyRedirect("/programs/"), "/meetings?has=program");
