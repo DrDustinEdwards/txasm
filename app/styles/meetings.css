@@ -296,3 +296,18 @@
   font-size: var(--fs-detail);
   color: var(--muted);
 }
+
+/* The meetings chart: a closed disclosure, so it never pushes the list down; opening it draws the chart at its width. */
+.meetings-chart > summary {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--control-h-coarse);
+  padding-inline: var(--space-3);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-l);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.meetings-chart[open] > summary {
+  margin-block-end: var(--space-3);
+}

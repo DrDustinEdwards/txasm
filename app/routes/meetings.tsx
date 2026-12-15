@@ -103,7 +103,12 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
         <Title as="h2" id="past-heading" size={4}>
           Past Meetings
         </Title>
-        {chart ? <AbstractsChart chart={chart} /> : null}
+        {chart ? (
+          <details className="meetings-chart">
+            <summary>Accepted abstracts at each meeting</summary>
+            <AbstractsChart chart={chart} />
+          </details>
+        ) : null}
         <nav className="past-filter" aria-label="Show past meetings">
           {PAST_FILTERS.map((f) => (
             <Link
