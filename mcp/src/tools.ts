@@ -192,6 +192,29 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
     handler: (env, args, signal) => confirmedApiTool(env, "add_school", args, signal),
   },
   {
+    name: "txasm_set_officer_school",
+    scope: "write",
+    config: {
+      title: "Set the school on an officer line",
+      description:
+        "Gives the school to the officer lines that print a name with no school (name exactly as txasm_names_to_review " +
+        "shows it). Lines that already have a school are not touched. The first call lists the lines and changes nothing.",
+      inputSchema: z.strictObject({
+        name: z
+          .string()
+          .trim()
+          .min(2)
+          .max(200)
+          .describe("The name as printed on the officer line."),
+        institution: z.string().trim().min(2).max(200).describe("The school's name."),
+        confirm: confirmSchema,
+      }),
+      outputSchema: loose({ ...confirmationFields }),
+      annotations: WRITE,
+    },
+    handler: (env, args, signal) => confirmedApiTool(env, "set_officer_school", args, signal),
+  },
+  {
     name: "txasm_merge_people",
     scope: "write",
     config: {

@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import { normalizeName } from "./people-names";
 import * as schema from "../../db/schema";
@@ -222,6 +222,33 @@ export function createBranchOfficers(db: DB) {
           .where(eq(schema.branchOfficer.id, id))
           .returning(),
       );
+    },
+
+    // The lines of a printed name that carry no school yet (an old officer list that printed only names). Rows that
+    // already have a school are left alone. With apply false it only counts.
+    async setMissingSchool(actor: Actor, name: string, institution: string, apply: boolean) {
+      if (!can(actor, "content")) throw new ForbiddenError();
+      const key = normalizeName(name);
+      const rows = (await listRows()).filter(
+        (r) => normalizeName(r.name ?? "") === key && !(r.affiliation ?? "").trim(),
+      );
+      if (apply && rows.length > 0) {
+        await db
+          .update(schema.branchOfficer)
+          .set({ affiliation: institution.trim() })
+          .where(
+            inArray(
+              schema.branchOfficer.id,
+              rows.map((r) => r.id),
+            ),
+          );
+      }
+      return rows.map((r) => ({
+        id: r.id,
+        section: r.section,
+        role: r.role,
+        term: r.term,
+      }));
     },
 
     async remove(actor: Actor, id: string) {
