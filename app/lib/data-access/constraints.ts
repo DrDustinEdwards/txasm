@@ -207,9 +207,44 @@ const inColumns = (columns: LaterColumns, rule: Rule) => {
   return later === null || (later !== undefined && later.some((c) => rule.columns.includes(c)));
 };
 
+// A word list that grew after 0061: its triggers were fixed when 0061 ran, so the only way to let a new word in is to
+// drop the table's pair and make it again (a contract migration, which a person applies: see WIDENED_ABSTRACT_LEVELS).
+const LEVELS_AT_0061 = [
+  "undergraduate",
+  "graduate",
+  "education",
+  "high_school",
+  "postdoctoral",
+  "staff",
+  "fellow",
+  "faculty",
+];
+const isAbstractLevel = (rule: Rule) => rule.table === "abstract" && rule.columns[0] === "level";
+const levelRuleAt0061 = (rule: Rule): Rule => {
+  const list = LEVELS_AT_0061.map(quote).join(", ");
+  return {
+    ...rule,
+    name: `level is one of ${list.replace(/'/g, "")}`,
+    expr: `NEW.${ident("level")} IS NULL OR NEW.${ident("level")} IN (${list})`,
+  };
+};
+
 /** The rules as 0061 wrote them. */
 export const rulesAt0061 = (): Rule[] =>
-  constraintRules().filter((rule) => !LATER.some((step) => inColumns(step.columns, rule)));
+  constraintRules()
+    .filter((rule) => !LATER.some((step) => inColumns(step.columns, rule)))
+    .map((rule) => (isAbstractLevel(rule) ? levelRuleAt0061(rule) : rule));
+
+/**
+ * 0098: the abstract table's original pair of triggers made again with the level list as it stands now (post_baccalaureate
+ * added). The later pairs on the table (approvals) stay.
+ */
+export function widenedAbstractLevelsSql(): string {
+  const abstractRules = constraintRules().filter(
+    (rule) => rule.table === "abstract" && !LATER.some((step) => inColumns(step.columns, rule)),
+  );
+  return `DROP TRIGGER IF EXISTS ${ident("ck_abstract_ins")};\n--> statement-breakpoint\nDROP TRIGGER IF EXISTS ${ident("ck_abstract_upd")};\n--> statement-breakpoint\n${migrationSql(abstractRules)}`;
+}
 
 /**
  * 0067 (step 0), 0073 (step 1) and 0080 (step 2): triggers for the rules that step gained, beside the ones already made. A trigger is

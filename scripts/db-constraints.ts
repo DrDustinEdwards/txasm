@@ -13,11 +13,13 @@
 //   npx tsx scripts/db-constraints.ts --spelling   the triggers at the end of drizzle/0094_member_list_spelling_added.sql
 //   npx tsx scripts/db-constraints.ts --charts     the triggers at the end of drizzle/0095_archive_charts.sql
 //   npx tsx scripts/db-constraints.ts --approvals  the triggers at the end of drizzle/0097_abstract_approvals.sql
+//   npx tsx scripts/db-constraints.ts --levels      the triggers in drizzle/0098_abstract_post_baccalaureate.sql
 //   npx tsx scripts/db-constraints.ts --violations
 import {
   laterMigrationSql,
   migrationSql,
   violationQueries,
+  widenedAbstractLevelsSql,
 } from "../app/lib/data-access/constraints";
 
 const flag = (name: string) => process.argv.includes(name);
@@ -47,5 +49,7 @@ process.stdout.write(
                         ? laterMigrationSql(9)
                         : flag("--approvals")
                           ? laterMigrationSql(10)
-                          : migrationSql(),
+                          : flag("--levels")
+                            ? widenedAbstractLevelsSql()
+                            : migrationSql(),
 );
