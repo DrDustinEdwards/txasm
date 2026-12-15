@@ -22,6 +22,7 @@ export const abstract = sqliteTable(
         "graduate",
         "education",
         "high_school",
+        "post_baccalaureate",
         "postdoctoral",
         "staff",
         "fellow",

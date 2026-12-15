@@ -109,6 +109,7 @@ export const ABSTRACT_LEVELS = [
   "graduate",
   "education",
   "high_school",
+  "post_baccalaureate",
   "postdoctoral",
   "staff",
   "fellow",
@@ -120,6 +121,7 @@ export const ABSTRACT_LEVEL_LABELS: Record<AbstractLevel, string> = {
   graduate: "Graduate",
   education: "Education",
   high_school: "High school",
+  post_baccalaureate: "Post-baccalaureate",
   postdoctoral: "Postdoctoral",
   staff: "Staff",
   fellow: "Fellow",
@@ -163,6 +165,7 @@ export const LEVEL_CODE_LETTERS: Record<AbstractLevel, string> = {
   education: "E",
   postdoctoral: "P",
   high_school: "H",
+  post_baccalaureate: "B",
   staff: "S",
   fellow: "F",
   // Faculty thematic talks use category-based printed codes (e.g. ARM-1F); "L" is
