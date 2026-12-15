@@ -22,7 +22,10 @@ const call = async (tool: string, args: object = {}, bearer: string | null = TOK
     params: {},
     context: asRouteContext(),
   } as never)) as Response;
-  return { status: response.status, body: (await response.json()) as Record<string, unknown> };
+  return {
+    status: response.status,
+    body: (await response.json()) as Record<string, unknown>,
+  };
 };
 
 test("the admin API is closed without its secret and refuses any other bearer", async () => {
@@ -65,7 +68,10 @@ test("the tools act as the main admin and say a bad argument plainly", async () 
   assert.equal(preview.status, 200);
   assert.equal((await call("load_member_list", { dry_run: "yes" })).status, 400);
 
-  const times = await call("email_presenter_times", { meeting: "csv-2027", dry_run: true });
+  const times = await call("email_presenter_times", {
+    meeting: "csv-2027",
+    dry_run: true,
+  });
   assert.deepEqual(times.body.data, {
     meeting: "CSV meeting",
     abstractsOnProgram: 0,
@@ -90,15 +96,32 @@ test("add_school and merge_people name what they would do, then do it", async ()
     first_year: 2020,
     dry_run: true,
   });
-  assert.deepEqual((preview.body.data as { to: object }).to, { id: "p-keep", name: "Test Keeper" });
+  assert.deepEqual((preview.body.data as { to: object }).to, {
+    id: "p-keep",
+    name: "Test Keeper",
+  });
   assert.equal(
-    (await call("add_school", { person_id: "p-keep", institution: "Rice University" })).status,
+    (
+      await call("add_school", {
+        person_id: "p-keep",
+        institution: "Rice University",
+      })
+    ).status,
     200,
   );
-  const again = await call("add_school", { person_id: "p-keep", institution: "Rice University" });
+  const again = await call("add_school", {
+    person_id: "p-keep",
+    institution: "Rice University",
+  });
   assert.equal(again.status, 400, "the same school twice is refused plainly");
   assert.equal(
-    (await call("add_school", { person_id: "p-keep", institution: "X", first_year: 20 })).status,
+    (
+      await call("add_school", {
+        person_id: "p-keep",
+        institution: "X",
+        first_year: 20,
+      })
+    ).status,
     400,
   );
 
@@ -145,7 +168,10 @@ test("a school added as where they are now becomes the one on the record, and li
     },
   ]);
   // A school already on the list can be promoted: the main one swaps places with it.
-  await call("add_school", { person_id: "p-mover", institution: "Old College of Medicine" });
+  await call("add_school", {
+    person_id: "p-mover",
+    institution: "Old College of Medicine",
+  });
   const again = await call("add_school", {
     person_id: "p-mover",
     institution: "Old College of Medicine",
@@ -154,7 +180,12 @@ test("a school added as where they are now becomes the one on the record, and li
   assert.equal(again.status, 200);
   const swapped = await call("find_people", { query: "Zephyrwood" });
   assert.deepEqual(
-    (swapped.body.data as Array<{ institution: string; otherSchools: string[] }>)[0],
+    (
+      swapped.body.data as Array<{
+        institution: string;
+        otherSchools: string[];
+      }>
+    )[0],
     {
       id: "p-mover",
       name: "Mira Zephyrwood",
@@ -184,4 +215,45 @@ test("with no admin account on file, nothing runs", async () => {
     workerEnv.ADMIN_EMAIL = email;
   }
   assert.ok(await db.prepare("SELECT 1 FROM user WHERE email = 'admin@example.com'").first());
+});
+
+test("set_officer_school fills only officer lines with no school", async () => {
+  workerEnv.RATE_LIMITER = countingLimiter().limiter;
+  workerEnv.ADMIN_OPERATOR_TOKEN = TOKEN;
+  await db
+    .prepare(
+      "INSERT INTO branch_officer (id, section, role, name, affiliation, sort_order, created_at, updated_at) VALUES ('o-bare', 'past', 'Treasurer', 'Quill Marrowby', NULL, 0, 0, 0), ('o-full', 'past', 'Secretary', 'Quill Marrowby', 'Other College', 1, 0, 0)",
+    )
+    .run();
+  const preview = await call("set_officer_school", {
+    name: "Quill Marrowby",
+    institution: "Marrow State University",
+    dry_run: true,
+  });
+  assert.equal((preview.body.data as { lines: unknown[] }).lines.length, 1);
+  assert.equal(
+    (
+      await call("set_officer_school", {
+        name: "Quill Marrowby",
+        institution: "Marrow State University",
+      })
+    ).status,
+    200,
+  );
+  const rows = await db
+    .prepare("SELECT id, affiliation FROM branch_officer WHERE name = 'Quill Marrowby' ORDER BY id")
+    .all<{ id: string; affiliation: string }>();
+  assert.deepEqual(rows.results, [
+    { id: "o-bare", affiliation: "Marrow State University" },
+    { id: "o-full", affiliation: "Other College" },
+  ]);
+  assert.equal(
+    (
+      await call("set_officer_school", {
+        name: "Quill Marrowby",
+        institution: "Marrow State University",
+      })
+    ).status,
+    400,
+  );
 });

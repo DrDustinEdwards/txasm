@@ -143,9 +143,14 @@ function adminTools(env: Env): Record<string, Tool> {
         const personId = text(args, "person_id", 80);
         if (flag(args, "dry_run")) {
           const person = await da.people.get(actor, personId);
-          return { wouldJoin: name, to: { id: personId, name: person.person.displayName } };
+          return {
+            wouldJoin: name,
+            to: { id: personId, name: person.person.displayName },
+          };
         }
-        return { linkedLines: await da.memberList.linkMemberListPeople(actor, name, personId) };
+        return {
+          linkedLines: await da.memberList.linkMemberListPeople(actor, name, personId),
+        };
       }),
     },
     add_school: {
@@ -166,13 +171,42 @@ function adminTools(env: Env): Record<string, Tool> {
         if (flag(args, "dry_run")) {
           const person = await da.people.get(actor, personId);
           return {
-            wouldAdd: { institution, fromYear, toYear, becomesTheirSchool: current },
+            wouldAdd: {
+              institution,
+              fromYear,
+              toYear,
+              becomesTheirSchool: current,
+            },
             to: { id: personId, name: person.person.displayName },
             alreadyHas: person.schools.map((school) => school.institution),
           };
         }
-        await da.people.addSchool(actor, personId, { institution, fromYear, toYear, current });
+        await da.people.addSchool(actor, personId, {
+          institution,
+          fromYear,
+          toYear,
+          current,
+        });
         return { added: institution };
+      }),
+    },
+    set_officer_school: {
+      description:
+        "Sets the school on the officer lines that print a name with no school (name exactly as on Names to Review, institution). Lines that already have a school are not touched. dry_run lists the lines and changes nothing.",
+      run: tool(async (actor, args) => {
+        const name = text(args, "name");
+        const institution = text(args, "institution");
+        const lines = await da.branchOfficers.setMissingSchool(
+          actor,
+          name,
+          institution,
+          !flag(args, "dry_run"),
+        );
+        if (lines.length === 0)
+          throw new OperatorError(`No officer line prints ${name} with no school.`);
+        return flag(args, "dry_run")
+          ? { wouldSet: institution, lines }
+          : { set: institution, lines };
       }),
     },
     merge_people: {
@@ -209,7 +243,11 @@ function adminTools(env: Env): Record<string, Tool> {
               .filter((row) => slots.has(row.abstractId))
               .flatMap((row) => row.presenters.flatMap((p) => (p.email ? [p.email] : []))),
           );
-          return { meeting: meeting.name, abstractsOnProgram: slots.size, presenters: people.size };
+          return {
+            meeting: meeting.name,
+            abstractsOnProgram: slots.size,
+            presenters: people.size,
+          };
         }
         return emailPresenterTimes(env, da, actor, meeting, note || null);
       }),
