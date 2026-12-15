@@ -7,9 +7,21 @@
 // data layer's own checks run as they do for the admin pages: nothing here decides who may do what. A tool that
 // changes something takes dry_run and says what it would do; the MCP server asks for a confirmation in between.
 
-import { OperatorError, operatorResponse } from "@dustinedwards/site-runtime/operator";
-import { getDataAccess, getMainAdminActor, type Actor, type DataAccess } from "./data-access";
-import { ForbiddenError, NotFoundError, ValidationError } from "./data-access/core";
+import {
+  OperatorError,
+  operatorResponse,
+} from "@dustinedwards/site-runtime/operator";
+import {
+  getDataAccess,
+  getMainAdminActor,
+  type Actor,
+  type DataAccess,
+} from "./data-access";
+import {
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from "./data-access/core";
 import { emailPresenterTimes } from "./outreach.server";
 
 type Args = Record<string, unknown>;
@@ -18,22 +30,28 @@ type Tool = { description: string; run: (args: Args) => Promise<unknown> };
 /** The account the tools act as: ADMIN_EMAIL's, with its grants read now. Unset or never signed in: nothing runs. */
 async function adminActor(env: Env): Promise<Actor> {
   if (!(env.ADMIN_EMAIL ?? "").trim()) {
-    throw new OperatorError("ADMIN_EMAIL is not set, so there is no admin to act as.");
+    throw new OperatorError(
+      "ADMIN_EMAIL is not set, so there is no admin to act as.",
+    );
   }
   const actor = await getMainAdminActor(env);
-  if (!actor) throw new OperatorError("The admin has not signed in to txasm.org yet.");
+  if (!actor)
+    throw new OperatorError("The admin has not signed in to txasm.org yet.");
   return actor;
 }
 
 const text = (args: Args, key: string, max = 200): string => {
   const value = args[key];
-  if (typeof value !== "string" || !value.trim()) throw new OperatorError(`Give ${key}.`);
-  if (value.length > max) throw new OperatorError(`${key} is over ${max} characters.`);
+  if (typeof value !== "string" || !value.trim())
+    throw new OperatorError(`Give ${key}.`);
+  if (value.length > max)
+    throw new OperatorError(`${key} is over ${max} characters.`);
   return value.trim();
 };
 const flag = (args: Args, key: string): boolean => {
   const value = args[key] ?? false;
-  if (typeof value !== "boolean") throw new OperatorError(`${key} is true or false.`);
+  if (typeof value !== "boolean")
+    throw new OperatorError(`${key} is true or false.`);
   return value;
 };
 
@@ -41,7 +59,10 @@ const flag = (args: Args, key: string): boolean => {
 async function meetingOf(da: DataAccess, actor: Actor, ref: string) {
   const meetings = await da.editions.list(actor);
   const found = meetings.find((m) => m.slug === ref || m.id === ref);
-  if (!found) throw new OperatorError(`No meeting ${ref}. Use list_meetings for the slugs.`);
+  if (!found)
+    throw new OperatorError(
+      `No meeting ${ref}. Use list_meetings for the slugs.`,
+    );
   return found;
 }
 
@@ -53,7 +74,8 @@ async function plainly<T>(run: () => Promise<T>): Promise<T> {
     if (error instanceof ValidationError || error instanceof NotFoundError) {
       throw new OperatorError(error.message);
     }
-    if (error instanceof ForbiddenError) throw new OperatorError("The admin may not do that.");
+    if (error instanceof ForbiddenError)
+      throw new OperatorError("The admin may not do that.");
     throw error;
   }
 }
@@ -107,13 +129,15 @@ function adminTools(env: Env): Record<string, Tool> {
       description:
         "People on file whose name matches the query (at most 25): id, name, institution (the school on their record), otherSchools (any others they are or were at). For checking a review name.",
       run: tool(async (actor, args) =>
-        (await da.people.list(actor, text(args, "query", 100), 25)).map((p) => ({
-          id: p.id,
-          name: p.displayName,
-          institution: p.institution,
-          // The schools they are or were at besides it, there-now ones first.
-          otherSchools: p.otherSchools,
-        })),
+        (await da.people.list(actor, text(args, "query", 100), 25)).map(
+          (p) => ({
+            id: p.id,
+            name: p.displayName,
+            institution: p.institution,
+            // The schools they are or were at besides it, there-now ones first.
+            otherSchools: p.otherSchools,
+          }),
+        ),
       ),
     },
     names_to_review: {
@@ -143,9 +167,18 @@ function adminTools(env: Env): Record<string, Tool> {
         const personId = text(args, "person_id", 80);
         if (flag(args, "dry_run")) {
           const person = await da.people.get(actor, personId);
-          return { wouldJoin: name, to: { id: personId, name: person.person.displayName } };
+          return {
+            wouldJoin: name,
+            to: { id: personId, name: person.person.displayName },
+          };
         }
-        return { linkedLines: await da.memberList.linkMemberListPeople(actor, name, personId) };
+        return {
+          linkedLines: await da.memberList.linkMemberListPeople(
+            actor,
+            name,
+            personId,
+          ),
+        };
       }),
     },
     add_school: {
@@ -157,7 +190,8 @@ function adminTools(env: Env): Record<string, Tool> {
         const year = (key: string) => {
           const value = args[key];
           if (value === undefined || value === null) return null;
-          if (typeof value !== "number") throw new OperatorError(`${key} is a four-digit year.`);
+          if (typeof value !== "number")
+            throw new OperatorError(`${key} is a four-digit year.`);
           return value;
         };
         const fromYear = year("first_year");
@@ -166,13 +200,44 @@ function adminTools(env: Env): Record<string, Tool> {
         if (flag(args, "dry_run")) {
           const person = await da.people.get(actor, personId);
           return {
-            wouldAdd: { institution, fromYear, toYear, becomesTheirSchool: current },
+            wouldAdd: {
+              institution,
+              fromYear,
+              toYear,
+              becomesTheirSchool: current,
+            },
             to: { id: personId, name: person.person.displayName },
             alreadyHas: person.schools.map((school) => school.institution),
           };
         }
-        await da.people.addSchool(actor, personId, { institution, fromYear, toYear, current });
+        await da.people.addSchool(actor, personId, {
+          institution,
+          fromYear,
+          toYear,
+          current,
+        });
         return { added: institution };
+      }),
+    },
+    set_officer_school: {
+      description:
+        "Sets the school on the officer lines that print a name with no school (name exactly as on Names to Review, institution). Lines that already have a school are not touched. dry_run lists the lines and changes nothing.",
+      run: tool(async (actor, args) => {
+        const name = text(args, "name");
+        const institution = text(args, "institution");
+        const lines = await da.branchOfficers.setMissingSchool(
+          actor,
+          name,
+          institution,
+          !flag(args, "dry_run"),
+        );
+        if (lines.length === 0)
+          throw new OperatorError(
+            `No officer line prints ${name} with no school.`,
+          );
+        return flag(args, "dry_run")
+          ? { wouldSet: institution, lines }
+          : { set: institution, lines };
       }),
     },
     merge_people: {
@@ -200,16 +265,25 @@ function adminTools(env: Env): Record<string, Tool> {
         "Emails each presenter on a meeting's published program their day, time, session and room, one mail per person; anyone mailed in the last 12 hours is skipped. dry_run counts who would be mailed and sends nothing.",
       run: tool(async (actor, args) => {
         const meeting = await meetingOf(da, actor, text(args, "meeting", 80));
-        const note = typeof args.note === "string" ? args.note.trim().slice(0, 2000) : "";
+        const note =
+          typeof args.note === "string" ? args.note.trim().slice(0, 2000) : "";
         if (flag(args, "dry_run")) {
           const rows = await da.presenters.listForEdition(actor, meeting.id);
-          const slots = await da.program.slotsFor(rows.map((row) => row.abstractId));
+          const slots = await da.program.slotsFor(
+            rows.map((row) => row.abstractId),
+          );
           const people = new Set(
             rows
               .filter((row) => slots.has(row.abstractId))
-              .flatMap((row) => row.presenters.flatMap((p) => (p.email ? [p.email] : []))),
+              .flatMap((row) =>
+                row.presenters.flatMap((p) => (p.email ? [p.email] : [])),
+              ),
           );
-          return { meeting: meeting.name, abstractsOnProgram: slots.size, presenters: people.size };
+          return {
+            meeting: meeting.name,
+            abstractsOnProgram: slots.size,
+            presenters: people.size,
+          };
         }
         return emailPresenterTimes(env, da, actor, meeting, note || null);
       }),
@@ -218,7 +292,10 @@ function adminTools(env: Env): Record<string, Tool> {
 }
 
 /** The route's answer: the bearer, the limit and the tools, all site-runtime's operator door. */
-export function adminApiResponse(request: Request, env: Env): Promise<Response> {
+export function adminApiResponse(
+  request: Request,
+  env: Env,
+): Promise<Response> {
   return operatorResponse(request, {
     token: env.ADMIN_OPERATOR_TOKEN,
     limiter: env.RATE_LIMITER,

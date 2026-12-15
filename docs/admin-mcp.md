@@ -22,6 +22,7 @@ names to review, the membership list, and emailing presenters their times. It is
 | `txasm_load_member_list`      | write | Load Membership List                                                                                        |
 | `txasm_same_person`           | write | Same Person on Names to Review                                                                              |
 | `txasm_add_school`            | write | Other Schools on a person's page                                                                            |
+| `txasm_set_officer_school`    | write | The school on an old officer line that printed none                                                         |
 | `txasm_merge_people`          | write | Merge on a person's page                                                                                    |
 | `txasm_email_presenter_times` | write | Email Presenters Their Times                                                                                |
 
