@@ -5,6 +5,7 @@ import type { Miniflare } from "miniflare";
 import {
   constraintRules,
   laterMigrationSql,
+  widenedAbstractLevelsSql,
   migrationSql,
   rulesAt0061,
   violationQueries,
@@ -65,6 +66,13 @@ test("the migration files are exactly what the generator prints", () => {
     ),
     "0094 holds the generated triggers",
   );
+  assert.equal(
+    readFileSync("drizzle/0098_abstract_post_baccalaureate.sql", "utf8")
+      .split("\n")
+      .slice(1)
+      .join("\n"),
+    widenedAbstractLevelsSql(),
+  );
   assert.ok(constraintRules().length > rulesAt0061().length, "0067 holds the rules 0061 lacks");
   assert.ok(constraintRules().length > 40, "the schema's word lists are all covered");
 });
@@ -91,6 +99,14 @@ test("a column left to its default is checked with the default", async () => {
     (await db.prepare("SELECT status FROM abstract WHERE id = 'a1'").first<{ status: string }>())
       ?.status,
     "draft",
+  );
+});
+
+test("post_baccalaureate is a level the abstract table accepts, and a made-up one is still refused", async () => {
+  await db.prepare("UPDATE abstract SET level = 'post_baccalaureate' WHERE id = 'a1'").run();
+  await refused(
+    "UPDATE abstract SET level = 'kindergarten' WHERE id = 'a1'",
+    /abstract: level is one of/,
   );
 });
 
