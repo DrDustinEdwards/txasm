@@ -204,7 +204,7 @@ test("an author edits an abstract only while it is a draft, submitted or under r
     ),
     d1
       .prepare(
-        "UPDATE abstract SET body_text = 'A body.', level = 'graduate', category_id = 'cat-dec' WHERE id = ?",
+        "UPDATE abstract SET body_text = 'A body.', level = 'graduate', category_id = 'cat-dec', approvals_confirmed = 1 WHERE id = ?",
       )
       .bind(id),
     d1

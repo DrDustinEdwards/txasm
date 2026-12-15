@@ -314,11 +314,11 @@ test("only undergraduate and graduate abstracts enter the competition", async ()
     da.abstracts.update(chair, "out", { mentorEmail: "nobody" }),
     ValidationError,
   );
-  // Leaving the student levels takes the abstract out; high school is no longer offered.
+  // Leaving the student levels takes the abstract out; high school may present but is not a student award level.
   assert.equal((await da.abstracts.update(chair, "out", { level: "staff" })).inCompetition, false);
-  await assert.rejects(
-    da.abstracts.update(chair, "out", { level: "high_school" }),
-    ValidationError,
+  assert.equal(
+    (await da.abstracts.update(chair, "out", { level: "high_school" })).inCompetition,
+    false,
   );
 });
 
