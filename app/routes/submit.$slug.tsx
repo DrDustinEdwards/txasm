@@ -41,6 +41,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 
   const mine = await da.abstracts.listMine(actor, edition.id);
   const wordLimit = await da.abstracts.wordLimit(edition.id);
+  const rubric = await da.judging.publicRubric(edition.id);
 
   return {
     edition: {
@@ -53,6 +54,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     open,
     notYet,
     closed,
+    rubric,
     mine,
     wordLimit,
   };
@@ -78,7 +80,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function SubmitStart({ loaderData }: Route.ComponentProps) {
-  const { edition, open, notYet, closed, mine, wordLimit } = loaderData;
+  const { edition, open, notYet, closed, mine, wordLimit, rubric } = loaderData;
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
@@ -157,6 +159,20 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
               <li>Your level (for example graduate or faculty) and a topic.</li>
               <li>Students: your faculty mentor&rsquo;s name and email, if you have one.</li>
             </ul>
+            {rubric.length > 0 ? (
+              <div>
+                <Title as="h3" size={4}>
+                  How student awards are scored
+                </Title>
+                <ul className="member-bullets">
+                  {rubric.map((item) => (
+                    <li key={item.id}>
+                      <strong>{item.label}.</strong> {item.description}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <Text size="small" tone="muted">
               Your abstract and its author names stay in the Meeting archive for good. Deleting your
               account later does not remove them.

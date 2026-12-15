@@ -44,6 +44,7 @@ export function parseAbstractForm(form: FormData) {
       mentorName: String(form.get("mentorName") ?? ""),
       mentorEmail: String(form.get("mentorEmail") ?? ""),
       inCompetition: form.get("inCompetition") === "on",
+      approvalsConfirmed: form.get("approvalsConfirmed") === "on",
     },
     affiliations: affiliations as AffiliationInput[],
     authors: authors as AuthorInput[],

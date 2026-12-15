@@ -65,7 +65,7 @@ function counting(real: D1Database): D1Database {
 }
 
 const abstractRow = (id: string, status = "submitted", extra = "") =>
-  `INSERT INTO abstract (id, edition_id, submitter_id, title, status, level, category_id, body_text, submitted_at, created_at, updated_at${extra ? ", " + extra.split("=")[0] : ""}) VALUES ('${id}', 'ed', 'u-author', 'T ${id}', '${status}', 'graduate', 'cat', 'Body words here.', 1, 1, 1${extra ? ", " + extra.split("=")[1] : ""})`;
+  `INSERT INTO abstract (id, edition_id, submitter_id, title, status, level, category_id, body_text, submitted_at, approvals_confirmed, created_at, updated_at${extra ? ", " + extra.split("=")[0] : ""}) VALUES ('${id}', 'ed', 'u-author', 'T ${id}', '${status}', 'graduate', 'cat', 'Body words here.', 1, 1, 1, 1${extra ? ", " + extra.split("=")[1] : ""})`;
 
 before(async () => {
   mf = new (await import("miniflare")).Miniflare({

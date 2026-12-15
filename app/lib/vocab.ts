@@ -126,8 +126,8 @@ export const ABSTRACT_LEVEL_LABELS: Record<AbstractLevel, string> = {
   faculty: "Faculty",
 };
 
-// What the submission form offers: high school stays a valid level for the archive, but is no longer taken.
-export const SUBMISSION_LEVELS = ABSTRACT_LEVELS.filter((level) => level !== "high_school");
+// Every level may submit. High school may present but, like every level that is not undergraduate or graduate,
+// does not enter the student award (STUDENT_LEVELS).
 // The levels that may enter the student award competition, each ranked on its own.
 export const STUDENT_LEVELS = ["undergraduate", "graduate"] as const;
 export type StudentLevel = (typeof STUDENT_LEVELS)[number];

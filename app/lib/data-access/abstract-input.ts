@@ -24,6 +24,7 @@ export interface CompetitionInput {
   mentorName?: string;
   mentorEmail?: string;
   inCompetition?: boolean;
+  approvalsConfirmed?: boolean;
 }
 
 // The mentor and competition columns a save writes. `level` is the level the abstract will have after the save: an
@@ -33,8 +34,13 @@ export function competitionFields(
   level: AbstractLevel | null,
   wasEntered: boolean,
 ) {
-  const set: { mentorName?: string | null; mentorEmail?: string | null; inCompetition?: boolean } =
-    {};
+  const set: {
+    mentorName?: string | null;
+    mentorEmail?: string | null;
+    inCompetition?: boolean;
+    approvalsConfirmed?: boolean;
+  } = {};
+  if (patch.approvalsConfirmed !== undefined) set.approvalsConfirmed = patch.approvalsConfirmed;
   if (patch.mentorName !== undefined) set.mentorName = patch.mentorName.trim() || null;
   const errors: FieldError[] = [];
   if (patch.mentorEmail !== undefined) {

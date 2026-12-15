@@ -200,6 +200,7 @@ const LATER: { suffix: string; columns: LaterColumns }[] = [
   { suffix: "_member_list", columns: { member_list_entry: ["email_added", "person_created"] } },
   { suffix: "_spelling", columns: { member_list_entry: ["spelling_added"] } },
   { suffix: "_charts", columns: { platform_settings: ["show_archive_charts"] } },
+  { suffix: "_approvals", columns: { abstract: ["approvals_confirmed"] } },
 ];
 const inColumns = (columns: LaterColumns, rule: Rule) => {
   const later = columns[rule.table];

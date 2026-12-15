@@ -99,6 +99,7 @@ export function PresentationPanel({
   mentorName,
   mentorEmail,
   inCompetition,
+  approvalsConfirmed,
   errors,
 }: {
   level: string;
@@ -108,6 +109,7 @@ export function PresentationPanel({
   mentorName: string;
   mentorEmail: string;
   inCompetition: boolean;
+  approvalsConfirmed: boolean;
   errors: FieldError[];
 }) {
   const student = isStudentLevel(level);
@@ -141,6 +143,25 @@ export function PresentationPanel({
           </Field>
         </div>
 
+        <div className="member-fields">
+          <Check
+            name="approvalsConfirmed"
+            defaultChecked={approvalsConfirmed}
+            aria-invalid={errorFor(errors, "approvalsConfirmed") ? true : undefined}
+            aria-describedby={
+              errorFor(errors, "approvalsConfirmed") ? "approvals-error" : undefined
+            }
+            label="Any approval this work needs was obtained (IRB for human subjects, IACUC for animals, IBC for biosafety and recombinant DNA), or none is needed"
+          />
+          <p
+            id="approvals-error"
+            className="cap-field-error"
+            hidden={!errorFor(errors, "approvalsConfirmed")}
+          >
+            {errorFor(errors, "approvalsConfirmed")}
+          </p>
+        </div>
+
         {/* Hidden, not removed, when the level is not a student's: the mentor fields keep their values. */}
         <div className="member-fields" hidden={!student}>
           <div className="member-pair">
@@ -168,6 +189,9 @@ export function PresentationPanel({
               aria-describedby={errorFor(errors, "inCompetition") ? "competition-error" : undefined}
               label="Enter this presentation in the student award competition (undergraduate and graduate students)"
             />
+            <p className="member-help">
+              Judging needs a single presenter: mark exactly one author as presenting.
+            </p>
             <p
               id="competition-error"
               className="cap-field-error"
