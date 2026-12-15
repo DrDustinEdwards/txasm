@@ -230,9 +230,7 @@ export function createAbstracts(db: DB) {
       }
       const levelErrors: FieldError[] = [];
       if (patch.level !== undefined) {
-        // High school is no longer taken; an old abstract that already has it keeps it.
-        const closed = patch.level === "high_school" && row.level !== "high_school";
-        if (closed || (patch.level !== null && !ABSTRACT_LEVELS.includes(patch.level))) {
+        if (patch.level !== null && !ABSTRACT_LEVELS.includes(patch.level)) {
           levelErrors.push({ id: "level", text: "Choose a valid level." });
         } else set.level = patch.level ?? null;
       }

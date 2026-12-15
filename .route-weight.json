@@ -13,8 +13,8 @@
   ],
   "routes": {
     "routes/account": {
-      "budget_bytes": 218500,
-      "reason": "signed-in account page, rebuilt with the member pages; the shared client chunk grew about 5 KB with Central-time formatting and the revise status (batch 3 merge); a signed_in prefix would also cover the public email link page Batch 5: the shared client chunk grew about 0.5 to 2 KB with the error summary and the accessibility merge. Batch 6 merge: the shared client chunk grew about 1 to 2 KB with the two branches together (the shared outcome words and the batch 5 shell); budget raised 2 KB, the route's own code did not grow. Audit fixes (12-09, PR 618): the shared client chunk grew with the shared intent form, the confirm form and the one heading position; budget raised 4.5 KB. Abstract head with the first author (12-12, PR 704): the shared meta helper pushed the route 85 to 102 B gzip over; budget raised 0.5 KB, the route's own code did not grow."
+      "budget_bytes": 219000,
+      "reason": "signed-in account page, rebuilt with the member pages; the shared client chunk grew about 5 KB with Central-time formatting and the revise status (batch 3 merge); a signed_in prefix would also cover the public email link page Batch 5: the shared client chunk grew about 0.5 to 2 KB with the error summary and the accessibility merge. Batch 6 merge: the shared client chunk grew about 1 to 2 KB with the two branches together (the shared outcome words and the batch 5 shell); budget raised 2 KB, the route's own code did not grow. Audit fixes (12-09, PR 618): the shared client chunk grew with the shared intent form, the confirm form and the one heading position; budget raised 4.5 KB. Abstract head with the first author (12-12, PR 704): the shared meta helper pushed the route 85 to 102 B gzip over; budget raised 0.5 KB, the route's own code did not grow. Approvals checkbox and the level list (12-15, PR 729): the shared client chunk grew about 100 B gzip; budget raised 0.5 KB, the route's own code did not grow."
     },
     "routes/account.email": {
       "budget_bytes": 190000,

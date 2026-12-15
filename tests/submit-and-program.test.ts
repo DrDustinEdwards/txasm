@@ -42,6 +42,7 @@ async function draft(contributors = people(), title = "A study of <em>Vibrio</em
     bodyText: "<p>We studied it.</p>",
     level: "graduate",
     categoryId: topic,
+    approvalsConfirmed: true,
   });
   await da.abstracts.setContributors(author, created.id, contributors);
   return created.id;
@@ -126,7 +127,7 @@ test("an empty abstract is refused with every missing part at once, in the order
     (error: unknown) =>
       error instanceof FieldErrors &&
       error.fields.map((f) => f.id).join() ===
-        "title,bodyText,categoryId,level,affiliations,authors",
+        "title,bodyText,categoryId,level,approvalsConfirmed,affiliations,authors",
   );
 });
 
@@ -258,4 +259,16 @@ test("an author deletes their own draft, and nothing else: not a submitted one, 
   await da.abstracts.submit(author, sent);
   await assert.rejects(da.abstracts.deleteOwnDraft(author, sent), refused(/Only a draft/));
   assert.equal((await da.abstracts.get(author, sent)).status, "submitted");
+});
+
+test("an abstract is not submitted until the submitter confirms any IRB, IACUC or IBC approval", async () => {
+  const id = await draft();
+  await da.abstracts.update(author, id, { approvalsConfirmed: false });
+  await assert.rejects(
+    da.abstracts.submit(author, id),
+    (error: unknown) =>
+      error instanceof FieldErrors && error.fields.some((f) => f.id === "approvalsConfirmed"),
+  );
+  await da.abstracts.update(author, id, { approvalsConfirmed: true });
+  assert.equal((await da.abstracts.submit(author, id)).status, "submitted");
 });

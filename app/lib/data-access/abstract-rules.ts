@@ -88,7 +88,7 @@ export async function wordLimitFor(db: DB, edition: { abstractWordLimit: number 
 
 type SubmittableState = Pick<
   typeof schema.abstract.$inferSelect,
-  "title" | "bodyText" | "level" | "categoryId"
+  "title" | "bodyText" | "level" | "categoryId" | "approvalsConfirmed"
 >;
 
 // What an abstract needs to be submitted, every part that is missing at once, each with the id of its field on the form.
@@ -119,11 +119,25 @@ export async function submitErrors(
   if (!state.level) errors.push({ id: "level", text: "Choose a level before submitting." });
   if (!state.categoryId)
     errors.push({ id: "categoryId", text: "Choose a topic before submitting." });
+  if (!state.approvalsConfirmed) {
+    errors.push({
+      id: "approvalsConfirmed",
+      text: "Confirm that any required IRB, IACUC or IBC approval was obtained, or that none is needed.",
+    });
+  }
   return errors;
 }
 
 // The fields of the abstract form from top to bottom: the order a summary lists what is wrong.
-const FORM_ORDER = ["title", "bodyText", "categoryId", "level", "affiliations", "authors"];
+const FORM_ORDER = [
+  "title",
+  "bodyText",
+  "categoryId",
+  "level",
+  "approvalsConfirmed",
+  "affiliations",
+  "authors",
+];
 export function inFormOrder(errors: FieldError[]): FieldError[] {
   const place = (e: FieldError) => FORM_ORDER.indexOf(e.id);
   return [...errors].sort((a, b) => place(a) - place(b));

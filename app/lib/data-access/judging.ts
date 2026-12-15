@@ -106,6 +106,17 @@ export function createJudging(db: DB) {
       return listCriteria(db, editionId);
     },
 
+    /** The rubric as submitters read it before they enter: the headings and what each looks for, no scores. */
+    async publicRubric(editionId: string) {
+      const rows = await listCriteria(db, editionId);
+      return rows.map((c) => ({
+        id: c.id,
+        section: c.section,
+        label: c.label,
+        description: c.description ?? "",
+      }));
+    },
+
     async addCriterion(actor: Actor, editionId: string, input: CriterionInput) {
       requireChair(actor, editionId);
       const values = cleanCriterion(input);

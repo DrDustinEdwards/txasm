@@ -22,7 +22,7 @@ import {
   getDataAccess,
   ValidationError,
 } from "~/lib/data-access";
-import { ABSTRACT_LEVELS, ABSTRACT_STATUS_LABELS, SUBMISSION_LEVELS } from "~/lib/vocab";
+import { ABSTRACT_LEVELS, ABSTRACT_STATUS_LABELS } from "~/lib/vocab";
 import { formatDeadline, splitName } from "~/lib/format";
 import { richTextWords } from "capsomer/behavior/rich-text-field";
 import {
@@ -85,6 +85,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       mentorName: data.abstract.mentorName ?? "",
       mentorEmail: data.abstract.mentorEmail ?? "",
       inCompetition: data.abstract.inCompetition,
+      approvalsConfirmed: data.abstract.approvalsConfirmed,
       status: data.abstract.status,
     },
     edition: {
@@ -205,10 +206,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
   const [bodyWords, setBodyWords] = useState(() => richTextWords(abstract.bodyText));
   const overLimit = bodyWords > edition.wordLimit;
   const [level, setLevel] = useState<string>(abstract.level);
-  // An old abstract keeps a level the form no longer offers.
-  const levels = ABSTRACT_LEVELS.filter(
-    (l) => (SUBMISSION_LEVELS as readonly string[]).includes(l) || l === abstract.level,
-  );
+  const levels = ABSTRACT_LEVELS;
 
   function updateAuthor(index: number, patch: Partial<AuthorState>) {
     setAuthors((prev) => prev.map((a, i) => (i === index ? { ...a, ...patch } : a)));
@@ -323,6 +321,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
           mentorName={abstract.mentorName}
           mentorEmail={abstract.mentorEmail}
           inCompetition={abstract.inCompetition}
+          approvalsConfirmed={abstract.approvalsConfirmed}
           errors={errors}
         />
 

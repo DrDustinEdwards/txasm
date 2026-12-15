@@ -54,6 +54,10 @@ export const abstract = sqliteTable(
     // The student's faculty mentor, who never judges the entry (matched by email, lowercased).
     mentorName: text("mentor_name"),
     mentorEmail: text("mentor_email"),
+    // The submitter's statement that any IRB, IACUC or IBC approval the work needs was obtained, or none is needed.
+    approvalsConfirmed: integer("approvals_confirmed", { mode: "boolean" })
+      .notNull()
+      .default(false),
     // Entered in the student award competition; only undergraduate and graduate levels may be.
     inCompetition: integer("in_competition", { mode: "boolean" }).notNull().default(false),
     submittedAt: tsMs("submitted_at"),
