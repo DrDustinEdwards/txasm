@@ -1,12 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  asRouteContext,
-  db,
-  request,
-  setUpRouteHarness,
-  workerEnv,
-} from "./route-harness";
+import { asRouteContext, db, request, setUpRouteHarness, workerEnv } from "./route-harness";
 import { countingLimiter } from "./rate-limiter";
 
 // The admin API txasm Admin calls: closed without its own secret, refused without its bearer, never opened by
@@ -14,11 +8,7 @@ import { countingLimiter } from "./rate-limiter";
 setUpRouteHarness();
 
 const TOKEN = "admin-api-test-token-0123456789-abcdefghij";
-const call = async (
-  tool: string,
-  args: object = {},
-  bearer: string | null = TOKEN,
-) => {
+const call = async (tool: string, args: object = {}, bearer: string | null = TOKEN) => {
   const { action } = await import("../app/routes/api.admin");
   const response = (await action({
     request: request("/api/admin", undefined, {
@@ -46,8 +36,7 @@ test("the admin API is closed without its secret and refuses any other bearer", 
   workerEnv.ADMIN_OPERATOR_TOKEN = TOKEN;
   assert.equal((await call("list_meetings", {}, null)).status, 401);
   assert.equal(
-    (await call("list_meetings", {}, workerEnv.OPERATOR_TOKEN as string))
-      .status,
+    (await call("list_meetings", {}, workerEnv.OPERATOR_TOKEN as string)).status,
     401,
     "Capsid's operator token does not open it",
   );
@@ -61,37 +50,23 @@ test("the tools act as the main admin and say a bad argument plainly", async () 
   workerEnv.ADMIN_OPERATOR_TOKEN = TOKEN;
   const meetings = await call("list_meetings");
   assert.equal(meetings.status, 200);
-  assert.ok(
-    (meetings.body.data as Array<{ slug: string }>).some(
-      (m) => m.slug === "csv-2027",
-    ),
-  );
+  assert.ok((meetings.body.data as Array<{ slug: string }>).some((m) => m.slug === "csv-2027"));
 
   const meeting = await call("read_meeting", { meeting: "csv-2027" });
   assert.equal(meeting.status, 200);
-  assert.equal(
-    (meeting.body.data as { status: string }).status,
-    "registration_open",
-  );
-  assert.equal(
-    (await call("read_meeting", { meeting: "no-such" })).status,
-    400,
-  );
+  assert.equal((meeting.body.data as { status: string }).status, "registration_open");
+  assert.equal((await call("read_meeting", { meeting: "no-such" })).status, 400);
   assert.equal((await call("read_meeting", {})).status, 400);
 
   const next = await call("whats_next");
   assert.equal(next.status, 200);
   assert.ok(
-    "unlinkedNames" in (next.body.data as object) &&
-      "memberList" in (next.body.data as object),
+    "unlinkedNames" in (next.body.data as object) && "memberList" in (next.body.data as object),
   );
 
   const preview = await call("load_member_list", { dry_run: true });
   assert.equal(preview.status, 200);
-  assert.equal(
-    (await call("load_member_list", { dry_run: "yes" })).status,
-    400,
-  );
+  assert.equal((await call("load_member_list", { dry_run: "yes" })).status, 400);
 
   const times = await call("email_presenter_times", {
     meeting: "csv-2027",
@@ -109,9 +84,7 @@ test("add_school and merge_people name what they would do, then do it", async ()
   workerEnv.ADMIN_OPERATOR_TOKEN = TOKEN;
   const person = (id: string, name: string) =>
     db
-      .prepare(
-        "INSERT INTO person (id, display_name, created_at, updated_at) VALUES (?, ?, 0, 0)",
-      )
+      .prepare("INSERT INTO person (id, display_name, created_at, updated_at) VALUES (?, ?, 0, 0)")
       .bind(id, name)
       .run();
   await person("p-keep", "Test Keeper");
@@ -162,8 +135,7 @@ test("add_school and merge_people name what they would do, then do it", async ()
     name: "Keeper Test",
   });
   assert.equal(
-    (await call("merge_people", { winner_id: "p-keep", loser_id: "p-dupe" }))
-      .status,
+    (await call("merge_people", { winner_id: "p-keep", loser_id: "p-dupe" })).status,
     200,
   );
   const merged = await db
@@ -242,11 +214,7 @@ test("with no admin account on file, nothing runs", async () => {
   } finally {
     workerEnv.ADMIN_EMAIL = email;
   }
-  assert.ok(
-    await db
-      .prepare("SELECT 1 FROM user WHERE email = 'admin@example.com'")
-      .first(),
-  );
+  assert.ok(await db.prepare("SELECT 1 FROM user WHERE email = 'admin@example.com'").first());
 });
 
 test("set_officer_school fills only officer lines with no school", async () => {
@@ -273,9 +241,7 @@ test("set_officer_school fills only officer lines with no school", async () => {
     200,
   );
   const rows = await db
-    .prepare(
-      "SELECT id, affiliation FROM branch_officer WHERE name = 'Quill Marrowby' ORDER BY id",
-    )
+    .prepare("SELECT id, affiliation FROM branch_officer WHERE name = 'Quill Marrowby' ORDER BY id")
     .all<{ id: string; affiliation: string }>();
   assert.deepEqual(rows.results, [
     { id: "o-bare", affiliation: "Marrow State University" },

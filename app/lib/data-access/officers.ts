@@ -2,14 +2,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import { normalizeName } from "./people-names";
 import * as schema from "../../db/schema";
-import {
-  type Actor,
-  type DB,
-  ForbiddenError,
-  can,
-  firstOrNotFound,
-  ValidationError,
-} from "./core";
+import { type Actor, type DB, ForbiddenError, can, firstOrNotFound, ValidationError } from "./core";
 import { OFFICER_SECTIONS, type OfficerSection } from "../vocab";
 import { yearRange, yearText } from "../year-range";
 
@@ -74,10 +67,8 @@ export function termLabel(r: {
   termEnd: number | null;
   section: string | null;
 }) {
-  if (r.termStart === null)
-    return optional(r.term)?.replace(/\d{4}\s*-\s*\d{2,4}/g, yearText);
-  if (r.termEnd === null)
-    return `${r.section === "past" ? "From" : "Since"} ${r.termStart}`;
+  if (r.termStart === null) return optional(r.term)?.replace(/\d{4}\s*-\s*\d{2,4}/g, yearText);
+  if (r.termEnd === null) return `${r.section === "past" ? "From" : "Since"} ${r.termStart}`;
   return yearRange(r.termStart, r.termEnd);
 }
 
@@ -135,10 +126,8 @@ function termYears(input: BranchOfficerInput, role: string | null) {
   const termStart = input.termStart ?? null;
   const termEnd = input.termEnd ?? null;
   if (termStart === null && termEnd === null) return { termStart, termEnd };
-  const year = (y: number | null) =>
-    y !== null && Number.isInteger(y) && y >= 1941 && y <= 2100;
-  if (termStart === null)
-    throw new ValidationError("A term with an end year needs a start year.");
+  const year = (y: number | null) => y !== null && Number.isInteger(y) && y >= 1941 && y <= 2100;
+  if (termStart === null) throw new ValidationError("A term with an end year needs a start year.");
   if (!year(termStart) || (termEnd !== null && !year(termEnd))) {
     throw new ValidationError("A term's years are whole years from 1941.");
   }
@@ -160,9 +149,7 @@ function termYears(input: BranchOfficerInput, role: string | null) {
 
 function validate(input: BranchOfficerInput) {
   if (!OFFICER_SECTIONS.includes(input.section)) {
-    throw new ValidationError(
-      "Choose current officer, advisory board or past officer.",
-    );
+    throw new ValidationError("Choose current officer, advisory board or past officer.");
   }
   const values = {
     section: input.section,
@@ -177,9 +164,7 @@ function validate(input: BranchOfficerInput) {
     sortOrder: input.sortOrder ?? 0,
   };
   if (values.email && !isEmail(values.email)) {
-    throw new ValidationError(
-      "Enter a valid email address, or leave it empty.",
-    );
+    throw new ValidationError("Enter a valid email address, or leave it empty.");
   }
   if (values.section !== "past" && !values.name) {
     throw new ValidationError("Name is required.");
@@ -195,10 +180,7 @@ export function createBranchOfficers(db: DB) {
     return db
       .select()
       .from(schema.branchOfficer)
-      .orderBy(
-        asc(schema.branchOfficer.sortOrder),
-        asc(schema.branchOfficer.name),
-      );
+      .orderBy(asc(schema.branchOfficer.sortOrder), asc(schema.branchOfficer.name));
   }
 
   return {
@@ -214,10 +196,7 @@ export function createBranchOfficers(db: DB) {
 
     async create(actor: Actor, input: BranchOfficerInput) {
       if (!can(actor, "content")) throw new ForbiddenError();
-      const [created] = await db
-        .insert(schema.branchOfficer)
-        .values(validate(input))
-        .returning();
+      const [created] = await db.insert(schema.branchOfficer).values(validate(input)).returning();
       return created;
     },
 
@@ -232,12 +211,9 @@ export function createBranchOfficers(db: DB) {
       );
       // A different name in this row is a different human: it does not inherit the old person's record, emails and
       // sign-in access, nor their way into the admin area. Matching links the person again; an admin gives access again.
-      const renamed =
-        normalizeName(row.name ?? "") !== normalizeName(values.name ?? "");
+      const renamed = normalizeName(row.name ?? "") !== normalizeName(values.name ?? "");
       if (renamed) {
-        await db
-          .delete(schema.officerAccess)
-          .where(eq(schema.officerAccess.officerId, id));
+        await db.delete(schema.officerAccess).where(eq(schema.officerAccess.officerId, id));
       }
       return firstOrNotFound(
         db
@@ -250,17 +226,11 @@ export function createBranchOfficers(db: DB) {
 
     // The lines of a printed name that carry no school yet (an old officer list that printed only names). Rows that
     // already have a school are left alone. With apply false it only counts.
-    async setMissingSchool(
-      actor: Actor,
-      name: string,
-      institution: string,
-      apply: boolean,
-    ) {
+    async setMissingSchool(actor: Actor, name: string, institution: string, apply: boolean) {
       if (!can(actor, "content")) throw new ForbiddenError();
       const key = normalizeName(name);
       const rows = (await listRows()).filter(
-        (r) =>
-          normalizeName(r.name ?? "") === key && !(r.affiliation ?? "").trim(),
+        (r) => normalizeName(r.name ?? "") === key && !(r.affiliation ?? "").trim(),
       );
       if (apply && rows.length > 0) {
         await db
@@ -283,9 +253,7 @@ export function createBranchOfficers(db: DB) {
 
     async remove(actor: Actor, id: string) {
       if (!can(actor, "content")) throw new ForbiddenError();
-      await db
-        .delete(schema.branchOfficer)
-        .where(eq(schema.branchOfficer.id, id));
+      await db.delete(schema.branchOfficer).where(eq(schema.branchOfficer.id, id));
       return { id };
     },
   };

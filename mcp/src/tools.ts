@@ -20,9 +20,7 @@ const meetingSchema = z
   .trim()
   .min(1)
   .max(80)
-  .describe(
-    "The meeting's slug, such as spring-2027 (list_meetings gives them).",
-  );
+  .describe("The meeting's slug, such as spring-2027 (list_meetings gives them).");
 
 const WRITE: Annotations = {
   readOnlyHint: false,
@@ -80,8 +78,7 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
       outputSchema: loose({ abstracts: z.array(record), reviews: record }),
       annotations: READ_ONLY,
     },
-    handler: (env, args, signal) =>
-      apiTool(env, "read_meeting", { meeting: args.meeting }, signal),
+    handler: (env, args, signal) => apiTool(env, "read_meeting", { meeting: args.meeting }, signal),
   },
   {
     name: "txasm_find_people",
@@ -92,18 +89,12 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
         "People on file whose name matches the query, at most 25: id, name and school. Use it to check a name from " +
         "txasm_names_to_review before saying it is someone. Read only.",
       inputSchema: z.strictObject({
-        query: z
-          .string()
-          .trim()
-          .min(2)
-          .max(100)
-          .describe("Part of a name, such as Garcia."),
+        query: z.string().trim().min(2).max(100).describe("Part of a name, such as Garcia."),
       }),
       outputSchema: loose({ items: z.array(record) }),
       annotations: READ_ONLY,
     },
-    handler: (env, args, signal) =>
-      apiTool(env, "find_people", { query: args.query }, signal),
+    handler: (env, args, signal) => apiTool(env, "find_people", { query: args.query }, signal),
   },
   {
     name: "txasm_names_to_review",
@@ -122,8 +113,7 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
       }),
       annotations: READ_ONLY,
     },
-    handler: (env, _args, signal) =>
-      apiTool(env, "names_to_review", {}, signal),
+    handler: (env, _args, signal) => apiTool(env, "names_to_review", {}, signal),
   },
   {
     name: "txasm_load_member_list",
@@ -138,8 +128,7 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
       outputSchema: loose({ ...confirmationFields }),
       annotations: WRITE,
     },
-    handler: (env, args, signal) =>
-      confirmedApiTool(env, "load_member_list", args, signal),
+    handler: (env, args, signal) => confirmedApiTool(env, "load_member_list", args, signal),
   },
   {
     name: "txasm_same_person",
@@ -168,8 +157,7 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
       outputSchema: loose({ ...confirmationFields }),
       annotations: WRITE,
     },
-    handler: (env, args, signal) =>
-      confirmedApiTool(env, "same_person", args, signal),
+    handler: (env, args, signal) => confirmedApiTool(env, "same_person", args, signal),
   },
   {
     name: "txasm_add_school",
@@ -187,12 +175,7 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
           .min(1)
           .max(80)
           .describe("The person's id from txasm_find_people."),
-        institution: z
-          .string()
-          .trim()
-          .min(2)
-          .max(200)
-          .describe("The school's name."),
+        institution: z.string().trim().min(2).max(200).describe("The school's name."),
         first_year: z.number().int().min(1900).max(2100).optional(),
         last_year: z.number().int().min(1900).max(2100).optional(),
         current: z
@@ -206,8 +189,7 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
       outputSchema: loose({ ...confirmationFields }),
       annotations: WRITE,
     },
-    handler: (env, args, signal) =>
-      confirmedApiTool(env, "add_school", args, signal),
+    handler: (env, args, signal) => confirmedApiTool(env, "add_school", args, signal),
   },
   {
     name: "txasm_set_officer_school",
@@ -224,19 +206,13 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
           .min(2)
           .max(200)
           .describe("The name as printed on the officer line."),
-        institution: z
-          .string()
-          .trim()
-          .min(2)
-          .max(200)
-          .describe("The school's name."),
+        institution: z.string().trim().min(2).max(200).describe("The school's name."),
         confirm: confirmSchema,
       }),
       outputSchema: loose({ ...confirmationFields }),
       annotations: WRITE,
     },
-    handler: (env, args, signal) =>
-      confirmedApiTool(env, "set_officer_school", args, signal),
+    handler: (env, args, signal) => confirmedApiTool(env, "set_officer_school", args, signal),
   },
   {
     name: "txasm_merge_people",
@@ -248,25 +224,14 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
         "printed rows, memberships and addresses move to the winner, and the loser stays as a merged record the person " +
         "page can split again. The first call names both and changes nothing.",
       inputSchema: z.strictObject({
-        winner_id: z
-          .string()
-          .trim()
-          .min(1)
-          .max(80)
-          .describe("The person to keep."),
-        loser_id: z
-          .string()
-          .trim()
-          .min(1)
-          .max(80)
-          .describe("The duplicate to fold into them."),
+        winner_id: z.string().trim().min(1).max(80).describe("The person to keep."),
+        loser_id: z.string().trim().min(1).max(80).describe("The duplicate to fold into them."),
         confirm: confirmSchema,
       }),
       outputSchema: loose({ ...confirmationFields }),
       annotations: WRITE,
     },
-    handler: (env, args, signal) =>
-      confirmedApiTool(env, "merge_people", args, signal),
+    handler: (env, args, signal) => confirmedApiTool(env, "merge_people", args, signal),
   },
   {
     name: "txasm_email_presenter_times",
@@ -290,7 +255,6 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
       outputSchema: loose({ ...confirmationFields }),
       annotations: { ...WRITE, idempotentHint: false, openWorldHint: true },
     },
-    handler: (env, args, signal) =>
-      confirmedApiTool(env, "email_presenter_times", args, signal),
+    handler: (env, args, signal) => confirmedApiTool(env, "email_presenter_times", args, signal),
   },
 ];
