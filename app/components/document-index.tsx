@@ -51,7 +51,13 @@ interface Section {
 }
 
 /** A public page that lists one or more series of documents under its h1, or says there are none yet. */
-export function DocumentCollection({ title, sections }: { title: string; sections: readonly Section[] }) {
+export function DocumentCollection({
+  title,
+  sections,
+}: {
+  title: string;
+  sections: readonly Section[];
+}) {
   return (
     <Stack gap={6}>
       <Title as="h1" size={2}>

@@ -31,7 +31,12 @@ export async function loader({ context }: Route.LoaderArgs) {
   const documents = rows
     .map((d) => ({ slug: d.slug, title: d.title, year: d.year, editor: d.editor }))
     .sort((a, b) => (a.year ?? 0) - (b.year ?? 0) || a.title.localeCompare(b.title));
-  const newsletters = issues.map((d) => ({ slug: d.slug, title: d.title, year: d.year, editor: d.editor }));
+  const newsletters = issues.map((d) => ({
+    slug: d.slug,
+    title: d.title,
+    year: d.year,
+    editor: d.editor,
+  }));
   return { documents, newsletters };
 }
 
