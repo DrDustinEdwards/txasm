@@ -237,7 +237,7 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
     name: "txasm_refresh_cache",
     scope: "write",
     config: {
-      title: "Refresh the stored pages",
+      title: "Refresh what the site has stored",
       description:
         "Drops the stored public pages so the next visit shows the live database. Use it after a change made by hand " +
         "to the database (a data load), which the site cannot see; the other write tools and the admin pages do it " +
