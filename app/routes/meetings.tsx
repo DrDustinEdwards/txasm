@@ -104,10 +104,38 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
           Past Meetings
         </Title>
         {chart ? (
-          <details className="meetings-chart">
-            <summary>Accepted abstracts at each meeting</summary>
-            <AbstractsChart chart={chart} />
-          </details>
+          <div data-island="chart-drawer">
+            <button type="button" className="cap-btn" data-cap-detail-open="meetings-chart">
+              Accepted abstracts at each meeting
+            </button>
+            <dialog
+              className="cap-dialog cap-detail"
+              data-cap="detail-panel"
+              data-placement="right"
+              data-size="lg"
+              id="meetings-chart"
+              aria-labelledby="meetings-chart-title"
+            >
+              <div className="cap-dialog-header" data-divider>
+                <h2 className="cap-dialog-title" id="meetings-chart-title">
+                  Accepted abstracts at each meeting
+                </h2>
+              </div>
+              <div className="cap-dialog-body cap-detail-body">
+                <AbstractsChart chart={chart} />
+              </div>
+              <button
+                type="button"
+                className="cap-btn cap-dialog-close"
+                data-variant="quiet"
+                data-icon-only
+                data-cap-part="close"
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </dialog>
+          </div>
         ) : null}
         <nav className="past-filter" aria-label="Show past meetings">
           {PAST_FILTERS.map((f) => (
