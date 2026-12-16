@@ -41,42 +41,32 @@ export const documentListLinks = () => [
   { rel: "stylesheet", href: homeStyles },
 ];
 
-interface Section {
-  /** A heading above the list; left out when the page holds one list. */
-  heading?: string;
+/** A public page that lists one series of documents under its h1, or says there are none yet. */
+export function DocumentCollection({
+  title,
+  docs,
+  basePath,
+  label,
+  empty,
+}: {
+  title: string;
   docs: readonly IndexDoc[];
   basePath: string;
   label: string;
   empty: string;
-}
-
-/** A public page that lists one or more series of documents under its h1, or says there are none yet. */
-export function DocumentCollection({
-  title,
-  sections,
-}: {
-  title: string;
-  sections: readonly Section[];
 }) {
   return (
     <Stack gap={6}>
       <Title as="h1" size={2}>
         {title}
       </Title>
-      {sections.map((s) => (
-        <section key={s.label} aria-label={s.label}>
-          {s.heading ? (
-            <Title as="h2" size={3}>
-              {s.heading}
-            </Title>
-          ) : null}
-          {s.docs.length === 0 ? (
-            <Empty kind="nothing-yet" title={s.empty} />
-          ) : (
-            <DocumentIndex docs={s.docs} basePath={s.basePath} label={s.label} />
-          )}
-        </section>
-      ))}
+      <section aria-label={label}>
+        {docs.length === 0 ? (
+          <Empty kind="nothing-yet" title={empty} />
+        ) : (
+          <DocumentIndex docs={docs} basePath={basePath} label={label} />
+        )}
+      </section>
     </Stack>
   );
 }
