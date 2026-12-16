@@ -6,6 +6,8 @@ import {
   dateRange,
   documentOnlyMeetings,
   groupByTopic,
+  listAbstractsLink,
+  listMeetingName,
   meetingDocs,
   venueLine,
 } from "../app/lib/meeting-display";
@@ -152,5 +154,16 @@ describe("abstractsLabel", () => {
   it("says one abstract in the singular", () => {
     assert.equal(abstractsLabel(1), "1 abstract");
     assert.equal(abstractsLabel(161), "161 abstracts");
+  });
+});
+
+describe("the Meetings list wording", () => {
+  it("names a meeting by year and season, without the word Meeting", () => {
+    assert.equal(listMeetingName(2026, "fall"), "2026 Fall");
+    assert.equal(listMeetingName(1999, "spring"), "1999 Spring");
+  });
+  it("capitalizes the abstracts link and keeps the count", () => {
+    assert.equal(listAbstractsLink(161), "161 Abstracts");
+    assert.equal(listAbstractsLink(1), "1 Abstract");
   });
 });
