@@ -7,7 +7,7 @@ import { Empty } from "capsomer/react/empty";
 import type { Route } from "./+types/meetings";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
-import { dateRange, venueLine } from "~/lib/meeting-display";
+import { dateRange } from "~/lib/meeting-display";
 import { pastMeetings } from "~/lib/meeting-archive.server";
 import { MeetingTable } from "~/components/meeting-table";
 import { AbstractsChart } from "~/components/abstracts-chart";
@@ -80,7 +80,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
             <li key={m.slug}>
               <strong>{m.name}</strong>
               <span>
-                {[dateRange(m.meetingStartsAt, m.meetingEndsAt), venueLine(m.venueName, m.city)]
+                {[dateRange(m.meetingStartsAt, m.meetingEndsAt), m.city ?? ""]
                   .filter((p) => p.length > 0)
                   .join(" · ")}
               </span>

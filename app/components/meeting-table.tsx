@@ -1,8 +1,8 @@
 import { Link } from "capsomer/react/link";
-import { abstractsLabel } from "~/lib/meeting-display";
+import { SEASON_LABELS } from "~/lib/vocab";
 import type { PastMeeting } from "~/lib/meeting-archive.server";
 
-/** The archive of past meetings as one table: each meeting (linking its own page) with its dates and place, then its
+/** The archive of past meetings as one table: each meeting (linking its own page) with its dates and host city, then its
  * abstracts, program and abstract book in their own columns. A phone stacks each meeting's cells. */
 export function MeetingTable({ rows, labelledBy }: { rows: PastMeeting[]; labelledBy: string }) {
   return (
@@ -21,14 +21,12 @@ export function MeetingTable({ rows, labelledBy }: { rows: PastMeeting[]; labell
         {rows.map((m) => (
           <tr key={m.slug}>
             <th scope="row">
-              <Link to={`/meetings/${m.slug}`}>{m.label}</Link>
+              <Link to={`/meetings/${m.slug}`}>{`${m.year} ${SEASON_LABELS[m.season]}`}</Link>
             </th>
             <td className="meeting-table-muted">{m.when}</td>
-            <td className="meeting-table-muted">{m.where}</td>
+            <td className="meeting-table-muted">{m.city}</td>
             <td>
-              {m.abstracts > 0 ? (
-                <Link to={`/meetings/${m.slug}/abstracts`}>{abstractsLabel(m.abstracts)}</Link>
-              ) : null}
+              {m.abstracts > 0 ? <Link to={`/meetings/${m.slug}/abstracts`}>Abstracts</Link> : null}
             </td>
             <td>{m.program ? <Link to={m.program.href}>Program</Link> : null}</td>
             <td>{m.book ? <Link to={m.book.href}>Abstract Book</Link> : null}</td>

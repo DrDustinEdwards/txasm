@@ -35,15 +35,23 @@ test("the History page sorts documents into histories, letterheads and other bra
         ),
     ),
   );
+  await db.batch([
+    db.prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-his1', 'fall-1901', 'Fall 1901', 'fall', 1901, 'archived', 1, 1), ('ed-his2', 'spring-1903', 'Spring 1903', 'spring', 1903, 'archived', 1, 1)",
+    ),
+  ]);
   const { loader } = await import("../app/routes/history");
   const data = (await loader({
     request: request("/history"),
     params: {},
     context: asRouteContext(),
-  } as never)) as Record<
+  } as never)) as unknown as Record<
     string,
     { slug?: string; year?: number; spring?: string; fall?: string }[]
-  >;
+  > & { counts: { meetings: number; firstYear: number | null; cities: number; abstracts: number } };
+  // The figures under "The record on this site" count the meetings the site holds, first and last year included.
+  assert.equal(data.counts.meetings >= 2, true);
+  assert.equal(data.counts.firstYear, 1901);
   assert.deepEqual(
     data.histories!.map((d) => d.slug).filter((s) => s?.endsWith("-history")),
     ["later-history", "earlier-history"],
