@@ -1,6 +1,6 @@
 // One name for each public page, held here and read by the header menu, the page's h1, its <title>, its breadcrumbs,
 // the awards tabs and the links to it, so a page is never called two things. Where the old txasm.org named a page, its
-// name is kept (its menu: Meetings, Registration, Programs, Abstracts, Newsletters, Trail, Sponsorship; Awards, Award
+// name is kept (its menu: Meetings, Registration, Programs, Abstracts, Trail, Sponsorship; Awards, Award
 // Nominations, Awardees; Branch Officers).
 
 export const PAGES = {
@@ -9,7 +9,6 @@ export const PAGES = {
   // The Meetings page kept to the meetings with a program (the old site's Programs page).
   programs: { name: "Programs", path: "/meetings?has=program" },
   abstracts: { name: "Abstracts", path: "/abstracts" },
-  newsletters: { name: "Newsletters", path: "/newsletters" },
   trail: { name: "Trail", path: "/trail" },
   history: { name: "History", path: "/history" },
   sponsorship: { name: "Sponsorship", path: "/sponsorship" },

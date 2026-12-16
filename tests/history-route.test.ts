@@ -89,3 +89,15 @@ test("the History page sorts documents into histories, letterheads and other bra
   }
   await assert.rejects(load("draft-history"));
 });
+
+test("the old Newsletters list address moves to the newsletters table on History", async () => {
+  const { loader } = await import("../app/routes/newsletters");
+  try {
+    loader();
+    assert.fail("the loader should redirect");
+  } catch (thrown) {
+    const res = thrown as Response;
+    assert.equal(res.status, 301);
+    assert.equal(res.headers.get("location"), "/history#newsletters");
+  }
+});

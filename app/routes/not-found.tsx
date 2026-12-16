@@ -30,7 +30,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
         error={error}
         actions={
           <nav aria-label="Pages you may be looking for" className="page-jump">
-            {[PAGES.meetings, PAGES.officers, PAGES.awards, PAGES.newsletters, PAGES.contact].map(
+            {[PAGES.meetings, PAGES.officers, PAGES.awards, PAGES.history, PAGES.contact].map(
               (page) => (
                 <Link key={page.path} to={page.path}>
                   {page.name}
