@@ -81,9 +81,7 @@ test("a new test meeting is named from the settings, dated ahead, and made from 
       amount_cents: number;
       real_payment: number;
     }>();
-  const byLabel = Object.fromEntries(
-    fees.results.map((fee: { label: string }) => [fee.label, fee]),
-  );
+  const byLabel = Object.fromEntries(fees.results.map((fee) => [fee.label, fee]));
   assert.equal(byLabel["Student"].amount_cents, 4550);
   assert.equal(byLabel["Student"].real_payment, 0);
   assert.equal(byLabel["Real Payment Test"].amount_cents, 100);

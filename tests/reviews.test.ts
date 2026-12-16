@@ -11,6 +11,7 @@ import {
 } from "../app/lib/data-access";
 import { applyMigrations } from "./d1";
 import { withdrawingBefore } from "./racing-db";
+import { storageOnly } from "./miniflare-options";
 
 // A review and its scores are one write: a rubric with more criteria than D1 binds in one
 // insert still saves, and a failure part way leaves no review behind.
@@ -30,11 +31,7 @@ const author: Actor = { userId: "u-author", grants: [] } as Actor;
 const criterionIds = Array.from({ length: CRITERIA }, (_, i) => `c-${i}`);
 
 before(async () => {
-  mf = new Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('ok') } }",
-    d1Databases: ["DB"],
-  });
+  mf = new Miniflare(storageOnly(["DB"]));
   const db = await mf.getD1Database("DB");
   d1 = db as unknown as D1Database;
   await applyMigrations(db);

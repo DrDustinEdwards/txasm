@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { Miniflare } from "miniflare";
 import { applyMigrations } from "./d1";
+import { storageOnly } from "./miniflare-options";
 
 // getSessionUser against real Better Auth and real D1. A signed-in GET once read as signed out on every page:
 // given the request, Better Auth answers with a Response unless the call says asResponse: false, and a Response
@@ -33,11 +34,7 @@ let databaseDown = false;
 let getSessionUser: typeof import("../app/lib/auth.server").getSessionUser;
 
 before(async () => {
-  mf = new Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('ok') } }",
-    d1Databases: ["DB"],
-  });
+  mf = new Miniflare(storageOnly(["DB"]));
   const db = await mf.getD1Database("DB");
   await applyMigrations(db);
   Object.assign(workerEnv, {

@@ -4,17 +4,14 @@ import { Miniflare } from "miniflare";
 import { getDataAccess } from "../app/lib/data-access";
 import { DEFAULT_WORD_LIMIT } from "../app/lib/vocab";
 import { applyMigrations } from "./d1";
+import { storageOnly } from "./miniflare-options";
 
 // The submit page tells authors the body's word limit: the meeting's own, else the default.
 let mf: Miniflare;
 let dataAccess: ReturnType<typeof getDataAccess>;
 
 before(async () => {
-  mf = new Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('ok') } }",
-    d1Databases: ["DB"],
-  });
+  mf = new Miniflare(storageOnly(["DB"]));
   const db = await mf.getD1Database("DB");
   await applyMigrations(db);
   await db.batch([

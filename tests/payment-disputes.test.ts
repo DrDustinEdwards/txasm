@@ -148,9 +148,7 @@ test("a reversal records the capture as reversed and returns its money once, how
   await hook(event);
   assert.equal(mails.length, 1);
   assert.equal(
-    (await disputeRows(taken.paymentId)).results.filter(
-      (r: { kind: unknown }) => r.kind === "reversal",
-    ).length,
+    (await disputeRows(taken.paymentId)).results.filter((r) => r.kind === "reversal").length,
     1,
   );
   const held = await db

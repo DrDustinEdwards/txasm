@@ -4,6 +4,7 @@ import { Miniflare } from "miniflare";
 import { renameRedirect } from "@dustinedwards/site-runtime/url";
 import { getDataAccess, type Actor } from "../app/lib/data-access";
 import { applyMigrations } from "./d1";
+import { storageOnly } from "./miniflare-options";
 
 // A renamed award keeps its old address: /awards/<old slug> answers one permanent redirect to the slug it has now,
 // through two renames, and a slug taken back is live again, not a redirect (award_slug_redirect, migration 0034).
@@ -12,11 +13,7 @@ let dataAccess: ReturnType<typeof getDataAccess>;
 const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
 
 before(async () => {
-  mf = new Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('ok') } }",
-    d1Databases: ["DB"],
-  });
+  mf = new Miniflare(storageOnly(["DB"]));
   const db = await mf.getD1Database("DB");
   await applyMigrations(db);
   dataAccess = getDataAccess({ DB: db } as unknown as Env);
