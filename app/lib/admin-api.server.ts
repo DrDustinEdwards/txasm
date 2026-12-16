@@ -7,6 +7,7 @@
 // data layer's own checks run as they do for the admin pages: nothing here decides who may do what. A tool that
 // changes something takes dry_run and says what it would do; the MCP server asks for a confirmation in between.
 
+import { purgeViaRenderer } from "@dustinedwards/site-runtime/edge-cache";
 import { OperatorError, operatorResponse } from "@dustinedwards/site-runtime/operator";
 import { getDataAccess, getMainAdminActor, type Actor, type DataAccess } from "./data-access";
 import { ForbiddenError, NotFoundError, ValidationError } from "./data-access/core";
@@ -14,6 +15,7 @@ import { emailPresenterTimes } from "./outreach.server";
 
 type Args = Record<string, unknown>;
 type Tool = { description: string; run: (args: Args) => Promise<unknown> };
+type Purge = (why: string) => Promise<unknown>;
 
 /** The account the tools act as: ADMIN_EMAIL's, with its grants read now. Unset or never signed in: nothing runs. */
 async function adminActor(env: Env): Promise<Actor> {
@@ -58,12 +60,20 @@ async function plainly<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-function adminTools(env: Env): Record<string, Tool> {
+function adminTools(env: Env, purge: Purge): Record<string, Tool> {
   const da = getDataAccess(env);
   const tool =
     (run: (actor: Actor, args: Args) => Promise<unknown>) =>
     async (args: Args): Promise<unknown> =>
       plainly(async () => run(await adminActor(env), args));
+  // A tool that changes what the public pages show: once it has really run (not a dry_run), the stored pages are
+  // purged, as an admin page's write does (the gateway purges only paths under /admin, never /api/admin).
+  const writes = (name: string, run: (actor: Actor, args: Args) => Promise<unknown>) =>
+    tool(async (actor, args) => {
+      const result = await run(actor, args);
+      if (!flag(args, "dry_run")) await purge(`admin api ${name}`);
+      return result;
+    });
   return {
     whats_next: {
       description:
@@ -131,14 +141,14 @@ function adminTools(env: Env): Record<string, Tool> {
     load_member_list: {
       description:
         "Loads the membership list's waiting lines: each joins the person its address is on file for, then the person whose name and school fit, or a new person; a name at another school waits for review. dry_run counts and writes nothing.",
-      run: tool(async (actor, args) =>
+      run: writes("load_member_list", async (actor, args) =>
         da.memberList.loadMemberList(actor, { dryRun: flag(args, "dry_run") }),
       ),
     },
     same_person: {
       description:
         "Says a membership list name waiting for review is the person on file (person_id, from find_people): its lines join them and its addresses are filed. dry_run names the person and changes nothing.",
-      run: tool(async (actor, args) => {
+      run: writes("same_person", async (actor, args) => {
         const name = text(args, "name");
         const personId = text(args, "person_id", 80);
         if (flag(args, "dry_run")) {
@@ -156,7 +166,7 @@ function adminTools(env: Env): Record<string, Tool> {
     add_school: {
       description:
         "Adds a school a person is or was at (person_id from find_people), with optional first_year and last_year; no last year means there now. With current true it becomes the school on their record (also when it is already listed as another) and the old one is kept as another. Matching reads every school. dry_run names the person and changes nothing.",
-      run: tool(async (actor, args) => {
+      run: writes("add_school", async (actor, args) => {
         const personId = text(args, "person_id", 80);
         const institution = text(args, "institution");
         const year = (key: string) => {
@@ -193,7 +203,7 @@ function adminTools(env: Env): Record<string, Tool> {
     set_officer_school: {
       description:
         "Sets the school on the officer lines that print a name with no school (name exactly as on Names to Review, institution). Lines that already have a school are not touched. dry_run lists the lines and changes nothing.",
-      run: tool(async (actor, args) => {
+      run: writes("set_officer_school", async (actor, args) => {
         const name = text(args, "name");
         const institution = text(args, "institution");
         const lines = await da.branchOfficers.setMissingSchool(
@@ -212,7 +222,7 @@ function adminTools(env: Env): Record<string, Tool> {
     merge_people: {
       description:
         "Folds one person record into another when they are the same person (both ids from find_people): every printed row, membership and address of the loser moves to the winner, and the loser stays as a merged record that the person page can split again. dry_run names both and changes nothing.",
-      run: tool(async (actor, args) => {
+      run: writes("merge_people", async (actor, args) => {
         const winnerId = text(args, "winner_id", 80);
         const loserId = text(args, "loser_id", 80);
         if (flag(args, "dry_run")) {
@@ -228,6 +238,15 @@ function adminTools(env: Env): Record<string, Tool> {
         await da.people.merge(actor, winnerId, loserId);
         return { merged: loserId, into: winnerId };
       }),
+    },
+    purge_pages: {
+      description:
+        "Drops the stored public pages so the next visit renders from the live database. Run it after a change made by hand to the database (a data load), which the site cannot see; the tools above and the admin pages do it themselves. dry_run says what it would drop and drops nothing.",
+      run: tool(async (_actor, args) =>
+        flag(args, "dry_run")
+          ? { wouldDrop: "the stored public pages" }
+          : { purged: await purge("admin api purge_pages") },
+      ),
     },
     email_presenter_times: {
       description:
@@ -256,11 +275,15 @@ function adminTools(env: Env): Record<string, Tool> {
 }
 
 /** The route's answer: the bearer, the limit and the tools, all site-runtime's operator door. */
-export function adminApiResponse(request: Request, env: Env): Promise<Response> {
+export function adminApiResponse(
+  request: Request,
+  env: Env,
+  purge: Purge = purgeViaRenderer,
+): Promise<Response> {
   return operatorResponse(request, {
     token: env.ADMIN_OPERATOR_TOKEN,
     limiter: env.RATE_LIMITER,
     limitKey: "admin-api",
-    tools: adminTools(env),
+    tools: adminTools(env, purge),
   });
 }

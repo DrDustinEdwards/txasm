@@ -234,6 +234,21 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
     handler: (env, args, signal) => confirmedApiTool(env, "merge_people", args, signal),
   },
   {
+    name: "txasm_purge_pages",
+    scope: "write",
+    config: {
+      title: "Refresh the public pages",
+      description:
+        "Drops the stored public pages so the next visit shows the live database. Use it after a change made by hand " +
+        "to the database (a data load), which the site cannot see; the other write tools and the admin pages do it " +
+        "themselves. The first call changes nothing.",
+      inputSchema: z.strictObject({ confirm: confirmSchema }),
+      outputSchema: loose({ ...confirmationFields }),
+      annotations: WRITE,
+    },
+    handler: (env, args, signal) => confirmedApiTool(env, "purge_pages", args, signal),
+  },
+  {
     name: "txasm_email_presenter_times",
     scope: "write",
     config: {

@@ -257,3 +257,34 @@ test("set_officer_school fills only officer lines with no school", async () => {
     400,
   );
 });
+
+test("a tool that really changes something purges the stored pages, and a preview or a refusal does not", async () => {
+  workerEnv.RATE_LIMITER = countingLimiter().limiter;
+  workerEnv.ADMIN_OPERATOR_TOKEN = TOKEN;
+  const { adminApiResponse } = await import("../app/lib/admin-api.server");
+  const reasons: string[] = [];
+  const run = async (tool: string, args: object) => {
+    const response = await adminApiResponse(
+      request("/api/admin", undefined, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify({ tool, args }),
+      }),
+      workerEnv as never,
+      async (why) => reasons.push(why) > 0,
+    );
+    return (await response.json()) as { data?: Record<string, unknown> };
+  };
+  await run("load_member_list", { dry_run: true });
+  await run("purge_pages", { dry_run: true });
+  await run("set_officer_school", {
+    name: "Nobody Listed",
+    institution: "Nowhere",
+    dry_run: false,
+  });
+  assert.deepEqual(reasons, [], "a preview or a refused write drops nothing");
+  await run("load_member_list", { dry_run: false });
+  const purged = await run("purge_pages", { dry_run: false });
+  assert.deepEqual(reasons, ["admin api load_member_list", "admin api purge_pages"]);
+  assert.equal(purged.data?.purged, true);
+});
