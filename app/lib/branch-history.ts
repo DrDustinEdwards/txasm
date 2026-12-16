@@ -10,11 +10,11 @@ export interface Source {
 
 const BRIEF_1974: Source = {
   title: "A Brief History of the Texas Branch (1974)",
-  href: "/history/a-brief-history-of-the-texas-branch-1974",
+  href: "/archives/a-brief-history-of-the-texas-branch-1974",
 };
 const ARTICLE_1981: Source = {
   title: "History of Microbiology in Texas (1981)",
-  href: "/history/history-of-microbiology-in-texas-1981",
+  href: "/archives/history-of-microbiology-in-texas-1981",
 };
 const SPRING_1984: Source = {
   title: "Spring 1984 newsletter",
