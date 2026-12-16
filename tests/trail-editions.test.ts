@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Miniflare } from "miniflare";
 import { getDataAccess } from "../app/lib/data-access";
 import { applyMigrations } from "./d1";
+import { storageOnly } from "./miniflare-options";
 
 // A meeting that was held appears on the Trail from its edition, with no hand-made trail row.
 let mf: Miniflare;
@@ -10,11 +11,7 @@ let da: ReturnType<typeof getDataAccess>;
 const past = (y: number) => Date.parse(`${y}-10-17T05:00:00Z`);
 
 before(async () => {
-  mf = new Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('ok') } }",
-    d1Databases: ["DB"],
-  });
+  mf = new Miniflare(storageOnly(["DB"]));
   const db = await mf.getD1Database("DB");
   await applyMigrations(db);
   const ed = (

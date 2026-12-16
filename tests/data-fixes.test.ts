@@ -9,6 +9,7 @@ import {
   ValidationError,
 } from "../app/lib/data-access";
 import { applyMigrations } from "./d1";
+import { storageOnly } from "./miniflare-options";
 
 // The data-and-logic audit's fixes that run against a real (Miniflare) D1: a released decision sets the format, a
 // revise decision can be answered, a submitted abstract keeps its checks, bulk chair tools stay within a few D1 calls,
@@ -68,11 +69,7 @@ const abstractRow = (id: string, status = "submitted", extra = "") =>
   `INSERT INTO abstract (id, edition_id, submitter_id, title, status, level, category_id, body_text, submitted_at, approvals_confirmed, created_at, updated_at${extra ? ", " + extra.split("=")[0] : ""}) VALUES ('${id}', 'ed', 'u-author', 'T ${id}', '${status}', 'graduate', 'cat', 'Body words here.', 1, 1, 1, 1${extra ? ", " + extra.split("=")[1] : ""})`;
 
 before(async () => {
-  mf = new (await import("miniflare")).Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('ok') } }",
-    d1Databases: ["DB"],
-  });
+  mf = new (await import("miniflare")).Miniflare(storageOnly(["DB"]));
   raw = (await mf.getD1Database("DB")) as unknown as D1Database;
   await applyMigrations(raw as never);
   await raw.batch([

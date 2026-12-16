@@ -3,17 +3,14 @@ import assert from "node:assert/strict";
 import { Miniflare } from "miniflare";
 import { getDataAccess } from "../app/lib/data-access";
 import { applyMigrations } from "./d1";
+import { storageOnly } from "./miniflare-options";
 
 // The feed dates a document by its meeting, so fifty PDFs added in one import are not all "published" that day.
 let mf: Miniflare;
 let da: ReturnType<typeof getDataAccess>;
 
 before(async () => {
-  mf = new Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('ok') } }",
-    d1Databases: ["DB"],
-  });
+  mf = new Miniflare(storageOnly(["DB"]));
   const db = await mf.getD1Database("DB");
   await applyMigrations(db);
   const imported = Date.parse("2026-12-07T15:00:00Z");

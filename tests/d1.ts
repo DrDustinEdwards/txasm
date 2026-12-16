@@ -1,4 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
+import { storageOnly } from "./miniflare-options";
 
 // Every migration in drizzle/, in order, applied to a fresh Miniflare D1, so a
 // test runs against the site's real tables.
@@ -19,11 +20,7 @@ export async function applyMigrations(db: { prepare(sql: string): { run(): Promi
 export async function openTestData() {
   const { Miniflare } = await import("miniflare");
   const { getDataAccess } = await import("../app/lib/data-access");
-  const mf = new Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('ok') } }",
-    d1Databases: ["DB"],
-  });
+  const mf = new Miniflare(storageOnly(["DB"]));
   const db = await mf.getD1Database("DB");
   await applyMigrations(db);
   return { mf, da: getDataAccess({ DB: db } as unknown as Env) };

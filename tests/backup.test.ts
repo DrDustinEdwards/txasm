@@ -7,6 +7,7 @@ import { recordNotFound } from "@dustinedwards/site-runtime/not-found";
 import { runNightlyBackup } from "../app/lib/backup.server";
 import { EXCLUDED_TABLES } from "../app/lib/backup-checks";
 import { applyMigrations } from "./d1";
+import { storageOnly } from "./miniflare-options";
 
 // Real D1 and R2 in-process, with the real migrations applied, so the table list
 // is the site's own: a new migration that adds a token table fails the nightly
@@ -18,12 +19,7 @@ let bucket: R2Like;
 let env: Parameters<typeof runNightlyBackup>[0];
 
 before(async () => {
-  mf = new Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('ok') } }",
-    d1Databases: ["DB", "SCRATCH"],
-    r2Buckets: ["BOOKS"],
-  });
+  mf = new Miniflare(storageOnly(["DB", "SCRATCH"], ["BOOKS"]));
   db = (await mf.getD1Database("DB")) as unknown as D1Like;
   scratchDb = (await mf.getD1Database("SCRATCH")) as unknown as D1Like;
   bucket = (await mf.getR2Bucket("BOOKS")) as unknown as R2Like;
