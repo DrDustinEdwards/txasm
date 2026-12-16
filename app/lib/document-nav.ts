@@ -60,13 +60,14 @@ export async function loadArchiveDocument(
   documents: Documents,
   category: DocumentCategory,
   slug: string,
+  inSeries: (slug: string) => boolean = () => true,
 ) {
   const doc = await documents.getBySlug(slug);
   const series = categoryPath(category);
   if (!doc || doc.category !== category || !series) {
     throw new Response("Document not found.", { status: 404 });
   }
-  const list = await documents.listByCategory(category);
+  const list = (await documents.listByCategory(category)).filter((d) => inSeries(d.slug));
   const { basePath, title: backTitle } = series;
   const { previous, next } = seriesPlace(list, doc.slug, (d) => d.slug);
   const link = (d: { slug: string; title: string } | undefined) =>
