@@ -2,10 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { asRouteContext, db, request, setUpRouteHarness } from "./route-harness";
 
-// The History page's loader and its document pages. The other route handlers are in routes.test.ts.
+// The Archives page's loader and its document pages. The other route handlers are in routes.test.ts.
 setUpRouteHarness();
 
-test("the History page sorts documents into histories, letterheads and other branches, and the newsletters into a year table", async () => {
+test("the Archives page sorts documents into histories, letterheads and other branches, and the newsletters into a year table", async () => {
   const docs: Array<[string, string, string, number, string | null]> = [
     ["other", "published", "later-history", 1974, null],
     ["other", "published", "earlier-history", 1961, null],
@@ -35,23 +35,15 @@ test("the History page sorts documents into histories, letterheads and other bra
         ),
     ),
   );
-  await db.batch([
-    db.prepare(
-      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-his1', 'fall-1901', 'Fall 1901', 'fall', 1901, 'archived', 1, 1), ('ed-his2', 'spring-1903', 'Spring 1903', 'spring', 1903, 'archived', 1, 1)",
-    ),
-  ]);
-  const { loader } = await import("../app/routes/history");
+  const { loader } = await import("../app/routes/archives");
   const data = (await loader({
-    request: request("/history"),
+    request: request("/archives"),
     params: {},
     context: asRouteContext(),
   } as never)) as unknown as Record<
     string,
     { slug?: string; year?: number; spring?: string; fall?: string }[]
-  > & { counts: { meetings: number; firstYear: number | null; cities: number; abstracts: number } };
-  // The figures under "The record on this site" count the meetings the site holds, first and last year included.
-  assert.equal(data.counts.meetings >= 2, true);
-  assert.equal(data.counts.firstYear, 1901);
+  >;
   assert.deepEqual(
     data.histories!.map((d) => d.slug).filter((s) => s?.endsWith("-history")),
     ["later-history", "earlier-history"],
@@ -71,16 +63,16 @@ test("the History page sorts documents into histories, letterheads and other bra
       { year: 1950, fall: "old-issue-history" },
     ],
   );
-  const { loader: page } = await import("../app/routes/history.$slug");
+  const { loader: page } = await import("../app/routes/archives.$slug");
   const load = (slug: string) =>
     Promise.resolve(
       page({
-        request: request(`/history/${slug}`),
+        request: request(`/archives/${slug}`),
         params: { slug },
         context: asRouteContext(),
       } as never),
     );
-  assert.equal(((await load("later-history")) as { basePath: string }).basePath, "/history");
+  assert.equal(((await load("later-history")) as { basePath: string }).basePath, "/archives");
   // Each of these is the only document of its group, so neither has a neighbor: without the series filter,
   // the letterhead would point to the other branches' newsletter and the other way round.
   for (const slug of ["letterhead-test", "other-branches-test-news"]) {
@@ -90,7 +82,7 @@ test("the History page sorts documents into histories, letterheads and other bra
   await assert.rejects(load("draft-history"));
 });
 
-test("the old Newsletters list address moves to the newsletters table on History", async () => {
+test("the old Newsletters list address moves to the newsletters table in the Archives", async () => {
   const { loader } = await import("../app/routes/newsletters");
   try {
     loader();
@@ -98,6 +90,18 @@ test("the old Newsletters list address moves to the newsletters table on History
   } catch (thrown) {
     const res = thrown as Response;
     assert.equal(res.status, 301);
-    assert.equal(res.headers.get("location"), "/history#newsletters");
+    assert.equal(res.headers.get("location"), "/archives#newsletters");
+  }
+});
+
+test("an old History document address moves to the same document in the Archives", async () => {
+  const { loader } = await import("../app/routes/history.$slug");
+  try {
+    loader({ params: { slug: "a-brief-history" } } as never);
+    assert.fail("the loader should redirect");
+  } catch (thrown) {
+    const res = thrown as Response;
+    assert.equal(res.status, 301);
+    assert.equal(res.headers.get("location"), "/archives/a-brief-history");
   }
 });

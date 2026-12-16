@@ -11,6 +11,7 @@ export const PAGES = {
   abstracts: { name: "Abstracts", path: "/abstracts" },
   trail: { name: "Trail", path: "/trail" },
   history: { name: "History", path: "/history" },
+  archives: { name: "Archives", path: "/archives" },
   sponsorship: { name: "Sponsorship", path: "/sponsorship" },
   awards: { name: "Awards", path: "/awards" },
   awardNominations: { name: "Award Nominations", path: "/award-nominations" },

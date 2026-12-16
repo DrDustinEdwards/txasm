@@ -14,6 +14,7 @@ const SECTIONS = [
   PAGES.meetings,
   PAGES.trail,
   PAGES.history,
+  PAGES.archives,
   PAGES.sponsorship,
   PAGES.awards,
   PAGES.officers,
