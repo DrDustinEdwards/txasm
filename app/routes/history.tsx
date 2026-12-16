@@ -20,23 +20,22 @@ export function meta({ matches }: Route.MetaArgs) {
   });
 }
 
-// The branch's written histories and its newsletters (all of them past issues) are the published documents of category "other", oldest first, so they read in the
-// order the branch lived them.
+// The branch's written histories (published documents of category "other") and its newsletters, all past issues. Both
+// lists keep the data layer's order, newest first, like every list of documents.
 export async function loader({ context }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
   const [rows, issues] = await Promise.all([
     da.documents.listByCategory("other"),
     da.documents.listByCategory("newsletter"),
   ]);
-  const documents = rows
-    .map((d) => ({ slug: d.slug, title: d.title, year: d.year, editor: d.editor }))
-    .sort((a, b) => (a.year ?? 0) - (b.year ?? 0) || a.title.localeCompare(b.title));
-  const newsletters = issues.map((d) => ({
+  const brief = (d: (typeof rows)[number]) => ({
     slug: d.slug,
     title: d.title,
     year: d.year,
     editor: d.editor,
-  }));
+  });
+  const documents = rows.map(brief);
+  const newsletters = issues.map(brief);
   return { documents, newsletters };
 }
 
