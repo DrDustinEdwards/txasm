@@ -73,6 +73,11 @@ test("the History page sorts documents into histories, letterheads and other bra
       } as never),
     );
   assert.equal(((await load("later-history")) as { basePath: string }).basePath, "/history");
-  assert.equal(((await load("letterhead-test")) as { prev: unknown }).prev, null);
+  // Each of these is the only document of its group, so neither has a neighbor: without the series filter,
+  // the letterhead would point to the other branches' newsletter and the other way round.
+  for (const slug of ["letterhead-test", "other-branches-test-news"]) {
+    const { prev, next } = (await load(slug)) as { prev: unknown; next: unknown };
+    assert.deepEqual([prev, next], [null, null]);
+  }
   await assert.rejects(load("draft-history"));
 });
