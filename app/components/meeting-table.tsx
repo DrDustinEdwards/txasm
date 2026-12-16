@@ -26,7 +26,11 @@ export function MeetingTable({ rows, labelledBy }: { rows: PastMeeting[]; labell
             <td className="meeting-table-muted">{m.when}</td>
             <td className="meeting-table-muted">{m.city}</td>
             <td>
-              {m.abstracts > 0 ? <Link to={`/meetings/${m.slug}/abstracts`}>Abstracts</Link> : null}
+              {m.abstracts > 0 ? (
+                <Link
+                  to={`/meetings/${m.slug}/abstracts`}
+                >{`${m.abstracts} ${m.abstracts === 1 ? "Abstract" : "Abstracts"}`}</Link>
+              ) : null}
             </td>
             <td>{m.program ? <Link to={m.program.href}>Program</Link> : null}</td>
             <td>{m.book ? <Link to={m.book.href}>Abstract Book</Link> : null}</td>
