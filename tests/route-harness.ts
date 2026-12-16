@@ -6,6 +6,7 @@ import { RouterContextProvider } from "react-router";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { applyMigrations } from "./d1";
 import { workerdBucket } from "./r2";
+import { storageOnly } from "./miniflare-options";
 
 // What the route tests share: route handlers called with a Request as the Worker would. Signed-in requests carry a
 // real Better Auth session cookie over a real D1 (as session.test.ts does), and the admin ones come from localhost,
@@ -75,12 +76,7 @@ export async function refusal(run: () => unknown): Promise<Response | undefined>
 // opens like a spreadsheet formula. Called once at the top of each route test file.
 export function setUpRouteHarness() {
   before(async () => {
-    mf = new Miniflare({
-      modules: true,
-      script: "export default { fetch() { return new Response('ok') } }",
-      d1Databases: ["DB"],
-      r2Buckets: ["UPLOADS", "BOOKS"],
-    });
+    mf = new Miniflare(storageOnly(["DB"], ["UPLOADS", "BOOKS"]));
     db = await mf.getD1Database("DB");
     await applyMigrations(db);
     Object.assign(workerEnv, {

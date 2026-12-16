@@ -2,6 +2,7 @@ import { after, before } from "node:test";
 import { Miniflare } from "miniflare";
 import { getDataAccess, type Actor } from "../app/lib/data-access";
 import { applyMigrations } from "./d1";
+import { storageOnly } from "./miniflare-options";
 
 // The data-access layer is the security boundary and every listing is a per-edition query, so both are tested
 // against real D1 with the real migrations. Meeting A has more accepted abstracts than D1 binds in one query (100),
@@ -23,11 +24,7 @@ export const stranger: Actor = { userId: "u-stranger", grants: [] } as Actor;
 // one author and one affiliation. Called once at the top of each test file that uses them.
 export function setUpTwoMeetings() {
   before(async () => {
-    mf = new Miniflare({
-      modules: true,
-      script: "export default { fetch() { return new Response('ok') } }",
-      d1Databases: ["DB"],
-    });
+    mf = new Miniflare(storageOnly(["DB"]));
     const db = await mf.getD1Database("DB");
     d1 = db as unknown as D1Database;
     await applyMigrations(db);

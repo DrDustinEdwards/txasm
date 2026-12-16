@@ -10,6 +10,7 @@ import { latestDump, restoreDump, type D1Like, type R2Like } from "@dustinedward
 import { getMeetingImporter, type Actor } from "../app/lib/data-access";
 import { runNightlyBackup } from "../app/lib/backup.server";
 import { applyMigrations } from "./d1";
+import { storageOnly } from "./miniflare-options";
 
 // What the database's check triggers (migration 0061) must let through: a restore of a backup that holds a row from before the
 // rules, and every row shape the seed and import scripts write. A rule that refused one would stop a restore or an import
@@ -20,12 +21,7 @@ let scratch: D1Like;
 let bucket: R2Like;
 
 before(async () => {
-  mf = new Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('ok') } }",
-    d1Databases: ["DB", "SCRATCH"],
-    r2Buckets: ["BOOKS"],
-  });
+  mf = new Miniflare(storageOnly(["DB", "SCRATCH"], ["BOOKS"]));
   db = (await mf.getD1Database("DB")) as unknown as D1Like;
   scratch = (await mf.getD1Database("SCRATCH")) as unknown as D1Like;
   bucket = (await mf.getR2Bucket("BOOKS")) as unknown as R2Like;

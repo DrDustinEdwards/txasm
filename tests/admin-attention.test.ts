@@ -6,6 +6,7 @@ import { summarizeRegistrations } from "../app/lib/registration-summary";
 import { attentionTiles } from "../app/lib/admin-attention";
 import { meetingTimeline, nextDeadline } from "../app/lib/meeting-timeline";
 import { applyMigrations } from "./d1";
+import { storageOnly } from "./miniflare-options";
 
 // What needs a person on the admin home, counted from real rows: balance due and refunds due agree with the figures
 // the Registrations page shows, each count appears only for a person who may act on it, and the reads do not grow with
@@ -46,11 +47,7 @@ function counting(db: D1Database): D1Database {
 }
 
 before(async () => {
-  mf = new (await import("miniflare")).Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('ok') } }",
-    d1Databases: ["DB"],
-  });
+  mf = new (await import("miniflare")).Miniflare(storageOnly(["DB"]));
   d1 = await mf.getD1Database("DB");
   await applyMigrations(d1);
   da = getDataAccess({ DB: counting(d1 as unknown as D1Database) } as unknown as Env);

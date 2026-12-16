@@ -8,6 +8,7 @@ import { memoryLimiter } from "@dustinedwards/site-api/testing";
 import { createCarrelAdapter } from "../app/lib/carrel/adapter.server";
 import { applyMigrations } from "./d1";
 import { MIGRATED_NOMINATION_DEADLINE } from "./migrated-content";
+import { storageOnly } from "./miniflare-options";
 
 // Carrel's site API against real D1 and R2 with the real migrations, so the pages it
 // edits are the seeded ones: site-api's own conformance suite (with its media upload
@@ -181,12 +182,7 @@ const objectBytes = async (key: string) =>
 
 before(async () => {
   globalThis.fetch = anthropic as unknown as typeof fetch;
-  mf = new Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('ok') } }",
-    d1Databases: ["DB"],
-    r2Buckets: ["UPLOADS"],
-  });
+  mf = new Miniflare(storageOnly(["DB"], ["UPLOADS"]));
   db = await mf.getD1Database("DB");
   uploads = (await mf.getR2Bucket("UPLOADS")) as unknown as R2Bucket;
   await applyMigrations(db);
