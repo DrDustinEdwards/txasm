@@ -28,7 +28,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
       da.sitemap.lastModified(),
       pageRecordStore(env).load(),
       da.documents.listMeetingDocuments(),
-      ...(["newsletter", "abstract_book", "program"] as const).map(async (category) => {
+      ...(["newsletter", "abstract_book", "program", "other"] as const).map(async (category) => {
         const basePath = categoryPath(category)?.basePath;
         const docs = (await da.documents.listByCategory(category)).map((d) => ({
           path: `${basePath}/${d.slug}`,

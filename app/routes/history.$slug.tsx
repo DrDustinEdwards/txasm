@@ -1,0 +1,29 @@
+// jscpd:ignore-start (a document series' route files are parallel: the newsletters' routes read the same way)
+import type { Route } from "./+types/history.$slug";
+import { ArchiveDocument } from "~/components/archive-document";
+import { loadDocumentPage } from "~/lib/document-page.server";
+import { pageHead, siteLabels } from "~/lib/site-meta";
+import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
+import documentPage from "~/styles/document-page.css?url";
+
+export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: documentPage }];
+
+export const headers = () => publicPageHeaders();
+
+export function meta({ matches, location, loaderData }: Route.MetaArgs) {
+  const title = loaderData?.doc?.title ?? "History";
+  return pageHead(matches, {
+    path: location.pathname,
+    name: title,
+    description: `${title}, a history of the ${siteLabels(matches).full}: the PDF to read in the browser or download.`,
+  });
+}
+
+export function loader({ context, params }: Route.LoaderArgs) {
+  return loadDocumentPage(context, "other", params.slug);
+}
+
+export default function HistoryDocumentPage({ loaderData }: Route.ComponentProps) {
+  return <ArchiveDocument {...loaderData} />;
+}
+// jscpd:ignore-end
