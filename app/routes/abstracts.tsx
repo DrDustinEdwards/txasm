@@ -18,7 +18,8 @@ import type { Route } from "./+types/abstracts";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { getDataAccess } from "~/lib/data-access";
-import { SEASON_LABELS, type AbstractFormat, type AbstractLevel } from "~/lib/vocab";
+import { listMeetingName } from "~/lib/meeting-display";
+import type { AbstractFormat, AbstractLevel } from "~/lib/vocab";
 import { refuseSearchFlood } from "~/lib/rate-limits.server";
 import { pastMeetings } from "~/lib/meeting-archive.server";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
@@ -65,7 +66,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   // The meeting choice: the meetings whose abstracts are on file.
   const meetings = archive
     .filter((m) => m.abstracts > 0)
-    .map((m) => ({ slug: m.slug, name: `${m.year} ${SEASON_LABELS[m.season]}` }));
+    .map((m) => ({ slug: m.slug, name: listMeetingName(m.year, m.season) }));
   return {
     meetings,
     q,

@@ -1,5 +1,5 @@
 import { Link } from "capsomer/react/link";
-import { SEASON_LABELS } from "~/lib/vocab";
+import { listAbstractsLink, listMeetingName } from "~/lib/meeting-display";
 import type { PastMeeting } from "~/lib/meeting-archive.server";
 
 /** The archive of past meetings as one table: each meeting (linking its own page) with its dates and host city, then its
@@ -21,15 +21,13 @@ export function MeetingTable({ rows, labelledBy }: { rows: PastMeeting[]; labell
         {rows.map((m) => (
           <tr key={m.slug}>
             <th scope="row">
-              <Link to={`/meetings/${m.slug}`}>{`${m.year} ${SEASON_LABELS[m.season]}`}</Link>
+              <Link to={`/meetings/${m.slug}`}>{listMeetingName(m.year, m.season)}</Link>
             </th>
             <td className="meeting-table-muted">{m.when}</td>
             <td className="meeting-table-muted">{m.city}</td>
             <td>
               {m.abstracts > 0 ? (
-                <Link
-                  to={`/meetings/${m.slug}/abstracts`}
-                >{`${m.abstracts} ${m.abstracts === 1 ? "Abstract" : "Abstracts"}`}</Link>
+                <Link to={`/meetings/${m.slug}/abstracts`}>{listAbstractsLink(m.abstracts)}</Link>
               ) : null}
             </td>
             <td>{m.program ? <Link to={m.program.href}>Program</Link> : null}</td>
