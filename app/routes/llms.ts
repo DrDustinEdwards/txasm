@@ -82,7 +82,13 @@ const HUBS = [
   {
     path: "/history",
     title: "History",
-    description: "Written histories of the branch since its founding in 1941, each a PDF.",
+    description: "The branch since its founding in 1941, as a timeline.",
+  },
+  {
+    path: "/archives",
+    title: "Archives",
+    description:
+      "The branch's historic documents: written histories, newsletters and letterheads, each a PDF.",
   },
   {
     path: "/sponsorship",
