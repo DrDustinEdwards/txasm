@@ -56,15 +56,13 @@ export async function loader({ context, params }: Route.LoaderArgs) {
       ]
     : [];
   // Named for its meeting, as the meeting's other pages are ("2026 Fall Meeting Program"); the breadcrumb goes through
-  // the meeting, and a program leads on to its meeting's things rather than to the next meeting's program.
+  // the meeting, and Previous/Next step through the series.
   const kind = category === "program" ? "Program" : "Abstract Book";
   const name =
     page.doc.season && page.doc.year ? meetingName(page.doc.season, page.doc.year) : null;
   return {
     ...page,
     doc: name ? { ...page.doc, title: `${name} ${kind}` } : page.doc,
-    prev: null,
-    next: null,
     kind,
     crumbs: [
       { label: "Meetings", href: "/meetings" },
