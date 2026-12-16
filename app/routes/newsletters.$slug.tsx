@@ -27,11 +27,11 @@ export function loader({ context, params }: Route.LoaderArgs) {
 }
 
 export default function NewsletterPage({ loaderData }: Route.ComponentProps) {
-  // An issue sits under History, where the newsletters are listed, so its breadcrumb goes through History.
+  // An issue sits under the Archives, where the newsletters are listed, so its breadcrumb goes through the Archives.
   return (
     <ArchiveDocument
       {...loaderData}
-      crumbs={[{ label: PAGES.history.name, href: PAGES.history.path }]}
+      crumbs={[{ label: PAGES.archives.name, href: PAGES.archives.path }]}
     />
   );
 }

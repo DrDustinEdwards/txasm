@@ -358,7 +358,7 @@ test("the footer keeps its three standing links; the header's sections are liste
   );
   assert.deepEqual(
     sectionLinks(own).map((l) => l.url),
-    ["/meetings", "/trail", "/history", "/sponsorship", "/awards"],
+    ["/meetings", "/trail", "/history", "/archives", "/sponsorship", "/awards"],
   );
 });
 
