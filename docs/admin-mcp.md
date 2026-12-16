@@ -9,7 +9,7 @@ names to review, the membership list, and emailing presenters their times. It is
   the secret is set. Capsid's `OPERATOR_TOKEN` does not open it.
 - **The MCP server**, the `txasm-admin-mcp` Worker in `mcp/` at https://admin-mcp.txasm.org/mcp: site-runtime's
   `adminMcpWorker` door (Cloudflare Access sign-in for `ADMIN_EMAIL` only, OAuth, rate limit, the tool-call log) and
-  ten tools. Its only route to the site is the `TXASM` service binding. A write tool previews first and runs only
+  eleven tools. Its only route to the site is the `TXASM` service binding. A write tool previews first and runs only
   when called again with the preview's confirm token.
 
 | Tool                          | Scope | What it does                                                                                                |
@@ -24,6 +24,7 @@ names to review, the membership list, and emailing presenters their times. It is
 | `txasm_add_school`            | write | Other Schools on a person's page                                                                            |
 | `txasm_set_officer_school`    | write | The school on an old officer line that printed none                                                         |
 | `txasm_merge_people`          | write | Merge on a person's page                                                                                    |
+| `txasm_refresh_cache`         | write | Drops the stored public pages after a change made by hand to the database                                   |
 | `txasm_email_presenter_times` | write | Email Presenters Their Times                                                                                |
 
 ## Turning it on
