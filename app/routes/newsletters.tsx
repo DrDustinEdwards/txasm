@@ -36,14 +36,10 @@ export default function Newsletters({ loaderData }: Route.ComponentProps) {
   return (
     <DocumentCollection
       title={PAGES.newsletters.name}
-      sections={[
-        {
-          docs: loaderData.documents,
-          basePath: "/newsletters",
-          label: "Newsletter archive",
-          empty: "No issues yet.",
-        },
-      ]}
+      docs={loaderData.documents}
+      basePath="/newsletters"
+      label="Newsletter archive"
+      empty="No issues yet."
     />
   );
 }

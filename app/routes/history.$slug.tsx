@@ -2,6 +2,7 @@
 import type { Route } from "./+types/history.$slug";
 import { ArchiveDocument } from "~/components/archive-document";
 import { loadDocumentPage } from "~/lib/document-page.server";
+import { historyGroup } from "~/lib/history-groups";
 import { pageHead, siteLabels } from "~/lib/site-meta";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import documentPage from "~/styles/document-page.css?url";
@@ -20,7 +21,8 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
 }
 
 export function loader({ context, params }: Route.LoaderArgs) {
-  return loadDocumentPage(context, "other", params.slug);
+  const group = historyGroup(params.slug);
+  return loadDocumentPage(context, "other", params.slug, (s) => historyGroup(s) === group);
 }
 
 export default function HistoryDocumentPage({ loaderData }: Route.ComponentProps) {
