@@ -105,3 +105,27 @@ test("an old History document address moves to the same document in the Archives
     assert.equal(res.headers.get("location"), "/archives/a-brief-history");
   }
 });
+
+test("program pages step through the programs in order", async () => {
+  await db.batch(
+    [
+      ["prog-a", "spring", 1990],
+      ["prog-b", "fall", 1990],
+      ["prog-c", "spring", 1991],
+    ].map(([slug, season, year]) =>
+      db
+        .prepare(
+          "INSERT INTO document (id, category, status, source, title, r2_key, file_name, slug, year, season, created_at, updated_at) VALUES (?, 'program', 'published', 'uploaded', ?, ?, ?, ?, ?, ?, 5, 5)",
+        )
+        .bind(`d-${slug}`, slug, `${slug}.pdf`, `${slug}.pdf`, slug, year, season),
+    ),
+  );
+  const { loader } = await import("../app/routes/archive.$category.$slug");
+  const { prev, next } = (await loader({
+    request: request("/archive/programs/prog-a"),
+    params: { category: "programs", slug: "prog-a" },
+    context: asRouteContext(),
+  } as never)) as unknown as { prev: { href: string } | null; next: { href: string } | null };
+  assert.equal(prev?.href, "/archive/programs/prog-c");
+  assert.equal(next?.href, "/archive/programs/prog-b");
+});
