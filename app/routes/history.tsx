@@ -46,7 +46,7 @@ export default function History({ loaderData }: Route.ComponentProps) {
       title={PAGES.history.name}
       sections={[
         {
-          heading: "Histories",
+          heading: "Histories and letterheads",
           docs: loaderData.documents,
           basePath: "/history",
           label: "Branch histories",
