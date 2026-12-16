@@ -12,7 +12,12 @@ export async function loadDocumentPage(
   inSeries?: (slug: string) => boolean,
 ) {
   const { env } = context.get(cloudflareContext);
-  const { file, ...page } = await loadArchiveDocument(getDataAccess(env).documents, category, slug, inSeries);
+  const { file, ...page } = await loadArchiveDocument(
+    getDataAccess(env).documents,
+    category,
+    slug,
+    inSeries,
+  );
   const object = file ? await (file.generated ? env.BOOKS : env.UPLOADS).head(file.key) : null;
   return { ...page, bytes: object?.size ?? null };
 }
