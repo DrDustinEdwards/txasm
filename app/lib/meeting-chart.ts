@@ -33,16 +33,10 @@ export function abstractMixChart(mix: readonly AbstractMix[]): MixChart | null {
     { meeting: label(m), format: TALK, count: m.oral },
     { meeting: label(m), format: POSTER, count: m.poster },
   ]);
-  const total = (m: AbstractMix) => m.oral + m.poster;
-  const biggest = meetings.reduce((best, m) => (total(m) > total(best) ? m : best));
-  const all = meetings.reduce((sum, m) => sum + total(m), 0);
-  const posters = meetings.reduce((sum, m) => sum + m.poster, 0);
-  const posterShare = Math.round((posters / all) * 100);
+  const all = meetings.reduce((sum, m) => sum + m.oral + m.poster, 0);
   const first = meetings[0]!;
   const last = meetings[meetings.length - 1]!;
-  const finding =
-    `${all.toLocaleString("en-US")} accepted abstracts across ${meetings.length} meetings, ${label(first)} to ${label(last)}. ` +
-    `The most at one meeting was ${total(biggest)}, in ${label(biggest)}. About ${posterShare}% were posters.`;
+  const finding = `${all.toLocaleString("en-US")} accepted abstracts, ${label(first)} to ${label(last)}.`;
   return {
     meetings: meetings.length,
     finding,
@@ -57,8 +51,7 @@ export function abstractMixChart(mix: readonly AbstractMix[]): MixChart | null {
       title: "Accepted abstracts at each meeting",
       alt: finding,
       xLabel: null,
-      yLabel: "Accepted abstracts",
-      source: "This site's abstract archive. A meeting with no abstract record is left out.",
+      yLabel: null,
       summary: false,
       csv: true,
     },

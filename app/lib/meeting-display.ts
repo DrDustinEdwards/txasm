@@ -1,7 +1,7 @@
 // Display helpers for the meetings list and its abstract pages. Dates are Central, the zone of every meeting.
 import { plural } from "@drdustinedwards/site-helpers/text";
 import { MEETING_ZONE } from "./format";
-import { meetingSlug, type Season } from "./vocab";
+import { SEASON_LABELS, meetingSlug, type Season } from "./vocab";
 
 export function venueLine(venueName: string | null, city: string | null): string {
   return [venueName, city]
@@ -42,6 +42,14 @@ export function dateRange(start: Date | null, end: Date | null, long = true): st
 }
 
 /** A meeting's abstract count as its link says it: "1 abstract", "161 abstracts". */
+/** A meeting's name in the Meetings list, which already says "meetings": "2026 Fall". */
+export const listMeetingName = (year: number, season: Season): string =>
+  `${year} ${SEASON_LABELS[season]}`;
+
+/** The abstracts link in the Meetings list: "161 Abstracts", capitalized like its neighbors Program and Abstract Book. */
+export const listAbstractsLink = (count: number): string =>
+  `${count} ${count === 1 ? "Abstract" : "Abstracts"}`;
+
 export const abstractsLabel = (count: number): string => plural(count, "abstract");
 
 /** A link to one of a meeting's documents. */

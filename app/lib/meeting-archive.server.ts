@@ -17,6 +17,8 @@ export interface PastMeeting {
   season: Season;
   when: string;
   where: string;
+  /** The host city alone, for the list: "Austin, TX". Empty when none is on record. */
+  city: string;
   abstracts: number;
   program: ProgramLink | null;
   book: ProgramLink | null;
@@ -55,12 +57,14 @@ export async function pastMeetings(
       ...row(m.slug, m.year, m.season),
       when: dateRange(m.meetingStartsAt, m.meetingEndsAt),
       where: venueLine(m.venueName, m.city),
+      city: m.city?.trim() ?? "",
       abstracts: m.abstractCount,
     })),
     ...fromDocs.map((m) => ({
       ...row(m.slug, m.year, m.season),
       when: "",
       where: "",
+      city: "",
       abstracts: 0,
     })),
   ].sort(newestMeetingFirst);

@@ -74,7 +74,6 @@ const HUBS = [
     title: "Branch officers",
     description: "Current officers, advisory board, and past officers.",
   },
-  { path: "/newsletters", title: "Newsletters", description: "The branch's newsletters." },
   {
     path: "/trail",
     title: "Meeting trail",

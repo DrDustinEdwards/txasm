@@ -2,6 +2,7 @@ import type { Route } from "./+types/newsletters.$slug";
 import { ArchiveDocument } from "~/components/archive-document";
 import { loadDocumentPage } from "~/lib/document-page.server";
 import { pageHead, siteLabels } from "~/lib/site-meta";
+import { PAGES } from "~/lib/page-names";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import documentPage from "~/styles/document-page.css?url";
 
@@ -26,5 +27,11 @@ export function loader({ context, params }: Route.LoaderArgs) {
 }
 
 export default function NewsletterPage({ loaderData }: Route.ComponentProps) {
-  return <ArchiveDocument {...loaderData} />;
+  // An issue sits under History, where the newsletters are listed, so its breadcrumb goes through History.
+  return (
+    <ArchiveDocument
+      {...loaderData}
+      crumbs={[{ label: PAGES.history.name, href: PAGES.history.path }]}
+    />
+  );
 }

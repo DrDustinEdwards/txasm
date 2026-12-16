@@ -262,6 +262,8 @@ test("a meeting's documents are found by the meeting they are linked to, not by 
     );
     const old = (await pastMeetings(da)).find((m) => m.slug === "spring-1971");
     assert.equal(old?.book?.href, "/archive/abstract-books/spring-1971-abstract-book");
+    // The list shows the host city alone, and none for a meeting known only from its documents.
+    assert.equal(old?.city, "");
     assert.deepEqual(await pastMeetings(da, { slug: "no-such-meeting" }), []);
   } finally {
     await (mf as Miniflare).dispose();

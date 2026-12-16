@@ -37,18 +37,13 @@ test("meetings run oldest first, a year's spring before its fall, each stacked t
   ]);
 });
 
-test("the finding states the total, the busiest meeting and the poster share from the same numbers", () => {
+test("the finding is one short line: the total and the span of meetings", () => {
   const chart = abstractMixChart([
     mix(2024, "spring", 9, 79),
     mix(2024, "fall", 10, 118),
     mix(2025, "spring", 14, 78),
   ])!;
   assert.equal(chart.meetings, 3);
-  assert.match(
-    chart.finding,
-    /308 accepted abstracts across 3 meetings, Spring 2024 to Spring 2025/,
-  );
-  assert.match(chart.finding, /The most at one meeting was 128, in Fall 2024/);
-  assert.match(chart.finding, /About 89% were posters/);
+  assert.equal(chart.finding, "308 accepted abstracts, Spring 2024 to Spring 2025.");
   assert.equal(chart.options.alt, chart.finding);
 });
