@@ -117,7 +117,7 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
               aria-labelledby="meetings-chart-title"
             >
               <div className="cap-dialog-header" data-divider>
-                <h2 className="cap-dialog-title" id="meetings-chart-title">
+                <h2 className="cap-dialog-title cap-sr-only" id="meetings-chart-title">
                   Accepted abstracts at each meeting
                 </h2>
               </div>
