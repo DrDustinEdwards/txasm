@@ -1,10 +1,7 @@
-import { Title } from "capsomer/react/text";
-import { Stack } from "capsomer/react/stack";
 import type { Route } from "./+types/newsletters";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
-import { Empty } from "capsomer/react/empty";
-import { DocumentIndex, documentListLinks } from "~/components/document-index";
+import { DocumentCollection, documentListLinks } from "~/components/document-index";
 import { pageHead, siteLabels } from "~/lib/site-meta";
 import { PAGES } from "~/lib/page-names";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
@@ -36,23 +33,17 @@ export async function loader({ context }: Route.LoaderArgs) {
 }
 
 export default function Newsletters({ loaderData }: Route.ComponentProps) {
-  const { documents } = loaderData;
-
   return (
-    <Stack gap={6}>
-      <Title as="h1" size={2}>
-        {PAGES.newsletters.name}
-      </Title>
-
-      {documents.length === 0 ? (
-        <section aria-label="Newsletter archive">
-          <Empty kind="nothing-yet" title="No issues yet." />
-        </section>
-      ) : (
-        <section aria-label="Newsletter archive">
-          <DocumentIndex docs={documents} basePath="/newsletters" label="Newsletter issues" />
-        </section>
-      )}
-    </Stack>
+    <DocumentCollection
+      title={PAGES.newsletters.name}
+      sections={[
+        {
+          docs: loaderData.documents,
+          basePath: "/newsletters",
+          label: "Newsletter archive",
+          empty: "No issues yet.",
+        },
+      ]}
+    />
   );
 }

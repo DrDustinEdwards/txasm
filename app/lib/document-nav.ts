@@ -12,6 +12,8 @@ export const CATEGORY_PATHS: Partial<
   newsletter: { basePath: "/newsletters", title: "Newsletters" },
   abstract_book: { basePath: "/archive/abstract-books", title: "Abstract Books" },
   program: { basePath: "/archive/programs", title: "Programs" },
+  // The branch's written histories: the documents of category "other" (the only public documents that are not a series).
+  other: { basePath: "/history", title: "History" },
 };
 
 // Map an /archive URL segment to its document category. Newsletters have their
