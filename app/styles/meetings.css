@@ -1,5 +1,7 @@
 /* The meetings list and a meeting's abstracts. */
 
+@import "capsomer/detail-panel.css";
+
 .meetings-later {
   display: grid;
   gap: var(--space-2);
