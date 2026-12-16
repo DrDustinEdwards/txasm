@@ -105,8 +105,12 @@ export default function Meetings({ loaderData }: Route.ComponentProps) {
         </Title>
         {chart ? (
           <div data-island="chart-drawer">
-            <button type="button" className="cap-btn" data-cap-detail-open="meetings-chart">
-              Accepted abstracts at each meeting
+            <button
+              type="button"
+              className="cap-btn cap-detail-tab"
+              data-cap-detail-open="meetings-chart"
+            >
+              Chart
             </button>
             <dialog
               className="cap-dialog cap-detail"
