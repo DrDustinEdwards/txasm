@@ -11,7 +11,7 @@ test("the timeline runs oldest first and every line names a source on this site"
   );
   for (const line of [...MILESTONES, ...STORY]) {
     const { href, title } = line.source;
-    assert.match(href, /^\/(history|newsletters)\/[a-z0-9-]+$/);
+    assert.match(href, /^\/(archives|newsletters)\/[a-z0-9-]+$/);
     assert.notEqual(title, "");
   }
   assert.equal(new Set(STORY.map((s) => s.id)).size, STORY.length);
