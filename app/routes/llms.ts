@@ -81,6 +81,11 @@ const HUBS = [
     description: "Host cities of the branch meetings since its founding.",
   },
   {
+    path: "/history",
+    title: "History",
+    description: "Written histories of the branch since its founding in 1941, each a PDF.",
+  },
+  {
     path: "/sponsorship",
     title: "Sponsorship",
     description: "Sponsoring the meetings and student microbiologists.",

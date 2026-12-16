@@ -531,6 +531,46 @@ test("the feed lists the newest published documents and nothing unpublished", as
   assert.doesNotMatch(xml, /Hidden draft/);
 });
 
+test("the History page lists the published histories oldest first and leaves drafts out", async () => {
+  await db.batch([
+    db.prepare(
+      "INSERT INTO document (id, category, status, source, title, r2_key, file_name, slug, year, created_at, updated_at) VALUES ('d-his1', 'other', 'published', 'uploaded', 'Later history', 'his1.pdf', 'his1.pdf', 'later-history', 1974, 5, 5)",
+    ),
+    db.prepare(
+      "INSERT INTO document (id, category, status, source, title, r2_key, file_name, slug, year, created_at, updated_at) VALUES ('d-his2', 'other', 'published', 'uploaded', 'Earlier history', 'his2.pdf', 'his2.pdf', 'earlier-history', 1961, 5, 5)",
+    ),
+    db.prepare(
+      "INSERT INTO document (id, category, status, source, title, r2_key, file_name, slug, year, created_at, updated_at) VALUES ('d-his3', 'other', 'draft', 'uploaded', 'Draft history', 'his3.pdf', 'his3.pdf', 'draft-history', 1960, 5, 5)",
+    ),
+  ]);
+  const { loader } = await import("../app/routes/history");
+  const data = (await loader({
+    request: request("/history"),
+    params: {},
+    context: asRouteContext(),
+  } as never)) as { documents: { slug: string }[] };
+  assert.deepEqual(
+    data.documents.map((d) => d.slug).filter((slug) => slug.endsWith("-history")),
+    ["earlier-history", "later-history"],
+  );
+  const { loader: page } = await import("../app/routes/history.$slug");
+  const one = (await page({
+    request: request("/history/later-history"),
+    params: { slug: "later-history" },
+    context: asRouteContext(),
+  } as never)) as { basePath: string; doc: { title: string } };
+  assert.equal(one.basePath, "/history");
+  await assert.rejects(
+    Promise.resolve(
+      page({
+        request: request("/history/draft-history"),
+        params: { slug: "draft-history" },
+        context: asRouteContext(),
+      } as never),
+    ),
+  );
+});
+
 async function paymentRoute() {
   const reader = (await db
     .prepare("SELECT id FROM user WHERE email = 'reader@example.com'")

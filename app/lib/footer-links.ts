@@ -12,8 +12,8 @@ interface FooterLink {
 const STANDING = [PAGES.contact, PAGES.accessibility, PAGES.privacy];
 const SECTIONS = [
   PAGES.meetings,
-  PAGES.newsletters,
   PAGES.trail,
+  PAGES.history,
   PAGES.sponsorship,
   PAGES.awards,
   PAGES.officers,

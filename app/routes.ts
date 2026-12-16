@@ -19,6 +19,8 @@ export default [
     route("newsletters/:slug", "routes/newsletters.$slug.tsx"),
     route("archive/:category", "routes/archive.$category.tsx"),
     route("archive/:category/:slug", "routes/archive.$category.$slug.tsx"),
+    route("history", "routes/history.tsx"),
+    route("history/:slug", "routes/history.$slug.tsx"),
     route("trail", "routes/trail.tsx"),
     route("registration", "routes/registration.tsx"),
     route(":page", "routes/registration-archive.tsx"),

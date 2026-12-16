@@ -30,7 +30,11 @@ const PAST: HeaderGroup = {
 
 const BRANCH: HeaderGroup = {
   label: "Branch",
-  links: [pageLink(PAGES.newsletters), pageLink(PAGES.trail), pageLink(PAGES.sponsorship)],
+  links: [
+    pageLink(PAGES.trail),
+    pageLink(PAGES.history),
+    pageLink(PAGES.sponsorship),
+  ],
 };
 
 function nextLinks(next: MenuMeeting) {
