@@ -239,13 +239,13 @@ function adminTools(env: Env, purge: Purge): Record<string, Tool> {
         return { merged: loserId, into: winnerId };
       }),
     },
-    purge_pages: {
+    refresh_cache: {
       description:
         "Drops the stored public pages so the next visit renders from the live database. Run it after a change made by hand to the database (a data load), which the site cannot see; the tools above and the admin pages do it themselves. dry_run says what it would drop and drops nothing.",
       run: tool(async (_actor, args) =>
         flag(args, "dry_run")
           ? { wouldDrop: "the stored public pages" }
-          : { purged: await purge("admin api purge_pages") },
+          : { purged: await purge("admin api refresh_cache") },
       ),
     },
     email_presenter_times: {

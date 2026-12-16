@@ -234,10 +234,10 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
     handler: (env, args, signal) => confirmedApiTool(env, "merge_people", args, signal),
   },
   {
-    name: "txasm_purge_pages",
+    name: "txasm_refresh_cache",
     scope: "write",
     config: {
-      title: "Refresh the public pages",
+      title: "Refresh the stored pages",
       description:
         "Drops the stored public pages so the next visit shows the live database. Use it after a change made by hand " +
         "to the database (a data load), which the site cannot see; the other write tools and the admin pages do it " +
@@ -246,7 +246,7 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
       outputSchema: loose({ ...confirmationFields }),
       annotations: WRITE,
     },
-    handler: (env, args, signal) => confirmedApiTool(env, "purge_pages", args, signal),
+    handler: (env, args, signal) => confirmedApiTool(env, "refresh_cache", args, signal),
   },
   {
     name: "txasm_email_presenter_times",

@@ -276,7 +276,7 @@ test("a tool that really changes something purges the stored pages, and a previe
     return (await response.json()) as { data?: Record<string, unknown> };
   };
   await run("load_member_list", { dry_run: true });
-  await run("purge_pages", { dry_run: true });
+  await run("refresh_cache", { dry_run: true });
   await run("set_officer_school", {
     name: "Nobody Listed",
     institution: "Nowhere",
@@ -284,7 +284,7 @@ test("a tool that really changes something purges the stored pages, and a previe
   });
   assert.deepEqual(reasons, [], "a preview or a refused write drops nothing");
   await run("load_member_list", { dry_run: false });
-  const purged = await run("purge_pages", { dry_run: false });
-  assert.deepEqual(reasons, ["admin api load_member_list", "admin api purge_pages"]);
+  const purged = await run("refresh_cache", { dry_run: false });
+  assert.deepEqual(reasons, ["admin api load_member_list", "admin api refresh_cache"]);
   assert.equal(purged.data?.purged, true);
 });

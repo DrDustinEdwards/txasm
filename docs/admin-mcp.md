@@ -24,7 +24,7 @@ names to review, the membership list, and emailing presenters their times. It is
 | `txasm_add_school`            | write | Other Schools on a person's page                                                                            |
 | `txasm_set_officer_school`    | write | The school on an old officer line that printed none                                                         |
 | `txasm_merge_people`          | write | Merge on a person's page                                                                                    |
-| `txasm_purge_pages`           | write | Drops the stored public pages after a change made by hand to the database                                   |
+| `txasm_refresh_cache`         | write | Drops the stored public pages after a change made by hand to the database                                   |
 | `txasm_email_presenter_times` | write | Email Presenters Their Times                                                                                |
 
 ## Turning it on
