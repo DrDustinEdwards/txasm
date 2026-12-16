@@ -73,7 +73,6 @@ export default function AwardPage({ loaderData }: Route.ComponentProps) {
   const plain = years.every((g) =>
     g.categories.every((c) => c.recipients.every((r) => !r.placement)),
   );
-  const yearId = (y: string) => `y${y.replace(/[^0-9a-z]+/gi, "-")}`;
 
   return (
     <Stack gap={6}>
@@ -100,19 +99,9 @@ export default function AwardPage({ loaderData }: Route.ComponentProps) {
         </section>
       ) : (
         <>
-          {years.length > 1 ? (
-            <nav aria-label="Jump to a year" className="aw-jump">
-              {years.map((g) => (
-                <a key={g.year} href={`#${yearId(g.year)}`}>
-                  {yearText(g.year)}
-                </a>
-              ))}
-            </nav>
-          ) : null}
-
           <section aria-label="Recipients by year">
             {years.map((group) => (
-              <div key={group.year} className="aw-year" id={yearId(group.year)}>
+              <div key={group.year} className="aw-year">
                 <Title as="h2" size={4}>
                   {yearText(group.year)}
                 </Title>
