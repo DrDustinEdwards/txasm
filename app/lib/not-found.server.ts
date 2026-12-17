@@ -14,7 +14,7 @@ export async function throwNotFound(
   request: Request,
 ): Promise<never> {
   const pathname = new URL(request.url).pathname;
-  const moved = legacyRedirectResponse(pathname);
+  const moved = legacyRedirectResponse(request);
   // An old "*-award" address only moves when that award (or the name it was renamed from) exists, else it is a 404.
   const slug = awardSlugOf(pathname);
   if (moved && (!slug || (await awardExists(context, slug)))) throw moved;

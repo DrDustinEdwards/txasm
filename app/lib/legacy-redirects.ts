@@ -1,3 +1,6 @@
+import { redirectResponse } from "@dustinedwards/site-runtime/http";
+import { redirectStatus } from "@dustinedwards/site-runtime/url";
+
 // Where an address on the old WordPress txasm.org goes on this site, so a link, a bookmark or a search result from
 // before the cutover still lands on the same thing. Pure and rule-based: a meeting's program, abstract book and
 // newsletter share one pattern, so a new meeting needs no entry here. An address with no match returns null (a 404).
@@ -64,15 +67,20 @@ export function awardSlugOf(pathname: string): string | null {
   return legacyRedirect(pathname)?.match(/^\/awards\/([a-z-]+)$/)?.[1] ?? null;
 }
 
-/** The 301 for an old address, or null when it has no new counterpart. A move is permanent, so a day's cache is fair. */
-export function legacyRedirectResponse(pathname: string): Response | null {
-  const to = legacyRedirect(pathname);
-  return to
-    ? new Response(null, {
-        status: 301,
-        headers: { Location: to, "Cache-Control": "public, max-age=86400" },
-      })
-    : null;
+/** A permanent move to `to`, an absolute address with the request's query kept (the platform reads Location as a full address and fails on a bare path). A move is permanent, so a day's cache is fair. */
+function moved(request: Request, to: string): Response {
+  const url = new URL(request.url);
+  const location = new URL(to, url);
+  if (!location.search) location.search = url.search;
+  return redirectResponse(location.href, redirectStatus(request.method), {
+    "Cache-Control": "public, max-age=86400",
+  });
+}
+
+/** The permanent redirect for an old address, or null when it has no new counterpart. */
+export function legacyRedirectResponse(request: Request): Response | null {
+  const to = legacyRedirect(new URL(request.url).pathname);
+  return to ? moved(request, to) : null;
 }
 
 // The public hubs whose paths are all lowercase, so a capitalized address is the same page under a second URL.
@@ -94,19 +102,9 @@ const LOWERCASE_HUBS = new Set([
  * ("/Meetings") goes to its lowercase one. Null leaves the request to the platform. Only a path of up to three segments
  * is lowercased: a longer one may end in an identifier whose case matters.
  */
-export function earlyRedirect(url: URL): Response | null {
-  const to = earlyTarget(url.pathname);
-  if (!to) return null;
-  // Absolute, with the query kept: the platform reads this Location as a full address and fails on a bare path.
-  const location = new URL(to, url);
-  if (!location.search) location.search = url.search;
-  return new Response(null, {
-    status: 301,
-    headers: {
-      Location: location.href,
-      "Cache-Control": "public, max-age=86400",
-    },
-  });
+export function earlyRedirect(request: Request): Response | null {
+  const to = earlyTarget(new URL(request.url).pathname);
+  return to ? moved(request, to) : null;
 }
 
 function earlyTarget(pathname: string): string | null {
