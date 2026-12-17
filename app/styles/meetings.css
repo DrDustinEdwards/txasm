@@ -2,6 +2,11 @@
 
 @import "capsomer/detail-panel.css";
 
+/* The chart says what it shows in its title; its finding line under the title only repeats the span and total. */
+#meetings-chart .enarratio-finding {
+  display: none;
+}
+
 .meetings-later {
   display: grid;
   gap: var(--space-2);
