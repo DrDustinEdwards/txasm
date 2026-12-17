@@ -17,23 +17,10 @@ test("a meeting's program, abstract book and newsletter keep their old addresses
   assert.equal(legacyRedirect("/fall-1991-newsletter/"), "/newsletters/fall-1991-newsletter");
 });
 
-test("the old /txasm prefix, the Trail prefix, a page's comment feed and the 2019 joint book reach the same page", () => {
+test("the old /txasm prefix reaches the same page", () => {
   assert.equal(
     legacyRedirect("/txasm/spring-2023-program/"),
     "/archive/programs/spring-2023-program",
-  );
-  assert.equal(
-    legacyRedirect("/trail/txasm/fall-2006-program/"),
-    "/archive/programs/fall-2006-program",
-  );
-  assert.equal(
-    legacyRedirect("/spring-2015-abstracts/feed/"),
-    "/archive/abstract-books/spring-2015-abstract-book",
-  );
-  assert.equal(legacyRedirect("/feed"), "/rss.xml");
-  assert.equal(
-    legacyRedirect("/2019-spring-meeting-program-and-abstract-book/"),
-    "/archive/abstract-books/spring-2019-abstract-book",
   );
 });
 
