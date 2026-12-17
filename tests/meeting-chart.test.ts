@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { barChart } from "enarratio/lite/bar";
 import { abstractMixChart, MIN_MEETINGS, POSTER, TALK } from "../app/lib/meeting-chart";
 import type { AbstractMix } from "../app/lib/data-access/editions";
 
@@ -46,4 +47,14 @@ test("the finding is one short line: the total and the span of meetings", () => 
   assert.equal(chart.meetings, 3);
   assert.equal(chart.finding, "308 accepted abstracts, Spring 2024 to Spring 2025.");
   assert.equal(chart.options.alt, chart.finding);
+});
+
+test("the drawn chart shows its Sound, Range and Download controls as icons", () => {
+  const chart = abstractMixChart([
+    mix(2024, "spring", 9, 79),
+    mix(2024, "fall", 10, 118),
+    mix(2025, "spring", 14, 78),
+  ])!;
+  const html = barChart({ ...chart.options, width: 640, height: 320 });
+  assert.match(html, /data-enarratio-icon-controls/);
 });
