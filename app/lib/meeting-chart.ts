@@ -54,6 +54,7 @@ export function abstractMixChart(mix: readonly AbstractMix[]): MixChart | null {
       yLabel: null,
       summary: false,
       csv: true,
+      iconControls: true,
     },
   };
 }
