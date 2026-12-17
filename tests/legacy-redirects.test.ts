@@ -61,11 +61,17 @@ test("an address with no old counterpart is not redirected", () => {
   assert.equal(legacyRedirect("/"), null);
 });
 
+const req = (path: string, method = "GET") =>
+  new Request(new URL(path, "https://txasm.test"), { method });
+
 test("an old address answers with a 301 to its new page, and any other with nothing", () => {
-  const moved = legacyRedirectResponse("/fall-2024-program");
+  const moved = legacyRedirectResponse(req("/fall-2024-program"));
   assert.equal(moved?.status, 301);
-  assert.equal(moved?.headers.get("location"), "/archive/programs/fall-2024-program");
-  assert.equal(legacyRedirectResponse("/no-such-page"), null);
+  assert.equal(
+    moved?.headers.get("location"),
+    "https://txasm.test/archive/programs/fall-2024-program",
+  );
+  assert.equal(legacyRedirectResponse(req("/no-such-page")), null);
 });
 
 test("WordPress machine addresses and the breadcrumb parents have a place", () => {
@@ -75,12 +81,12 @@ test("WordPress machine addresses and the breadcrumb parents have a place", () =
   assert.equal(legacyRedirect("/meetings/fall-2026"), null);
   assert.equal(legacyRedirect("/archive"), "/meetings");
   assert.equal(
-    legacyRedirectResponse("/feed")?.headers.get("cache-control"),
+    legacyRedirectResponse(req("/feed"))?.headers.get("cache-control"),
     "public, max-age=86400",
   );
 });
 
-const early = (path: string) => earlyRedirect(new URL(path, "https://txasm.test"));
+const early = (path: string, method = "GET") => earlyRedirect(req(path, method));
 
 test("an old address with a slash takes one hop, a capitalized hub goes to lowercase, the rest is left alone", () => {
   assert.equal(
@@ -94,6 +100,8 @@ test("an old address with a slash takes one hop, a capitalized hub goes to lower
     "https://txasm.test/meetings?q=phage",
   );
   assert.equal(early("/AWARDEES")?.status, 301);
+  // A form posted to an old address is sent on with its method and body (308), not turned into a GET.
+  assert.equal(early("/Meetings", "POST")?.status, 308);
   assert.equal(
     early("/meetings/Fall-2026")?.headers.get("location"),
     "https://txasm.test/meetings/fall-2026",
