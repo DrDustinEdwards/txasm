@@ -7,9 +7,8 @@ import { redirectStatus } from "@dustinedwards/site-runtime/url";
 
 const SEASON = "(spring|fall)-(\\d{4})";
 
-// The old site kept some pages under a /txasm prefix (the germomics.com days), or /trail/txasm for the Trail's pages;
-// all forms reach the same page.
-const PREFIX = /^\/(?:trail\/)?txasm(?=\/)/;
+// The old site kept some pages under a /txasm prefix (the germomics.com days); both forms reach the same page.
+const PREFIX = /^\/txasm(?=\/)/;
 
 const RULES: ReadonlyArray<readonly [RegExp, (m: RegExpMatchArray) => string]> = [
   [new RegExp(`^/${SEASON}-program$`), (m) => `/archive/programs/${m[1]}-${m[2]}-program`],
@@ -19,11 +18,6 @@ const RULES: ReadonlyArray<readonly [RegExp, (m: RegExpMatchArray) => string]> =
   ],
   [new RegExp(`^/${SEASON}-newsletter$`), (m) => `/newsletters/${m[1]}-${m[2]}-newsletter`],
   // The old pages for past meetings' registration and visitors were about one meeting's logistics (/registration is a page here).
-  // The 2019 program and abstract book were one old page, named year first.
-  [
-    /^\/(\d{4})-(spring|fall)-meeting-program-and-abstract-book$/,
-    (m) => `/archive/abstract-books/${m[2]}-${m[1]}-abstract-book`,
-  ],
   [new RegExp(`^/${SEASON}-meeting-information$`), () => "/meetings"],
   [new RegExp(`^/registration-\\d{4}-(spring|fall)$`), () => "/meetings"],
   [/^\/programs$/, () => "/meetings?has=program"],
@@ -52,9 +46,7 @@ export function legacyRedirect(pathname: string): string | null {
   const path = pathname
     .toLowerCase()
     .replace(PREFIX, "")
-    .replace(/(?<=.)\/$/, "")
-    // WordPress gave every page a comment feed at <page>/feed; it goes where the page goes.
-    .replace(/(?<=.)\/feed$/, "");
+    .replace(/(?<=.)\/$/, "");
   for (const [pattern, to] of RULES) {
     const match = path.match(pattern);
     if (match) return to(match);
