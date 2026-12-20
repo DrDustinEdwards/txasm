@@ -95,7 +95,7 @@ jobs:
     concurrency:
       group: deploy
       cancel-in-progress: false
-    uses: DrDustinEdwards/devkit/.github/workflows/worker-deploy.yml@fb6df52d0fbbfc9ecba386a77be74c7264b6e447 # v1.0.1
+    uses: DrDustinEdwards/devkit/.github/workflows/worker-deploy.yml@aead129c6e662298e46636b340046f7d3cd05882 # v1.0.3
     with:
       worker-name: txasm
       # site-runtime withAdminIdle's key, minted once by the deploy and never shown (devkit "generated-secrets").
