@@ -16,13 +16,13 @@
     "@drdustinedwards/site-helpers": "github:DrDustinEdwards/prelum#v1.1.0",
     "@dustinedwards/site-runtime": "github:DrDustinEdwards/site-runtime#v1.2.0",
     "@modelcontextprotocol/server": "2.4.0",
-    "agents": "0.36.0",
+    "agents": "0.37.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@dustinedwards/devkit": "github:DrDustinEdwards/devkit#v1.0.4",
-    "@modelcontextprotocol/conformance": "0.2.0-alpha.12",
-    "typescript": "7.0.2",
+    "@modelcontextprotocol/conformance": "0.2.0",
+    "typescript": "7.1.2",
     "wrangler": "4.168.0"
   },
   "engines": {

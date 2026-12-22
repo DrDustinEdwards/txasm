@@ -77,7 +77,7 @@ export async function paid(count = 1) {
   assert.equal(await finishCheckout(da, provider(), mentor, started.paymentId, false), "paid");
   return { ...started, captureId: paypal.orders.get(started.orderId)?.captureId ?? "" };
 }
-export const disputeRows = (paymentId: string) =>
+export const disputeRows = (paymentId: string): Promise<{ results: Record<string, unknown>[] }> =>
   db
     .prepare("SELECT * FROM payment_dispute WHERE payment_id = ?")
     .bind(paymentId)
