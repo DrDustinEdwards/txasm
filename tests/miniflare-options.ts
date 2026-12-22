@@ -11,7 +11,7 @@ export function storageOnly(d1: string[], r2: string[] = []): MiniflareOptions {
       {
         config: {
           name: "storage",
-          compatibilityDate: "2026-12-22",
+          compatibilityDate: "2026-01-01",
           manifest: {
             mainModule: "index.js",
             modules: {
