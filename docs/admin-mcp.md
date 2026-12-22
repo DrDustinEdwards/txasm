@@ -34,8 +34,8 @@ The Worker does not deploy until the repository variable `MCP_DEPLOY` is `true`
 
 1. Make one random value of at least 32 characters and set it as `ADMIN_OPERATOR_TOKEN` on both Workers (`txasm` and
    `txasm-admin-mcp`).
-2. Create the KV namespace `txasm-admin-mcp-oauth` and the R2 bucket `txasm-admin-mcp-tool-calls` (with a lock rule on
-   `tool-calls/`).
+2. Create the KV namespace `txasm-admin-mcp-oauth` and the R2 bucket `txasm-admin-mcp-tool-calls` (with a
+   one-year lock rule and a 366-day expiry rule on `tool-calls/`).
 3. In Cloudflare Zero Trust, add an Access for SaaS (OIDC) application with the redirect URL
    `https://admin-mcp.txasm.org/callback`, and set its client id and secret on `txasm-admin-mcp` as
    `ACCESS_SAAS_CLIENT_ID` and `ACCESS_SAAS_CLIENT_SECRET`; set `ADMIN_EMAIL` there too.
