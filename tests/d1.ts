@@ -29,7 +29,12 @@ export async function openTestData() {
 type TestDb = Awaited<ReturnType<Awaited<ReturnType<typeof openTestData>>["mf"]["getD1Database"]>>;
 
 /** A statement that inserts a user; its address and name default from its id. */
-export const insertUser = (db: TestDb, id: string, email = `${id}@example.com`, name = id) =>
+export const insertUser = (
+  db: TestDb,
+  id: string,
+  email = `${id}@example.com`,
+  name = id,
+): ReturnType<TestDb["prepare"]> =>
   db
     .prepare("INSERT INTO user (id, email, name, created_at, updated_at) VALUES (?, ?, ?, 1, 1)")
     .bind(id, email, name);
