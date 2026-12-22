@@ -23,7 +23,7 @@
     "@dustinedwards/devkit": "github:DrDustinEdwards/devkit#v1.0.4",
     "@modelcontextprotocol/conformance": "0.2.0",
     "typescript": "7.1.2",
-    "wrangler": "4.173.1"
+    "wrangler": "4.176.0"
   },
   "engines": {
     "node": "26.13.1"
