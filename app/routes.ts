@@ -98,6 +98,15 @@ export default [
     route("admin/trail", "routes/admin.trail.tsx"),
     route("admin/editions/new", "routes/admin.editions.new.tsx"),
     route("admin/editions/:editionId", "routes/admin.editions.$editionId.tsx"),
+    route("admin/editions/:editionId/planning", "routes/admin.editions.$editionId.planning.tsx"),
+    route(
+      "admin/editions/:editionId/planning/budget",
+      "routes/admin.editions.$editionId.planning.budget.tsx",
+    ),
+    route(
+      "admin/editions/:editionId/planning/venue",
+      "routes/admin.editions.$editionId.planning.venue.tsx",
+    ),
     route("admin/editions/:editionId/settings", "routes/admin.editions.$editionId.settings.tsx"),
     route(
       "admin/editions/:editionId/categories",

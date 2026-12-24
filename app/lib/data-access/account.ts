@@ -119,6 +119,11 @@ export function createAccount(db: DB) {
                 .update(schema.abstract)
                 .set({ mentorEmail: null, mentorName: null })
                 .where(sql`lower(${schema.abstract.mentorEmail}) = ${account.email.toLowerCase()}`),
+              // A meeting plan's contact with this address keeps the name the organizers typed, and loses how to reach them.
+              db
+                .update(schema.planContact)
+                .set({ email: null, phone: null })
+                .where(eq(schema.planContact.email, account.email.toLowerCase())),
               // The address no longer finds the person, unless the person is named on a public page.
               db
                 .delete(schema.personEmail)

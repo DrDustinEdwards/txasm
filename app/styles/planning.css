@@ -1,0 +1,177 @@
+/* A meeting's plan (components/planning-page.tsx): lists of tasks, contacts, and meals, and the budget tables. */
+.plan-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.plan-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: var(--line-w) solid var(--line);
+}
+.plan-row {
+  border-block-end: var(--line-w) solid var(--line);
+}
+.plan-row-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+.plan-row-body {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 0%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.plan-name {
+  font-weight: var(--weight-medium);
+}
+.plan-row[data-done] .plan-name {
+  color: var(--muted);
+  font-weight: var(--weight-regular);
+}
+.plan-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  color: var(--muted);
+  font-size: var(--fs-detail);
+}
+.plan-note {
+  color: var(--muted);
+  font-size: var(--fs-detail);
+  white-space: pre-line;
+}
+.plan-row-detail {
+  padding-block: var(--space-3) var(--space-5);
+}
+
+/* The checkbox's label is the size of a finger, so ticking never needs aim. */
+.plan-done {
+  flex: none;
+}
+.plan-row-line > .plan-done label {
+  display: grid;
+  place-items: center;
+  inline-size: var(--control);
+  min-block-size: var(--control);
+  /* Centered on the task's first line. */
+  margin-block-start: calc((1lh - var(--control)) / 2);
+  margin-inline-start: calc(var(--space-2) * -1);
+  cursor: pointer;
+}
+
+.plan-steps,
+.plan-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan-steps label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--target);
+  cursor: pointer;
+}
+.plan-steps label:has(:checked) {
+  color: var(--muted);
+}
+.plan-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+}
+.plan-links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
+}
+
+.plan-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.plan-start {
+  justify-content: center;
+}
+
+/* The budget tables: the two amounts keep one width, so income and expenses line up down the page. */
+.plan-budget {
+  table-layout: fixed;
+}
+.plan-budget :is(td, th):not(:first-child, [colspan]) {
+  inline-size: 7.5rem;
+}
+.plan-budget :is(td, th):last-child:not([colspan]) {
+  inline-size: 5rem;
+  text-align: end;
+}
+.plan-budget :is(td, th):first-child {
+  overflow-wrap: anywhere;
+}
+.plan-budget td[data-num] {
+  white-space: nowrap;
+}
+/* A heading's row carries the sums of the lines under it. */
+.plan-budget [scope="rowgroup"],
+.plan-budget [scope="rowgroup"] ~ td {
+  padding-block-start: var(--space-5);
+  font-weight: var(--weight-semibold);
+}
+.plan-budget [scope="rowgroup"] ~ td {
+  color: var(--muted);
+}
+.plan-budget .plan-note {
+  display: block;
+  font-weight: var(--weight-regular);
+}
+@media (width < 48rem) {
+  .plan-budget :is(td, th) {
+    padding-inline: var(--space-2);
+  }
+  .plan-budget :is(td, th):first-child {
+    padding-inline-start: 0;
+  }
+  .plan-budget :is(td, th):not(:first-child, [colspan]) {
+    inline-size: 5.75rem;
+  }
+  .plan-budget :is(td, th):last-child:not([colspan]) {
+    inline-size: 3.75rem;
+    padding-inline-end: 0;
+  }
+}
+/* The summary has no Edit column, so its last column is an amount too, with room for a minus sign. */
+.plan-budget.plan-sums :is(td, th):not(:first-child) {
+  inline-size: 7.5rem;
+}
+@media (width < 48rem) {
+  .plan-budget.plan-sums :is(td, th):not(:first-child) {
+    inline-size: 6.5rem;
+  }
+}
+
+.plan-lines {
+  white-space: pre-line;
+}
+/* Links a thumb can hit: a phone number and an email are full targets, and a task's page is a little taller than its line. */
+.plan-meta a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.75rem;
+}
+.plan-reach {
+  row-gap: 0;
+}
+.plan-reach a {
+  min-block-size: var(--target);
+}
