@@ -90,7 +90,7 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Abstract Spreadsheet",
-        text: "Download status, level, topic, format, authors, affiliations and decision from the Reviewers or Decisions page.",
+        text: "Download status, level, topic, format, authors, affiliations, and decision from the Reviewers or Decisions page.",
         tag: "Chairs",
         ...MEETINGS,
       },
