@@ -140,10 +140,6 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
     >
       <FormStatus status={status} />
 
-      <Text size="small" tone="muted">
-        Scores are out of {results.maxTotal}.
-      </Text>
-
       {results.closedAt ? null : (
         <Banner tone="info">Judging is still open, so these results can change.</Banner>
       )}
@@ -157,16 +153,21 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
       ) : null}
 
       {results.groups.map((group) => (
-        <Stack as="section" gap={2} key={`${group.level}-${group.format}`}>
+        <Stack as="section" gap={2} key={`${group.level}-${group.format}-${group.topic}`}>
           <Title as="h2" size={4}>
-            {competitionGroupTitle(group.level, group.format)}
+            {competitionGroupTitle(group.level, group.format, group.topic)}
           </Title>
+          {group.maxTotal > 0 ? (
+            <Text size="small" tone="muted">
+              Scores are out of {group.maxTotal}.
+            </Text>
+          ) : null}
           <AdminList
             base={`${base}/results`}
             spec={PLAIN_SPEC}
             view={plainView(group.entries)}
             columns={columns}
-            caption={`${competitionGroupTitle(group.level, group.format)} results`}
+            caption={`${competitionGroupTitle(group.level, group.format, group.topic)} results`}
             noun="presentations"
             searchLabel="Search Presentations"
             rowName={(entry) => entry.code ?? entry.presenter}
@@ -214,6 +215,7 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
                           <NativeSelect
                             id={`award-${entry.id}`}
                             name="awardId"
+                            defaultValue={group.awardId ?? undefined}
                             options={awards.map((award) => ({
                               value: award.id,
                               label: award.name,

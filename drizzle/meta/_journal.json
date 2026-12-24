@@ -694,6 +694,13 @@
       "when": 1797348775615,
       "tag": "0098_abstract_post_baccalaureate",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "6",
+      "when": 1798134836866,
+      "tag": "0099_judging_rubrics",
+      "breakpoints": true
     }
   ]
 }

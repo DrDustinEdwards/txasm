@@ -23,6 +23,11 @@ export const award = sqliteTable("award", {
   sortOrder: integer("sort_order").notNull().default(0),
   // A student award (the presentation awards): its winners are students, who get no public profile page.
   forStudents: integer("for_students", { mode: "boolean" }).notNull().default(false),
+  // Which presentations compete for it, and the category line its certificate prints. Null reads them from the
+  // description (app/lib/award-competition.ts).
+  competitionLevel: text("competition_level", { enum: ["undergraduate", "graduate"] }),
+  competitionFormat: text("competition_format", { enum: ["oral", "poster"] }),
+  categoryLine: text("category_line"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

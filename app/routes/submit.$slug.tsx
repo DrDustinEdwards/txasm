@@ -1,3 +1,4 @@
+import { RUBRIC_KINDS } from "~/lib/rubrics";
 import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Text, Title } from "capsomer/react/text";
@@ -164,13 +165,22 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
                 <Title as="h3" size={4}>
                   How student awards are scored
                 </Title>
-                <ul className="member-bullets">
-                  {rubric.map((item) => (
-                    <li key={item.id}>
-                      <strong>{item.label}.</strong> {item.description}
-                    </li>
-                  ))}
-                </ul>
+                {RUBRIC_KINDS.map((kind) => {
+                  const items = rubric.filter((item) => item.rubric === kind);
+                  return items.length === 0 ? null : (
+                    <Stack gap={2} key={kind}>
+                      <strong>{kind === "poster" ? "Posters" : "Talks"}</strong>
+                      <ul className="member-bullets">
+                        {items.map((item) => (
+                          <li key={item.id}>
+                            <strong>{item.label}</strong>
+                            {item.description ? `: ${item.description}` : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </Stack>
+                  );
+                })}
               </div>
             ) : null}
             <Text size="small" tone="muted">

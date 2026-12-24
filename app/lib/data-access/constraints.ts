@@ -57,7 +57,7 @@ function schemaRules(): Rule[] {
 }
 
 // What the access layer already enforces, as the database's last word. Prices are cents, whole and not negative, and at
-// most $10,000 (MAX_FEE_CENTS in registration-fees.ts); a judge's score is 1 to 5 (JUDGING_SCORES); a reviewer's score is
+// most $10,000 (MAX_FEE_CENTS in registration-fees.ts); a judge's score is inside its rubric's scale (rubrics.ts); a reviewer's score is
 // inside its criterion's scale.
 const MAX_FEE_CENTS = 1_000_000;
 const MAX_FEE_CAPACITY = 100_000;
@@ -139,6 +139,12 @@ function moneyAndScoreRules(): Rule[] {
       expr: "typeof(NEW.score) = 'integer' AND NEW.score BETWEEN 1 AND 5",
     },
     {
+      table: "judging_score",
+      name: "a score is inside its rubric's scale",
+      columns: ["score", "item_id"],
+      expr: "typeof(NEW.score) = 'integer' AND NEW.score BETWEEN (SELECT CASE rubric WHEN 'oral' THEN 0 ELSE 1 END FROM judging_item WHERE id = NEW.item_id) AND (SELECT CASE rubric WHEN 'oral' THEN 6 ELSE 5 END FROM judging_item WHERE id = NEW.item_id)",
+    },
+    {
       table: "review_score",
       name: "a score is inside its criterion's scale",
       columns: ["score", "criterion_id"],
@@ -201,6 +207,14 @@ const LATER: { suffix: string; columns: LaterColumns }[] = [
   { suffix: "_spelling", columns: { member_list_entry: ["spelling_added"] } },
   { suffix: "_charts", columns: { platform_settings: ["show_archive_charts"] } },
   { suffix: "_approvals", columns: { abstract: ["approvals_confirmed"] } },
+  {
+    suffix: "_rubrics",
+    columns: {
+      award: ["competition_level", "competition_format"],
+      judging_item: null,
+      judging_score: null,
+    },
+  },
 ];
 const inColumns = (columns: LaterColumns, rule: Rule) => {
   const later = columns[rule.table];

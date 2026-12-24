@@ -70,7 +70,7 @@ keeps before-images, runs only when Dustin says to after a `d1-dump` backup, and
 triggers to each table (`ck_<table>_ins`, `ck_<table>_upd`) that abort a write with a plain message when a column holds a word
 outside its list (every `enum` column and every yes/no column in `app/db/schema.ts`), a price or amount is negative or not whole
 cents, an early price is not under the price or lacks its end date, a limit is not 1 to 100,000, or a score is outside its
-scale (a judge's 1 to 5; a reviewer's inside its criterion's scale). They are triggers, not table CHECKs, because SQLite can
+scale (a judge's inside the rubric's: posters 1 to 5, talks 0 to 6; a reviewer's inside its criterion's scale). They are triggers, not table CHECKs, because SQLite can
 add a CHECK only by rebuilding the table, and a rebuild is a contract migration that blocks automatic deploys (a rebuild is not
 done by hand either, see the end of this section). The file is generated: `npx tsx scripts/db-constraints.ts` prints it, and
 `tests/constraints.test.ts` fails if the file and the generator differ, so a new `enum` value needs a new migration that
