@@ -48,5 +48,6 @@ a:focus-visible {
 /* A link inside a list or a table: its hit area grows to the target height (44 px on a touch screen) without moving
    the lines. Navigation lists and picture credits are left as they are. */
 .txasm-main :is(li, td, th):not(nav *, figure *) a:not([class]) {
-  padding-block: max(0px, (var(--target) - 1lh) / 2);
+  /* An inline box is as tall as its font (about 1.2em), not its line. */
+  padding-block: max(0px, (var(--target) - 1.2em) / 2);
 }
