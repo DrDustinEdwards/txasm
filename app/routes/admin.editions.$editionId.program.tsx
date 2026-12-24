@@ -29,7 +29,13 @@ import { Schedule, ScheduleDayNav } from "capsomer/react/schedule";
 import { GeneratedFile } from "capsomer/react/generated-file";
 import { Status } from "capsomer/react/status";
 import { readForm } from "@dustinedwards/site-runtime/body";
-import { formError, FORM_LIMIT, parseDateTime, parseTimeOnDay } from "~/lib/form.server";
+import {
+  formError,
+  FORM_LIMIT,
+  parseDateTime,
+  parseInvitation,
+  parseTimeOnDay,
+} from "~/lib/form.server";
 import { MEETING_ZONE } from "~/lib/format";
 import schedule from "capsomer/schedule.css?url";
 import generatedFile from "~/styles/generated-file.css?url";
@@ -135,6 +141,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         endsAt: parseTimeOnDay(form.get("sessionDate"), form.get("endsTime")),
         location: String(form.get("location") ?? ""),
         moderator: String(form.get("moderator") ?? ""),
+        moderatorInvitation: parseInvitation(form.get("moderatorInvitation")),
       });
       return { ok: "Session added." };
     }
@@ -156,6 +163,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         endsAt: parseDateTime(form.get("endsAt")),
         location: String(form.get("location") ?? ""),
         moderator: String(form.get("moderator") ?? ""),
+        moderatorInvitation: parseInvitation(form.get("moderatorInvitation")),
       });
       return { ok: "Session saved." };
     }

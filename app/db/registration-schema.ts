@@ -142,6 +142,7 @@ export * from "./judging-schema";
 export * from "./contact-schema";
 export * from "./mail-schema";
 export * from "./outreach-schema";
+export * from "./planning-schema";
 
 // What a meeting lets a registrant do after registering. editsUntil is when they may still change the answers they gave
 // (badge name, diet, access needs); null means until the meeting starts.

@@ -18,6 +18,15 @@ export const MEETING: Item[] = [
     rank: 1,
   },
   {
+    id: "planning",
+    group: MEETING_GROUP,
+    label: "Planning",
+    href: at("/planning"),
+    icon: "planning",
+    rule: { entry: true },
+    rank: 23,
+  },
+  {
     id: "settings",
     group: "Setup",
     label: "Settings",

@@ -241,6 +241,7 @@ export const affiliation = sqliteTable(
 
 import { author } from "./people-schema";
 import { abstract } from "./judging-schema";
+import { invitedSpeaker } from "./sponsor-schema";
 
 export const authorAffiliation = sqliteTable(
   "author_affiliation",
@@ -495,30 +496,6 @@ export const bookEntry = sqliteTable(
   ],
 );
 
-// Invited speakers (keynotes and award lectures a program item can point to) and sponsors, per edition. Bios are
-// sanitized to em/sup/sub.
-
-export const invitedSpeaker = sqliteTable(
-  "invited_speaker",
-  {
-    id: pk(),
-    editionId: text("edition_id")
-      .notNull()
-      .references(() => edition.id, { onDelete: "cascade" }),
-    name: text("name").notNull(),
-    affiliation: text("affiliation"),
-    role: text("role", {
-      enum: ["keynote", "goldschmidt_lecture", "award_lecture", "career", "other"],
-    }),
-    talkTitle: text("talk_title"),
-    bio: text("bio"), // sanitized HTML (em/sup/sub)
-    sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  (t) => [index("ix_invited_speaker_edition").on(t.editionId)],
-);
-
 // Program. The meeting schedule: ordered sessions, each holding ordered items. An item is exactly one of an accepted
 // abstract (abstractId), an invited speaker (speakerId) or a custom entry like a break (customTitle); the data-access
 // layer enforces that, not a DB constraint. kind drives the label and public rendering (keynote, break, meal).
@@ -536,6 +513,9 @@ export const programSession = sqliteTable(
     endsAt: tsMs("ends_at"),
     location: text("location"), // room or hall
     moderator: text("moderator"), // optional session moderator, plain text
+    moderatorInvitation: text("moderator_invitation", {
+      enum: ["invited", "confirmed", "declined"],
+    }),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

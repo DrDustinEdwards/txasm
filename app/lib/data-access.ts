@@ -31,6 +31,7 @@ import { createPaymentEvents } from "./data-access/payment-events";
 import { createRegistrationAdjust } from "./data-access/registration-adjust";
 import { createPaymentList } from "./data-access/payment-list";
 import { createPayments } from "./data-access/payments";
+import { createPlanning } from "./data-access/planning";
 import { createInvitedSpeakers, createSponsors } from "./data-access/speakers-sponsors";
 import { createAwardRecipients } from "./data-access/award-recipients";
 import { createAwards } from "./data-access/awards";
@@ -154,6 +155,7 @@ function createDataAccess(db: DB) {
     registrations: createRegistrations(db),
     payments: createPayments(db),
     paymentList: createPaymentList(db),
+    planning: createPlanning(db),
     abstractCategories: createAbstractCategories(db),
     settings: createSettings(db),
     pages: createPages(db),

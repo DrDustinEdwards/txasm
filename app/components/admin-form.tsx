@@ -28,6 +28,7 @@ export function AdminForm({
   encType,
   children,
   barNote,
+  keepScroll,
 }: {
   intent: string;
   fields?: Record<string, string>;
@@ -48,6 +49,8 @@ export function AdminForm({
   encType?: "multipart/form-data";
   children: ReactNode;
   barNote?: ReactNode;
+  /** A save leaves the page where it is scrolled, for a form opened far down a long list. */
+  keepScroll?: boolean;
 }) {
   const sending = useSending(intent, fields, fetcher);
   const FormComponent = fetcher ? fetcher.Form : Form;
@@ -57,6 +60,7 @@ export function AdminForm({
       action={action}
       encType={encType}
       noValidate
+      preventScrollReset={keepScroll}
       className="form-column"
     >
       <input type="hidden" name="intent" value={intent} />

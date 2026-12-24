@@ -167,8 +167,8 @@ function useClosesOnSuccess(actionData: unknown, close: () => void) {
 }
 
 /** The state of an add panel that opens on demand: the page's Add button opens it, Cancel or a good save closes it. */
-export function useAddPanel(actionData: unknown) {
-  const [open, setOpen] = useState(false);
+export function useAddPanel(actionData: unknown, initial = false) {
+  const [open, setOpen] = useState(initial);
   useClosesOnSuccess(actionData, () => setOpen(false));
   return { open, show: () => setOpen(true), hide: () => setOpen(false) };
 }

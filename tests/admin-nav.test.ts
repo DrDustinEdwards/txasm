@@ -49,7 +49,7 @@ test("an admin outside a meeting sees the platform in plain-word groups", () => 
 test("an admin inside a meeting sees every one of the meeting's pages, grouped by phase, under its name", () => {
   assert.deepEqual(tree(admin, "ed-a"), {
     "(top)": ["Home"],
-    "2027 Spring Meeting": ["Overview"],
+    "2027 Spring Meeting": ["Overview", "Planning"],
     Setup: ["Settings", "Fees", "Abstract Categories", "Roles"],
     Registration: ["Registrations", "Check-In", "Payments", "Badges"],
     Abstracts: [
@@ -73,7 +73,7 @@ test("an officer with one area sees that area's pages and no others", () => {
   assert.deepEqual(tree(treasurer), { "(top)": ["Home"], "Site Setup": ["Features", "Media Kit"] });
   assert.deepEqual(tree(treasurer, "ed-a"), {
     "(top)": ["Home"],
-    "2027 Spring Meeting": ["Overview"],
+    "2027 Spring Meeting": ["Overview", "Planning"],
     Setup: ["Fees"],
     Registration: ["Registrations", "Check-In", "Payments", "Badges"],
     "Site Setup": ["Features", "Media Kit"],
@@ -87,7 +87,7 @@ test("an officer with one area sees that area's pages and no others", () => {
 
 test("a chair of one meeting sees that meeting's chair pages and nothing of another meeting", () => {
   const own = tree(chair, "ed-a");
-  assert.deepEqual(own["2027 Spring Meeting"], ["Overview"]);
+  assert.deepEqual(own["2027 Spring Meeting"], ["Overview", "Planning"]);
   assert.ok(own.Abstracts && own.Program && own.Communication && own.Registration);
   assert.equal(own.Setup, undefined, "fees, categories, roles and settings are not a chair's");
   assert.equal(own["(top)"]?.[0], "Chair Portal");
@@ -215,6 +215,8 @@ test("every admin route is either in the menu or a page reached from one that is
       "admin/editions/:editionId/registrations/:registrationId/change",
       "a registration's page, from Registrations",
     ],
+    ["admin/editions/:editionId/planning/budget", "a tab of Planning"],
+    ["admin/editions/:editionId/planning/venue", "a tab of Planning"],
     ["admin/editions/:editionId/review/:abstractId", "an abstract, from Reviewers"],
     ["admin/access", "Cloudflare Access sign-in"],
     ["admin/access/drift", "the Access drift check"],
@@ -273,6 +275,7 @@ test("one page is current: a page under another's address is its own, and Home a
   assert.equal(now("/admin/nowhere"), undefined);
   const meeting = navFor(admin, "ed-a", "2027 Spring Meeting");
   assert.equal(now("/admin/editions/ed-a", meeting), "Overview");
+  assert.equal(now("/admin/editions/ed-a/planning/budget", meeting), "Planning");
   assert.equal(now("/admin/editions/ed-a/registrations", meeting), "Registrations");
   assert.equal(now("/admin/editions/ed-a/registrations/r-1", meeting), "Registrations");
 });

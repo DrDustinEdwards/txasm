@@ -99,6 +99,24 @@ const PAGES: { path: string; file: string; params?: Record<string, string>; budg
     budget: 5,
   },
   {
+    path: `/admin/editions/${EDITION}/planning`,
+    file: "admin.editions.$editionId.planning",
+    params: { editionId: EDITION },
+    budget: 3,
+  },
+  {
+    path: `/admin/editions/${EDITION}/planning/budget`,
+    file: "admin.editions.$editionId.planning.budget",
+    params: { editionId: EDITION },
+    budget: 4,
+  },
+  {
+    path: `/admin/editions/${EDITION}/planning/venue`,
+    file: "admin.editions.$editionId.planning.venue",
+    params: { editionId: EDITION },
+    budget: 4,
+  },
+  {
     path: `/admin/editions/${EDITION}/registrations`,
     file: "admin.editions.$editionId.registrations",
     params: { editionId: EDITION },

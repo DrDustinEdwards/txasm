@@ -354,6 +354,15 @@ export function speakerRoleLabel(role: SpeakerRole | null): string {
   return role ? (SPEAKER_ROLE_LABELS[role] ?? "Other") : "";
 }
 
+/** Where an invitation to speak or to moderate stands. */
+export const INVITATIONS = ["invited", "confirmed", "declined"] as const;
+export type Invitation = (typeof INVITATIONS)[number];
+export const INVITATION_LABELS: Record<Invitation, string> = {
+  invited: "Invited",
+  confirmed: "Confirmed",
+  declined: "Declined",
+};
+
 // Suggested sponsor tiers; the column is free text, so a meeting can name its own.
 
 export const SPONSOR_TIERS = ["Platinum", "Gold", "Silver", "Bronze", "Partner"] as const;

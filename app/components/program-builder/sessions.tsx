@@ -10,6 +10,8 @@ import { DateTimeField, TextField } from "capsomer/react/field";
 import { Disclosure } from "capsomer/react/disclosure";
 import { AddItemForms, SessionItems } from "./items";
 import { type SpeakerOption } from "./shared";
+import { InvitationField } from "~/components/invitation-field";
+import { INVITATION_LABELS } from "~/lib/vocab";
 import { moveName } from "~/lib/a11y-names";
 import { ConfirmForm } from "~/components/confirm-form";
 
@@ -83,15 +85,19 @@ export function SessionFields({
           />
         </>
       )}
-      <div className="span-2">
-        <TextField
-          id={`mod-${idBase}`}
-          label="Moderator (Optional)"
-          name="moderator"
-          type="text"
-          defaultValue={session?.moderator ?? ""}
-        />
-      </div>
+      <TextField
+        id={`mod-${idBase}`}
+        label="Moderator (Optional)"
+        name="moderator"
+        type="text"
+        defaultValue={session?.moderator ?? ""}
+      />
+      <InvitationField
+        id={`mod-invitation-${idBase}`}
+        name="moderatorInvitation"
+        label="Moderator Invitation"
+        value={session?.moderatorInvitation}
+      />
     </div>
   );
 }
@@ -131,7 +137,12 @@ export function SessionCard({
               )}
             </p>
             {session.moderator ? (
-              <p className="cap-meta">Moderated by {session.moderator}</p>
+              <p className="cap-meta">
+                Moderated by {session.moderator}
+                {session.moderatorInvitation
+                  ? ` (${INVITATION_LABELS[session.moderatorInvitation].toLowerCase()})`
+                  : ""}
+              </p>
             ) : null}
           </div>
           <div className="cap-cluster">

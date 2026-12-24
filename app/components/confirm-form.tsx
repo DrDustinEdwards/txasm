@@ -18,6 +18,8 @@ type ActionProps = {
   fetcher?: FetcherWithComponents<unknown>;
   /** Fields the person fills in before the button (a reason, a note), sent with the hidden ones. */
   controls?: ReactNode;
+  /** The page stays where it is scrolled, for a row far down a long list. */
+  keepScroll?: boolean;
   children: ReactNode;
 };
 
@@ -49,6 +51,7 @@ function ActionForm({
   action,
   fetcher,
   controls,
+  keepScroll,
   children,
 }: ActionProps & { confirm?: Parameters<typeof confirmSubmit>[1] }) {
   const sending = useSending(intent, fields, fetcher);
@@ -68,7 +71,12 @@ function ActionForm({
     </button>
   );
   return (
-    <FormComponent method="post" action={action} className={controls ? "cap-stack" : undefined}>
+    <FormComponent
+      method="post"
+      action={action}
+      preventScrollReset={keepScroll}
+      className={controls ? "cap-stack" : undefined}
+    >
       <input type="hidden" name="intent" value={intent} />
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />

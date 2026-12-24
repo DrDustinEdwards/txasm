@@ -20,14 +20,16 @@ import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import { AdminPage } from "~/components/admin-page";
 import { SortOrderField } from "~/components/sort-order-field";
 import type { Route } from "./+types/admin.editions.$editionId.speakers";
+import { joinMeta } from "~/lib/format";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
 import { ValidationError, type getDataAccess, type SpeakerRole } from "~/lib/data-access";
-import { SPEAKER_ROLES, speakerRoleLabel } from "~/lib/vocab";
+import { INVITATION_LABELS, INVITATIONS, SPEAKER_ROLES, speakerRoleLabel } from "~/lib/vocab";
+import { InvitationField } from "~/components/invitation-field";
 import { RichTextField } from "capsomer/react/rich-text-field";
 import { BODY_TAGS } from "~/lib/richtext";
-import { runAdminIntent, parseSortOrder } from "~/lib/form.server";
+import { parseInvitation, parseSortOrder, runAdminIntent } from "~/lib/form.server";
 import "capsomer/toolbar.css";
 import "capsomer/rich-text-field.css";
 import { ConfirmForm } from "~/components/confirm-form";
@@ -41,7 +43,9 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Speakers"));
 }
 
-/** The table's address: ?q=&role=&sort=&dir=&page=. */
+const INVITATION_TONES = { invited: "info", confirmed: "ok", declined: "warn" } as const;
+
+/** The table's address: ?q=&role=&invitation=&sort=&dir=&page=. */
 const spec: ListSpec<Speaker> = {
   search: (row) => `${row.name} ${row.affiliation ?? ""} ${row.talkTitle ?? ""}`,
   filters: [
@@ -56,6 +60,18 @@ const spec: ListSpec<Speaker> = {
           test: (row: Speaker) => row.role === role,
         })),
         { value: "none", label: "No Role Set", test: (row: Speaker) => !row.role },
+      ],
+    },
+    {
+      key: "invitation",
+      label: "Invitation",
+      options: [
+        { value: "all", label: "All Invitations", test: () => true },
+        ...INVITATIONS.map((status) => ({
+          value: status,
+          label: INVITATION_LABELS[status],
+          test: (row: Speaker) => row.invitation === status,
+        })),
       ],
     },
   ],
@@ -91,6 +107,7 @@ function readInput(form: FormData) {
     name: String(form.get("name") ?? ""),
     affiliation: String(form.get("affiliation") ?? ""),
     role: parseRole(form.get("role")),
+    invitation: parseInvitation(form.get("invitation")),
     talkTitle: String(form.get("talkTitle") ?? ""),
     bio: String(form.get("bio") ?? ""),
     sortOrder: parseSortOrder(form.get("sortOrder")),
@@ -146,6 +163,12 @@ function SpeakerFields({ speaker, errors }: { speaker?: Speaker; errors: FieldEr
           ]}
         />
       </Field>
+      <InvitationField
+        id={`invitation-${idBase}`}
+        name="invitation"
+        label="Invitation"
+        value={speaker?.invitation}
+      />
       <TextField
         id={`talk-${idBase}`}
         label="Talk Title"
@@ -186,7 +209,9 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
       cell: (speaker) => (
         <>
           {speaker.name}
-          <span className="sub phone-sub">{speaker.affiliation}</span>
+          <span className="sub phone-sub">
+            {joinMeta([speaker.role && speakerRoleLabel(speaker.role), speaker.affiliation])}
+          </span>
         </>
       ),
     },
@@ -207,9 +232,22 @@ export default function InvitedSpeakers({ loaderData }: Route.ComponentProps) {
       key: "role",
       header: "Role",
       sortable: true,
-      phone: "status",
+      drop: 1,
       cell: (speaker) =>
         speaker.role ? <Pill tone="info">{speakerRoleLabel(speaker.role)}</Pill> : "–",
+    },
+    {
+      key: "invitation",
+      header: "Invitation",
+      phone: "status",
+      cell: (speaker) =>
+        speaker.invitation ? (
+          <Pill tone={INVITATION_TONES[speaker.invitation]}>
+            {INVITATION_LABELS[speaker.invitation]}
+          </Pill>
+        ) : (
+          "–"
+        ),
     },
   ];
 

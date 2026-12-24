@@ -22,7 +22,8 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea, requireMeetingRead } from "~/lib/auth.server";
 import { can, getDataAccess, isChair, runsRegistrations } from "~/lib/data-access";
 import { dateRange } from "~/lib/meeting-display";
-import { MEETING_ZONE, joinMeta } from "~/lib/format";
+import { MEETING_ZONE, centralDay, joinMeta } from "~/lib/format";
+import { TASK_VIEWS, countViews } from "~/lib/planning";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { meetingTimeline } from "~/lib/meeting-timeline";
 import { summarizeRegistrations } from "~/lib/registration-summary";
@@ -52,11 +53,12 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const edition = await da.editions.getById(actor, params.editionId);
   const canRegistrations = runsRegistrations(actor, edition.id);
   const chairs = isChair(actor, edition.id);
-  const [registrations, figures, signups, submissions] = await Promise.all([
+  const [registrations, figures, signups, submissions, tasks] = await Promise.all([
     canRegistrations ? da.registrations.listForEdition(actor, edition.id) : null,
     chairs ? da.attention.meetingFigures(actor, edition.id) : null,
     canRegistrations ? da.registrations.signupTimes(actor, edition.id) : null,
     chairs ? da.attention.submissionTimes(actor, edition.id) : null,
+    da.planning.tasks(actor, edition.id),
   ]);
   const now = Date.now();
   const marks = closingMarks(edition);
@@ -72,6 +74,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     },
     registrations: registrations ? overviewFigures(registrations) : null,
     figures,
+    plan: tasks.length > 0 ? countViews(tasks, centralDay(new Date(now))) : null,
     // What the sign-up and submission charts add up, as plain numbers: the page draws them (a chart's options hold a
     // function, which a loader cannot send). Null where the person may not read them.
     signupChart: signups
@@ -146,6 +149,7 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
     can: allowed,
     registrations,
     figures,
+    plan,
     signupChart,
     submissionChart,
   } = loaderData;
@@ -241,6 +245,26 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
             steps={steps}
             zone={MEETING_ZONE}
           />
+        </Stack>
+      ) : null}
+
+      {plan ? (
+        <Stack as="section" gap={3} aria-labelledby="planning-heading">
+          <Title as="h2" size={4} id="planning-heading">
+            Planning
+          </Title>
+          <StatTiles label="Planning figures" layout="balanced">
+            {TASK_VIEWS.filter((v) => v.id !== "all").map((v) => (
+              <StatTile
+                key={v.id}
+                href={`${base}/planning?show=${v.id}`}
+                renderLink={routerRenderLink}
+                figure={plan[v.id]}
+                label={v.label}
+                tone={v.id === "overdue" && plan.overdue > 0 ? "warn" : undefined}
+              />
+            ))}
+          </StatTiles>
         </Stack>
       ) : null}
 
