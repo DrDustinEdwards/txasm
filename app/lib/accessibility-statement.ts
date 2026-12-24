@@ -19,14 +19,17 @@ const HEADINGS: ReadonlyArray<readonly [string, string]> = [
 const LIVE_CHECK_CLAIM =
   "A live accessibility check loads this site's public pages in a real browser and reports what it finds.";
 
-const DATE = "2026-12-09";
+const DATE = "2026-12-24";
 
-// Checked against the archive files on 2026-12-08 (73 PDFs, read with pdfinfo and pdftotext).
+// Counted on 2026-12-24 from the 93 published PDFs (pdfinfo, pdftotext, each file's catalog), leaving out the Fall 1991
+// "newsletter" file, which is a second scan of that meeting's program. The counts carry their date, so a document
+// added since does not make them wrong; count again (and see lib/pdf-text.ts) after loading a batch.
 export const LIMITATIONS = [
   "No manual screen-reader test (NVDA, JAWS or VoiceOver) has been done on this site, so how the pages sound is not confirmed. Forced colors (Windows High Contrast) and right-to-left text have not been tested here either.",
-  "Nine historical PDFs in the archive are scans with no text layer, so a screen reader finds nothing in them: the Fall 1979, Fall 1981, Fall 1982, Fall 1983, Fall 1984, Spring 1982, Spring 1983 and Fall 1991 programs, and the Fall 1991 newsletter file, which is the same scan as the Fall 1991 program. The viewer says so on their pages. If you need one of them in another form, tell us through the contact page.",
-  "Most of the 73 archive PDFs are not tagged (65 of them), so a screen reader gets their text as one run, without headings, lists or tables. Only the Fall 1985, Fall 2003, Fall 2018, Fall 2024 and Fall 2026 files, and the abstract books of Spring 2017 and Spring 2026, are tagged. Few declare their language and many have no title in the file. We have not re-tagged them. The viewer's text layer follows each file's own text.",
-  "The Spring 2023 program PDF has a damaged text layer, so a screen reader reads it as meaningless characters. The older newsletter scans (the 1960s to 1980s) carry machine-read text with errors.",
+  "The counts below are of the 93 PDFs in the archive on December 24, 2026. Files added since have not been checked.",
+  "Nine of them are scans with no text layer, so a screen reader finds nothing in them: the Fall 1979, Fall 1981, Fall 1982, Fall 1983, Fall 1984, Spring 1982, Spring 1983, and Fall 1991 programs, and the Eastern Pennsylvania Branch newsletter of November 1984. The viewer says so on their pages. If you need one of them in another form, tell us through the contact page.",
+  "85 of them are not tagged, so a screen reader gets their text as one run, without headings, lists or tables. The 8 tagged files are the Fall 1985 and Fall 2003 programs, the Fall 2024 program and abstract book, and the abstract books of Spring 2017, Fall 2018, Spring 2026, and Fall 2026. Only 4 declare their language, and 41 have no title in the file. We have not re-tagged them. The viewer's text layer follows each file's own text.",
+  "The Spring 2023 program PDF has a damaged text layer, so much of it reads as meaningless characters. The older scans, from the 1960s to the 1980s, carry machine-read text with errors, the Fall 1985 program among them.",
   "The Fall 2017 abstract list gives titles and presenters only, because the printed book for that meeting has no abstract text.",
   "On the Trail map, host cities close together (around Dallas) have touch areas that overlap, so the table of cities beside the map is the reliable way to reach each one.",
 ];
