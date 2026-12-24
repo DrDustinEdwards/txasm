@@ -65,6 +65,7 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
           "A registration holds your name, email, institution, what you registered for, and whether it is paid, and, if you gave them, dietary needs, access needs, and an emergency contact. The meeting's organizers see them.",
           `Deleting your account clears the dietary needs, access needs, and emergency contact on your registrations at once. Your name and the email you registered with stay on the payment record until ${years} years after the meeting and are then removed from it. What was registered for and what was paid stay, with no name. Those three details are also cleared ${SENSITIVE_DAYS_AFTER_MEETING} days after the meeting ends, whether or not you delete your account.`,
           "A paid or no-charge registration makes you a member of the branch for a year past the end of that meeting. The site keeps a record of you as a person: your name, institution, and the email addresses you have used, so your registrations, abstracts, and service are joined up. Organizers can see these records and download the member list as a spreadsheet.",
+          "A meeting's organizers may keep the name, email, and phone number of the people they plan it with, such as a venue or a caterer. Only the people who run the meeting see them.",
           "Officers, award winners, and people who served at a meeting are named on public pages. Deleting your account removes your email address from your person record unless you are named on one of those pages.",
         ],
       },

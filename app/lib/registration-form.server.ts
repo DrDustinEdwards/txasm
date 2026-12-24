@@ -9,7 +9,13 @@ import { REGISTRATION_KINDS, type RegistrationKind } from "./vocab";
 
 const field = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 
-function money(form: FormData, name: string, what: string, required: boolean): number | null {
+/** A typed dollar amount as whole cents, null when blank and not required. `what` names it in the refusal. */
+export function money(
+  form: FormData,
+  name: string,
+  what: string,
+  required: boolean,
+): number | null {
   const raw = field(form, name);
   if (!raw && !required) return null;
   // Cents are the smallest unit: "12.345" is refused rather than quietly rounded to 12.35.

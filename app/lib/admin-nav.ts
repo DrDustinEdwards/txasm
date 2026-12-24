@@ -26,6 +26,7 @@ export type NavIcon =
   | "reviews"
   | "judging-mine"
   | "overview"
+  | "planning"
   | "meeting-settings"
   | "fees"
   | "categories"
@@ -258,7 +259,7 @@ function allowed(who: NavWho, rule: Rule, editionId?: string): boolean {
   if ("anyArea" in rule) return who.isAdmin || rule.anyArea.some(can);
   if ("chair" in rule) return chairs;
   if ("registrations" in rule) return chairs || can("registrations");
-  // Any person the admin area lets in (requireAdminEntry), and for a meeting its overview: whoever may read it.
+  // Any person the admin area lets in (requireAdminEntry), and for a meeting its overview and plan: whoever may read it.
   if ("entry" in rule) {
     return editionId === undefined
       ? who.isAdmin || who.isChair || who.areas.length > 0

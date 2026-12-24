@@ -124,6 +124,9 @@ function moneyAndScoreRules(): Rule[] {
       expr: "typeof(NEW.quantity) = 'integer' AND NEW.quantity >= 1",
     },
     cents("payment", "amount_cents"),
+    cents("meeting_plan", "registration_expected_cents", true),
+    cents("plan_budget_line", "expected_cents", true),
+    cents("plan_budget_line", "actual_cents", true),
     cents("payment", "captured_cents", true),
     cents("payment_registration", "amount_cents"),
     {
@@ -215,6 +218,7 @@ const LATER: { suffix: string; columns: LaterColumns }[] = [
       judging_score: null,
     },
   },
+  { suffix: "_planning", columns: { meeting_plan: null, plan_budget_line: null } },
 ];
 const inColumns = (columns: LaterColumns, rule: Rule) => {
   const later = columns[rule.table];
