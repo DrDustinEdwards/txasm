@@ -2,13 +2,19 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 
-// The browser's own barcode reader (BarcodeDetector, Chromium on Android and desktop). It is typed here because
-// TypeScript's DOM library does not carry it. A browser without it gets no scan button: the page's search finds a person
-// by name or typed code instead.
+// The browser's own barcode reader (BarcodeDetector: Chrome on Android and macOS), else the same API from the `qr`
+// package, which iPhone Safari and Windows need: plain JavaScript, so the page's policy needs no WebAssembly, and fetched
+// only when scanning starts. It is typed here because TypeScript's DOM library does not carry it.
 interface Detector {
   detect(source: HTMLVideoElement): Promise<{ rawValue: string }[]>;
 }
-type DetectorConstructor = new (options: { formats: string[] }) => Detector;
+type DetectorConstructor = new (options: { formats: ["qr_code"] }) => Detector;
+
+async function makeDetector(): Promise<Detector> {
+  const Native = (globalThis as { BarcodeDetector?: DetectorConstructor }).BarcodeDetector;
+  const Reader = Native ?? (await import("qr/decode.js")).BarcodeDetector;
+  return new Reader({ formats: ["qr_code"] });
+}
 
 const SAME_CODE_MS = 4000;
 const POLL_MS = 250;
@@ -25,10 +31,6 @@ export function cameraProblem(error: unknown): string {
   return "The camera did not start. Search by name or type the code below.";
 }
 
-function detectorConstructor(): DetectorConstructor | null {
-  return (globalThis as { BarcodeDetector?: DetectorConstructor }).BarcodeDetector ?? null;
-}
-
 /**
  * A camera view that reads QR codes and hands each one to `onCode`. The same code read again within a few seconds is
  * ignored, so holding a ticket in view does not check a person in twice.
@@ -38,7 +40,7 @@ export function CodeScanner({ onCode }: { onCode: (text: string) => void }) {
   // False on the server and on first render, then what the browser can do, so the page hydrates cleanly.
   const supported = useSyncExternalStore(
     () => () => {},
-    () => Boolean(detectorConstructor() && navigator.mediaDevices?.getUserMedia),
+    () => Boolean(navigator.mediaDevices?.getUserMedia),
     () => false,
   );
   const [on, setOn] = useState(false);
@@ -49,14 +51,15 @@ export function CodeScanner({ onCode }: { onCode: (text: string) => void }) {
   });
 
   useEffect(() => {
-    const Detector = detectorConstructor();
-    if (!on || !Detector) return;
+    if (!on) return;
     let stream: MediaStream | null = null;
     let timer: ReturnType<typeof setInterval> | undefined;
     let stopped = false;
     let failures = 0;
-    const detector = new Detector({ formats: ["qr_code"] });
     const seen = new Map<string, number>();
+    const reading = makeDetector();
+    // Awaited once the camera plays; this only keeps it from going unheard when the camera itself is refused.
+    reading.catch(() => {});
     void navigator.mediaDevices
       .getUserMedia({ video: { facingMode: "environment" } })
       .then(async (media) => {
@@ -67,6 +70,8 @@ export function CodeScanner({ onCode }: { onCode: (text: string) => void }) {
         stream = media;
         video.current.srcObject = media;
         await video.current.play();
+        const detector = await reading;
+        if (stopped) return;
         timer = setInterval(() => {
           const element = video.current;
           if (!element || element.readyState < 2) return;

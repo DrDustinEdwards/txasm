@@ -279,3 +279,52 @@ test("the address-confirm link sends a signed-out person to sign in and back to 
   const to = new URL(sent?.headers.get("location") ?? "", "http://localhost");
   assert.equal(to.searchParams.get("next"), "/account/address?token=abc123");
 });
+
+test("a full add-on is marked Full and cannot be chosen", async () => {
+  // tsx compiles the component's JSX to React.createElement, which the Vite build does not need.
+  const React = await import("react");
+  Object.assign(globalThis, { React });
+  const { createElement } = React;
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { AddonList } = await import("../app/components/addon-list");
+  const fee = { id: "a1", label: "Lodging", priceCents: 9900, currency: "usd" };
+  const list = (full: boolean) =>
+    renderToStaticMarkup(
+      createElement(AddonList, {
+        addons: [{ ...fee, full }],
+        quantities: undefined,
+        error: () => undefined,
+      }),
+    );
+  assert.match(list(true), />Full</);
+  assert.match(list(true), /No places are left/);
+  assert.match(list(true), /<input[^>]*disabled/);
+  assert.match(list(false), /\$99\.00 each/);
+  assert.doesNotMatch(list(false), /disabled/);
+});
+
+test("My Record shows released certificates to someone with no linked record", async () => {
+  const React = await import("react");
+  Object.assign(globalThis, { React });
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { MemoryRouter } = await import("react-router");
+  const { default: MyRecord } = await import("../app/routes/my.record");
+  const certificate = {
+    key: "k1",
+    kind: "presentation" as const,
+    editionId: "ed-1",
+    editionName: "Sample meeting",
+    detail: "A talk",
+  };
+  const page = renderToStaticMarkup(
+    React.createElement(
+      MemoryRouter,
+      null,
+      React.createElement(MyRecord, {
+        loaderData: { record: null, certificates: [certificate] },
+      } as never),
+    ),
+  );
+  assert.match(page, /Your record appears when/);
+  assert.match(page, /href="\/certificates\/ed-1\/presentation\?key=k1"/);
+});

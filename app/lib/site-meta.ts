@@ -10,6 +10,7 @@ import { graph, jsonLd, thing, website } from "@drdustinedwards/site-helpers/sch
 import { errorTitle } from "capsomer/react/error-page";
 import { citationTags } from "@drdustinedwards/site-helpers/scholar";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
+import { PARENT_ORGANIZATION } from "./brand";
 import type { PageSearch, PlatformSettings } from "./data-access";
 import { CATEGORY_PATHS } from "./document-nav";
 import { MEETING_ZONE, centralDay, splitName } from "./format";
@@ -205,7 +206,7 @@ function organizationLd(labels: SiteLabels) {
     logo: `${SITE_ORIGIN}/txasm-logo.svg`,
     parentOrganization: {
       "@type": "Organization",
-      name: "American Society for Microbiology",
+      name: PARENT_ORGANIZATION,
       url: "https://asm.org",
     },
   });
@@ -265,11 +266,12 @@ interface MeetingFacts {
 }
 
 /**
- * A meeting as a schema.org Event: on its program page, and as what an abstract is part of. Every field comes from the
+ * A meeting as a schema.org Event: on Registration Information (the next meeting's page), on its program page, and as
+ * what an abstract is part of. Every field comes from the
  * edition; one it lacks is left out. Google reads an Event with no place or no start as broken, so a meeting with
  * neither a venue nor a city, or with no start date, has no Event at all.
  */
-function meetingLd(labels: SiteLabels, edition: MeetingFacts, path: string) {
+export function meetingLd(labels: SiteLabels, edition: MeetingFacts, path: string) {
   const startDate = eventDate(edition.meetingStartsAt);
   if (!startDate || !(edition.venueName || edition.city)) return null;
   const locality = edition.city ? eventAddress(edition.city) : undefined;

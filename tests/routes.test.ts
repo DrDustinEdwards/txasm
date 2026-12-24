@@ -751,3 +751,13 @@ test("the stored public pages are purged in the minute a scheduled meeting's abs
   assert.deepEqual(purged, []);
   await db.prepare("DELETE FROM edition WHERE id IN ('ed-open-a','ed-open-b','ed-open-c')").run();
 });
+
+// The daily Access drift check names its own site-runtime release; a bump of the site's pin moves it too.
+test("the access drift check runs the site-runtime release the site pins", () => {
+  const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const pinned = /site-runtime#(v[\d.]+)/.exec(read("../package.json"))?.[1];
+  const checked = /site-runtime-ref: (\S+)/.exec(
+    read("../.github/workflows/access-drift.yml"),
+  )?.[1];
+  assert.equal(checked, pinned);
+});

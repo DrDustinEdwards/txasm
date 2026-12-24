@@ -17,7 +17,7 @@ export interface PastMeeting {
   season: Season;
   when: string;
   where: string;
-  /** The host city alone, for the list: "Austin, TX". Empty when none is on record. */
+  /** The host city alone, for the list: "Austin, TX", or "Virtual". Empty when none is on record. */
   city: string;
   abstracts: number;
   program: ProgramLink | null;
@@ -34,10 +34,11 @@ export async function pastMeetings(
   da: ReturnType<typeof getDataAccess>,
   only?: { slug: string },
 ): Promise<PastMeeting[]> {
-  const [all, withProgram, docs] = await Promise.all([
+  const [all, withProgram, docs, virtual] = await Promise.all([
     da.editions.listPublic(only),
     da.programSessions.listSlugsWithProgram(only),
     da.documents.listMeetingDocuments(),
+    da.trail.virtualMeetings(),
   ]);
   // A scheduled meeting has its program out but has not met yet: it is the next meeting, not a past one.
   const meetings = all.filter((m) => m.status !== "scheduled");
@@ -53,18 +54,22 @@ export async function pastMeetings(
     book: found[slug]?.book ?? null,
   });
   return [
-    ...meetings.map((m) => ({
-      ...row(m.slug, m.year, m.season),
-      when: dateRange(m.meetingStartsAt, m.meetingEndsAt),
-      where: venueLine(m.venueName, m.city),
-      city: m.city?.trim() ?? "",
-      abstracts: m.abstractCount,
-    })),
+    ...meetings.map((m) => {
+      // A meeting held online has no host city, whatever the edition stored.
+      const online = virtual.has(`${m.season}-${m.year}`);
+      return {
+        ...row(m.slug, m.year, m.season),
+        when: dateRange(m.meetingStartsAt, m.meetingEndsAt),
+        where: online ? "Virtual" : venueLine(m.venueName, m.city),
+        city: online ? "Virtual" : (m.city?.trim() ?? ""),
+        abstracts: m.abstractCount,
+      };
+    }),
     ...fromDocs.map((m) => ({
       ...row(m.slug, m.year, m.season),
       when: "",
-      where: "",
-      city: "",
+      where: virtual.has(`${m.season}-${m.year}`) ? "Virtual" : "",
+      city: virtual.has(`${m.season}-${m.year}`) ? "Virtual" : "",
       abstracts: 0,
     })),
   ].sort(newestMeetingFirst);

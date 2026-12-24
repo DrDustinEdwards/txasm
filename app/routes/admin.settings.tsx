@@ -12,6 +12,7 @@ import { fieldErrorsOf } from "~/lib/field-errors";
 import type { Route } from "./+types/admin.settings";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
+import { PARENT_ORGANIZATION } from "~/lib/brand";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
@@ -78,6 +79,13 @@ const IDENTITY: FieldSpec[] = [
     kind: "text",
     wide: true,
   },
+  {
+    key: "tagline",
+    label: "Footer Line",
+    kind: "text",
+    wide: true,
+    help: `Under the footer's wordmark. Left empty, "${PARENT_ORGANIZATION}".`,
+  },
   { key: "foundingYear", label: "Founding Year", kind: "number" },
   { key: "contactEmail", label: "Contact Email", kind: "email" },
   {
@@ -139,6 +147,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       orgName: String(form.get("orgName") ?? ""),
       shortName: String(form.get("shortName") ?? ""),
       orgFullName: String(form.get("orgFullName") ?? ""),
+      tagline: String(form.get("tagline") ?? ""),
       foundingYear: parseYear(form.get("foundingYear"), "Founding year"),
       contactEmail: String(form.get("contactEmail") ?? ""),
       facebookUrl: String(form.get("facebookUrl") ?? ""),

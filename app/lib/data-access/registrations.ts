@@ -9,6 +9,7 @@ import {
   type DB,
   DeadlinePassedError,
   FieldErrors,
+  ForbiddenError,
   runsRegistrations,
   NotFoundError,
   runBatch,
@@ -21,7 +22,7 @@ import { membershipWrites, personOnFile } from "./membership";
 import { moneyBehind } from "./payment-flags";
 import { controls, controlsWhere } from "./registration-attendee";
 import { createRegistrationAdmin } from "./registration-admin";
-import { saveRegistration } from "./registration-save";
+import { saveRegistration, statusEntry } from "./registration-save";
 import {
   activeFees,
   type Category,
@@ -127,10 +128,21 @@ export function createRegistrations(db: DB) {
   const taken = placesHeld(db);
 
   return {
-    /** Registers one attendee. The price is worked out here, never taken from the form. */
-    async register(actor: Actor, editionId: string, input: RegistrationInput, now = Date.now()) {
+    /**
+     * Registers one attendee. The price is worked out here, never taken from the form. At the desk (an organizer adding
+     * a walk-in) the registration window does not apply, and the registration belongs to the person it names, not to the
+     * organizer's own account: it is theirs to see, pay and cancel, and never in the organizer's own list or payment.
+     */
+    async register(
+      actor: Actor,
+      editionId: string,
+      input: RegistrationInput,
+      now = Date.now(),
+      { atDesk = false } = {},
+    ) {
+      if (atDesk && !runsRegistrations(actor, editionId)) throw new ForbiddenError();
       const ed = await editionOf(editionId);
-      const window = registrationWindow(ed, now);
+      const window = atDesk ? "open" : registrationWindow(ed, now);
       if (window === "notYet") throw new ValidationError("Registration is not open yet.");
       if (window === "closed") throw new DeadlinePassedError("Registration has closed.");
 
@@ -206,8 +218,8 @@ export function createRegistrations(db: DB) {
       const values = {
         editionId,
         registeredById: actor.userId,
-        // A row taken over is the taker's, not held by the person it names.
-        heldByAttendee: false,
+        // A row taken over is the taker's, not held by the person it names; one added at the desk is theirs.
+        heldByAttendee: atDesk,
         personId,
         categoryId: fee.id,
         categoryLabel: fee.label,
@@ -343,7 +355,9 @@ export function createRegistrations(db: DB) {
       if ((await moneyBehind(db, [row.id])).has(row.id)) {
         throw new ValidationError("A payment was taken for this registration. Ask an organizer.");
       }
-      await saveRegistration(db, row, { status: "canceled" });
+      await saveRegistration(db, row, { status: "canceled" }, [
+        statusEntry("canceled", { actorId: actor.userId, actorRole: "registrant" }),
+      ]);
     },
 
     ...createRegistrationAdmin(db, taken),

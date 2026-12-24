@@ -6,10 +6,10 @@ import { asRouteContext, db, refusal, request, setUpRouteHarness } from "./route
 // address; llms.txt opens with the next meeting and the deadlines that are open.
 setUpRouteHarness();
 
-const ics = async (slug: string, ref: string) => {
+const ics = async (slug: string, ref: string, who?: string) => {
   const { loader } = await import("../app/routes/meetings.$slug.abstracts.$ref.calendar");
   return loader({
-    request: request(`/meetings/${slug}/abstracts/${ref}/calendar.ics`),
+    request: request(`/meetings/${slug}/abstracts/${ref}/calendar.ics`, who),
     params: { slug, ref },
     context: asRouteContext(),
   } as never);
@@ -52,6 +52,38 @@ test("the calendar file is served for a placed abstract and refused everywhere e
   }
 });
 
+test("until the abstracts are public, only the presenter gets their calendar file", async () => {
+  const reader = (await db
+    .prepare("SELECT id FROM user WHERE email = 'reader@example.com'")
+    .first<{ id: string }>())!.id;
+  await db.batch([
+    db.prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-sch', 'spring-2029', 'Scheduled meeting', 'spring', 2029, 'scheduled', 1, 1)",
+    ),
+    db
+      .prepare(
+        "INSERT INTO abstract (id, edition_id, submitter_id, title, status, code, created_at, updated_at) VALUES ('a-s', 'ed-sch', ?1, 'Mine', 'accepted', 'UO1', 1, 1)",
+      )
+      .bind(reader),
+    db.prepare(
+      "INSERT INTO program_session (id, edition_id, title, starts_at, ends_at, sort_order, created_at, updated_at) VALUES ('s-s', 'ed-sch', 'Orals', 1869663600000, 1869669000000, 1, 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO program_item (id, session_id, abstract_id, kind, sort_order, created_at, updated_at) VALUES ('i-s', 's-s', 'a-s', 'talk', 1, 1, 1)",
+    ),
+  ]);
+
+  const file = (await ics("spring-2029", "a-s", "reader")) as Response;
+  assert.equal(file.status, 200);
+  assert.equal(file.headers.get("Cache-Control"), "private, no-store");
+  const body = (await file.text()).replace(/\r\n /g, "");
+  assert.match(body, /\r\nSUMMARY:Mine\r\n/);
+  assert.match(body, /\r\nURL:https:\/\/txasm\.org\/my\/abstracts\r\n/);
+  for (const who of [undefined, "admin"]) {
+    assert.equal((await refusal(() => ics("spring-2029", "a-s", who)))?.status, 404, who);
+  }
+});
+
 test("llms.txt opens with the next meeting and the registration that is open", async () => {
   const { loader } = await import("../app/routes/llms");
   const response = (await loader({
@@ -66,4 +98,17 @@ test("llms.txt opens with the next meeting and the registration that is open", a
   assert.doesNotMatch(next, /Abstracts are open/, "submission is not open for it");
   assert.match(next, /Meeting page: https:\/\/txasm\.org\/meetings\/csv-2027/);
   assert.ok(text.indexOf("## Next meeting") < text.indexOf("## Site"), "before the site's pages");
+});
+
+test("the address of an abstract whose id was renamed moves to its new one", async () => {
+  const { loader } = await import("../app/routes/meetings.$slug.abstracts.$ref");
+  const moved = await refusal(() =>
+    loader({
+      request: request("/meetings/fall-2024/abstracts/fix-r3b-f24-ugp18"),
+      params: { slug: "fall-2024", ref: "fix-r3b-f24-ugp18" },
+      context: asRouteContext(),
+    } as never),
+  );
+  assert.equal(moved?.status, 301);
+  assert.match(moved.headers.get("Location")!, /\/meetings\/fall-2024\/abstracts\/[0-9a-f-]{36}$/);
 });

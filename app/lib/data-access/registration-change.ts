@@ -465,7 +465,11 @@ export function createRegistrationChanges(db: DB) {
             ),
           ),
         );
-      return rows.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+      // A payment reversed by hand takes its refund back out of the ledger (a negative refund): money bookkeeping, not
+      // a refund anyone made, so the history leaves it out.
+      return rows
+        .filter((entry) => entry.kind !== "refund" || entry.amountCents > 0)
+        .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
     },
   };
 }

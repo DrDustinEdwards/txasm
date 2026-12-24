@@ -233,6 +233,9 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
       edition={edition}
       actions={
         <>
+          <ButtonLink to={`${base}/new`} variant="primary">
+            Add Registration
+          </ButtonLink>
           <ButtonLink to={`/admin/editions/${edition.id}/check-in`}>Open Check-In Desk</ButtonLink>
           <PageMenu
             items={[

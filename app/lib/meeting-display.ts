@@ -189,14 +189,16 @@ export function untopicedLabelOf(
 
 /** The part of a program slot a page shows; the data layer's AbstractSlot carries it. */
 export type SlotTimes = {
-  day: Date | string | null;
+  /** A calendar day, yyyy-mm-dd (never an instant: it is the same day in every zone). */
+  day: string | null;
   startsAt: Date | string | null;
   endsAt: Date | string | null;
   ownTime: boolean;
 };
 
+// A calendar day is formatted as the day it is: in UTC, from that day's UTC midnight.
 const WEEKDAY = new Intl.DateTimeFormat("en-US", {
-  timeZone: MEETING_ZONE,
+  timeZone: "UTC",
   weekday: "long",
   month: "long",
   day: "numeric",
@@ -219,7 +221,7 @@ const CLOCK_ZONE = new Intl.DateTimeFormat("en-US", {
  */
 export function slotWhen(slot: SlotTimes): string {
   const at = (value: Date | string | null) => (value === null ? null : new Date(value));
-  const day = at(slot.day);
+  const day = slot.day === null ? null : new Date(`${slot.day}T00:00:00Z`);
   const start = at(slot.startsAt);
   const end = slot.ownTime ? null : at(slot.endsAt);
   const time = start

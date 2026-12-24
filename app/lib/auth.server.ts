@@ -359,8 +359,8 @@ export async function requireChair(request: Request, editionId: string): Promise
 export async function requireChairEdition(request: Request, editionId: string) {
   const { actor } = await requireChair(request, editionId);
   const da = getDataAccess(env);
-  const { id, name } = await da.editions.getById(actor, editionId);
-  return { actor, da, edition: { id, name } };
+  const { id, name, status, abstractsPublicAt } = await da.editions.getById(actor, editionId);
+  return { actor, da, edition: { id, name, status, abstractsPublicAt } };
 }
 
 // requireAdmin for an edition page's loader: also the data access and the edition.

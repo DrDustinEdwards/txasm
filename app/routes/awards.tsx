@@ -13,9 +13,6 @@ import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 
 // The page a visitor wants first: which awards exist, what each recognizes, and how to be nominated. The recipient
 // search stays at /awardees. (The old /awards redirected there, which answered "who won" instead of "what are the awards".)
-//
-// TODO (cutover redirects): the live site serves each award at a top-level slug (for example /s-e-sulkin-award). This
-// app serves them under /awards/<slug>; legacy-redirects.ts maps them.
 export const headers = () => publicPageHeaders();
 
 export function meta({ matches }: Route.MetaArgs) {

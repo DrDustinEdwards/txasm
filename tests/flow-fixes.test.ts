@@ -508,11 +508,14 @@ test("the line under the Stage select says what registration and abstracts do at
   }
 });
 
-test("with one author and one affiliation the author is ticked for it; any other shape is left alone", () => {
+test("with one affiliation every author with none is ticked for it; with two nothing is chosen for them", () => {
   const author = { firstName: "Mia", affiliationOrdinals: [] as number[] };
-  assert.deepEqual(tickOnlyAffiliation([author], 1)[0]?.affiliationOrdinals, [1]);
+  assert.deepEqual(
+    tickOnlyAffiliation([author, author], 1).map((a) => a.affiliationOrdinals),
+    [[1], [1]],
+  );
   assert.deepEqual(tickOnlyAffiliation([author], 2)[0]?.affiliationOrdinals, []);
-  assert.deepEqual(tickOnlyAffiliation([author, author], 1)[1]?.affiliationOrdinals, []);
+  assert.deepEqual(tickOnlyAffiliation([author], 0)[0]?.affiliationOrdinals, []);
 });
 
 test("a signed-in name splits the same way on every form: the last word is the last name", () => {

@@ -45,6 +45,8 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
           title="Your record appears when your registration is paid or an organizer links your abstracts."
           action={<Link to="/my/abstracts">See your submitted abstracts</Link>}
         />
+        {/* A certificate goes by the account and its addresses, so it needs no person record. */}
+        <MyCertificates certificates={certificates} panel />
       </div>
     );
   }

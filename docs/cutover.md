@@ -25,12 +25,7 @@ The zone is on Cloudflare DNS. This records what the move changed, what is still
 
 ## Still open
 
-- **Incoming mail.** `MX` still names the old host, whose forwarders deliver mail for `@txasm.org`. The site's own
-  forwards (Email Forwards in the admin area, `workers/mail.ts`) take over when Email Routing is enabled with a
-  catch-all rule to this Worker and every destination inbox is verified in Cloudflare. Then set `_dmarc` from `p=none`
-  to `quarantine` or `reject`.
-- **Search engines.** Verify the `txasm.org` domain property in Google Search Console and submit
-  `https://txasm.org/sitemap.xml`.
+- **DMARC.** `_dmarc` is still `p=none`. Move it to `quarantine` or `reject` once nothing else sends for `txasm.org`.
 - **Registrar.** The name is still registered at the old registrar; the transfer does not affect serving.
 
 ## Going back

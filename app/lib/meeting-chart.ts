@@ -46,6 +46,8 @@ export function abstractMixChart(mix: readonly AbstractMix[]): MixChart | null {
       y: "count",
       series: "format",
       xDomain: meetings.map(label),
+      // One row a meeting: under vertical bars a phone cuts the meetings' names to "Fall 20…".
+      orientation: "horizontal",
       seriesDomain: [TALK, POSTER],
       wholeNumbers: true,
       title: "Accepted abstracts at each meeting",

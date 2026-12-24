@@ -22,12 +22,19 @@ export async function saveRegistration(
   changes: Partial<typeof schema.registration.$inferInsert>,
   entries: EntryInput[] = [],
 ) {
-  // A cancellation keeps its time, which decides whether the fee is refunded; bringing it back clears it.
-  let patch =
-    changes.status && changes.status !== row.status && !("canceledAt" in changes)
-      ? { ...changes, canceledAt: changes.status === "canceled" ? new Date() : null }
-      : changes;
-  if (entries.length > 0 && !patch.paymentStatus) {
+  // A cancellation keeps its time, which decides whether the fee is refunded; bringing it back clears it, and any
+  // check-in from before: the person has to arrive again.
+  let patch = changes;
+  if (changes.status && changes.status !== row.status) {
+    const restored = changes.status === "active";
+    patch = {
+      ...(!("canceledAt" in changes) && { canceledAt: restored ? null : new Date() }),
+      ...(restored && { checkedInAt: null }),
+      ...changes,
+    };
+  }
+  // Only a move of money can change the payment status; a history line (statusEntry) moves none.
+  if (entries.some((entry) => entry.amountCents !== 0) && !patch.paymentStatus) {
     const ledger = summarize([...(await ledgerOf(db, row)), ...entries]);
     patch = { ...patch, paymentStatus: statusOf(ledger, patch.totalCents ?? row.totalCents) };
   }
@@ -39,6 +46,18 @@ export async function saveRegistration(
     ...(await membershipWrites(db, next)),
   ]);
 }
+
+/** The history line for a cancellation or a restore: a change that moves no money. */
+export const statusEntry = (
+  to: "active" | "canceled",
+  by: Pick<EntryInput, "actorId" | "actorRole">,
+): EntryInput => ({
+  kind: "adjustment",
+  amountCents: 0,
+  fromText: to === "canceled" ? "Active" : "Canceled",
+  toText: to === "canceled" ? "Canceled" : "Active",
+  ...by,
+});
 
 /** Whether a registration was canceled after the no-refund date it carries. */
 export function pastRefundDeadline(

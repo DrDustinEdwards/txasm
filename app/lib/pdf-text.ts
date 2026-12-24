@@ -2,7 +2,7 @@
 // so it can be tested.
 
 /**
- * Archive PDFs that are scans with no text layer at all (checked 2026-12-08 with pdftotext: zero characters on
+ * Archive PDFs that are scans with no text layer at all (checked 2026-12-24 with pdftotext: zero characters on
  * every page), so a screen reader, search and copy find nothing in them. The viewer says so on their pages. Add a
  * slug here when a scan is loaded without OCR; remove it once a text version replaces the file. The viewer also
  * checks each page at run time, so a page with no text in any other document is called out as well.
@@ -15,6 +15,7 @@ const SCANNED_DOCUMENTS: ReadonlySet<string> = new Set([
   "fall-1984-program",
   "fall-1991-newsletter",
   "fall-1991-program",
+  "other-branches-eastern-pennsylvania-newsletter-november-1984",
   "spring-1982-program",
   "spring-1983-program",
 ]);

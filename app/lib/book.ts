@@ -100,7 +100,8 @@ function arrangedEntryArticle(entry: BookRenderEntry, anchorId: string): string 
 }
 
 // TOC lists sections only. Page numbers resolve at render via Paged.js
-// target-counter against each section heading id; the code range is the nicety.
+// target-counter against each section heading id; the code range is the nicety. The dot leader is an element of its own:
+// neither Chromium nor Paged.js knows leader(), and it would void the whole `content` declaration.
 function arrangedTableOfContents(data: BookRenderData): string {
   const items = data.sections
     .map(
@@ -111,7 +112,7 @@ function arrangedTableOfContents(data: BookRenderData): string {
           section.codeRange
             ? `<span class="book-toc-range"> ${escapeHtml(section.codeRange)}</span>`
             : ""
-        }</a></li>`,
+        }<span class="book-toc-leader"></span></a></li>`,
     )
     .join("");
   return `<nav class="toc" aria-label="Contents">
@@ -160,22 +161,20 @@ function arrangedPrintStyles(meetingName: string): string {
 
     .page-title { font-family: "Source Serif 4", Georgia, "Times New Roman", serif; font-size: 18pt; border-bottom: 1px solid #ccc; padding-bottom: 4pt; margin: 0 0 12pt; }
 
-    .toc { break-after: page; }
     .book-toc-list { list-style: none; margin: 0; padding: 0; }
     .book-toc-entry { margin: 4pt 0; }
-    .book-toc-entry a { text-decoration: none; color: #111; display: block; }
-    .book-toc-entry a::after {
-      content: leader(". ") target-counter(attr(href), page);
-      color: #444;
-    }
-    .book-toc-range { color: #555; font-variant-numeric: tabular-nums; }
+    .book-toc-entry a { text-decoration: none; color: #111; display: flex; align-items: baseline; gap: 4pt; }
+    .book-toc-leader { flex: 1; min-width: 18pt; border-bottom: 1px dotted #999; }
+    .book-toc-entry a::after { content: target-counter(attr(href), page); color: #444; font-variant-numeric: tabular-nums; }
+    .book-toc-range { color: #555; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
     .book-section { break-before: page; }
     .book-section-heading { font-size: 15pt; border-bottom: 2px solid #222; padding-bottom: 3pt; margin: 0 0 10pt; }
 
-    .abstract { margin: 0 0 14pt; }
-    .abstract-header { break-inside: avoid; break-after: avoid; }
-    .abstract-title { font-size: 12pt; margin: 0 0 3pt; break-after: avoid; }
+    /* An abstract stays whole: Paged.js ignores break-after when the break falls inside the text that follows, which
+       left a title and its authors at the foot of one page. One longer than a page still flows on. */
+    .abstract { margin: 0 0 14pt; break-inside: avoid; }
+    .abstract-title { font-size: 12pt; margin: 0 0 3pt; }
     .abstract-number { color: #444; font-variant-numeric: tabular-nums; }
     .presentation {
       display: inline-block; margin-left: 6pt; padding: 0 5pt;

@@ -237,6 +237,14 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
       country: suggestion.country ?? "",
     });
   }
+  // The tick for an only affiliation is shown and sent without being stored (below); a second one added makes it a
+  // choice, so it is stored then, and stays.
+  function changeAffiliations(next: AffiliationState[]) {
+    if (next.length > affiliations.length) {
+      setAuthors((prev) => tickOnlyAffiliation(prev, affiliations.length));
+    }
+    setAffiliations(next);
+  }
   // An affiliation moved or was removed: from[i] is the old index of the one now at i. Each author's
   // ordinals follow their affiliation, and one that was removed is dropped.
   function renumberAffiliations(from: number[]) {
@@ -327,7 +335,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
 
         <AffiliationsFieldset
           affiliations={affiliations}
-          onChange={setAffiliations}
+          onChange={changeAffiliations}
           updateAffiliation={updateAffiliation}
           selectInstitution={selectInstitution}
           renumber={renumberAffiliations}

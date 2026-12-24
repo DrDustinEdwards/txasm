@@ -142,6 +142,15 @@ test("only accepted abstracts of public editions are found; filters combine with
   assert.deepEqual(await ids("ella", { meeting: "fall-2020" }), []);
 });
 
+test("a hyphenated word and its closed form find each other", async () => {
+  await abstract("a-closed", "Nontuberculous mycobacteria in pond water", [["Ada", "Okoye"]]);
+  await abstract("a-hyphen", "Non-tuberculous mycobacteria in shower heads", [["Bo", "Lindqvist"]]);
+  for (const query of ["nontuberculous", "non-tuberculous", "Non\u2010tuberculous mycobacteria"]) {
+    assert.deepEqual(await ids(query), ["a-closed", "a-hyphen"], query);
+  }
+  await run("DELETE FROM abstract WHERE id IN ('a-closed', 'a-hyphen')");
+});
+
 test("text without a word matches nothing and a search operator is plain text", async () => {
   assert.deepEqual(await ids("%%%"), []);
   assert.deepEqual(await ids('"'), []);

@@ -138,6 +138,37 @@ test("a canceled paid registration's refund is recorded by amount, which clears 
   assert.equal((await row(id))?.payment_status, "refunded");
 });
 
+test("a registration restored after its refund owes the price again, and can be paid", async () => {
+  const { id } = await register(student);
+  await da.registrations.markPaid(chair, id, { method: "check", ref: "11" });
+  await da.registrations.setStatus(chair, id, "canceled");
+  await da.registrations.recordRefund(chair, id, 5000);
+  await da.registrations.setStatus(chair, id, "active");
+  assert.equal((await row(id))?.payment_status, "unpaid");
+  assert.equal((await listed(id))?.balanceCents, 5000);
+  assert.equal((await listed(id))?.paidCents, 0);
+  const history = await da.registrationChanges.history(chair, id);
+  assert.deepEqual(
+    history.map((h) => [h.kind, h.fromText, h.toText, h.amountCents]),
+    [
+      ["adjustment", "Active", "Canceled", 0],
+      ["refund", null, null, 5000],
+      ["adjustment", "Canceled", "Active", 0],
+    ],
+  );
+  await da.registrations.markPaid(chair, id, { method: "check", ref: "12" });
+  assert.equal((await row(id))?.payment_status, "paid");
+  assert.equal((await row(id))?.balance_cents, 0);
+});
+
+test("restoring a canceled registration forgets its old check-in", async () => {
+  const { id } = await register(student);
+  await da.registrations.checkIn(chair, ED, id, true);
+  await da.registrations.setStatus(chair, id, "canceled");
+  await da.registrations.setStatus(chair, id, "active");
+  assert.equal((await row(id))?.checked_in_at, null);
+});
+
 test("a check recorded for one registration while a group payment is open leaves its share owed back", async () => {
   const a = await register(student);
   const b = await register(postdoc);

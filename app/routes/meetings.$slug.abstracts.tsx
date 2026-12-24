@@ -39,7 +39,7 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
     pageType: "CollectionPage",
     name: edition ? `${edition.name} Abstracts` : "Abstracts",
     description: edition
-      ? `Accepted abstracts from the ${edition.name} of the ${siteNameOf(matches)}, by topic, level and format.`
+      ? `Accepted abstracts from the ${edition.name} of the ${siteNameOf(matches)}, by topic, level, and format.`
       : `Accepted abstracts from a ${siteNameOf(matches)} meeting.`,
   });
 }

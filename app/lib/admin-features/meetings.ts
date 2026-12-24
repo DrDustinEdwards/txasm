@@ -29,6 +29,12 @@ export const MEETING_SECTIONS: FeatureSection[] = [
         ...MEETINGS,
       },
       {
+        name: "Still Not Public",
+        text: `The chair's page, Program and Decisions say what the public cannot see yet, and what an admin changes to show it: the ${stage("scheduled")} stage or the Abstracts Public date.`,
+        tag: "Officers",
+        ...MEETINGS,
+      },
+      {
         name: "Needs Attention",
         text: "Home counts what waits for you, such as balances due, refunds due, reviews overdue, decisions waiting, messages and names to review. Each count opens the page that clears it.",
         tag: "Officers",
