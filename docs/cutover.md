@@ -37,24 +37,20 @@ in between stop working.
 
 ## Version affinity and the gradual rollout
 
-`.github/workflows/ci.yml` deploys at once (`gradual-percent: 0`) because, at a 10% split, a page one version served can
-ask the other for a hashed stylesheet or script and get a 404. Version affinity (every request with the same key reaches
-the same version) is the fix, and it needs a Transform Rule on the zone, which does not run on `*.workers.dev`
-(Cloudflare Docs, "Version affinity" and "Gradual rollouts" under Static assets). The zone is on Cloudflare and the
-Worker is on `txasm.org`, so the rule can be made:
+`.github/workflows/ci.yml` rolls a deploy out gradually (`gradual-percent: 10`, `gradual-minutes: 10`). At a split, a
+page one version served could ask the other for a hashed stylesheet or script and get a 404, so every request with the
+same key reaches the same version (version affinity, Cloudflare Docs, "Version affinity"). A Transform Rule on the
+`txasm.org` zone sets the key. It must exist before a gradual deploy.
 
-1. Rules, Transform Rules, Modify Request Header, Create rule on the `txasm.org` zone. Name: `Worker version key`. When
-   incoming requests match: Hostname equals `txasm.org` or equals `www.txasm.org` (every hostname that serves the site, and
-   the workers.dev address is off, so no other one does). Then: Set dynamic, header name `Cloudflare-Workers-Version-Key`,
-   value `ip.src` (Cloudflare's simplest anonymous-visitor key: people behind one NAT share a version, and a person who
-   changes network may move; affinity also ends while a deployment changes).
-2. Check with `curl -s -o /dev/null -D - https://txasm.org/ | head`: a request carrying its own
-   `-H 'Cloudflare-Workers-Version-Key: test'` reaches the same version twice (compare `/health`'s version across ten
-   requests during a rollout, or the `CF_VERSION_METADATA` id it reports).
-3. In `.github/workflows/ci.yml` set `gradual-percent: 10` and add `gradual-minutes: 10` under it (the comment above the
-   line says the same). Affinity lowers skew and does not remove it while a rollout is spreading, so `keep-assets` stays.
-4. Watch the first gradual deploy: the live gate reads the new version's errors, and a rise in 404s on `/assets/*` is the
-   sign to roll back (`wrangler versions deploy <previous>@100%`).
+1. Rules, Transform Rules, Modify Request Header, rule `Worker version key`. When incoming requests match: Hostname
+   equals `txasm.org` or equals `www.txasm.org` (every hostname that serves this Worker; its workers.dev address is off).
+   Then: Set dynamic, header `Cloudflare-Workers-Version-Key`, value `to_string(ip.src)` (Cloudflare's anonymous-visitor
+   key: people behind one NAT share a version, and a person who changes network may move).
+2. During a rollout, ten requests to `/health` with the same `-H 'Cloudflare-Workers-Version-Key: test'` report the same
+   `sha`. Affinity ends while a deployment changes, so `keep-assets` stays.
+3. A rise in 404s on `/assets/*` is the sign to roll back (`wrangler versions deploy <previous>@100%`).
+4. A deploy that adds a Durable Object migration cannot go out gradually: set `gradual-percent: 0` for that one. To stop
+   rolling out gradually, set it to 0, then delete the rule.
 
 ## What does not change
 
