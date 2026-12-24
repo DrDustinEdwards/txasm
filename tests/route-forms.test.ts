@@ -302,3 +302,29 @@ test("a full add-on is marked Full and cannot be chosen", async () => {
   assert.match(list(false), /\$99\.00 each/);
   assert.doesNotMatch(list(false), /disabled/);
 });
+
+test("My Record shows released certificates to someone with no linked record", async () => {
+  const React = await import("react");
+  Object.assign(globalThis, { React });
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { MemoryRouter } = await import("react-router");
+  const { default: MyRecord } = await import("../app/routes/my.record");
+  const certificate = {
+    key: "k1",
+    kind: "presentation" as const,
+    editionId: "ed-1",
+    editionName: "Sample meeting",
+    detail: "A talk",
+  };
+  const page = renderToStaticMarkup(
+    React.createElement(
+      MemoryRouter,
+      null,
+      React.createElement(MyRecord, {
+        loaderData: { record: null, certificates: [certificate] },
+      } as never),
+    ),
+  );
+  assert.match(page, /Your record appears when/);
+  assert.match(page, /href="\/certificates\/ed-1\/presentation\?key=k1"/);
+});
