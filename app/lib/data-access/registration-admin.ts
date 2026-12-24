@@ -19,10 +19,14 @@ import {
   REFUND_WAIVER_NOTE,
   statusOf,
   summarize,
-  type Summary,
 } from "../registration-money";
 import { refundFlags } from "./registration-refund-flags";
-import { type EntryInput, ledgerOf, summariesForEdition } from "./registration-ledger";
+import {
+  type EntryInput,
+  ledgerOf,
+  paymentReversals,
+  summariesForEdition,
+} from "./registration-ledger";
 import {
   PAID_ONLINE,
   pastRefundDeadline,
@@ -33,20 +37,6 @@ import {
 
 type Registration = typeof schema.registration.$inferSelect;
 type Category = typeof schema.registrationCategory.$inferSelect;
-
-/** The entries that take recorded payments, and the refunds of them, back out of a ledger: it then holds neither. */
-function paymentReversals(
-  ledger: Summary,
-  note: string,
-  by: Pick<EntryInput, "actorId" | "actorRole">,
-): EntryInput[] {
-  if (ledger.paymentsCents <= 0) return [];
-  const refunded = ledger.paymentsCents - ledger.receivedCents;
-  return [
-    { kind: "payment", amountCents: ledger.paymentsCents, note, ...by },
-    ...(refunded > 0 ? [{ kind: "refund" as const, amountCents: -refunded, note, ...by }] : []),
-  ];
-}
 
 /** What an organizer does with a meeting's registrations: the list, payments recorded by hand, status and check-in. */
 export function createRegistrationAdmin(
