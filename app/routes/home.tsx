@@ -1,6 +1,8 @@
 import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { ButtonLink } from "capsomer/react/link";
+import { RichText } from "capsomer/react/trusted-html";
+import { wrapRendered } from "@drdustinedwards/site-helpers/stored-render";
 import { useRouteLoaderData } from "react-router";
 import { jsonLd } from "@drdustinedwards/site-helpers/schema";
 import { pageHead, siteLabels, siteLabelsOf, siteLd, siteNameOf } from "~/lib/site-meta";
@@ -19,8 +21,12 @@ export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: home
 export const headers = () => publicPageHeaders();
 
 // What a visitor came for: the next meeting (or the latest, when none is open) with its dates, place and actions, then
-// what the branch is. Officers, awards and contact have their own pages in the header. The stored "home" page supplies only the
-// title and description for search.
+// what the branch is. Officers, awards and contact have their own pages in the header. The stored "home" page is Carrel's: its
+// body is the About text, and its title and description are for search.
+// Until the About text is put in that page, its body is still the welcome migration 0019 seeded, which the site never
+// showed, so the built-in text below stands in. Delete both once the live row holds the About text.
+const UNUSED_SEED = "<p>We bring Texas microbiologists together";
+
 export async function loader({ context }: Route.LoaderArgs) {
   const preview = context.get(pagePreviewContext);
   const da = getDataAccess(context.get(cloudflareContext).env);
@@ -46,6 +52,10 @@ export async function loader({ context }: Route.LoaderArgs) {
     page: page
       ? { title: page.title, description: page.description, searchFields: page.searchFields }
       : page,
+    about:
+      page && !page.html.startsWith(UNUSED_SEED)
+        ? wrapRendered(page.html, page.renderVersion)
+        : null,
     next: upcoming[0] ?? null,
     latest: latest ? { ...latest, hasProgram: latestHasProgram } : null,
   };
@@ -66,8 +76,8 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
   ];
 }
 
-// The old txasm.org home page's own words (live snapshot 2026-12-07), each part beside a CDC scanning electron micrograph: what the branch is, and the three
-// parts of a meeting.
+// The three parts of a meeting, in the old txasm.org home page's own words (live snapshot 2026-12-07), each beside a CDC
+// scanning electron micrograph.
 // Each picture is shown about 22rem wide in the grid (app/styles/home-officers.css), the phone's width less its
 // margins below that; a 480 px and a 960 px file cover one and three device pixels per CSS pixel.
 const PART_SIZES = "(min-width: 48rem) 22.5rem, calc(100vw - 2rem)";
@@ -150,18 +160,22 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <Title as="h2" size={4} id="about-heading">
             About {labels.name}
           </Title>
-          <div className="ho-about-text">
-            <p>
-              The {labels.full} promotes the science of microbiology across the state through
-              meetings, discussions, and education.
-            </p>
-            <p>
-              {settings?.foundingYear ? `Founded in ${settings.foundingYear}, the` : "The"}{" "}
-              {labels.full} hosts two annual meetings. The spring meeting promotes undergraduate and
-              graduate research and education. Participants include students from colleges,
-              universities, and community colleges throughout the state.
-            </p>
-          </div>
+          {loaderData.about ? (
+            <RichText className="ho-about-text page-prose" html={loaderData.about} />
+          ) : (
+            <div className="ho-about-text page-prose">
+              <p>
+                The {labels.full} promotes the science of microbiology across the state through
+                meetings, discussions, and education.
+              </p>
+              <p>
+                {settings?.foundingYear ? `Founded in ${settings.foundingYear}, the` : "The"}{" "}
+                {labels.full} hosts two annual meetings. The spring meeting promotes undergraduate
+                and graduate research and education. Participants include students from colleges,
+                universities, and community colleges throughout the state.
+              </p>
+            </div>
+          )}
         </div>
         <ul className="ho-parts">
           {MEETING_PARTS.map((part) => (
