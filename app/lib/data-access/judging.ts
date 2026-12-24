@@ -20,14 +20,43 @@ import {
   loadDeclared,
   loadEntries,
   loadJudges,
+  loadJudgesAndFormer,
   loadSheetTotals,
 } from "./judging-facts";
-import { conflictOf, JUDGE_CONFLICT_WORDS, pairKey, planAssignments } from "./judging-model";
+import {
+  conflictLabel,
+  conflictOf,
+  JUDGE_CONFLICT_WORDS,
+  pairKey,
+  planAssignments,
+} from "./judging-model";
 import { rubricMethods } from "./judging-rubric";
 import { ownAbstractIds, refuseOwnAbstract } from "./own-abstract";
 
 function requireChair(actor: Actor, editionId: string) {
   if (!isChair(actor, editionId)) throw new ForbiddenError();
+}
+
+// The meeting's entries and judges, and who is seated on what. An assignment to an entry that left the competition is not
+// a seat. A former judge fills one only with a sheet they scored: the rest can never be.
+async function loadSeating(db: DB, editionId: string) {
+  const [entries, everyone, declared, rows, sheets] = await Promise.all([
+    loadEntries(db, editionId),
+    loadJudgesAndFormer(db, editionId),
+    loadDeclared(db, editionId),
+    db.select().from(schema.judgeAssignment).where(eq(schema.judgeAssignment.editionId, editionId)),
+    loadSheetTotals(db, editionId),
+  ]);
+  const formatOf = new Map(entries.map((e) => [e.id, e.format]));
+  const judgeOf = new Map(everyone.map((j) => [j.userId, j]));
+  const assignments = rows
+    .filter((a) => formatOf.has(a.abstractId))
+    .map((a) => {
+      // Scored means scored with the rubric the entry's format calls for now.
+      const scored = sheets.total(a.id, formatOf.get(a.abstractId) ?? null) !== null;
+      return { ...a, scored, fills: scored || !!judgeOf.get(a.judgeId)?.active };
+    });
+  return { entries, judges: everyone.filter((j) => j.active), judgeOf, declared, assignments };
 }
 
 export function createJudging(db: DB) {
@@ -47,22 +76,15 @@ export function createJudging(db: DB) {
     /** Everything the chair's page shows: the judges with their load, and each entry with its judges. */
     async board(actor: Actor, editionId: string) {
       requireChair(actor, editionId);
-      const [entries, judges, declared, assignments, closed, sheets] = await Promise.all([
-        loadEntries(db, editionId),
-        loadJudges(db, editionId),
-        loadDeclared(db, editionId),
-        db
-          .select()
-          .from(schema.judgeAssignment)
-          .where(eq(schema.judgeAssignment.editionId, editionId)),
+      const [{ entries, judges, judgeOf, declared, assignments }, closed] = await Promise.all([
+        loadSeating(db, editionId),
         closedAt(db, editionId),
-        loadSheetTotals(db, editionId),
       ]);
-      const formatOf = new Map(entries.map((e) => [e.id, e.format]));
-      // Scored means scored with the rubric the entry's format calls for now.
-      const scoredSheet = (a: { id: string; abstractId: string }) =>
-        sheets.total(a.id, formatOf.get(a.abstractId) ?? null) !== null;
-      const nameOf = new Map(judges.map((j) => [j.userId, j.name || j.email]));
+      // A judge whose grant was removed keeps the seat until the chair removes it.
+      const nameOf = (id: string) => {
+        const judge = judgeOf.get(id);
+        return judge?.active ? judge.name || judge.email : "Former judge";
+      };
       // A chair's own entry shows no judges: another chair or an admin seats them.
       const own = await ownAbstractIds(
         db,
@@ -80,7 +102,7 @@ export function createJudging(db: DB) {
             institution: judge.institution,
             knownInstitutions: judge.institutions,
             assigned: mine.length,
-            scored: mine.filter(scoredSheet).length,
+            scored: mine.filter((a) => a.scored).length,
           };
         }),
         entries: entries.map((entry) => {
@@ -96,17 +118,20 @@ export function createJudging(db: DB) {
             format: entry.format,
             presenter: entry.presenter,
             institutions: entry.presenterInstitutions,
+            /** How many of its judges count toward the number it needs. */
+            seats: seated.filter((a) => a.fills).length,
             judges: seated.map((a) => ({
               assignmentId: a.id,
               judgeId: a.judgeId,
-              // A judge whose grant was removed keeps the seat until the chair removes it.
-              name: nameOf.get(a.judgeId) ?? "Former judge",
-              scored: scoredSheet(a),
+              name: nameOf(a.judgeId),
+              scored: a.scored,
+              // A mentor or an institution typed after the judge was seated.
+              conflict: conflictLabel(judgeOf.get(a.judgeId), entry),
             })),
             // Judges who stepped aside from this entry, with the reason they gave.
             steppedAside: declared.rows
               .filter((c) => c.abstractId === entry.id && !own.has(entry.id))
-              .map((c) => ({ name: nameOf.get(c.judgeId) ?? "Former judge", note: c.note })),
+              .map((c) => ({ name: nameOf(c.judgeId), note: c.note })),
             // The judges who could still be given this entry.
             free: judges
               .filter(
@@ -195,18 +220,8 @@ export function createJudging(db: DB) {
         throw new ValidationError("Judges for each presentation must be a number from 1 to 10.");
       }
       await assertJudgingOpen(db, editionId);
-      const [entries, judges, declared, existing] = await Promise.all([
-        loadEntries(db, editionId),
-        loadJudges(db, editionId),
-        loadDeclared(db, editionId),
-        db
-          .select({
-            abstractId: schema.judgeAssignment.abstractId,
-            judgeId: schema.judgeAssignment.judgeId,
-          })
-          .from(schema.judgeAssignment)
-          .where(eq(schema.judgeAssignment.editionId, editionId)),
-      ]);
+      const { entries, judges, declared, assignments } = await loadSeating(db, editionId);
+      const existing = assignments.filter((a) => a.fills);
       const plan = planAssignments({
         entries,
         judges,

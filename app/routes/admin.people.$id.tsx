@@ -131,8 +131,8 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const errors = fieldErrorsOf(actionData);
-  const edit = useAddPanel(actionData);
-  const spelling = useAddPanel(actionData);
+  const edit = useAddPanel(actionData, "update");
+  const spelling = useAddPanel(actionData, "addName");
 
   return (
     <AdminPage

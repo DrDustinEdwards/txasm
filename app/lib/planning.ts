@@ -189,11 +189,14 @@ export function registrationIncome(rows: readonly Money[]) {
 }
 
 /** The parts of a plan that copy from one meeting to another. */
+/** The most characters a plan's fields hold, and the most steps a task has. */
+export const PLAN_LIMITS = { name: 200, note: 2000, url: 2000, phone: 40, steps: 20 } as const;
+
 export const PLAN_PARTS = ["tasks", "budget", "venue", "rooms", "meals"] as const;
 export type PlanPart = (typeof PLAN_PARTS)[number];
 export const PLAN_PART_LABELS: Record<PlanPart, string> = {
   tasks: "Tasks",
-  budget: "Budget Lines",
+  budget: "Budget",
   venue: "Venue Notes and Contacts",
   rooms: "Rooms",
   meals: "Meals",

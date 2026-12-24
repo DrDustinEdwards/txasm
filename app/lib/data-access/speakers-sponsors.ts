@@ -12,6 +12,7 @@ import {
   runBatch,
   ValidationError,
 } from "./core";
+import { invitationAfter } from "./program-model";
 import { isHttpUrl } from "@dustinedwards/site-runtime/url";
 
 export interface InvitedSpeakerInput {
@@ -123,7 +124,10 @@ export function createInvitedSpeakers(db: DB) {
         }
         set.role = patch.role ?? null;
       }
-      if (patch.invitation !== undefined) set.invitation = patch.invitation;
+      if (patch.name !== undefined || patch.invitation !== undefined) {
+        const { invitation = row.invitation } = patch;
+        set.invitation = invitationAfter(row, { name: set.name ?? row.name, invitation });
+      }
       if (patch.talkTitle !== undefined) {
         set.talkTitle = patch.talkTitle?.trim() || null;
       }

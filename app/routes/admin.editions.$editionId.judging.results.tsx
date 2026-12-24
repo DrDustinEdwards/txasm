@@ -17,7 +17,7 @@ import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
 import { formError } from "~/lib/form.server";
 import { IntentForm } from "~/components/intent-form";
 import { PLACEMENT_MAX } from "~/lib/data-access/award-records";
-import { MIN_JUDGES } from "~/lib/data-access/judging-model";
+import { hiddenOwnNote, MIN_JUDGES } from "~/lib/data-access/judging-model";
 import { competitionGroupTitle } from "~/lib/competition-group";
 import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { PageMenu } from "~/components/page-menu";
@@ -50,7 +50,7 @@ export async function action({ request, params }: Route.ActionArgs) {
       awardId: String(form.get("awardId") ?? ""),
       placement: String(form.get("placement") ?? ""),
     });
-    return { ok: "Recipient added." };
+    return { ok: "Award recorded." };
   } catch (error) {
     return formError(error);
   }
@@ -69,6 +69,9 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
   const base = `/admin/editions/${edition.id}/judging`;
   const status = useActionStatus(useActionData<typeof action>());
   const { open, toggle } = useOpenRows();
+  const conflicts = results.groups.some((group) =>
+    group.entries.some((entry) => entry.judges.some((judge) => judge.conflict)),
+  );
 
   // Each group is a short ranked table, so it has no search or paging.
   const columns: AdminListColumn<Entry>[] = [
@@ -90,6 +93,7 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
       key: "mean",
       header: "Average",
       num: true,
+      phone: "status",
       cell: (entry) => (entry.mean === null ? "–" : entry.mean.toFixed(2)),
     },
     {
@@ -99,7 +103,10 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
       cell: (entry) => (
         <>
           {entry.judges.length} of {entry.assigned}{" "}
-          {entry.short ? <Pill tone="warn">Fewer Than {MIN_JUDGES}</Pill> : null}
+          {entry.short ? <Pill tone="warn">Fewer Than {MIN_JUDGES}</Pill> : null}{" "}
+          {entry.judges.some((judge) => judge.conflict) ? (
+            <Pill tone="warn">Judge Conflict</Pill>
+          ) : null}
         </>
       ),
     },
@@ -143,6 +150,15 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
       {results.closedAt ? null : (
         <Banner tone="info">Judging is still open, so these results can change.</Banner>
       )}
+      {results.hiddenOwn > 0 ? (
+        <Banner tone="info">{hiddenOwnNote(results.hiddenOwn)}</Banner>
+      ) : null}
+      {conflicts ? (
+        <Banner tone="warn">
+          A judge with a conflict scored a presentation. To leave those scores out, remove the judge
+          on the <Link to={`${base}?show=conflict`}>Judging</Link> page.
+        </Banner>
+      ) : null}
 
       {results.groups.length === 0 ? (
         <Empty
@@ -187,7 +203,12 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
                       {entry.judges.map((judge) => (
                         <li key={judge.name} className="cap-spread row-pad">
                           <Stack gap={1}>
-                            <span>{judge.name}</span>
+                            <span>
+                              {judge.name}{" "}
+                              {judge.conflict ? (
+                                <Pill tone="warn">Conflict: {judge.conflict}</Pill>
+                              ) : null}
+                            </span>
                             {judge.comment ? (
                               <Text as="span" size="small" tone="muted">
                                 {judge.comment}

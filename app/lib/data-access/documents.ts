@@ -4,6 +4,7 @@ import { slugify } from "@drdustinedwards/site-helpers/slug";
 import { type SQL, and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { type GeneratedRecord, mayStart } from "capsomer/behavior/generated-file";
 import * as schema from "../../db/schema";
+import { programChangedAt } from "./program";
 import { type Season } from "../vocab";
 import {
   DOCUMENT_CATEGORIES,
@@ -221,6 +222,10 @@ export function createDocuments(db: DB) {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
       const row = await findGeneratedDoc(db, editionId, category);
       if (!row) return null;
+      const changedAt =
+        category === "program" && row.generatedAt
+          ? await programChangedAt(db, editionId, row.generatedAt)
+          : null;
       return {
         id: row.id,
         status: row.status,
@@ -237,6 +242,7 @@ export function createDocuments(db: DB) {
           status: row.genStatus,
           startedAt: row.updatedAt,
           generatedAt: row.genStatus === "ready" ? row.generatedAt : null,
+          changedAt,
         } satisfies GeneratedRecord,
       };
     },

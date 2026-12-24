@@ -1,6 +1,6 @@
 import type { Route } from "./+types/registrations.$registrationId.receipt";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireActor } from "~/lib/auth.server";
+import { refuse, requireActor } from "~/lib/auth.server";
 import { getDataAccess } from "~/lib/data-access";
 import { dateRange } from "~/lib/meeting-display";
 import { receiptKind, renderReceipt } from "~/lib/receipt-html";
@@ -11,7 +11,9 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
-  const { registration, edition } = await da.registrationOwn.receipt(actor, params.registrationId);
+  const { registration, edition } = await da.registrationOwn
+    .receipt(actor, params.registrationId)
+    .catch((error: unknown) => refuse(error, request, "receipt"));
   const settings = await da.settings.get();
   const html = renderReceipt({
     organization: settings.orgName,

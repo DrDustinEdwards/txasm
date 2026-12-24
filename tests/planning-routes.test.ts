@@ -60,7 +60,13 @@ test("a task is added, filtered, ticked, and removed, and a form goes back to th
   };
   assert.deepEqual(
     blank.fieldErrors.map((e) => e.id),
-    ["title-new"],
+    ["title-task"],
+  );
+  const long = { intent: "save-task", title: "Print maps", area: "venue", note: "n".repeat(2001) };
+  const refused = await post("planning", "admin", { ...long, id: "row" });
+  assert.deepEqual(
+    refused.fieldErrors.map((e: { id: string }) => e.id),
+    ["note-row"],
   );
   const added = await post(
     "planning",
@@ -113,6 +119,21 @@ test("the budget reads registration income from the registrations, for the peopl
   // Dietary answers are an admin's alone, as on the Registrations page.
   assert.equal((await load("planning.venue", "reader")).needs.dietary, null);
   assert.ok((await load("planning.venue", "admin")).needs.dietary);
+});
+
+test("a finished save closes its own form and leaves the others open", async () => {
+  const { isAddOf, openAfter } = await import("../app/components/form-layout");
+  const form = (fields: Record<string, string>) => {
+    const own = new FormData();
+    for (const [name, value] of Object.entries(fields)) own.set(name, value);
+    return own;
+  };
+  assert.equal(isAddOf(form({ intent: "save-room", room: "Hall A" }), "save-room"), true);
+  assert.equal(isAddOf(form({ intent: "save-room", room: "Hall A" }), "save-notes"), false);
+  assert.equal(isAddOf(form({ intent: "save-room", id: "r1" }), "save-room"), false);
+  const open = new Set(["r1", "r2"]);
+  assert.deepEqual([...openAfter(form({ intent: "save-room", id: "r1" }), open)], ["r2"]);
+  assert.deepEqual([...openAfter(form({ intent: "save-room" }), open)], ["r1", "r2"]);
 });
 
 test("a meal with no headcount counts everyone registered", async () => {

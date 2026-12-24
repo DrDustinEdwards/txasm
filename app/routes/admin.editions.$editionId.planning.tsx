@@ -28,7 +28,7 @@ import { navFor, type NavWho } from "~/lib/admin-nav";
 import { requireMeetingRead } from "~/lib/auth.server";
 import { can, getDataAccess } from "~/lib/data-access";
 import { fieldErrorsOf } from "~/lib/field-errors";
-import { formError, runAdminIntent } from "~/lib/form.server";
+import { formError } from "~/lib/form.server";
 import { centralDay } from "~/lib/format";
 import {
   byDue,
@@ -119,7 +119,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export async function action({ request, params }: Route.ActionArgs) {
   const { editionId } = params;
-  const { actor, planning, form, id, suffix, intent, back } = await planForm(request, editionId);
+  const { actor, planning, form, id, intent, run } = await planForm(request, editionId);
   try {
     if (intent === "done") {
       await planning.setDone(actor, editionId, id ?? "", form.get("done") !== null);
@@ -150,10 +150,10 @@ export async function action({ request, params }: Route.ActionArgs) {
   } catch (error) {
     return formError(error);
   }
-  return runAdminIntent(intent, back, {
-    "save-task": () => planning.saveTask(actor, editionId, id, readTask(form, suffix)),
+  return run({
+    "save-task": () => planning.saveTask(actor, editionId, id, readTask(form)),
     "remove-task": () => planning.removeTask(actor, editionId, id ?? ""),
-    "save-link": () => planning.saveLink(actor, editionId, id, readLink(form, suffix)),
+    "save-link": () => planning.saveLink(actor, editionId, id, readLink(form)),
     "remove-link": () => planning.removeLink(actor, editionId, id ?? ""),
   });
 }
@@ -205,8 +205,8 @@ export default function PlanningTasks({ loaderData }: Route.ComponentProps) {
   const [search] = useSearchParams();
   const submit = useSubmit();
   const { open, toggle } = useEditPanels(actionData);
-  const add = useAddPanel(actionData);
-  const copying = useAddPanel(actionData, search.has("copy"));
+  const add = useAddPanel(actionData, "save-task");
+  const copying = useAddPanel(actionData, "copy", search.has("copy"));
   const errors = fieldErrorsOf(actionData);
   const base = `/admin/editions/${edition.id}/planning`;
 
@@ -261,7 +261,7 @@ export default function PlanningTasks({ loaderData }: Route.ComponentProps) {
           busy="Adding..."
           onCancel={add.hide}
           errors={errors}
-          scope="-new"
+          scope="-task"
           post={actionData}
         >
           <TaskFields errors={errors} />

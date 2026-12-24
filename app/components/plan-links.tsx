@@ -15,7 +15,7 @@ export function PlanLinks({
   errors: FieldError[];
   post: unknown;
 }) {
-  const add = useAddPanel(post);
+  const add = useAddPanel(post, "save-link");
   const { open, toggle } = useEditPanels(post);
   const [changing, setChanging] = useState(false);
   const listing = changing && links.length > 0;
@@ -46,11 +46,11 @@ export function PlanLinks({
           submit="Add Link"
           busy="Adding..."
           onCancel={add.hide}
-          errors={add.open ? errors : []}
-          scope="-new"
+          errors={errors}
+          scope="-link"
           post={post}
         >
-          <LinkFields errors={add.open ? errors : []} />
+          <LinkFields errors={errors} />
         </AdminForm>
       </AddPanel>
       {listing ? (

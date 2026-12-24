@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Use before committing or opening a pull request that changes what txasm shows or does (app/routes, app/components, app/styles, app/lib, workers/, drizzle/). Boots the app in Vite on workerd with a local D1, drives the changed public flow in Chromium with Playwright, runs the node tests that cover the area, and reports the evidence. Signed-in flows are proved by tests/ and the live check, not here.
+description: Use before committing or opening a pull request that changes what txasm shows or does (app/routes, app/components, app/styles, app/lib, workers/, drizzle/). Boots the app in Vite on workerd with a local D1, drives the changed public flow in Chromium with Playwright, runs the node tests that cover the area, and reports the evidence.
 ---
 
 # Verify a txasm change
@@ -87,8 +87,9 @@ properties of null (setting 'hidden')` and `Cannot read properties of null (read
 'replaceChildren')` from `toolbar.js`, and `ViewTransition
 opt-in disabled`. Anything else in the list is a finding.
 
-Signed-in flows have no local sign-in; they are proved by the node tests in step 3
-and the live check.
+To drive a signed-in flow, insert a `user` and a `session` row in the local D1 and set the
+cookie `better-auth.session_token` to `<token>.<base64 HMAC-SHA256 of token with
+BETTER_AUTH_SECRET>`, URL-encoded.
 
 Stop the dev server you started when done. `npm run dev` leaves `react-router dev` running when its own process is killed,
 so stop the server by the port you chose, which only your server holds because of
@@ -117,7 +118,7 @@ request.
 
 Follow the Rules and the report in [devkit's docs/verify.md](https://github.com/DrDustinEdwards/devkit/blob/main/docs/verify.md). For this repo:
 
-- Anything local cannot show (signed-in flows, email, PayPal, Access, the book
+- Anything local cannot show (email, PayPal, Access, the book
   PDF), named as not verified. The live check runs after the merge: CI's `deploy`
   job (`.github/workflows/ci.yml`) waits for `/health` to report the commit, checks
   that the home page, `robots.txt`, `llms.txt` and `/meetings` answer 200, that an old

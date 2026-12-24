@@ -112,7 +112,7 @@ export default function AbstractCategories({ loaderData }: Route.ComponentProps)
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const { open, toggle } = useEditPanels(actionData);
-  const add = useAddPanel(actionData);
+  const add = useAddPanel(actionData, "create");
   const errors = fieldErrorsOf(actionData);
 
   // A meeting has a handful of categories, so the table has no search or paging.

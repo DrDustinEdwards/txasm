@@ -14,7 +14,7 @@ import type {
   TaskInput,
   VenueNotes,
 } from "./data-access/planning-input";
-import { FORM_LIMIT, optionalId } from "./form.server";
+import { FORM_LIMIT, optionalId, runAdminIntent } from "./form.server";
 import { money } from "./registration-form.server";
 
 /** The posted form, who sent it, the row it is about (null for a new one), and the address to go back to. */
@@ -25,15 +25,22 @@ export async function planForm(request: Request, editionId: string) {
   const id = optionalId(form.get("id"));
   // In the browser a form posts to the page's own address with .data on its end.
   const url = new URL(request.url);
+  const intent = String(form.get("intent") ?? "");
   return {
     actor,
     planning,
     form,
     id,
-    /** The end of the ids of this form's fields, as the page gives them. */
-    suffix: `-${id ?? "new"}`,
-    intent: String(form.get("intent") ?? ""),
-    back: `${url.pathname.replace(/\.data$/, "")}${url.search}`,
+    intent,
+    /** Runs the save or remove the form names. An error's field is the page's: its name, then the row's id, or for a new
+     * row what it is ("note-room"). */
+    run: (handlers: Parameters<typeof runAdminIntent>[2]) =>
+      runAdminIntent(
+        intent,
+        `${url.pathname.replace(/\.data$/, "")}${url.search}`,
+        handlers,
+        `-${id ?? intent.replace("save-", "")}`,
+      ),
   };
 }
 
@@ -45,8 +52,8 @@ const number = (form: FormData, name: string) => {
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "");
 
-export function readTask(form: FormData, suffix: string): TaskInput {
-  requireFields(form, { title: "the task" }, suffix);
+export function readTask(form: FormData): TaskInput {
+  requireFields(form, { title: "the task" });
   return {
     area: text(form, "area"),
     title: text(form, "title"),
@@ -59,25 +66,25 @@ export function readTask(form: FormData, suffix: string): TaskInput {
 }
 
 /** An optional dollar amount; one that cannot be read is an error on its own field. */
-function amount(form: FormData, name: string, suffix: string): number | null {
+function amount(form: FormData, name: string): number | null {
   try {
     return money(form, name, "an amount", false);
   } catch (error) {
     if (!(error instanceof ValidationError)) throw error;
-    throw new FieldErrors([{ id: `${name}${suffix}`, text: error.message }]);
+    throw new FieldErrors([{ id: name, text: error.message }]);
   }
 }
 
-export function readLine(form: FormData, suffix: string): LineInput {
-  requireFields(form, { label: "what the line is for" }, suffix);
+export function readLine(form: FormData): LineInput {
+  requireFields(form, { label: "what the line is for" });
   return {
     kind: text(form, "kind"),
     section: optionalId(form.get("section")),
     label: text(form, "label"),
     quantity: number(form, "quantity"),
-    unitCents: amount(form, "unit", suffix),
+    unitCents: amount(form, "unit"),
     taxed: form.get("taxed") !== null,
-    actualCents: amount(form, "actual", suffix),
+    actualCents: amount(form, "actual"),
     note: optionalId(form.get("note")),
   };
 }
@@ -88,18 +95,18 @@ export function readPricing(form: FormData): PricingInput {
   const taxBps = tax === null ? null : Number((tax * 100).toFixed(6));
   return {
     people: number(form, "people"),
-    registrationCents: amount(form, "registration", ""),
+    registrationCents: amount(form, "registration"),
     taxBps,
   };
 }
 
-export function readLink(form: FormData, suffix: string): LinkInput {
-  requireFields(form, { label: "a name for the link", url: "the link" }, suffix);
+export function readLink(form: FormData): LinkInput {
+  requireFields(form, { label: "a name for the link", url: "the link" });
   return { label: text(form, "label"), url: text(form, "url") };
 }
 
-export function readRoom(form: FormData, suffix: string): RoomInput {
-  requireFields(form, { room: "the room" }, suffix);
+export function readRoom(form: FormData): RoomInput {
+  requireFields(form, { room: "the room" });
   return {
     room: text(form, "room"),
     usedOn: optionalId(form.get("usedOn")),
@@ -110,8 +117,8 @@ export function readRoom(form: FormData, suffix: string): RoomInput {
   };
 }
 
-export function readContact(form: FormData, suffix: string): ContactInput {
-  requireFields(form, { role: "what they help with", name: "a name" }, suffix);
+export function readContact(form: FormData): ContactInput {
+  requireFields(form, { role: "what they help with", name: "a name" });
   return {
     role: text(form, "role"),
     name: text(form, "name"),
@@ -122,8 +129,8 @@ export function readContact(form: FormData, suffix: string): ContactInput {
   };
 }
 
-export function readMeal(form: FormData, suffix: string): MealInput {
-  requireFields(form, { name: "the meal" }, suffix);
+export function readMeal(form: FormData): MealInput {
+  requireFields(form, { name: "the meal" });
   return {
     name: text(form, "name"),
     servedOn: optionalId(form.get("servedOn")),

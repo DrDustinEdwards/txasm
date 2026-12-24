@@ -1,19 +1,20 @@
 // The rules of student award judging that need no database: who may not judge what, how judges are spread over the
 // entries, and how the scores rank.
-import { institutionKey } from "./people-names";
+import { plural } from "@drdustinedwards/site-helpers/text";
+import { type AuthorLine, type Identity, institutionKey, isAuthorLine } from "./people-names";
 
 export interface EntryFacts {
   id: string;
   submitterId: string;
   mentorEmail: string | null;
-  authors: { userId: string | null; email: string | null }[];
+  authors: AuthorLine[];
   /** The institutions printed for the presenting author. */
   presenterInstitutions: string[];
 }
 
 export interface JudgeFacts {
   userId: string;
-  email: string;
+  identity: Identity;
   institutions: string[];
 }
 
@@ -26,7 +27,11 @@ export const JUDGE_CONFLICT_WORDS: Record<JudgeConflict | "declared", string> = 
   declared: "declared a conflict with this presentation",
 };
 
-const same = (a: string | null, b: string) => !!a && a.trim().toLowerCase() === b;
+const JUDGE_CONFLICT_LABELS: Record<JudgeConflict, string> = {
+  author: "Author",
+  mentor: "Mentor",
+  institution: "Same Institution",
+};
 
 // Words too common to tell one institution from another when they stand alone.
 const GENERIC = new Set(
@@ -62,17 +67,22 @@ export function sameInstitution(a: string, b: string): boolean {
 
 /** Why this judge may not score this entry, or null when they may. */
 export function conflictOf(judge: JudgeFacts, entry: EntryFacts): JudgeConflict | null {
-  const email = judge.email.trim().toLowerCase();
   if (
     entry.submitterId === judge.userId ||
-    entry.authors.some((a) => a.userId === judge.userId || same(a.email, email))
+    entry.authors.some((line) => isAuthorLine(judge.identity, judge.userId, line))
   ) {
     return "author";
   }
-  if (same(entry.mentorEmail, email)) return "mentor";
+  if (judge.identity.emails.has(entry.mentorEmail?.trim().toLowerCase() ?? "")) return "mentor";
   const theirs = entry.presenterInstitutions.map(institutionKey).filter(Boolean);
   const mine = judge.institutions.map(institutionKey).filter(Boolean);
   return mine.some((m) => theirs.some((t) => sameInstitution(m, t))) ? "institution" : null;
+}
+
+/** The conflict of a judge already on an entry, as the chair's pages flag it ("Mentor"); null when there is none. */
+export function conflictLabel(judge: JudgeFacts | undefined, entry: EntryFacts): string | null {
+  const reason = judge ? conflictOf(judge, entry) : null;
+  return reason && JUDGE_CONFLICT_LABELS[reason];
 }
 
 export const pairKey = (abstractId: string, judgeId: string) => `${abstractId} ${judgeId}`;
@@ -143,6 +153,10 @@ export function rankEntries<T extends { totals: number[] }>(
     rank: entry.mean === null ? null : scored.findIndex((other) => other.mean === entry.mean) + 1,
   }));
 }
+
+/** What a chair reads where their own entries are left out of the results. */
+export const hiddenOwnNote = (n: number) =>
+  `${plural(n, "presentation")} of yours or your students ${n === 1 ? "is" : "are"} not shown. The places still count ${n === 1 ? "it" : "them"}.`;
 
 /** Fewer scored sheets than this and a result is flagged. */
 export const MIN_JUDGES = 3;

@@ -71,6 +71,9 @@ before(async () => {
     // a1 and a2 are talks; a4 is not yet set as oral or poster, so it has no sheet to be open. ja2 is scored.
     db.prepare("UPDATE abstract SET format = 'oral' WHERE id IN ('a1', 'a2')"),
     db.prepare(
+      "UPDATE abstract SET in_competition = 1, level = 'graduate' WHERE id IN ('a1', 'a2', 'a4')",
+    ),
+    db.prepare(
       "INSERT INTO judge_assignment (id, edition_id, abstract_id, judge_id, created_at, updated_at) VALUES ('ja4', 'ed-o', 'a4', 'u-j1', 1, 1)",
     ),
     db.prepare("UPDATE judge_assignment SET submitted_at = 5 WHERE id = 'ja2'"),
@@ -192,7 +195,12 @@ test("a reviewer's open work is what is not sent, for a reviewer who still holds
 });
 
 test("a judge's open work is the sheets still to score, leaving out a presentation with no format", async () => {
+  // The cases above put these back in review; judges score accepted ones.
+  const status = (value: string) =>
+    db.prepare("UPDATE abstract SET status = ? WHERE id IN ('a1', 'a2')").bind(value).run();
+  await status("accepted");
   const work = await da.reminders.openWork(chair, "ed-o", "judge");
+  await status("under_review");
   assert.deepEqual(
     work.map((w) => [w.email, w.open.map((o) => o.title)]),
     [["j1@example.com", ["By email"]]],

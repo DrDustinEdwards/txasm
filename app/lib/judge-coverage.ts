@@ -9,6 +9,8 @@ type EntryLike = {
   presenter: string;
   /** A chair's own entry shows no judges (another chair seats them), so it would look short: it is left out. */
   own: boolean;
+  /** Its judges who count toward the minimum: a former judge does only once they scored it. */
+  seats: number;
   judges: readonly { judgeId: string; scored: boolean }[];
 };
 type JudgeLike = { userId: string; name: string | null; email: string };
@@ -45,8 +47,8 @@ export function judgeCoverage(
       return {
         id: e.id,
         label: label || "Untitled",
-        seated: e.judges.length,
-        needs: Math.max(0, MIN_JUDGES - e.judges.length),
+        seated: e.seats,
+        needs: Math.max(0, MIN_JUDGES - e.seats),
         cells: Object.fromEntries(
           e.judges.map((j) => [j.judgeId, j.scored ? "scored" : "waiting"]),
         ),

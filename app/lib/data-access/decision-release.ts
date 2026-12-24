@@ -2,6 +2,7 @@ import { and, eq, isNull, ne, notInArray, sql } from "drizzle-orm";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import * as schema from "../../db/schema";
 import type { DecisionOutcome, PresentationType } from "../vocab";
+import { assertResultStands } from "./abstract-rules";
 import { chairsAbstract, ownAbstractIds } from "./own-abstract";
 import {
   type Actor,
@@ -45,6 +46,8 @@ export function createDecisionRelease(db: DB) {
           outcome: schema.decision.outcome,
           presentationType: schema.decision.presentationType,
           abstractStatus: schema.abstract.status,
+          format: schema.abstract.format,
+          inCompetition: schema.abstract.inCompetition,
         })
         .from(schema.decision)
         .innerJoin(schema.abstract, eq(schema.abstract.id, schema.decision.abstractId))
@@ -124,6 +127,13 @@ export function createDecisionRelease(db: DB) {
               ? ("rejected" as const)
               : ("revise" as const);
         try {
+          if (r.outcome !== "accept" || r.presentationType !== r.format) {
+            await assertResultStands(db, {
+              id: r.abstractId,
+              status: r.abstractStatus,
+              inCompetition: r.inCompetition,
+            });
+          }
           await db.batch([
             // The release row is written only for an abstract that is still not withdrawn or a draft, in the same
             // statement that reads it, so a withdrawal since the list was read gets no release and no mail.

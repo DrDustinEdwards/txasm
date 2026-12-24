@@ -99,18 +99,21 @@ export function parseDateTime(value: FormDataEntryValue | null): Date | null {
 }
 
 /** An admin list's action: runs the handler its intent names, then goes back to the page. A refusal comes back as the
- * form's error (formError); an intent with no handler is "Unknown action.". */
+ * form's error (formError), `suffix` added to the id of each field in it; an intent with no handler is "Unknown action.". */
 export async function runAdminIntent(
   intent: string,
   back: string,
   handlers: Record<string, () => Promise<unknown>>,
+  suffix = "",
 ) {
   const handler = Object.hasOwn(handlers, intent) ? handlers[intent] : undefined;
   if (!handler) return data({ error: "Unknown action." }, { status: 400 });
   try {
     await handler();
   } catch (error) {
-    return formError(error);
+    const refused = formError(error);
+    if (!("fieldErrors" in refused)) return refused;
+    return { fieldErrors: refused.fieldErrors.map((f) => ({ ...f, id: `${f.id}${suffix}` })) };
   }
   return redirect(back);
 }

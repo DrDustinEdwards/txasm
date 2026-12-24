@@ -23,7 +23,6 @@ import { RegistrationNeeds } from "~/components/registration-needs";
 import { requireMeetingRead } from "~/lib/auth.server";
 import { can, getDataAccess, isAdmin, runsRegistrations } from "~/lib/data-access";
 import { fieldErrorsOf } from "~/lib/field-errors";
-import { runAdminIntent } from "~/lib/form.server";
 import { meetingDay } from "~/lib/format";
 import {
   planForm,
@@ -83,14 +82,14 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export async function action({ request, params }: Route.ActionArgs) {
   const { editionId } = params;
-  const { actor, planning, form, id, suffix, intent, back } = await planForm(request, editionId);
-  return runAdminIntent(intent, back, {
+  const { actor, planning, form, id, run } = await planForm(request, editionId);
+  return run({
     "save-notes": () => planning.saveVenueNotes(actor, editionId, readVenueNotes(form)),
-    "save-room": () => planning.saveRoom(actor, editionId, id, readRoom(form, suffix)),
+    "save-room": () => planning.saveRoom(actor, editionId, id, readRoom(form)),
     "remove-room": () => planning.removeRoom(actor, editionId, id ?? ""),
-    "save-contact": () => planning.saveContact(actor, editionId, id, readContact(form, suffix)),
+    "save-contact": () => planning.saveContact(actor, editionId, id, readContact(form)),
     "remove-contact": () => planning.removeContact(actor, editionId, id ?? ""),
-    "save-meal": () => planning.saveMeal(actor, editionId, id, readMeal(form, suffix)),
+    "save-meal": () => planning.saveMeal(actor, editionId, id, readMeal(form)),
     "remove-meal": () => planning.removeMeal(actor, editionId, id ?? ""),
   });
 }
@@ -105,10 +104,10 @@ export default function PlanningVenue({ loaderData }: Route.ComponentProps) {
   const { edition, now, notes, contacts, meals, roomDays, needs, canSetPlace } = loaderData;
   const actionData = useActionData<typeof action>();
   const { open, toggle } = useEditPanels(actionData);
-  const noting = useAddPanel(actionData);
-  const room = useAddPanel(actionData);
-  const contact = useAddPanel(actionData);
-  const meal = useAddPanel(actionData);
+  const noting = useAddPanel(actionData, "save-notes");
+  const room = useAddPanel(actionData, "save-room");
+  const contact = useAddPanel(actionData, "save-contact");
+  const meal = useAddPanel(actionData, "save-meal");
   const errors = fieldErrorsOf(actionData);
 
   const facts = [
@@ -141,11 +140,21 @@ export default function PlanningVenue({ loaderData }: Route.ComponentProps) {
             submit="Save Notes"
             busy="Saving..."
             onCancel={noting.hide}
+            errors={errors}
+            scope="-notes"
+            post={actionData}
             keepScroll
           >
             <FormSection>
               {NOTES.map(({ name, label }) => (
-                <NoteField key={name} id={name} name={name} label={label} value={notes[name]} />
+                <NoteField
+                  key={name}
+                  id={`${name}-notes`}
+                  name={name}
+                  label={label}
+                  value={notes[name]}
+                  errors={errors}
+                />
               ))}
             </FormSection>
           </AdminForm>
@@ -169,14 +178,11 @@ export default function PlanningVenue({ loaderData }: Route.ComponentProps) {
             busy="Adding..."
             onCancel={room.hide}
             errors={errors}
-            scope="-new"
+            scope="-room"
             post={actionData}
             keepScroll
           >
-            <RoomFields
-              errors={room.open ? errors : []}
-              day={meetingDay(edition.meetingStartsAt)}
-            />
+            <RoomFields errors={errors} day={meetingDay(edition.meetingStartsAt)} />
           </AdminForm>
         </AddPanel>
         {roomDays.length === 0 ? <Empty kind="nothing-yet" title="No rooms yet." /> : null}
@@ -231,11 +237,11 @@ export default function PlanningVenue({ loaderData }: Route.ComponentProps) {
             busy="Adding..."
             onCancel={contact.hide}
             errors={errors}
-            scope="-new"
+            scope="-contact"
             post={actionData}
             keepScroll
           >
-            <ContactFields errors={contact.open ? errors : []} />
+            <ContactFields errors={errors} />
           </AdminForm>
         </AddPanel>
         {contacts.length > 0 ? (
@@ -294,14 +300,11 @@ export default function PlanningVenue({ loaderData }: Route.ComponentProps) {
             busy="Adding..."
             onCancel={meal.hide}
             errors={errors}
-            scope="-new"
+            scope="-meal"
             post={actionData}
             keepScroll
           >
-            <MealFields
-              errors={meal.open ? errors : []}
-              day={meetingDay(edition.meetingStartsAt)}
-            />
+            <MealFields errors={errors} day={meetingDay(edition.meetingStartsAt)} />
           </AdminForm>
         </AddPanel>
         {meals.length > 0 ? (

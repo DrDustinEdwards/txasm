@@ -1,9 +1,14 @@
-import type { ReactNode } from "react";
 import { Check, Field, MoneyField, TextField } from "capsomer/react/field";
 import { NativeSelect } from "capsomer/react/select-native";
 import { FieldPair, FormSection } from "~/components/form-layout";
 import { errorFor, type FieldError } from "~/lib/field-errors";
-import { PLAN_AREA_LABELS, PLAN_AREAS, PLAN_PAGES, type PlanStep } from "~/lib/planning";
+import {
+  PLAN_AREA_LABELS,
+  PLAN_AREAS,
+  PLAN_LIMITS,
+  PLAN_PAGES,
+  type PlanStep,
+} from "~/lib/planning";
 import type {
   ContactInput,
   LineInput,
@@ -13,8 +18,11 @@ import type {
   TaskInput,
 } from "~/lib/data-access/planning-input";
 
-// The fields of each thing in a plan, the same in its Add panel (no row: ids end in -new) and under its row.
+// The fields of each thing in a plan, the same in its Add panel (no row: ids end in what it adds, "-task") and under its row.
 type Of<T> = { row?: T & { id: string }; errors: FieldError[] };
+
+const idsOf = (kind: string, row: { id: string } | undefined) => (name: string) =>
+  `${name}-${row?.id ?? kind}`;
 
 /** A few lines of plain text. */
 export function NoteField({
@@ -22,19 +30,30 @@ export function NoteField({
   name,
   label = "Notes",
   value,
-  help,
-  rows = 2,
+  errors,
 }: {
   id: string;
   name: string;
   label?: string;
   value: string | null | undefined;
-  help?: ReactNode;
-  rows?: number;
+  errors: FieldError[];
 }) {
+  const { note } = PLAN_LIMITS;
   return (
-    <Field label={label} id={id} help={help}>
-      <textarea id={id} name={name} rows={rows} defaultValue={value ?? ""} className="cap-input" />
+    <Field
+      label={label}
+      id={id}
+      help={`Up to ${note.toLocaleString("en-US")} characters.`}
+      error={errorFor(errors, id)}
+    >
+      <textarea
+        id={id}
+        name={name}
+        rows={2}
+        maxLength={note}
+        defaultValue={value ?? ""}
+        className="cap-input"
+      />
     </Field>
   );
 }
@@ -55,7 +74,7 @@ export function TaskFields({
   row,
   errors,
 }: Of<Omit<TaskInput, "steps"> & { steps: PlanStep[] | null }>) {
-  const at = (name: string) => `${name}-${row?.id ?? "new"}`;
+  const at = idsOf("task", row);
   return (
     <FormSection>
       <TextField
@@ -63,7 +82,7 @@ export function TaskFields({
         label="Task"
         name="title"
         required
-        maxLength={200}
+        maxLength={PLAN_LIMITS.name}
         defaultValue={row?.title ?? ""}
         error={errorFor(errors, at("title"))}
       />
@@ -73,7 +92,7 @@ export function TaskFields({
           label="Owner"
           name="owner"
           list={OWNERS}
-          maxLength={200}
+          maxLength={PLAN_LIMITS.name}
           autoComplete="off"
           defaultValue={row?.owner ?? ""}
         />
@@ -106,21 +125,27 @@ export function TaskFields({
           />
         </Field>
       </FieldPair>
-      <NoteField
-        id={at("steps")}
-        name="steps"
+      <Field
         label="Steps"
-        help="One on each line."
-        rows={3}
-        value={row?.steps?.map((step) => step.title).join("\n")}
-      />
-      <NoteField id={at("note")} name="note" value={row?.note} />
+        id={at("steps")}
+        help={`One on each line, up to ${PLAN_LIMITS.steps}.`}
+        error={errorFor(errors, at("steps"))}
+      >
+        <textarea
+          id={at("steps")}
+          name="steps"
+          rows={3}
+          defaultValue={row?.steps?.map((step) => step.title).join("\n")}
+          className="cap-input"
+        />
+      </Field>
+      <NoteField id={at("note")} name="note" value={row?.note} errors={errors} />
     </FormSection>
   );
 }
 
 export function LinkFields({ row, errors }: Of<LinkInput>) {
-  const at = (name: string) => `${name}-${row?.id ?? "new"}`;
+  const at = idsOf("link", row);
   return (
     <FormSection>
       <TextField
@@ -128,7 +153,7 @@ export function LinkFields({ row, errors }: Of<LinkInput>) {
         label="Name"
         name="label"
         required
-        maxLength={200}
+        maxLength={PLAN_LIMITS.name}
         defaultValue={row?.label ?? ""}
         error={errorFor(errors, at("label"))}
       />
@@ -138,6 +163,7 @@ export function LinkFields({ row, errors }: Of<LinkInput>) {
         name="url"
         type="url"
         required
+        maxLength={PLAN_LIMITS.url}
         autoComplete="off"
         placeholder="https://"
         defaultValue={row?.url ?? ""}
@@ -148,7 +174,7 @@ export function LinkFields({ row, errors }: Of<LinkInput>) {
 }
 
 export function RoomFields({ row, errors, day }: Of<RoomInput> & { day?: string }) {
-  const at = (name: string) => `${name}-${row?.id ?? "new"}`;
+  const at = idsOf("room", row);
   return (
     <FormSection>
       <FieldPair>
@@ -157,7 +183,7 @@ export function RoomFields({ row, errors, day }: Of<RoomInput> & { day?: string 
           label="Room"
           name="room"
           required
-          maxLength={200}
+          maxLength={PLAN_LIMITS.name}
           defaultValue={row?.room ?? ""}
           error={errorFor(errors, at("room"))}
         />
@@ -189,10 +215,16 @@ export function RoomFields({ row, errors, day }: Of<RoomInput> & { day?: string 
         id={at("purpose")}
         label="Used For"
         name="purpose"
-        maxLength={200}
+        maxLength={PLAN_LIMITS.name}
         defaultValue={row?.purpose ?? ""}
       />
-      <NoteField id={at("note")} name="note" label="Tables, Chairs, and Notes" value={row?.note} />
+      <NoteField
+        id={at("note")}
+        name="note"
+        label="Tables, Chairs, and Notes"
+        value={row?.note}
+        errors={errors}
+      />
     </FormSection>
   );
 }
@@ -210,7 +242,7 @@ export function SectionNames({ names }: { names: readonly string[] }) {
 }
 
 export function LineFields({ row, errors }: Of<LineInput>) {
-  const at = (name: string) => `${name}-${row?.id ?? "new"}`;
+  const at = idsOf("line", row);
   return (
     <FormSection>
       <FieldPair>
@@ -230,7 +262,7 @@ export function LineFields({ row, errors }: Of<LineInput>) {
           label="Heading"
           name="section"
           list={SECTIONS}
-          maxLength={200}
+          maxLength={PLAN_LIMITS.name}
           autoComplete="off"
           defaultValue={row?.section ?? ""}
         />
@@ -240,7 +272,7 @@ export function LineFields({ row, errors }: Of<LineInput>) {
         label="Line"
         name="label"
         required
-        maxLength={200}
+        maxLength={PLAN_LIMITS.name}
         defaultValue={row?.label ?? ""}
         error={errorFor(errors, at("label"))}
       />
@@ -275,13 +307,13 @@ export function LineFields({ row, errors }: Of<LineInput>) {
         />
       </FieldPair>
       <Check name="taxed" label="Taxed Expense" defaultChecked={row?.taxed ?? false} />
-      <NoteField id={at("note")} name="note" value={row?.note} />
+      <NoteField id={at("note")} name="note" value={row?.note} errors={errors} />
     </FormSection>
   );
 }
 
 export function ContactFields({ row, errors }: Of<ContactInput>) {
-  const at = (name: string) => `${name}-${row?.id ?? "new"}`;
+  const at = idsOf("contact", row);
   return (
     <FormSection>
       <FieldPair>
@@ -290,8 +322,8 @@ export function ContactFields({ row, errors }: Of<ContactInput>) {
           label="Helps With"
           name="role"
           required
-          maxLength={200}
-          list={`roles-${row?.id ?? "new"}`}
+          maxLength={PLAN_LIMITS.name}
+          list={at("roles")}
           defaultValue={row?.role ?? ""}
           error={errorFor(errors, at("role"))}
         />
@@ -300,13 +332,13 @@ export function ContactFields({ row, errors }: Of<ContactInput>) {
           label="Name"
           name="name"
           required
-          maxLength={200}
+          maxLength={PLAN_LIMITS.name}
           autoComplete="off"
           defaultValue={row?.name ?? ""}
           error={errorFor(errors, at("name"))}
         />
       </FieldPair>
-      <datalist id={`roles-${row?.id ?? "new"}`}>
+      <datalist id={at("roles")}>
         {["Venue", "Food", "Hotel", "Equipment", "Parking", "Security"].map((role) => (
           <option key={role} value={role} />
         ))}
@@ -315,7 +347,7 @@ export function ContactFields({ row, errors }: Of<ContactInput>) {
         id={at("organization")}
         label="Organization"
         name="organization"
-        maxLength={200}
+        maxLength={PLAN_LIMITS.name}
         defaultValue={row?.organization ?? ""}
       />
       <FieldPair>
@@ -325,7 +357,9 @@ export function ContactFields({ row, errors }: Of<ContactInput>) {
           name="email"
           type="email"
           autoComplete="off"
+          maxLength={PLAN_LIMITS.name}
           defaultValue={row?.email ?? ""}
+          error={errorFor(errors, at("email"))}
         />
         <TextField
           id={at("phone")}
@@ -333,17 +367,17 @@ export function ContactFields({ row, errors }: Of<ContactInput>) {
           name="phone"
           type="tel"
           autoComplete="off"
-          maxLength={40}
+          maxLength={PLAN_LIMITS.phone}
           defaultValue={row?.phone ?? ""}
         />
       </FieldPair>
-      <NoteField id={at("note")} name="note" value={row?.note} />
+      <NoteField id={at("note")} name="note" value={row?.note} errors={errors} />
     </FormSection>
   );
 }
 
 export function MealFields({ row, errors, day }: Of<MealInput> & { day?: string }) {
-  const at = (name: string) => `${name}-${row?.id ?? "new"}`;
+  const at = idsOf("meal", row);
   return (
     <FormSection>
       <TextField
@@ -351,7 +385,7 @@ export function MealFields({ row, errors, day }: Of<MealInput> & { day?: string 
         label="Meal"
         name="name"
         required
-        maxLength={200}
+        maxLength={PLAN_LIMITS.name}
         defaultValue={row?.name ?? ""}
         error={errorFor(errors, at("name"))}
       />
@@ -387,11 +421,17 @@ export function MealFields({ row, errors, day }: Of<MealInput> & { day?: string 
           id={at("caterer")}
           label="Caterer"
           name="caterer"
-          maxLength={200}
+          maxLength={PLAN_LIMITS.name}
           defaultValue={row?.caterer ?? ""}
         />
       </FieldPair>
-      <NoteField id={at("note")} name="note" label="Menu and Notes" value={row?.note} />
+      <NoteField
+        id={at("note")}
+        name="note"
+        label="Menu and Notes"
+        value={row?.note}
+        errors={errors}
+      />
     </FormSection>
   );
 }
