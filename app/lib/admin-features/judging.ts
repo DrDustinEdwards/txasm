@@ -1,8 +1,4 @@
-import { JUDGING_SCORES, JUDGING_SCORE_LABELS } from "../vocab";
 import { AREA_NAMES, MEETINGS, PUBLIC_PAGES, type FeatureSection } from "./types";
-
-const low = `${JUDGING_SCORES[0]} (${JUDGING_SCORE_LABELS[0].toLowerCase()})`;
-const high = `${JUDGING_SCORES[JUDGING_SCORES.length - 1]} (${JUDGING_SCORE_LABELS[JUDGING_SCORE_LABELS.length - 1].toLowerCase()})`;
 
 export const JUDGING_SECTIONS: FeatureSection[] = [
   {
@@ -35,7 +31,7 @@ export const JUDGING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Judging Rubric",
-        text: `Each meeting has its own items, in a Content group and a Presentation group. Each is scored ${low} to ${high}.`,
+        text: "Posters are scored 1 to 5 with the poster rubric and talks 0 to 6 with the oral rubric. Load the standard items, then edit them for the meeting.",
         tag: "Chairs",
         ...MEETINGS,
       },
@@ -54,7 +50,7 @@ export const JUDGING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Judging Results",
-        text: "Each group, such as Undergraduate oral, is ranked by the average of the judges' totals. Download a spreadsheet.",
+        text: "Each group, such as Undergraduate oral, is ranked by the average of the judges' totals, with award topics such as Medical Microbiology ranked on their own. Download a spreadsheet.",
         tag: "Chairs",
         ...MEETINGS,
       },
@@ -66,7 +62,7 @@ export const JUDGING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Manage Awards",
-        text: "Add awards with a description, the namesake's bio and whether it is a student award. List recipients by year.",
+        text: "Add awards with a description, the namesake's bio, whether it is a student award, and which presentations compete for it. List recipients by year.",
         tag: "Officers",
         to: "/admin/awards",
         label: "Awards",

@@ -1,6 +1,8 @@
 import { and, asc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isChair } from "./core";
+import type { AbstractFormat } from "../vocab";
+import { loadSheetTotals } from "./judging-facts";
 import { ownAbstractIds } from "./own-abstract";
 
 export type ReminderRole = "reviewer" | "judge";
@@ -13,10 +15,20 @@ export interface OpenWork {
   open: { assignmentId: string; abstractId: string; title: string }[];
 }
 
-// Who has not finished: each reviewer's reviews that are not sent, each judge's score sheets that are not submitted, so
+// Who has not finished: each reviewer's reviews that are not sent, each judge's score sheets still to score, so
 // the chair can email them what is left. A chair's own abstracts are left out, as everywhere the chair reads who judges
 // or reviews them.
 export function createReminders(db: DB) {
+  // A judge's sheet is due until it is scored under the rubric of the presentation's format, the test the judge's own
+  // list uses. A presentation not yet set as oral or poster has no sheet to fill in.
+  async function stillDue<T extends { assignmentId: string; format: AbstractFormat | null }>(
+    editionId: string,
+    query: PromiseLike<T[]>,
+  ): Promise<T[]> {
+    const [rows, sheets] = await Promise.all([query, loadSheetTotals(db, editionId)]);
+    return rows.filter((r) => !!r.format && sheets.total(r.assignmentId, r.format) === null);
+  }
+
   return {
     async openWork(actor: Actor, editionId: string, role: ReminderRole): Promise<OpenWork[]> {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
@@ -58,36 +70,42 @@ export function createReminders(db: DB) {
                 ),
               )
               .orderBy(asc(schema.user.email), asc(schema.abstract.title))
-          : await db
-              .select({
-                assignmentId: schema.judgeAssignment.id,
-                abstractId: schema.abstract.id,
-                title: schema.abstract.title,
-                userId: schema.user.id,
-                name: schema.user.name,
-                email: schema.user.email,
-              })
-              .from(schema.judgeAssignment)
-              .innerJoin(schema.abstract, eq(schema.abstract.id, schema.judgeAssignment.abstractId))
-              .innerJoin(schema.user, eq(schema.user.id, schema.judgeAssignment.judgeId))
-              .innerJoin(
-                schema.roleGrant,
-                and(
-                  eq(schema.roleGrant.userId, schema.judgeAssignment.judgeId),
-                  eq(schema.roleGrant.editionId, schema.judgeAssignment.editionId),
-                  eq(schema.roleGrant.role, "judge"),
-                  eq(schema.roleGrant.status, "active"),
-                ),
-              )
-              .where(
-                and(
-                  eq(schema.judgeAssignment.editionId, editionId),
-                  // A judge scores a presentation, so an accepted abstract; a withdrawn one has none.
-                  ne(schema.abstract.status, "withdrawn"),
-                  isNull(schema.judgeAssignment.submittedAt),
-                ),
-              )
-              .orderBy(asc(schema.user.email), asc(schema.abstract.title));
+          : await stillDue(
+              editionId,
+              db
+                .select({
+                  assignmentId: schema.judgeAssignment.id,
+                  abstractId: schema.abstract.id,
+                  title: schema.abstract.title,
+                  userId: schema.user.id,
+                  name: schema.user.name,
+                  email: schema.user.email,
+                  format: schema.abstract.format,
+                })
+                .from(schema.judgeAssignment)
+                .innerJoin(
+                  schema.abstract,
+                  eq(schema.abstract.id, schema.judgeAssignment.abstractId),
+                )
+                .innerJoin(schema.user, eq(schema.user.id, schema.judgeAssignment.judgeId))
+                .innerJoin(
+                  schema.roleGrant,
+                  and(
+                    eq(schema.roleGrant.userId, schema.judgeAssignment.judgeId),
+                    eq(schema.roleGrant.editionId, schema.judgeAssignment.editionId),
+                    eq(schema.roleGrant.role, "judge"),
+                    eq(schema.roleGrant.status, "active"),
+                  ),
+                )
+                .where(
+                  and(
+                    eq(schema.judgeAssignment.editionId, editionId),
+                    // A judge scores a presentation, so an accepted abstract; a withdrawn one has none.
+                    ne(schema.abstract.status, "withdrawn"),
+                  ),
+                )
+                .orderBy(asc(schema.user.email), asc(schema.abstract.title)),
+            );
       return group(
         rows,
         await ownAbstractIds(db, actor, [...new Set(rows.map((r) => r.abstractId))]),

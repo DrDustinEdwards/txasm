@@ -56,6 +56,15 @@ export function centralDay(date: Date): string {
   return parts;
 }
 
+/** A meeting date as its calendar day ("2026-10-15"): the day it is held in Central time, whatever hour is stored; midnight UTC (the archive's) is that day itself. */
+export function meetingDay(value: Date | string | null): string | undefined {
+  if (!value) return undefined;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return undefined;
+  const iso = date.toISOString();
+  return iso.endsWith("T00:00:00.000Z") ? iso.slice(0, 10) : centralDay(date);
+}
+
 export function joinParts(parts: Array<string | null>): string {
   return parts
     .map((p) => (p ? p.trim() : ""))

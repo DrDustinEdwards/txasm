@@ -17,6 +17,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       "Title",
       "Presenter",
       "Average",
+      "Out of",
       "Scores in",
       "Judges assigned",
       `Fewer than ${MIN_JUDGES} scores`,
@@ -25,12 +26,13 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     ],
     ...groups.flatMap((group) =>
       group.entries.map((entry) => [
-        competitionGroupLabel(group.level, group.format),
+        [competitionGroupLabel(group.level, group.format), group.topic].filter(Boolean).join(": "),
         entry.rank,
         entry.code,
         richTextPlain(entry.title),
         entry.presenter,
         entry.mean?.toFixed(2),
+        group.maxTotal || null,
         entry.judges.length,
         entry.assigned,
         entry.short ? "yes" : "no",

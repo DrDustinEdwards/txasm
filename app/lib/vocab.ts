@@ -141,14 +141,6 @@ export function competitionGroupLabel(level: StudentLevel, format: "oral" | "pos
   return `${ABSTRACT_LEVEL_LABELS[level]} ${format ?? "(oral or poster not decided)"}`;
 }
 
-export const JUDGING_SECTIONS = ["content", "presentation"] as const;
-export type JudgingSection = (typeof JUDGING_SECTIONS)[number];
-export const JUDGING_SECTION_LABELS: Record<JudgingSection, string> = {
-  content: "Content",
-  presentation: "Presentation",
-};
-export const JUDGING_SCORES = [1, 2, 3, 4, 5] as const;
-export const JUDGING_SCORE_LABELS = ["Poor", "Fair", "Good", "Very good", "Excellent"] as const;
 export const DEFAULT_JUDGES_PER_ENTRY = 3;
 
 export const ABSTRACT_FORMATS = ["oral", "poster"] as const;

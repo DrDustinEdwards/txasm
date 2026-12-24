@@ -14,6 +14,7 @@
 //   npx tsx scripts/db-constraints.ts --charts     the triggers at the end of drizzle/0095_archive_charts.sql
 //   npx tsx scripts/db-constraints.ts --approvals  the triggers at the end of drizzle/0097_abstract_approvals.sql
 //   npx tsx scripts/db-constraints.ts --levels      the triggers in drizzle/0098_abstract_post_baccalaureate.sql
+//   npx tsx scripts/db-constraints.ts --rubrics    the triggers at the end of drizzle/0099_judging_rubrics.sql
 //   npx tsx scripts/db-constraints.ts --violations
 import {
   laterMigrationSql,
@@ -51,5 +52,7 @@ process.stdout.write(
                           ? laterMigrationSql(10)
                           : flag("--levels")
                             ? widenedAbstractLevelsSql()
-                            : migrationSql(),
+                            : flag("--rubrics")
+                              ? laterMigrationSql(11)
+                              : migrationSql(),
 );

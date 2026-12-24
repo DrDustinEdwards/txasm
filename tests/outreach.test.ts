@@ -68,7 +68,18 @@ before(async () => {
     db.prepare(
       "INSERT INTO judge_assignment (id, edition_id, abstract_id, judge_id, created_at, updated_at) VALUES ('ja1', 'ed-o', 'a1', 'u-j1', 1, 1), ('ja2', 'ed-o', 'a2', 'u-j1', 1, 1)",
     ),
+    // a1 and a2 are talks; a4 is not yet set as oral or poster, so it has no sheet to be open. ja2 is scored.
+    db.prepare("UPDATE abstract SET format = 'oral' WHERE id IN ('a1', 'a2')"),
+    db.prepare(
+      "INSERT INTO judge_assignment (id, edition_id, abstract_id, judge_id, created_at, updated_at) VALUES ('ja4', 'ed-o', 'a4', 'u-j1', 1, 1)",
+    ),
     db.prepare("UPDATE judge_assignment SET submitted_at = 5 WHERE id = 'ja2'"),
+    db.prepare(
+      "INSERT INTO judging_item (id, edition_id, rubric, section, label, sort_order, created_at) VALUES ('ji1', 'ed-o', 'oral', 'talk', 'Sample item', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO judging_score (assignment_id, item_id, score) VALUES ('ja2', 'ji1', 3)",
+    ),
   ]);
 });
 after(() => mf.dispose());
@@ -180,7 +191,7 @@ test("a reviewer's open work is what is not sent, for a reviewer who still holds
   await assert.rejects(da.reminders.openWork(otherChair, "ed-o", "reviewer"), ForbiddenError);
 });
 
-test("a judge's open work is the sheets not submitted", async () => {
+test("a judge's open work is the sheets still to score, leaving out a presentation with no format", async () => {
   const work = await da.reminders.openWork(chair, "ed-o", "judge");
   assert.deepEqual(
     work.map((w) => [w.email, w.open.map((o) => o.title)]),

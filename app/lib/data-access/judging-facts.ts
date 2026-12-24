@@ -1,6 +1,6 @@
 // What judging reads about a meeting's competition entries and its judges. Nothing here checks who is asking; the
 // callers in judging.ts and judging-scores.ts do.
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, sql, sum } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import { provesIdentity } from "./people-find";
 import * as schema from "../../db/schema";
@@ -13,6 +13,8 @@ export interface CompetitionEntry extends EntryFacts {
   title: string;
   level: StudentLevel;
   format: AbstractFormat | null;
+  /** The topic the abstract was entered under. */
+  category: string | null;
   presenter: string;
   session: { title: string; startsAt: Date | null; location: string | null } | null;
 }
@@ -40,8 +42,10 @@ export async function loadEntries(
         number | null
       >`coalesce(${schema.programItem.startsAt}, ${schema.programSession.startsAt})`,
       sessionLocation: schema.programSession.location,
+      category: schema.abstractCategory.name,
     })
     .from(schema.abstract)
+    .leftJoin(schema.abstractCategory, eq(schema.abstractCategory.id, schema.abstract.categoryId))
     .leftJoin(schema.bookEntry, eq(schema.bookEntry.abstractId, schema.abstract.id))
     .leftJoin(schema.programItem, eq(schema.programItem.abstractId, schema.abstract.id))
     .leftJoin(schema.programSession, eq(schema.programSession.id, schema.programItem.sessionId))
@@ -87,6 +91,7 @@ export async function loadEntries(
       code: row.code,
       level: row.level as StudentLevel,
       format: row.format,
+      category: row.category,
       submitterId: row.submitterId,
       mentorEmail: row.mentorEmail,
       authors: mine.map((a) => ({ userId: a.userId, email: a.email })),
@@ -193,14 +198,47 @@ export async function assertJudgingOpen(db: DB, editionId: string) {
   }
 }
 
-export function listCriteria(db: DB, editionId: string) {
+/** A meeting's rubric items, each rubric's in the order it prints them. */
+export function listItems(db: DB, editionId: string, rubric?: AbstractFormat) {
   return db
     .select()
-    .from(schema.judgingCriterion)
-    .where(eq(schema.judgingCriterion.editionId, editionId))
-    .orderBy(
-      asc(schema.judgingCriterion.section),
-      asc(schema.judgingCriterion.sortOrder),
-      asc(schema.judgingCriterion.createdAt),
-    );
+    .from(schema.judgingItem)
+    .where(
+      and(
+        eq(schema.judgingItem.editionId, editionId),
+        rubric ? eq(schema.judgingItem.rubric, rubric) : undefined,
+      ),
+    )
+    .orderBy(asc(schema.judgingItem.sortOrder), asc(schema.judgingItem.createdAt));
+}
+
+/**
+ * The total of each submitted score sheet of a meeting, under the rubric its scores belong to. A sheet scored under the
+ * other rubric (the entry changed between oral and poster) has no total for the new one, so it counts as not scored.
+ */
+export async function loadSheetTotals(db: DB, editionId: string) {
+  const rows = await db
+    .select({
+      assignmentId: schema.judgingScore.assignmentId,
+      rubric: schema.judgingItem.rubric,
+      total: sum(schema.judgingScore.score),
+    })
+    .from(schema.judgingScore)
+    .innerJoin(schema.judgingItem, eq(schema.judgingItem.id, schema.judgingScore.itemId))
+    .innerJoin(
+      schema.judgeAssignment,
+      eq(schema.judgeAssignment.id, schema.judgingScore.assignmentId),
+    )
+    .where(
+      and(
+        eq(schema.judgeAssignment.editionId, editionId),
+        isNotNull(schema.judgeAssignment.submittedAt),
+      ),
+    )
+    .groupBy(schema.judgingScore.assignmentId, schema.judgingItem.rubric);
+  const totals = new Map(rows.map((r) => [`${r.assignmentId} ${r.rubric}`, Number(r.total)]));
+  return {
+    total: (assignmentId: string, rubric: AbstractFormat | null): number | null =>
+      totals.get(`${assignmentId} ${rubric}`) ?? null,
+  };
 }

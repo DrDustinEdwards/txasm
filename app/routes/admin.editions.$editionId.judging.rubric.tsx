@@ -17,12 +17,7 @@ import { requireChairEdition } from "~/lib/auth.server";
 import { chairJudgingForm } from "~/lib/judging-form.server";
 import { formError } from "~/lib/form.server";
 import "capsomer/disclosure.css";
-import {
-  JUDGING_SCORES,
-  JUDGING_SCORE_LABELS,
-  JUDGING_SECTION_LABELS,
-  JUDGING_SECTIONS,
-} from "~/lib/vocab";
+import { RUBRIC_KINDS, RUBRIC_SECTION_LABELS, RUBRICS } from "~/lib/rubrics";
 import { NativeSelect } from "capsomer/react/select-native";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -37,15 +32,16 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export async function action({ request, params }: Route.ActionArgs) {
   const { actor, judging, field } = await chairJudgingForm(request, params.editionId);
   const input = {
-    section: field("section"),
+    group: field("group"),
     label: field("label"),
     description: field("description"),
+    levels: field("levels"),
   };
   try {
     switch (field("intent")) {
       case "defaults":
         await judging.loadDefaultRubric(actor, params.editionId);
-        return { ok: "Standard rubric loaded." };
+        return { ok: "Standard rubrics loaded." };
       case "add":
         await judging.addCriterion(actor, params.editionId, input);
         return { ok: "Item added.", added: true };
@@ -63,19 +59,17 @@ export async function action({ request, params }: Route.ActionArgs) {
   }
 }
 
-// The lowest and highest score with their words, as the score sheet shows them: "1 (poor) to 5 (excellent)".
-const SCORE_RANGE = `${JUDGING_SCORES[0]} (${JUDGING_SCORE_LABELS[0].toLowerCase()}) to ${
-  JUDGING_SCORES[JUDGING_SCORES.length - 1]
-} (${JUDGING_SCORE_LABELS[JUDGING_SCORE_LABELS.length - 1].toLowerCase()})`;
+const GROUP_OPTIONS = RUBRIC_KINDS.flatMap((kind) =>
+  RUBRICS[kind].sections.map((section) => ({
+    value: `${kind}:${section}`,
+    label: `${RUBRICS[kind].label}: ${RUBRIC_SECTION_LABELS[section]}`,
+  })),
+);
 
-// The three fields of one rubric item, shared by the add form and each item's own form.
-function CriterionFields({
-  id,
-  criterion,
-}: {
-  id: string;
-  criterion?: { section: string; label: string; description: string | null };
-}) {
+type Item = Route.ComponentProps["loaderData"]["criteria"][number];
+
+// The fields of one rubric item, shared by the add form and each item's own form.
+function CriterionFields({ id, criterion }: { id: string; criterion?: Item }) {
   return (
     <>
       <TextField
@@ -85,14 +79,13 @@ function CriterionFields({
         required
         defaultValue={criterion?.label}
       />
-      <Field label="Group" id={`${id}-section`}>
+      <Field label="Rubric and Group" id={`${id}-group`}>
         <NativeSelect
-          name="section"
-          defaultValue={criterion?.section ?? "content"}
-          options={JUDGING_SECTIONS.map((section) => ({
-            value: section,
-            label: JUDGING_SECTION_LABELS[section],
-          }))}
+          name="group"
+          defaultValue={
+            criterion ? `${criterion.rubric}:${criterion.section}` : GROUP_OPTIONS[0]?.value
+          }
+          options={GROUP_OPTIONS}
         />
       </Field>
       <Field label="What Judges Look For" id={`${id}-description`}>
@@ -100,6 +93,18 @@ function CriterionFields({
           name="description"
           rows={2}
           defaultValue={criterion?.description ?? ""}
+          className="cap-input"
+        />
+      </Field>
+      <Field
+        label="What Each Score Means"
+        id={`${id}-levels`}
+        help="Optional. One line for each score, lowest first."
+      >
+        <textarea
+          name="levels"
+          rows={5}
+          defaultValue={criterion?.levels?.join("\n") ?? ""}
           className="cap-input"
         />
       </Field>
@@ -125,7 +130,7 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
       }
     >
       <Text size="small" tone="muted">
-        Each item is scored {SCORE_RANGE}.
+        Posters are scored with the poster rubric and talks with the oral rubric.
       </Text>
 
       <FormStatus status={status} />
@@ -144,81 +149,89 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
         </AdminForm>
       </AddPanel>
 
-      {criteria.length === 0 ? (
-        <Empty
-          kind="nothing-yet"
-          title="The rubric is empty."
-          action={<IntentForm intent="defaults" submit="Load the Standard Rubric" />}
-        />
-      ) : (
-        JUDGING_SECTIONS.map((section) => {
-          const items = criteria.filter((c) => c.section === section);
-          return (
-            <Stack as="section" gap={2} key={section}>
-              <Title as="h2" size={5}>
-                {JUDGING_SECTION_LABELS[section]}
-              </Title>
-              {items.length === 0 ? (
-                <Text size="small" tone="muted">
-                  No items in this group.
-                </Text>
-              ) : (
-                <ul className="divided">
-                  {items.map((criterion) => (
-                    <li key={criterion.id} className="row-pad">
-                      <Stack gap={2}>
-                        <Stack gap={1}>
-                          <strong>{criterion.label}</strong>
-                          {criterion.description ? (
-                            <Text as="span" size="small" tone="muted">
-                              {criterion.description}
-                            </Text>
-                          ) : null}
-                        </Stack>
-                        <Disclosure
-                          summary={
-                            <>
-                              Edit<span className="cap-sr-only"> {criterion.label}</span>
-                            </>
-                          }
-                          size="sm"
-                          marker="triangle"
-                        >
-                          <Stack gap={3}>
-                            <IntentForm
-                              intent="save"
-                              fields={{ criterionId: criterion.id }}
-                              submit="Save"
-                              size="sm"
-                              gap={3}
-                            >
-                              <CriterionFields id={criterion.id} criterion={criterion} />
-                            </IntentForm>
-                            <ConfirmForm
-                              intent="remove"
-                              fields={{ criterionId: criterion.id }}
-                              label={`Remove ${criterion.label}`}
-                              confirm={{
-                                title: `Remove ${criterion.label}?`,
-                                body: [
-                                  "The criterion comes off the scoring form for every presentation. This cannot be undone.",
-                                ],
-                                action: "Remove Criterion",
-                              }}
-                            >
-                              Remove
-                            </ConfirmForm>
+      {RUBRIC_KINDS.map((kind) => {
+        const own = criteria.filter((c) => c.rubric === kind);
+        const { label, min, max, sections } = RUBRICS[kind];
+        return (
+          <Stack as="section" gap={3} key={kind}>
+            <Title as="h2" size={4}>
+              {label}
+            </Title>
+            {own.length === 0 ? (
+              <Empty
+                kind="nothing-yet"
+                title={`The ${label.toLowerCase()} is empty.`}
+                action={<IntentForm intent="defaults" submit="Load the Standard Rubric" />}
+              />
+            ) : (
+              <Text size="small" tone="muted">
+                Each item is scored {min} to {max}, out of {own.length * max} in all.
+              </Text>
+            )}
+            {sections.map((section) => {
+              const items = own.filter((c) => c.section === section);
+              return items.length === 0 ? null : (
+                <Stack gap={2} key={section}>
+                  <Title as="h3" size={5}>
+                    {RUBRIC_SECTION_LABELS[section]}
+                  </Title>
+                  <ul className="divided">
+                    {items.map((criterion) => (
+                      <li key={criterion.id} className="row-pad">
+                        <Stack gap={2}>
+                          <Stack gap={1}>
+                            <strong>{criterion.label}</strong>
+                            {criterion.description ? (
+                              <Text as="span" size="small" tone="muted">
+                                {criterion.description}
+                              </Text>
+                            ) : null}
                           </Stack>
-                        </Disclosure>
-                      </Stack>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Stack>
-          );
-        })
-      )}
+                          <Disclosure
+                            summary={
+                              <>
+                                Edit<span className="cap-sr-only"> {criterion.label}</span>
+                              </>
+                            }
+                            size="sm"
+                            marker="triangle"
+                          >
+                            <Stack gap={3}>
+                              <IntentForm
+                                intent="save"
+                                fields={{ criterionId: criterion.id }}
+                                submit="Save"
+                                size="sm"
+                                gap={3}
+                              >
+                                <CriterionFields id={criterion.id} criterion={criterion} />
+                              </IntentForm>
+                              <ConfirmForm
+                                intent="remove"
+                                fields={{ criterionId: criterion.id }}
+                                label={`Remove ${criterion.label}`}
+                                confirm={{
+                                  title: `Remove ${criterion.label}?`,
+                                  body: [
+                                    "The criterion comes off the scoring form for every presentation. This cannot be undone.",
+                                  ],
+                                  action: "Remove Criterion",
+                                }}
+                              >
+                                Remove
+                              </ConfirmForm>
+                            </Stack>
+                          </Disclosure>
+                        </Stack>
+                      </li>
+                    ))}
+                  </ul>
+                </Stack>
+              );
+            })}
+          </Stack>
+        );
+      })}
     </AdminPage>
   );
 }

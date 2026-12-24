@@ -14,6 +14,7 @@ import {
 } from "./core";
 import { identityOf } from "./own-abstract";
 import { loadPresenters } from "./presenters";
+import { type AwardFace, awardRecipientsOf, meetingPresident } from "./certificate-awards";
 
 export const CERTIFICATE_KINDS = ["presentation", "award", "attendance"] as const;
 export type CertificateKind = (typeof CERTIFICATE_KINDS)[number];
@@ -59,16 +60,19 @@ const LIMITS = {
 /** The words a certificate's text may carry in braces, replaced with the recipient's own. */
 export const CERTIFICATE_FIELDS: Record<CertificateKind, readonly string[]> = {
   presentation: ["name", "title", "meeting", "dates"],
-  award: ["name", "award", "placement", "category", "meeting", "dates"],
+  award: ["name", "award", "placement", "category", "presentation", "student", "meeting", "dates"],
   attendance: ["name", "meeting", "dates"],
 };
 
 /** The wording and signers, the fields one meeting's certificates copy from another's. */
 const WORDING_FIELDS = Object.keys(LIMITS) as Array<keyof typeof LIMITS>;
 
-/** A certificate is not offered until its heading and text are set. */
+/**
+ * A certificate of presentation or attendance is not offered until its heading and text are set; an award certificate
+ * has the branch's own wording (certificate-wording.ts), so it always is.
+ */
 export const certificateReady = (settings: CertificateSettings, kind: CertificateKind) =>
-  Boolean(settings[`${kind}Heading`].trim() && settings[`${kind}Text`].trim());
+  kind === "award" || Boolean(settings[`${kind}Heading`].trim() && settings[`${kind}Text`].trim());
 
 /** Signers are optional: those left blank are left off the page. */
 export const signersSet = (settings: CertificateSettings) =>
@@ -82,6 +86,8 @@ export interface Recipient {
   /** What this certificate is for: the abstract's title, or the award and its placement. */
   detail: string;
   values: Record<string, string>;
+  /** An award certificate's own parts. */
+  award?: AwardFace;
 }
 
 // Who a certificate is for, kept for the check that it is the signed-in person's.
@@ -92,12 +98,13 @@ type Owned = Recipient & {
   abstractId: string | null;
 };
 
-const strip = ({ key, kind, name, detail, values }: Owned): Recipient => ({
+const strip = ({ key, kind, name, detail, values, award }: Owned): Recipient => ({
   key,
   kind,
   name,
   detail,
   values,
+  award,
 });
 
 const blank: CertificateSettings = {
@@ -204,21 +211,7 @@ export function createCertificates(db: DB) {
         };
       });
     }
-    const rows = await db
-      .select({
-        id: schema.awardRecipient.id,
-        personName: schema.awardRecipient.personName,
-        placement: schema.awardRecipient.placement,
-        category: schema.awardRecipient.category,
-        personId: schema.awardRecipient.personId,
-        abstractId: schema.awardRecipient.abstractId,
-        award: schema.award.name,
-      })
-      .from(schema.awardRecipient)
-      .innerJoin(schema.award, eq(schema.award.id, schema.awardRecipient.awardId))
-      .where(eq(schema.awardRecipient.editionId, edition.id))
-      .orderBy(schema.award.sortOrder, schema.awardRecipient.sortOrder);
-    return rows.map((r) => ({
+    return (await awardRecipientsOf(db, edition.id)).map(({ row: r, face, words }) => ({
       key: r.id,
       kind,
       name: r.personName,
@@ -227,10 +220,12 @@ export function createCertificates(db: DB) {
         name: r.personName,
         award: r.award,
         placement: r.placement ?? "",
-        category: r.category ?? "",
+        category: face.categoryLine ?? r.category ?? "",
+        ...words,
         meeting,
         dates,
       },
+      award: face,
       userId: null,
       email: null,
       personId: r.personId,
@@ -316,14 +311,16 @@ export function createCertificates(db: DB) {
         editionOf(editionId),
         readSettings(editionId),
       ]);
-      // The three kinds read side by side rather than one trip after another.
-      const [presentations, awards, attendance] = await Promise.all([
+      // The three kinds (and the president) read side by side rather than one trip after another.
+      const [presentations, awards, attendance, president] = await Promise.all([
         ownedOf(edition, "presentation"),
         ownedOf(edition, "award"),
         ownedOf(edition, "attendance"),
+        meetingPresident(db, edition),
       ]);
       return {
         settings,
+        president,
         presentations: presentations.map(strip),
         awards: awards.map(strip),
         attendance: attendance.map(strip),
@@ -405,7 +402,12 @@ export function createCertificates(db: DB) {
       if (!certificateReady(settings, kind)) {
         throw new ValidationError("The wording for this certificate is not set yet.");
       }
-      return { settings, meeting: edition.name, recipients: chosen.map(strip) };
+      return {
+        settings,
+        meeting: edition.name,
+        president: kind === "award" ? await meetingPresident(db, edition) : null,
+        recipients: chosen.map(strip),
+      };
     },
 
     /** The certificates a person may download now: their own, at meetings whose chair released them. */

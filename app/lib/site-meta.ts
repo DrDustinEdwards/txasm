@@ -13,7 +13,7 @@ import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import { PARENT_ORGANIZATION } from "./brand";
 import type { PageSearch, PlatformSettings } from "./data-access";
 import { CATEGORY_PATHS } from "./document-nav";
-import { MEETING_ZONE, centralDay, splitName } from "./format";
+import { MEETING_ZONE, centralDay, meetingDay, splitName } from "./format";
 
 type RootData = { settings?: PlatformSettings; origin?: string };
 type Matches = ReadonlyArray<{ id: string; loaderData?: unknown } | undefined>;
@@ -231,15 +231,6 @@ export function eventDate(value: Date | string | null): string | undefined {
     hourCycle: "h23",
   }).format(date);
   return clock === "00:00" ? centralDay(date) : iso;
-}
-
-/** A meeting date as its calendar day ("2026-10-15"): the day it is held in Central time, whatever hour is stored; midnight UTC (the archive's) is that day itself. */
-function meetingDay(value: Date | string | null): string | undefined {
-  if (!value) return undefined;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return undefined;
-  const iso = date.toISOString();
-  return iso.endsWith("T00:00:00.000Z") ? iso.slice(0, 10) : centralDay(date);
 }
 
 /** "Houston, TX" as a PostalAddress; a city with no state is the locality alone. */

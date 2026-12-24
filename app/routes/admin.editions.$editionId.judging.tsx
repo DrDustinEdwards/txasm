@@ -62,7 +62,12 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     judges: board.judges.map((judge) => ({ ...judge, id: judge.userId })),
     list,
     groups,
-    hasRubric: criteria.length > 0,
+    // Both rubrics, or at least the one each decided presentation is scored with.
+    hasRubric:
+      criteria.length > 0 &&
+      board.entries.every(
+        (entry) => !entry.format || criteria.some((c) => c.rubric === entry.format),
+      ),
     owing: owing.map((p) => ({
       userId: p.userId,
       name: p.name,

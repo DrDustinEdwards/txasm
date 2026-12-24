@@ -1,15 +1,15 @@
-// Student award judging, the chair's side: the rubric, opening and closing, the judges and who judges what.
-import { and, count, eq } from "drizzle-orm";
+// Student award judging, the chair's side: opening and closing, the judges and who judges what (the rubrics are in
+// judging-rubric.ts).
+import { and, eq } from "drizzle-orm";
 import { chunked, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
-import { DEFAULT_JUDGES_PER_ENTRY, JUDGING_SECTIONS, type JudgingSection } from "../vocab";
+import { DEFAULT_JUDGES_PER_ENTRY } from "../vocab";
 import {
   type Actor,
   ConflictOfInterestError,
   type DB,
   ForbiddenError,
   isChair,
-  isJudge,
   NotFoundError,
   runBatch,
   ValidationError,
@@ -17,153 +17,22 @@ import {
 import {
   assertJudgingOpen,
   closedAt,
-  listCriteria,
   loadDeclared,
   loadEntries,
   loadJudges,
+  loadSheetTotals,
 } from "./judging-facts";
 import { conflictOf, JUDGE_CONFLICT_WORDS, pairKey, planAssignments } from "./judging-model";
+import { rubricMethods } from "./judging-rubric";
 import { ownAbstractIds, refuseOwnAbstract } from "./own-abstract";
-
-export interface CriterionInput {
-  section: string;
-  label: string;
-  description?: string;
-}
-
-const DEFAULT_RUBRIC: Array<[JudgingSection, string, string]> = [
-  [
-    "content",
-    "Scientific question and background",
-    "The question is clear, and the background shows why it matters.",
-  ],
-  ["content", "Methods", "The approach fits the question and is explained well enough to follow."],
-  [
-    "content",
-    "Results and interpretation",
-    "The data support the conclusions, and limits are acknowledged.",
-  ],
-  [
-    "presentation",
-    "Clarity of the slides or poster",
-    "Well organized, readable, with figures that are easy to understand.",
-  ],
-  [
-    "presentation",
-    "Delivery and handling of questions",
-    "Speaks clearly, keeps to time, and answers questions with understanding.",
-  ],
-];
-
-function cleanCriterion(input: CriterionInput) {
-  if (!(JUDGING_SECTIONS as readonly string[]).includes(input.section)) {
-    throw new ValidationError("Choose content or presentation.");
-  }
-  const label = input.label.trim();
-  if (!label) throw new ValidationError("Give the item a name.");
-  return {
-    section: input.section as JudgingSection,
-    label,
-    description: input.description?.trim() || null,
-  };
-}
 
 function requireChair(actor: Actor, editionId: string) {
   if (!isChair(actor, editionId)) throw new ForbiddenError();
 }
 
 export function createJudging(db: DB) {
-  // Adding or removing an item after scoring starts would leave score sheets that no longer add up alike.
-  async function assertNoScores(editionId: string) {
-    const [{ n }] = await db
-      .select({ n: count() })
-      .from(schema.judgeScore)
-      .innerJoin(
-        schema.judgeAssignment,
-        eq(schema.judgeScore.assignmentId, schema.judgeAssignment.id),
-      )
-      .where(eq(schema.judgeAssignment.editionId, editionId));
-    if (n > 0) {
-      throw new ValidationError(
-        "Judges have started scoring, so items can no longer be added or removed.",
-      );
-    }
-  }
-
-  async function criterionFor(actor: Actor, criterionId: string) {
-    const row = await db.query.judgingCriterion.findFirst({
-      where: eq(schema.judgingCriterion.id, criterionId),
-    });
-    if (!row) throw new NotFoundError();
-    requireChair(actor, row.editionId);
-    return row;
-  }
-
   return {
-    /** The rubric, for the chair who edits it and the judges who score with it. */
-    async criteria(actor: Actor, editionId: string) {
-      if (!isChair(actor, editionId) && !isJudge(actor, editionId)) throw new ForbiddenError();
-      return listCriteria(db, editionId);
-    },
-
-    /** The rubric as submitters read it before they enter: the headings and what each looks for, no scores. */
-    async publicRubric(editionId: string) {
-      const rows = await listCriteria(db, editionId);
-      return rows.map((c) => ({
-        id: c.id,
-        section: c.section,
-        label: c.label,
-        description: c.description ?? "",
-      }));
-    },
-
-    async addCriterion(actor: Actor, editionId: string, input: CriterionInput) {
-      requireChair(actor, editionId);
-      const values = cleanCriterion(input);
-      await assertNoScores(editionId);
-      const existing = await listCriteria(db, editionId);
-      await db
-        .insert(schema.judgingCriterion)
-        // After the last one, not the count: a criterion removed earlier leaves a gap the count would reuse.
-        .values({
-          editionId,
-          ...values,
-          sortOrder: existing.reduce((top, c) => Math.max(top, c.sortOrder + 1), 0),
-        });
-    },
-
-    async updateCriterion(actor: Actor, criterionId: string, input: CriterionInput) {
-      const row = await criterionFor(actor, criterionId);
-      const values = cleanCriterion(input);
-      if (values.section !== row.section) await assertNoScores(row.editionId);
-      await db
-        .update(schema.judgingCriterion)
-        .set(values)
-        .where(eq(schema.judgingCriterion.id, criterionId));
-    },
-
-    async removeCriterion(actor: Actor, criterionId: string) {
-      const row = await criterionFor(actor, criterionId);
-      await assertNoScores(row.editionId);
-      await db.delete(schema.judgingCriterion).where(eq(schema.judgingCriterion.id, criterionId));
-    },
-
-    /** The standard five items, for a meeting whose rubric is still empty. */
-    async loadDefaultRubric(actor: Actor, editionId: string) {
-      requireChair(actor, editionId);
-      if ((await listCriteria(db, editionId)).length > 0) {
-        throw new ValidationError("This meeting already has a rubric.");
-      }
-      await db.insert(schema.judgingCriterion).values(
-        DEFAULT_RUBRIC.map(([section, label, description], sortOrder) => ({
-          editionId,
-          section,
-          label,
-          description,
-          sortOrder,
-        })),
-      );
-    },
+    ...rubricMethods(db),
 
     /** Close judging (no score can change after) or open it again. */
     async setClosed(actor: Actor, editionId: string, closed: boolean) {
@@ -178,7 +47,7 @@ export function createJudging(db: DB) {
     /** Everything the chair's page shows: the judges with their load, and each entry with its judges. */
     async board(actor: Actor, editionId: string) {
       requireChair(actor, editionId);
-      const [entries, judges, declared, assignments, closed] = await Promise.all([
+      const [entries, judges, declared, assignments, closed, sheets] = await Promise.all([
         loadEntries(db, editionId),
         loadJudges(db, editionId),
         loadDeclared(db, editionId),
@@ -187,7 +56,12 @@ export function createJudging(db: DB) {
           .from(schema.judgeAssignment)
           .where(eq(schema.judgeAssignment.editionId, editionId)),
         closedAt(db, editionId),
+        loadSheetTotals(db, editionId),
       ]);
+      const formatOf = new Map(entries.map((e) => [e.id, e.format]));
+      // Scored means scored with the rubric the entry's format calls for now.
+      const scoredSheet = (a: { id: string; abstractId: string }) =>
+        sheets.total(a.id, formatOf.get(a.abstractId) ?? null) !== null;
       const nameOf = new Map(judges.map((j) => [j.userId, j.name || j.email]));
       // A chair's own entry shows no judges: another chair or an admin seats them.
       const own = await ownAbstractIds(
@@ -206,7 +80,7 @@ export function createJudging(db: DB) {
             institution: judge.institution,
             knownInstitutions: judge.institutions,
             assigned: mine.length,
-            scored: mine.filter((a) => a.submittedAt).length,
+            scored: mine.filter(scoredSheet).length,
           };
         }),
         entries: entries.map((entry) => {
@@ -227,7 +101,7 @@ export function createJudging(db: DB) {
               judgeId: a.judgeId,
               // A judge whose grant was removed keeps the seat until the chair removes it.
               name: nameOf.get(a.judgeId) ?? "Former judge",
-              scored: !!a.submittedAt,
+              scored: scoredSheet(a),
             })),
             // Judges who stepped aside from this entry, with the reason they gave.
             steppedAside: declared.rows
