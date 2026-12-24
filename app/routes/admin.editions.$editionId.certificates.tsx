@@ -46,13 +46,7 @@ const KIND_EMPTY: Record<CertificateKind, string> = {
   attendance: "No one has been checked in at this meeting.",
 };
 
-type Row = {
-  id: string;
-  key: string;
-  kind: CertificateKind;
-  name: string;
-  detail: string;
-};
+type Row = { id: string; key: string; kind: CertificateKind; name: string; detail: string };
 
 const PER_PAGE = 25;
 
@@ -73,10 +67,7 @@ const spec: ListSpec<Row> = {
       ],
     },
   ],
-  sorts: {
-    name: (row) => row.name,
-    kind: (row) => CERTIFICATE_KINDS.indexOf(row.kind),
-  },
+  sorts: { name: (row) => row.name, kind: (row) => CERTIFICATE_KINDS.indexOf(row.kind) },
   sort: { key: "kind", dir: "asc" },
   perPage: PER_PAGE,
 };
@@ -265,8 +256,7 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
         rowAction={(row) =>
           ready[row.kind] ? (
             <ButtonLink to={`${base}/${row.kind}?key=${row.key}`} size="sm" reloadDocument>
-              Download
-              <span className="cap-sr-only"> the certificate for {row.name}</span>
+              Download<span className="cap-sr-only"> the certificate for {row.name}</span>
             </ButtonLink>
           ) : null
         }
@@ -290,10 +280,7 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
               <NativeSelect
                 id="fromEditionId"
                 name="fromEditionId"
-                options={copySources.map((e) => ({
-                  value: e.id,
-                  label: e.name,
-                }))}
+                options={copySources.map((e) => ({ value: e.id, label: e.name }))}
               />
             </Field>
           </IntentForm>

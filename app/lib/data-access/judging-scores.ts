@@ -112,10 +112,7 @@ export function createJudgeScores(db: DB) {
       const items = new Set(criteria.map((c) => c.id));
       const scores = (
         await db
-          .select({
-            itemId: schema.judgingScore.itemId,
-            score: schema.judgingScore.score,
-          })
+          .select({ itemId: schema.judgingScore.itemId, score: schema.judgingScore.score })
           .from(schema.judgingScore)
           .where(eq(schema.judgingScore.assignmentId, assignmentId))
       ).filter((s) => items.has(s.itemId));
@@ -192,10 +189,7 @@ export function createJudgeScores(db: DB) {
         ),
         db
           .update(schema.judgeAssignment)
-          .set({
-            comment: input.comment?.trim() || null,
-            submittedAt: new Date(),
-          })
+          .set({ comment: input.comment?.trim() || null, submittedAt: new Date() })
           .where(eq(schema.judgeAssignment.id, assignment.id)),
       ]);
     },
@@ -269,13 +263,7 @@ export function createJudgeScores(db: DB) {
           const total = totals.total(s.id, entry.format);
           return total === null
             ? []
-            : [
-                {
-                  name: s.judgeName || s.judgeEmail,
-                  total,
-                  comment: s.comment ?? "",
-                },
-              ];
+            : [{ name: s.judgeName || s.judgeEmail, total, comment: s.comment ?? "" }];
         });
         return {
           id: entry.id,

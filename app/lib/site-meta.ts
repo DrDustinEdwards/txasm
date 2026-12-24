@@ -283,11 +283,7 @@ export function meetingLd(labels: SiteLabels, edition: MeetingFacts, path: strin
         ? { ...(locality ?? thing("PostalAddress", {})), streetAddress: street }
         : locality,
     }),
-    organizer: {
-      "@type": "Organization",
-      name: labels.name,
-      url: `${SITE_ORIGIN}/`,
-    },
+    organizer: { "@type": "Organization", name: labels.name, url: `${SITE_ORIGIN}/` },
   });
 }
 
@@ -368,9 +364,7 @@ export function abstractHead(
       tabTitle: pageTitle,
       // The same work on the program twice (a talk and a poster) has one page for search: the first slot's.
       ...(canonicalId && canonicalId !== abstract.id
-        ? {
-            canonicalPath: `/meetings/${edition.slug}/abstracts/${canonicalId}`,
-          }
+        ? { canonicalPath: `/meetings/${edition.slug}/abstracts/${canonicalId}` }
         : {}),
       description,
       breadcrumbs: [
@@ -406,18 +400,11 @@ export function abstractHead(
             .filter((name): name is string => Boolean(name));
           return thing("Person", {
             name: a.name,
-            affiliation: institutions.map((name) => ({
-              "@type": "Organization",
-              name,
-            })),
+            affiliation: institutions.map((name) => ({ "@type": "Organization", name })),
           });
         }),
         isPartOf: meetingLd(labels, edition, `/meetings/${edition.slug}`) ?? undefined,
-        publisher: {
-          "@type": "Organization",
-          name: labels.name,
-          url: `${SITE_ORIGIN}/`,
-        },
+        publisher: { "@type": "Organization", name: labels.name, url: `${SITE_ORIGIN}/` },
       }),
     ),
   ];

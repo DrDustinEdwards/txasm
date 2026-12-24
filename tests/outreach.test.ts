@@ -11,20 +11,12 @@ let mf: Miniflare;
 let da: Awaited<ReturnType<typeof openTestData>>["da"];
 let db: Awaited<ReturnType<Miniflare["getD1Database"]>>;
 const env = { BETTER_AUTH_URL: "https://example.org" } as unknown as Env;
-const chair: Actor = {
-  userId: "u-chair",
-  grants: [{ role: "chair", editionId: "ed-o" }],
-} as Actor;
+const chair: Actor = { userId: "u-chair", grants: [{ role: "chair", editionId: "ed-o" }] } as Actor;
 const otherChair: Actor = {
   userId: "u-other",
   grants: [{ role: "chair", editionId: "ed-x" }],
 } as Actor;
-const edition = {
-  id: "ed-o",
-  name: "Sample meeting",
-  slug: "spring-2027",
-  reviewDeadline: null,
-};
+const edition = { id: "ed-o", name: "Sample meeting", slug: "spring-2027", reviewDeadline: null };
 
 before(async () => {
   ({ mf, da } = await openTestData());
@@ -154,9 +146,7 @@ test("reminding presenters mails each unregistered one once and logs every send"
     message: "Please.",
   });
   assert.match(first.summary, /2 not sent/);
-  const log = await da.emailLog.list(chair, "ed-o", {
-    kinds: ["presenter_reminder"],
-  });
+  const log = await da.emailLog.list(chair, "ed-o", { kinds: ["presenter_reminder"] });
   assert.deepEqual(log.map((r) => [r.toEmail, r.outcome, r.subject]).sort(), [
     ["cal@example.com", "not_configured", "Register"],
     ["submitter@example.com", "not_configured", "Register"],
@@ -228,9 +218,7 @@ test("reminding reviewers logs the send and shows when it last ran", async () =>
   assert.match(sent.summary, /1 not sent/);
   const run = await da.emailLog.lastRun(chair, "ed-o", "reviewer_reminder");
   assert.equal(run?.outcome, "not_configured");
-  const [row] = await da.emailLog.list(chair, "ed-o", {
-    kinds: ["reviewer_reminder"],
-  });
+  const [row] = await da.emailLog.list(chair, "ed-o", { kinds: ["reviewer_reminder"] });
   assert.match(row?.subject ?? "", /1 review still open/);
 });
 
@@ -261,10 +249,7 @@ test("the daily prune deletes mail logged more than 12 months ago", async () => 
 
 test("the sent log takes a whole batch of forty, past one statement's limit", async () => {
   const before = (
-    await da.emailLog.list(chair, "ed-o", {
-      kinds: ["presenter_reminder"],
-      limit: 500,
-    })
+    await da.emailLog.list(chair, "ed-o", { kinds: ["presenter_reminder"], limit: 500 })
   ).length;
   await da.emailLog.record(
     chair,
@@ -277,10 +262,7 @@ test("the sent log takes a whole batch of forty, past one statement's limit", as
     })),
   );
   const after = (
-    await da.emailLog.list(chair, "ed-o", {
-      kinds: ["presenter_reminder"],
-      limit: 500,
-    })
+    await da.emailLog.list(chair, "ed-o", { kinds: ["presenter_reminder"], limit: 500 })
   ).length;
   assert.equal(after - before, 40);
 });
@@ -309,10 +291,7 @@ test("presenters load for a meeting with more linked authors than one statement 
     (i) =>
       `INSERT INTO author (id, abstract_id, first_name, last_name, email, person_id, ordinal, is_presenting, created_at) VALUES ('aub${i}', 'ab${i}', 'P', 'N${i}', 'pb${i}@example.com', 'pb${i}', 1, 1, 1)`,
   );
-  const admin = {
-    userId: "u-chair",
-    grants: [{ role: "admin", editionId: null }],
-  } as Actor;
+  const admin = { userId: "u-chair", grants: [{ role: "admin", editionId: null }] } as Actor;
   assert.equal((await da.presenters.listForEdition(admin, "ed-big")).length, 120);
 });
 
@@ -320,12 +299,7 @@ test("presenters load for a meeting with more linked authors than one statement 
 test("a notice goes to the account's own address and is logged under its meeting", async () => {
   const { notifyAbstract, notifyRegistration, notifyRole } =
     await import("../app/lib/notify.server");
-  const sent: Array<{
-    to: string;
-    subject: string;
-    text: string;
-    html: string;
-  }> = [];
+  const sent: Array<{ to: string; subject: string; text: string; html: string }> = [];
   const on = {
     ...env,
     DB: db,
@@ -337,11 +311,7 @@ test("a notice goes to the account's own address and is logged under its meeting
   await notifyAbstract(on, "a6", "withdrawn");
   await notifyRegistration(on, "r-bea", "registered");
   await notifyRegistration(on, "r-cal", "canceled");
-  await notifyRole(on, {
-    editionId: "ed-o",
-    email: "R1@example.com",
-    role: "reviewer",
-  });
+  await notifyRole(on, { editionId: "ed-o", email: "R1@example.com", role: "reviewer" });
   // An id that names nothing sends nothing and does not throw.
   await notifyAbstract(on, "missing", "submitted");
   assert.deepEqual(

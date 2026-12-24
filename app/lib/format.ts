@@ -11,10 +11,7 @@ export const MEETING_ZONE = "America/Chicago";
 
 // The zone as a label names it ("Central Time"), read from the zone itself so a label never names another one.
 export const MEETING_ZONE_NAME =
-  new Intl.DateTimeFormat("en-US", {
-    timeZone: MEETING_ZONE,
-    timeZoneName: "longGeneric",
-  })
+  new Intl.DateTimeFormat("en-US", { timeZone: MEETING_ZONE, timeZoneName: "longGeneric" })
     .formatToParts(0)
     .find((part) => part.type === "timeZoneName")?.value ?? MEETING_ZONE;
 
@@ -31,11 +28,7 @@ export const DATE_TIME = {
 // named, so nobody reads a date as the end of the day in their own zone. Every deadline on a page uses this.
 export function formatDeadline(at: Date | number | string | null | undefined): string | null {
   const day = formatDate(at, { style: "long", zone: MEETING_ZONE });
-  const time = formatDate(at, {
-    style: "time",
-    zone: MEETING_ZONE,
-    zoneName: true,
-  });
+  const time = formatDate(at, { style: "time", zone: MEETING_ZONE, zoneName: true });
   return day && time ? `${day}, ${time}` : null;
 }
 

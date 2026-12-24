@@ -29,13 +29,7 @@ export const RUBRICS: Record<AbstractFormat, Rubric> = {
     min: 1,
     max: 5,
     sections: ["content", "delivery", "impact"],
-    scoreWords: {
-      1: "Emerging",
-      2: "Developing",
-      3: "Good",
-      4: "Very Good",
-      5: "Exceptional",
-    },
+    scoreWords: { 1: "Emerging", 2: "Developing", 3: "Good", 4: "Very Good", 5: "Exceptional" },
     instructions: "For each of the categories, assign a score of 1 through 5.",
   },
   oral: {

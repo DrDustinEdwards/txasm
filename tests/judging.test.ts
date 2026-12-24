@@ -20,14 +20,8 @@ let mf: Miniflare;
 let d1: Awaited<ReturnType<Miniflare["getD1Database"]>>;
 let da: Awaited<ReturnType<typeof openTestData>>["da"];
 const ED = "ed-a";
-const admin: Actor = {
-  userId: "u-admin",
-  grants: [{ role: "admin", editionId: null }],
-} as Actor;
-const chair: Actor = {
-  userId: "u-chair",
-  grants: [{ role: "chair", editionId: ED }],
-} as Actor;
+const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
+const chair: Actor = { userId: "u-chair", grants: [{ role: "chair", editionId: ED }] } as Actor;
 const otherChair: Actor = {
   userId: "u-chair",
   grants: [{ role: "chair", editionId: "ed-b" }],
@@ -108,18 +102,11 @@ test("only a chair of the meeting or an admin runs judging and sees results", as
     await assert.rejects(da.judging.board(who, ED), ForbiddenError);
     await assert.rejects(da.judging.loadDefaultRubric(who, ED), ForbiddenError);
     await assert.rejects(
-      da.judging.addCriterion(who, ED, {
-        group: "poster:content",
-        label: "Extra",
-      }),
+      da.judging.addCriterion(who, ED, { group: "poster:content", label: "Extra" }),
       ForbiddenError,
     );
     await assert.rejects(
-      da.judging.assign(who, {
-        editionId: ED,
-        abstractId: "e4",
-        judgeId: "j4",
-      }),
+      da.judging.assign(who, { editionId: ED, abstractId: "e4", judgeId: "j4" }),
       ForbiddenError,
     );
     await assert.rejects(da.judging.autoAssign(who, ED), ForbiddenError);
@@ -160,15 +147,9 @@ test("the standard rubrics load once, one for posters and one for talks, and the
     }),
     ValidationError,
   );
-  await da.judging.addCriterion(chair, ED, {
-    group: "poster:content",
-    label: "Extra",
-  });
+  await da.judging.addCriterion(chair, ED, { group: "poster:content", label: "Extra" });
   const extra = (await da.judging.criteria(chair, ED)).find((c) => c.label === "Extra")!;
-  await da.judging.updateCriterion(chair, extra.id, {
-    group: "oral:talk",
-    label: "Renamed",
-  });
+  await da.judging.updateCriterion(chair, extra.id, { group: "oral:talk", label: "Renamed" });
   await assert.rejects(da.judging.removeCriterion(judge(1), extra.id), ForbiddenError);
   await da.judging.removeCriterion(chair, extra.id);
   assert.equal((await da.judging.criteria(chair, ED)).length, 19);
@@ -191,11 +172,7 @@ test("a judge is never assigned their own student, institution or abstract", asy
     );
   }
   await assert.rejects(
-    da.judging.assign(chair, {
-      editionId: ED,
-      abstractId: "e4",
-      judgeId: "u-student",
-    }),
+    da.judging.assign(chair, { editionId: ED, abstractId: "e4", judgeId: "u-student" }),
     ValidationError,
   );
   const board = await da.judging.board(chair, ED);
@@ -210,15 +187,8 @@ test("a judge is never assigned their own student, institution or abstract", asy
 });
 
 test("assigning automatically gives each entry three judges, evenly, around every conflict", async () => {
-  await da.judging.assign(chair, {
-    editionId: ED,
-    abstractId: "e4",
-    judgeId: "j1",
-  });
-  assert.deepEqual(await da.judging.autoAssign(chair, ED), {
-    assigned: 11,
-    short: 0,
-  });
+  await da.judging.assign(chair, { editionId: ED, abstractId: "e4", judgeId: "j1" });
+  assert.deepEqual(await da.judging.autoAssign(chair, ED), { assigned: 11, short: 0 });
   const board = await da.judging.board(chair, ED);
   for (const entry of board.entries) assert.equal(entry.judges.length, 3, entry.id);
   assert.deepEqual(
@@ -228,14 +198,8 @@ test("assigning automatically gives each entry three judges, evenly, around ever
   const pairs = board.entries.flatMap((e) => e.judges.map((j) => `${e.id} ${j.judgeId}`));
   for (const blocked of ["e1 j1", "e2 j2", "e3 j3"]) assert.ok(!pairs.includes(blocked), blocked);
   // A second run has nothing left to do; asking for more than there are free judges reports the shortfall.
-  assert.deepEqual(await da.judging.autoAssign(chair, ED), {
-    assigned: 0,
-    short: 0,
-  });
-  assert.deepEqual(await da.judging.autoAssign(chair, ED, 4), {
-    assigned: 1,
-    short: 3,
-  });
+  assert.deepEqual(await da.judging.autoAssign(chair, ED), { assigned: 0, short: 0 });
+  assert.deepEqual(await da.judging.autoAssign(chair, ED, 4), { assigned: 1, short: 3 });
   await da.judging.unassign(chair, await sheetId("j4", "e4"));
   await assert.rejects(da.judging.autoAssign(chair, ED, 0), ValidationError);
 });
@@ -285,10 +249,7 @@ test("a score sheet needs every item on its rubric's scale, and can change until
   assert.equal((await da.judgeScores.scoreSheet(judge(2), assignmentId)).scores[criteria[0].id], 5);
   // Once scoring has started that rubric keeps its items; the other still changes.
   await assert.rejects(da.judging.removeCriterion(chair, criteria[0].id), ValidationError);
-  await da.judging.addCriterion(chair, ED, {
-    group: "poster:impact",
-    label: "Extra",
-  });
+  await da.judging.addCriterion(chair, ED, { group: "poster:impact", label: "Extra" });
   const extra = (await da.judging.criteria(chair, ED)).find((c) => c.label === "Extra")!;
   await da.judging.removeCriterion(chair, extra.id);
 
@@ -341,17 +302,18 @@ test("save and next, and reminders, pass over a scored entry and one with no for
       .sort();
   const format = (id: string, value: string | null) =>
     d1.prepare("UPDATE abstract SET format = ? WHERE id = ?").bind(value, id).run();
+  // Assignments made in the same millisecond have no set order, so each step leaves one sheet "next" can name.
   // e1 is scored, so from e3 the only other sheet to score is e4.
   assert.equal(await next(e3), e4);
   await format("e4", null);
   assert.equal(await next(e3), null);
   assert.deepEqual(await open(), ["e3"]);
-  await format("e4", "oral");
   // e1's scores were given under the oral rubric, so as a poster it is to be scored again.
   await format("e1", "poster");
-  assert.equal(await next(e4), e1);
-  assert.deepEqual(await open(), ["e1", "e3", "e4"]);
+  assert.equal(await next(e3), e1);
+  assert.deepEqual(await open(), ["e1", "e3"]);
   await format("e1", "oral");
+  await format("e4", "oral");
 });
 
 test("a judge whose scores no longer count after a format change may declare a conflict", async () => {
@@ -370,11 +332,7 @@ test("a judge whose scores no longer count after a format change may declare a c
     d1.prepare("UPDATE abstract SET format = 'oral' WHERE id = 'e4'"),
     d1.prepare("DELETE FROM judge_conflict WHERE judge_id = 'j3' AND abstract_id = 'e4'"),
   ]);
-  await da.judging.assign(chair, {
-    editionId: ED,
-    abstractId: "e4",
-    judgeId: "j3",
-  });
+  await da.judging.assign(chair, { editionId: ED, abstractId: "e4", judgeId: "j3" });
 });
 
 test("a blank score is left out of a posted sheet, never read as zero", () => {
@@ -396,23 +354,13 @@ test("a conflict that appears after assignment still blocks scoring, and a decla
   await d1.prepare("UPDATE abstract SET mentor_email = NULL WHERE id = 'e3'").run();
 
   const assignmentId = await sheetId("j1", "e2");
-  await da.judgeScores.declareConflict(judge(1), {
-    assignmentId,
-    note: "Former student",
-  });
+  await da.judgeScores.declareConflict(judge(1), { assignmentId, note: "Former student" });
   assert.equal(await sheetId("j1", "e2"), "");
   await assert.rejects(
-    da.judging.assign(chair, {
-      editionId: ED,
-      abstractId: "e2",
-      judgeId: "j1",
-    }),
+    da.judging.assign(chair, { editionId: ED, abstractId: "e2", judgeId: "j1" }),
     ConflictOfInterestError,
   );
-  assert.deepEqual(await da.judging.autoAssign(chair, ED), {
-    assigned: 0,
-    short: 1,
-  });
+  assert.deepEqual(await da.judging.autoAssign(chair, ED), { assigned: 0, short: 1 });
   const e2 = (await da.judging.board(chair, ED)).entries.find((e) => e.id === "e2")!;
   assert.deepEqual(e2.steppedAside, [{ name: "Judge One", note: "Former student" }]);
 });
@@ -521,10 +469,7 @@ test("a judge who has scored an entry cannot step away from it and lose the shee
     )
     .first<{ id: string; judge_id: string }>();
   assert.ok(scored, "an earlier case left a scored sheet");
-  const who = {
-    userId: scored.judge_id,
-    grants: [{ role: "judge", editionId: ED }],
-  } as Actor;
+  const who = { userId: scored.judge_id, grants: [{ role: "judge", editionId: ED }] } as Actor;
   await assert.rejects(
     da.judgeScores.declareConflict(who, { assignmentId: scored.id }),
     ValidationError,
