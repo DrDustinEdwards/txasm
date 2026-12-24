@@ -21,3 +21,6 @@ scripts/_generated/
 /jscpd-report/
 __pycache__/
 *.pyc
+
+# Written by every build (scripts/write-headers.ts) from the site registry, so never committed.
+public/_headers
