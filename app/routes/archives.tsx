@@ -23,7 +23,7 @@ export function meta({ matches }: Route.MetaArgs) {
     path: PAGES.archives.path,
     pageType: "CollectionPage",
     name: PAGES.archives.name,
-    description: `The ${siteLabels(matches).full}'s historic documents: histories, newsletters, letterheads and newsletters from other branches.`,
+    description: `The ${siteLabels(matches).full}'s historic documents: histories, newsletters, letterheads, and newsletters from other branches.`,
   });
 }
 

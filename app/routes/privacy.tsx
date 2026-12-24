@@ -25,7 +25,7 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 /** The day this page's text last changed. */
-const UPDATED = "2026-12-12";
+const UPDATED = "2026-12-24";
 
 export async function loader({ context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
@@ -43,7 +43,7 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
     updated: UPDATED,
     // wrangler.jsonc: logs on, one request in ten traced.
     traces: 0.1,
-    analytics: { except: "the sign-in, account, submission and review pages" },
+    analytics: { except: "the sign-in, account, submission, and review pages" },
     features: [
       {
         id: "accounts",
@@ -51,7 +51,7 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
         blocks: [
           "Reading the site needs no account. An account holds your email address and any passkey you add (its public half only).",
           [
-            "Each sign-in session, for 30 days: your IP address, browser, and the city, region and country Cloudflare places the request in.",
+            "Each sign-in session, for 30 days: your IP address, browser, and the city, region, and country Cloudflare places the request in.",
             "A history of sign-ins and account changes, shown on your account page and kept for a year.",
             "The abstracts you submit, with their authors, affiliations and emails. They stay in the meeting archive for good, and deleting your account does not remove them.",
           ],
@@ -62,10 +62,10 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
         id: "registrations",
         title: "Registrations and membership",
         blocks: [
-          "A registration holds your name, email, institution, what you registered for and whether it is paid, and, if you gave them, dietary needs, access needs and an emergency contact. The meeting's organizers see them.",
-          `Deleting your account clears the dietary needs, access needs and emergency contact on your registrations at once. Your name and the email you registered with stay on the payment record until ${years} years after the meeting and are then removed from it. What was registered for and what was paid stay, with no name. Those three details are also cleared ${SENSITIVE_DAYS_AFTER_MEETING} days after the meeting ends, whether or not you delete your account.`,
-          "A paid or no-charge registration makes you a member of the branch for a year past the end of that meeting. The site keeps a record of you as a person: your name, institution and the email addresses you have used, so your registrations, abstracts and service are joined up. Organizers can see these records and download the member list as a spreadsheet.",
-          "Officers, award winners and people who served at a meeting are named on public pages. Deleting your account removes your email address from your person record unless you are named on one of those pages.",
+          "A registration holds your name, email, institution, what you registered for, and whether it is paid, and, if you gave them, dietary needs, access needs, and an emergency contact. The meeting's organizers see them.",
+          `Deleting your account clears the dietary needs, access needs, and emergency contact on your registrations at once. Your name and the email you registered with stay on the payment record until ${years} years after the meeting and are then removed from it. What was registered for and what was paid stay, with no name. Those three details are also cleared ${SENSITIVE_DAYS_AFTER_MEETING} days after the meeting ends, whether or not you delete your account.`,
+          "A paid or no-charge registration makes you a member of the branch for a year past the end of that meeting. The site keeps a record of you as a person: your name, institution, and the email addresses you have used, so your registrations, abstracts, and service are joined up. Organizers can see these records and download the member list as a spreadsheet.",
+          "Officers, award winners, and people who served at a meeting are named on public pages. Deleting your account removes your email address from your person record unless you are named on one of those pages.",
         ],
       },
       {
@@ -124,8 +124,8 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
       },
     ],
     retention: [
-      `Sign-in sessions: 30 days. Sign-in history: a year. Dietary needs, access needs and emergency contacts: ${SENSITIVE_DAYS_AFTER_MEETING} days after the meeting ends.`,
-      `Contact messages and the log of mail sent to presenters, reviewers and judges: ${CONTACT_MESSAGE_MONTHS} months.`,
+      `Sign-in sessions: 30 days. Sign-in history: a year. Dietary needs, access needs, and emergency contacts: ${SENSITIVE_DAYS_AFTER_MEETING} days after the meeting ends.`,
+      `Contact messages and the log of mail sent to presenters, reviewers, and judges: ${CONTACT_MESSAGE_MONTHS} months.`,
       `A registration of someone who deleted their account loses the name and email ${years} years after the meeting.`,
       "Abstracts, attendance and payment records, and the service and award records on public pages: kept as the branch's archive.",
     ],

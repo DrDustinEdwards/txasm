@@ -30,7 +30,7 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
     name: PAGES.registration.name,
     description:
       loaderData?.page?.description ||
-      `Registration fees, deadlines and abstract submission for the next ${siteNameOf(matches)} meeting.`,
+      `Registration fees, deadlines, and abstract submission for the next ${siteNameOf(matches)} meeting.`,
     search: loaderData?.page?.searchFields,
   });
   return event ? [...head, jsonLd(event)] : head;

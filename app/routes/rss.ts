@@ -43,7 +43,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   const body = rssDocument({
     title: labels.name,
     link: `${SITE_ORIGIN}/`,
-    description: `New newsletters, abstract books and programs from the ${labels.full}.`,
+    description: `New newsletters, abstract books, and programs from the ${labels.full}.`,
     selfUrl: `${SITE_ORIGIN}${FEED_PATH}`,
     posts,
     origin: SITE_ORIGIN,
