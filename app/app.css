@@ -430,8 +430,10 @@ form .cap-grid {
   overflow-wrap: anywhere;
 }
 
-/* A page's own title on the pages that write a bare h1: the same look as Title size 2. */
-.page-title {
+/* A page's own title on the pages that write a bare h1, and the Privacy page's (Capsomer's legal page sets no weight):
+   the same look as Title size 2. */
+.page-title,
+.cap-legal-title {
   margin: 0;
   font-family: var(--display);
   font-weight: var(--title-weight);
