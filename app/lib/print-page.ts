@@ -6,6 +6,7 @@ import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { pagedContent } from "@dustinedwards/site-runtime/print-pdf";
 import { coverFontFaces } from "./cover";
 import { PAGED_JS_SCRIPTS } from "./paged";
+import { sanitizeTitle } from "./richtext";
 import { pageSize } from "./paper";
 
 /** The branch's logo for the head of a printed document, from the site's own files. Give it a width in the page's CSS. */
@@ -48,9 +49,14 @@ export function placeholdersIn(text: string): string[] {
   return [...new Set([...text.matchAll(PLACEHOLDER)].map((m) => m[1] ?? ""))];
 }
 
-/** A line of text as HTML: escaped, with the recipient's words put where the wording has {braces}. */
+/**
+ * A line of text as HTML: escaped, with the recipient's words put where the wording has {braces}. An abstract's `title` is
+ * stored as sanitized HTML and keeps its italics, superscripts and subscripts; every other word is escaped.
+ */
 export function fillWording(text: string, values: Record<string, string>): string {
   return escapeHtml(text).replace(PLACEHOLDER, (whole, key: string) =>
-    Object.hasOwn(values, key) ? escapeHtml(values[key] ?? "") : whole,
+    Object.hasOwn(values, key)
+      ? (key === "title" ? sanitizeTitle : escapeHtml)(values[key] ?? "")
+      : whole,
   );
 }

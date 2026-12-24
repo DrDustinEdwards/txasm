@@ -92,16 +92,18 @@ export function calendarFile(event: CalendarEvent, now: Date = new Date()): stri
     .concat("\r\n");
 }
 
-/** The event for an abstract's slot: its title, the session and meeting, the room and venue, and its public page. */
+/** The event for an abstract's slot: its title, the session and meeting, the room and venue, and a page about it. */
 export function abstractEvent(input: {
   abstractId: string;
   title: string; // sanitized HTML
   slot: AbstractSlot;
   meeting: { name: string; venueName: string | null; city: string | null };
   origin: string;
+  /** The page the event links to: the abstract's public page unless the caller has not published it yet. */
+  path?: string;
 }): CalendarEvent {
   const { slot, meeting } = input;
-  const url = `${input.origin}/meetings/${slot.editionSlug}/abstracts/${input.abstractId}`;
+  const url = `${input.origin}${input.path ?? `/meetings/${slot.editionSlug}/abstracts/${input.abstractId}`}`;
   return {
     uid: `abstract-${input.abstractId}@${new URL(input.origin).host}`,
     title: htmlToText(input.title).trim() || "Abstract",

@@ -161,6 +161,14 @@ test("a registration restored after its refund owes the price again, and can be 
   assert.equal((await row(id))?.balance_cents, 0);
 });
 
+test("restoring a canceled registration forgets its old check-in", async () => {
+  const { id } = await register(student);
+  await da.registrations.checkIn(chair, ED, id, true);
+  await da.registrations.setStatus(chair, id, "canceled");
+  await da.registrations.setStatus(chair, id, "active");
+  assert.equal((await row(id))?.checked_in_at, null);
+});
+
 test("a check recorded for one registration while a group payment is open leaves its share owed back", async () => {
   const a = await register(student);
   const b = await register(postdoc);

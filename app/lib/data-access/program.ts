@@ -302,6 +302,9 @@ export function createProgram(db: DB) {
           endsAt: schema.programSession.endsAt,
           location: schema.programSession.location,
           editionSlug: schema.edition.slug,
+          editionName: schema.edition.name,
+          venueName: schema.edition.venueName,
+          city: schema.edition.city,
         })
         .from(schema.programItem)
         .innerJoin(
@@ -330,6 +333,7 @@ export function createProgram(db: DB) {
           endsAt: row.endsAt,
           ownTime: row.itemStartsAt !== null,
           location: row.location,
+          meeting: { name: row.editionName, venueName: row.venueName, city: row.city },
         });
       }
       return slots;

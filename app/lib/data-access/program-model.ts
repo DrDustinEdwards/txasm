@@ -157,6 +157,7 @@ export interface AbstractSlot {
   endsAt: Date | null;
   ownTime: boolean;
   location: string | null;
+  meeting: { name: string; venueName: string | null; city: string | null };
 }
 
 // The stages with a public program; archived meetings keep theirs.

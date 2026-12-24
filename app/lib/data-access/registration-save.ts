@@ -22,11 +22,17 @@ export async function saveRegistration(
   changes: Partial<typeof schema.registration.$inferInsert>,
   entries: EntryInput[] = [],
 ) {
-  // A cancellation keeps its time, which decides whether the fee is refunded; bringing it back clears it.
-  let patch =
-    changes.status && changes.status !== row.status && !("canceledAt" in changes)
-      ? { ...changes, canceledAt: changes.status === "canceled" ? new Date() : null }
-      : changes;
+  // A cancellation keeps its time, which decides whether the fee is refunded; bringing it back clears it, and any
+  // check-in from before: the person has to arrive again.
+  let patch = changes;
+  if (changes.status && changes.status !== row.status) {
+    const restored = changes.status === "active";
+    patch = {
+      ...(!("canceledAt" in changes) && { canceledAt: restored ? null : new Date() }),
+      ...(restored && { checkedInAt: null }),
+      ...changes,
+    };
+  }
   // Only a move of money can change the payment status; a history line (statusEntry) moves none.
   if (entries.some((entry) => entry.amountCents !== 0) && !patch.paymentStatus) {
     const ledger = summarize([...(await ledgerOf(db, row)), ...entries]);

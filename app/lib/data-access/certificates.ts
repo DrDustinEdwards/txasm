@@ -1,6 +1,5 @@
 import { normalizeName } from "./people-names";
 import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
-import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import * as schema from "../../db/schema";
 import { dateRange } from "../meeting-display";
 import { placeholdersIn } from "../print-page";
@@ -157,8 +156,8 @@ export function createCertificates(db: DB) {
           key: p.key,
           kind,
           name: p.name,
-          detail: richTextPlain(abs.title),
-          values: { name: p.name, title: richTextPlain(abs.title), meeting, dates },
+          detail: abs.title,
+          values: { name: p.name, title: abs.title, meeting, dates },
           userId: p.userId,
           email: p.email,
           personId: p.personId,

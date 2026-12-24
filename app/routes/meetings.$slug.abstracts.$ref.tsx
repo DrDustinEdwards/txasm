@@ -3,6 +3,7 @@ import { Text, Title } from "capsomer/react/text";
 import "~/styles/meetings.css";
 import { Stack } from "capsomer/react/stack";
 import { Link, routerRenderLink } from "capsomer/react/link";
+import { redirect } from "react-router";
 import type { Route } from "./+types/meetings.$slug.abstracts.$ref";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
@@ -28,7 +29,14 @@ export function meta({ params, matches, location, loaderData }: Route.MetaArgs) 
   return abstractHead(matches, location.pathname, loaderData);
 }
 
-export async function loader({ context, params }: Route.LoaderArgs) {
+// Two Fall 2024 abstracts were added by hand with a fix's name as their id. They have ordinary ids now
+// (completeness-2026-12-24/abstract-ids.sql), and their old addresses move there.
+const RENAMED_IDS: Record<string, string> = {
+  "fix-r3b-f24-ugp18": "b3a76e03-2b68-4853-af6d-f089ee2050f8",
+  "fix-r3b-f24-ugp20": "fd752e44-fc1d-497d-8389-689b25be51a6",
+};
+
+export async function loader({ request, context, params }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
   // The abstract's own id, not its place in the list: an acceptance or a withdrawal moves places, and an old link must not open another paper.
   // With its previous and next in the order the meeting's abstracts page lists them (by topic).
@@ -38,6 +46,13 @@ export async function loader({ context, params }: Route.LoaderArgs) {
     da.program.slotsFor([params.ref]),
   ]);
   if (!page) {
+    const renamed = RENAMED_IDS[params.ref];
+    if (renamed) {
+      throw redirect(
+        new URL(`/meetings/${params.slug}/abstracts/${renamed}`, request.url).href,
+        301,
+      );
+    }
     throw new Response("Not found", { status: 404 });
   }
   const slot = slots.get(params.ref);
