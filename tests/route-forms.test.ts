@@ -279,3 +279,26 @@ test("the address-confirm link sends a signed-out person to sign in and back to 
   const to = new URL(sent?.headers.get("location") ?? "", "http://localhost");
   assert.equal(to.searchParams.get("next"), "/account/address?token=abc123");
 });
+
+test("a full add-on is marked Full and cannot be chosen", async () => {
+  // tsx compiles the component's JSX to React.createElement, which the Vite build does not need.
+  const React = await import("react");
+  Object.assign(globalThis, { React });
+  const { createElement } = React;
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { AddonList } = await import("../app/components/addon-list");
+  const fee = { id: "a1", label: "Lodging", priceCents: 9900, currency: "usd" };
+  const list = (full: boolean) =>
+    renderToStaticMarkup(
+      createElement(AddonList, {
+        addons: [{ ...fee, full }],
+        quantities: undefined,
+        error: () => undefined,
+      }),
+    );
+  assert.match(list(true), />Full</);
+  assert.match(list(true), /No places are left/);
+  assert.match(list(true), /<input[^>]*disabled/);
+  assert.match(list(false), /\$99\.00 each/);
+  assert.doesNotMatch(list(false), /disabled/);
+});
