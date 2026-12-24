@@ -11,9 +11,23 @@ import { dateRange, venueLine } from "~/lib/meeting-display";
 import type { RegistrationInfo as Info } from "~/lib/registration-info.server";
 import { PAGES } from "~/lib/page-names";
 
-/** The fees, as the database has them: the early price and the day it ends beside the full one when any fee has one. */
-function FeeTable({ fees }: { fees: Info["meeting"]["fees"] }) {
-  const early = fees.some((f) => f.early);
+/** The fees and add-ons, as the database has them: the early price and the day it ends beside the full one when any
+ * has one. */
+function FeeTable({ fees, addons }: Pick<Info["meeting"], "fees" | "addons">) {
+  const early = [...fees, ...addons].some((f) => f.early);
+  const rows = (lines: Info["meeting"]["fees"]) =>
+    lines.map((fee) => (
+      <tr key={fee.id}>
+        <th scope="row">{fee.label}</th>
+        {early ? (
+          <>
+            <td className="ri-num">{fee.early ?? fee.amount}</td>
+            <td>{fee.early && fee.earlyUntil ? formatDeadline(fee.earlyUntil) : ""}</td>
+          </>
+        ) : null}
+        <td className="ri-num">{fee.amount}</td>
+      </tr>
+    ));
   return (
     <table className="ri-fees">
       <caption className="cap-sr-only">Registration fees</caption>
@@ -33,20 +47,17 @@ function FeeTable({ fees }: { fees: Info["meeting"]["fees"] }) {
           </th>
         </tr>
       </thead>
-      <tbody>
-        {fees.map((fee) => (
-          <tr key={fee.id}>
-            <th scope="row">{fee.label}</th>
-            {early ? (
-              <>
-                <td className="ri-num">{fee.early ?? fee.amount}</td>
-                <td>{fee.early && fee.earlyUntil ? formatDeadline(fee.earlyUntil) : ""}</td>
-              </>
-            ) : null}
-            <td className="ri-num">{fee.amount}</td>
+      <tbody>{rows(fees)}</tbody>
+      {addons.length > 0 ? (
+        <tbody>
+          <tr>
+            <th scope="rowgroup" colSpan={early ? 4 : 2}>
+              Add-ons (price each)
+            </th>
           </tr>
-        ))}
-      </tbody>
+          {rows(addons)}
+        </tbody>
+      ) : null}
     </table>
   );
 }
@@ -91,7 +102,9 @@ export function RegistrationInfo({ meeting, page }: Info) {
             Meeting Registration
           </Title>
           <Dates rows={[["Registration closes", dated(meeting.registrationClosesAt)]]} />
-          {meeting.fees.length > 0 ? <FeeTable fees={meeting.fees} /> : null}
+          {meeting.fees.length > 0 ? (
+            <FeeTable fees={meeting.fees} addons={meeting.addons} />
+          ) : null}
           {meeting.refundsEndAt ? (
             <p className="ri-note">
               Registration fees are not refunded after {formatDeadline(meeting.refundsEndAt)}.

@@ -14,6 +14,7 @@ import { registrationWindow } from "../app/lib/data-access/registrations";
 import { priceNow } from "../app/lib/data-access/registration-pricing";
 import { parseFee, parseRegistration } from "../app/lib/registration-form.server";
 import { getDataAccess } from "../app/lib/data-access";
+import { registrationInfo } from "../app/lib/registration-info.server";
 import { openTestData } from "./d1";
 
 // Registration (migrations 0049 and 0050): a meeting defines its own fees, a signed-in person registers themselves or
@@ -589,4 +590,13 @@ test("only an active registration of that meeting is checked in", async () => {
   assert.equal(await at(), null);
   await assert.rejects(reg.checkIn(admin, "ed-open", id, true), ValidationError);
   assert.equal(await at(), null);
+});
+
+test("the public Registration Information lists the add-ons and their prices beside the fees", async () => {
+  const info = await registrationInfo(da, await da.editions.get("spring-2027"), null);
+  assert.deepEqual(
+    info.meeting.addons.filter((a) => a.id === room).map((a) => [a.label, a.amount]),
+    [["Hotel room", "$99.00"]],
+  );
+  assert.ok(info.meeting.fees.every((fee) => fee.id !== room));
 });

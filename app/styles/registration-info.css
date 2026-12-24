@@ -91,3 +91,8 @@
 .ri-prose .cap-disclosure-body li + li {
   margin-top: var(--space-1);
 }
+/* The add-ons' own heading row, inside the one table so their prices line up with the fees'. */
+.ri-fees tbody th[scope="rowgroup"] {
+  padding-block-start: var(--space-4);
+  font-weight: var(--weight-semibold);
+}
