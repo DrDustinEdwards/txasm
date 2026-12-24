@@ -69,6 +69,16 @@
   & > .cap-site-header {
     --header-fg-muted: var(--text);
     --header-max-inline-size: var(--page-max);
+    /* The header's controls are a full touch target (--target is 44px on a touch screen), by Capsomer's own size token
+       where it has one. */
+    --header-icon-size: max(36px, var(--target));
+    & .cap-site-header-logo {
+      min-block-size: var(--target);
+    }
+    & .cap-site-header-signin {
+      min-block-size: max(36px, var(--target));
+      min-inline-size: max(36px, var(--target));
+    }
   }
   & > .cap-site-footer {
     --site-footer-gap: var(--space-9);
@@ -430,8 +440,10 @@ form .cap-grid {
   overflow-wrap: anywhere;
 }
 
-/* A page's own title on the pages that write a bare h1: the same look as Title size 2. */
-.page-title {
+/* A page's own title on the pages that write a bare h1, and the Privacy page's (Capsomer's legal page sets no weight):
+   the same look as Title size 2. */
+.page-title,
+.cap-legal-title {
   margin: 0;
   font-family: var(--display);
   font-weight: var(--title-weight);

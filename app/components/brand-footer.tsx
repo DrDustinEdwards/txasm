@@ -1,11 +1,12 @@
+import { PARENT_ORGANIZATION } from "~/lib/brand";
 import { TEXAS_STATE_PATH } from "~/lib/brand-svg";
 
 type Props = {
   className?: string;
   /** Wordmark cap size in px. Everything else scales from this. */
   size?: number;
-  /** Set false to render the wordmark without the tagline line. */
-  tagline?: boolean;
+  /** The line under the wordmark (the platform setting). */
+  tagline?: string;
 };
 
 /**
@@ -15,7 +16,7 @@ type Props = {
  * first choice; --link / --accent are fallbacks that also flip on toggle, so the
  * mark can never get stuck on one theme.
  */
-export function BrandFooter({ className, size = 36, tagline = true }: Props) {
+export function BrandFooter({ className, size = 36, tagline }: Props) {
   const blue = "var(--brand-blue, var(--accent-text))";
   const red = "var(--brand-red, var(--accent))";
   // Sizes in rem (the cap size is px at a 16 px root), so the wordmark follows the reader's text size, and the row
@@ -73,20 +74,19 @@ export function BrandFooter({ className, size = 36, tagline = true }: Props) {
           Branch
         </span>
       </div>
-      {tagline ? (
-        <div
-          style={{
-            fontSize: rem(Math.round(size * 0.3)),
-            textAlign: "center",
-            overflowWrap: "anywhere",
-            fontWeight: 500,
-            letterSpacing: "0.22em",
-            color: "var(--muted)",
-          }}
-        >
-          AMERICAN SOCIETY FOR MICROBIOLOGY
-        </div>
-      ) : null}
+      <div
+        style={{
+          fontSize: rem(Math.round(size * 0.3)),
+          textAlign: "center",
+          overflowWrap: "anywhere",
+          fontWeight: 500,
+          letterSpacing: "0.22em",
+          color: "var(--muted)",
+          textTransform: "uppercase",
+        }}
+      >
+        {tagline || PARENT_ORGANIZATION}
+      </div>
     </div>
   );
 }

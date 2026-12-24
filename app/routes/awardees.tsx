@@ -84,7 +84,7 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
 
       <div className="aw-search">
         <FilterBar label="Search recipients" Form={Form} applyLabel="Search" applyVariant="primary">
-          <Field label="Name, institution or mentor">
+          <Field label="Name, institution, or mentor">
             <input id="q" name="q" type="search" defaultValue={q} className="cap-input" />
           </Field>
           <Field label="Award">

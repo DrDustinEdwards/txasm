@@ -27,7 +27,7 @@ event for an ordinary recipient ever shows up in a queue, a consumer is a small 
 1. **A refused send marks the address.** `sendDeliverable` (`app/lib/deliverability.server.ts`) is the send for mail to a
    person (notices, reminders, decisions). When the binding answers `E_RECIPIENT_SUPPRESSED`, the address gets a row in
    `undeliverable_address` with the reason `suppressed`.
-2. **A weekly read marks the rest.** The `suppression-sync` job (Mondays 03:00 UTC, `app/lib/suppression-sync.server.ts`) reads the
+2. **A weekly read marks the rest.** The `suppression-sync` job (Sundays 03:00 UTC, `app/lib/suppression-sync.server.ts`) reads the
    account's suppression list (`GET /accounts/{account_id}/email/sending/suppressions`, `reason` `hard_bounce` and
    `complaint`, up to 10,000 of each; a longer list logs `suppression_sync_truncated` and the run reports `truncated`) and marks every address the site holds on a person, an account or a registration
    with the reason `hard_bounce` or `complaint`. A soft bounce is never marked.
