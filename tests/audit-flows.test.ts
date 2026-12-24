@@ -167,6 +167,11 @@ test("each presenting author is recorded and linked, and the same person can win
   // The results page lists the award once, however many presenters share it.
   const results = await da.awardRecords.forResults(admin, "ed-f", ["a-two"]);
   assert.equal(results.recorded["a-two"].length, 1);
+  const { groups } = await da.judgeScores.results(admin, "ed-f");
+  assert.deepEqual(
+    groups.flatMap((g) => g.entries.map((e) => e.presenter)),
+    ["Quinn Student, Rae Second"],
+  );
   // One recorded before the other was marked as presenting: only the missing one is added.
   await db.prepare("DELETE FROM award_recipient WHERE person_name = 'Rae Second'").run();
   await da.awardRecords.recordFromJudging(admin, input);

@@ -116,6 +116,18 @@ test("My Abstracts deletes a reader's own draft and no one else's", async () => 
   assert.equal(await db.prepare("SELECT id FROM abstract WHERE id = 'd-reader'").first(), null);
 });
 
+test("a refused receipt answers 404, not a server error", async () => {
+  const { loader } = await import("../app/routes/registrations.$registrationId.receipt");
+  const response = await refusal(() =>
+    loader({
+      request: request("/registrations/no-such/receipt", "reader"),
+      params: { registrationId: "no-such" },
+      context: asRouteContext(),
+    } as never),
+  );
+  assert.equal(response?.status, 404);
+});
+
 test("a refused certificate answers 403, 404 or 400, not a server error, and the preview allows its own page", async () => {
   const { loader } = await import("../app/routes/certificates.$editionId.$kind");
   const load = (who: string, kind: string, query = "", editionId = EDITION) =>

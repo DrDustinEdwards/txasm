@@ -81,11 +81,14 @@ export async function loadEntries(
 
   return rows.map((row) => {
     const mine = authors.filter((a) => a.abstractId === row.id);
-    const presenter = mine.find((a) => a.isPresenting) ?? mine[0];
+    const presenting = mine.filter((a) => a.isPresenting);
+    const presenters = presenting.length > 0 ? presenting : mine.slice(0, 1);
     const printed = places.filter((p) => p.abstractId === row.id);
-    const linked = printed.filter((p) => presenter && p.authorId === presenter.id);
     // A presenter with no affiliation ticked is taken to be at every institution on the abstract.
-    const institutions = (linked.length > 0 ? linked : printed).map((p) => p.institution);
+    const institutions = presenters.flatMap((presenter) => {
+      const linked = printed.filter((p) => p.authorId === presenter.id);
+      return (linked.length > 0 ? linked : printed).map((p) => p.institution);
+    });
     return {
       id: row.id,
       title: row.title,
@@ -96,7 +99,7 @@ export async function loadEntries(
       submitterId: row.submitterId,
       mentorEmail: row.mentorEmail,
       authors: mine,
-      presenter: presenter ? `${presenter.firstName} ${presenter.lastName}`.trim() : "",
+      presenter: presenters.map((a) => `${a.firstName} ${a.lastName}`.trim()).join(", "),
       presenterInstitutions: [...new Set(institutions)],
       session: row.sessionTitle
         ? {

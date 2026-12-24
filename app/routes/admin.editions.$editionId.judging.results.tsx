@@ -50,7 +50,7 @@ export async function action({ request, params }: Route.ActionArgs) {
       awardId: String(form.get("awardId") ?? ""),
       placement: String(form.get("placement") ?? ""),
     });
-    return { ok: "Recipient added." };
+    return { ok: "Award recorded." };
   } catch (error) {
     return formError(error);
   }
