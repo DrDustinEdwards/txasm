@@ -269,3 +269,45 @@
   justify-items: start;
   gap: var(--space-2);
 }
+
+/* A poster rubric item on the score sheet: each score a full row with what it means, the chosen one marked. */
+.score-levels {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.score-levels > legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: var(--weight-semibold);
+}
+.score-levels > label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--target);
+  padding: var(--space-2-5) var(--space-3);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  cursor: pointer;
+}
+.score-levels > label > input {
+  flex: none;
+  margin-top: 0.3em;
+  accent-color: var(--accent);
+}
+.score-levels > label > span {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+.score-levels > label:has(input:checked) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.score-levels:disabled > label {
+  cursor: default;
+}

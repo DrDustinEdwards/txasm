@@ -28,6 +28,7 @@ import {
   signersSet,
   type CertificateKind,
 } from "~/lib/data-access/certificates";
+import { AWARD_HEADING, awardSentence } from "~/lib/certificate-wording";
 import "~/styles/admin-pages.css";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -73,10 +74,11 @@ const spec: ListSpec<Row> = {
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
-  const [{ settings, presentations, awards, attendance }, copySources] = await Promise.all([
-    da.certificates.list(actor, edition.id),
-    da.certificates.copySources(actor, edition.id),
-  ]);
+  const [{ settings, president, presentations, awards, attendance }, copySources] =
+    await Promise.all([
+      da.certificates.list(actor, edition.id),
+      da.certificates.copySources(actor, edition.id),
+    ]);
   const rows: Row[] = [
     ...presentations.map((r) => ({ ...r, kind: "presentation" as const })),
     ...awards.map((r) => ({ ...r, kind: "award" as const })),
@@ -99,6 +101,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       attendance: certificateReady(settings, "attendance"),
     },
     signers: signersSet(settings),
+    president,
     counts: {
       presentation: presentations.length,
       award: awards.length,
@@ -143,6 +146,14 @@ function WordingFields({
   kind: CertificateKind;
   settings: Route.ComponentProps["loaderData"]["settings"];
 }) {
+  // The award certificate has its own wording; what is typed here replaces it.
+  const defaults =
+    kind === "award"
+      ? {
+          heading: AWARD_HEADING.replace("\n", " "),
+          text: awardSentence(true, "{student}"),
+        }
+      : null;
   const heading = `${kind}Heading` as const;
   const body = `${kind}Text` as const;
   return (
@@ -153,11 +164,13 @@ function WordingFields({
         label="Heading"
         defaultValue={settings[heading]}
         maxLength={120}
+        placeholder={defaults?.heading}
+        help={defaults ? "Leave it empty for the wording shown." : undefined}
       />
       <Field
         id={body}
         label="Wording"
-        help={`Put ${CERTIFICATE_FIELDS[kind].map((field) => `{${field}}`).join(", ")} where the recipient's own words go.`}
+        help={`${defaults ? "Leave it empty for the wording shown. " : ""}Put ${CERTIFICATE_FIELDS[kind].map((field) => `{${field}}`).join(", ")} where the recipient's own words go.`}
       >
         <textarea
           id={body}
@@ -165,6 +178,7 @@ function WordingFields({
           rows={4}
           maxLength={800}
           defaultValue={settings[body]}
+          placeholder={defaults?.text}
           className="cap-input"
         />
       </Field>
@@ -173,7 +187,7 @@ function WordingFields({
 }
 
 export default function Certificates({ loaderData }: Route.ComponentProps) {
-  const { edition, settings, ready, signers, list, counts, copySources } = loaderData;
+  const { edition, settings, ready, signers, president, list, counts, copySources } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const base = `/certificates/${edition.id}`;
@@ -223,8 +237,10 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
       ) : null}
       {!signers ? (
         <Banner tone="warn" title="No One Is Set to Sign">
-          Certificates print without a signature line until a signer is entered{" "}
-          <a href="#wording">below</a>.
+          {president
+            ? `Award certificates are signed by ${president}, the current president. Certificates of presentation and attendance print`
+            : "Certificates print"}{" "}
+          without a signature line until a signer is entered <a href="#wording">below</a>.
         </Banner>
       ) : null}
 
@@ -282,7 +298,10 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
         {CERTIFICATE_KINDS.map((kind) => (
           <WordingFields key={kind} kind={kind} settings={settings} />
         ))}
-        <FormSection title="Signers" help="Printed under the wording on every certificate.">
+        <FormSection
+          title="Signers"
+          help={`Printed under the wording on every certificate.${president ? ` With no first signer, award certificates carry ${president}, President.` : ""}`}
+        >
           <FieldPair>
             <TextField
               id="signer1Name"

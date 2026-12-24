@@ -24,6 +24,7 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
 import { ConfirmForm } from "~/components/confirm-form";
+import { ABSTRACT_FORMATS, STUDENT_LEVELS } from "~/lib/vocab";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Manage Award"));
@@ -79,6 +80,9 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       description: award.description,
       sortOrder: award.sortOrder,
       forStudents: award.forStudents,
+      competitionLevel: award.competitionLevel,
+      competitionFormat: award.competitionFormat,
+      categoryLine: award.categoryLine,
     },
     list,
     years,
@@ -103,6 +107,10 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         description: String(form.get("description") ?? ""),
         sortOrder: parseSortOrder(form.get("sortOrder")),
         forStudents: form.get("forStudents") === "on",
+        competitionLevel: STUDENT_LEVELS.find((l) => l === form.get("competitionLevel")) ?? null,
+        competitionFormat:
+          ABSTRACT_FORMATS.find((f) => f === form.get("competitionFormat")) ?? null,
+        categoryLine: String(form.get("categoryLine") ?? ""),
       });
       return redirect(`/admin/awards/${updated?.slug ?? params.slug}`);
     }

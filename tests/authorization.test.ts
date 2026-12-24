@@ -11,7 +11,7 @@ import {
   isAdmin,
   type Actor,
 } from "../app/lib/data-access";
-import { AWARD_SEARCH_LIMIT } from "../app/lib/data-access/awards";
+import { AWARD_SEARCH_LIMIT } from "../app/lib/data-access/award-recipients";
 import { groupByTopic } from "../app/lib/meeting-display";
 import { IN_A, author, chairOfA, d1, dataAccess, stranger, setUpTwoMeetings } from "./two-meetings";
 

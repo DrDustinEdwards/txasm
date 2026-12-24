@@ -1,8 +1,9 @@
 // Student award judging, the judge's side (their own entries and score sheets) and the chair's results.
 import { and, asc, eq } from "drizzle-orm";
-import { chunked, inList, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
+import { chunked, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
-import { type AbstractFormat, JUDGING_SCORES, STUDENT_LEVELS, type StudentLevel } from "../vocab";
+import { awardCompetition } from "../award-competition";
+import { RUBRICS, scoresOf } from "../rubrics";
 import {
   type Actor,
   ConflictOfInterestError,
@@ -16,11 +17,13 @@ import {
 import {
   assertJudgingOpen,
   closedAt,
-  listCriteria,
+  listItems,
   loadEntries,
   loadJudges,
+  loadSheetTotals,
 } from "./judging-facts";
-import { conflictOf, JUDGE_CONFLICT_WORDS, MIN_JUDGES, rankEntries } from "./judging-model";
+import { resultGroups } from "./judging-groups";
+import { conflictOf, JUDGE_CONFLICT_WORDS, MIN_JUDGES } from "./judging-model";
 import { ownAbstractIds } from "./own-abstract";
 
 export interface ScoreInput {
@@ -28,14 +31,6 @@ export interface ScoreInput {
   scores: Record<string, number>;
   comment?: string;
 }
-
-const RESULT_GROUPS: Array<[StudentLevel, AbstractFormat | null]> = STUDENT_LEVELS.flatMap(
-  (level) => [
-    [level, "oral"],
-    [level, "poster"],
-    [level, null],
-  ],
-);
 
 export function createJudgeScores(db: DB) {
   // The assignment, only for the judge it belongs to while they still hold the meeting's judge grant.
@@ -72,7 +67,10 @@ export function createJudgeScores(db: DB) {
             .select({ name: schema.edition.name })
             .from(schema.edition)
             .where(eq(schema.edition.id, editionId));
-          const entries = await loadEntries(db, editionId);
+          const [entries, sheets] = await Promise.all([
+            loadEntries(db, editionId),
+            loadSheetTotals(db, editionId),
+          ]);
           return {
             editionId,
             name: edition?.name ?? "",
@@ -91,7 +89,7 @@ export function createJudgeScores(db: DB) {
                   level: entry.level,
                   format: entry.format,
                   session: entry.session,
-                  scored: !!a.submittedAt,
+                  scored: sheets.total(a.id, entry.format) !== null,
                 };
               }),
           };
@@ -100,15 +98,19 @@ export function createJudgeScores(db: DB) {
       return meetings;
     },
 
-    /** One entry's score sheet for its judge: the entry, the rubric, what they saved, and where to go next. */
+    /** One entry's score sheet for its judge: the entry, its rubric, what they saved, and where to go next. */
     async scoreSheet(actor: Actor, assignmentId: string) {
       const assignment = await ownAssignment(actor, assignmentId);
       const [entry] = await loadEntries(db, assignment.editionId, assignment.abstractId);
       if (!entry) throw new NotFoundError();
-      const scores = await db
-        .select({ criterionId: schema.judgeScore.criterionId, score: schema.judgeScore.score })
-        .from(schema.judgeScore)
-        .where(eq(schema.judgeScore.assignmentId, assignmentId));
+      const criteria = entry.format ? await listItems(db, assignment.editionId, entry.format) : [];
+      const items = new Set(criteria.map((c) => c.id));
+      const scores = (
+        await db
+          .select({ itemId: schema.judgingScore.itemId, score: schema.judgingScore.score })
+          .from(schema.judgingScore)
+          .where(eq(schema.judgingScore.assignmentId, assignmentId))
+      ).filter((s) => items.has(s.itemId));
       const all = await myAssignments(actor, assignment.editionId);
       const at = all.findIndex((a) => a.id === assignmentId);
       // The next sheet still to score, looking forward from this one and then around to the start.
@@ -128,14 +130,14 @@ export function createJudgeScores(db: DB) {
           format: entry.format,
           session: entry.session,
         },
-        criteria: await listCriteria(db, assignment.editionId),
-        scores: Object.fromEntries(scores.map((s) => [s.criterionId, s.score])),
+        criteria,
+        scores: Object.fromEntries(scores.map((s) => [s.itemId, s.score])),
         comment: assignment.comment ?? "",
-        scored: !!assignment.submittedAt,
+        scored: scores.length > 0,
       };
     },
 
-    /** Save a full sheet: every item scored 1 to 5. Refused once judging is closed, and across any conflict. */
+    /** Save a full sheet: every item of the entry's rubric scored on its scale. Refused once judging is closed, and across any conflict. */
     async save(actor: Actor, input: ScoreInput) {
       const assignment = await ownAssignment(actor, input.assignmentId);
       await assertJudgingOpen(db, assignment.editionId);
@@ -153,19 +155,30 @@ export function createJudgeScores(db: DB) {
             : undefined,
         );
       }
-      const criteria = await listCriteria(db, assignment.editionId);
+      if (!entry.format) {
+        throw new ValidationError(
+          "This presentation is not yet set as oral or poster, so it has no rubric. Tell a chair.",
+        );
+      }
+      const criteria = await listItems(db, assignment.editionId, entry.format);
       if (criteria.length === 0) throw new ValidationError("This meeting has no rubric yet.");
+      const allowed = scoresOf(entry.format);
+      const { min, max } = RUBRICS[entry.format];
       const rows = criteria.map((criterion) => {
         const score = input.scores[criterion.id];
-        if (!(JUDGING_SCORES as readonly number[]).includes(score)) {
-          throw new ValidationError(`Choose a score from 1 to 5 for "${criterion.label}".`);
+        if (!allowed.includes(score)) {
+          throw new ValidationError(
+            `Choose a score from ${min} to ${max} for "${criterion.label}".`,
+          );
         }
-        return { assignmentId: assignment.id, criterionId: criterion.id, score };
+        return { assignmentId: assignment.id, itemId: criterion.id, score };
       });
       await db.batch([
-        db.delete(schema.judgeScore).where(eq(schema.judgeScore.assignmentId, assignment.id)),
+        db.delete(schema.judgingScore).where(eq(schema.judgingScore.assignmentId, assignment.id)),
         // A score row binds 3 columns: a long rubric is more than one insert (D1 binds 100 values a statement).
-        ...chunked(rows, rowsPerInsert(3)).map((part) => db.insert(schema.judgeScore).values(part)),
+        ...chunked(rows, rowsPerInsert(3)).map((part) =>
+          db.insert(schema.judgingScore).values(part),
+        ),
         db
           .update(schema.judgeAssignment)
           .set({ comment: input.comment?.trim() || null, submittedAt: new Date() })
@@ -179,9 +192,9 @@ export function createJudgeScores(db: DB) {
       await assertJudgingOpen(db, assignment.editionId);
       // A conflict removes the assignment and with it every score: a judge who has scored the entry cannot step away.
       const [scored] = await db
-        .select({ criterionId: schema.judgeScore.criterionId })
-        .from(schema.judgeScore)
-        .where(eq(schema.judgeScore.assignmentId, assignment.id))
+        .select({ itemId: schema.judgingScore.itemId })
+        .from(schema.judgingScore)
+        .where(eq(schema.judgingScore.assignmentId, assignment.id))
         .limit(1);
       if (scored || assignment.submittedAt) {
         throw new ValidationError(
@@ -216,41 +229,35 @@ export function createJudgeScores(db: DB) {
         all.map((e) => e.id),
       );
       const entries = all.filter((e) => !own.has(e.id));
-      const sheets = await db
-        .select({
-          id: schema.judgeAssignment.id,
-          abstractId: schema.judgeAssignment.abstractId,
-          comment: schema.judgeAssignment.comment,
-          submittedAt: schema.judgeAssignment.submittedAt,
-          judgeName: schema.user.name,
-          judgeEmail: schema.user.email,
-        })
-        .from(schema.judgeAssignment)
-        .innerJoin(schema.user, eq(schema.judgeAssignment.judgeId, schema.user.id))
-        .where(eq(schema.judgeAssignment.editionId, editionId))
-        .orderBy(asc(schema.user.email));
-      const scores = await db
-        .select()
-        .from(schema.judgeScore)
-        .where(
-          inList(
-            schema.judgeScore.assignmentId,
-            sheets.map((s) => s.id),
-          ),
-        );
-      const totalOf = new Map<string, number>();
-      for (const s of scores) {
-        totalOf.set(s.assignmentId, (totalOf.get(s.assignmentId) ?? 0) + s.score);
-      }
+      const [sheets, totals, items, awards] = await Promise.all([
+        db
+          .select({
+            id: schema.judgeAssignment.id,
+            abstractId: schema.judgeAssignment.abstractId,
+            comment: schema.judgeAssignment.comment,
+            judgeName: schema.user.name,
+            judgeEmail: schema.user.email,
+          })
+          .from(schema.judgeAssignment)
+          .innerJoin(schema.user, eq(schema.judgeAssignment.judgeId, schema.user.id))
+          .where(eq(schema.judgeAssignment.editionId, editionId))
+          .orderBy(asc(schema.user.email)),
+        loadSheetTotals(db, editionId),
+        listItems(db, editionId),
+        db
+          .select()
+          .from(schema.award)
+          .where(eq(schema.award.forStudents, true))
+          .orderBy(asc(schema.award.sortOrder), asc(schema.award.name)),
+      ]);
       const rows = entries.map((entry) => {
         const mine = sheets.filter((s) => s.abstractId === entry.id);
-        const judges = mine
-          .filter((s) => s.submittedAt)
-          .map((s) => ({
-            name: s.judgeName || s.judgeEmail,
-            total: totalOf.get(s.id) ?? 0,
-            comment: s.comment ?? "",
-          }));
+        const judges = mine.flatMap((s) => {
+          const total = totals.total(s.id, entry.format);
+          return total === null
+            ? []
+            : [{ name: s.judgeName || s.judgeEmail, total, comment: s.comment ?? "" }];
+        });
         return {
           id: entry.id,
           code: entry.code,
@@ -258,21 +265,22 @@ export function createJudgeScores(db: DB) {
           presenter: entry.presenter,
           level: entry.level,
           format: entry.format,
+          category: entry.category,
           assigned: mine.length,
           judges,
           totals: judges.map((j) => j.total),
           short: judges.length < MIN_JUDGES,
         };
       });
-      const criteria = await listCriteria(db, editionId);
+      /** The most a sheet can total under a rubric. */
+      const maxOf = (format: "oral" | "poster" | null) =>
+        format ? items.filter((i) => i.rubric === format).length * RUBRICS[format].max : 0;
       return {
         closedAt: await closedAt(db, editionId),
-        maxTotal: criteria.length * JUDGING_SCORES.length,
-        groups: RESULT_GROUPS.map(([level, format]) => ({
-          level,
-          format,
-          entries: rankEntries(rows.filter((r) => r.level === level && r.format === format)),
-        })).filter((group) => group.format !== null || group.entries.length > 0),
+        groups: resultGroups(
+          rows,
+          awards.map((award) => ({ id: award.id, ...awardCompetition(award) })),
+        ).map((group) => ({ ...group, maxTotal: maxOf(group.format) })),
       };
     },
   };

@@ -5,6 +5,8 @@ import { type Actor, ForbiddenError, NotFoundError, ValidationError } from "../a
 import { certificateReady, signersSet } from "../app/lib/data-access/certificates";
 import { renderCertificates } from "../app/lib/certificate-html";
 import { fillWording } from "../app/lib/print-page";
+import { fitSize } from "../app/lib/award-certificate-html";
+import { awardNameParts, placeWords } from "../app/lib/certificate-wording";
 import { openTestData } from "./d1";
 
 // Certificates: the chair writes the wording and prints any; a person prints only their own, once the chair released them.
@@ -206,4 +208,61 @@ test("the page fills the wording, escapes it, and leaves off a blank signer", as
     recipients,
   });
   assert.ok(signed.includes("Pat President") && signed.includes("President</div>"));
+});
+
+test("an award certificate prints with the branch's wording and the president's name when nothing is typed", async () => {
+  const db = await mf.getD1Database("DB");
+  await db.batch([
+    db.prepare(
+      "INSERT INTO branch_officer (id, section, role, name, sort_order, created_at, updated_at) VALUES ('bo1', 'officer', 'President-Elect', 'Next Person', 0, 1, 1), ('bo2', 'officer', 'President', 'Pat Sample', 1, 1, 1), ('bo3', 'past', 'President', 'Old Person', 0, 1, 1)",
+    ),
+    db.prepare("UPDATE abstract SET level = 'graduate', format = 'oral' WHERE id = 'a2'"),
+    db.prepare(
+      "UPDATE award SET name = 'Sample Award', for_students = 1, description = 'Recognizes outstanding Oral Presentation of Graduate Student research in Medical Microbiology.' WHERE id = 'aw'",
+    ),
+  ]);
+  await da.certificates.save(chair, "ed-c", { ...wording, awardHeading: "", awardText: "" });
+  const print = await da.certificates.forPrint(chair, "ed-c", "award");
+  const html = renderCertificates({ ...print, kind: "award" });
+  for (const words of [
+    "First Place",
+    "Medical Microbiology",
+    "Certificate of Outstanding Scientific",
+    "Bea Bell",
+    "for an oral presentation given by a Graduate Student at a State Meeting.",
+    "Pat Sample, President",
+    ">Sample</span>",
+  ]) {
+    assert.ok(html.includes(words), words);
+  }
+  assert.ok(!html.includes("Next Person") && !html.includes("Old Person"));
+
+  // The chair's own signer and topic line replace the defaults.
+  await db.prepare("UPDATE award SET category_line = 'General Microbiology' WHERE id = 'aw'").run();
+  await da.certificates.save(chair, "ed-c", {
+    ...wording,
+    awardHeading: "",
+    awardText: "{name} gave {presentation} talk.",
+    signer1Name: "Lee Example",
+    signer1Title: "Chair",
+  });
+  const typed = renderCertificates({
+    ...(await da.certificates.forPrint(chair, "ed-c", "award")),
+    kind: "award",
+  });
+  assert.ok(typed.includes("General Microbiology") && !typed.includes("Medical Microbiology"));
+  assert.ok(typed.includes("Bea Bell gave an oral talk."));
+  assert.ok(typed.includes("Lee Example, Chair") && !typed.includes("Pat Sample"));
+});
+
+test("placements and award names read as the certificate prints them", () => {
+  assert.equal(placeWords("1st"), "First Place");
+  assert.equal(placeWords("2nd"), "Second Place");
+  assert.equal(placeWords("Certificate"), null);
+  assert.equal(placeWords(null), null);
+  assert.equal(placeWords("Honorable Mention"), "Honorable Mention");
+  assert.deepEqual(awardNameParts("Sample Person Award"), { title: "Sample Person", award: true });
+  // A very long name is set smaller, never wider than its space.
+  assert.equal(fitSize("Al Lee", 40, 440), 40);
+  assert.ok(fitSize("Maximiliana-Konstantina Wojciechowska-Vasquez de la Fuente", 40, 440) < 20);
 });

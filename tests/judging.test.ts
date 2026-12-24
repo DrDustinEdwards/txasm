@@ -37,9 +37,10 @@ const sheetId = async (judgeId: string, abstractId: string) =>
       .first<{ id: string }>()
   )?.id ?? "";
 
+/** Every item of the entry's own rubric at one score. */
 async function scoreAll(who: Actor, abstractId: string, score: number, comment?: string) {
   const assignmentId = await sheetId(who.userId, abstractId);
-  const criteria = await da.judging.criteria(who, ED);
+  const { criteria } = await da.judgeScores.scoreSheet(who, assignmentId);
   await da.judgeScores.save(who, {
     assignmentId,
     scores: Object.fromEntries(criteria.map((c) => [c.id, score])),
@@ -100,7 +101,7 @@ test("only a chair of the meeting or an admin runs judging and sees results", as
     await assert.rejects(da.judging.board(who, ED), ForbiddenError);
     await assert.rejects(da.judging.loadDefaultRubric(who, ED), ForbiddenError);
     await assert.rejects(
-      da.judging.addCriterion(who, ED, { section: "content", label: "Extra" }),
+      da.judging.addCriterion(who, ED, { group: "poster:content", label: "Extra" }),
       ForbiddenError,
     );
     await assert.rejects(
@@ -117,25 +118,40 @@ test("only a chair of the meeting or an admin runs judging and sees results", as
   await assert.rejects(da.judging.criteria(student, ED), ForbiddenError);
 });
 
-test("the default rubric loads once, in two groups, and the chair can edit it", async () => {
+test("the standard rubrics load once, one for posters and one for talks, and the chair can edit them", async () => {
   await da.judging.loadDefaultRubric(chair, ED);
   const criteria = await da.judging.criteria(judge(1), ED);
-  assert.equal(criteria.length, 5);
+  const of = (rubric: string) => criteria.filter((c) => c.rubric === rubric);
+  assert.equal(of("poster").length, 10);
+  assert.equal(of("oral").length, 9);
+  assert.ok(of("poster").every((c) => c.levels?.length === 5));
+  assert.ok(of("oral").every((c) => c.levels === null));
   assert.deepEqual(
-    criteria.map((c) => c.section),
-    ["content", "content", "content", "presentation", "presentation"],
+    of("poster").map((c) => c.section),
+    [...Array(5).fill("content"), ...Array(4).fill("delivery"), "impact"],
   );
   await assert.rejects(da.judging.loadDefaultRubric(chair, ED), ValidationError);
+  for (const group of ["poster:talk", "oral:content", "style"]) {
+    await assert.rejects(
+      da.judging.addCriterion(chair, ED, { group, label: "Extra" }),
+      ValidationError,
+    );
+  }
+  // Descriptions cover every score of the scale or none.
   await assert.rejects(
-    da.judging.addCriterion(chair, ED, { section: "style", label: "Extra" }),
+    da.judging.addCriterion(chair, ED, {
+      group: "poster:content",
+      label: "Extra",
+      levels: "One\nTwo",
+    }),
     ValidationError,
   );
-  await da.judging.addCriterion(chair, ED, { section: "content", label: "Extra" });
+  await da.judging.addCriterion(chair, ED, { group: "poster:content", label: "Extra" });
   const extra = (await da.judging.criteria(chair, ED)).find((c) => c.label === "Extra")!;
-  await da.judging.updateCriterion(chair, extra.id, { section: "content", label: "Renamed" });
+  await da.judging.updateCriterion(chair, extra.id, { group: "oral:talk", label: "Renamed" });
   await assert.rejects(da.judging.removeCriterion(judge(1), extra.id), ForbiddenError);
   await da.judging.removeCriterion(chair, extra.id);
-  assert.equal((await da.judging.criteria(chair, ED)).length, 5);
+  assert.equal((await da.judging.criteria(chair, ED)).length, 19);
 });
 
 test("a judge is never assigned their own student, institution or abstract", async () => {
@@ -211,24 +227,30 @@ test("a judge sees and scores only their own assignments", async () => {
   await assert.rejects(da.judgeScores.scoreSheet(revoked, own), ForbiddenError);
   assert.deepEqual(await da.judgeScores.listMine(revoked), []);
   const sheet = await da.judgeScores.scoreSheet(judge(2), own);
-  assert.equal(sheet.criteria.length, 5);
+  // A talk gets the oral rubric.
+  assert.equal(sheet.criteria.length, 9);
+  assert.ok(sheet.criteria.every((c) => c.rubric === "oral"));
   assert.equal(sheet.total, 3);
 });
 
-test("a score sheet needs every item from 1 to 5, and can change until judging closes", async () => {
+test("a score sheet needs every item on its rubric's scale, and can change until judging closes", async () => {
   const assignmentId = await sheetId("j2", "e1");
-  const criteria = await da.judging.criteria(judge(2), ED);
+  const { criteria } = await da.judgeScores.scoreSheet(judge(2), assignmentId);
   const all = (score: number) => Object.fromEntries(criteria.map((c) => [c.id, score]));
   const save = (scores: Record<string, number>) =>
     da.judgeScores.save(judge(2), { assignmentId, scores });
   await assert.rejects(save({ [criteria[0].id]: 4 }), ValidationError);
-  await assert.rejects(save(all(6)), ValidationError);
+  await assert.rejects(save(all(7)), ValidationError);
+  await assert.rejects(save(all(-1)), ValidationError);
   await assert.rejects(save(all(2.5)), ValidationError);
-  await save(all(3));
+  await save(all(0));
   await save(all(5));
   assert.equal((await da.judgeScores.scoreSheet(judge(2), assignmentId)).scores[criteria[0].id], 5);
-  // Once scoring has started the rubric keeps its items.
+  // Once scoring has started that rubric keeps its items; the other still changes.
   await assert.rejects(da.judging.removeCriterion(chair, criteria[0].id), ValidationError);
+  await da.judging.addCriterion(chair, ED, { group: "poster:impact", label: "Extra" });
+  const extra = (await da.judging.criteria(chair, ED)).find((c) => c.label === "Extra")!;
+  await da.judging.removeCriterion(chair, extra.id);
 
   await da.judging.setClosed(chair, ED, true);
   await assert.rejects(save(all(1)), DeadlinePassedError);
@@ -239,7 +261,33 @@ test("a score sheet needs every item from 1 to 5, and can change until judging c
   await assert.rejects(da.judging.autoAssign(chair, ED), DeadlinePassedError);
   assert.equal((await da.judgeScores.scoreSheet(judge(2), assignmentId)).closed, true);
   await da.judging.setClosed(chair, ED, false);
-  await save(all(5));
+  await save(all(6));
+});
+
+test("an entry that changes between oral and poster is scored again with the other rubric", async () => {
+  const assignmentId = await sheetId("j2", "e1");
+  const format = (value: string) =>
+    d1.prepare("UPDATE abstract SET format = ? WHERE id = 'e1'").bind(value).run();
+  await format("poster");
+  const sheet = await da.judgeScores.scoreSheet(judge(2), assignmentId);
+  assert.equal(sheet.criteria.length, 10);
+  assert.deepEqual(sheet.scores, {});
+  assert.equal(sheet.scored, false);
+  const due = await da.reminders.openWork(chair, ED, "judge");
+  assert.ok(due.find((p) => p.userId === "j2")!.open.some((o) => o.abstractId === "e1"));
+  const results = await da.judgeScores.results(chair, ED);
+  const e1 = results.groups.flatMap((g) => g.entries).find((e) => e.id === "e1")!;
+  assert.deepEqual(e1.totals, []);
+  // The poster scale starts at 1.
+  await assert.rejects(
+    da.judgeScores.save(judge(2), {
+      assignmentId,
+      scores: Object.fromEntries(sheet.criteria.map((c) => [c.id, 0])),
+    }),
+    ValidationError,
+  );
+  await format("oral");
+  assert.equal((await da.judgeScores.scoreSheet(judge(2), assignmentId)).scored, true);
 });
 
 test("a conflict that appears after assignment still blocks scoring, and a declared one removes the assignment", async () => {
@@ -280,26 +328,47 @@ test("results rank each group by the mean of the judges' totals and flag thin on
   await scoreAll(judge(1), "e4", 5, "Clear and confident.");
   await scoreAll(judge(2), "e4", 4);
   await scoreAll(judge(3), "e4", 3);
-  const { groups, maxTotal } = await da.judgeScores.results(chair, ED);
-  assert.equal(maxTotal, 25);
+  const { groups } = await da.judgeScores.results(chair, ED);
   assert.deepEqual(
-    groups.map((g) => `${g.level} ${g.format}`),
-    ["undergraduate oral", "undergraduate poster", "graduate oral", "graduate poster"],
+    groups.map((g) => `${g.level} ${g.format} ${g.maxTotal}`),
+    ["undergraduate oral 54", "undergraduate poster 50", "graduate oral 54", "graduate poster 50"],
   );
   const oral = groups[0].entries;
   assert.deepEqual(
     oral.map((e) => [e.id, e.rank, e.mean, e.judges.length, e.short]),
     [
-      ["e1", 1, 25, 1, true],
-      ["e4", 2, 20, 3, false],
+      ["e1", 1, 54, 1, true],
+      ["e4", 2, 36, 3, false],
       ["e3", null, null, 0, true],
     ],
   );
-  assert.deepEqual(oral[1].totals, [25, 20, 15]);
+  assert.deepEqual(oral[1].totals, [45, 36, 27]);
   assert.equal(oral[1].judges[0].comment, "Clear and confident.");
   assert.deepEqual(
     groups[3].entries.map((e) => e.id),
     ["e2"],
+  );
+});
+
+test("an award for one topic ranks that topic's entries on their own", async () => {
+  await d1.batch([
+    d1.prepare(
+      "INSERT INTO abstract_category (id, edition_id, name, created_at) VALUES ('cat-m', 'ed-a', 'Medical Microbiology: Viruses', 1)",
+    ),
+    d1.prepare("UPDATE abstract SET category_id = 'cat-m' WHERE id = 'e4'"),
+    d1.prepare(
+      "INSERT INTO award (id, slug, name, for_students, description, sort_order, created_at, updated_at) VALUES ('aw-med', 'med', 'Sample Medical Award', 1, 'Recognizes outstanding Oral Presentation of Undergraduate Student research in Medical Microbiology.', 1, 1, 1), ('aw-oral', 'oral', 'Sample Oral Award', 1, 'Recognizes outstanding Oral Presentation of Undergraduate Student research.', 2, 1, 1)",
+    ),
+  ]);
+  const { groups } = await da.judgeScores.results(chair, ED);
+  assert.deepEqual(
+    groups
+      .filter((g) => g.level === "undergraduate" && g.format === "oral")
+      .map((g) => [g.topic, g.awardId, g.entries.map((e) => `${e.rank} ${e.id}`)]),
+    [
+      ["Medical Microbiology", "aw-med", ["1 e4"]],
+      ["Other Topics", "aw-oral", ["1 e1", "null e3"]],
+    ],
   );
 });
 
@@ -338,7 +407,7 @@ test("a judge's institution conflicts with the same place however it is printed,
 test("a judge who has scored an entry cannot step away from it and lose the sheet", async () => {
   const scored = await d1
     .prepare(
-      "SELECT a.id AS id, a.judge_id AS judge_id FROM judge_assignment a JOIN judge_score s ON s.assignment_id = a.id LIMIT 1",
+      "SELECT a.id AS id, a.judge_id AS judge_id FROM judge_assignment a JOIN judging_score s ON s.assignment_id = a.id LIMIT 1",
     )
     .first<{ id: string; judge_id: string }>();
   assert.ok(scored, "an earlier case left a scored sheet");
@@ -348,7 +417,7 @@ test("a judge who has scored an entry cannot step away from it and lose the shee
     ValidationError,
   );
   const kept = await d1
-    .prepare("SELECT COUNT(*) AS n FROM judge_score WHERE assignment_id = ?")
+    .prepare("SELECT COUNT(*) AS n FROM judging_score WHERE assignment_id = ?")
     .bind(scored.id)
     .first<{ n: number }>();
   assert.ok((kept?.n ?? 0) > 0);

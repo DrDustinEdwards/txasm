@@ -22,14 +22,10 @@ import {
   getDataAccess,
 } from "~/lib/data-access";
 import { FORM_LIMIT } from "~/lib/form.server";
-import {
-  JUDGING_SCORE_LABELS,
-  JUDGING_SCORES,
-  JUDGING_SECTION_LABELS,
-  JUDGING_SECTIONS,
-} from "~/lib/vocab";
+import { RUBRIC_SECTION_LABELS, RUBRICS } from "~/lib/rubrics";
 import { JudgingEntryLines } from "~/components/judging-entry";
 import { MemberHead } from "~/components/member-parts";
+import { ScoreItem } from "~/components/score-item";
 import "~/styles/member.css";
 import "capsomer/segmented.css";
 
@@ -91,6 +87,8 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
   const sheet = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const scored = Object.keys(sheet.scores).length;
+  const { format } = sheet.entry;
+  const rubric = format ? RUBRICS[format] : null;
 
   return (
     // Keyed by sheet, so "save and next" starts the next presentation with a fresh form.
@@ -114,55 +112,40 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
       {sheet.closed ? (
         <Banner tone="warn">Judging is closed. Your scores can no longer change.</Banner>
       ) : null}
-      {sheet.criteria.length === 0 ? (
+      {!rubric || !format ? (
+        <Banner tone="info">
+          This presentation is not yet set as oral or poster, so it has no score sheet. Tell a
+          chair.
+        </Banner>
+      ) : sheet.criteria.length === 0 ? (
         <Banner tone="info">The rubric is not ready yet. Check back soon.</Banner>
       ) : (
         <Stack as={Form} method="post" gap={6}>
           <Text size="small" tone="muted">
-            Score each item from 1 ({JUDGING_SCORE_LABELS[0].toLowerCase()}) to 5 (
-            {JUDGING_SCORE_LABELS[4].toLowerCase()}).
+            {rubric.instructions}
           </Text>
-          {JUDGING_SECTIONS.map((section) => (
-            <Stack as="section" gap={4} key={section}>
-              <Title as="h2" size={5}>
-                {JUDGING_SECTION_LABELS[section]}
-              </Title>
-              {sheet.criteria
-                .filter((criterion) => criterion.section === section)
-                .map((criterion) => (
-                  <fieldset
-                    key={criterion.id}
-                    className="cap-seg"
+          {rubric.sections.map((section) => {
+            const items = sheet.criteria.filter((item) => item.section === section);
+            return items.length === 0 ? null : (
+              <Stack as="section" gap={5} key={section}>
+                <Title as="h2" size={5}>
+                  {RUBRIC_SECTION_LABELS[section]}
+                </Title>
+                {items.map((item) => (
+                  <ScoreItem
+                    key={item.id}
+                    rubric={format}
+                    item={item}
+                    number={sheet.criteria.indexOf(item) + 1}
+                    value={sheet.scores[item.id]}
                     disabled={sheet.closed}
-                    aria-describedby={criterion.description ? `about-${criterion.id}` : undefined}
-                  >
-                    <legend>{criterion.label}</legend>
-                    {criterion.description ? (
-                      <Text id={`about-${criterion.id}`} size="small" tone="muted">
-                        {criterion.description}
-                      </Text>
-                    ) : null}
-                    <div className="cap-seg-options" data-size="lg" data-fill="">
-                      {JUDGING_SCORES.map((score) => (
-                        <label key={score}>
-                          <input
-                            type="radio"
-                            name={`score-${criterion.id}`}
-                            value={score}
-                            required
-                            defaultChecked={sheet.scores[criterion.id] === score}
-                          />{" "}
-                          {score}
-                          <span className="cap-sr-only">, {JUDGING_SCORE_LABELS[score - 1]}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
+                  />
                 ))}
-            </Stack>
-          ))}
+              </Stack>
+            );
+          })}
 
-          <Field label="Comment" help="Optional. Only the chairs read this.">
+          <Field label="Comments" help="Optional. Only the chairs read this.">
             <textarea
               id="comment"
               name="comment"

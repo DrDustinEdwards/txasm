@@ -73,7 +73,7 @@ export const abstract = sqliteTable(
 );
 
 // Student award judging. Judges hold a "judge" role grant for the meeting; an entry is an accepted abstract with
-// in_competition set. Every score is 1 to 5.
+// in_competition set. Its format picks the rubric, and each rubric has its own scale (app/lib/rubrics.ts).
 
 // One row per meeting once judging is touched: closed_at set means no score can change.
 export const judgingRound = sqliteTable("judging_round", {
@@ -83,22 +83,6 @@ export const judgingRound = sqliteTable("judging_round", {
   closedAt: tsMs("closed_at"),
   updatedAt: updatedAt(),
 });
-
-export const judgingCriterion = sqliteTable(
-  "judging_criterion",
-  {
-    id: pk(),
-    editionId: text("edition_id")
-      .notNull()
-      .references(() => edition.id, { onDelete: "cascade" }),
-    section: text("section", { enum: ["content", "presentation"] }).notNull(),
-    label: text("label").notNull(),
-    description: text("description"),
-    sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: createdAt(),
-  },
-  (t) => [index("ix_judging_criterion_edition").on(t.editionId)],
-);
 
 // Where a judge works, typed by the chair, so the judge never scores a presenter from the same institution.
 export const judgeProfile = sqliteTable(
@@ -147,6 +131,69 @@ export const judgeAssignment = sqliteTable(
   ],
 );
 
+// A conflict a judge declared themselves; it blocks any later assignment of that judge to that entry.
+export const judgeConflict = sqliteTable(
+  "judge_conflict",
+  {
+    id: pk(),
+    ...entryAndJudge(),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("uq_judge_conflict").on(t.abstractId, t.judgeId)],
+);
+
+// One item of a meeting's poster or oral rubric. levels says what each score means, lowest first.
+export const judgingItem = sqliteTable(
+  "judging_item",
+  {
+    id: pk(),
+    editionId: text("edition_id")
+      .notNull()
+      .references(() => edition.id, { onDelete: "cascade" }),
+    rubric: text("rubric", { enum: ["poster", "oral"] }).notNull(),
+    section: text("section", { enum: ["content", "delivery", "impact", "talk"] }).notNull(),
+    label: text("label").notNull(),
+    description: text("description"),
+    levels: text("levels", { mode: "json" }).$type<string[]>(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ix_judging_item_edition").on(t.editionId)],
+);
+
+export const judgingScore = sqliteTable(
+  "judging_score",
+  {
+    assignmentId: text("assignment_id")
+      .notNull()
+      .references(() => judgeAssignment.id, { onDelete: "cascade" }),
+    itemId: text("item_id")
+      .notNull()
+      .references(() => judgingItem.id, { onDelete: "cascade" }),
+    score: integer("score").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.assignmentId, t.itemId] })],
+);
+
+// The single five-item rubric the two above replaced. Nothing reads or writes these two tables; they held no rows
+// (production, 2026-12-24) and go in a later contract migration, which a person applies.
+export const judgingCriterion = sqliteTable(
+  "judging_criterion",
+  {
+    id: pk(),
+    editionId: text("edition_id")
+      .notNull()
+      .references(() => edition.id, { onDelete: "cascade" }),
+    section: text("section", { enum: ["content", "presentation"] }).notNull(),
+    label: text("label").notNull(),
+    description: text("description"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ix_judging_criterion_edition").on(t.editionId)],
+);
+
 export const judgeScore = sqliteTable(
   "judge_score",
   {
@@ -159,16 +206,4 @@ export const judgeScore = sqliteTable(
     score: integer("score").notNull(),
   },
   (t) => [primaryKey({ columns: [t.assignmentId, t.criterionId] })],
-);
-
-// A conflict a judge declared themselves; it blocks any later assignment of that judge to that entry.
-export const judgeConflict = sqliteTable(
-  "judge_conflict",
-  {
-    id: pk(),
-    ...entryAndJudge(),
-    note: text("note"),
-    createdAt: createdAt(),
-  },
-  (t) => [unique("uq_judge_conflict").on(t.abstractId, t.judgeId)],
 );

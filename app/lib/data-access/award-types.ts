@@ -1,4 +1,5 @@
 import type * as schema from "../../db/schema";
+import type { AbstractFormat, StudentLevel } from "../vocab";
 
 // The shapes the awards data access takes and returns.
 
@@ -19,7 +20,13 @@ export interface AwardPatch {
   description?: string | null;
   sortOrder?: number;
   forStudents?: boolean;
+  competitionLevel?: StudentLevel | null;
+  competitionFormat?: AbstractFormat | null;
+  categoryLine?: string | null;
 }
+
+/** The longest topic line an award's certificate prints. */
+export const CATEGORY_LINE_MAX = 80;
 
 export interface AwardRecipientInput {
   awardId: string;

@@ -6,6 +6,7 @@ import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import type { CertificateSettings, CertificateKind, Recipient } from "./data-access/certificates";
 import { fillWording, printPage } from "./print-page";
 import { PAPER } from "./paper";
+import { AWARD_CERTIFICATE_CSS, awardCertificate } from "./award-certificate-html";
 
 const CSS = `
   .certificate { break-after: page; width: ${PAPER.height}; height: ${PAPER.width}; padding: 0.55in; }
@@ -57,13 +58,19 @@ export function renderCertificates(input: {
   kind: CertificateKind;
   meeting: string;
   recipients: Recipient[];
+  /** The current president's name, who signs an award certificate when no signer is named. */
+  president?: string | null;
 }): string {
   return printPage({
     title: `${input.meeting} certificates`,
     landscape: true,
-    css: CSS,
+    css: input.kind === "award" ? AWARD_CERTIFICATE_CSS : CSS,
     body: input.recipients
-      .map((recipient) => certificate(input.settings, input.kind, recipient, input.meeting))
+      .map((recipient) =>
+        input.kind === "award"
+          ? awardCertificate(input.settings, recipient, input.president ?? null)
+          : certificate(input.settings, input.kind, recipient, input.meeting),
+      )
       .join("\n"),
   });
 }
