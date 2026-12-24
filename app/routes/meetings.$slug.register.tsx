@@ -111,7 +111,7 @@ const payFields = (choice: Awaited<ReturnType<typeof payChoice>>) => {
   return {
     payWith: pay ? (pay.pretend ? `With a ${pay.label}` : `with ${pay.label}`) : null,
     payNote: pay?.pretend
-      ? "A Test Payment takes no money. It records the payment as a real one would, so the receipt, the emails and the lists can be tried."
+      ? "A Test Payment takes no money. It records the payment as a real one would, so the receipt, the emails, and the lists can be tried."
       : null,
     payError: choice && "error" in choice ? choice.error : null,
   };
