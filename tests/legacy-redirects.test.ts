@@ -14,7 +14,15 @@ test("a meeting's program, abstract book and newsletter keep their old addresses
     legacyRedirect("/spring-2016-abstracts"),
     "/archive/abstract-books/spring-2016-abstract-book",
   );
-  assert.equal(legacyRedirect("/fall-1991-newsletter/"), "/newsletters/fall-1991-newsletter");
+  assert.equal(legacyRedirect("/fall-2018-newsletter/"), "/newsletters/fall-2018-newsletter");
+});
+
+test("the mislabeled Fall 1991 newsletter goes to the program it is a scan of, in one hop", () => {
+  const program = "/archive/programs/fall-1991-program";
+  assert.equal(legacyRedirect("/fall-1991-newsletter/"), program);
+  assert.equal(legacyRedirect("/newsletters/fall-1991-newsletter"), program);
+  const early = earlyRedirect(new Request("https://txasm.test/newsletters/fall-1991-newsletter"));
+  assert.equal(early?.headers.get("location"), `https://txasm.test${program}`);
 });
 
 test("the old /txasm prefix reaches the same page", () => {

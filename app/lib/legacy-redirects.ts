@@ -42,13 +42,25 @@ const RULES: ReadonlyArray<readonly [RegExp, (m: RegExpMatchArray) => string]> =
   ],
 ];
 
+// The Fall 1991 "newsletter" is a second scan of that meeting's program, filed wrongly: its addresses go to the program.
+const RETIRED: ReadonlyMap<string, string> = new Map([
+  ["/newsletters/fall-1991-newsletter", "/archive/programs/fall-1991-program"],
+  ["/documents/fall-1991-newsletter/inline", "/documents/fall-1991-program/inline"],
+  ["/documents/fall-1991-newsletter/download", "/documents/fall-1991-program/download"],
+]);
+
 export function legacyRedirect(pathname: string): string | null {
   const lower = pathname.toLowerCase();
   const path = lower.replace(PREFIX, "").replace(/(?<=.)\/$/, "") || "/";
   for (const [pattern, to] of RULES) {
     const match = path.match(pattern);
-    if (match) return to(match);
+    if (match) {
+      const target = to(match);
+      return RETIRED.get(target) ?? target;
+    }
   }
+  const retired = RETIRED.get(path);
+  if (retired) return retired;
   // No rule, but under the old prefix: the same path here ("/txasm/awards" is /awards). Never "//host".
   return PREFIX.test(lower) ? path.replace(/^\/+/, "/") : null;
 }
@@ -99,6 +111,8 @@ export function earlyRedirect(request: Request): Response | null {
 }
 
 function earlyTarget(pathname: string): string | null {
+  const retired = RETIRED.get(pathname.toLowerCase().replace(/(?<=.)\/$/, ""));
+  if (retired) return retired;
   if (pathname.length > 1 && pathname.endsWith("/")) {
     const moved = legacyRedirect(pathname);
     if (moved) return moved;
