@@ -22,6 +22,13 @@ test("the old /txasm prefix reaches the same page", () => {
     legacyRedirect("/txasm/spring-2023-program/"),
     "/archive/programs/spring-2023-program",
   );
+  assert.equal(legacyRedirect("/txasm"), "/");
+  assert.equal(legacyRedirect("/txasm/"), "/");
+  assert.equal(legacyRedirect("/txasm/branch-officers/"), "/branch-officers");
+  assert.equal(legacyRedirect("/txasm/awards"), "/awards");
+  assert.equal(legacyRedirect("/txasm/registration"), "/registration");
+  assert.equal(legacyRedirect("/txasm//evil.test/"), "/evil.test");
+  assert.equal(legacyRedirect("/txasm-logo.svg"), null);
 });
 
 test("award pages, index pages and old logistics pages land on their closest page", () => {

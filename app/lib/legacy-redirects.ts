@@ -7,8 +7,8 @@ import { redirectStatus } from "@dustinedwards/site-runtime/url";
 
 const SEASON = "(spring|fall)-(\\d{4})";
 
-// The old site kept some pages under a /txasm prefix (the germomics.com days); both forms reach the same page.
-const PREFIX = /^\/txasm(?=\/)/;
+// The old site kept its pages under a /txasm prefix (the germomics.com days), so the prefix is dropped from any address.
+const PREFIX = /^\/txasm(?=\/|$)/;
 
 const RULES: ReadonlyArray<readonly [RegExp, (m: RegExpMatchArray) => string]> = [
   [new RegExp(`^/${SEASON}-program$`), (m) => `/archive/programs/${m[1]}-${m[2]}-program`],
@@ -43,15 +43,14 @@ const RULES: ReadonlyArray<readonly [RegExp, (m: RegExpMatchArray) => string]> =
 ];
 
 export function legacyRedirect(pathname: string): string | null {
-  const path = pathname
-    .toLowerCase()
-    .replace(PREFIX, "")
-    .replace(/(?<=.)\/$/, "");
+  const lower = pathname.toLowerCase();
+  const path = lower.replace(PREFIX, "").replace(/(?<=.)\/$/, "") || "/";
   for (const [pattern, to] of RULES) {
     const match = path.match(pattern);
     if (match) return to(match);
   }
-  return null;
+  // No rule, but under the old prefix: the same path here ("/txasm/awards" is /awards). Never "//host".
+  return PREFIX.test(lower) ? path.replace(/^\/+/, "/") : null;
 }
 
 /** The slug when an old address is an award page ("/thomas-s-matney-award"), so the caller can check it exists. */
