@@ -19,6 +19,7 @@ import {
   REFUND_WAIVER_NOTE,
   statusOf,
   summarize,
+  type Summary,
 } from "../registration-money";
 import { refundFlags } from "./registration-refund-flags";
 import { type EntryInput, ledgerOf, summariesForEdition } from "./registration-ledger";
@@ -31,6 +32,20 @@ import {
 
 type Registration = typeof schema.registration.$inferSelect;
 type Category = typeof schema.registrationCategory.$inferSelect;
+
+/** The entries that take recorded payments, and the refunds of them, back out of a ledger: it then holds neither. */
+function paymentReversals(
+  ledger: Summary,
+  note: string,
+  by: Pick<EntryInput, "actorId" | "actorRole">,
+): EntryInput[] {
+  if (ledger.paymentsCents <= 0) return [];
+  const refunded = ledger.paymentsCents - ledger.receivedCents;
+  return [
+    { kind: "payment", amountCents: ledger.paymentsCents, note, ...by },
+    ...(refunded > 0 ? [{ kind: "refund" as const, amountCents: -refunded, note, ...by }] : []),
+  ];
+}
 
 /** What an organizer does with a meeting's registrations: the list, payments recorded by hand, status and check-in. */
 export function createRegistrationAdmin(
@@ -299,22 +314,7 @@ export function createRegistrationAdmin(
         }
       } else {
         // Back to owing the whole total: what was recorded as paid or waived is reversed.
-        if (ledger.paymentsCents > 0) {
-          entries.push({
-            kind: "payment",
-            amountCents: ledger.paymentsCents,
-            note: "Marked not paid",
-            ...by,
-          });
-        }
-        if (ledger.receivedCents < ledger.paymentsCents) {
-          entries.push({
-            kind: "refund",
-            amountCents: -(ledger.paymentsCents - ledger.receivedCents),
-            note: "Marked not paid",
-            ...by,
-          });
-        }
+        entries.push(...paymentReversals(ledger, "Marked not paid", by));
         if (ledger.waivedCents > 0) {
           entries.push({
             kind: "waiver",
@@ -431,6 +431,15 @@ export function createRegistrationAdmin(
         // It was canceled after a payment for it completed: it comes back paid when that payment covers it, so the
         // payer is not asked to pay again. When it does not cover it, the organizer's list shows the payment received.
         const money = (await moneyBehind(db, [row.id])).get(row.id);
+        // Canceled and then refunded: the person comes back owing the price again, so the returned payment leaves the
+        // ledger. Left there, the registration stays "refunded", which owes nothing, through every later change.
+        if (row.paymentStatus === "refunded") {
+          const by = { actorId: actor.userId, actorRole: "organizer" as const };
+          adopted.push(
+            ...paymentReversals(summarize(await ledgerOf(db, row)), "Restored after a refund", by),
+          );
+          Object.assign(patch, { paidAt: null, paymentMethod: null, paymentRef: null });
+        }
         if (row.paymentStatus === "unpaid" && money?.status === "completed") {
           // A payment that completed after the cancel is already on its ledger (settle writes it), so it is not added
           // twice; the status is then worked out from the ledger. An older row with no entry for it adopts it here.
