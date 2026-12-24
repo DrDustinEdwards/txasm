@@ -14,7 +14,9 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireChair, requireChairEdition } from "~/lib/auth.server";
-import { getDataAccess, type ProgramItemKind } from "~/lib/data-access";
+import { PublicWaits } from "~/components/public-waits";
+import { publicWaits } from "~/lib/data-access/program-model";
+import { can, getDataAccess, type ProgramItemKind } from "~/lib/data-access";
 import { renderProgramBook } from "~/lib/program-book";
 import { generatePdf } from "~/lib/generated-pdf.server";
 import {
@@ -58,6 +60,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   }));
   return {
     edition,
+    waits: publicWaits(edition),
+    canSetUp: can(actor, "meetings"),
     schedule,
     unplaced,
     speakers,
@@ -252,7 +256,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
-  const { edition, schedule, unplaced, speakers, document } = loaderData;
+  const { edition, waits, canSetUp, schedule, unplaced, speakers, document } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const add = useAddPanel(actionData);
@@ -290,6 +294,7 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
       }
     >
       <FormStatus status={status} />
+      <PublicWaits text={waits} editionId={edition.id} canSetUp={canSetUp} />
 
       {unplaced.length > 0 ? (
         <Text size="small" tone="muted">

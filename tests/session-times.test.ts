@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import type { Actor } from "../app/lib/data-access";
 import { abstractEvent, calendarFile } from "../app/lib/calendar";
+import { publicWaits } from "../app/lib/data-access/program-model";
 import { slotWhen } from "../app/lib/meeting-display";
 import { emailPresenterTimes } from "../app/lib/outreach.server";
 import { presenterTimesEmail } from "../app/lib/email.server";
@@ -199,4 +200,15 @@ test("the mail lists each abstract's time and room, with the note first and one 
     /Talk two: .*Exhibit Hall\. https:\/\/txasm\.org\/meetings\/fall-2026\/abstracts\/t2/,
   );
   assert.ok(two.text.endsWith("Open the Program: https://txasm.org/meetings/fall-2026/program"));
+});
+
+test("a chair is told what still hides the program or the abstracts, and nothing once both are public", () => {
+  const now = new Date("2026-09-01T00:00:00Z");
+  const waits = (status: "decisions" | "scheduled" | "complete", at: string | null = null) =>
+    publicWaits({ status, abstractsPublicAt: at ? new Date(at) : null }, now);
+  assert.match(waits("decisions")!, /an admin to move the meeting from Decisions to Scheduled/);
+  assert.match(waits("scheduled")!, /admin sets the Abstracts Public date/);
+  assert.match(waits("scheduled", "2026-10-01T05:00:00Z")!, /become public on October 1, 2026/);
+  assert.equal(waits("scheduled", "2026-08-01T05:00:00Z"), null);
+  assert.equal(waits("complete"), null);
 });

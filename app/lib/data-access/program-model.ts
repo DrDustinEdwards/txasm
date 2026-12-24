@@ -3,8 +3,13 @@ import { isoDay } from "@drdustinedwards/site-helpers/xml";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { groupByDay, type ScheduleDay } from "capsomer/behavior/schedule";
-import { MEETING_ZONE } from "../format";
-import { type EditionStatus, PROGRAM_ITEM_KINDS, type ProgramItemKind } from "../vocab";
+import { formatDeadline, MEETING_ZONE } from "../format";
+import {
+  EDITION_STATUS_LABELS,
+  type EditionStatus,
+  PROGRAM_ITEM_KINDS,
+  type ProgramItemKind,
+} from "../vocab";
 import { inBookOrder, presentingAuthorNames } from "./book-model";
 import { type DB, ValidationError } from "./core";
 import type { SpeakerPublic, SponsorPublic } from "./speakers-sponsors";
@@ -175,6 +180,28 @@ export function abstractsArePublic(
     ed.abstractsPublicAt !== null &&
     ed.abstractsPublicAt.getTime() <= now.getTime()
   );
+}
+
+/**
+ * What is still hidden from the public about a meeting, and what would show it, in words for a chair: the stage and the
+ * Abstracts Public date are changed by whoever sets meetings up, not by the chair. Null once both are public.
+ */
+export function publicWaits(
+  ed: { status: EditionStatus; abstractsPublicAt: Date | null },
+  now: Date = new Date(),
+): string | null {
+  if (abstractsArePublic(ed, now)) return null;
+  const from = ed.abstractsPublicAt ? formatDeadline(ed.abstractsPublicAt) : null;
+  if (!PROGRAM_PUBLIC_STATUSES.includes(ed.status)) {
+    return `The program and abstracts are not public yet. They need an admin to move the meeting from ${EDITION_STATUS_LABELS[ed.status]} to ${EDITION_STATUS_LABELS.scheduled}${
+      from
+        ? `; abstracts then show from ${from}.`
+        : ", and to set the Abstracts Public date in the meeting's settings for the abstracts."
+    }`;
+  }
+  return from
+    ? `The program is public. The abstracts become public on ${from}.`
+    : "The program is public. The abstracts are not: an admin sets the Abstracts Public date in the meeting's settings.";
 }
 
 // The same rule for a raw query that names the edition table "e".

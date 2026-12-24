@@ -26,7 +26,9 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireChair, requireChairEdition } from "~/lib/auth.server";
-import { getDataAccess } from "~/lib/data-access";
+import { PublicWaits } from "~/components/public-waits";
+import { publicWaits } from "~/lib/data-access/program-model";
+import { can, getDataAccess } from "~/lib/data-access";
 import {
   DECISION_OUTCOMES,
   PRESENTATION_TYPES,
@@ -94,7 +96,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const all = await da.decisions.listForEdition(actor, params.editionId);
   const { matching: _matching, ...list } = queryList(all, new URL(request.url), spec);
   const unreleased = all.filter((a) => a.decision && !a.decision.released).length;
-  return { edition, emailOn, list, unreleased };
+  const waits = publicWaits(edition);
+  return { edition, waits, canSetUp: can(actor, "meetings"), emailOn, list, unreleased };
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
@@ -211,7 +214,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function Decisions({ loaderData }: Route.ComponentProps) {
-  const { edition, emailOn, list, unreleased } = loaderData;
+  const { edition, waits, canSetUp, emailOn, list, unreleased } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const { open, toggle } = useOpenRows();
@@ -310,6 +313,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
       }
     >
       <FormStatus status={status} />
+      <PublicWaits text={waits} editionId={edition.id} canSetUp={canSetUp} />
       {actionData && "skipped" in actionData && actionData.skipped?.length ? (
         <Banner
           tone="info"
