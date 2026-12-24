@@ -147,6 +147,15 @@ test("a registration restored after its refund owes the price again, and can be 
   assert.equal((await row(id))?.payment_status, "unpaid");
   assert.equal((await listed(id))?.balanceCents, 5000);
   assert.equal((await listed(id))?.paidCents, 0);
+  const history = await da.registrationChanges.history(chair, id);
+  assert.deepEqual(
+    history.map((h) => [h.kind, h.fromText, h.toText, h.amountCents]),
+    [
+      ["adjustment", "Active", "Canceled", 0],
+      ["refund", null, null, 5000],
+      ["adjustment", "Canceled", "Active", 0],
+    ],
+  );
   await da.registrations.markPaid(chair, id, { method: "check", ref: "12" });
   assert.equal((await row(id))?.payment_status, "paid");
   assert.equal((await row(id))?.balance_cents, 0);

@@ -64,7 +64,7 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Cancel a Registration",
-        text: "Cancel or restore a registration. A paid one that is canceled is flagged as a refund due.",
+        text: "Cancel or restore a registration; both show in its history. A paid one that is canceled is flagged as a refund due, and one restored after its refund owes the price again.",
         tag: "Officers",
         ...MEETINGS,
       },

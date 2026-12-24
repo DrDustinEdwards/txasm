@@ -27,7 +27,8 @@ export async function saveRegistration(
     changes.status && changes.status !== row.status && !("canceledAt" in changes)
       ? { ...changes, canceledAt: changes.status === "canceled" ? new Date() : null }
       : changes;
-  if (entries.length > 0 && !patch.paymentStatus) {
+  // Only a move of money can change the payment status; a history line (statusEntry) moves none.
+  if (entries.some((entry) => entry.amountCents !== 0) && !patch.paymentStatus) {
     const ledger = summarize([...(await ledgerOf(db, row)), ...entries]);
     patch = { ...patch, paymentStatus: statusOf(ledger, patch.totalCents ?? row.totalCents) };
   }
@@ -39,6 +40,18 @@ export async function saveRegistration(
     ...(await membershipWrites(db, next)),
   ]);
 }
+
+/** The history line for a cancellation or a restore: a change that moves no money. */
+export const statusEntry = (
+  to: "active" | "canceled",
+  by: Pick<EntryInput, "actorId" | "actorRole">,
+): EntryInput => ({
+  kind: "adjustment",
+  amountCents: 0,
+  fromText: to === "canceled" ? "Active" : "Canceled",
+  toText: to === "canceled" ? "Canceled" : "Active",
+  ...by,
+});
 
 /** Whether a registration was canceled after the no-refund date it carries. */
 export function pastRefundDeadline(

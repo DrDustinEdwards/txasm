@@ -21,7 +21,7 @@ import { membershipWrites, personOnFile } from "./membership";
 import { moneyBehind } from "./payment-flags";
 import { controls, controlsWhere } from "./registration-attendee";
 import { createRegistrationAdmin } from "./registration-admin";
-import { saveRegistration } from "./registration-save";
+import { saveRegistration, statusEntry } from "./registration-save";
 import {
   activeFees,
   type Category,
@@ -343,7 +343,9 @@ export function createRegistrations(db: DB) {
       if ((await moneyBehind(db, [row.id])).has(row.id)) {
         throw new ValidationError("A payment was taken for this registration. Ask an organizer.");
       }
-      await saveRegistration(db, row, { status: "canceled" });
+      await saveRegistration(db, row, { status: "canceled" }, [
+        statusEntry("canceled", { actorId: actor.userId, actorRole: "registrant" }),
+      ]);
     },
 
     ...createRegistrationAdmin(db, taken),

@@ -27,6 +27,7 @@ import {
   PAID_ONLINE,
   pastRefundDeadline,
   saveRegistration,
+  statusEntry,
   unassignedRefunds,
 } from "./registration-save";
 
@@ -403,6 +404,7 @@ export function createRegistrationAdmin(
     async setStatus(actor: Actor, registrationId: string, status: "active" | "canceled") {
       const row = await mustManage(actor, registrationId);
       const patch: Partial<typeof schema.registration.$inferInsert> = { status };
+      const by = { actorId: actor.userId, actorRole: "organizer" as const };
       const adopted: EntryInput[] = [];
       // Bringing a canceled registration back takes a place again, so a fee that has since filled refuses it.
       if (status === "active" && row.status === "canceled") {
@@ -434,7 +436,6 @@ export function createRegistrationAdmin(
         // Canceled and then refunded: the person comes back owing the price again, so the returned payment leaves the
         // ledger. Left there, the registration stays "refunded", which owes nothing, through every later change.
         if (row.paymentStatus === "refunded") {
-          const by = { actorId: actor.userId, actorRole: "organizer" as const };
           adopted.push(
             ...paymentReversals(summarize(await ledgerOf(db, row)), "Restored after a refund", by),
           );
@@ -481,7 +482,12 @@ export function createRegistrationAdmin(
           }
         }
       }
-      await saveRegistration(db, row, patch, adopted);
+      await saveRegistration(
+        db,
+        row,
+        patch,
+        status === row.status ? adopted : [...adopted, statusEntry(status, by)],
+      );
     },
 
     /** Checks a registration of this meeting in (or undoes it). Only an active registration arrives: a canceled one is refused. */
