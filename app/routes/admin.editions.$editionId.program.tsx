@@ -267,7 +267,7 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
   const { edition, waits, canSetUp, schedule, unplaced, speakers, document } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
-  const add = useAddPanel(actionData);
+  const add = useAddPanel(actionData, "session-create");
   const navigation = useNavigation();
   const busy = navigation.state === "submitting";
   const [searchParams, setSearchParams] = useSearchParams();

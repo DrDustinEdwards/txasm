@@ -9,7 +9,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import {
   orNotFound,
   getDataAccess,
-  type ProgramSessionResolved,
+  type PublicProgramSession,
   type SpeakerPublic,
   type SponsorPublic,
 } from "~/lib/data-access";
@@ -87,7 +87,7 @@ const TIME = { style: "time", zone: MEETING_ZONE } as const;
 // A talk, poster or "other" says nothing as a label; the label is for the kinds that inform.
 const PLAIN_KINDS = new Set(["talk", "poster", "other"]);
 
-function ProgramItemView({ item }: { item: ProgramSessionResolved["items"][number] }) {
+function ProgramItemView({ item }: { item: PublicProgramSession["items"][number] }) {
   const time = item.startsAt ? formatDate(item.startsAt, TIME) : null;
   const label = PLAIN_KINDS.has(item.kind) ? null : programKindLabel(item.kind);
   return (
@@ -102,7 +102,7 @@ function ProgramItemView({ item }: { item: ProgramSessionResolved["items"][numbe
   );
 }
 
-function ProgramItemLine({ item }: { item: ProgramSessionResolved["items"][number] }) {
+function ProgramItemLine({ item }: { item: PublicProgramSession["items"][number] }) {
   if (item.abstractId) {
     return (
       <span className="pt-line">
@@ -129,7 +129,7 @@ function ProgramItemLine({ item }: { item: ProgramSessionResolved["items"][numbe
   );
 }
 
-function SessionBlock({ session, level }: { session: ProgramSessionResolved; level: 3 | 4 | 5 }) {
+function SessionBlock({ session, level }: { session: PublicProgramSession; level: 3 | 4 | 5 }) {
   return (
     <ScheduleSession
       title={session.title}

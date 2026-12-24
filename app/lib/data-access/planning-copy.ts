@@ -126,17 +126,20 @@ export function createPlanningCopy(db: DB) {
       const wanted = new Set(parts);
       const from = <T extends ListTable>(table: T) => eq(table.editionId, fromEditionId);
       const statements: BatchItem<"sqlite">[] = [];
-      const labels: string[] = [];
+      const partOf: PlanPart[] = []; // of each statement
       const fill = (part: PlanPart, table: ListTable, rows: Record<string, unknown>[]) => {
         if (rows.length === 0) return;
         statements.push(insertIfNone(db, table, editionId, rows));
-        labels.push(PLAN_PART_LABELS[part]);
+        partOf.push(part);
       };
       // What the plan holds once, copied only where this meeting has none of it.
-      const fillPlan = (values: Partial<typeof schema.meetingPlan.$inferInsert>) => {
+      const fillPlan = (
+        part: PlanPart,
+        values: Partial<typeof schema.meetingPlan.$inferInsert>,
+      ) => {
         const target = schema.meetingPlan;
         const keys = Object.keys(values) as (keyof typeof values)[];
-        if (keys.every((key) => values[key] === null)) return false;
+        if (keys.every((key) => values[key] === null)) return;
         const own = sql.join(
           keys.map((key) => sql`${target[key]} is null`),
           sql` and `,
@@ -152,7 +155,7 @@ export function createPlanningCopy(db: DB) {
             })
             .returning({ id: target.editionId }),
         );
-        return true;
+        partOf.push(part);
       };
       const planOf = async () => {
         const [plan] = await db
@@ -187,7 +190,7 @@ export function createPlanningCopy(db: DB) {
         );
         if (plan && rows.length > 0) {
           const { people, registrationCents, taxBps } = plan;
-          fillPlan({ people, registrationCents, taxBps });
+          fillPlan("budget", { people, registrationCents, taxBps });
         }
       }
       if (wanted.has("venue")) {
@@ -198,8 +201,7 @@ export function createPlanningCopy(db: DB) {
         fill("venue", schema.planContact, contacts);
         if (plan) {
           const { arrival, equipment, contract } = plan;
-          const copied = fillPlan({ arrival, equipment, contract });
-          if (copied && contacts.length === 0) labels.push(PLAN_PART_LABELS.venue);
+          fillPlan("venue", { arrival, equipment, contract });
         }
       }
       if (wanted.has("rooms")) {
@@ -224,10 +226,11 @@ export function createPlanningCopy(db: DB) {
       const results = (await db.batch(
         statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]],
       )) as { id: string }[][];
-      if (results.every((added) => added.length === 0)) {
+      const copied = new Set(partOf.filter((_, i) => results[i]!.length > 0));
+      if (copied.size === 0) {
         throw new ValidationError("This plan already has what you chose, so nothing was copied.");
       }
-      return { shift, copied: labels };
+      return { shift, copied: [...copied].map((part) => PLAN_PART_LABELS[part]) };
     },
   };
 }

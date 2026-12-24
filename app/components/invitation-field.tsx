@@ -18,7 +18,7 @@ export function InvitationField({
     <Field
       label={label}
       id={id}
-      help="An invited or declined person is left off the public program."
+      help="An invited or declined person is left off the public program. A changed name starts again at Invited."
     >
       <NativeSelect
         id={id}

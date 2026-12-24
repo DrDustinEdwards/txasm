@@ -105,6 +105,7 @@ export type {
 } from "./data-access/book-model";
 export type {
   ProgramSessionResolved,
+  PublicProgramSession,
   ProgramAbstractOption,
   ProgramDay,
   ProgramBookData,

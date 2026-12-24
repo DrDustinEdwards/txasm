@@ -8,7 +8,7 @@
 import type {
   ProgramBookData,
   ProgramDay,
-  ProgramSessionResolved,
+  PublicProgramSession,
   SpeakerPublic,
   SponsorPublic,
 } from "./data-access";
@@ -24,7 +24,7 @@ import { programKindLabel, speakerRoleLabel } from "./vocab";
 // The meeting's times, in Central like the rest of the site; the schedule says so once.
 const ZONE = MEETING_ZONE;
 
-function sessionTimes(session: ProgramSessionResolved): string {
+function sessionTimes(session: PublicProgramSession): string {
   return slotLabel(
     session.startsAt?.getTime() ?? null,
     session.endsAt?.getTime() ?? null,
@@ -33,7 +33,7 @@ function sessionTimes(session: ProgramSessionResolved): string {
   );
 }
 
-function itemBlock(item: ProgramSessionResolved["items"][number]): string {
+function itemBlock(item: PublicProgramSession["items"][number]): string {
   const kind = `<span class="kind">${escapeHtml(programKindLabel(item.kind))}</span>`;
   let body: string;
   if (item.abstractId) {
@@ -62,7 +62,7 @@ function itemBlock(item: ProgramSessionResolved["items"][number]): string {
   return `<li class="item">${time}${kind}${body}${note}</li>`;
 }
 
-function sessionBlock(session: ProgramSessionResolved): string {
+function sessionBlock(session: PublicProgramSession): string {
   const meta = joinParts([session.location, sessionTimes(session)]);
   const moderator = session.moderator
     ? `<p class="session-moderator">Moderated by ${escapeHtml(session.moderator)}</p>`

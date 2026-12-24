@@ -25,7 +25,6 @@ import { EditToggle } from "~/components/row-edit";
 import { requireMeetingRead } from "~/lib/auth.server";
 import { getDataAccess, runsRegistrations } from "~/lib/data-access";
 import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
-import { runAdminIntent } from "~/lib/form.server";
 import { budgetFigures } from "~/lib/planning-budget.server";
 import { planForm, planMeeting, readLine, readPricing } from "~/lib/planning-form.server";
 import { pageTitle } from "~/lib/site-meta";
@@ -53,9 +52,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export async function action({ request, params }: Route.ActionArgs) {
   const { editionId } = params;
-  const { actor, planning, form, id, suffix, intent, back } = await planForm(request, editionId);
-  return runAdminIntent(intent, back, {
-    "save-line": () => planning.saveLine(actor, editionId, id, readLine(form, suffix)),
+  const { actor, planning, form, id, run } = await planForm(request, editionId);
+  return run({
+    "save-line": () => planning.saveLine(actor, editionId, id, readLine(form)),
     "remove-line": () => planning.removeLine(actor, editionId, id ?? ""),
     load: () => planning.loadLines(actor, editionId),
     "save-pricing": () => planning.savePricing(actor, editionId, readPricing(form)),
@@ -177,8 +176,8 @@ export default function PlanningBudget({ loaderData }: Route.ComponentProps) {
   const { pricing, pricedFor, tax, totals } = loaderData;
   const actionData = useActionData<typeof action>();
   const { open, toggle } = useEditPanels(actionData);
-  const add = useAddPanel(actionData);
-  const pricingPanel = useAddPanel(actionData);
+  const add = useAddPanel(actionData, "save-line");
+  const pricingPanel = useAddPanel(actionData, "save-pricing");
   const errors = fieldErrorsOf(actionData);
   const base = `/admin/editions/${edition.id}`;
 
@@ -256,7 +255,7 @@ export default function PlanningBudget({ loaderData }: Route.ComponentProps) {
           busy="Adding..."
           onCancel={add.hide}
           errors={errors}
-          scope="-new"
+          scope="-line"
           post={actionData}
         >
           <LineFields errors={errors} />
@@ -276,12 +275,13 @@ export default function PlanningBudget({ loaderData }: Route.ComponentProps) {
             busy="Saving..."
             onCancel={pricingPanel.hide}
             errors={errors}
+            scope="-pricing"
             post={actionData}
           >
             <FormSection>
               <FieldPair>
                 <TextField
-                  id="people"
+                  id="people-pricing"
                   label="People"
                   name="people"
                   type="number"
@@ -292,15 +292,15 @@ export default function PlanningBudget({ loaderData }: Route.ComponentProps) {
                   help={registered === null ? undefined : `${registered} registered so far.`}
                 />
                 <MoneyField
-                  id="registration"
+                  id="registration-pricing"
                   name="registration"
                   label="Registration Price"
                   defaultCents={pricing.registrationCents}
-                  error={errorFor(errors, "registration")}
+                  error={errorFor(errors, "registration-pricing")}
                 />
               </FieldPair>
               <TextField
-                id="tax"
+                id="tax-pricing"
                 label="Tax Percent"
                 name="tax"
                 inputMode="decimal"
@@ -323,8 +323,8 @@ export default function PlanningBudget({ loaderData }: Route.ComponentProps) {
         </BudgetTable>
         {registered === null ? (
           <Text size="small" tone="muted">
-            Registration payments are not shown here. The meeting's chairs and registration officers
-            see them.
+            Registration payments and PayPal fees are not counted here. The meeting's chairs and
+            registration officers see them.
           </Text>
         ) : null}
       </PlanSection>

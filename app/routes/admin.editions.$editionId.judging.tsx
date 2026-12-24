@@ -143,7 +143,7 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
   const status = useActionStatus(actionData);
   const base = `/admin/editions/${edition.id}`;
   const rows = useOpenRows();
-  const assign = useAddPanel(actionData);
+  const assign = useAddPanel(actionData, "auto");
   // A panel left open when judging closes goes away with it: the server refuses the run anyway.
   const assignOpen = assign.open && !closed;
 

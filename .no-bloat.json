@@ -22,13 +22,13 @@
       "public/pagedjs/paged.polyfill-0.4.3.js": 33251
     },
     "tests": {
-      "files": 118,
-      "cases": 922
+      "files": 116,
+      "cases": 911
     },
     "comments": {
-      "lines": 8601,
-      "code": 118576,
-      "percentage": 6.76
+      "lines": 8585,
+      "code": 118279,
+      "percentage": 6.77
     }
   }
 }

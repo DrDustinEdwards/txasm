@@ -135,7 +135,7 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
   const { award, list, years } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
-  const edit = useAddPanel(actionData);
+  const edit = useAddPanel(actionData, "award-update");
   const errors = fieldErrorsOf(actionData);
   const base = `/admin/awards/${award.slug}`;
 

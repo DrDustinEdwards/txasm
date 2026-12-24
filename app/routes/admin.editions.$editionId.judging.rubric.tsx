@@ -131,7 +131,7 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
   const { edition, criteria, locks } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
-  const add = useAddPanel(actionData);
+  const add = useAddPanel(actionData, "add");
   const addOpen = add.open && !locks.closed;
 
   return (

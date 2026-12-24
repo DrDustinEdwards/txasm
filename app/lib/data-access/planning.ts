@@ -121,7 +121,7 @@ export function createPlanning(db: DB) {
       return [...new Set([...served, ...officers].flatMap((row) => row.name || []))];
     },
 
-    /** A step keeps its tick when the task is saved with its words unchanged. */
+    /** A step keeps its tick when the task is saved with its words unchanged; of two with the same words, each its own. */
     async saveTask(actor: Actor, editionId: string, id: string | null, input: TaskInput) {
       mayPlan(actor, editionId);
       const { steps, ...task } = cleanTask(input);
@@ -131,10 +131,14 @@ export function createPlanning(db: DB) {
             .from(schema.planTask)
             .where(rowOf(schema.planTask, editionId, id))
         : [];
-      const done = new Set(was?.steps?.flatMap((step) => (step.done ? step.title : [])));
+      const left = [...(was?.steps ?? [])];
+      const kept = steps.map((title) => {
+        const at = left.findIndex((step) => step.title === title);
+        return { title, done: at >= 0 && left.splice(at, 1)[0]!.done };
+      });
       await save(actor, schema.planTask, editionId, id, {
         ...task,
-        steps: steps.length > 0 ? steps.map((title) => ({ title, done: done.has(title) })) : null,
+        steps: kept.length > 0 ? kept : null,
       });
     },
 
