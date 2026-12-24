@@ -15,29 +15,18 @@ export interface OpenWork {
   open: { assignmentId: string; abstractId: string; title: string }[];
 }
 
-// Who has not finished: each reviewer's reviews that are not sent, each judge's score sheets that are not submitted, so
+// Who has not finished: each reviewer's reviews that are not sent, each judge's score sheets still to score, so
 // the chair can email them what is left. A chair's own abstracts are left out, as everywhere the chair reads who judges
 // or reviews them.
 export function createReminders(db: DB) {
-  // A judge's sheet is due until it is submitted, and again if the presentation has since changed between oral and
-  // poster: the scores saved under the other rubric no longer count.
-  async function stillDue<
-    T extends {
-      assignmentId: string;
-      format: AbstractFormat | null;
-      submittedAt: Date | null;
-    },
-  >(editionId: string, query: PromiseLike<T[]>): Promise<T[]> {
+  // A judge's sheet is due until it is scored under the rubric of the presentation's format, the test the judge's own
+  // list uses. A presentation not yet set as oral or poster has no sheet to fill in.
+  async function stillDue<T extends { assignmentId: string; format: AbstractFormat | null }>(
+    editionId: string,
+    query: PromiseLike<T[]>,
+  ): Promise<T[]> {
     const [rows, sheets] = await Promise.all([query, loadSheetTotals(db, editionId)]);
-    return rows.filter((r) => {
-      if (!r.submittedAt) return true;
-      const other = r.format === "oral" ? "poster" : "oral";
-      return (
-        !!r.format &&
-        sheets.total(r.assignmentId, r.format) === null &&
-        sheets.total(r.assignmentId, other) !== null
-      );
-    });
+    return rows.filter((r) => !!r.format && sheets.total(r.assignmentId, r.format) === null);
   }
 
   return {
@@ -92,7 +81,6 @@ export function createReminders(db: DB) {
                   name: schema.user.name,
                   email: schema.user.email,
                   format: schema.abstract.format,
-                  submittedAt: schema.judgeAssignment.submittedAt,
                 })
                 .from(schema.judgeAssignment)
                 .innerJoin(

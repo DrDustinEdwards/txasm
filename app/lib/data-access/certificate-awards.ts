@@ -1,10 +1,11 @@
 // What an award certificate is printed from: each recipient the meeting names, with the award, the topic it takes and
 // the presentation that won; and who signs when the chair names no one.
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import * as schema from "../../db/schema";
 import { awardCompetition } from "../award-competition";
 import { placeWords, presentationWords } from "../certificate-wording";
+import { meetingDay } from "../format";
 import type { DB } from "./core";
 
 export interface AwardFace {
@@ -64,18 +65,33 @@ export async function awardRecipientsOf(db: DB, editionId: string) {
   });
 }
 
-/** The current president's name from the officer records, or null. */
-export async function currentPresident(db: DB): Promise<string | null> {
+/**
+ * The name of the president whose term covers the meeting, or null when no officer record does. A term runs July 1 of
+ * its start year to June 30 of its end year; a serving officer may have no end year yet. A meeting with no date is
+ * placed by its season, spring before July and fall after.
+ */
+export async function meetingPresident(
+  db: DB,
+  edition: Pick<typeof schema.edition.$inferSelect, "meetingStartsAt" | "season" | "year">,
+): Promise<string | null> {
+  const day = meetingDay(edition.meetingStartsAt);
+  // The year the July-to-June term year holding the meeting began.
+  const year = day
+    ? Number(day.slice(0, 4)) - (Number(day.slice(5, 7)) < 7 ? 1 : 0)
+    : edition.year - (edition.season === "spring" ? 1 : 0);
+  const { section, role, name, termStart, termEnd, sortOrder } = schema.branchOfficer;
   const [officer] = await db
-    .select({ name: schema.branchOfficer.name })
+    .select({ name })
     .from(schema.branchOfficer)
     .where(
       and(
-        eq(schema.branchOfficer.section, "officer"),
-        sql`lower(trim(${schema.branchOfficer.role})) = 'president'`,
+        inArray(section, ["officer", "past"]),
+        sql`lower(trim(${role})) = 'president'`,
+        lte(termStart, year),
+        or(gt(termEnd, year), and(eq(section, "officer"), isNull(termEnd))),
       ),
     )
-    .orderBy(asc(schema.branchOfficer.sortOrder))
+    .orderBy(desc(termStart), asc(section), asc(sortOrder))
     .limit(1);
   return officer?.name?.trim() || null;
 }

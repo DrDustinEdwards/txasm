@@ -14,7 +14,7 @@ import {
 } from "./core";
 import { identityOf } from "./own-abstract";
 import { loadPresenters } from "./presenters";
-import { type AwardFace, awardRecipientsOf, currentPresident } from "./certificate-awards";
+import { type AwardFace, awardRecipientsOf, meetingPresident } from "./certificate-awards";
 
 export const CERTIFICATE_KINDS = ["presentation", "award", "attendance"] as const;
 export type CertificateKind = (typeof CERTIFICATE_KINDS)[number];
@@ -42,7 +42,9 @@ export interface CertificateSettings {
   releasedAt: Date | null;
 }
 
-export type CertificateInput = Omit<CertificateSettings, "releasedAt"> & { released: boolean };
+export type CertificateInput = Omit<CertificateSettings, "releasedAt"> & {
+  released: boolean;
+};
 
 const LIMITS = {
   presentationHeading: 120,
@@ -146,7 +148,9 @@ export function createCertificates(db: DB) {
   };
 
   const editionOf = async (editionId: string) => {
-    const ed = await db.query.edition.findFirst({ where: eq(schema.edition.id, editionId) });
+    const ed = await db.query.edition.findFirst({
+      where: eq(schema.edition.id, editionId),
+    });
     if (!ed) throw new NotFoundError();
     return ed;
   };
@@ -301,7 +305,10 @@ export function createCertificates(db: DB) {
       await db
         .insert(schema.editionCertificate)
         .values({ editionId, ...set })
-        .onConflictDoUpdate({ target: schema.editionCertificate.editionId, set });
+        .onConflictDoUpdate({
+          target: schema.editionCertificate.editionId,
+          set,
+        });
     },
 
     /** Every certificate the meeting can print, for the chair. */
@@ -316,7 +323,7 @@ export function createCertificates(db: DB) {
         ownedOf(edition, "presentation"),
         ownedOf(edition, "award"),
         ownedOf(edition, "attendance"),
-        currentPresident(db),
+        meetingPresident(db, edition),
       ]);
       return {
         settings,
@@ -381,7 +388,10 @@ export function createCertificates(db: DB) {
       await db
         .insert(schema.editionCertificate)
         .values({ editionId, ...set })
-        .onConflictDoUpdate({ target: schema.editionCertificate.editionId, set });
+        .onConflictDoUpdate({
+          target: schema.editionCertificate.editionId,
+          set,
+        });
     },
 
     /**
@@ -405,7 +415,7 @@ export function createCertificates(db: DB) {
       return {
         settings,
         meeting: edition.name,
-        president: kind === "award" ? await currentPresident(db) : null,
+        president: kind === "award" ? await meetingPresident(db, edition) : null,
         recipients: chosen.map(strip),
       };
     },

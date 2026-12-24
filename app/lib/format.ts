@@ -11,7 +11,10 @@ export const MEETING_ZONE = "America/Chicago";
 
 // The zone as a label names it ("Central Time"), read from the zone itself so a label never names another one.
 export const MEETING_ZONE_NAME =
-  new Intl.DateTimeFormat("en-US", { timeZone: MEETING_ZONE, timeZoneName: "longGeneric" })
+  new Intl.DateTimeFormat("en-US", {
+    timeZone: MEETING_ZONE,
+    timeZoneName: "longGeneric",
+  })
     .formatToParts(0)
     .find((part) => part.type === "timeZoneName")?.value ?? MEETING_ZONE;
 
@@ -28,7 +31,11 @@ export const DATE_TIME = {
 // named, so nobody reads a date as the end of the day in their own zone. Every deadline on a page uses this.
 export function formatDeadline(at: Date | number | string | null | undefined): string | null {
   const day = formatDate(at, { style: "long", zone: MEETING_ZONE });
-  const time = formatDate(at, { style: "time", zone: MEETING_ZONE, zoneName: true });
+  const time = formatDate(at, {
+    style: "time",
+    zone: MEETING_ZONE,
+    zoneName: true,
+  });
   return day && time ? `${day}, ${time}` : null;
 }
 
@@ -54,6 +61,15 @@ export function centralDay(date: Date): string {
     day: "2-digit",
   }).format(date);
   return parts;
+}
+
+/** A meeting date as its calendar day ("2026-10-15"): the day it is held in Central time, whatever hour is stored; midnight UTC (the archive's) is that day itself. */
+export function meetingDay(value: Date | string | null): string | undefined {
+  if (!value) return undefined;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return undefined;
+  const iso = date.toISOString();
+  return iso.endsWith("T00:00:00.000Z") ? iso.slice(0, 10) : centralDay(date);
 }
 
 export function joinParts(parts: Array<string | null>): string {

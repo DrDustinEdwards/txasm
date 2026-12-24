@@ -6,7 +6,6 @@ import { Text, Title } from "capsomer/react/text";
 import { Disclosure } from "capsomer/react/disclosure";
 import "capsomer/disclosure.css";
 import { Form, redirect, useActionData } from "react-router";
-import { plural } from "@drdustinedwards/site-helpers/text";
 import { ConfirmForm } from "~/components/confirm-form";
 import { plainTitle } from "~/lib/a11y-names";
 import type { Route } from "./+types/judging.$assignmentId";
@@ -22,14 +21,14 @@ import {
   getDataAccess,
 } from "~/lib/data-access";
 import { FORM_LIMIT } from "~/lib/form.server";
-import { RUBRIC_SECTION_LABELS, RUBRICS } from "~/lib/rubrics";
+import { postedScores, RUBRIC_SECTION_LABELS, RUBRICS } from "~/lib/rubrics";
 import { JudgingEntryLines } from "~/components/judging-entry";
 import { MemberHead } from "~/components/member-parts";
 import { ScoreItem } from "~/components/score-item";
 import "~/styles/member.css";
 import "capsomer/segmented.css";
 
-// Hydrated so declaring a conflict asks first: it deletes any scores already given.
+// Hydrated so declaring a conflict asks first: the presentation leaves the judge's list.
 export const handle = { hydrate: true };
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -59,10 +58,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       });
       return redirect("/judging");
     }
-    const scores: Record<string, number> = {};
-    for (const [name, value] of form) {
-      if (name.startsWith("score-")) scores[name.slice("score-".length)] = Number(value);
-    }
+    const scores = postedScores(form);
     // Read before the save, which marks this sheet scored: the next one still waiting.
     const { nextAssignmentId } = await judgeScores.scoreSheet(actor, assignmentId);
     await judgeScores.save(actor, {
@@ -86,7 +82,6 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) {
   const sheet = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
-  const scored = Object.keys(sheet.scores).length;
   const { format } = sheet.entry;
   const rubric = format ? RUBRICS[format] : null;
 
@@ -166,7 +161,7 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
         </Stack>
       )}
 
-      {sheet.closed ? null : (
+      {sheet.closed || sheet.scored ? null : (
         <Disclosure summary="I should not judge this presentation" variant="card">
           <ConfirmForm
             intent="conflict"
@@ -174,9 +169,6 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
             variant="danger"
             confirm={{
               title: "Declare a conflict and leave this presentation?",
-              ...(scored > 0
-                ? { lead: `The ${plural(scored, "score")} you gave it will be deleted.` }
-                : {}),
               action: "Declare conflict",
             }}
             controls={

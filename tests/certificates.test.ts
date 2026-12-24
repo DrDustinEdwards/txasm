@@ -14,8 +14,14 @@ import { openTestData } from "./d1";
 // file whole (a single case run alone with --test-name-pattern or .only starts from an empty meeting).
 let mf: Miniflare;
 let da: Awaited<ReturnType<typeof openTestData>>["da"];
-const chair: Actor = { userId: "u-chair", grants: [{ role: "chair", editionId: "ed-c" }] } as Actor;
-const other: Actor = { userId: "u-other", grants: [{ role: "chair", editionId: "ed-d" }] } as Actor;
+const chair: Actor = {
+  userId: "u-chair",
+  grants: [{ role: "chair", editionId: "ed-c" }],
+} as Actor;
+const other: Actor = {
+  userId: "u-other",
+  grants: [{ role: "chair", editionId: "ed-d" }],
+} as Actor;
 const ann: Actor = { userId: "u-ann", grants: [] } as Actor;
 const bea: Actor = { userId: "u-bea", grants: [] } as Actor;
 const wording = {
@@ -86,20 +92,29 @@ test("nothing prints until the wording is set, and an empty signer is allowed", 
 
 test("a field over its limit is refused", async () => {
   await assert.rejects(
-    da.certificates.save(chair, "ed-c", { ...wording, signer1Name: "x".repeat(101) }),
+    da.certificates.save(chair, "ed-c", {
+      ...wording,
+      signer1Name: "x".repeat(101),
+    }),
     ValidationError,
   );
 });
 
 test("wording with a word in braces the certificate cannot fill is refused, and the allowed ones are named", async () => {
   await assert.rejects(
-    da.certificates.save(chair, "ed-c", { ...wording, presentationText: "Presented by {nmae}" }),
+    da.certificates.save(chair, "ed-c", {
+      ...wording,
+      presentationText: "Presented by {nmae}",
+    }),
     (error) =>
       error instanceof ValidationError && /\{nmae\}.*\{name\}, \{title\}/.test(error.message),
   );
   // {award} belongs to an award certificate, not a presentation one.
   await assert.rejects(
-    da.certificates.save(chair, "ed-c", { ...wording, presentationHeading: "For {award}" }),
+    da.certificates.save(chair, "ed-c", {
+      ...wording,
+      presentationHeading: "For {award}",
+    }),
     ValidationError,
   );
   // Nothing was written: the saved wording is still the last good one.
@@ -187,7 +202,9 @@ test("the page fills the wording, escapes it, and leaves off a blank signer", as
   );
   // An abstract's title is stored sanitized HTML: its organism names and exponents print as written.
   assert.equal(
-    fillWording("{title}", { title: "<em>E. coli</em> at 10<sup>8</sup> <script>x</script>" }),
+    fillWording("{title}", {
+      title: "<em>E. coli</em> at 10<sup>8</sup> <script>x</script>",
+    }),
     "<em>E. coli</em> at 10<sup>8</sup>",
   );
   const { settings, recipients } = await da.certificates.forPrint(chair, "ed-c", "presentation");
@@ -202,7 +219,11 @@ test("the page fills the wording, escapes it, and leaves off a blank signer", as
   assert.ok(!none.includes("&lt;b&gt;"));
   assert.ok(!none.includes('class="signers"'));
   const signed = renderCertificates({
-    settings: { ...settings, signer1Name: "Pat President", signer1Title: "President" },
+    settings: {
+      ...settings,
+      signer1Name: "Pat President",
+      signer1Title: "President",
+    },
     kind: "presentation",
     meeting: "Sample meeting",
     recipients,
@@ -214,14 +235,18 @@ test("an award certificate prints with the branch's wording and the president's 
   const db = await mf.getD1Database("DB");
   await db.batch([
     db.prepare(
-      "INSERT INTO branch_officer (id, section, role, name, sort_order, created_at, updated_at) VALUES ('bo1', 'officer', 'President-Elect', 'Next Person', 0, 1, 1), ('bo2', 'officer', 'President', 'Pat Sample', 1, 1, 1), ('bo3', 'past', 'President', 'Old Person', 0, 1, 1)",
+      "INSERT INTO branch_officer (id, section, role, name, sort_order, term_start, term_end, created_at, updated_at) VALUES ('bo1', 'officer', 'President-Elect', 'Next Person', 0, 2025, 2027, 1, 1), ('bo2', 'officer', 'President', 'Pat Sample', 1, 2025, 2027, 1, 1), ('bo3', 'past', 'President', 'Old Person', 0, 2023, 2025, 1, 1), ('bo4', 'past', 'President', 'No Years', 0, NULL, NULL, 1, 1)",
     ),
     db.prepare("UPDATE abstract SET level = 'graduate', format = 'oral' WHERE id = 'a2'"),
     db.prepare(
       "UPDATE award SET name = 'Sample Award', for_students = 1, description = 'Recognizes outstanding Oral Presentation of Graduate Student research in Medical Microbiology.' WHERE id = 'aw'",
     ),
   ]);
-  await da.certificates.save(chair, "ed-c", { ...wording, awardHeading: "", awardText: "" });
+  await da.certificates.save(chair, "ed-c", {
+    ...wording,
+    awardHeading: "",
+    awardText: "",
+  });
   const print = await da.certificates.forPrint(chair, "ed-c", "award");
   const html = renderCertificates({ ...print, kind: "award" });
   for (const words of [
@@ -255,13 +280,46 @@ test("an award certificate prints with the branch's wording and the president's 
   assert.ok(typed.includes("Lee Example, Chair") && !typed.includes("Pat Sample"));
 });
 
+test("an award certificate is signed by the president whose term covers the meeting", async () => {
+  const db = await mf.getD1Database("DB");
+  const signer = async () => (await da.certificates.list(chair, "ed-c")).president;
+  const heldAt = (iso: string | null) =>
+    db
+      .prepare("UPDATE edition SET meeting_starts_at = ? WHERE id = 'ed-c'")
+      .bind(iso === null ? null : Date.parse(iso))
+      .run();
+  // A term runs July 1 to June 30, by the day in Central time.
+  await heldAt("2025-07-01T14:00:00Z");
+  assert.equal(await signer(), "Pat Sample");
+  await heldAt("2025-07-01T03:00:00Z");
+  assert.equal(await signer(), "Old Person");
+  await heldAt("2025-06-30T00:00:00Z");
+  assert.equal(await signer(), "Old Person");
+  // No record covers these: before the first term, and after the serving president's ends.
+  for (const iso of ["2020-10-01T14:00:00Z", "2027-07-01T14:00:00Z"]) {
+    await heldAt(iso);
+    assert.equal(await signer(), null, iso);
+  }
+  assert.equal((await da.certificates.forPrint(chair, "ed-c", "award")).president, null);
+  // A serving president with no end year set still covers a later meeting.
+  await db.prepare("UPDATE branch_officer SET term_end = NULL WHERE id = 'bo2'").run();
+  assert.equal(await signer(), "Pat Sample");
+  // With no date, a spring 2027 meeting falls in the term year that began in 2026.
+  await db.prepare("UPDATE branch_officer SET term_end = 2027 WHERE id = 'bo2'").run();
+  await heldAt(null);
+  assert.equal(await signer(), "Pat Sample");
+});
+
 test("placements and award names read as the certificate prints them", () => {
   assert.equal(placeWords("1st"), "First Place");
   assert.equal(placeWords("2nd"), "Second Place");
   assert.equal(placeWords("Certificate"), null);
   assert.equal(placeWords(null), null);
   assert.equal(placeWords("Honorable Mention"), "Honorable Mention");
-  assert.deepEqual(awardNameParts("Sample Person Award"), { title: "Sample Person", award: true });
+  assert.deepEqual(awardNameParts("Sample Person Award"), {
+    title: "Sample Person",
+    award: true,
+  });
   // A very long name is set smaller, never wider than its space.
   assert.equal(fitSize("Al Lee", 40, 440), 40);
   assert.ok(fitSize("Maximiliana-Konstantina Wojciechowska-Vasquez de la Fuente", 40, 440) < 20);

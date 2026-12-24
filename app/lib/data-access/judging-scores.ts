@@ -101,20 +101,31 @@ export function createJudgeScores(db: DB) {
     /** One entry's score sheet for its judge: the entry, its rubric, what they saved, and where to go next. */
     async scoreSheet(actor: Actor, assignmentId: string) {
       const assignment = await ownAssignment(actor, assignmentId);
-      const [entry] = await loadEntries(db, assignment.editionId, assignment.abstractId);
+      const [entries, sheets, all] = await Promise.all([
+        loadEntries(db, assignment.editionId),
+        loadSheetTotals(db, assignment.editionId),
+        myAssignments(actor, assignment.editionId),
+      ]);
+      const entry = entries.find((e) => e.id === assignment.abstractId);
       if (!entry) throw new NotFoundError();
       const criteria = entry.format ? await listItems(db, assignment.editionId, entry.format) : [];
       const items = new Set(criteria.map((c) => c.id));
       const scores = (
         await db
-          .select({ itemId: schema.judgingScore.itemId, score: schema.judgingScore.score })
+          .select({
+            itemId: schema.judgingScore.itemId,
+            score: schema.judgingScore.score,
+          })
           .from(schema.judgingScore)
           .where(eq(schema.judgingScore.assignmentId, assignmentId))
       ).filter((s) => items.has(s.itemId));
-      const all = await myAssignments(actor, assignment.editionId);
       const at = all.findIndex((a) => a.id === assignmentId);
       // The next sheet still to score, looking forward from this one and then around to the start.
-      const next = [...all.slice(at + 1), ...all.slice(0, at)].find((a) => !a.submittedAt);
+      // An entry with no format has no sheet yet, and one that left the competition is not the judge's to score.
+      const next = [...all.slice(at + 1), ...all.slice(0, at)].find((a) => {
+        const format = entries.find((e) => e.id === a.abstractId)?.format;
+        return !!format && sheets.total(a.id, format) === null;
+      });
       return {
         assignmentId,
         editionId: assignment.editionId,
@@ -133,7 +144,7 @@ export function createJudgeScores(db: DB) {
         criteria,
         scores: Object.fromEntries(scores.map((s) => [s.itemId, s.score])),
         comment: assignment.comment ?? "",
-        scored: scores.length > 0,
+        scored: sheets.total(assignmentId, entry.format) !== null,
       };
     },
 
@@ -181,7 +192,10 @@ export function createJudgeScores(db: DB) {
         ),
         db
           .update(schema.judgeAssignment)
-          .set({ comment: input.comment?.trim() || null, submittedAt: new Date() })
+          .set({
+            comment: input.comment?.trim() || null,
+            submittedAt: new Date(),
+          })
           .where(eq(schema.judgeAssignment.id, assignment.id)),
       ]);
     },
@@ -190,13 +204,12 @@ export function createJudgeScores(db: DB) {
     async declareConflict(actor: Actor, input: { assignmentId: string; note?: string }) {
       const assignment = await ownAssignment(actor, input.assignmentId);
       await assertJudgingOpen(db, assignment.editionId);
-      // A conflict removes the assignment and with it every score: a judge who has scored the entry cannot step away.
-      const [scored] = await db
-        .select({ itemId: schema.judgingScore.itemId })
-        .from(schema.judgingScore)
-        .where(eq(schema.judgingScore.assignmentId, assignment.id))
-        .limit(1);
-      if (scored || assignment.submittedAt) {
+      const [entry] = await loadEntries(db, assignment.editionId, assignment.abstractId);
+      if (!entry) throw new NotFoundError();
+      // A conflict removes the assignment and with it every score: a judge whose scores count cannot step away. Scores
+      // under the other rubric, from before the entry changed between oral and poster, no longer count.
+      const sheets = await loadSheetTotals(db, assignment.editionId);
+      if (sheets.total(assignment.id, entry.format) !== null) {
         throw new ValidationError(
           "You have already scored this presentation, so a conflict can no longer be declared.",
         );
@@ -256,7 +269,13 @@ export function createJudgeScores(db: DB) {
           const total = totals.total(s.id, entry.format);
           return total === null
             ? []
-            : [{ name: s.judgeName || s.judgeEmail, total, comment: s.comment ?? "" }];
+            : [
+                {
+                  name: s.judgeName || s.judgeEmail,
+                  total,
+                  comment: s.comment ?? "",
+                },
+              ];
         });
         return {
           id: entry.id,

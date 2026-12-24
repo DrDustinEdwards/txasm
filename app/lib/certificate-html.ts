@@ -58,7 +58,7 @@ export function renderCertificates(input: {
   kind: CertificateKind;
   meeting: string;
   recipients: Recipient[];
-  /** The current president's name, who signs an award certificate when no signer is named. */
+  /** The name of the president at the meeting's date, who signs an award certificate when no signer is named. */
   president?: string | null;
 }): string {
   return printPage({

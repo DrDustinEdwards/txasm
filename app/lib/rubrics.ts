@@ -29,7 +29,13 @@ export const RUBRICS: Record<AbstractFormat, Rubric> = {
     min: 1,
     max: 5,
     sections: ["content", "delivery", "impact"],
-    scoreWords: { 1: "Emerging", 2: "Developing", 3: "Good", 4: "Very Good", 5: "Exceptional" },
+    scoreWords: {
+      1: "Emerging",
+      2: "Developing",
+      3: "Good",
+      4: "Very Good",
+      5: "Exceptional",
+    },
     instructions: "For each of the categories, assign a score of 1 through 5.",
   },
   oral: {
@@ -50,6 +56,17 @@ export const scoresOf = (kind: AbstractFormat): number[] => {
   const { min, max } = RUBRICS[kind];
   return Array.from({ length: max - min + 1 }, (_, i) => min + i);
 };
+
+/** The scores a posted sheet carries, by item. A blank one is left out, so it is refused as missing, never read as 0. */
+export function postedScores(form: Iterable<[string, unknown]>): Record<string, number> {
+  const scores: Record<string, number> = {};
+  for (const [name, value] of form) {
+    if (name.startsWith("score-") && String(value).trim() !== "") {
+      scores[name.slice("score-".length)] = Number(value);
+    }
+  }
+  return scores;
+}
 
 export interface StandardItem {
   section: RubricSection;

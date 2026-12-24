@@ -13,7 +13,7 @@ import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import { PARENT_ORGANIZATION } from "./brand";
 import type { PageSearch, PlatformSettings } from "./data-access";
 import { CATEGORY_PATHS } from "./document-nav";
-import { MEETING_ZONE, centralDay, splitName } from "./format";
+import { MEETING_ZONE, centralDay, meetingDay, splitName } from "./format";
 
 type RootData = { settings?: PlatformSettings; origin?: string };
 type Matches = ReadonlyArray<{ id: string; loaderData?: unknown } | undefined>;
@@ -233,15 +233,6 @@ export function eventDate(value: Date | string | null): string | undefined {
   return clock === "00:00" ? centralDay(date) : iso;
 }
 
-/** A meeting date as its calendar day ("2026-10-15"): the day it is held in Central time, whatever hour is stored; midnight UTC (the archive's) is that day itself. */
-function meetingDay(value: Date | string | null): string | undefined {
-  if (!value) return undefined;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return undefined;
-  const iso = date.toISOString();
-  return iso.endsWith("T00:00:00.000Z") ? iso.slice(0, 10) : centralDay(date);
-}
-
 /** "Houston, TX" as a PostalAddress; a city with no state is the locality alone. */
 function eventAddress(city: string) {
   const [, locality, region] = /^(.*?),\s*([A-Za-z]{2})$/.exec(city.trim()) ?? [];
@@ -292,7 +283,11 @@ export function meetingLd(labels: SiteLabels, edition: MeetingFacts, path: strin
         ? { ...(locality ?? thing("PostalAddress", {})), streetAddress: street }
         : locality,
     }),
-    organizer: { "@type": "Organization", name: labels.name, url: `${SITE_ORIGIN}/` },
+    organizer: {
+      "@type": "Organization",
+      name: labels.name,
+      url: `${SITE_ORIGIN}/`,
+    },
   });
 }
 
@@ -373,7 +368,9 @@ export function abstractHead(
       tabTitle: pageTitle,
       // The same work on the program twice (a talk and a poster) has one page for search: the first slot's.
       ...(canonicalId && canonicalId !== abstract.id
-        ? { canonicalPath: `/meetings/${edition.slug}/abstracts/${canonicalId}` }
+        ? {
+            canonicalPath: `/meetings/${edition.slug}/abstracts/${canonicalId}`,
+          }
         : {}),
       description,
       breadcrumbs: [
@@ -409,11 +406,18 @@ export function abstractHead(
             .filter((name): name is string => Boolean(name));
           return thing("Person", {
             name: a.name,
-            affiliation: institutions.map((name) => ({ "@type": "Organization", name })),
+            affiliation: institutions.map((name) => ({
+              "@type": "Organization",
+              name,
+            })),
           });
         }),
         isPartOf: meetingLd(labels, edition, `/meetings/${edition.slug}`) ?? undefined,
-        publisher: { "@type": "Organization", name: labels.name, url: `${SITE_ORIGIN}/` },
+        publisher: {
+          "@type": "Organization",
+          name: labels.name,
+          url: `${SITE_ORIGIN}/`,
+        },
       }),
     ),
   ];
