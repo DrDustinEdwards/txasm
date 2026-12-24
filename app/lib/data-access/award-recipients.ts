@@ -62,17 +62,26 @@ function validateRecipient(input: AwardRecipientInput) {
   };
 }
 
-// The same person for the same award, year, category and place twice is one row entered twice.
+/** Whether two rows may be the same win: one meeting, or either names none. */
+export const maybeSameMeeting = (a: string | null, b: string | null) => !a || !b || a === b;
+
+// The same person for the same award, meeting, category and place twice is one row entered twice.
 async function refuseTwin(
   db: DB,
   awardId: string,
-  values: { year: string; personName: string; category: string | null; placement: string | null },
+  values: {
+    editionId: string | null;
+    year: string;
+    personName: string;
+    category: string | null;
+    placement: string | null;
+  },
   exceptId?: string,
 ): Promise<void> {
   // The names are compared here, not in SQL: SQLite's lower() leaves accented capitals alone ("Álvaro").
   const name = values.personName.toLowerCase();
   const candidates = await db.query.awardRecipient.findMany({
-    columns: { id: true, personName: true },
+    columns: { editionId: true, personName: true },
     where: and(
       eq(schema.awardRecipient.awardId, awardId),
       eq(schema.awardRecipient.year, values.year),
@@ -85,7 +94,11 @@ async function refuseTwin(
       exceptId ? ne(schema.awardRecipient.id, exceptId) : undefined,
     ),
   });
-  if (candidates.some((c) => c.personName.toLowerCase() === name))
+  if (
+    candidates.some(
+      (c) => c.personName.toLowerCase() === name && maybeSameMeeting(c.editionId, values.editionId),
+    )
+  )
     throw new AlreadyExistsError("That recipient is already listed for that year.");
 }
 
@@ -211,6 +224,7 @@ export function createAwardRecipients(db: DB) {
           db,
           row.awardId,
           {
+            editionId: set.editionId !== undefined ? set.editionId : row.editionId,
             year: set.year ?? row.year,
             personName: set.personName ?? row.personName,
             category: set.category !== undefined ? set.category : row.category,

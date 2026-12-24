@@ -44,18 +44,22 @@ export interface CertificateSettings {
 
 export type CertificateInput = Omit<CertificateSettings, "releasedAt"> & { released: boolean };
 
-const LIMITS = {
+/** The longest each field may be. The award wording and the titles must still be readable once shrunk to fit. */
+export const CERTIFICATE_LIMITS = {
   presentationHeading: 120,
   presentationText: 800,
   awardHeading: 120,
-  awardText: 800,
+  awardText: 400,
   attendanceHeading: 120,
   attendanceText: 800,
   signer1Name: 100,
-  signer1Title: 120,
+  signer1Title: 80,
   signer2Name: 100,
-  signer2Title: 120,
+  signer2Title: 80,
 } as const;
+
+/** The most lines the award wording may be typed on; more would print too small to read. */
+const AWARD_TEXT_LINES = 6;
 
 /** The words a certificate's text may carry in braces, replaced with the recipient's own. */
 export const CERTIFICATE_FIELDS: Record<CertificateKind, readonly string[]> = {
@@ -65,7 +69,7 @@ export const CERTIFICATE_FIELDS: Record<CertificateKind, readonly string[]> = {
 };
 
 /** The wording and signers, the fields one meeting's certificates copy from another's. */
-const WORDING_FIELDS = Object.keys(LIMITS) as Array<keyof typeof LIMITS>;
+const WORDING_FIELDS = Object.keys(CERTIFICATE_LIMITS) as Array<keyof typeof CERTIFICATE_LIMITS>;
 
 /**
  * A certificate of presentation or attendance is not offered until its heading and text are set; an award certificate
@@ -275,12 +279,17 @@ export function createCertificates(db: DB) {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
       await editionOf(editionId);
       const set: Record<string, string | Date | null> = {};
-      for (const [field, max] of Object.entries(LIMITS)) {
-        const value = String(input[field as keyof typeof LIMITS] ?? "").trim();
+      for (const [field, max] of Object.entries(CERTIFICATE_LIMITS)) {
+        const value = String(input[field as keyof typeof CERTIFICATE_LIMITS] ?? "").trim();
         if (value.length > max) {
-          throw new ValidationError(`Keep each certificate field to ${max} characters or fewer.`);
+          throw new ValidationError(
+            `Keep the ${field.replace(/[A-Z\d]/g, " $&").toLowerCase()} to ${max} characters or fewer.`,
+          );
         }
         set[field] = value || null;
+      }
+      if (input.awardText.trim().split("\n").length > AWARD_TEXT_LINES) {
+        throw new ValidationError(`Keep the award text to ${AWARD_TEXT_LINES} lines or fewer.`);
       }
       // A word in braces that is not one of the kind's fields would print as typed on every certificate.
       for (const kind of CERTIFICATE_KINDS) {

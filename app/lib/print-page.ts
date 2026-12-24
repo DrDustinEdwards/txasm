@@ -49,14 +49,22 @@ export function placeholdersIn(text: string): string[] {
   return [...new Set([...text.matchAll(PLACEHOLDER)].map((m) => m[1] ?? ""))];
 }
 
+/** The text with the recipient's words put where the wording has {braces}; `word` writes each one. */
+export const fillText = (
+  text: string,
+  values: Record<string, string>,
+  word: (value: string, key: string) => string = (value) => value,
+): string =>
+  text.replace(PLACEHOLDER, (whole, key: string) =>
+    Object.hasOwn(values, key) ? word(values[key] ?? "", key) : whole,
+  );
+
 /**
  * A line of text as HTML: escaped, with the recipient's words put where the wording has {braces}. An abstract's `title` is
  * stored as sanitized HTML and keeps its italics, superscripts and subscripts; every other word is escaped.
  */
 export function fillWording(text: string, values: Record<string, string>): string {
-  return escapeHtml(text).replace(PLACEHOLDER, (whole, key: string) =>
-    Object.hasOwn(values, key)
-      ? (key === "title" ? sanitizeTitle : escapeHtml)(values[key] ?? "")
-      : whole,
+  return fillText(escapeHtml(text), values, (value, key) =>
+    (key === "title" ? sanitizeTitle : escapeHtml)(value),
   );
 }

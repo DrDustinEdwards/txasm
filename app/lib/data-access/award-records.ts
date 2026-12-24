@@ -1,5 +1,5 @@
 // A meeting's judging result recorded as an award: the chair picks the award and the placement on the results page, and
-// the recipient row is copied from the abstract (presenter, institution, mentor, level and format, meeting), so nobody
+// a recipient row per presenter is copied from the abstract (name, institution, mentor, level and format, meeting), so nobody
 // retypes a name that the certificates then match against.
 import { spaceSlashes } from "../format";
 import { and, asc, eq } from "drizzle-orm";
@@ -15,11 +15,46 @@ import {
   NotFoundError,
   ValidationError,
 } from "./core";
+import { maybeSameMeeting } from "./award-recipients";
 import { loadEntries } from "./judging-facts";
 import { refuseOwnAbstract } from "./own-abstract";
+import { sameName } from "./people-names";
 
 /** The longest placement the form takes ("1st", "Honorable mention"). */
 export const PLACEMENT_MAX = 60;
+
+/** An abstract's presenting authors, or its first author when none is marked, each with the institutions printed for them. */
+async function presentersOf(db: DB, abstractId: string) {
+  const [authors, printed] = await Promise.all([
+    db.query.author.findMany({
+      where: eq(schema.author.abstractId, abstractId),
+      orderBy: asc(schema.author.ordinal),
+    }),
+    db
+      .select({
+        institution: schema.affiliation.institution,
+        authorId: schema.authorAffiliation.authorId,
+      })
+      .from(schema.affiliation)
+      .leftJoin(
+        schema.authorAffiliation,
+        eq(schema.authorAffiliation.affiliationId, schema.affiliation.id),
+      )
+      .where(eq(schema.affiliation.abstractId, abstractId))
+      .orderBy(asc(schema.affiliation.ordinal)),
+  ]);
+  const named = authors.filter((a) => a.firstName.trim() || a.lastName.trim());
+  const presenting = named.filter((a) => a.isPresenting);
+  return (presenting.length > 0 ? presenting : named.slice(0, 1)).map((a) => {
+    const own = printed.filter((p) => p.authorId === a.id);
+    // With no affiliation ticked, a presenter is taken to be at every institution on the abstract.
+    const institutions = (own.length > 0 ? own : printed).map((p) => p.institution);
+    return {
+      name: `${a.firstName} ${a.lastName}`.trim(),
+      institutions: [...new Set(institutions)],
+    };
+  });
+}
 
 export function createAwardRecords(db: DB) {
   return {
@@ -34,7 +69,7 @@ export function createAwardRecords(db: DB) {
         abstractIds.length === 0
           ? []
           : db
-              .select({
+              .selectDistinct({
                 abstractId: schema.awardRecipient.abstractId,
                 awardName: schema.award.name,
                 awardSlug: schema.award.slug,
@@ -56,8 +91,8 @@ export function createAwardRecords(db: DB) {
     },
 
     /**
-     * Records a competition entry as a recipient of an award. A chair of the meeting (or an admin); never on the chair's
-     * own abstract; the same entry is recorded once per award.
+     * Records a competition entry's presenters as recipients of an award. A chair of the meeting (or an admin); never on
+     * the chair's own abstract; each presenter is recorded once per award and meeting.
      */
     async recordFromJudging(
       actor: Actor,
@@ -72,48 +107,51 @@ export function createAwardRecords(db: DB) {
       if (!entry)
         throw new NotFoundError("That presentation is not in this meeting's competition.");
       await refuseOwnAbstract(db, actor, entry.id, "record");
-      const [award, edition, abstract, twin] = await Promise.all([
+      const [award, edition, abstract, presenters] = await Promise.all([
         db.query.award.findFirst({ where: eq(schema.award.id, input.awardId) }),
         db.query.edition.findFirst({ where: eq(schema.edition.id, input.editionId) }),
         db.query.abstract.findFirst({
           columns: { mentorName: true },
           where: eq(schema.abstract.id, entry.id),
         }),
-        db.query.edition
-          .findFirst({ columns: { year: true }, where: eq(schema.edition.id, input.editionId) })
-          .then((ed) =>
-            db.query.awardRecipient.findMany({
-              columns: { abstractId: true, personName: true },
-              where: and(
-                eq(schema.awardRecipient.awardId, input.awardId),
-                eq(schema.awardRecipient.year, String(ed?.year ?? "")),
-              ),
-            }),
-          ),
+        presentersOf(db, entry.id),
       ]);
       if (!award) throw new ValidationError("Choose an award.");
       if (!edition) throw new NotFoundError();
-      // The same entry twice, or its presenter already typed in by hand for that award and year, is one win entered twice.
-      const presenter = entry.presenter.toLowerCase();
-      if (
-        twin.some(
-          (row) => row.abstractId === entry.id || row.personName.toLowerCase() === presenter,
-        )
-      ) {
+      if (presenters.length === 0) {
+        throw new ValidationError("This abstract has no presenting author.");
+      }
+      const year = String(edition.year);
+      const listed = (
+        await db.query.awardRecipient.findMany({
+          columns: { abstractId: true, editionId: true, personName: true },
+          where: and(
+            eq(schema.awardRecipient.awardId, award.id),
+            eq(schema.awardRecipient.year, year),
+          ),
+        })
+      ).filter((row) => maybeSameMeeting(row.editionId, edition.id));
+      // A presenter already there, recorded from here or typed in by hand, is not entered twice.
+      const missing =
+        listed.filter((row) => row.abstractId === entry.id).length >= presenters.length
+          ? []
+          : presenters.filter((p) => !listed.some((row) => sameName(row.personName, p.name)));
+      if (missing.length === 0) {
         throw new AlreadyExistsError("This presentation is already recorded for that award.");
       }
-      if (!entry.presenter) throw new ValidationError("This abstract has no presenting author.");
-      await db.insert(schema.awardRecipient).values({
-        awardId: award.id,
-        editionId: edition.id,
-        abstractId: entry.id,
-        year: String(edition.year),
-        category: competitionGroupLabel(entry.level, entry.format),
-        placement: placement || null,
-        personName: entry.presenter,
-        institution: spaceSlashes(entry.presenterInstitutions.join("; ") || null),
-        mentor: spaceSlashes(abstract?.mentorName?.trim() || null),
-      });
+      await db.insert(schema.awardRecipient).values(
+        missing.map((presenter) => ({
+          awardId: award.id,
+          editionId: edition.id,
+          abstractId: entry.id,
+          year,
+          category: competitionGroupLabel(entry.level, entry.format),
+          placement: placement || null,
+          personName: presenter.name,
+          institution: spaceSlashes(presenter.institutions.join("; ") || null),
+          mentor: spaceSlashes(abstract?.mentorName?.trim() || null),
+        })),
+      );
       return { awardSlug: award.slug, awardName: award.name };
     },
   };

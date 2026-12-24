@@ -115,3 +115,44 @@ test("My Abstracts deletes a reader's own draft and no one else's", async () => 
   assert.deepEqual(await run("d-reader"), { ok: "Draft deleted." });
   assert.equal(await db.prepare("SELECT id FROM abstract WHERE id = 'd-reader'").first(), null);
 });
+
+test("a refused certificate answers 403, 404 or 400, not a server error, and the preview allows its own page", async () => {
+  const { loader } = await import("../app/routes/certificates.$editionId.$kind");
+  const load = (who: string, kind: string, query = "", editionId = EDITION) =>
+    loader({
+      request: request(`/certificates/${editionId}/${kind}${query}`, who),
+      params: { editionId, kind },
+      context: asRouteContext(),
+    } as never);
+  const status = async (...args: Parameters<typeof load>) =>
+    (await refusal(() => load(...args)))?.status;
+  assert.equal(await status("reader", "award", "?key=someone-else"), 403);
+  assert.equal(await status("admin", "award", "?key=no-such"), 404);
+  assert.equal(await status("admin", "award", "", "no-such-meeting"), 404);
+  await db.batch([
+    db.prepare(
+      "INSERT INTO award (id, slug, name, created_at, updated_at) VALUES ('aw-r', 'sample', 'Sample', 1, 1)",
+    ),
+    db
+      .prepare(
+        "INSERT INTO award_recipient (id, award_id, edition_id, year, person_name, sort_order, created_at, updated_at) VALUES ('ar-r', 'aw-r', ?, '2027', 'Bea Bell', 0, 1, 1)",
+      )
+      .bind(EDITION),
+    db
+      .prepare(
+        "INSERT INTO edition_certificate (edition_id, released_at, created_at, updated_at) VALUES (?, 1, 1, 1)",
+      )
+      .bind(EDITION),
+    db.prepare("UPDATE registration SET checked_in_at = 1"),
+  ]);
+  assert.equal(await status("reader", "award", "?key=ar-r"), 404);
+  const unset = await refusal(() => load("admin", "attendance"));
+  assert.equal(unset?.status, 400);
+  assert.match(await unset!.text(), /wording/);
+
+  const preview = await load("admin", "award", "?preview=1");
+  assert.match(
+    preview.headers.get("Content-Security-Policy") ?? "",
+    /style-src[^;]*'unsafe-inline'/,
+  );
+});

@@ -1,7 +1,7 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Text } from "capsomer/react/text";
 import { Panel } from "capsomer/react/panel";
-import { ButtonLink } from "capsomer/react/link";
+import { ButtonLink, Link } from "capsomer/react/link";
 import { RichText } from "capsomer/react/trusted-html";
 import { Banner } from "capsomer/react/banner";
 import { Empty } from "capsomer/react/empty";
@@ -19,16 +19,18 @@ import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import type { Route } from "./+types/admin.editions.$editionId.certificates";
 import { pageTitle } from "~/lib/site-meta";
 import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
+import { can } from "~/lib/data-access/core";
 import { formError } from "~/lib/form.server";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import {
   CERTIFICATE_FIELDS,
   CERTIFICATE_KINDS,
+  CERTIFICATE_LIMITS,
   certificateReady,
   signersSet,
   type CertificateKind,
 } from "~/lib/data-access/certificates";
-import { AWARD_HEADING, awardSentence } from "~/lib/certificate-wording";
+import { awardHeading, awardSentence } from "~/lib/certificate-wording";
 import "~/styles/admin-pages.css";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -102,6 +104,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     },
     signers: signersSet(settings),
     president,
+    editsOfficers: can(actor, "content"),
     counts: {
       presentation: presentations.length,
       award: awards.length,
@@ -150,7 +153,7 @@ function WordingFields({
   const defaults =
     kind === "award"
       ? {
-          heading: AWARD_HEADING.replace("\n", " "),
+          heading: awardHeading(true).replace("\n", " "),
           text: awardSentence(true, "{student}"),
         }
       : null;
@@ -163,9 +166,13 @@ function WordingFields({
         name={heading}
         label="Heading"
         defaultValue={settings[heading]}
-        maxLength={120}
+        maxLength={CERTIFICATE_LIMITS[heading]}
         placeholder={defaults?.heading}
-        help={defaults ? "Leave it empty for the wording shown." : undefined}
+        help={
+          defaults
+            ? `Leave it empty for the wording shown, or "${awardHeading(false)}" on an award not given for a presentation.`
+            : undefined
+        }
       />
       <Field
         id={body}
@@ -176,7 +183,7 @@ function WordingFields({
           id={body}
           name={body}
           rows={4}
-          maxLength={800}
+          maxLength={CERTIFICATE_LIMITS[body]}
           defaultValue={settings[body]}
           placeholder={defaults?.text}
           className="cap-input"
@@ -187,7 +194,8 @@ function WordingFields({
 }
 
 export default function Certificates({ loaderData }: Route.ComponentProps) {
-  const { edition, settings, ready, signers, president, list, counts, copySources } = loaderData;
+  const { edition, settings, ready, signers, president, editsOfficers, list, counts, copySources } =
+    loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const base = `/certificates/${edition.id}`;
@@ -238,9 +246,19 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
       {!signers ? (
         <Banner tone="warn" title="No One Is Set to Sign">
           {president
-            ? `Award certificates are signed by ${president}, the president at the time of this meeting. Certificates of presentation and attendance print`
-            : "Certificates print"}{" "}
-          without a signature line until a signer is entered <a href="#wording">below</a>.
+            ? `Award certificates are signed by ${president}, the president at the time of this meeting. `
+            : ""}
+          Certificates of presentation and attendance print without a signature line until a signer
+          is entered <a href="#wording">below</a>.
+        </Banner>
+      ) : null}
+      {!president && !settings.signer1Name.trim() ? (
+        <Banner tone="warn" title="The President's Term Years Are Missing">
+          Award certificates print without the president's signature, because no president on the{" "}
+          <Link to={editsOfficers ? "/admin/officers" : "/branch-officers"}>Branch Officers</Link>{" "}
+          page has term years that cover this meeting.{" "}
+          {editsOfficers ? "Add the years there" : "Ask an administrator to add the years"}, or
+          enter a first signer <a href="#wording">below</a>.
         </Banner>
       ) : null}
 
@@ -308,14 +326,14 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
               name="signer1Name"
               label="First Signer"
               defaultValue={settings.signer1Name}
-              maxLength={100}
+              maxLength={CERTIFICATE_LIMITS.signer1Name}
             />
             <TextField
               id="signer1Title"
               name="signer1Title"
               label="First Signer's Title"
               defaultValue={settings.signer1Title}
-              maxLength={120}
+              maxLength={CERTIFICATE_LIMITS.signer1Title}
             />
           </FieldPair>
           <FieldPair>
@@ -324,14 +342,14 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
               name="signer2Name"
               label="Second Signer"
               defaultValue={settings.signer2Name}
-              maxLength={100}
+              maxLength={CERTIFICATE_LIMITS.signer2Name}
             />
             <TextField
               id="signer2Title"
               name="signer2Title"
               label="Second Signer's Title"
               defaultValue={settings.signer2Title}
-              maxLength={120}
+              maxLength={CERTIFICATE_LIMITS.signer2Title}
             />
           </FieldPair>
         </FormSection>

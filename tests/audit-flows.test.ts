@@ -129,6 +129,77 @@ test("a judging result is recorded as an award from the abstract, once, by the m
   );
 });
 
+test("each presenting author is recorded and linked, and the same person can win at both meetings of a year", async () => {
+  await db.batch([
+    db.prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-f', 'fall-2027', 'Fall meeting', 'fall', 2027, 'complete', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, level, format, in_competition, created_at, updated_at) VALUES ('a-two', 'ed-f', 'u-author', 'Shared work', 'accepted', 'undergraduate', 'poster', 1, 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO author (id, abstract_id, first_name, last_name, email, ordinal, is_presenting, created_at) VALUES ('au-4', 'a-two', 'Quinn', 'Student', 'quinn@example.com', 1, 1, 1), ('au-5', 'a-two', 'Rae', 'Second', 'u-stranger@example.com', 2, 1, 1), ('au-6', 'a-two', 'Pat', 'Mentor', NULL, 3, 0, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO affiliation (id, abstract_id, ordinal, institution) VALUES ('af-2', 'a-two', 1, 'Sample University'), ('af-3', 'a-two', 2, 'Other College')",
+    ),
+    db.prepare(
+      "INSERT INTO author_affiliation (author_id, affiliation_id) VALUES ('au-4', 'af-2'), ('au-5', 'af-3')",
+    ),
+  ]);
+  // Quinn already holds this award from the spring meeting of the same year (the test before this one).
+  const input = { editionId: "ed-f", abstractId: "a-two", awardId: "aw-1", placement: "1st" };
+  await da.awardRecords.recordFromJudging(admin, input);
+  const recorded = async () =>
+    (
+      await db
+        .prepare(
+          "SELECT person_name, institution, edition_id FROM award_recipient WHERE abstract_id = 'a-two' ORDER BY person_name",
+        )
+        .all()
+    ).results;
+  const both = [
+    { person_name: "Quinn Student", institution: "Sample University", edition_id: "ed-f" },
+    { person_name: "Rae Second", institution: "Other College", edition_id: "ed-f" },
+  ];
+  assert.deepEqual(await recorded(), both);
+  await assert.rejects(da.awardRecords.recordFromJudging(admin, input), AlreadyExistsError);
+  // The results page lists the award once, however many presenters share it.
+  const results = await da.awardRecords.forResults(admin, "ed-f", ["a-two"]);
+  assert.equal(results.recorded["a-two"].length, 1);
+  // One recorded before the other was marked as presenting: only the missing one is added.
+  await db.prepare("DELETE FROM award_recipient WHERE person_name = 'Rae Second'").run();
+  await da.awardRecords.recordFromJudging(admin, input);
+  assert.deepEqual(await recorded(), both);
+
+  // The second presenter downloads their own once released.
+  const settings = await da.certificates.settings(admin, "ed-f");
+  await da.certificates.save(admin, "ed-f", { ...settings, released: true });
+  const mine = (await da.certificates.mine(stranger)).filter((c) => c.kind === "award");
+  assert.equal(mine.length, 1);
+  const print = await da.certificates.forPrint(stranger, "ed-f", "award", mine[0].key);
+  assert.deepEqual(
+    print.recipients.map((r) => r.name),
+    ["Rae Second"],
+  );
+});
+
+test("a recipient typed in by hand is a repeat at one meeting, or where a meeting is not named", async () => {
+  const typed = { awardId: "aw-1", year: "2027", personName: "Kit Typed", placement: "1st" };
+  await da.awardRecipients.create(admin, { ...typed, editionId: "ed-a" });
+  const fall = await da.awardRecipients.create(admin, { ...typed, editionId: "ed-f" });
+  for (const editionId of ["ed-a", null]) {
+    await assert.rejects(
+      da.awardRecipients.create(admin, { ...typed, editionId }),
+      AlreadyExistsError,
+    );
+  }
+  await assert.rejects(
+    da.awardRecipients.update(admin, fall.id, { editionId: "ed-a" }),
+    AlreadyExistsError,
+  );
+});
+
 test("certificate wording is copied from another meeting the chair also chairs, only into one with none", async () => {
   const wording = {
     presentationHeading: "Certificate of Presentation",
