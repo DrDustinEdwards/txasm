@@ -95,7 +95,7 @@
 }
 @media (width >= 48rem) {
   .aw-people > li {
-    grid-template-columns: 3rem minmax(11rem, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+    grid-template-columns: 5.5rem minmax(11rem, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
     align-items: baseline;
   }
   .aw-people[data-plain] > li {
