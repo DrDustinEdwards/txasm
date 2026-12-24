@@ -213,7 +213,7 @@ export default function PlanningTasks({ loaderData }: Route.ComponentProps) {
   // The pages this person may open, from the menu's own rules: a task about any other page shows no link.
   const who = useRouteLoaderData<NavWho>("routes/admin.layout");
   const menu = who ? navFor(who, edition.id) : [];
-  const pageOf = (id: string | null) => {
+  const planPageOf = (id: string | null) => {
     const page = PLAN_PAGES.find((p) => p.id === id);
     const to =
       page &&
@@ -222,7 +222,7 @@ export default function PlanningTasks({ loaderData }: Route.ComponentProps) {
   };
 
   const invited = (loaderData.invitations ?? []).flatMap((row) => {
-    const to = pageOf(row.page)?.to;
+    const to = planPageOf(row.page)?.to;
     return to && row.text ? { ...row, to } : [];
   });
 
@@ -352,7 +352,7 @@ export default function PlanningTasks({ loaderData }: Route.ComponentProps) {
               ) : null}
               <ul className="plan-list">
                 {group.tasks.map((task) => {
-                  const page = pageOf(task.page);
+                  const page = planPageOf(task.page);
                   return (
                     <PlanRow
                       key={task.id}

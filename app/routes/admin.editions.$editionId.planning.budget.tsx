@@ -3,7 +3,7 @@ import { useActionData } from "react-router";
 import { env } from "cloudflare:workers";
 import { Empty } from "capsomer/react/empty";
 import { MoneyField, TextField } from "capsomer/react/field";
-import { ButtonLink, Link } from "capsomer/react/link";
+import { Link } from "capsomer/react/link";
 import { Table } from "capsomer/react/table";
 import { Text } from "capsomer/react/text";
 import "capsomer/table.css";
@@ -336,9 +336,6 @@ export default function PlanningBudget({ loaderData }: Route.ComponentProps) {
           action={
             <div className="cap-cluster plan-start">
               <IntentForm intent="load" submit="Load Common Lines" busy="Loading..." size="sm" />
-              <ButtonLink to={`${base}/planning?copy=1`} size="sm">
-                Copy Another Meeting
-              </ButtonLink>
             </div>
           }
         />

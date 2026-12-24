@@ -283,6 +283,12 @@ test("invitations are counted for a chair, and only a confirmed speaker or moder
   await da.invitedSpeakers.update(chair, waiting!.id, { invitation: "confirmed" });
   await da.programSessions.update(chair, session!.id, { moderatorInvitation: "confirmed" });
   assert.deepEqual((await printed()).slice(1), ["Jordan Sample", "Rowan Example"]);
+  await da.programSessions.update(chair, session!.id, {
+    moderator: "Sam Placeholder",
+    moderatorInvitation: "confirmed",
+  });
+  const [renamed] = await da.programSessions.listForEdition(chair, "fall");
+  assert.equal(renamed!.moderatorInvitation, null);
 });
 
 test("registration income is the money the branch keeps: refunds owed are out, a kept fee is in", () => {

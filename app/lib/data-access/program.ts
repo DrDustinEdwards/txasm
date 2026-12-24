@@ -140,6 +140,11 @@ export function createProgramSessions(db: DB) {
       if (patch.moderatorInvitation !== undefined) {
         set.moderatorInvitation = patch.moderatorInvitation;
       }
+      // An invitation belongs to the person: a new name does not inherit the status the form sent back unchanged.
+      const renamed = set.moderator !== undefined && set.moderator !== session.moderator;
+      if (renamed && set.moderatorInvitation === session.moderatorInvitation) {
+        set.moderatorInvitation = null;
+      }
       const edition = await db.query.edition.findFirst({
         where: eq(schema.edition.id, session.editionId),
       });
