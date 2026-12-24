@@ -67,7 +67,7 @@ export default function AdminSchoolNames({ loaderData }: Route.ComponentProps) {
   const { list } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
-  const add = useAddPanel(actionData);
+  const add = useAddPanel(actionData, "create");
   const errors = fieldErrorsOf(actionData);
 
   const columns: AdminListColumn<Alias>[] = [

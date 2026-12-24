@@ -8,6 +8,7 @@ const entry = (id: string, code: string | null, judges: [string, boolean][], own
   code,
   presenter: `Presenter ${id}`,
   own,
+  seats: judges.length,
   judges: judges.map(([judgeId, scored]) => ({ judgeId, scored })),
 });
 const judges = [
@@ -59,6 +60,11 @@ test("a chair's own entry is left out and counted, not shown as short of judges"
   assert.equal(c.rows.length, 1);
   assert.equal(c.hiddenOwn, 1);
   assert.equal(judgeCoverage([entry("a", "G1", [], true)], judges), null);
+});
+
+test("a seat that does not count leaves the entry short", () => {
+  const former = { ...entry("a", "G1", [["j1", false]]), seats: 0 };
+  assert.equal(judgeCoverage([former], judges)!.rows[0]!.needs, MIN_JUDGES);
 });
 
 test("codes sort in number order among entries with as many judges", () => {

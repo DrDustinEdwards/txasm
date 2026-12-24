@@ -35,7 +35,7 @@ export const invitedSpeaker = sqliteTable(
     }),
     talkTitle: text("talk_title"),
     bio: text("bio"), // sanitized HTML (em/sup/sub)
-    // Null for a speaker nobody tracked. An invited or declined one is never on the public or printed program.
+    // Null for a speaker nobody tracked. An invited or declined one is on no public program, and in no program PDF made since.
     invitation: text("invitation", { enum: ["invited", "confirmed", "declined"] }),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),

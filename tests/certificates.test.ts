@@ -2,10 +2,16 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import { type Actor, ForbiddenError, NotFoundError, ValidationError } from "../app/lib/data-access";
-import { certificateReady, signersSet } from "../app/lib/data-access/certificates";
+import {
+  CERTIFICATE_LIMITS,
+  certificateReady,
+  signersSet,
+} from "../app/lib/data-access/certificates";
+import type { AwardFace } from "../app/lib/data-access/certificate-awards";
+import { fromDescription } from "../app/lib/award-competition";
 import { renderCertificates } from "../app/lib/certificate-html";
 import { fillWording } from "../app/lib/print-page";
-import { fitSize } from "../app/lib/award-certificate-html";
+import { fitBlock, fitSize } from "../app/lib/award-certificate-html";
 import { awardNameParts, placeWords } from "../app/lib/certificate-wording";
 import { openTestData } from "./d1";
 
@@ -89,6 +95,12 @@ test("a field over its limit is refused", async () => {
     da.certificates.save(chair, "ed-c", { ...wording, signer1Name: "x".repeat(101) }),
     ValidationError,
   );
+  for (const awardText of ["x".repeat(401), "line\n".repeat(7) + "end"]) {
+    await assert.rejects(
+      da.certificates.save(chair, "ed-c", { ...wording, awardText }),
+      (error) => error instanceof ValidationError && /award text/.test(error.message),
+    );
+  }
 });
 
 test("wording with a word in braces the certificate cannot fill is refused, and the allowed ones are named", async () => {
@@ -295,4 +307,114 @@ test("placements and award names read as the certificate prints them", () => {
   // A very long name is set smaller, never wider than its space.
   assert.equal(fitSize("Al Lee", 40, 440), 40);
   assert.ok(fitSize("Maximiliana-Konstantina Wojciechowska-Vasquez de la Fuente", 40, 440) < 20);
+});
+
+/** One award certificate, printed for a winner with the fields a case changes. */
+const awardPage = (
+  change: {
+    name?: string;
+    award?: Partial<AwardFace>;
+    settings?: Partial<typeof wording>;
+    president?: string | null;
+  } = {},
+) =>
+  renderCertificates({
+    settings: { ...wording, awardHeading: "", awardText: "", ...change.settings, releasedAt: null },
+    kind: "award",
+    meeting: "Sample meeting",
+    president: change.president === undefined ? "Pat Sample" : change.president,
+    recipients: [
+      {
+        key: "k",
+        kind: "award",
+        name: change.name ?? "Bea Bell",
+        detail: "",
+        values: {
+          name: change.name ?? "Bea Bell",
+          award: "Sample Award",
+          presentation: "a poster",
+          student: "a Graduate Student",
+          dates: "March 26, 2027",
+        },
+        award: {
+          name: "Sample Award",
+          categoryLine: null,
+          place: null,
+          presents: true,
+          ...change.award,
+        },
+      },
+    ],
+  });
+
+test("an award certificate escapes the winner, and prints the date and both signers", () => {
+  const html = awardPage({
+    name: "Bea <img src=x> Bell",
+    settings: { signer1Name: "Lee Example", signer2Name: "Sam Second", signer2Title: "Secretary" },
+  });
+  assert.ok(html.includes("Bea &lt;img src=x&gt; Bell") && !html.includes("<img src=x>"));
+  assert.ok(html.includes("<span>March 26, 2027</span>"));
+  assert.ok(html.includes(">Lee Example<") && html.includes(">Sam Second, Secretary<"));
+  assert.ok(!html.includes("Pat Sample"));
+});
+
+test("a first signer's title with no name is not given to the president", () => {
+  const settings = { signer1Title: "Program Chair" };
+  const html = awardPage({ settings });
+  assert.ok(html.includes("Pat Sample, President") && !html.includes("Program Chair"));
+  assert.ok(!awardPage({ settings, president: null }).includes('class="signatures"'));
+});
+
+test("an award not given for a presentation says Certificate of Recognition and no sentence", () => {
+  const html = awardPage({ award: { presents: false } });
+  assert.ok(html.includes(">Certificate of Recognition<"));
+  assert.ok(!html.includes("Scientific") && !html.includes("State Meeting"));
+  assert.ok(awardPage().includes("for a poster presentation given by a Graduate Student"));
+});
+
+test("a linked abstract's format and level come before the award's, and Postdoctoral Fellow is read", async () => {
+  const db = await mf.getD1Database("DB");
+  const words = async () => {
+    const [bell] = (await da.certificates.forPrint(chair, "ed-c", "award")).recipients;
+    return [bell.values.presentation, bell.values.student];
+  };
+  await db.batch([
+    db.prepare("UPDATE abstract SET level = 'undergraduate', format = 'poster' WHERE id = 'a2'"),
+    db.prepare(
+      "UPDATE award SET description = 'Recognizes outstanding Oral Presentation of research by a Postdoctoral Fellow.' WHERE id = 'aw'",
+    ),
+  ]);
+  assert.deepEqual(await words(), ["a poster", "an Undergraduate Student"]);
+  await db.prepare("UPDATE award_recipient SET abstract_id = NULL WHERE id = 'ar1'").run();
+  assert.deepEqual(await words(), ["an oral", "a Postdoctoral Fellow"]);
+  await db.prepare("UPDATE award_recipient SET abstract_id = 'a2' WHERE id = 'ar1'").run();
+  assert.equal(fromDescription("Honors mentors of Postdoctoral Fellows.").level, null);
+});
+
+test("text is sized by its filled words, so the longest allowed still fits", () => {
+  const sizeOf = (html: string, part: string) =>
+    Number(new RegExp(`class="${part}" style="font-size:([\\d.]+)pt"`).exec(html)?.[1]);
+  assert.equal(sizeOf(awardPage(), "sentence"), 18);
+  assert.equal(sizeOf(awardPage(), "achievement"), 28);
+  assert.equal(sizeOf(awardPage(), "signature"), 14);
+  const longest = (text: string, max: number) => text.repeat(max).slice(0, max);
+  const full = awardPage({
+    award: { categoryLine: "Medical Microbiology" },
+    settings: {
+      awardText: longest("microbiology research ", CERTIFICATE_LIMITS.awardText),
+      signer1Name: longest("Maximiliana ", CERTIFICATE_LIMITS.signer1Name),
+      signer1Title: longest("Program Chair ", CERTIFICATE_LIMITS.signer1Title),
+    },
+  });
+  assert.ok(sizeOf(full, "sentence") >= 9 && sizeOf(full, "signature") >= 8);
+  // The words put in the braces count, not the braces.
+  const typed = { awardText: "{name} ".repeat(8) };
+  assert.ok(
+    sizeOf(awardPage({ name: "Maximiliana Wojciechowska", settings: typed }), "sentence") <
+      sizeOf(awardPage({ name: "Al Lee", settings: typed }), "sentence"),
+  );
+  // A word wider than the line, and typed line breaks, take lines too.
+  const box = { width: 100, height: 40, leading: 1 };
+  assert.ok(fitBlock("m".repeat(60), 20, box) < 10);
+  assert.equal(fitBlock("a\nb\nc\nd", 20, box), 10);
 });

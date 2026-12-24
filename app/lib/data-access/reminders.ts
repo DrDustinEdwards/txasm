@@ -1,8 +1,7 @@
 import { and, asc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isChair } from "./core";
-import type { AbstractFormat } from "../vocab";
-import { loadSheetTotals } from "./judging-facts";
+import { loadEntries, loadSheetTotals } from "./judging-facts";
 import { ownAbstractIds } from "./own-abstract";
 
 export type ReminderRole = "reviewer" | "judge";
@@ -20,13 +19,21 @@ export interface OpenWork {
 // or reviews them.
 export function createReminders(db: DB) {
   // A judge's sheet is due until it is scored under the rubric of the presentation's format, the test the judge's own
-  // list uses. A presentation not yet set as oral or poster has no sheet to fill in.
-  async function stillDue<T extends { assignmentId: string; format: AbstractFormat | null }>(
+  // list uses. A presentation not yet set as oral or poster, or no longer in the competition, has no sheet to fill in.
+  async function stillDue<T extends { assignmentId: string; abstractId: string }>(
     editionId: string,
     query: PromiseLike<T[]>,
   ): Promise<T[]> {
-    const [rows, sheets] = await Promise.all([query, loadSheetTotals(db, editionId)]);
-    return rows.filter((r) => !!r.format && sheets.total(r.assignmentId, r.format) === null);
+    const [rows, entries, sheets] = await Promise.all([
+      query,
+      loadEntries(db, editionId),
+      loadSheetTotals(db, editionId),
+    ]);
+    const formats = new Map(entries.map((e) => [e.id, e.format]));
+    return rows.filter((r) => {
+      const format = formats.get(r.abstractId);
+      return !!format && sheets.total(r.assignmentId, format) === null;
+    });
   }
 
   return {
@@ -80,7 +87,6 @@ export function createReminders(db: DB) {
                   userId: schema.user.id,
                   name: schema.user.name,
                   email: schema.user.email,
-                  format: schema.abstract.format,
                 })
                 .from(schema.judgeAssignment)
                 .innerJoin(
@@ -97,13 +103,7 @@ export function createReminders(db: DB) {
                     eq(schema.roleGrant.status, "active"),
                   ),
                 )
-                .where(
-                  and(
-                    eq(schema.judgeAssignment.editionId, editionId),
-                    // A judge scores a presentation, so an accepted abstract; a withdrawn one has none.
-                    ne(schema.abstract.status, "withdrawn"),
-                  ),
-                )
+                .where(eq(schema.judgeAssignment.editionId, editionId))
                 .orderBy(asc(schema.user.email), asc(schema.abstract.title)),
             );
       return group(

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lte, max, or, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import {
   type Actor,
@@ -14,6 +14,7 @@ import { isoDay } from "@drdustinedwards/site-helpers/xml";
 import { centralDay } from "../format";
 import {
   type AbstractSlot,
+  announced,
   programDays,
   PROGRAM_PUBLIC_STATUSES,
   type ProgramBookData,
@@ -23,6 +24,8 @@ import {
   type ProgramSessionResolved,
   listEditionSpeakers,
   listEditionSponsors,
+  invitationAfter,
+  loadPublicProgram,
   loadResolvedProgram,
   type PublicProgram,
 } from "./program-model";
@@ -98,6 +101,7 @@ export function createProgramSessions(db: DB) {
         .orderBy(desc(schema.programSession.sortOrder))
         .limit(1);
       const nextOrder = (last[0]?.sortOrder ?? -1) + 1;
+      const moderator = input.moderator?.trim() || null;
       const [created] = await db
         .insert(schema.programSession)
         .values({
@@ -107,8 +111,8 @@ export function createProgramSessions(db: DB) {
           startsAt: input.startsAt ?? null,
           endsAt: input.endsAt ?? null,
           location: input.location?.trim() || null,
-          moderator: input.moderator?.trim() || null,
-          moderatorInvitation: input.moderatorInvitation ?? null,
+          moderator,
+          moderatorInvitation: moderator ? input.moderatorInvitation : null,
           sortOrder: nextOrder,
         })
         .returning();
@@ -134,16 +138,14 @@ export function createProgramSessions(db: DB) {
       if (patch.location !== undefined) {
         set.location = patch.location?.trim() || null;
       }
-      if (patch.moderator !== undefined) {
-        set.moderator = patch.moderator?.trim() || null;
-      }
-      if (patch.moderatorInvitation !== undefined) {
-        set.moderatorInvitation = patch.moderatorInvitation;
-      }
-      // An invitation belongs to the person: a new name does not inherit the status the form sent back unchanged.
-      const renamed = set.moderator !== undefined && set.moderator !== session.moderator;
-      if (renamed && set.moderatorInvitation === session.moderatorInvitation) {
-        set.moderatorInvitation = null;
+      if (patch.moderator !== undefined || patch.moderatorInvitation !== undefined) {
+        const { moderator: name, moderatorInvitation: invitation } = session;
+        const { moderator = name, moderatorInvitation = invitation } = patch;
+        set.moderator = moderator?.trim() || null;
+        set.moderatorInvitation = invitationAfter(
+          { name, invitation },
+          { name: set.moderator, invitation: moderatorInvitation },
+        );
       }
       const edition = await db.query.edition.findFirst({
         where: eq(schema.edition.id, session.editionId),
@@ -209,7 +211,7 @@ export function createProgramSessions(db: DB) {
       if (!PROGRAM_PUBLIC_STATUSES.includes(ed.status)) return null;
       // The program, sponsors and speakers side by side rather than one trip after another.
       const [resolved, sponsorRows, speakerRows] = await Promise.all([
-        loadResolvedProgram(db, editionId, { publicOnly: true }),
+        loadPublicProgram(db, editionId),
         listEditionSponsors(db, editionId),
         listEditionSpeakers(db, editionId),
       ]);
@@ -291,6 +293,38 @@ export function createProgramSessions(db: DB) {
   };
 }
 
+/** When a session, an item, or a speaker of the program last changed. A speaker added since the PDF was made counts only
+ * once announced: the PDF never named them. */
+export async function programChangedAt(
+  db: DB,
+  editionId: string,
+  madeAt: Date,
+): Promise<Date | null> {
+  const { invitedSpeaker: speaker, programItem: item, programSession: session } = schema;
+  const rows = await Promise.all([
+    db
+      .select({ at: max(session.updatedAt) })
+      .from(session)
+      .where(eq(session.editionId, editionId)),
+    db
+      .select({ at: max(item.updatedAt) })
+      .from(item)
+      .innerJoin(session, eq(item.sessionId, session.id))
+      .where(eq(session.editionId, editionId)),
+    db
+      .select({ at: max(speaker.updatedAt) })
+      .from(speaker)
+      .where(
+        and(
+          eq(speaker.editionId, editionId),
+          or(lte(speaker.createdAt, madeAt), announced(speaker.invitation)),
+        ),
+      ),
+  ]);
+  const times = rows.flatMap(([row]) => row?.at?.getTime() ?? []);
+  return times.length > 0 ? new Date(Math.max(...times)) : null;
+}
+
 export function createProgram(db: DB) {
   return {
     // Public, not gated: the slot of each abstract on a meeting's published program, keyed by abstract id. Only a
@@ -360,7 +394,7 @@ export function createProgram(db: DB) {
       });
       const identity = settingsRow ? resolveSettings(settingsRow) : null;
 
-      const resolved = await loadResolvedProgram(db, editionId, { publicOnly: true });
+      const resolved = await loadPublicProgram(db, editionId);
 
       const speakers = await listEditionSpeakers(db, editionId);
 

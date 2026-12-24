@@ -78,6 +78,33 @@ export function sameName(a: string, b: string): boolean {
   return x || y ? x === y : a.trim() === b.trim();
 }
 
+/** Who somebody is on an abstract: their proven addresses, their recorded names (normalized) and their person records. */
+export interface Identity {
+  emails: Set<string>;
+  names: Set<string>;
+  personIds: Set<string>;
+}
+
+export interface AuthorLine {
+  userId: string | null;
+  personId: string | null;
+  email: string | null;
+  firstName: string;
+  lastName: string;
+}
+
+/** Whether an author line is this person's: by account, address or person record, or by name on a line with none of them. */
+export function isAuthorLine(who: Identity, userId: string, line: AuthorLine): boolean {
+  if (!line.userId && !line.personId && !line.email) {
+    return who.names.has(normalizeName(`${line.firstName} ${line.lastName}`));
+  }
+  return (
+    line.userId === userId ||
+    (!!line.email && who.emails.has(line.email.trim().toLowerCase())) ||
+    (!!line.personId && who.personIds.has(line.personId))
+  );
+}
+
 /** The given and family parts of a printed name, for the person record. */
 export function splitPersonName(name: string): {
   givenName: string | null;

@@ -1,7 +1,13 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
-import { type Actor, ForbiddenError, NotFoundError, ValidationError } from "../app/lib/data-access";
+import {
+  type Actor,
+  FieldErrors,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from "../app/lib/data-access";
 import {
   addDays,
   bySection,
@@ -16,6 +22,8 @@ import {
   sumLines,
 } from "../app/lib/planning";
 import { checklistFor, commonLines } from "../app/lib/planning-checklist";
+import type { Invitation } from "../app/lib/vocab";
+import { fileState } from "capsomer/behavior/generated-file";
 import { insertUser, openTestData } from "./d1";
 
 // A meeting's plan: who may open it, the checklist's dates, and copying a plan to the next meeting.
@@ -49,6 +57,22 @@ const line = {
   note: null,
 };
 
+/** A room, contact, or meal with nothing typed but what a case adds. */
+const BLANK = {
+  usedOn: null,
+  startsAt: null,
+  endsAt: null,
+  purpose: null,
+  organization: null,
+  email: null,
+  phone: null,
+  servedOn: null,
+  servedAt: null,
+  headcount: null,
+  caterer: null,
+  note: null,
+};
+
 before(async () => {
   ({ mf, da } = await openTestData());
   db = await mf.getD1Database("DB");
@@ -63,6 +87,7 @@ before(async () => {
     meeting("fall", "fall", 2026, FALL),
     meeting("spring", "spring", 2027, SPRING),
     meeting("undated", "fall", 2027, null),
+    meeting("stale", "spring", 2028, null),
   ]);
 });
 after(() => mf.dispose());
@@ -118,13 +143,26 @@ test("everyone who may open the meeting's page may plan it, and no one else", as
   for (const who of [chair, admin, officer("meetings"), officer("registrations")]) {
     assert.deepEqual(await da.planning.tasks(who, "fall"), []);
   }
+  // Every method there is, so one added later is held to it too. Each may refuse before it reads its other arguments.
+  const calls = Object.entries(da.planning) as [string, (...args: unknown[]) => Promise<unknown>][];
+  const steps: Record<string, unknown[]> = {
+    saveTask: [null, task],
+    saveLine: [null, line],
+    savePricing: [{ people: 1, registrationCents: null, taxBps: null }],
+    saveVenueNotes: [{ arrival: null, equipment: null, contract: null }],
+    saveRoom: [null, { ...BLANK, room: "Hall A" }],
+    saveLink: [null, { label: "Schedule", url: "https://example.com" }],
+    saveContact: [null, { ...BLANK, role: "Food", name: "Sample Caterer" }],
+    saveMeal: [null, { ...BLANK, name: "Lunch" }],
+    setStepDone: ["none", { at: 0, title: "Call" }, true],
+    setDone: ["none", true],
+    copyFrom: ["spring", ["tasks"], false],
+  };
+  assert.ok(calls.length >= 25);
   for (const who of [officer("awards"), { userId: "u", grants: [] } as Actor]) {
-    await assert.rejects(da.planning.tasks(who, "fall"), ForbiddenError);
-    await assert.rejects(da.planning.budget(who, "fall"), ForbiddenError);
-    await assert.rejects(da.planning.venue(who, "fall"), ForbiddenError);
-    await assert.rejects(da.planning.ownerNames(who, "fall"), ForbiddenError);
-    await assert.rejects(da.planning.saveTask(who, "fall", null, task), ForbiddenError);
-    await assert.rejects(da.planning.loadChecklist(who, "fall"), ForbiddenError);
+    for (const [name, call] of calls) {
+      await assert.rejects(call(who, "fall", ...(steps[name] ?? ["none"])), ForbiddenError, name);
+    }
   }
   await assert.rejects(da.planning.tasks(chair, "spring"), ForbiddenError);
 });
@@ -171,7 +209,7 @@ test("a row is changed only through its own meeting, and a bad value is refused"
     ValidationError,
   );
   const link = { label: "Volunteer schedule", url: "javascript:alert(1)" };
-  await assert.rejects(da.planning.saveLink(chair, "fall", null, link), ValidationError);
+  await assert.rejects(da.planning.saveLink(chair, "fall", null, link), /http:\/\/ or https:\/\//);
   const room = { room: "Hall A", usedOn: null, purpose: null, note: null };
   await assert.rejects(
     da.planning.saveRoom(chair, "fall", null, { ...room, startsAt: "15:00", endsAt: "08:00" }),
@@ -187,6 +225,27 @@ test("a row is changed only through its own meeting, and a bad value is refused"
   await assert.rejects(
     da.planning.saveMeal(chair, "fall", null, { ...meal, headcount: 2, servedAt: "25:00" }),
     ValidationError,
+  );
+});
+
+test("text that is too long is refused on its field, never cut", async () => {
+  const onField = (id: string) => (error: unknown) =>
+    error instanceof FieldErrors && error.fields.length === 1 && error.fields[0]!.id === id;
+  const save = (patch: object) => da.planning.saveTask(chair, "fall", null, { ...task, ...patch });
+  await assert.rejects(save({ note: "n".repeat(2001) }), onField("note"));
+  await assert.rejects(save({ owner: "n".repeat(201) }), onField("owner"));
+  await assert.rejects(save({ steps: ["n".repeat(201)] }), onField("steps"));
+  await assert.rejects(save({ steps: Array(21).fill("Call") }), onField("steps"));
+  const contact = { ...BLANK, role: "Food", name: "Sample Caterer", phone: "5".repeat(41) };
+  await assert.rejects(da.planning.saveContact(chair, "fall", null, contact), onField("phone"));
+  // The browser counts a line break as one character; a form sent without script sends two.
+  const contract = `${"n".repeat(999)}\r\n${"n".repeat(1000)}`;
+  const notes = { arrival: null, equipment: null, contract };
+  await da.planning.saveVenueNotes(chair, "fall", notes);
+  assert.equal((await da.planning.venue(chair, "fall")).notes.contract?.length, 2000);
+  await assert.rejects(
+    da.planning.saveVenueNotes(chair, "fall", { ...notes, contract: `${contract}n` }),
+    onField("contract"),
   );
 });
 
@@ -246,6 +305,21 @@ test("a step is ticked in place, and keeps its tick when the task is saved again
   ]);
 });
 
+test("of two steps with the same words, each keeps its own tick", async () => {
+  const steps = ["Call", "Call", "Send"];
+  const input = { ...task, title: "Call twice", steps };
+  await da.planning.saveTask(chair, "fall", null, input);
+  const find = async () =>
+    (await da.planning.tasks(chair, "fall")).find((t) => t.title === "Call twice")!;
+  const { id } = await find();
+  await da.planning.setStepDone(chair, "fall", id, { at: 1, title: "Call" }, true);
+  await da.planning.saveTask(chair, "fall", id, { ...input, steps: [...steps, "Call"] });
+  assert.deepEqual(
+    (await find()).steps?.map((step) => step.done),
+    [false, true, false, false],
+  );
+});
+
 test("invitations are counted for a chair, and only a confirmed speaker or moderator is on the program", async () => {
   const speaker = (name: string, invitation: "invited" | "confirmed" | null) =>
     da.invitedSpeakers.create(chair, { editionId: "fall", name, invitation });
@@ -283,12 +357,87 @@ test("invitations are counted for a chair, and only a confirmed speaker or moder
   await da.invitedSpeakers.update(chair, waiting!.id, { invitation: "confirmed" });
   await da.programSessions.update(chair, session!.id, { moderatorInvitation: "confirmed" });
   assert.deepEqual((await printed()).slice(1), ["Jordan Sample", "Rowan Example"]);
-  await da.programSessions.update(chair, session!.id, {
-    moderator: "Sam Placeholder",
-    moderatorInvitation: "confirmed",
+});
+
+test("a new name does not inherit the last person's invitation, for a speaker and a moderator alike", async () => {
+  await db.prepare("UPDATE edition SET status = 'scheduled' WHERE id = 'fall'").run();
+  const speaker = (await da.invitedSpeakers.create(chair, { editionId: "fall", name: "First" }))!;
+  const { id } = (await da.programSessions.listForEdition(chair, "fall"))[0]!;
+  const people = {
+    speaker: async (name: string, invitation: Invitation | null) =>
+      (await da.invitedSpeakers.update(chair, speaker.id, { name, invitation }))!.invitation,
+    moderator: async (moderator: string, moderatorInvitation: Invitation | null) =>
+      (await da.programSessions.update(chair, id, { moderator, moderatorInvitation }))!
+        .moderatorInvitation,
+  };
+  const isPublic = async (name: string) => {
+    const shown = JSON.stringify(await da.programSessions.getPublicProgram("fall"));
+    assert.ok(!shown.includes("nvitation"), "no one's status is in the public program");
+    return shown.includes(name);
+  };
+  for (const [who, save] of Object.entries(people)) {
+    let n = 0;
+    for (const status of ["invited", "confirmed", "declined"] as const) {
+      const [was, next] = [`Old ${who} ${++n}`, `New ${who} ${n}`];
+      await save(was, null);
+      await save(was, status);
+      assert.equal(await isPublic(was), status === "confirmed", `${who} ${status}`);
+      assert.equal(await save(next, status), "invited", `${who} ${status}`);
+      assert.equal(await isPublic(next), false, `${who} ${status}`);
+    }
+    // Changed in the same save, it is the new person's own; one nobody tracked stays untracked.
+    assert.equal(await save(`Told ${who}`, "confirmed"), "confirmed");
+    assert.equal(await isPublic(`Told ${who}`), true);
+    await save(`Told ${who}`, null);
+    assert.equal(await save(`Untracked ${who}`, null), null);
+    assert.equal(await isPublic(`Untracked ${who}`), true);
+  }
+  await people.moderator("Sam Placeholder", "confirmed");
+  assert.equal(await people.moderator(" ", "confirmed"), null);
+});
+
+test("a program PDF is out of date once a person on the program changes, until it is made again", async () => {
+  const at = (ms: number) => new Date(Date.now() + ms).getTime();
+  const { id } = await da.documents.recordGenerating(chair, {
+    editionId: "fall",
+    category: "program",
   });
-  const [renamed] = await da.programSessions.listForEdition(chair, "fall");
-  assert.equal(renamed!.moderatorInvitation, null);
+  await da.documents.recordReady(chair, id, { r2Key: "a.pdf", fileName: "a.pdf" });
+  await da.documents.publish(chair, id);
+  const state = async () =>
+    fileState((await da.documents.getGeneratedForEdition(chair, "fall", "program"))?.record).state;
+  const madeAt = (ms: number) =>
+    db.prepare("UPDATE document SET generated_at = ? WHERE id = ?").bind(at(ms), id).run();
+  await madeAt(1000);
+  assert.equal(await state(), "ready");
+  // Made before a change to someone it could name.
+  const speaker = (await da.invitedSpeakers.listForEdition(chair, "fall"))[0]!;
+  const past = at(-60_000);
+  await db.batch(
+    ["program_session", "invited_speaker", "program_item"].map((table) =>
+      db.prepare(`UPDATE ${table} SET created_at = ?, updated_at = ?`).bind(past, past),
+    ),
+  );
+  await madeAt(-30_000);
+  assert.equal(await state(), "ready");
+  // Someone invited since was never on it.
+  const added = await da.invitedSpeakers.create(chair, {
+    editionId: "fall",
+    name: "Later Example",
+    invitation: "invited",
+  });
+  assert.equal(await state(), "ready");
+  await da.invitedSpeakers.remove(chair, added!.id);
+  await da.invitedSpeakers.update(chair, speaker.id, { invitation: "declined" });
+  assert.equal(await state(), "stale");
+  await madeAt(1000);
+  assert.equal(await state(), "ready");
+  await madeAt(-30_000);
+  await db.prepare("UPDATE invited_speaker SET updated_at = ?").bind(past).run();
+  assert.equal(await state(), "ready");
+  const [session] = await da.programSessions.listForEdition(chair, "fall");
+  await da.programSessions.update(chair, session!.id, { moderatorInvitation: "declined" });
+  assert.equal(await state(), "stale");
 });
 
 test("registration income is the money the branch keeps: refunds owed are out, a kept fee is in", () => {
@@ -392,6 +541,11 @@ test("a copied plan moves its days, starts its tasks again, and fills only empty
     /already has/,
   );
   assert.equal((await da.planning.tasks(admin, "spring")).length, was.length);
+
+  // Only what was copied is reported: this plan has a task of its own since the page was opened.
+  await da.planning.saveTask(admin, "stale", null, task);
+  const partly = await da.planning.copyFrom(admin, "stale", "fall", ["tasks", "meals"], false);
+  assert.deepEqual(partly.copied, ["Meals"]);
 
   // Without a start there is nothing to count the days from, so they are left blank.
   const blank = await da.planning.copyFrom(admin, "undated", "fall", ["tasks"], true);

@@ -1,8 +1,9 @@
 // What judging reads about a meeting's competition entries and its judges. Nothing here checks who is asking; the
 // callers in judging.ts and judging-scores.ts do.
-import { and, asc, eq, isNotNull, isNull, sql, sum } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, or, sql, sum } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import { provesIdentity } from "./people-find";
+import { identitiesOf } from "./own-abstract";
 import * as schema from "../../db/schema";
 import { STUDENT_LEVELS, type AbstractFormat, type StudentLevel } from "../vocab";
 import { type DB, DeadlinePassedError } from "./core";
@@ -80,11 +81,14 @@ export async function loadEntries(
 
   return rows.map((row) => {
     const mine = authors.filter((a) => a.abstractId === row.id);
-    const presenter = mine.find((a) => a.isPresenting) ?? mine[0];
+    const presenting = mine.filter((a) => a.isPresenting);
+    const presenters = presenting.length > 0 ? presenting : mine.slice(0, 1);
     const printed = places.filter((p) => p.abstractId === row.id);
-    const linked = printed.filter((p) => presenter && p.authorId === presenter.id);
     // A presenter with no affiliation ticked is taken to be at every institution on the abstract.
-    const institutions = (linked.length > 0 ? linked : printed).map((p) => p.institution);
+    const institutions = presenters.flatMap((presenter) => {
+      const linked = printed.filter((p) => p.authorId === presenter.id);
+      return (linked.length > 0 ? linked : printed).map((p) => p.institution);
+    });
     return {
       id: row.id,
       title: row.title,
@@ -94,8 +98,8 @@ export async function loadEntries(
       category: row.category,
       submitterId: row.submitterId,
       mentorEmail: row.mentorEmail,
-      authors: mine.map((a) => ({ userId: a.userId, email: a.email })),
-      presenter: presenter ? `${presenter.firstName} ${presenter.lastName}`.trim() : "",
+      authors: mine,
+      presenter: presenters.map((a) => `${a.firstName} ${a.lastName}`.trim()).join(", "),
       presenterInstitutions: [...new Set(institutions)],
       session: row.sessionTitle
         ? {
@@ -110,27 +114,43 @@ export async function loadEntries(
 
 export interface JudgeRow extends JudgeFacts {
   name: string | null;
+  email: string;
+  /** Whether they still hold the meeting's judge grant. */
+  active: boolean;
   /** The institution the chair typed for this judge, if any. */
   institution: string;
 }
 
 /**
- * The people holding an active judge grant for the meeting. A judge's institutions are the one the chair typed, the
+ * The meeting's judges, and the former ones still on an entry, whose scores count. A judge's institutions are the one the chair typed, the
  * one on the registration they made for this meeting and the one on their person record, each matched by their sign-in
  * address.
  */
-export async function loadJudges(db: DB, editionId: string): Promise<JudgeRow[]> {
+export async function loadJudgesAndFormer(db: DB, editionId: string): Promise<JudgeRow[]> {
+  const onEntries = db
+    .select({ id: schema.judgeAssignment.judgeId })
+    .from(schema.judgeAssignment)
+    .where(eq(schema.judgeAssignment.editionId, editionId));
   const rows = await db
     .select({
       userId: schema.user.id,
+      grantId: schema.roleGrant.id,
       name: schema.user.name,
       email: schema.user.email,
       typed: schema.judgeProfile.institution,
       registered: schema.registration.institution,
       onRecord: schema.person.institution,
     })
-    .from(schema.roleGrant)
-    .innerJoin(schema.user, eq(schema.roleGrant.userId, schema.user.id))
+    .from(schema.user)
+    .leftJoin(
+      schema.roleGrant,
+      and(
+        eq(schema.roleGrant.userId, schema.user.id),
+        eq(schema.roleGrant.editionId, editionId),
+        eq(schema.roleGrant.role, "judge"),
+        eq(schema.roleGrant.status, "active"),
+      ),
+    )
     .leftJoin(
       schema.judgeProfile,
       and(
@@ -155,22 +175,26 @@ export async function loadJudges(db: DB, editionId: string): Promise<JudgeRow[]>
       schema.person,
       and(eq(schema.person.id, schema.personEmail.personId), isNull(schema.person.mergedIntoId)),
     )
-    .where(
-      and(
-        eq(schema.roleGrant.editionId, editionId),
-        eq(schema.roleGrant.role, "judge"),
-        eq(schema.roleGrant.status, "active"),
-      ),
-    )
+    .where(or(isNotNull(schema.roleGrant.id), inArray(schema.user.id, onEntries)))
     .orderBy(asc(schema.user.email));
+  const identities = await identitiesOf(
+    db,
+    rows.map((row) => row.email),
+  );
   return rows.map((row) => ({
     userId: row.userId,
+    active: row.grantId !== null,
+    identity: identities.get(row.email.trim().toLowerCase())!,
     name: row.name,
     email: row.email,
     institution: row.typed ?? "",
     institutions: [row.typed, row.registered, row.onRecord].filter((v): v is string => !!v),
   }));
 }
+
+/** The people holding an active judge grant for the meeting. */
+export const loadJudges = async (db: DB, editionId: string) =>
+  (await loadJudgesAndFormer(db, editionId)).filter((judge) => judge.active);
 
 /** The conflicts judges declared themselves, and the same as a set of pairKey strings. */
 export async function loadDeclared(db: DB, editionId: string) {

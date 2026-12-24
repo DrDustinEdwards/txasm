@@ -2,7 +2,7 @@
 // where it says nothing they are read from its description ("... Oral Presentation of Graduate Student research in
 // Medical Microbiology."). Pure, so the results page, the certificates and the award's form agree.
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
-import type { AbstractFormat, StudentLevel } from "./vocab";
+import type { AbstractFormat, AbstractLevel, StudentLevel } from "./vocab";
 
 export interface AwardCompetitionRecord {
   description: string | null;
@@ -12,7 +12,7 @@ export interface AwardCompetitionRecord {
 }
 
 export interface AwardCompetition {
-  level: StudentLevel | null;
+  level: AbstractLevel | null;
   format: AbstractFormat | null;
   categoryLine: string | null;
 }
@@ -24,7 +24,9 @@ export function fromDescription(description: string | null): AwardCompetition {
       ? "undergraduate"
       : /\bGraduate Student research/.test(text)
         ? "graduate"
-        : null,
+        : /\bPostdoctoral Fellow\b/.test(text)
+          ? "postdoctoral"
+          : null,
     format: /\bOral Presentation/.test(text)
       ? "oral"
       : /\bPoster Presentation/.test(text)

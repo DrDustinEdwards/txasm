@@ -158,7 +158,7 @@ export default function Sponsors({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const { open, toggle } = useEditPanels(actionData);
-  const add = useAddPanel(actionData);
+  const add = useAddPanel(actionData, "create");
   const errors = fieldErrorsOf(actionData);
   const base = `/admin/editions/${edition.id}/sponsors`;
 

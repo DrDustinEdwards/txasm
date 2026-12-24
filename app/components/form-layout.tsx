@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { useNavigation } from "react-router";
+import { useLocation, useNavigation } from "react-router";
 import { ButtonLink } from "capsomer/react/link";
 import { Text } from "capsomer/react/text";
 import "~/styles/admin-forms.css";
@@ -150,33 +150,54 @@ export function DangerSection({ title, children }: { title: string; children: Re
   );
 }
 
-/** What a post that finished without a refusal does to an open panel: it closes. A refusal leaves it open, with its
- * message. `actionData` is the page's own. */
-function useClosesOnSuccess(actionData: unknown, close: () => void) {
+/** What is open on a page. A finished post closes only what it saved (`afterSave` gets its form): another form keeps its
+ * unsaved text, and a refusal closes nothing. A move to another record's page starts again, so no form keeps the last
+ * record's values. `actionData` is the page's own. */
+function usePanels<T>(actionData: unknown, initial: T, afterSave: (form: FormData, now: T) => T) {
   const navigation = useNavigation();
-  const posting = navigation.state !== "idle" && navigation.formData != null;
-  const [was, setWas] = useState(false);
-  if (posting !== was) {
-    setWas(posting);
+  const { pathname } = useLocation();
+  const sent = (navigation.state !== "idle" && navigation.formData) || null;
+  const [open, setOpen] = useState(initial);
+  const [was, setWas] = useState({ sent, pathname });
+  if (was.sent !== sent || was.pathname !== pathname) {
+    setWas({ sent, pathname });
+    const saved = was.sent;
     const refused =
       actionData != null &&
       typeof actionData === "object" &&
       ("error" in actionData || "fieldErrors" in actionData);
-    if (was && !posting && !refused) close();
+    if (was.pathname !== pathname) setOpen(initial);
+    else if (saved && !sent && !refused) setOpen((now) => afterSave(saved, now));
   }
+  return [open, setOpen] as const;
 }
 
-/** The state of an add panel that opens on demand: the page's Add button opens it, Cancel or a good save closes it. */
-export function useAddPanel(actionData: unknown, initial = false) {
-  const [open, setOpen] = useState(initial);
-  useClosesOnSuccess(actionData, () => setOpen(false));
+/** Whether this post came from the add form of `intent`: the same intent with a row's `id` is that row's form. */
+export const isAddOf = (form: FormData, intent: string) =>
+  form.get("intent") === intent && !form.has("id");
+
+/** The rows still open once this form is saved: all but the one whose id it carries. */
+export function openAfter(form: FormData, open: ReadonlySet<string>): ReadonlySet<string> {
+  const posted = new Set(form.values());
+  return new Set([...open].filter((id) => !posted.has(id)));
+}
+
+/** The state of an add panel that opens on demand: the page's Add button opens it, and Cancel or a good save of its own
+ * form (the one that posts `intent`) closes it. */
+export function useAddPanel(actionData: unknown, intent: string, initial = false) {
+  const [open, setOpen] = usePanels(
+    actionData,
+    initial,
+    (form, now) => now && !isAddOf(form, intent),
+  );
   return { open, show: () => setOpen(true), hide: () => setOpen(false) };
 }
 
-/** The set of rows whose edit panel is open, closed again by a good save. */
-export function useEditPanels(actionData: unknown, initial: readonly string[] = []) {
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set(initial));
-  useClosesOnSuccess(actionData, () => setOpen(new Set()));
+const NO_ROWS: ReadonlySet<string> = new Set();
+
+/** The set of rows whose edit panel is open; a good save closes its own row. */
+export function useEditPanels(actionData: unknown) {
+  const [open, setOpen] = usePanels(actionData, NO_ROWS, openAfter);
   const toggle = (id: string) =>
     setOpen((now) => {
       const next = new Set(now);

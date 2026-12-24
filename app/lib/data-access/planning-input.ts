@@ -1,12 +1,10 @@
 // What each form of a meeting's plan may hold, checked and trimmed before it is stored.
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import { isHttpUrl } from "@dustinedwards/site-runtime/url";
-import { isDay, isPlanArea, PLAN_PAGES } from "../planning";
-import { clipText, ValidationError } from "./core";
+import { isDay, isPlanArea, PLAN_LIMITS, PLAN_PAGES } from "../planning";
+import { FieldErrors, ValidationError } from "./core";
 
-const NAME_MAX = 200;
-const NOTE_MAX = 2000;
-const STEPS_MAX = 20;
+const { name: NAME_MAX, note: NOTE_MAX, steps: STEPS_MAX } = PLAN_LIMITS;
 const COUNT_MAX = 100_000;
 /** The most one line or estimate may hold, in cents: $10 million, far past any meeting, so a slip of the keys is refused. */
 const AMOUNT_MAX = 1_000_000_000;
@@ -70,8 +68,19 @@ export interface VenueNotes {
   contract: string | null;
 }
 
-const named = (value: string, what: string) => {
-  const text = clipText(value, NAME_MAX);
+const refuse = (id: string, text: string) => new FieldErrors([{ id, text }]);
+/** Typed text trimmed; empty is null. Too long is refused on its field (`id`), never cut. A line break counts as one
+ * character, as the browser counts it, though a form can send it as two. */
+const typed = (id: string, value: string | null, max: number = NAME_MAX) => {
+  const text = (value ?? "").replaceAll("\r\n", "\n").trim();
+  if (text.length > max) {
+    const [n, most] = [text.length, max].map((count) => count.toLocaleString("en-US"));
+    throw refuse(id, `This is ${n} characters. Use ${most} or fewer.`);
+  }
+  return text || null;
+};
+const named = (id: string, value: string, what: string) => {
+  const text = typed(id, value);
   if (!text) throw new ValidationError(`Enter ${what}.`);
   return text;
 };
@@ -105,14 +114,18 @@ export function cleanTask(input: TaskInput) {
   if (input.page !== null && !PLAN_PAGES.some((page) => page.id === input.page)) {
     throw new ValidationError("Choose a page from the list.");
   }
+  const steps = input.steps.flatMap((step) => typed("steps", step) ?? []);
+  if (steps.length > STEPS_MAX) {
+    throw refuse("steps", `This is ${steps.length} steps. Use ${STEPS_MAX} or fewer.`);
+  }
   return {
     area: input.area,
-    title: named(input.title, "the task"),
-    owner: clipText(input.owner, NAME_MAX),
+    title: named("title", input.title, "the task"),
+    owner: typed("owner", input.owner),
     dueOn: day(input.dueOn),
     page: input.page,
-    note: clipText(input.note, NOTE_MAX),
-    steps: input.steps.flatMap((step) => clipText(step, NAME_MAX) ?? []).slice(0, STEPS_MAX),
+    note: typed("note", input.note, NOTE_MAX),
+    steps,
   };
 }
 
@@ -122,37 +135,37 @@ export function cleanLine(input: LineInput) {
   }
   return {
     kind: input.kind,
-    section: clipText(input.section, NAME_MAX),
-    label: named(input.label, "what the line is for"),
+    section: typed("section", input.section),
+    label: named("label", input.label, "what the line is for"),
     quantity: count(input.quantity, "the quantity"),
     unitCents: amount(input.unitCents),
     taxed: input.kind === "expense" && input.taxed,
     actualCents: amount(input.actualCents),
-    note: clipText(input.note, NOTE_MAX),
+    note: typed("note", input.note, NOTE_MAX),
   };
 }
 
 export function cleanContact(input: ContactInput) {
-  const email = clipText(input.email, NAME_MAX)?.toLowerCase() ?? null;
-  if (email && !isEmail(email)) throw new ValidationError("Enter a valid email address.");
+  const email = typed("email", input.email)?.toLowerCase() ?? null;
+  if (email && !isEmail(email)) throw refuse("email", "Enter a valid email address.");
   return {
-    role: named(input.role, "what they help with"),
-    name: named(input.name, "a name"),
-    organization: clipText(input.organization, NAME_MAX),
+    role: named("role", input.role, "what they help with"),
+    name: named("name", input.name, "a name"),
+    organization: typed("organization", input.organization),
     email,
-    phone: clipText(input.phone, 40),
-    note: clipText(input.note, NOTE_MAX),
+    phone: typed("phone", input.phone, PLAN_LIMITS.phone),
+    note: typed("note", input.note, NOTE_MAX),
   };
 }
 
 export function cleanMeal(input: MealInput) {
   return {
-    name: named(input.name, "the meal"),
+    name: named("name", input.name, "the meal"),
     servedOn: day(input.servedOn),
     servedAt: time(input.servedAt),
     headcount: count(input.headcount, "the headcount"),
-    caterer: clipText(input.caterer, NAME_MAX),
-    note: clipText(input.note, NOTE_MAX),
+    caterer: typed("caterer", input.caterer),
+    note: typed("note", input.note, NOTE_MAX),
   };
 }
 
@@ -162,21 +175,21 @@ export function cleanRoom(input: RoomInput) {
     throw new ValidationError("The room has to end after it starts.");
   }
   return {
-    room: named(input.room, "the room"),
+    room: named("room", input.room, "the room"),
     usedOn: day(input.usedOn),
     startsAt,
     endsAt,
-    purpose: clipText(input.purpose, NAME_MAX),
-    note: clipText(input.note, NOTE_MAX),
+    purpose: typed("purpose", input.purpose),
+    note: typed("note", input.note, NOTE_MAX),
   };
 }
 
 export function cleanLink(input: LinkInput) {
-  const url = input.url.trim();
-  if (!isHttpUrl(url) || url.length > NOTE_MAX) {
-    throw new ValidationError("Enter a link that starts with https://.");
+  const url = typed("url", input.url, PLAN_LIMITS.url);
+  if (!url || !isHttpUrl(url)) {
+    throw refuse("url", "Enter a link that starts with http:// or https://.");
   }
-  return { label: named(input.label, "a name for the link"), url };
+  return { label: named("label", input.label, "a name for the link"), url };
 }
 
 export function cleanPricing(input: PricingInput) {
@@ -192,7 +205,7 @@ export function cleanPricing(input: PricingInput) {
 }
 
 export const cleanNotes = (input: VenueNotes): VenueNotes => ({
-  arrival: clipText(input.arrival, NOTE_MAX),
-  equipment: clipText(input.equipment, NOTE_MAX),
-  contract: clipText(input.contract, NOTE_MAX),
+  arrival: typed("arrival", input.arrival, NOTE_MAX),
+  equipment: typed("equipment", input.equipment, NOTE_MAX),
+  contract: typed("contract", input.contract, NOTE_MAX),
 });

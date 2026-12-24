@@ -71,7 +71,8 @@ interface ProgramItemResolved {
   customTitle: string | null; // plain text
 }
 
-export interface ProgramSessionResolved {
+/** A session as the public and the printed program show it. */
+export interface PublicProgramSession {
   id: string;
   title: string;
   sessionDate: Date | null;
@@ -79,9 +80,12 @@ export interface ProgramSessionResolved {
   endsAt: Date | null;
   location: string | null;
   moderator: string | null; // plain text, escaped at render time
-  moderatorInvitation: Invitation | null;
   sortOrder: number;
   items: ProgramItemResolved[];
+}
+
+export interface ProgramSessionResolved extends PublicProgramSession {
+  moderatorInvitation: Invitation | null;
 }
 
 export interface ProgramAbstractOption {
@@ -96,7 +100,7 @@ export interface ProgramAbstractOption {
 // One day of the program: its key (yyyy-mm-dd, or capsomer's NO_DATE for
 // sessions with no date) and its time slots, each one session or several that
 // overlap in time as parallel tracks (Capsomer's Schedule).
-export type ProgramDay = ScheduleDay<ProgramSessionResolved>;
+export type ProgramDay<S = PublicProgramSession> = ScheduleDay<S>;
 
 export interface PublicProgram {
   days: ProgramDay[];
@@ -105,7 +109,7 @@ export interface PublicProgram {
 }
 
 export interface ProgramSchedule {
-  days: ProgramDay[];
+  days: ProgramDay<ProgramSessionResolved>[];
   meetingStartsAt: Date | null;
   meetingEndsAt: Date | null;
 }
@@ -132,7 +136,7 @@ export interface ProgramBookData {
 // then within a day into slots: overlapping [startsAt, endsAt) run in parallel,
 // ordered by location; sessions with no time each stand alone. The no-date
 // bucket is last.
-export function programDays(sessions: ProgramSessionResolved[]): ProgramDay[] {
+export function programDays<S extends PublicProgramSession>(sessions: S[]): ProgramDay<S>[] {
   return groupByDay(
     sessions,
     (s) => ({
@@ -297,8 +301,17 @@ export async function acceptedAbstractsInBookOrder(
 // only invited, or after declining. The slot keeps its kind label ("Invited speaker") until then.
 const isAnnounced = (invitation: Invitation | null) =>
   invitation === null || invitation === "confirmed";
-const announced = (column: typeof schema.invitedSpeaker.invitation) =>
+export const announced = (column: typeof schema.invitedSpeaker.invitation) =>
   or(isNull(column), eq(column, "confirmed"));
+
+type Invited = { name: string | null; invitation: Invitation | null };
+/** The status to save with a speaker's or a moderator's name. It belongs to the person: under a new name a status sent
+ * back unchanged starts again at invited, one the chair changed in the same save is kept, and no name has none. */
+export function invitationAfter(was: Invited, now: Invited): Invitation | null {
+  if (!now.name) return null;
+  const carried = now.name !== was.name && now.invitation === was.invitation;
+  return carried && now.invitation ? "invited" : now.invitation;
+}
 
 // Turn raw session and item rows into the resolved shape the builder and the
 // public view render. Abstract items get their presentation code from the
@@ -373,7 +386,7 @@ async function resolveProgram(
       startsAt: s.startsAt,
       endsAt: s.endsAt,
       location: s.location,
-      moderator: publicOnly && !isAnnounced(s.moderatorInvitation) ? null : s.moderator,
+      moderator: s.moderator,
       moderatorInvitation: s.moderatorInvitation,
       sortOrder: s.sortOrder,
       items: (itemsBySession.get(s.id) ?? [])
@@ -402,7 +415,7 @@ async function resolveProgram(
 export async function loadResolvedProgram(
   db: DB,
   editionId: string,
-  { publicOnly = false } = {},
+  publicOnly = false,
 ): Promise<ProgramSessionResolved[]> {
   // The sessions and their items together: the items by their sessions' meeting, so neither waits on the other.
   const [sessions, joined] = await Promise.all([
@@ -421,6 +434,18 @@ export async function loadResolvedProgram(
   if (sessions.length === 0) return [];
   const items = joined.map((r) => r.item);
   return resolveProgram(db, editionId, sessions, items, publicOnly);
+}
+
+/** The program as the public and the printed one show it: no moderator who is not confirmed, and no one's status. */
+export async function loadPublicProgram(
+  db: DB,
+  editionId: string,
+): Promise<PublicProgramSession[]> {
+  const sessions = await loadResolvedProgram(db, editionId, true);
+  return sessions.map(({ moderatorInvitation, ...session }) => ({
+    ...session,
+    moderator: isAnnounced(moderatorInvitation) ? session.moderator : null,
+  }));
 }
 
 /** The speakers a public or printed program names. */

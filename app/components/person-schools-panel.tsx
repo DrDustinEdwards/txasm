@@ -28,7 +28,7 @@ export function SchoolsPanel({
   errors: Parameters<typeof errorFor>[0];
   post: Parameters<typeof useAddPanel>[0];
 }) {
-  const add = useAddPanel(post);
+  const add = useAddPanel(post, "addSchool");
   return (
     <Panel title="Other Schools" headingId="schools-heading">
       {schools.length === 0 ? (

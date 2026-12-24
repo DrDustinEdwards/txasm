@@ -1,7 +1,7 @@
 import type { Route } from "./+types/certificates.$editionId.$kind";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireActor } from "~/lib/auth.server";
-import { getDataAccess } from "~/lib/data-access";
+import { refuse, requireActor } from "~/lib/auth.server";
+import { getDataAccess, ValidationError } from "~/lib/data-access";
 import { CERTIFICATE_KINDS } from "~/lib/data-access/certificates";
 import { renderCertificates } from "~/lib/certificate-html";
 import { printResponse } from "~/lib/print-pdf.server";
@@ -14,7 +14,12 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
   const key = new URL(request.url).searchParams.get("key") ?? undefined;
-  const print = await getDataAccess(env).certificates.forPrint(actor, params.editionId, kind, key);
+  const print = await getDataAccess(env)
+    .certificates.forPrint(actor, params.editionId, kind, key)
+    .catch((error: unknown) => {
+      if (error instanceof ValidationError) throw new Response(error.message, { status: 400 });
+      refuse(error, request, "certificate");
+    });
   const html = renderCertificates({ ...print, kind });
   const one = print.recipients.length === 1 ? ` ${print.recipients[0].name}` : "";
   return printResponse(

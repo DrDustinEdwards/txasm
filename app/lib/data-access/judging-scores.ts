@@ -20,10 +20,11 @@ import {
   listItems,
   loadEntries,
   loadJudges,
+  loadJudgesAndFormer,
   loadSheetTotals,
 } from "./judging-facts";
 import { resultGroups } from "./judging-groups";
-import { conflictOf, JUDGE_CONFLICT_WORDS, MIN_JUDGES } from "./judging-model";
+import { conflictLabel, conflictOf, JUDGE_CONFLICT_WORDS, MIN_JUDGES } from "./judging-model";
 import { ownAbstractIds } from "./own-abstract";
 
 export interface ScoreInput {
@@ -101,14 +102,21 @@ export function createJudgeScores(db: DB) {
     /** One entry's score sheet for its judge: the entry, its rubric, what they saved, and where to go next. */
     async scoreSheet(actor: Actor, assignmentId: string) {
       const assignment = await ownAssignment(actor, assignmentId);
-      const [entries, sheets, all] = await Promise.all([
+      const [entries, sheets, mine] = await Promise.all([
         loadEntries(db, assignment.editionId),
         loadSheetTotals(db, assignment.editionId),
         myAssignments(actor, assignment.editionId),
       ]);
       const entry = entries.find((e) => e.id === assignment.abstractId);
       if (!entry) throw new NotFoundError();
-      const criteria = entry.format ? await listItems(db, assignment.editionId, entry.format) : [];
+      // An entry that left the competition is no longer the judge's to score, so it is not in the count.
+      const formats = new Map(entries.map((e) => [e.id, e.format]));
+      const all = mine.filter((a) => formats.has(a.abstractId));
+      // In the order the sheet prints them: an item added later still stands with its section.
+      const sections = entry.format ? RUBRICS[entry.format].sections : [];
+      const criteria = (
+        entry.format ? await listItems(db, assignment.editionId, entry.format) : []
+      ).sort((a, b) => sections.indexOf(a.section) - sections.indexOf(b.section));
       const items = new Set(criteria.map((c) => c.id));
       const scores = (
         await db
@@ -118,9 +126,9 @@ export function createJudgeScores(db: DB) {
       ).filter((s) => items.has(s.itemId));
       const at = all.findIndex((a) => a.id === assignmentId);
       // The next sheet still to score, looking forward from this one and then around to the start.
-      // An entry with no format has no sheet yet, and one that left the competition is not the judge's to score.
+      // An entry with no format has no sheet yet.
       const next = [...all.slice(at + 1), ...all.slice(0, at)].find((a) => {
-        const format = entries.find((e) => e.id === a.abstractId)?.format;
+        const format = formats.get(a.abstractId);
         return !!format && sheets.total(a.id, format) === null;
       });
       return {
@@ -224,24 +232,25 @@ export function createJudgeScores(db: DB) {
 
     /**
      * The chair's results: each group ranked by the mean of its judges' totals, with every judge's total and
-     * comment. Chairs and admins only; no judge or author reaches this.
+     * comment. Chairs and admins only; no judge or author reaches this. A chair's own entries are ranked with the rest,
+     * so the others keep their true places, and then left out: `hiddenOwn` counts them.
      */
     async results(actor: Actor, editionId: string) {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
-      // A chair's own entry is scored for another chair or an admin to read, so it is left out of what they see.
-      const all = await loadEntries(db, editionId);
-      const own = await ownAbstractIds(
-        db,
-        actor,
-        all.map((e) => e.id),
-      );
-      const entries = all.filter((e) => !own.has(e.id));
-      const [sheets, totals, items, awards] = await Promise.all([
+      const entries = await loadEntries(db, editionId);
+      const [own, judges, sheets, totals, items, awards] = await Promise.all([
+        ownAbstractIds(
+          db,
+          actor,
+          entries.map((e) => e.id),
+        ),
+        loadJudgesAndFormer(db, editionId),
         db
           .select({
             id: schema.judgeAssignment.id,
             abstractId: schema.judgeAssignment.abstractId,
             comment: schema.judgeAssignment.comment,
+            judgeId: schema.judgeAssignment.judgeId,
             judgeName: schema.user.name,
             judgeEmail: schema.user.email,
           })
@@ -259,11 +268,18 @@ export function createJudgeScores(db: DB) {
       ]);
       const rows = entries.map((entry) => {
         const mine = sheets.filter((s) => s.abstractId === entry.id);
-        const judges = mine.flatMap((s) => {
+        const scored = mine.flatMap((s) => {
           const total = totals.total(s.id, entry.format);
-          return total === null
-            ? []
-            : [{ name: s.judgeName || s.judgeEmail, total, comment: s.comment ?? "" }];
+          if (total === null) return [];
+          const judge = judges.find((j) => j.userId === s.judgeId);
+          return [
+            {
+              name: s.judgeName || s.judgeEmail,
+              total,
+              comment: s.comment ?? "",
+              conflict: conflictLabel(judge, entry),
+            },
+          ];
         });
         return {
           id: entry.id,
@@ -274,9 +290,9 @@ export function createJudgeScores(db: DB) {
           format: entry.format,
           category: entry.category,
           assigned: mine.length,
-          judges,
-          totals: judges.map((j) => j.total),
-          short: judges.length < MIN_JUDGES,
+          judges: scored,
+          totals: scored.map((j) => j.total),
+          short: scored.length < MIN_JUDGES,
         };
       });
       /** The most a sheet can total under a rubric. */
@@ -284,10 +300,18 @@ export function createJudgeScores(db: DB) {
         format ? items.filter((i) => i.rubric === format).length * RUBRICS[format].max : 0;
       return {
         closedAt: await closedAt(db, editionId),
+        hiddenOwn: own.size,
         groups: resultGroups(
           rows,
           awards.map((award) => ({ id: award.id, ...awardCompetition(award) })),
-        ).map((group) => ({ ...group, maxTotal: maxOf(group.format) })),
+        )
+          .map((group) => ({
+            ...group,
+            entries: group.entries.filter((e) => !own.has(e.id)),
+            maxTotal: maxOf(group.format),
+          }))
+          // Every oral and poster group is listed, but not a topic or an undecided group left with nothing to show.
+          .filter((group) => group.entries.length > 0 || (group.format && !group.topic)),
       };
     },
   };

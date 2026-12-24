@@ -75,7 +75,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       open: p.open.length,
     })),
     lastRun,
-    short: board.entries.filter((entry) => entry.judges.length < MIN_JUDGES).length,
+    short: board.entries.filter((entry) => entry.seats < MIN_JUDGES).length,
     // Every entry against every judge: built from the whole board, not the table's current page or filter.
     coverage: judgeCoverage(
       board.entries.map((entry) => ({
@@ -143,7 +143,7 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
   const status = useActionStatus(actionData);
   const base = `/admin/editions/${edition.id}`;
   const rows = useOpenRows();
-  const assign = useAddPanel(actionData);
+  const assign = useAddPanel(actionData, "auto");
   // A panel left open when judging closes goes away with it: the server refuses the run anyway.
   const assignOpen = assign.open && !closed;
 

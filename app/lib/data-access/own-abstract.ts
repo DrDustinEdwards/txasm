@@ -2,42 +2,49 @@ import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, isAdmin, isChair, ValidationError } from "./core";
-import { normalizeName } from "./people-names";
-import { personIdForEmail, provesIdentity } from "./people-find";
+import { type Identity, isAuthorLine } from "./people-names";
+import { provesIdentity } from "./people-find";
 
 // A chair does not run the review of an abstract they wrote, submitted or mentored: another chair, or an admin, assigns its
 // reviewers, reads its reviews and decides it. A chair who is an author of it gets the author's view of it and nothing
 // more. An admin is the last resort, so is not held to this.
 
-// Who an actor is on an abstract's author lines: the account, the account's address, every address on file for the
-// person record behind that address (person_email), and, for an author listed by name alone, the person's recorded names.
-export async function identityOf(db: DB, actor: Actor) {
+/**
+ * Who each sign-in address is on an abstract's lines: the address, and, for the person record behind it and every record
+ * merged with it, the proven addresses, the record ids and the recorded names (for an author listed by name alone).
+ */
+export async function identitiesOf(db: DB, logins: string[]): Promise<Map<string, Identity>> {
+  const found = new Map(
+    logins.map((login): [string, Identity] => {
+      const email = login.trim().toLowerCase();
+      return [email, { emails: new Set([email]), names: new Set(), personIds: new Set() }];
+    }),
+  );
+  const rows = await db.all<{ login: string; kind: keyof Identity; value: string }>(sql`
+    WITH RECURSIVE family(login, id) AS (
+      SELECT ${schema.personEmail.email}, ${schema.personEmail.personId} FROM ${schema.personEmail}
+        WHERE ${schema.personEmail.email} IN (SELECT value FROM json_each(${JSON.stringify([...found.keys()])}))
+          AND ${provesIdentity}
+      UNION SELECT login, person.merged_into_id FROM family JOIN person ON person.id = family.id
+        WHERE person.merged_into_id IS NOT NULL
+      UNION SELECT login, person.id FROM family JOIN person ON person.merged_into_id = family.id
+    )
+    SELECT login, 'personIds' AS kind, id AS value FROM family
+    UNION ALL SELECT login, 'emails', lower(${schema.personEmail.email}) FROM family
+      JOIN ${schema.personEmail} ON ${schema.personEmail.personId} = family.id WHERE ${provesIdentity}
+    UNION ALL SELECT login, 'names', person_name.normalized FROM family
+      JOIN person_name ON person_name.person_id = family.id`);
+  for (const row of rows) found.get(row.login)?.[row.kind].add(row.value);
+  return found;
+}
+
+export async function identityOf(db: DB, actor: Actor): Promise<Identity> {
   const me = await db.query.user.findFirst({
     columns: { email: true },
     where: eq(schema.user.id, actor.userId),
   });
-  const emails = new Set<string>(me?.email ? [me.email.trim().toLowerCase()] : []);
-  const names = new Set<string>();
-  const personId = me?.email ? await personIdForEmail(db, me.email) : null;
-  if (personId) {
-    const mine = await db
-      .select({ id: schema.person.id })
-      .from(schema.person)
-      .where(or(eq(schema.person.id, personId), eq(schema.person.mergedIntoId, personId)));
-    const ids = mine.map((p) => p.id);
-    const addresses = await db
-      .select({ email: schema.personEmail.email })
-      .from(schema.personEmail)
-      .where(and(inList(schema.personEmail.personId, ids), provesIdentity));
-    for (const a of addresses) emails.add(a.email.trim().toLowerCase());
-    const spellings = await db
-      .select({ normalized: schema.personName.normalized })
-      .from(schema.personName)
-      .where(inList(schema.personName.personId, ids));
-    for (const s of spellings) names.add(s.normalized);
-    return { emails, names, personIds: new Set(ids) };
-  }
-  return { emails, names, personIds: new Set<string>() };
+  const [who] = me?.email ? (await identitiesOf(db, [me.email])).values() : [];
+  return who ?? { emails: new Set(), names: new Set(), personIds: new Set() };
 }
 
 export async function ownAbstractIds(
@@ -46,7 +53,8 @@ export async function ownAbstractIds(
   abstractIds: string[],
 ): Promise<Set<string>> {
   if (isAdmin(actor) || abstractIds.length === 0) return new Set();
-  const { emails, names, personIds } = await identityOf(db, actor);
+  const me = await identityOf(db, actor);
+  const { emails, names, personIds } = me;
   const submitted = await db
     .select({ id: schema.abstract.id })
     .from(schema.abstract)
@@ -98,16 +106,7 @@ export async function ownAbstractIds(
       : [];
   const own = new Set([...submitted, ...mentored].map((row) => row.id));
   for (const row of written) {
-    const byName =
-      !row.userId &&
-      !row.personId &&
-      !row.email &&
-      names.has(normalizeName(`${row.firstName} ${row.lastName}`));
-    const direct =
-      row.userId === actor.userId ||
-      (row.email && emails.has(row.email.trim().toLowerCase())) ||
-      (row.personId && personIds.has(row.personId));
-    if (direct || byName) own.add(row.id);
+    if (isAuthorLine(me, actor.userId, row)) own.add(row.id);
   }
   return own;
 }

@@ -114,7 +114,7 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
   const { edition, list, roles } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
-  const add = useAddPanel(actionData);
+  const add = useAddPanel(actionData, "grant");
   const errors = fieldErrorsOf(actionData);
 
   const columns: AdminListColumn<(typeof list.rows)[number]>[] = [

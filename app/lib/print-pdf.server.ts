@@ -5,6 +5,7 @@ import puppeteer from "@cloudflare/puppeteer";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { pagedPdf } from "@dustinedwards/site-runtime/print-pdf";
 import { PAPER } from "./paper";
+import { bookPolicy } from "./security-headers";
 
 const safeName = (name: string) => name.replace(/[^\w .,()-]+/g, "").trim() || "document";
 
@@ -46,7 +47,11 @@ export async function printResponse(
   const url = new URL(request.url);
   if (url.searchParams.get("preview") === "1") {
     return new Response(html, {
-      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store" },
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "private, no-store",
+        ...(await bookPolicy()),
+      },
     });
   }
   let bytes: Uint8Array;

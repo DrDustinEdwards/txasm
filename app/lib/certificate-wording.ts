@@ -2,7 +2,11 @@
 // settings page, the printed page and the data layer agree.
 import type { AbstractFormat, AbstractLevel } from "./vocab";
 
-export const AWARD_HEADING = "Certificate of Outstanding Scientific\nAchievement, Presented to";
+/** The default heading, by whether the award is given for a presentation. */
+export const awardHeading = (presents: boolean) =>
+  presents
+    ? "Certificate of Outstanding Scientific\nAchievement, Presented to"
+    : "Certificate of Recognition";
 
 export const PRESIDENT_TITLE = "President";
 

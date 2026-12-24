@@ -58,8 +58,8 @@ export default function AdminMail({ loaderData }: Route.ComponentProps) {
   const { rows, officers, domain } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
-  const add = useAddPanel(actionData);
-  const officersAdd = useAddPanel(actionData);
+  const add = useAddPanel(actionData, "add");
+  const officersAdd = useAddPanel(actionData, "add-officers");
   const errors = fieldErrorsOf(actionData);
 
   // A site has a few addresses, so the table has no search or paging. An address with several inboxes has a row for each.
