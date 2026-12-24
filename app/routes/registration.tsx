@@ -3,7 +3,8 @@ import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import type { Route } from "./+types/registration";
 import { getDataAccess } from "~/lib/data-access";
 import { pagePreviewContext } from "~/lib/preview-context";
-import { pageHead, siteNameOf } from "~/lib/site-meta";
+import { jsonLd } from "@drdustinedwards/site-helpers/schema";
+import { meetingLd, pageHead, siteLabels, siteNameOf } from "~/lib/site-meta";
 import { PAGES } from "~/lib/page-names";
 import { registrationInfo } from "~/lib/registration-info.server";
 import { NoMeetingYet, RegistrationInfo } from "~/components/registration-info";
@@ -21,7 +22,10 @@ export async function loader({ context }: Route.LoaderArgs) {
 }
 
 export function meta({ matches, loaderData }: Route.MetaArgs) {
-  return pageHead(matches, {
+  const event = loaderData
+    ? meetingLd(siteLabels(matches), loaderData.meeting, PAGES.registration.path)
+    : null;
+  const head = pageHead(matches, {
     path: PAGES.registration.path,
     name: PAGES.registration.name,
     description:
@@ -29,6 +33,7 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
       `Registration fees, deadlines and abstract submission for the next ${siteNameOf(matches)} meeting.`,
     search: loaderData?.page?.searchFields,
   });
+  return event ? [...head, jsonLd(event)] : head;
 }
 
 export default function Registration({ loaderData }: Route.ComponentProps) {
