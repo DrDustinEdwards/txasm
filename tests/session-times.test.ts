@@ -18,7 +18,8 @@ const chair = { userId: "u-chair", grants: [{ role: "chair", editionId: "ed-t" }
 const edition = { id: "ed-t", name: "Sample meeting", slug: "fall-2026" };
 
 // Friday, October 16, 2026: 2:00 to 3:30 PM CDT is 19:00 to 20:30 UTC.
-const DAY = Date.parse("2026-10-16T05:00:00Z");
+// The day as the program form stores it: the typed date's UTC midnight.
+const DAY = Date.parse("2026-10-16");
 const START = Date.parse("2026-10-16T19:00:00Z");
 const END = Date.parse("2026-10-16T20:30:00Z");
 const TALK = Date.parse("2026-10-16T19:15:00Z");
@@ -70,6 +71,17 @@ test("a published program gives each placed, accepted abstract its day, time and
   assert.equal(talk.ownTime, true);
   assert.equal(slotWhen(talk), "Friday, October 16, 2:15 PM CDT", "a talk's own start, no end");
   assert.equal(slotWhen({ ...poster, startsAt: null, endsAt: null }), "Friday, October 16");
+  const allDay = abstractEvent({
+    abstractId: "t1",
+    title: "Poster",
+    slot: { ...poster, startsAt: null, endsAt: null },
+    meeting: { name: "Sample meeting", venueName: null, city: null },
+    origin: "https://txasm.org",
+  });
+  assert.match(
+    calendarFile(allDay)!,
+    /DTSTART;VALUE=DATE:20261016\r\nDTEND;VALUE=DATE:20261017\r\n/,
+  );
 });
 
 test("the calendar file is a valid event in UTC with the room and the venue", async () => {

@@ -1,15 +1,14 @@
 // One iCalendar event (RFC 5545) for a presenter's slot, so a phone or a mail app can add it with one tap. Times are
 // written as UTC instants (the trailing Z), which every calendar shows in its own zone; a slot with a day and no time is
-// an all-day event on that Central day.
+// an all-day event on that day.
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import type { AbstractSlot } from "./data-access/program-model";
-import { centralDay } from "./format";
 import { venueLine } from "./meeting-display";
 
 export interface CalendarEvent {
   uid: string;
   title: string;
-  day: Date | null;
+  day: string | null; // yyyy-mm-dd
   startsAt: Date | null;
   endsAt: Date | null;
   location: string;
@@ -53,7 +52,7 @@ const stamp = (date: Date) =>
     .toISOString()
     .replace(/[-:]/g, "")
     .replace(/\.\d{3}/, "");
-const dateOnly = (date: Date) => centralDay(date).replace(/-/g, "");
+const dateOnly = (day: string) => day.replace(/-/g, "");
 
 /** The .ics file for one event, or null when the slot has neither a time nor a day. */
 export function calendarFile(event: CalendarEvent, now: Date = new Date()): string | null {
@@ -62,9 +61,12 @@ export function calendarFile(event: CalendarEvent, now: Date = new Date()): stri
     lines.push(`DTSTART:${stamp(event.startsAt)}`);
     if (event.endsAt && event.endsAt > event.startsAt) lines.push(`DTEND:${stamp(event.endsAt)}`);
   } else if (event.day) {
-    const next = new Date(`${centralDay(event.day)}T12:00:00Z`);
+    const next = new Date(`${event.day}T00:00:00Z`);
     next.setUTCDate(next.getUTCDate() + 1);
-    lines.push(`DTSTART;VALUE=DATE:${dateOnly(event.day)}`, `DTEND;VALUE=DATE:${dateOnly(next)}`);
+    lines.push(
+      `DTSTART;VALUE=DATE:${dateOnly(event.day)}`,
+      `DTEND;VALUE=DATE:${dateOnly(next.toISOString().slice(0, 10))}`,
+    );
   } else {
     return null;
   }

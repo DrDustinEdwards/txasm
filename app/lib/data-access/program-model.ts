@@ -146,7 +146,8 @@ export interface AbstractSlot {
   editionSlug: string;
   sessionTitle: string;
   kind: ProgramItemKind;
-  day: Date | null;
+  /** A calendar day (yyyy-mm-dd), not an instant: the day typed on the session, else its start's day in Central. */
+  day: string | null;
   startsAt: Date | null;
   endsAt: Date | null;
   ownTime: boolean;
