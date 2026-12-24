@@ -30,7 +30,7 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
     path: location.pathname,
     name: m?.label ?? "Meeting",
     description: m
-      ? `The ${m.label} of the ${siteNameOf(matches)}${m.where ? `, ${m.where}` : ""}: its abstracts, program and abstract book.`
+      ? `The ${m.label} of the ${siteNameOf(matches)}${m.where ? `, ${m.where}` : ""}: its abstracts, program, and abstract book.`
       : `A ${siteNameOf(matches)} meeting.`,
   });
 }
