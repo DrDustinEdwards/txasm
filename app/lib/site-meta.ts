@@ -10,6 +10,7 @@ import { graph, jsonLd, thing, website } from "@drdustinedwards/site-helpers/sch
 import { errorTitle } from "capsomer/react/error-page";
 import { citationTags } from "@drdustinedwards/site-helpers/scholar";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
+import { PARENT_ORGANIZATION } from "./brand";
 import type { PageSearch, PlatformSettings } from "./data-access";
 import { CATEGORY_PATHS } from "./document-nav";
 import { MEETING_ZONE, centralDay, splitName } from "./format";
@@ -205,7 +206,7 @@ function organizationLd(labels: SiteLabels) {
     logo: `${SITE_ORIGIN}/txasm-logo.svg`,
     parentOrganization: {
       "@type": "Organization",
-      name: "American Society for Microbiology",
+      name: PARENT_ORGANIZATION,
       url: "https://asm.org",
     },
   });

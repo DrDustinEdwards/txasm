@@ -233,7 +233,7 @@ function PublicFooter({ settings }: { settings: PlatformSettings | undefined }) 
           {/* Decorative footer wordmark; the copyright line below names the org, so
               the wrapper is aria-hidden to keep it out of assistive tech. */}
           <span aria-hidden="true">
-            <BrandFooter />
+            <BrandFooter tagline={settings?.tagline} />
           </span>
           {copyrightName ? <p className="cap-site-footer-note">&copy; {copyrightName}</p> : null}
         </Stack>

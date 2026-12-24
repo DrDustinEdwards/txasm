@@ -5,6 +5,7 @@
 // The design follows conference-badge guidance that a name is read at arm's length (about a meter): the first name is the
 // largest thing on the badge, the surname and institution are smaller, and the registration type is a small label. Type
 // sizes below are in points on the 5390 insert and grow with larger inserts.
+import { BRAND_NAVY } from "./brand";
 import { LOGO_ASPECT } from "./badge-logo";
 import { SAFE_MARGIN, inch, type BadgeSheet } from "./badge-sheets";
 
@@ -38,7 +39,7 @@ export type FaceElement =
       pill?: boolean;
     });
 
-export const NAVY = "#002868";
+export const NAVY = BRAND_NAVY;
 const RED = "#a30e28";
 const TEXT = "#1a1a1a";
 const MUTED = "#595959";

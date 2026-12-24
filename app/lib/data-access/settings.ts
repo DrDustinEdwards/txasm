@@ -19,6 +19,8 @@ export interface PlatformSettings {
   orgName: string;
   shortName: string;
   orgFullName: string;
+  /** The line under the footer's wordmark; empty uses the parent society's name. */
+  tagline: string;
   foundingYear: number | null;
   contactEmail: string | null;
   facebookUrl: string | null;
@@ -37,6 +39,7 @@ export interface PlatformSettingsPatch {
   orgName?: string;
   shortName?: string;
   orgFullName?: string;
+  tagline?: string;
   foundingYear?: number | null;
   contactEmail?: string | null;
   facebookUrl?: string | null;
@@ -96,6 +99,7 @@ export function resolveSettings(
     orgName: row.orgName ?? "",
     shortName: row.shortName ?? "",
     orgFullName: row.orgFullName ?? "",
+    tagline: row.tagline ?? "",
     foundingYear: row.foundingYear,
     contactEmail: row.contactEmail,
     facebookUrl: row.facebookUrl,
@@ -148,6 +152,7 @@ export function createSettings(db: DB) {
       if (patch.orgFullName !== undefined) {
         set.orgFullName = patch.orgFullName.trim() || null;
       }
+      if (patch.tagline !== undefined) set.tagline = patch.tagline.trim() || null;
       if (patch.foundingYear !== undefined) {
         if (patch.foundingYear !== null) {
           if (
