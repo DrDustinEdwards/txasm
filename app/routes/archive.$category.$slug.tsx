@@ -23,8 +23,6 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
   });
 }
 
-// TODO (cutover redirects): match the live per-document paths where reasonable
-// and add redirects for any archive slugs that differ at DNS cutover.
 export async function loader({ context, params }: Route.LoaderArgs) {
   const category = archiveCategory(params.category);
   if (!category) {
