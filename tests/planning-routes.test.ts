@@ -89,14 +89,27 @@ test("the budget reads registration income from the registrations, for the peopl
   const seen = await load("planning.budget", "admin");
   assert.equal(seen.registration.actualText, "$50");
   assert.equal(seen.totals.income.actual, "$50");
-  await post("planning.budget", "admin", { intent: "estimate", expected: "1,234.50" });
-  assert.equal((await load("planning.budget", "admin")).registration.expectedText, "$1,234.50");
+  await post("planning.budget", "admin", {
+    intent: "save-pricing",
+    people: "120",
+    registration: "75.50",
+    tax: "8.25",
+  });
+  const priced = await load("planning.budget", "admin");
+  assert.equal(priced.registration.expectedText, "$9,060");
+  assert.deepEqual(priced.registration.notes, ["120 × $75.50"]);
+  assert.deepEqual(priced.pricedFor, ["Priced for 120 people", "$75.50 registration", "8.25% tax"]);
+  const blank = { people: "", registration: "", tax: "8.255" };
+  const refused = await post("planning.budget", "admin", { intent: "save-pricing", ...blank });
+  assert.match(refused.error, /percent/);
 
   await areas("meetings");
-  assert.equal((await load("planning.budget", "reader")).registration, null);
+  const unseen = await load("planning.budget", "reader");
+  assert.equal(unseen.registration.actualText, null);
+  assert.equal(unseen.totals.income.actual, null);
   assert.equal((await load("planning.venue", "reader")).needs, null);
   await areas("registrations");
-  assert.ok((await load("planning.budget", "reader")).registration);
+  assert.equal((await load("planning.budget", "reader")).registration.actualText, "$50");
   // Dietary answers are an admin's alone, as on the Registrations page.
   assert.equal((await load("planning.venue", "reader")).needs.dietary, null);
   assert.ok((await load("planning.venue", "admin")).needs.dietary);

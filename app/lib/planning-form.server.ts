@@ -7,10 +7,13 @@ import { FieldErrors, getDataAccess, ValidationError, type Actor } from "./data-
 import type {
   ContactInput,
   LineInput,
+  LinkInput,
   MealInput,
+  PricingInput,
+  RoomInput,
   TaskInput,
   VenueNotes,
-} from "./data-access/planning";
+} from "./data-access/planning-input";
 import { FORM_LIMIT, optionalId } from "./form.server";
 import { money } from "./registration-form.server";
 
@@ -34,6 +37,12 @@ export async function planForm(request: Request, editionId: string) {
   };
 }
 
+/** An optional number. What is not one reads as NaN, which the data layer refuses by its own rule. */
+const number = (form: FormData, name: string) => {
+  const raw = optionalId(form.get(name));
+  return raw === null ? null : Number(raw.replaceAll(",", ""));
+};
+
 const text = (form: FormData, name: string) => String(form.get(name) ?? "");
 
 export function readTask(form: FormData, suffix: string): TaskInput {
@@ -45,6 +54,7 @@ export function readTask(form: FormData, suffix: string): TaskInput {
     dueOn: optionalId(form.get("dueOn")),
     page: optionalId(form.get("page")),
     note: optionalId(form.get("note")),
+    steps: text(form, "steps").split("\n"),
   };
 }
 
@@ -62,14 +72,43 @@ export function readLine(form: FormData, suffix: string): LineInput {
   requireFields(form, { label: "what the line is for" }, suffix);
   return {
     kind: text(form, "kind"),
+    section: optionalId(form.get("section")),
     label: text(form, "label"),
-    expectedCents: amount(form, "expected", suffix),
+    quantity: number(form, "quantity"),
+    unitCents: amount(form, "unit", suffix),
+    taxed: form.get("taxed") !== null,
     actualCents: amount(form, "actual", suffix),
     note: optionalId(form.get("note")),
   };
 }
 
-export const readEstimate = (form: FormData) => amount(form, "expected", "-registration");
+export function readPricing(form: FormData): PricingInput {
+  const tax = number(form, "tax");
+  // Hundredths of a percent; "8.255" stays a fraction, which the data layer refuses rather than rounds.
+  const taxBps = tax === null ? null : Number((tax * 100).toFixed(6));
+  return {
+    people: number(form, "people"),
+    registrationCents: amount(form, "registration", ""),
+    taxBps,
+  };
+}
+
+export function readLink(form: FormData, suffix: string): LinkInput {
+  requireFields(form, { label: "a name for the link", url: "the link" }, suffix);
+  return { label: text(form, "label"), url: text(form, "url") };
+}
+
+export function readRoom(form: FormData, suffix: string): RoomInput {
+  requireFields(form, { room: "the room" }, suffix);
+  return {
+    room: text(form, "room"),
+    usedOn: optionalId(form.get("usedOn")),
+    startsAt: optionalId(form.get("startsAt")),
+    endsAt: optionalId(form.get("endsAt")),
+    purpose: optionalId(form.get("purpose")),
+    note: optionalId(form.get("note")),
+  };
+}
 
 export function readContact(form: FormData, suffix: string): ContactInput {
   requireFields(form, { role: "what they help with", name: "a name" }, suffix);
@@ -85,19 +124,17 @@ export function readContact(form: FormData, suffix: string): ContactInput {
 
 export function readMeal(form: FormData, suffix: string): MealInput {
   requireFields(form, { name: "the meal" }, suffix);
-  const headcount = optionalId(form.get("headcount"));
   return {
     name: text(form, "name"),
     servedOn: optionalId(form.get("servedOn")),
     servedAt: optionalId(form.get("servedAt")),
-    headcount: headcount === null ? null : Number(headcount),
+    headcount: number(form, "headcount"),
     caterer: optionalId(form.get("caterer")),
     note: optionalId(form.get("note")),
   };
 }
 
 export const readVenueNotes = (form: FormData): VenueNotes => ({
-  rooms: optionalId(form.get("rooms")),
   arrival: optionalId(form.get("arrival")),
   equipment: optionalId(form.get("equipment")),
   contract: optionalId(form.get("contract")),

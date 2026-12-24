@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
 import { sanitizeBody } from "../richtext";
-import { SPEAKER_ROLES, type SpeakerRole } from "../vocab";
+import { type Invitation, SPEAKER_ROLES, type SpeakerRole } from "../vocab";
 import {
   type Actor,
   type DB,
@@ -19,6 +19,7 @@ export interface InvitedSpeakerInput {
   name: string;
   affiliation?: string | null;
   role?: SpeakerRole | null;
+  invitation?: Invitation | null;
   talkTitle?: string | null;
   bio?: string; // sanitized to em/sup/sub on write
   sortOrder?: number;
@@ -28,6 +29,7 @@ export interface InvitedSpeakerPatch {
   name?: string;
   affiliation?: string | null;
   role?: SpeakerRole | null;
+  invitation?: Invitation | null;
   talkTitle?: string | null;
   bio?: string;
   sortOrder?: number;
@@ -90,6 +92,7 @@ export function createInvitedSpeakers(db: DB) {
           name,
           affiliation: input.affiliation?.trim() || null,
           role: input.role ?? null,
+          invitation: input.invitation ?? null,
           talkTitle: input.talkTitle?.trim() || null,
           bio: bio && !isEmptyRichText(bio) ? bio : null,
           sortOrder: input.sortOrder ?? 0,
@@ -120,6 +123,7 @@ export function createInvitedSpeakers(db: DB) {
         }
         set.role = patch.role ?? null;
       }
+      if (patch.invitation !== undefined) set.invitation = patch.invitation;
       if (patch.talkTitle !== undefined) {
         set.talkTitle = patch.talkTitle?.trim() || null;
       }

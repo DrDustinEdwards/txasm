@@ -3,6 +3,8 @@ import { env } from "cloudflare:workers";
 import { formatDate } from "capsomer/behavior/time";
 import { Empty } from "capsomer/react/empty";
 import { ButtonLink } from "capsomer/react/link";
+import { Stack } from "capsomer/react/stack";
+import { Title } from "capsomer/react/text";
 import { plural } from "@drdustinedwards/site-helpers/text";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import type { Route } from "./+types/admin.editions.$editionId.planning.venue";
@@ -15,7 +17,7 @@ import {
   useAddPanel,
   useEditPanels,
 } from "~/components/form-layout";
-import { ContactFields, MealFields, NoteField } from "~/components/plan-fields";
+import { ContactFields, MealFields, NoteField, RoomFields } from "~/components/plan-fields";
 import { PlanEditor, PlanningPage, PlanRow, PlanSection } from "~/components/planning-page";
 import { RegistrationNeeds } from "~/components/registration-needs";
 import { requireMeetingRead } from "~/lib/auth.server";
@@ -28,6 +30,7 @@ import {
   planMeeting,
   readContact,
   readMeal,
+  readRoom,
   readVenueNotes,
 } from "~/lib/planning-form.server";
 import { registrationNeeds } from "~/lib/registration-needs";
@@ -49,19 +52,30 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   ]);
   // As on the Registrations page: the counts for whoever runs registrations, the dietary answers only for an admin.
   const needs = registrations && registrationNeeds(registrations, isAdmin(actor));
-  const style = { style: "weekday", zone: "UTC" } as const;
+  const dayText = (day: string) =>
+    formatDate(`${day}T12:00:00Z`, { style: "weekday", zone: "UTC" });
+  const clock = (time: string | null) =>
+    time && formatDate(`2000-01-01T${time}:00Z`, { style: "time", zone: "UTC" });
+  const roomDays = [...new Set(plan.rooms.map((room) => room.usedOn))].map((day) => ({
+    day: day && dayText(day),
+    rooms: plan.rooms
+      .filter((room) => room.usedOn === day)
+      .map((room) => ({
+        ...room,
+        timeText: [clock(room.startsAt), clock(room.endsAt)].filter(Boolean).join("–"),
+      })),
+  }));
   return {
     ...plan,
     edition,
     now: Date.now(),
     needs,
     canSetPlace: can(actor, "meetings"),
+    roomDays,
     meals: plan.meals.map((meal) => ({
       ...meal,
-      dayText: meal.servedOn && formatDate(`${meal.servedOn}T12:00:00Z`, style),
-      timeText:
-        meal.servedAt &&
-        formatDate(`2000-01-01T${meal.servedAt}:00Z`, { style: "time", zone: "UTC" }),
+      dayText: meal.servedOn && dayText(meal.servedOn),
+      timeText: clock(meal.servedAt),
       people: meal.headcount ?? needs?.active ?? null,
     })),
   };
@@ -72,6 +86,8 @@ export async function action({ request, params }: Route.ActionArgs) {
   const { actor, planning, form, id, suffix, intent, back } = await planForm(request, editionId);
   return runAdminIntent(intent, back, {
     "save-notes": () => planning.saveVenueNotes(actor, editionId, readVenueNotes(form)),
+    "save-room": () => planning.saveRoom(actor, editionId, id, readRoom(form, suffix)),
+    "remove-room": () => planning.removeRoom(actor, editionId, id ?? ""),
     "save-contact": () => planning.saveContact(actor, editionId, id, readContact(form, suffix)),
     "remove-contact": () => planning.removeContact(actor, editionId, id ?? ""),
     "save-meal": () => planning.saveMeal(actor, editionId, id, readMeal(form, suffix)),
@@ -80,17 +96,17 @@ export async function action({ request, params }: Route.ActionArgs) {
 }
 
 const NOTES = [
-  { name: "rooms", label: "Rooms" },
   { name: "arrival", label: "Parking and Arrival" },
   { name: "equipment", label: "Equipment" },
   { name: "contract", label: "Contract and Deposits" },
 ] as const;
 
 export default function PlanningVenue({ loaderData }: Route.ComponentProps) {
-  const { edition, now, notes, contacts, meals, needs, canSetPlace } = loaderData;
+  const { edition, now, notes, contacts, meals, roomDays, needs, canSetPlace } = loaderData;
   const actionData = useActionData<typeof action>();
   const { open, toggle } = useEditPanels(actionData);
   const noting = useAddPanel(actionData);
+  const room = useAddPanel(actionData);
   const contact = useAddPanel(actionData);
   const meal = useAddPanel(actionData);
   const errors = fieldErrorsOf(actionData);
@@ -139,6 +155,68 @@ export default function PlanningVenue({ loaderData }: Route.ComponentProps) {
         ) : (
           <Empty kind="nothing-yet" title="No venue yet." />
         )}
+      </PlanSection>
+
+      <PlanSection
+        id="rooms-heading"
+        title="Rooms"
+        aside={<PanelButton panel={room}>Add Room</PanelButton>}
+      >
+        <AddPanel open={room.open} title="Add Room" id="add-room">
+          <AdminForm
+            intent="save-room"
+            submit="Add Room"
+            busy="Adding..."
+            onCancel={room.hide}
+            errors={errors}
+            scope="-new"
+            post={actionData}
+            keepScroll
+          >
+            <RoomFields
+              errors={room.open ? errors : []}
+              day={meetingDay(edition.meetingStartsAt)}
+            />
+          </AdminForm>
+        </AddPanel>
+        {roomDays.length === 0 ? <Empty kind="nothing-yet" title="No rooms yet." /> : null}
+        {roomDays.map(({ day, rooms }) => (
+          <Stack key={day} gap={2}>
+            <Title as="h3" size={5}>
+              {day ?? "No Date"}
+            </Title>
+            <ul className="plan-list">
+              {rooms.map((row) => (
+                <PlanRow
+                  key={row.id}
+                  name={row.room}
+                  open={open.has(row.id)}
+                  onToggle={() => toggle(row.id)}
+                  editor={
+                    <PlanEditor
+                      id={row.id}
+                      name={row.room}
+                      noun="Room"
+                      kind="room"
+                      onCancel={() => toggle(row.id)}
+                      errors={errors}
+                      post={actionData}
+                    >
+                      <RoomFields row={row} errors={errors} />
+                    </PlanEditor>
+                  }
+                >
+                  <span className="plan-name">{row.room}</span>
+                  <span className="plan-meta">
+                    {row.timeText ? <span className="tabular">{row.timeText}</span> : null}
+                    {row.purpose ? <span>{row.purpose}</span> : null}
+                  </span>
+                  {row.note ? <span className="plan-note">{row.note}</span> : null}
+                </PlanRow>
+              ))}
+            </ul>
+          </Stack>
+        ))}
       </PlanSection>
 
       <PlanSection

@@ -102,6 +102,6 @@
     "0097_abstract_approvals.sql": "6c6b5dab1b25a7d0cb807d050542c15ecffb21831697939fccc84503eed25715",
     "0098_abstract_post_baccalaureate.sql": "7b7d0858702d69e5ce9dc85032e92251ebcbd75a62a7fd418d1da0bc2197bf38",
     "0099_judging_rubrics.sql": "119610f7d7f3d3584f7e3d923c5dc48802b7197bc2b223606bccfd3401408dc7",
-    "0100_meeting_plan.sql": "cb183cbd67a8560f52b5eb6cbc48a1e65553a85a38bd25239d32ee99abd54a37"
+    "0100_meeting_plan.sql": "ba40f9f90420c98951d12b5a0a03de4b3807923252f3b0f4a741fcb3af120590"
   }
 }

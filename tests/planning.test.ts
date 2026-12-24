@@ -4,14 +4,18 @@ import type { Miniflare } from "miniflare";
 import { type Actor, ForbiddenError, NotFoundError, ValidationError } from "../app/lib/data-access";
 import {
   addDays,
+  bySection,
   countViews,
   daysBetween,
   isDay,
+  lineExpected,
+  marginPercent,
   PLAN_PAGES,
   PLAN_PARTS,
   registrationIncome,
+  sumLines,
 } from "../app/lib/planning";
-import { checklistFor } from "../app/lib/planning-checklist";
+import { checklistFor, commonLines } from "../app/lib/planning-checklist";
 import { insertUser, openTestData } from "./d1";
 
 // A meeting's plan: who may open it, the checklist's dates, and copying a plan to the next meeting.
@@ -31,6 +35,17 @@ const task = {
   owner: "Sample Person",
   dueOn: "2026-10-01",
   page: null,
+  note: null,
+  steps: [],
+};
+const line = {
+  kind: "expense",
+  section: null,
+  label: "Lunch",
+  quantity: null,
+  unitCents: 1450,
+  taxed: true,
+  actualCents: null,
   note: null,
 };
 
@@ -123,6 +138,7 @@ test("the checklist loads once, even when two people press it together", async (
   assert.deepEqual(tries.map((t) => t.status).sort(), ["fulfilled", "rejected"]);
   const tasks = await da.planning.tasks(chair, "fall");
   assert.ok(tasks.length > 30);
+  assert.ok(tasks.some((t) => t.steps?.length));
   assert.equal(new Set(tasks.map((t) => `${t.area} ${t.title}`)).size, tasks.length);
   assert.ok(tasks.every((t) => t.dueOn && isDay(t.dueOn) && !t.doneAt && t.createdAt));
 });
@@ -146,11 +162,23 @@ test("a row is changed only through its own meeting, and a bad value is refused"
   await assert.rejects(save({ area: "nowhere" }), ValidationError);
   await assert.rejects(save({ page: "nowhere" }), ValidationError);
   await assert.rejects(save({ dueOn: "2027-02-30" }), ValidationError);
-  const line = { kind: "expense", label: "Food", expectedCents: 1, actualCents: null, note: null };
   await assert.rejects(
-    da.planning.saveLine(chair, "fall", null, { ...line, expectedCents: -1 }),
+    da.planning.saveLine(chair, "fall", null, { ...line, unitCents: -1 }),
     ValidationError,
   );
+  await assert.rejects(
+    da.planning.saveLine(chair, "fall", null, { ...line, quantity: 1.5 }),
+    ValidationError,
+  );
+  const link = { label: "Volunteer schedule", url: "javascript:alert(1)" };
+  await assert.rejects(da.planning.saveLink(chair, "fall", null, link), ValidationError);
+  const room = { room: "Hall A", usedOn: null, purpose: null, note: null };
+  await assert.rejects(
+    da.planning.saveRoom(chair, "fall", null, { ...room, startsAt: "15:00", endsAt: "08:00" }),
+    ValidationError,
+  );
+  const pricing = { people: 0, registrationCents: null, taxBps: null };
+  await assert.rejects(da.planning.savePricing(chair, "fall", pricing), ValidationError);
   const meal = { name: "Lunch", servedOn: null, servedAt: null, caterer: null, note: null };
   await assert.rejects(
     da.planning.saveMeal(chair, "fall", null, { ...meal, headcount: 1.5 }),
@@ -160,6 +188,101 @@ test("a row is changed only through its own meeting, and a bad value is refused"
     da.planning.saveMeal(chair, "fall", null, { ...meal, headcount: 2, servedAt: "25:00" }),
     ValidationError,
   );
+});
+
+test("a budget is priced for a number of people, with tax only on the taxed lines", () => {
+  const lines = [
+    line, // one for each person
+    { ...line, quantity: 3, unitCents: 2000 },
+    { ...line, quantity: 1, unitCents: 50_000, taxed: false, actualCents: 48_000 },
+    { ...line, unitCents: null },
+  ];
+  assert.equal(lineExpected(line, 100), 145_000);
+  assert.equal(lineExpected(line, null), null);
+  assert.deepEqual(sumLines(lines, 100, 825), {
+    subtotal: 201_000,
+    tax: 12_458, // 8.25% of $1,510, to the cent
+    expected: 213_458,
+    actual: 48_000,
+  });
+  assert.equal(marginPercent(250_000, 213_458), 15);
+  assert.equal(marginPercent(0, 100), null);
+  const under = (section: string | null) => ({ section });
+  assert.deepEqual(
+    bySection([under("Friday"), under(null), under("Friday")]).map((g) => [
+      g.section,
+      g.lines.length,
+    ]),
+    [
+      [null, 1],
+      ["Friday", 2],
+    ],
+  );
+  const headings = new Set(
+    commonLines(new Date(SPRING), new Date("2027-04-03T18:00:00Z")).map((own) => own.section),
+  );
+  assert.deepEqual([...headings], [null, "Friday Catering", "Saturday Catering", "Purchases"]);
+});
+
+test("a step is ticked in place, and keeps its tick when the task is saved again", async () => {
+  const steps = ["Count the registrations", "Submit the table arrangement"];
+  await da.planning.saveTask(chair, "fall", null, { ...task, title: "Set up tables", steps });
+  const find = async () =>
+    (await da.planning.tasks(chair, "fall")).find((t) => t.title === "Set up tables")!;
+  const { id } = await find();
+  await da.planning.setStepDone(chair, "fall", id, { at: 1, title: steps[1]! }, true);
+  await assert.rejects(
+    da.planning.setStepDone(chair, "fall", id, { at: 0, title: steps[1]! }, true),
+    NotFoundError,
+  );
+  await da.planning.saveTask(chair, "fall", id, {
+    ...task,
+    title: "Set up tables",
+    steps: [steps[1]!, " ", steps[0]!],
+  });
+  assert.deepEqual((await find()).steps, [
+    { title: steps[1], done: true },
+    { title: steps[0], done: false },
+  ]);
+});
+
+test("invitations are counted for a chair, and only a confirmed speaker or moderator is on the program", async () => {
+  const speaker = (name: string, invitation: "invited" | "confirmed" | null) =>
+    da.invitedSpeakers.create(chair, { editionId: "fall", name, invitation });
+  const waiting = await speaker("Rowan Example", "invited");
+  await speaker("Casey Placeholder", "confirmed");
+  await speaker("Alex Sample", null);
+  const session = await da.programSessions.create(chair, {
+    editionId: "fall",
+    title: "Opening",
+    moderator: "Jordan Sample",
+    moderatorInvitation: "invited",
+  });
+  await da.programItems.addSpeakerItem(chair, {
+    sessionId: session!.id,
+    speakerId: waiting!.id,
+    kind: "keynote",
+  });
+  assert.deepEqual(await da.planning.invitations(chair, "fall"), {
+    speakers: { invited: 1, confirmed: 1 },
+    moderators: { invited: 1 },
+  });
+  assert.equal(await da.planning.invitations(officer("meetings"), "fall"), null);
+
+  const printed = async () => {
+    const { speakers, days } = await da.program.getProgramData(chair, "fall");
+    const own = days[0]!.slots[0]!.items[0]!;
+    return [speakers.map((s) => s.name).sort(), own.moderator, own.items[0]!.speakerName];
+  };
+  assert.deepEqual(await printed(), [["Alex Sample", "Casey Placeholder"], null, null]);
+  const [own] = await da.programSessions.listForEdition(chair, "fall");
+  assert.deepEqual(
+    [own!.moderator, own!.items[0]!.speakerName],
+    ["Jordan Sample", "Rowan Example"],
+  );
+  await da.invitedSpeakers.update(chair, waiting!.id, { invitation: "confirmed" });
+  await da.programSessions.update(chair, session!.id, { moderatorInvitation: "confirmed" });
+  assert.deepEqual((await printed()).slice(1), ["Jordan Sample", "Rowan Example"]);
 });
 
 test("registration income is the money the branch keeps: refunds owed are out, a kept fee is in", () => {
@@ -179,15 +302,29 @@ test("a copied plan moves its days, starts its tasks again, and fills only empty
   await da.planning.loadLines(chair, "fall");
   const { lines } = await da.planning.budget(chair, "fall");
   await da.planning.saveLine(chair, "fall", lines[0]!.id, {
+    ...line,
     kind: "income",
     label: "Sponsors",
-    expectedCents: 100_000,
+    quantity: 1,
+    unitCents: 100_000,
     actualCents: 90_000,
+  });
+  const pricing = { people: 120, registrationCents: 7500, taxBps: 825 };
+  await da.planning.savePricing(chair, "fall", pricing);
+  const notes = { arrival: "Lot B", equipment: null, contract: null };
+  await da.planning.saveVenueNotes(chair, "fall", notes);
+  await da.planning.saveRoom(chair, "fall", null, {
+    room: "Hall A",
+    usedOn: "2026-10-16",
+    startsAt: "15:00",
+    endsAt: "20:00",
+    purpose: "Registration",
     note: null,
   });
-  await da.planning.setRegistrationEstimate(chair, "fall", 250_000);
-  const notes = { rooms: "Hall A", arrival: null, equipment: null, contract: null };
-  await da.planning.saveVenueNotes(chair, "fall", notes);
+  await da.planning.saveLink(chair, "fall", null, {
+    label: "Volunteer schedule",
+    url: "https://example.com/volunteers",
+  });
   await da.planning.saveContact(chair, "fall", null, {
     role: "Food",
     name: "Sample Caterer",
@@ -228,10 +365,18 @@ test("a copied plan moves its days, starts its tasks again, and fills only empty
   assert.equal(copied.length, was.length);
   const tour = copied.find((t) => t.title === "Tour the venue")!;
   assert.deepEqual([tour.dueOn, tour.doneAt, tour.owner], ["2027-03-18", null, null]);
-  const sponsors = (await da.planning.budget(admin, "spring")).lines[0]!;
-  assert.deepEqual([sponsors.expectedCents, sponsors.actualCents], [100_000, null]);
+  const budget = await da.planning.budget(admin, "spring");
+  assert.deepEqual([budget.lines[0]!.unitCents, budget.lines[0]!.actualCents], [100_000, null]);
+  assert.ok(budget.lines.some((own) => own.taxed));
+  assert.deepEqual(budget.pricing, pricing);
+  const stepsOf = (tasks: typeof was) => tasks.flatMap((t) => t.steps ?? []);
+  assert.equal(stepsOf(copied).length, stepsOf(was).length);
+  assert.ok(stepsOf(was).some((step) => step.done) && stepsOf(copied).every((step) => !step.done));
+  // Links are to the other meeting's own documents.
+  assert.deepEqual(await da.planning.links(admin, "spring"), []);
   const venue = await da.planning.venue(admin, "spring");
-  assert.equal(venue.notes.rooms, "Hall A");
+  assert.equal(venue.notes.arrival, "Lot B");
+  assert.deepEqual([venue.rooms[0]?.room, venue.rooms[0]?.usedOn], ["Hall A", "2027-04-02"]);
   assert.equal(venue.contacts[0]?.email, "u@example.com");
   assert.deepEqual([venue.meals[0]?.servedOn, venue.meals[0]?.headcount], ["2027-04-02", null]);
 
@@ -260,6 +405,8 @@ test("deleting an account clears how to reach it from every plan, and deleting a
     "plan_task",
     "plan_budget_line",
     "plan_contact",
+    "plan_link",
+    "plan_room",
     "plan_meal",
   ]) {
     const left = await db

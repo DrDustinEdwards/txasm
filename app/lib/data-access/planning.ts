@@ -1,151 +1,43 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
-import { isEmail } from "@dustinedwards/site-runtime/email";
+import { and, asc, count, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import { isDay, isPlanArea, PLAN_PAGES } from "../planning";
-import { checklistFor, COMMON_LINES } from "../planning-checklist";
+import type { Invitation } from "../vocab";
+import { checklistFor, commonLines } from "../planning-checklist";
 import {
   type Actor,
-  clipText,
   type DB,
   firstOrNotFound,
   ForbiddenError,
+  isChair,
   NotFoundError,
   readsMeeting,
   ValidationError,
 } from "./core";
-import { createPlanningCopy, insertIfNone } from "./planning-copy";
+import { createPlanningCopy, insertIfNone, type ListTable } from "./planning-copy";
+import {
+  cleanContact,
+  cleanLine,
+  cleanLink,
+  cleanMeal,
+  cleanNotes,
+  cleanPricing,
+  cleanRoom,
+  cleanTask,
+  type ContactInput,
+  type LineInput,
+  type LinkInput,
+  type MealInput,
+  type PricingInput,
+  type RoomInput,
+  type TaskInput,
+  type VenueNotes,
+} from "./planning-input";
 
-// A meeting's plan: its tasks, budget lines, contacts, meals and venue notes. Everyone who may open the meeting's own
+// A meeting's plan: its tasks, budget lines, links, rooms, contacts, meals and venue notes. Everyone who may open the meeting's own
 // page (readsMeeting: its chairs, an officer given Meetings or Registrations, and admins) reads and changes all of it,
 // since a plan only some of its people can tick is not one. Registration money and the dietary answers are not here:
 // each keeps the narrower rule of the page it comes from.
 
-const NAME_MAX = 200;
-const NOTE_MAX = 2000;
-/** The most one line or estimate may hold, in cents: $10 million, far past any meeting, so a slip of the keys is refused. */
-const AMOUNT_MAX = 1_000_000_000;
-
-export interface TaskInput {
-  area: string;
-  title: string;
-  owner: string | null;
-  dueOn: string | null;
-  page: string | null;
-  note: string | null;
-}
-export interface LineInput {
-  kind: string;
-  label: string;
-  expectedCents: number | null;
-  actualCents: number | null;
-  note: string | null;
-}
-export interface ContactInput {
-  role: string;
-  name: string;
-  organization: string | null;
-  email: string | null;
-  phone: string | null;
-  note: string | null;
-}
-export interface MealInput {
-  name: string;
-  servedOn: string | null;
-  servedAt: string | null;
-  headcount: number | null;
-  caterer: string | null;
-  note: string | null;
-}
-export interface VenueNotes {
-  rooms: string | null;
-  arrival: string | null;
-  equipment: string | null;
-  contract: string | null;
-}
-
-const named = (value: string, what: string) => {
-  const text = clipText(value, NAME_MAX);
-  if (!text) throw new ValidationError(`Enter ${what}.`);
-  return text;
-};
-const day = (value: string | null) => {
-  if (value !== null && !isDay(value)) throw new ValidationError("Enter a valid date.");
-  return value;
-};
-const amount = (cents: number | null) => {
-  if (cents !== null && (!Number.isInteger(cents) || cents < 0 || cents > AMOUNT_MAX)) {
-    throw new ValidationError("Enter an amount from $0 to $10,000,000.");
-  }
-  return cents;
-};
-
-function cleanTask(input: TaskInput) {
-  if (!isPlanArea(input.area)) throw new ValidationError("Choose an area.");
-  if (input.page !== null && !PLAN_PAGES.some((page) => page.id === input.page)) {
-    throw new ValidationError("Choose a page from the list.");
-  }
-  return {
-    area: input.area,
-    title: named(input.title, "the task"),
-    owner: clipText(input.owner, NAME_MAX),
-    dueOn: day(input.dueOn),
-    page: input.page,
-    note: clipText(input.note, NOTE_MAX),
-  };
-}
-
-function cleanLine(input: LineInput) {
-  if (input.kind !== "income" && input.kind !== "expense") {
-    throw new ValidationError("Choose income or expense.");
-  }
-  return {
-    kind: input.kind,
-    label: named(input.label, "what the line is for"),
-    expectedCents: amount(input.expectedCents),
-    actualCents: amount(input.actualCents),
-    note: clipText(input.note, NOTE_MAX),
-  };
-}
-
-function cleanContact(input: ContactInput) {
-  const email = clipText(input.email, NAME_MAX)?.toLowerCase() ?? null;
-  if (email && !isEmail(email)) throw new ValidationError("Enter a valid email address.");
-  return {
-    role: named(input.role, "what they help with"),
-    name: named(input.name, "a name"),
-    organization: clipText(input.organization, NAME_MAX),
-    email,
-    phone: clipText(input.phone, 40),
-    note: clipText(input.note, NOTE_MAX),
-  };
-}
-
-function cleanMeal(input: MealInput) {
-  const { headcount, servedAt } = input;
-  if (
-    headcount !== null &&
-    (!Number.isInteger(headcount) || headcount < 0 || headcount > 100_000)
-  ) {
-    throw new ValidationError("Enter the headcount as a whole number.");
-  }
-  if (servedAt !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(servedAt)) {
-    throw new ValidationError("Enter a valid time.");
-  }
-  return {
-    name: named(input.name, "the meal"),
-    servedOn: day(input.servedOn),
-    servedAt,
-    headcount,
-    caterer: clipText(input.caterer, NAME_MAX),
-    note: clipText(input.note, NOTE_MAX),
-  };
-}
-
-type RowTable =
-  | typeof schema.planTask
-  | typeof schema.planBudgetLine
-  | typeof schema.planContact
-  | typeof schema.planMeal;
+type RowTable = ListTable | typeof schema.planLink;
 
 export function createPlanning(db: DB) {
   const mayPlan = (actor: Actor, editionId: string) => {
@@ -229,8 +121,49 @@ export function createPlanning(db: DB) {
       return [...new Set([...served, ...officers].flatMap((row) => row.name || []))];
     },
 
-    saveTask: async (actor: Actor, editionId: string, id: string | null, input: TaskInput) =>
-      save(actor, schema.planTask, editionId, id, cleanTask(input)),
+    /** A step keeps its tick when the task is saved with its words unchanged. */
+    async saveTask(actor: Actor, editionId: string, id: string | null, input: TaskInput) {
+      mayPlan(actor, editionId);
+      const { steps, ...task } = cleanTask(input);
+      const [was] = id
+        ? await db
+            .select({ steps: schema.planTask.steps })
+            .from(schema.planTask)
+            .where(rowOf(schema.planTask, editionId, id))
+        : [];
+      const done = new Set(was?.steps?.flatMap((step) => (step.done ? step.title : [])));
+      await save(actor, schema.planTask, editionId, id, {
+        ...task,
+        steps: steps.length > 0 ? steps.map((title) => ({ title, done: done.has(title) })) : null,
+      });
+    },
+
+    /** Ticks one step in place, so two people ticking at once both count. A step that moved since the page loaded is not found. */
+    async setStepDone(
+      actor: Actor,
+      editionId: string,
+      id: string,
+      step: { at: number; title: string },
+      done: boolean,
+    ) {
+      mayPlan(actor, editionId);
+      if (!Number.isInteger(step.at) || step.at < 0) throw new NotFoundError();
+      const { steps } = schema.planTask;
+      await firstOrNotFound(
+        db
+          .update(schema.planTask)
+          .set({
+            steps: sql`json_set(${steps}, ${`$[${step.at}].done`}, json(${done ? "true" : "false"}))`,
+          })
+          .where(
+            and(
+              rowOf(schema.planTask, editionId, id),
+              sql`json_extract(${steps}, ${`$[${step.at}].title`}) = ${step.title}`,
+            ),
+          )
+          .returning({ id: schema.planTask.id }),
+      );
+    },
 
     async setDone(actor: Actor, editionId: string, id: string, done: boolean) {
       mayPlan(actor, editionId);
@@ -259,7 +192,46 @@ export function createPlanning(db: DB) {
       return { added: tasks.length };
     },
 
-    /** The budget lines, and what registration was expected to bring in. */
+    async links(actor: Actor, editionId: string) {
+      mayPlan(actor, editionId);
+      return db
+        .select()
+        .from(schema.planLink)
+        .where(eq(schema.planLink.editionId, editionId))
+        .orderBy(asc(schema.planLink.createdAt), asc(schema.planLink.label));
+    },
+
+    /** How many speakers and session moderators are invited, confirmed, and declined; null for a person who may not read the program. */
+    async invitations(actor: Actor, editionId: string) {
+      mayPlan(actor, editionId);
+      if (!isChair(actor, editionId)) return null;
+      const { invitedSpeaker: speaker, programSession: session } = schema;
+      const [speakers, moderators] = await Promise.all([
+        db
+          .select({ status: speaker.invitation, n: count() })
+          .from(speaker)
+          .where(and(eq(speaker.editionId, editionId), isNotNull(speaker.invitation)))
+          .groupBy(speaker.invitation),
+        db
+          .select({ status: session.moderatorInvitation, n: count() })
+          .from(session)
+          .where(
+            and(
+              eq(session.editionId, editionId),
+              isNotNull(session.moderator),
+              isNotNull(session.moderatorInvitation),
+            ),
+          )
+          .groupBy(session.moderatorInvitation),
+      ]);
+      const tally = (rows: { status: Invitation | null; n: number }[]) =>
+        Object.fromEntries(rows.map((row) => [row.status, row.n])) as Partial<
+          Record<Invitation, number>
+        >;
+      return { speakers: tally(speakers), moderators: tally(moderators) };
+    },
+
+    /** The budget lines, and what they are priced for. */
     async budget(actor: Actor, editionId: string) {
       mayPlan(actor, editionId);
       const [lines, [plan]] = await Promise.all([
@@ -269,11 +241,16 @@ export function createPlanning(db: DB) {
           .where(eq(schema.planBudgetLine.editionId, editionId))
           .orderBy(asc(schema.planBudgetLine.sortOrder), asc(schema.planBudgetLine.createdAt)),
         db
-          .select({ expected: schema.meetingPlan.registrationExpectedCents })
+          .select({
+            people: schema.meetingPlan.people,
+            registrationCents: schema.meetingPlan.registrationCents,
+            taxBps: schema.meetingPlan.taxBps,
+          })
           .from(schema.meetingPlan)
           .where(eq(schema.meetingPlan.editionId, editionId)),
       ]);
-      return { lines, registrationExpectedCents: plan?.expected ?? null };
+      const pricing: PricingInput = plan ?? { people: null, registrationCents: null, taxBps: null };
+      return { lines, pricing };
     },
 
     // A new line goes under the loaded ones: they are numbered from 0, and this number is past them.
@@ -285,17 +262,19 @@ export function createPlanning(db: DB) {
 
     async loadLines(actor: Actor, editionId: string) {
       mayPlan(actor, editionId);
-      const lines = COMMON_LINES.map((line, sortOrder) => ({ ...line, sortOrder }));
+      const meeting = await db.query.edition.findFirst({ where: eq(schema.edition.id, editionId) });
+      if (!meeting) throw new NotFoundError();
+      const lines = commonLines(meeting.meetingStartsAt, meeting.meetingEndsAt);
       const added = await insertIfNone(db, schema.planBudgetLine, editionId, lines);
       if (added.length === 0) throw new ValidationError("This budget already has lines.");
     },
 
-    setRegistrationEstimate: async (actor: Actor, editionId: string, cents: number | null) =>
-      savePlan(actor, editionId, { registrationExpectedCents: amount(cents) }),
+    savePricing: async (actor: Actor, editionId: string, input: PricingInput) =>
+      savePlan(actor, editionId, cleanPricing(input)),
 
     async venue(actor: Actor, editionId: string) {
       mayPlan(actor, editionId);
-      const [[plan], contacts, meals] = await Promise.all([
+      const [[plan], contacts, meals, rooms] = await Promise.all([
         db.select().from(schema.meetingPlan).where(eq(schema.meetingPlan.editionId, editionId)),
         db
           .select()
@@ -303,29 +282,35 @@ export function createPlanning(db: DB) {
           .where(eq(schema.planContact.editionId, editionId))
           .orderBy(asc(schema.planContact.role), asc(schema.planContact.name)),
         db.select().from(schema.planMeal).where(eq(schema.planMeal.editionId, editionId)),
+        db.select().from(schema.planRoom).where(eq(schema.planRoom.editionId, editionId)),
       ]);
       const notes: VenueNotes = {
-        rooms: plan?.rooms ?? null,
         arrival: plan?.arrival ?? null,
         equipment: plan?.equipment ?? null,
         contract: plan?.contract ?? null,
       };
-      const when = (meal: (typeof meals)[number]) =>
-        `${meal.servedOn ?? "9999"} ${meal.servedAt ?? "99"}`;
+      // By day, then time, then name; what has no day or no time yet comes last.
+      const key = (day: string | null, time: string | null, name: string) =>
+        `${day ?? "9999"} ${time ?? "99"} ${name}`;
+      const mealKey = (meal: (typeof meals)[number]) =>
+        key(meal.servedOn, meal.servedAt, meal.name);
+      const roomKey = (row: (typeof rooms)[number]) => key(row.usedOn, row.startsAt, row.room);
       return {
         notes,
         contacts,
-        meals: meals.sort((a, b) => when(a).localeCompare(when(b)) || a.name.localeCompare(b.name)),
+        meals: meals.sort((a, b) => mealKey(a).localeCompare(mealKey(b))),
+        rooms: rooms.sort((a, b) => roomKey(a).localeCompare(roomKey(b))),
       };
     },
 
     saveVenueNotes: async (actor: Actor, editionId: string, input: VenueNotes) =>
-      savePlan(actor, editionId, {
-        rooms: clipText(input.rooms, NOTE_MAX),
-        arrival: clipText(input.arrival, NOTE_MAX),
-        equipment: clipText(input.equipment, NOTE_MAX),
-        contract: clipText(input.contract, NOTE_MAX),
-      }),
+      savePlan(actor, editionId, cleanNotes(input)),
+
+    saveRoom: async (actor: Actor, editionId: string, id: string | null, input: RoomInput) =>
+      save(actor, schema.planRoom, editionId, id, cleanRoom(input)),
+
+    saveLink: async (actor: Actor, editionId: string, id: string | null, input: LinkInput) =>
+      save(actor, schema.planLink, editionId, id, cleanLink(input)),
 
     saveContact: async (actor: Actor, editionId: string, id: string | null, input: ContactInput) =>
       save(actor, schema.planContact, editionId, id, cleanContact(input)),
@@ -333,6 +318,10 @@ export function createPlanning(db: DB) {
     saveMeal: async (actor: Actor, editionId: string, id: string | null, input: MealInput) =>
       save(actor, schema.planMeal, editionId, id, cleanMeal(input)),
 
+    removeRoom: async (actor: Actor, editionId: string, id: string) =>
+      remove(actor, schema.planRoom, editionId, id),
+    removeLink: async (actor: Actor, editionId: string, id: string) =>
+      remove(actor, schema.planLink, editionId, id),
     removeTask: async (actor: Actor, editionId: string, id: string) =>
       remove(actor, schema.planTask, editionId, id),
     removeLine: async (actor: Actor, editionId: string, id: string) =>

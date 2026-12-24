@@ -56,7 +56,7 @@
 .plan-done {
   flex: none;
 }
-.plan-done label {
+.plan-row-line > .plan-done label {
   display: grid;
   place-items: center;
   inline-size: var(--control);
@@ -65,6 +65,33 @@
   margin-block-start: calc((1lh - var(--control)) / 2);
   margin-inline-start: calc(var(--space-2) * -1);
   cursor: pointer;
+}
+
+.plan-steps,
+.plan-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan-steps label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--target);
+  cursor: pointer;
+}
+.plan-steps label:has(:checked) {
+  color: var(--muted);
+}
+.plan-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+}
+.plan-links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
 }
 
 .plan-filters {
@@ -95,6 +122,15 @@
 .plan-budget td[data-num] {
   white-space: nowrap;
 }
+/* A heading's row carries the sums of the lines under it. */
+.plan-budget [scope="rowgroup"],
+.plan-budget [scope="rowgroup"] ~ td {
+  padding-block-start: var(--space-5);
+  font-weight: var(--weight-semibold);
+}
+.plan-budget [scope="rowgroup"] ~ td {
+  color: var(--muted);
+}
 .plan-budget .plan-note {
   display: block;
   font-weight: var(--weight-regular);
@@ -112,6 +148,15 @@
   .plan-budget :is(td, th):last-child:not([colspan]) {
     inline-size: 3.75rem;
     padding-inline-end: 0;
+  }
+}
+/* The summary has no Edit column, so its last column is an amount too, with room for a minus sign. */
+.plan-budget.plan-sums :is(td, th):not(:first-child) {
+  inline-size: 7.5rem;
+}
+@media (width < 48rem) {
+  .plan-budget.plan-sums :is(td, th):not(:first-child) {
+    inline-size: 6.5rem;
   }
 }
 

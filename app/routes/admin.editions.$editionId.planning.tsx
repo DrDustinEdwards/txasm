@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   useActionData,
   useFetcher,
@@ -21,6 +22,7 @@ import { AddPanel, PanelButton, useAddPanel, useEditPanels } from "~/components/
 import { IntentForm } from "~/components/intent-form";
 import { CopyPlanPanel } from "~/components/plan-copy";
 import { OwnerNames, TaskFields } from "~/components/plan-fields";
+import { PlanLinks } from "~/components/plan-links";
 import { PlanEditor, PlanningPage, PlanRow, PlanSection } from "~/components/planning-page";
 import { navFor, type NavWho } from "~/lib/admin-nav";
 import { requireMeetingRead } from "~/lib/auth.server";
@@ -40,8 +42,9 @@ import {
   planPageHref,
   TASK_VIEWS,
 } from "~/lib/planning";
-import { planForm, planMeeting, readTask } from "~/lib/planning-form.server";
+import { planForm, planMeeting, readLink, readTask } from "~/lib/planning-form.server";
 import { pageTitle } from "~/lib/site-meta";
+import type { Invitation } from "~/lib/vocab";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Planning"));
@@ -50,15 +53,23 @@ export function meta({ matches }: Route.MetaArgs) {
 // A typed day as the page writes it. Noon UTC is the same day in Texas.
 const dayText = (day: string) => formatDate(`${day}T12:00:00Z`, { style: "medium", zone: "UTC" });
 
+/** "2 confirmed, 1 invited"; empty when no invitation is tracked. */
+const invitationText = (tally: Partial<Record<Invitation, number>>) =>
+  (["confirmed", "invited", "declined"] as const)
+    .flatMap((status) => (tally[status] ? `${tally[status]} ${status}` : []))
+    .join(", ");
+
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor } = await requireMeetingRead(request, params.editionId);
   const { planning } = getDataAccess(env);
-  const [edition, all, names, emptyParts, sources] = await Promise.all([
+  const [edition, all, names, emptyParts, sources, links, invitations] = await Promise.all([
     planMeeting(actor, params.editionId),
     planning.tasks(actor, params.editionId),
     planning.ownerNames(actor, params.editionId),
     planning.emptyParts(actor, params.editionId),
     planning.copySources(actor, params.editionId),
+    planning.links(actor, params.editionId),
+    planning.invitations(actor, params.editionId),
   ]);
   const now = Date.now();
   const today = centralDay(new Date(now));
@@ -89,6 +100,11 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     edition,
     now,
     areas,
+    links,
+    invitations: invitations && [
+      { page: "speakers", label: "Speakers", text: invitationText(invitations.speakers) },
+      { page: "program", label: "Moderators", text: invitationText(invitations.moderators) },
+    ],
     view,
     counts: countViews(theirs, today),
     owner,
@@ -107,6 +123,11 @@ export async function action({ request, params }: Route.ActionArgs) {
   try {
     if (intent === "done") {
       await planning.setDone(actor, editionId, id ?? "", form.get("done") !== null);
+      return null;
+    }
+    if (intent === "step") {
+      const step = { at: Number(form.get("at")), title: String(form.get("title") ?? "") };
+      await planning.setStepDone(actor, editionId, id ?? "", step, form.get("done") !== null);
       return null;
     }
     if (intent === "load") {
@@ -132,33 +153,46 @@ export async function action({ request, params }: Route.ActionArgs) {
   return runAdminIntent(intent, back, {
     "save-task": () => planning.saveTask(actor, editionId, id, readTask(form, suffix)),
     "remove-task": () => planning.removeTask(actor, editionId, id ?? ""),
+    "save-link": () => planning.saveLink(actor, editionId, id, readLink(form, suffix)),
+    "remove-link": () => planning.removeLink(actor, editionId, id ?? ""),
   });
 }
 
-type Task = Route.ComponentProps["loaderData"]["areas"][number]["tasks"][number];
-
-/** A task's checkbox: it saves at once, shows the new state while it does, and a second press takes it back. */
-function DoneBox({ task }: { task: Task }) {
+/** A checkbox that saves at once, shows the new state while it does, and is taken back by a second press. */
+function TickBox({
+  fields,
+  checked,
+  name,
+  children,
+}: {
+  fields: Record<string, string | number>;
+  checked: boolean;
+  /** What it ticks, where no words stand beside it. */
+  name?: string;
+  children?: ReactNode;
+}) {
   const fetcher = useFetcher<typeof action>();
   const sending = fetcher.formData;
-  const done = sending ? sending.has("done") : task.done;
+  const done = sending ? sending.has("done") : checked;
   const refused = fetcher.data && "error" in fetcher.data ? fetcher.data.error : null;
   return (
     <fetcher.Form method="post" className="plan-done">
-      <input type="hidden" name="intent" value="done" />
-      <input type="hidden" name="id" value={task.id} />
+      {Object.entries(fields).map(([key, value]) => (
+        <input key={key} type="hidden" name={key} value={value} />
+      ))}
       <label>
         <input
           type="checkbox"
           name="done"
           className="cap-check"
           checked={done}
-          aria-label={`Done: ${task.title}`}
+          aria-label={name && `Done: ${name}`}
           onChange={(e) => {
             const body = new FormData(e.currentTarget.form!);
             void fetcher.submit(body, { method: "post" });
           }}
         />
+        {children}
       </label>
       {refused ? <span role="alert">{refused}</span> : null}
     </fetcher.Form>
@@ -186,6 +220,11 @@ export default function PlanningTasks({ loaderData }: Route.ComponentProps) {
       (planPageHref(page.id, edition.id) ?? menu.find((l) => l.id === `meeting:${page.id}`)?.href);
     return page && to ? { to, label: page.label } : null;
   };
+
+  const invited = (loaderData.invitations ?? []).flatMap((row) => {
+    const to = pageOf(row.page)?.to;
+    return to && row.text ? { ...row, to } : [];
+  });
 
   const canCopy = copy.parts.length > 0;
   const copyButton = canCopy ? (
@@ -228,6 +267,8 @@ export default function PlanningTasks({ loaderData }: Route.ComponentProps) {
           <TaskFields errors={errors} />
         </AdminForm>
       </AddPanel>
+
+      <PlanLinks links={loaderData.links} errors={errors} post={actionData} />
 
       {empty ? (
         <Empty
@@ -300,6 +341,15 @@ export default function PlanningTasks({ loaderData }: Route.ComponentProps) {
                 </Text>
               }
             >
+              {group.area === "speakers" && invited.length > 0 ? (
+                <Text size="small" className="plan-meta">
+                  {invited.map((row) => (
+                    <span key={row.page}>
+                      <Link to={row.to}>{row.label}</Link> {row.text}
+                    </span>
+                  ))}
+                </Text>
+              ) : null}
               <ul className="plan-list">
                 {group.tasks.map((task) => {
                   const page = pageOf(task.page);
@@ -308,7 +358,13 @@ export default function PlanningTasks({ loaderData }: Route.ComponentProps) {
                       key={task.id}
                       name={task.title}
                       done={task.done}
-                      lead={<DoneBox task={task} />}
+                      lead={
+                        <TickBox
+                          fields={{ intent: "done", id: task.id }}
+                          checked={task.done}
+                          name={task.title}
+                        />
+                      }
                       open={open.has(task.id)}
                       onToggle={() => toggle(task.id)}
                       editor={
@@ -333,6 +389,20 @@ export default function PlanningTasks({ loaderData }: Route.ComponentProps) {
                         {page ? <Link to={page.to}>{page.label}</Link> : null}
                       </span>
                       {task.note ? <span className="plan-note">{task.note}</span> : null}
+                      {task.steps ? (
+                        <ul className="plan-steps" aria-label={`Steps: ${task.title}`}>
+                          {task.steps.map((step, at) => (
+                            <li key={`${at} ${step.title}`}>
+                              <TickBox
+                                fields={{ intent: "step", id: task.id, at, title: step.title }}
+                                checked={step.done}
+                              >
+                                <span>{step.title}</span>
+                              </TickBox>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
                     </PlanRow>
                   );
                 })}

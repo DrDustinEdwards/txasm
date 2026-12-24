@@ -10,6 +10,7 @@ import {
   ValidationError,
 } from "./data-access";
 import { MEETING_ZONE } from "./format";
+import { type Invitation, INVITATIONS } from "./vocab";
 
 // An action's catch: an error the admin can act on becomes the page's message, any other error is rethrown.
 // A refused form with a field in error comes back as `fieldErrors`, every one at once, for the page's summary.
@@ -33,6 +34,15 @@ export const FORM_LIMIT = 1024 * 1024;
 export function optionalId(value: FormDataEntryValue | null): string | null {
   const raw = String(value ?? "").trim();
   return raw.length > 0 ? raw : null;
+}
+
+/** Where an invitation stands; blank is none set, and a word not on the list is refused. */
+export function parseInvitation(value: FormDataEntryValue | null): Invitation | null {
+  const raw = optionalId(value);
+  if (raw === null) return null;
+  const known = INVITATIONS.find((status) => status === raw);
+  if (!known) throw new ValidationError("Choose an invitation status from the list.");
+  return known;
 }
 
 export function parseSortOrder(value: FormDataEntryValue | null): number {

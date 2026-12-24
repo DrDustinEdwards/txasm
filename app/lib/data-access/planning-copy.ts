@@ -2,7 +2,7 @@ import { desc, eq, getTableColumns, inArray, or, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { meetingDay } from "../format";
-import { addDays, daysBetween, PLAN_PART_LABELS, type PlanPart } from "../planning";
+import { addDays, daysBetween, PLAN_PART_LABELS, PLAN_PARTS, type PlanPart } from "../planning";
 import {
   type Actor,
   type DB,
@@ -12,10 +12,11 @@ import {
   ValidationError,
 } from "./core";
 
-type ListTable =
+export type ListTable =
   | typeof schema.planTask
   | typeof schema.planBudgetLine
   | typeof schema.planContact
+  | typeof schema.planRoom
   | typeof schema.planMeal;
 
 /**
@@ -58,8 +59,9 @@ export function createPlanningCopy(db: DB) {
     tasks: hasRows(schema.planTask),
     budget: hasRows(schema.planBudgetLine),
     contacts: hasRows(schema.planContact),
+    rooms: hasRows(schema.planRoom),
     meals: hasRows(schema.planMeal),
-    notes: sql`exists (select 1 from ${schema.meetingPlan} as p where p.edition_id = ${schema.edition}.id and coalesce(p.rooms, p.arrival, p.equipment, p.contract) is not null)`,
+    notes: sql`exists (select 1 from ${schema.meetingPlan} as p where p.edition_id = ${schema.edition}.id and coalesce(p.arrival, p.equipment, p.contract) is not null)`,
   };
 
   return {
@@ -71,12 +73,13 @@ export function createPlanningCopy(db: DB) {
           tasks: plans.tasks.mapWith(Boolean),
           budget: plans.budget.mapWith(Boolean),
           venue: sql`(${plans.contacts} or ${plans.notes})`.mapWith(Boolean),
+          rooms: plans.rooms.mapWith(Boolean),
           meals: plans.meals.mapWith(Boolean),
         })
         .from(schema.edition)
         .where(eq(schema.edition.id, editionId));
       if (!row) throw new NotFoundError();
-      return (["tasks", "budget", "venue", "meals"] as const).filter((part) => !row[part]);
+      return PLAN_PARTS.filter((part) => !row[part]);
     },
 
     /** The other meetings with a plan that this person may open, newest first: what a new plan can be copied from. */
@@ -85,7 +88,7 @@ export function createPlanningCopy(db: DB) {
       const rows = await db
         .select({ id: schema.edition.id, name: schema.edition.name })
         .from(schema.edition)
-        .where(or(plans.tasks, plans.budget, plans.contacts, plans.meals, plans.notes))
+        .where(or(...Object.values(plans)))
         .orderBy(desc(schema.edition.year), schema.edition.season);
       return rows.filter((row) => row.id !== editionId && readsMeeting(actor, row.id));
     },
@@ -93,7 +96,7 @@ export function createPlanningCopy(db: DB) {
     /**
      * Copies parts of another meeting's plan. Days move by the time between the two meetings' starts, so what was due
      * ten days before is due ten days before again; without both starts they are left blank. What belongs to the old
-     * meeting stays behind: ticks, actual amounts, headcounts, and (unless asked for) who owned each task.
+     * meeting stays behind: ticks, actual amounts, headcounts, links, and (unless asked for) who owned each task.
      */
     async copyFrom(
       actor: Actor,
@@ -129,6 +132,35 @@ export function createPlanningCopy(db: DB) {
         statements.push(insertIfNone(db, table, editionId, rows));
         labels.push(PLAN_PART_LABELS[part]);
       };
+      // What the plan holds once, copied only where this meeting has none of it.
+      const fillPlan = (values: Partial<typeof schema.meetingPlan.$inferInsert>) => {
+        const target = schema.meetingPlan;
+        const keys = Object.keys(values) as (keyof typeof values)[];
+        if (keys.every((key) => values[key] === null)) return false;
+        const own = sql.join(
+          keys.map((key) => sql`${target[key]} is null`),
+          sql` and `,
+        );
+        statements.push(
+          db
+            .insert(target)
+            .values({ ...values, editionId })
+            .onConflictDoUpdate({
+              target: target.editionId,
+              set: { ...values, updatedAt: new Date() },
+              setWhere: own,
+            })
+            .returning({ id: target.editionId }),
+        );
+        return true;
+      };
+      const planOf = async () => {
+        const [plan] = await db
+          .select()
+          .from(schema.meetingPlan)
+          .where(eq(schema.meetingPlan.editionId, fromEditionId));
+        return plan;
+      };
       if (wanted.has("tasks")) {
         const rows = await db.select().from(schema.planTask).where(from(schema.planTask));
         fill(
@@ -138,48 +170,45 @@ export function createPlanningCopy(db: DB) {
             ...row,
             dueOn: moved(row.dueOn),
             owner: keepOwners ? row.owner : null,
+            steps: row.steps?.map((step) => ({ ...step, done: false })) ?? null,
             doneAt: null,
           })),
         );
       }
       if (wanted.has("budget")) {
-        const rows = await db
-          .select()
-          .from(schema.planBudgetLine)
-          .where(from(schema.planBudgetLine));
+        const [rows, plan] = await Promise.all([
+          db.select().from(schema.planBudgetLine).where(from(schema.planBudgetLine)),
+          planOf(),
+        ]);
         fill(
           "budget",
           schema.planBudgetLine,
           rows.map((row) => ({ ...row, actualCents: null })),
         );
+        if (plan && rows.length > 0) {
+          const { people, registrationCents, taxBps } = plan;
+          fillPlan({ people, registrationCents, taxBps });
+        }
       }
       if (wanted.has("venue")) {
-        const [[plan], contacts] = await Promise.all([
-          db
-            .select()
-            .from(schema.meetingPlan)
-            .where(eq(schema.meetingPlan.editionId, fromEditionId)),
+        const [plan, contacts] = await Promise.all([
+          planOf(),
           db.select().from(schema.planContact).where(from(schema.planContact)),
         ]);
         fill("venue", schema.planContact, contacts);
-        if (plan && (plan.rooms || plan.arrival || plan.equipment || plan.contract)) {
-          const { rooms, arrival, equipment, contract } = plan;
-          const notes = { rooms, arrival, equipment, contract };
-          const target = schema.meetingPlan;
-          // Notes already written here are kept: only a plan with none takes the copy.
-          statements.push(
-            db
-              .insert(target)
-              .values({ editionId, ...notes })
-              .onConflictDoUpdate({
-                target: target.editionId,
-                set: { ...notes, updatedAt: new Date() },
-                setWhere: sql`coalesce(${target.rooms}, ${target.arrival}, ${target.equipment}, ${target.contract}) is null`,
-              })
-              .returning({ id: target.editionId }),
-          );
-          if (contacts.length === 0) labels.push(PLAN_PART_LABELS.venue);
+        if (plan) {
+          const { arrival, equipment, contract } = plan;
+          const copied = fillPlan({ arrival, equipment, contract });
+          if (copied && contacts.length === 0) labels.push(PLAN_PART_LABELS.venue);
         }
+      }
+      if (wanted.has("rooms")) {
+        const rows = await db.select().from(schema.planRoom).where(from(schema.planRoom));
+        fill(
+          "rooms",
+          schema.planRoom,
+          rows.map((row) => ({ ...row, usedOn: moved(row.usedOn) })),
+        );
       }
       if (wanted.has("meals")) {
         const rows = await db.select().from(schema.planMeal).where(from(schema.planMeal));

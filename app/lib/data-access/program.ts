@@ -108,6 +108,7 @@ export function createProgramSessions(db: DB) {
           endsAt: input.endsAt ?? null,
           location: input.location?.trim() || null,
           moderator: input.moderator?.trim() || null,
+          moderatorInvitation: input.moderatorInvitation ?? null,
           sortOrder: nextOrder,
         })
         .returning();
@@ -135,6 +136,9 @@ export function createProgramSessions(db: DB) {
       }
       if (patch.moderator !== undefined) {
         set.moderator = patch.moderator?.trim() || null;
+      }
+      if (patch.moderatorInvitation !== undefined) {
+        set.moderatorInvitation = patch.moderatorInvitation;
       }
       const edition = await db.query.edition.findFirst({
         where: eq(schema.edition.id, session.editionId),

@@ -17,7 +17,7 @@ export function CopyPlanPanel({
   return (
     <AddPanel open={panel.open} title="Copy Another Meeting's Plan" id="copy-plan">
       <AdminForm intent="copy" submit="Copy Plan" busy="Copying..." onCancel={panel.hide}>
-        <FormSection help="Due dates move to fit this meeting. Finished tasks start again, and actual amounts and headcounts are left out.">
+        <FormSection help="Due dates move to fit this meeting. Finished tasks start again, and links, actual amounts, and headcounts are left out.">
           <Field label="Meeting" id="copy-from">
             <NativeSelect
               id="copy-from"

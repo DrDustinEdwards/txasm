@@ -18,3 +18,28 @@ export const sponsor = sqliteTable(
   },
   (t) => [index("ix_sponsor_edition").on(t.editionId)],
 );
+
+// Invited speakers (keynotes and award lectures a program item can point to), per edition. Bios are
+// sanitized to em/sup/sub.
+export const invitedSpeaker = sqliteTable(
+  "invited_speaker",
+  {
+    id: pk(),
+    editionId: text("edition_id")
+      .notNull()
+      .references(() => edition.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    affiliation: text("affiliation"),
+    role: text("role", {
+      enum: ["keynote", "goldschmidt_lecture", "award_lecture", "career", "other"],
+    }),
+    talkTitle: text("talk_title"),
+    bio: text("bio"), // sanitized HTML (em/sup/sub)
+    // Null for a speaker nobody tracked. An invited or declined one is never on the public or printed program.
+    invitation: text("invitation", { enum: ["invited", "confirmed", "declined"] }),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("ix_invited_speaker_edition").on(t.editionId)],
+);

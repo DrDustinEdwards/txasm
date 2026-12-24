@@ -2,38 +2,33 @@ import type { ReactNode } from "react";
 import { useActionData } from "react-router";
 import { env } from "cloudflare:workers";
 import { Empty } from "capsomer/react/empty";
-import { MoneyField } from "capsomer/react/field";
+import { MoneyField, TextField } from "capsomer/react/field";
 import { ButtonLink, Link } from "capsomer/react/link";
-import { StatTile, StatTiles } from "capsomer/react/stat-tile";
 import { Table } from "capsomer/react/table";
 import { Text } from "capsomer/react/text";
-import "capsomer/stat-tile.css";
 import "capsomer/table.css";
-import "~/styles/admin-home.css";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
-import { formatMoney } from "@dustinedwards/site-runtime/money";
 import type { Route } from "./+types/admin.editions.$editionId.planning.budget";
 import { AdminForm } from "~/components/admin-form";
 import {
   AddPanel,
+  FieldPair,
   FormSection,
   PanelButton,
   useAddPanel,
   useEditPanels,
 } from "~/components/form-layout";
 import { IntentForm } from "~/components/intent-form";
-import { LineFields } from "~/components/plan-fields";
+import { LineFields, SectionNames } from "~/components/plan-fields";
 import { PlanEditor, PlanningPage, PlanSection } from "~/components/planning-page";
 import { EditToggle } from "~/components/row-edit";
 import { requireMeetingRead } from "~/lib/auth.server";
 import { getDataAccess, runsRegistrations } from "~/lib/data-access";
 import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import { runAdminIntent } from "~/lib/form.server";
-import { paymentTotals } from "~/lib/payment-list-view";
-import { registrationIncome, sumLines } from "~/lib/planning";
-import { planForm, planMeeting, readEstimate, readLine } from "~/lib/planning-form.server";
+import { budgetFigures } from "~/lib/planning-budget.server";
+import { planForm, planMeeting, readLine, readPricing } from "~/lib/planning-form.server";
 import { pageTitle } from "~/lib/site-meta";
-import { DEFAULT_CURRENCY } from "~/lib/vocab";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Planning Budget"));
@@ -43,68 +38,16 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor } = await requireMeetingRead(request, params.editionId);
   const da = getDataAccess(env);
   const sees = runsRegistrations(actor, params.editionId);
-  const [edition, { lines, registrationExpectedCents }, registrations, payments] =
-    await Promise.all([
-      planMeeting(actor, params.editionId),
-      da.planning.budget(actor, params.editionId),
-      sees ? da.registrations.listForEdition(actor, params.editionId) : null,
-      sees ? da.paymentList.list(actor, params.editionId) : null,
-    ]);
-  const income = registrations && registrationIncome(registrations);
-  // What PayPal kept from each payment, as the Payments page adds it up.
-  const fees = payments
-    ? paymentTotals(payments).reduce((total, own) => total + own.feeCents, 0)
-    : 0;
-  // Until someone types an estimate, what is billed so far stands in for it.
-  const registration = income && {
-    expectedCents: registrationExpectedCents ?? income.billed,
-    actualCents: income.received,
-  };
-  const of = (kind: "income" | "expense") => lines.filter((line) => line.kind === kind);
-  const incomeSums = sumLines([...of("income"), ...(registration ? [registration] : [])]);
-  const expenseSums = sumLines([...of("expense"), { expectedCents: null, actualCents: fees }]);
-  // Amounts arrive as text (the shared money module stays out of the browser), with cents only when some amount has
-  // them, so the columns stay narrow on a phone and still line up.
-  const all = [
-    ...lines.flatMap((line) => [line.expectedCents, line.actualCents]),
-    registration?.expectedCents,
-    registration?.actualCents,
-    income?.due,
-    fees,
-  ];
-  const digits = all.every((cents) => (cents ?? 0) % 100 === 0) ? 0 : 2;
-  const cash = (cents: number) => formatMoney(cents, DEFAULT_CURRENCY, { digits });
-  const texts = (amounts: { expectedCents: number | null; actualCents: number | null }) => ({
-    expectedText: amounts.expectedCents === null ? null : cash(amounts.expectedCents),
-    actualText: amounts.actualCents === null ? null : cash(amounts.actualCents),
-  });
-  const totals = (sums: typeof incomeSums) => ({
-    expected: cash(sums.expected),
-    actual: cash(sums.actual),
-  });
-  const shown = (kind: "income" | "expense") =>
-    of(kind).map((line) => ({ ...line, ...texts(line) }));
+  const [edition, { lines, pricing }, registrations, payments] = await Promise.all([
+    planMeeting(actor, params.editionId),
+    da.planning.budget(actor, params.editionId),
+    sees ? da.registrations.listForEdition(actor, params.editionId) : null,
+    sees ? da.paymentList.list(actor, params.editionId) : null,
+  ]);
   return {
     edition,
     now: Date.now(),
-    empty: lines.length === 0,
-    income: shown("income"),
-    expenses: shown("expense"),
-    registration: registration && {
-      ...texts(registration),
-      estimateCents: registrationExpectedCents,
-      dueText: income.due > 0 ? cash(income.due) : null,
-    },
-    feesText: fees > 0 ? cash(fees) : null,
-    totals: {
-      income: totals(incomeSums),
-      expense: totals(expenseSums),
-      balance: totals({
-        expected: incomeSums.expected - expenseSums.expected,
-        actual: incomeSums.actual - expenseSums.actual,
-      }),
-      overspent: incomeSums.actual < expenseSums.actual,
-    },
+    ...budgetFigures(lines, pricing, registrations, payments),
   };
 }
 
@@ -115,18 +58,18 @@ export async function action({ request, params }: Route.ActionArgs) {
     "save-line": () => planning.saveLine(actor, editionId, id, readLine(form, suffix)),
     "remove-line": () => planning.removeLine(actor, editionId, id ?? ""),
     load: () => planning.loadLines(actor, editionId),
-    estimate: () => planning.setRegistrationEstimate(actor, editionId, readEstimate(form)),
+    "save-pricing": () => planning.savePricing(actor, editionId, readPricing(form)),
   });
 }
 
-type Line = Route.ComponentProps["loaderData"]["income"][number];
-const REGISTRATION = "registration";
+type Group = Route.ComponentProps["loaderData"]["income"][number];
+const NONE = "–";
 
 /** A budget table's row: what it is for, the two amounts, its Edit button, and its form on a row of its own below. */
 function BudgetRow({
   name,
   label,
-  note,
+  notes = [],
   expected,
   actual,
   open,
@@ -135,7 +78,7 @@ function BudgetRow({
 }: {
   name: string;
   label: ReactNode;
-  note?: ReactNode;
+  notes?: readonly (string | null)[];
   expected: string | null;
   actual: string | null;
   open?: boolean;
@@ -147,10 +90,16 @@ function BudgetRow({
       <tr>
         <th scope="row">
           {label}
-          {note ? <span className="plan-note">{note}</span> : null}
+          {notes.map((note) =>
+            note ? (
+              <span key={note} className="plan-note">
+                {note}
+              </span>
+            ) : null,
+          )}
         </th>
-        <td data-num>{expected ?? "–"}</td>
-        <td data-num>{actual ?? "–"}</td>
+        <td data-num>{expected ?? NONE}</td>
+        <td data-num>{actual ?? NONE}</td>
         <td>
           {onToggle ? <EditToggle open={open ?? false} onToggle={onToggle} subject={name} /> : null}
         </td>
@@ -164,75 +113,128 @@ function BudgetRow({
   );
 }
 
-export default function PlanningBudget({ loaderData }: Route.ComponentProps) {
-  const { edition, now, empty, income, expenses, registration, feesText, totals } = loaderData;
-  const actionData = useActionData<typeof action>();
-  const { open, toggle } = useEditPanels(actionData);
-  const add = useAddPanel(actionData);
-  const errors = fieldErrorsOf(actionData);
-  const base = `/admin/editions/${edition.id}`;
-
-  const rowsOf = (lines: Line[]) =>
-    lines.map((line) => (
-      <BudgetRow
-        key={line.id}
-        name={line.label}
-        label={line.label}
-        note={line.note}
-        expected={line.expectedText}
-        actual={line.actualText}
-        open={open.has(line.id)}
-        onToggle={() => toggle(line.id)}
-        editor={
-          <PlanEditor
-            id={line.id}
-            name={line.label}
-            noun="Line"
-            kind="line"
-            onCancel={() => toggle(line.id)}
-            errors={errors}
-            post={actionData}
-          >
-            <LineFields row={line} errors={errors} />
-          </PlanEditor>
-        }
-      />
-    ));
-
-  const table = (
-    id: string,
-    title: string,
-    sums: { expected: string; actual: string },
-    rows: ReactNode,
-  ) => (
-    <PlanSection id={id} title={title}>
-      <Table caption={title} captionHidden tableClassName="plan-budget">
-        <thead>
-          <tr>
-            <th scope="col">Line</th>
-            <th scope="col" data-num>
-              Expected
-            </th>
-            <th scope="col" data-num>
-              Actual
-            </th>
+/** A table of the budget: a name, the expected amount, the actual one, and where its rows can be changed, an Edit column. */
+function BudgetTable({
+  title,
+  first,
+  sums = false,
+  children,
+}: {
+  title: string;
+  /** The heading of the first column. */
+  first: string;
+  sums?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Table
+      caption={title}
+      captionHidden
+      tableClassName={sums ? "plan-budget plan-sums" : "plan-budget"}
+    >
+      <thead>
+        <tr>
+          <th scope="col">{first}</th>
+          <th scope="col" data-num>
+            Expected
+          </th>
+          <th scope="col" data-num>
+            Actual
+          </th>
+          {sums ? null : (
             <th scope="col">
               <span className="cap-sr-only">Edit</span>
             </th>
-          </tr>
-        </thead>
-        <tbody>{rows}</tbody>
-        <tfoot>
-          <tr>
-            <th scope="row">Total</th>
-            <td data-num>{sums.expected}</td>
-            <td data-num>{sums.actual}</td>
-            <td />
-          </tr>
-        </tfoot>
-      </Table>
-    </PlanSection>
+          )}
+        </tr>
+      </thead>
+      {children}
+    </Table>
   );
+}
+
+function SumRow({
+  label,
+  expected,
+  actual,
+}: {
+  label: string;
+  expected: string;
+  actual: string | null;
+}) {
+  return (
+    <tr>
+      <th scope="row">{label}</th>
+      <td data-num>{expected}</td>
+      <td data-num>{actual ?? NONE}</td>
+      <td />
+    </tr>
+  );
+}
+
+export default function PlanningBudget({ loaderData }: Route.ComponentProps) {
+  const { edition, now, empty, income, expenses, registration, registered, feesText } = loaderData;
+  const { pricing, pricedFor, tax, totals } = loaderData;
+  const actionData = useActionData<typeof action>();
+  const { open, toggle } = useEditPanels(actionData);
+  const add = useAddPanel(actionData);
+  const pricingPanel = useAddPanel(actionData);
+  const errors = fieldErrorsOf(actionData);
+  const base = `/admin/editions/${edition.id}`;
+
+  // The lines with no heading come first, after `lead` (what the site's own records add), then each heading's.
+  const bodies = (groups: Group[], lead: ReactNode) => {
+    const plain = groups.find((group) => group.section === null);
+    const rows = (group: Group | undefined) =>
+      group?.lines.map((line) => (
+        <BudgetRow
+          key={line.id}
+          name={line.label}
+          label={line.label}
+          notes={[line.timesText, line.note]}
+          expected={line.expectedText}
+          actual={line.actualText}
+          open={open.has(line.id)}
+          onToggle={() => toggle(line.id)}
+          editor={
+            <PlanEditor
+              id={line.id}
+              name={line.label}
+              noun="Line"
+              kind="line"
+              onCancel={() => toggle(line.id)}
+              errors={errors}
+              post={actionData}
+            >
+              <LineFields row={line} errors={errors} />
+            </PlanEditor>
+          }
+        />
+      ));
+    return (
+      <>
+        {lead || plain ? (
+          <tbody>
+            {lead}
+            {rows(plain)}
+          </tbody>
+        ) : null}
+        {groups.map((group) =>
+          group.section === null ? null : (
+            <tbody key={group.section}>
+              <tr>
+                <th scope="rowgroup">{group.section}</th>
+                <td data-num>{group.expected}</td>
+                <td data-num>{group.actual}</td>
+                <td />
+              </tr>
+              {rows(group)}
+            </tbody>
+          ),
+        )}
+      </>
+    );
+  };
 
   return (
     <PlanningPage
@@ -246,6 +248,7 @@ export default function PlanningBudget({ loaderData }: Route.ComponentProps) {
         </PanelButton>
       }
     >
+      <SectionNames names={loaderData.sections} />
       <AddPanel open={add.open} title="Add Line" id="add-line">
         <AdminForm
           intent="save-line"
@@ -260,24 +263,71 @@ export default function PlanningBudget({ loaderData }: Route.ComponentProps) {
         </AdminForm>
       </AddPanel>
 
-      <StatTiles label="Budget totals" layout="balanced">
-        <StatTile
-          figure={totals.income.actual}
-          label="Income"
-          detail={`${totals.income.expected} expected`}
-        />
-        <StatTile
-          figure={totals.expense.actual}
-          label="Expenses"
-          detail={`${totals.expense.expected} expected`}
-        />
-        <StatTile
-          figure={totals.balance.actual}
-          label="Balance"
-          detail={`${totals.balance.expected} expected`}
-          tone={totals.overspent ? "warn" : undefined}
-        />
-      </StatTiles>
+      <PlanSection
+        id="summary-heading"
+        title="Summary"
+        aside={<PanelButton panel={pricingPanel}>Edit Pricing</PanelButton>}
+      >
+        {pricedFor.length > 0 ? <Text tone="muted">{pricedFor.join(", ")}</Text> : null}
+        <AddPanel open={pricingPanel.open} title="Pricing" id="pricing">
+          <AdminForm
+            intent="save-pricing"
+            submit="Save Pricing"
+            busy="Saving..."
+            onCancel={pricingPanel.hide}
+            errors={errors}
+            post={actionData}
+          >
+            <FormSection>
+              <FieldPair>
+                <TextField
+                  id="people"
+                  label="People"
+                  name="people"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  step={1}
+                  defaultValue={pricing.people ?? ""}
+                  help={registered === null ? undefined : `${registered} registered so far.`}
+                />
+                <MoneyField
+                  id="registration"
+                  name="registration"
+                  label="Registration Price"
+                  defaultCents={pricing.registrationCents}
+                  error={errorFor(errors, "registration")}
+                />
+              </FieldPair>
+              <TextField
+                id="tax"
+                label="Tax Percent"
+                name="tax"
+                inputMode="decimal"
+                defaultValue={pricing.taxBps === null ? "" : pricing.taxBps / 100}
+                help="Added to the expenses marked as taxed."
+              />
+            </FormSection>
+          </AdminForm>
+        </AddPanel>
+        <BudgetTable title="Summary" first="Figure" sums>
+          <tbody>
+            {loaderData.summary.map(([label, expected, actual]) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                <td data-num>{expected ?? NONE}</td>
+                <td data-num>{actual ?? NONE}</td>
+              </tr>
+            ))}
+          </tbody>
+        </BudgetTable>
+        {registered === null ? (
+          <Text size="small" tone="muted">
+            Registration payments are not shown here. The meeting's chairs and registration officers
+            see them.
+          </Text>
+        ) : null}
+      </PlanSection>
 
       {empty ? (
         <Empty
@@ -294,74 +344,56 @@ export default function PlanningBudget({ loaderData }: Route.ComponentProps) {
         />
       ) : null}
 
-      {registration || income.length > 0
-        ? table(
-            "income-heading",
-            "Income",
-            totals.income,
-            <>
-              {registration ? (
-                <BudgetRow
-                  name="Registration"
-                  label={<Link to={`${base}/registrations`}>Registration</Link>}
-                  note={registration.dueText ? `${registration.dueText} still due` : null}
-                  expected={registration.expectedText}
-                  actual={registration.actualText}
-                  open={open.has(REGISTRATION)}
-                  onToggle={() => toggle(REGISTRATION)}
-                  editor={
-                    <AdminForm
-                      intent="estimate"
-                      submit="Save Estimate"
-                      busy="Saving..."
-                      onCancel={() => toggle(REGISTRATION)}
-                      errors={errors}
-                      scope={`-${REGISTRATION}`}
-                      post={actionData}
-                      keepScroll
-                    >
-                      <FormSection>
-                        <MoneyField
-                          id="expected-registration"
-                          name="expected"
-                          label="Expected"
-                          defaultCents={registration.estimateCents}
-                          error={errorFor(errors, `expected-${REGISTRATION}`)}
-                          help="Blank uses what is billed so far. The actual amount comes from the registrations."
-                        />
-                      </FormSection>
-                    </AdminForm>
-                  }
-                />
-              ) : null}
-              {rowsOf(income)}
-            </>,
-          )
-        : null}
-      {expenses.length > 0 || feesText
-        ? table(
-            "expenses-heading",
-            "Expenses",
-            totals.expense,
-            <>
-              {rowsOf(expenses)}
-              {feesText ? (
+      <PlanSection id="income-heading" title="Income">
+        <BudgetTable title="Income" first="Line">
+          {bodies(
+            income,
+            <BudgetRow
+              name="Registration"
+              label={
+                registered === null ? (
+                  "Registration"
+                ) : (
+                  <Link to={`${base}/registrations`}>Registration</Link>
+                )
+              }
+              notes={registration.notes}
+              expected={registration.expectedText}
+              actual={registration.actualText}
+            />,
+          )}
+          <tfoot>
+            <SumRow label="Total" {...totals.income} />
+          </tfoot>
+        </BudgetTable>
+      </PlanSection>
+
+      {expenses.length > 0 || feesText ? (
+        <PlanSection id="expenses-heading" title="Expenses">
+          <BudgetTable title="Expenses" first="Line">
+            {bodies(
+              expenses,
+              feesText ? (
                 <BudgetRow
                   name="PayPal fees"
                   label={<Link to={`${base}/payments`}>PayPal fees</Link>}
                   expected={null}
                   actual={feesText}
                 />
+              ) : null,
+            )}
+            <tfoot>
+              {tax ? (
+                <>
+                  <SumRow label="Subtotal" expected={tax.subtotal} actual={null} />
+                  <SumRow label={`Tax (${tax.rate})`} expected={tax.amount} actual={null} />
+                </>
               ) : null}
-            </>,
-          )
-        : null}
-      {registration ? null : (
-        <Text size="small" tone="muted">
-          Registration income is not in these totals. The meeting's chairs and registration officers
-          see it.
-        </Text>
-      )}
+              <SumRow label="Total" {...totals.expense} />
+            </tfoot>
+          </BudgetTable>
+        </PlanSection>
+      ) : null}
     </PlanningPage>
   );
 }

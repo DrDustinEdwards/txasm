@@ -124,8 +124,26 @@ function moneyAndScoreRules(): Rule[] {
       expr: "typeof(NEW.quantity) = 'integer' AND NEW.quantity >= 1",
     },
     cents("payment", "amount_cents"),
-    cents("meeting_plan", "registration_expected_cents", true),
-    cents("plan_budget_line", "expected_cents", true),
+    cents("meeting_plan", "registration_cents", true),
+    {
+      table: "meeting_plan",
+      name: "people is a whole number of 1 or more, or none",
+      columns: ["people"],
+      expr: "NEW.people IS NULL OR (typeof(NEW.people) = 'integer' AND NEW.people >= 1)",
+    },
+    {
+      table: "meeting_plan",
+      name: "tax_bps is a whole number from 0 to 10000, or none",
+      columns: ["tax_bps"],
+      expr: "NEW.tax_bps IS NULL OR (typeof(NEW.tax_bps) = 'integer' AND NEW.tax_bps BETWEEN 0 AND 10000)",
+    },
+    {
+      table: "plan_budget_line",
+      name: "quantity is a whole number of 0 or more, or none",
+      columns: ["quantity"],
+      expr: "NEW.quantity IS NULL OR (typeof(NEW.quantity) = 'integer' AND NEW.quantity >= 0)",
+    },
+    cents("plan_budget_line", "unit_cents", true),
     cents("plan_budget_line", "actual_cents", true),
     cents("payment", "captured_cents", true),
     cents("payment_registration", "amount_cents"),
@@ -218,7 +236,15 @@ const LATER: { suffix: string; columns: LaterColumns }[] = [
       judging_score: null,
     },
   },
-  { suffix: "_planning", columns: { meeting_plan: null, plan_budget_line: null } },
+  {
+    suffix: "_planning",
+    columns: {
+      meeting_plan: null,
+      plan_budget_line: null,
+      invited_speaker: ["invitation"],
+      program_session: ["moderator_invitation"],
+    },
+  },
 ];
 const inColumns = (columns: LaterColumns, rule: Rule) => {
   const later = columns[rule.table];

@@ -1,4 +1,4 @@
-import { and, eq, sql, type SQL } from "drizzle-orm";
+import { and, eq, isNull, or, sql, type SQL } from "drizzle-orm";
 import { isoDay } from "@drdustinedwards/site-helpers/xml";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
@@ -7,6 +7,7 @@ import { formatDeadline, MEETING_ZONE } from "../format";
 import {
   EDITION_STATUS_LABELS,
   type EditionStatus,
+  type Invitation,
   PROGRAM_ITEM_KINDS,
   type ProgramItemKind,
 } from "../vocab";
@@ -27,6 +28,7 @@ export interface ProgramSessionInput {
   endsAt?: Date | null;
   location?: string | null;
   moderator?: string | null;
+  moderatorInvitation?: Invitation | null;
 }
 
 export interface ProgramSessionPatch {
@@ -36,6 +38,7 @@ export interface ProgramSessionPatch {
   endsAt?: Date | null;
   location?: string | null;
   moderator?: string | null;
+  moderatorInvitation?: Invitation | null;
 }
 
 export function assertKind(kind: string): ProgramItemKind {
@@ -76,6 +79,7 @@ export interface ProgramSessionResolved {
   endsAt: Date | null;
   location: string | null;
   moderator: string | null; // plain text, escaped at render time
+  moderatorInvitation: Invitation | null;
   sortOrder: number;
   items: ProgramItemResolved[];
 }
@@ -289,6 +293,13 @@ export async function acceptedAbstractsInBookOrder(
   }));
 }
 
+// A person is named on the public and the printed program once confirmed, or when no invitation was tracked: never while
+// only invited, or after declining. The slot keeps its kind label ("Invited speaker") until then.
+const isAnnounced = (invitation: Invitation | null) =>
+  invitation === null || invitation === "confirmed";
+const announced = (column: typeof schema.invitedSpeaker.invitation) =>
+  or(isNull(column), eq(column, "confirmed"));
+
 // Turn raw session and item rows into the resolved shape the builder and the
 // public view render. Abstract items get their presentation code from the
 // published book's book_entry.code (absent until the book is published) and
@@ -329,7 +340,12 @@ async function resolveProgram(
             talkTitle: schema.invitedSpeaker.talkTitle,
           })
           .from(schema.invitedSpeaker)
-          .where(inList(schema.invitedSpeaker.id, speakerRefIds))
+          .where(
+            and(
+              inList(schema.invitedSpeaker.id, speakerRefIds),
+              publicOnly ? announced(schema.invitedSpeaker.invitation) : undefined,
+            ),
+          )
       : Promise.resolve([]),
     presentingAuthorNames(db, refIds),
   ]);
@@ -357,7 +373,8 @@ async function resolveProgram(
       startsAt: s.startsAt,
       endsAt: s.endsAt,
       location: s.location,
-      moderator: s.moderator,
+      moderator: publicOnly && !isAnnounced(s.moderatorInvitation) ? null : s.moderator,
+      moderatorInvitation: s.moderatorInvitation,
       sortOrder: s.sortOrder,
       items: (itemsBySession.get(s.id) ?? [])
         .slice()
@@ -406,6 +423,7 @@ export async function loadResolvedProgram(
   return resolveProgram(db, editionId, sessions, items, publicOnly);
 }
 
+/** The speakers a public or printed program names. */
 export function listEditionSpeakers(db: DB, editionId: string) {
   return db
     .select({
@@ -417,7 +435,12 @@ export function listEditionSpeakers(db: DB, editionId: string) {
       bio: schema.invitedSpeaker.bio,
     })
     .from(schema.invitedSpeaker)
-    .where(eq(schema.invitedSpeaker.editionId, editionId))
+    .where(
+      and(
+        eq(schema.invitedSpeaker.editionId, editionId),
+        announced(schema.invitedSpeaker.invitation),
+      ),
+    )
     .orderBy(schema.invitedSpeaker.sortOrder, schema.invitedSpeaker.name);
 }
 

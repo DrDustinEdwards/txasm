@@ -48,19 +48,19 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Planning Checklist",
-        text: "Each meeting has a Planning page. Load a checklist with due dates worked out from the meeting's dates, give each task an owner, and tick it off. Tasks link to the page where the work is done.",
+        text: "Each meeting has a Planning page. Load a checklist with due dates worked out from the meeting's dates, give each task an owner, and tick off its steps. Tasks link to the page where the work is done, and the documents you keep elsewhere are linked at the top.",
         tag: "Officers",
         ...MEETINGS,
       },
       {
         name: "Meeting Budget",
-        text: "Planning adds up expected and actual income and expenses. Registration income and PayPal fees come from the site's own records.",
+        text: "Price the budget for a number of people, with a quantity and unit price on each line. Planning works out the tax, cost per person, difference, and margin. Registration income and PayPal fees come from the site's own records.",
         tag: "Officers",
         ...MEETINGS,
       },
       {
         name: "Venue and Food",
-        text: "Planning keeps venue notes, contacts, and meals, with the number registered beside them. An admin also sees dietary needs there.",
+        text: "Planning keeps rooms by day and time, venue notes, contacts, and meals, with the number registered beside them. An admin also sees dietary needs there.",
         tag: "Officers",
         ...MEETINGS,
       },
