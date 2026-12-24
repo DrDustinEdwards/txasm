@@ -7,7 +7,9 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { refuse, requireActor } from "~/lib/auth.server";
-import { getDataAccess } from "~/lib/data-access";
+import { can, getDataAccess } from "~/lib/data-access";
+import { publicWaits } from "~/lib/data-access/program-model";
+import { PublicWaits } from "~/components/public-waits";
 import { EditionStatusPill } from "~/components/edition-status-pill";
 import { chairSteps } from "~/lib/chair-pages";
 import { Link } from "capsomer/react/link";
@@ -23,14 +25,18 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
   try {
-    return { editions: await getDataAccess(env).editions.listForChair(actor) };
+    const editions = await getDataAccess(env).editions.listForChair(actor);
+    return {
+      editions: editions.map((edition) => ({ ...edition, waits: publicWaits(edition) })),
+      canSetUp: can(actor, "meetings"),
+    };
   } catch (error) {
     refuse(error, request, "chair");
   }
 }
 
 export default function ChairIndex({ loaderData }: Route.ComponentProps) {
-  const { editions } = loaderData;
+  const { editions, canSetUp } = loaderData;
   return (
     <AdminPage title="Chair Portal">
       {editions.length === 0 ? (
@@ -55,6 +61,7 @@ export default function ChairIndex({ loaderData }: Route.ComponentProps) {
                     </Stack>
                     <EditionStatusPill status={edition.status} />
                   </div>
+                  <PublicWaits text={edition.waits} editionId={edition.id} canSetUp={canSetUp} />
                   <div className="cap-grid" data-cols="2">
                     {chairSteps(edition.id).map((group) => (
                       <Stack key={group.title} gap={2}>

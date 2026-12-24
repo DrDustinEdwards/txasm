@@ -16,6 +16,8 @@ export function AddonList({
     priceCents: number;
     currency: string;
     description?: string | null;
+    /** No place is left: shown as Full and not choosable, as a full registration type is. */
+    full: boolean;
   }>;
   quantities: Record<string, number> | undefined;
   error: (id: string) => string | undefined;
@@ -28,7 +30,14 @@ export function AddonList({
           <li key={fee.id} className="addon-row row-pad">
             <label htmlFor={`addon-${fee.id}`}>
               <strong>{fee.label}</strong>{" "}
-              <span className="tabular">{formatMoney(fee.priceCents, fee.currency)} each</span>
+              <span className="tabular">
+                {fee.full ? "Full" : `${formatMoney(fee.priceCents, fee.currency)} each`}
+              </span>
+              {fee.full ? (
+                <Text as="span" size="small" tone="muted" className="block">
+                  No places are left.
+                </Text>
+              ) : null}
               {fee.description ? (
                 <Text as="span" size="small" tone="muted" className="block">
                   {fee.description}
@@ -43,7 +52,8 @@ export function AddonList({
               inputMode="numeric"
               min={0}
               max={MAX_ADDON_QUANTITY}
-              defaultValue={quantities?.[fee.id] ?? 0}
+              disabled={fee.full}
+              defaultValue={fee.full ? 0 : (quantities?.[fee.id] ?? 0)}
               className="cap-input quantity"
             />
             <FieldError id={`addon-${fee.id}`} error={error(`addon-${fee.id}`)} />

@@ -165,6 +165,7 @@ export function createAbstracts(db: DB) {
         .select({
           id: schema.abstract.id,
           title: schema.abstract.title,
+          code: schema.abstract.code,
           status: schema.abstract.status,
           updatedAt: schema.abstract.updatedAt,
           editionId: schema.abstract.editionId,

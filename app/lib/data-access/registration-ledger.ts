@@ -219,3 +219,17 @@ export async function runGuarded(db: DB, statements: BatchItem<"sqlite">[]) {
     throw error;
   }
 }
+
+/** The entries that take recorded payments, and the refunds of them, back out of a ledger: it then holds neither. */
+export function paymentReversals(
+  ledger: Summary,
+  note: string,
+  by: Pick<EntryInput, "actorId" | "actorRole">,
+): EntryInput[] {
+  if (ledger.paymentsCents <= 0) return [];
+  const refunded = ledger.paymentsCents - ledger.receivedCents;
+  return [
+    { kind: "payment", amountCents: ledger.paymentsCents, note, ...by },
+    ...(refunded > 0 ? [{ kind: "refund" as const, amountCents: -refunded, note, ...by }] : []),
+  ];
+}

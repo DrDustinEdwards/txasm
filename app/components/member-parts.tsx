@@ -4,6 +4,7 @@ import { Panel } from "capsomer/react/panel";
 import { Link, routerRenderLink } from "capsomer/react/link";
 import { Text, Title } from "capsomer/react/text";
 import { RichText } from "capsomer/react/trusted-html";
+import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import { CERTIFICATE_KIND_NAMES, type CertificateKind } from "~/lib/data-access/certificates";
 import "capsomer/breadcrumb.css";
 import "~/styles/member.css";
@@ -92,13 +93,13 @@ export function MyCertificates({
           <div className="member-row-main">
             <strong>{CERTIFICATE_KIND_NAMES[cert.kind]}</strong>
             <Text size="small" tone="muted">
-              {cert.editionName}. {cert.detail}
+              {cert.editionName}. <RichText as="span" html={cert.detail} />
             </Text>
           </div>
           <div className="member-row-side">
             <a href={`/certificates/${cert.editionId}/${cert.kind}?key=${cert.key}`}>
               Download
-              <span className="cap-sr-only"> the certificate, {cert.detail}</span>
+              <span className="cap-sr-only"> the certificate, {richTextPlain(cert.detail)}</span>
             </a>
           </div>
         </li>

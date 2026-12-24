@@ -58,7 +58,7 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
       name: loaderData?.page?.title ?? siteNameOf(matches),
       description:
         loaderData?.page?.description ||
-        `The ${siteLabels(matches).full}: meetings, abstracts, awards and newsletters.`,
+        `The ${siteLabels(matches).full}: meetings, abstracts, awards, and newsletters.`,
       fullTitle: true,
       search: loaderData?.page?.searchFields,
     }),

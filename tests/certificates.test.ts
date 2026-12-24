@@ -183,6 +183,11 @@ test("the page fills the wording, escapes it, and leaves off a blank signer", as
     "{constructor} {toString}",
     "an object's inherited names are not placeholders",
   );
+  // An abstract's title is stored sanitized HTML: its organism names and exponents print as written.
+  assert.equal(
+    fillWording("{title}", { title: "<em>E. coli</em> at 10<sup>8</sup> <script>x</script>" }),
+    "<em>E. coli</em> at 10<sup>8</sup>",
+  );
   const { settings, recipients } = await da.certificates.forPrint(chair, "ed-c", "presentation");
   const none = renderCertificates({
     settings,

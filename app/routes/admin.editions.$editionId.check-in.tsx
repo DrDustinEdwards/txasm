@@ -159,7 +159,12 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
       title="Check-In"
       edition={edition}
       parent={{ label: "Registrations", href: `${base}/registrations` }}
-      actions={<ButtonLink to={`${base}/registrations`}>All Registrations</ButtonLink>}
+      actions={
+        <>
+          <ButtonLink to={`${base}/registrations/new`}>Add a Walk-In</ButtonLink>
+          <ButtonLink to={`${base}/registrations`}>All Registrations</ButtonLink>
+        </>
+      }
     >
       <FormStatus status={status} />
       <StatTiles label="Check-in progress" layout="balanced">

@@ -10,6 +10,8 @@ import {
   NotFoundError,
   ValidationError,
 } from "./core";
+import { isoDay } from "@drdustinedwards/site-helpers/xml";
+import { centralDay } from "../format";
 import {
   type AbstractSlot,
   programDays,
@@ -300,6 +302,9 @@ export function createProgram(db: DB) {
           endsAt: schema.programSession.endsAt,
           location: schema.programSession.location,
           editionSlug: schema.edition.slug,
+          editionName: schema.edition.name,
+          venueName: schema.edition.venueName,
+          city: schema.edition.city,
         })
         .from(schema.programItem)
         .innerJoin(
@@ -323,11 +328,12 @@ export function createProgram(db: DB) {
           editionSlug: row.editionSlug,
           sessionTitle: row.sessionTitle,
           kind: row.kind,
-          day: row.sessionDate ?? startsAt,
+          day: isoDay(row.sessionDate) || (startsAt ? centralDay(startsAt) : null),
           startsAt,
           endsAt: row.endsAt,
           ownTime: row.itemStartsAt !== null,
           location: row.location,
+          meeting: { name: row.editionName, venueName: row.venueName, city: row.city },
         });
       }
       return slots;

@@ -21,6 +21,7 @@ import { setPageRenderer } from "@drdustinedwards/site-helpers/lastmod";
 import { backupStatus } from "../app/lib/backup.server";
 import { earlyRedirect } from "../app/lib/legacy-redirects";
 import { FONT_PRELOADS } from "../app/lib/preloads";
+import { BRAND_NAVY } from "../app/lib/brand";
 import { cacheLlmsFull, withProgramCopies } from "../app/lib/program-copies";
 import { getDataAccess } from "../app/lib/data-access";
 import {
@@ -86,7 +87,7 @@ const site = defineSite<Env>({
         return {
           name: labels.full,
           shortName: labels.name,
-          themeColor: "#002868",
+          themeColor: BRAND_NAVY,
           backgroundColor: "#ffffff",
         };
       },

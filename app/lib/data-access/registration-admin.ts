@@ -21,11 +21,17 @@ import {
   summarize,
 } from "../registration-money";
 import { refundFlags } from "./registration-refund-flags";
-import { type EntryInput, ledgerOf, summariesForEdition } from "./registration-ledger";
+import {
+  type EntryInput,
+  ledgerOf,
+  paymentReversals,
+  summariesForEdition,
+} from "./registration-ledger";
 import {
   PAID_ONLINE,
   pastRefundDeadline,
   saveRegistration,
+  statusEntry,
   unassignedRefunds,
 } from "./registration-save";
 
@@ -299,22 +305,7 @@ export function createRegistrationAdmin(
         }
       } else {
         // Back to owing the whole total: what was recorded as paid or waived is reversed.
-        if (ledger.paymentsCents > 0) {
-          entries.push({
-            kind: "payment",
-            amountCents: ledger.paymentsCents,
-            note: "Marked not paid",
-            ...by,
-          });
-        }
-        if (ledger.receivedCents < ledger.paymentsCents) {
-          entries.push({
-            kind: "refund",
-            amountCents: -(ledger.paymentsCents - ledger.receivedCents),
-            note: "Marked not paid",
-            ...by,
-          });
-        }
+        entries.push(...paymentReversals(ledger, "Marked not paid", by));
         if (ledger.waivedCents > 0) {
           entries.push({
             kind: "waiver",
@@ -403,6 +394,7 @@ export function createRegistrationAdmin(
     async setStatus(actor: Actor, registrationId: string, status: "active" | "canceled") {
       const row = await mustManage(actor, registrationId);
       const patch: Partial<typeof schema.registration.$inferInsert> = { status };
+      const by = { actorId: actor.userId, actorRole: "organizer" as const };
       const adopted: EntryInput[] = [];
       // Bringing a canceled registration back takes a place again, so a fee that has since filled refuses it.
       if (status === "active" && row.status === "canceled") {
@@ -431,6 +423,14 @@ export function createRegistrationAdmin(
         // It was canceled after a payment for it completed: it comes back paid when that payment covers it, so the
         // payer is not asked to pay again. When it does not cover it, the organizer's list shows the payment received.
         const money = (await moneyBehind(db, [row.id])).get(row.id);
+        // Canceled and then refunded: the person comes back owing the price again, so the returned payment leaves the
+        // ledger. Left there, the registration stays "refunded", which owes nothing, through every later change.
+        if (row.paymentStatus === "refunded") {
+          adopted.push(
+            ...paymentReversals(summarize(await ledgerOf(db, row)), "Restored after a refund", by),
+          );
+          Object.assign(patch, { paidAt: null, paymentMethod: null, paymentRef: null });
+        }
         if (row.paymentStatus === "unpaid" && money?.status === "completed") {
           // A payment that completed after the cancel is already on its ledger (settle writes it), so it is not added
           // twice; the status is then worked out from the ledger. An older row with no entry for it adopts it here.
@@ -472,7 +472,12 @@ export function createRegistrationAdmin(
           }
         }
       }
-      await saveRegistration(db, row, patch, adopted);
+      await saveRegistration(
+        db,
+        row,
+        patch,
+        status === row.status ? adopted : [...adopted, statusEntry(status, by)],
+      );
     },
 
     /** Checks a registration of this meeting in (or undoes it). Only an active registration arrives: a canceled one is refused. */

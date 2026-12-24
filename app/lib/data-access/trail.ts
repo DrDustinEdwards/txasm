@@ -125,6 +125,15 @@ export function createTrail(db: DB) {
   const cities = () => db.select().from(schema.trailCity).orderBy(asc(schema.trailCity.name));
 
   return {
+    /** Public: the meetings held online, as "<season>-<year>": the Trail's record, which the Meetings page reads too. */
+    async virtualMeetings(): Promise<Set<string>> {
+      const rows = await db
+        .select({ year: schema.trailMeeting.year, season: schema.trailMeeting.season })
+        .from(schema.trailMeeting)
+        .where(eq(schema.trailMeeting.virtual, true));
+      return new Set(rows.map((r) => `${r.season}-${r.year}`));
+    },
+
     /** Public, read-only: meetings held, host cities and first year, for the home page's facts. */
     async summary() {
       return summarizeTrail(await meetings());

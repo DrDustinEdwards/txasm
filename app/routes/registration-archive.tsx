@@ -48,7 +48,7 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
     name: PAGES.registration.name,
     description:
       loaderData.page?.description ||
-      `Registration fees, deadlines and abstract submission for the ${loaderData.meeting.name}.`,
+      `Registration fees, deadlines, and abstract submission for the ${loaderData.meeting.name}.`,
     search: loaderData.page?.searchFields,
   });
 }

@@ -19,9 +19,6 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
   });
 }
 
-// TODO (cutover redirects): confirm each newsletter slug matches the live path
-// (for example /newsletters/fall-1991-newsletter) and add redirects for any that
-// differ, so existing links and search results survive DNS cutover.
 export function loader({ context, params }: Route.LoaderArgs) {
   return loadDocumentPage(context, "newsletter", params.slug);
 }

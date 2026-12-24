@@ -268,7 +268,8 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   paypal: "PayPal",
   check: "Check",
   invoice: "Invoice",
-  other: "Other",
+  // Cash at the desk is recorded as this.
+  other: "Cash or Other",
 };
 
 export const REVIEW_RECOMMENDATIONS = ["accept", "reject", "revise"] as const;

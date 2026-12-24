@@ -1,3 +1,4 @@
+import { searchMatch } from "./search-match";
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
@@ -144,21 +145,6 @@ interface SearchRow {
 
 const SEARCH_PAGE_SIZE = 50;
 const MAX_SEARCH_PAGE = 400;
-const MAX_SEARCH_WORDS = 8;
-const MAX_WORD_LENGTH = 40;
-
-// The FTS5 MATCH expression for what a visitor typed: each word (letters, digits and marks of any script) quoted, as a
-// prefix, all required. Quoting means no FTS5 operator or column filter in the text is ever read as one. "" is no text
-// at all (no MATCH); null is text without a single word, which matches nothing.
-function searchMatch(query: string): string | null {
-  if (!query.trim()) return "";
-  const words = query.match(/[\p{L}\p{N}\p{M}]+/gu);
-  if (!words) return null;
-  return words
-    .slice(0, MAX_SEARCH_WORDS)
-    .map((word) => `"${word.slice(0, MAX_WORD_LENGTH)}"*`)
-    .join(" ");
-}
 
 // The accepted abstracts of an edition in the abstract book numbering (category
 // sortOrder then name, uncategorized last, title-sorted within a group, then

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import type { Actor } from "../app/lib/data-access";
 import { abstractEvent, calendarFile } from "../app/lib/calendar";
+import { publicWaits } from "../app/lib/data-access/program-model";
 import { slotWhen } from "../app/lib/meeting-display";
 import { emailPresenterTimes } from "../app/lib/outreach.server";
 import { presenterTimesEmail } from "../app/lib/email.server";
@@ -18,7 +19,8 @@ const chair = { userId: "u-chair", grants: [{ role: "chair", editionId: "ed-t" }
 const edition = { id: "ed-t", name: "Sample meeting", slug: "fall-2026" };
 
 // Friday, October 16, 2026: 2:00 to 3:30 PM CDT is 19:00 to 20:30 UTC.
-const DAY = Date.parse("2026-10-16T05:00:00Z");
+// The day as the program form stores it: the typed date's UTC midnight.
+const DAY = Date.parse("2026-10-16");
 const START = Date.parse("2026-10-16T19:00:00Z");
 const END = Date.parse("2026-10-16T20:30:00Z");
 const TALK = Date.parse("2026-10-16T19:15:00Z");
@@ -70,6 +72,17 @@ test("a published program gives each placed, accepted abstract its day, time and
   assert.equal(talk.ownTime, true);
   assert.equal(slotWhen(talk), "Friday, October 16, 2:15 PM CDT", "a talk's own start, no end");
   assert.equal(slotWhen({ ...poster, startsAt: null, endsAt: null }), "Friday, October 16");
+  const allDay = abstractEvent({
+    abstractId: "t1",
+    title: "Poster",
+    slot: { ...poster, startsAt: null, endsAt: null },
+    meeting: { name: "Sample meeting", venueName: null, city: null },
+    origin: "https://txasm.org",
+  });
+  assert.match(
+    calendarFile(allDay)!,
+    /DTSTART;VALUE=DATE:20261016\r\nDTEND;VALUE=DATE:20261017\r\n/,
+  );
 });
 
 test("the calendar file is a valid event in UTC with the room and the venue", async () => {
@@ -187,4 +200,15 @@ test("the mail lists each abstract's time and room, with the note first and one 
     /Talk two: .*Exhibit Hall\. https:\/\/txasm\.org\/meetings\/fall-2026\/abstracts\/t2/,
   );
   assert.ok(two.text.endsWith("Open the Program: https://txasm.org/meetings/fall-2026/program"));
+});
+
+test("a chair is told what still hides the program or the abstracts, and nothing once both are public", () => {
+  const now = new Date("2026-09-01T00:00:00Z");
+  const waits = (status: "decisions" | "scheduled" | "complete", at: string | null = null) =>
+    publicWaits({ status, abstractsPublicAt: at ? new Date(at) : null }, now);
+  assert.match(waits("decisions")!, /an admin to move the meeting from Decisions to Scheduled/);
+  assert.match(waits("scheduled")!, /admin sets the Abstracts Public date/);
+  assert.match(waits("scheduled", "2026-10-01T05:00:00Z")!, /become public on October 1, 2026/);
+  assert.equal(waits("scheduled", "2026-08-01T05:00:00Z"), null);
+  assert.equal(waits("complete"), null);
 });

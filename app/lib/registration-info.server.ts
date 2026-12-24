@@ -20,6 +20,23 @@ export function editionSlugOfRegistration(page: string): string | null {
   return m ? `${m[2]}-${m[1]}` : null;
 }
 
+type Fee = Awaited<
+  ReturnType<ReturnType<typeof getDataAccess>["registrationCategories"]["listOpen"]>
+>[number];
+
+/** A fee or an add-on as the public table lists it. */
+const priceLine = (fee: Fee) => ({
+  id: fee.id,
+  label: fee.label,
+  amount: formatMoney(fee.amountCents, fee.currency),
+  early:
+    fee.earlyAmountCents !== null && fee.earlyAmountCents !== fee.amountCents
+      ? formatMoney(fee.earlyAmountCents, fee.currency)
+      : null,
+  // Each fee's own early date: fees can end their early price on different days.
+  earlyUntil: fee.earlyAmountCents !== null ? fee.earlyUntil : null,
+});
+
 export async function registrationInfo(
   da: ReturnType<typeof getDataAccess>,
   edition: Edition,
@@ -46,17 +63,9 @@ export async function registrationInfo(
       abstractsOut: abstractsArePublic(edition),
       wordLimit: edition.abstractWordLimit ?? settings.defaultAbstractWordLimit,
       refundsEndAt: refundsEndAt(settings, fees),
-      fees: fees.map((fee) => ({
-        id: fee.id,
-        label: fee.label,
-        amount: formatMoney(fee.amountCents, fee.currency),
-        early:
-          fee.earlyAmountCents !== null && fee.earlyAmountCents !== fee.amountCents
-            ? formatMoney(fee.earlyAmountCents, fee.currency)
-            : null,
-        // Each fee's own early date: fees can end their early price on different days.
-        earlyUntil: fee.earlyAmountCents !== null ? fee.earlyUntil : null,
-      })),
+      fees: fees.map(priceLine),
+      // Lodging, meals and the like, each priced per one, so the whole cost is known before signing in.
+      addons: allFees.filter((fee) => fee.kind === "addon").map(priceLine),
     },
   };
 }

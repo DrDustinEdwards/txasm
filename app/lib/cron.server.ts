@@ -5,7 +5,7 @@
 // Every minute: site-api's upkeep (Carrel's failed hooks tried again), with 50 seconds so a hung run never runs into the
 // next minute's, the purge of the stored pages when a meeting's abstracts go public, and the re-render of stale pages.
 // Daily at 03:00 UTC: the nightly D1 backup, the uploads copy, the page dates, the retention prune, the people links
-// and the 404 and auth-event pruning, each stopped at its own timeout below. Weekly, Mondays at 03:00 UTC: the read of
+// and the 404 and auth-event pruning, each stopped at its own timeout below. Weekly, Sundays at 03:00 UTC: the read of
 // Cloudflare's email suppression list. The dump must land before capsid-backups' 11:23 UTC Amazon copy, or the copy
 // takes the day before's dump and ages past 30 hours.
 import {
@@ -34,7 +34,7 @@ import {
 
 const MINUTE_CRON = "* * * * *";
 const DAILY_CRON = "0 3 * * *";
-/** Mondays at 03:00 UTC (Sunday evening in Texas). */
+/** Sundays at 03:00 UTC (Saturday evening in Texas): Cloudflare counts weekdays from 1 = Sunday. */
 const WEEKLY_CRON = "0 3 * * 1";
 const WEEKLY_MINUTES = 7 * DAILY_MINUTES;
 

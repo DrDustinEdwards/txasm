@@ -79,7 +79,11 @@ function sessionBlock(session: ProgramSessionResolved): string {
 </div>`;
 }
 
-function slotBlock(slot: ProgramDay["slots"][number]): string {
+// The most items one session holds and still fits a page: beside other tracks its column is narrow and each item wraps.
+const PAGE_ITEMS_ALONE = 16;
+const PAGE_ITEMS_IN_TRACKS = 8;
+
+function slotBlock(slot: ProgramDay["slots"][number], first: boolean): string {
   const trackCount = slot.items.length;
   const time = slotLabel(slot.start, slot.end, ZONE, "");
   const heading =
@@ -88,15 +92,21 @@ function slotBlock(slot: ProgramDay["slots"][number]): string {
           trackCount > 1 ? `<span class="slot-tracks"> ${trackCount} parallel tracks</span>` : ""
         }</p>`
       : "";
+  // A slot too long for one page is let break, its tracks one under the other. Kept whole, it was pushed past a blank page
+  // and its time was left alone above it.
+  const long = slot.items.some(
+    (s) => s.items.length > (trackCount > 1 ? PAGE_ITEMS_IN_TRACKS : PAGE_ITEMS_ALONE),
+  );
   const sessions = slot.items.map(sessionBlock).join("");
   // One session renders full width; several render as side-by-side tracks.
-  const body = trackCount > 1 ? `<div class="tracks">${sessions}</div>` : sessions;
-  return `<section class="slot">${heading}${body}</section>`;
+  const body = trackCount > 1 && !long ? `<div class="tracks">${sessions}</div>` : sessions;
+  const place = long ? (first ? " slot-long" : " slot-long slot-after") : "";
+  return `<section class="slot${place}">${heading}${body}</section>`;
 }
 
-function daySection(day: ProgramDay): string {
-  const slots = day.slots.map(slotBlock).join("");
-  return `<section class="day">
+function daySection(day: ProgramDay, index: number): string {
+  const slots = day.slots.map((slot, i) => slotBlock(slot, i === 0)).join("");
+  return `<section class="day${index > 0 ? " day-next" : ""}">
   <h3 class="day-heading">${escapeHtml(dayLabel(day.key, { noDate: "To be scheduled" }))}</h3>
   ${slots}
 </section>`;
@@ -170,6 +180,10 @@ function printStyles(meetingName: string): string {
     .slot-heading { font-family: Arial, sans-serif; font-size: 9.5pt; color: #444; margin: 0 0 4pt; }
     .slot-tracks { color: #777; }
 
+    /* Paged.js does not reliably keep a heading with what follows, so each day, and each slot too long for one page,
+       starts a page of its own. */
+    .day-next, .slot-after { break-before: page; }
+    .slot-long, .slot-long .session { break-inside: auto; }
     .tracks { display: flex; gap: 8pt; align-items: stretch; }
     .tracks .session { flex: 1 1 0; }
 
@@ -179,7 +193,7 @@ function printStyles(meetingName: string): string {
     .session-moderator { font-family: Arial, sans-serif; font-size: 8.5pt; color: #555; margin: 0 0 4pt; font-style: italic; }
 
     .items { list-style: none; margin: 4pt 0 0; padding: 0; }
-    .item { margin: 0 0 4pt; padding: 0 0 4pt; border-bottom: 1px dotted #ddd; }
+    .item { margin: 0 0 4pt; padding: 0 0 4pt; border-bottom: 1px dotted #ddd; break-inside: avoid; }
     .item:last-child { border-bottom: none; }
     .item-time { font-family: Arial, sans-serif; font-size: 8pt; color: #666; margin-right: 5pt; }
     .kind {
