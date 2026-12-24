@@ -119,6 +119,10 @@ export default [
     ),
     route("admin/editions/:editionId/payments", "routes/admin.editions.$editionId.payments.tsx"),
     route(
+      "admin/editions/:editionId/registrations/new",
+      "routes/admin.editions.$editionId.registrations.new.tsx",
+    ),
+    route(
       "admin/editions/:editionId/registrations/:registrationId",
       "routes/admin.editions.$editionId.registrations.$registrationId.tsx",
     ),

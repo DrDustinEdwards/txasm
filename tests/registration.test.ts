@@ -600,3 +600,30 @@ test("the public Registration Information lists the add-ons and their prices bes
   );
   assert.ok(info.meeting.fees.every((fee) => fee.id !== room));
 });
+
+test("an organizer adds a walk-in after registration has closed, and it is the walk-in's own", async () => {
+  const after = NOW + 30 * DAY;
+  const db = await mf.getD1Database("DB");
+  await db
+    .prepare("UPDATE edition SET registration_closes_at = ? WHERE id = 'ed-open'")
+    .bind(NOW)
+    .run();
+  const input = attendee("walkin@example.com", student);
+  await assert.rejects(
+    da.registrations.register(other, "ed-open", input, after),
+    DeadlinePassedError,
+  );
+  await assert.rejects(
+    da.registrations.register(other, "ed-open", input, after, { atDesk: true }),
+    ForbiddenError,
+  );
+  const { id, totalCents } = await da.registrations.register(admin, "ed-open", input, after, {
+    atDesk: true,
+  });
+  assert.equal(totalCents, 6000, "the price of the day, after the early one ended");
+  assert.ok(!(await da.registrations.listMine(admin, "ed-open")).some((r) => r.id === id));
+  await da.registrations.markPaid(admin, id, { method: "other", ref: "cash" });
+  const row = (await da.registrations.listForEdition(admin, "ed-open")).find((r) => r.id === id);
+  assert.equal(row?.paymentStatus, "paid");
+  assert.equal(row?.heldByAttendee, true);
+});

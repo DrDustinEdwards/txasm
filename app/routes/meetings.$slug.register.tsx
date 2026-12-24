@@ -5,14 +5,11 @@ import { Stack } from "capsomer/react/stack";
 import { Form, redirect, useActionData, useNavigation, useRouteLoaderData } from "react-router";
 import { Banner } from "capsomer/react/banner";
 import { Panel } from "capsomer/react/panel";
-import { FieldSet, TextField } from "capsomer/react/field";
 import { checkInQr } from "~/lib/check-in-qr.server";
+import { RegistrationFields } from "~/components/registration-fields";
 import { RegistrationTickets } from "~/components/check-in-ticket";
 import { AttendeeRow, RegistrationRow } from "~/components/registration-row";
-import { AddonList } from "~/components/addon-list";
 import { dueCentsOf } from "~/lib/registration-money";
-import "capsomer/plan-choice.css";
-import { PlanChoice } from "capsomer/react/price-card";
 import { FormErrors } from "~/components/form-errors";
 import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import { Empty } from "capsomer/react/empty";
@@ -33,8 +30,6 @@ import {
   type PlatformSettings,
 } from "~/lib/data-access";
 import { DATE_RANGE, formatDeadline, joinMeta, splitName } from "~/lib/format";
-import { ATTENDEE_LIMITS } from "~/lib/vocab";
-import { AttendeeAnswerFields } from "~/components/attendee-answer-fields";
 import { Link } from "capsomer/react/link";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { parseRegistration } from "~/lib/registration-form.server";
@@ -196,7 +191,6 @@ export default function Register({ loaderData }: Route.ComponentProps) {
   const typed = actionData && "values" in actionData ? actionData.values : null;
   const submitting = useNavigation().state === "submitting";
   const types = fees.filter((fee) => fee.kind === "attendance");
-  const addons = fees.filter((fee) => fee.kind === "addon");
   // The form starts filled in for the signed-in person only while they have not registered themselves.
   const selfDone = mine.some((row) => row.email === me.email.toLowerCase()) || forMe.length > 0;
   // What is left to pay: all of an unpaid registration, the difference of a paid one a change made dearer.
@@ -321,76 +315,12 @@ export default function Register({ loaderData }: Route.ComponentProps) {
                 You pay for everyone together.
               </p>
             ) : null}
-            <PlanChoice
-              required
-              id="categoryId"
-              name="categoryId"
-              legend="Registration type (required)"
-              error={error("categoryId")}
-              className="fee-list"
-              defaultValue={typed?.categoryId || undefined}
-              options={types.map((fee) => {
-                const early = fee.priceCents !== fee.amountCents && fee.earlyUntil;
-                return {
-                  value: fee.id,
-                  name: fee.label,
-                  price: fee.full ? "Full" : formatMoney(fee.priceCents, fee.currency),
-                  disabled: fee.full,
-                  note:
-                    [
-                      fee.full ? "No places are left for this type." : null,
-                      early && fee.earlyUntil
-                        ? `Early price until ${formatDeadline(fee.earlyUntil)}, then ${formatMoney(fee.amountCents, fee.currency)}.`
-                        : null,
-                      fee.description,
-                    ]
-                      .filter(Boolean)
-                      .join(" ") || undefined,
-                };
-              })}
+            <RegistrationFields
+              fees={fees}
+              typed={typed}
+              error={error}
+              prefill={selfDone ? null : me}
             />
-
-            <AddonList addons={addons} quantities={typed?.addons} error={error} />
-
-            <FieldSet legend="Who Is Attending">
-              <Stack gap={4}>
-                <div className="cap-grid" data-cols="2">
-                  <TextField
-                    id="firstName"
-                    error={error("firstName")}
-                    name="firstName"
-                    label="First name"
-                    type="text"
-                    required
-                    autoComplete="given-name"
-                    maxLength={ATTENDEE_LIMITS.firstName}
-                    defaultValue={typed ? typed.firstName : selfDone ? "" : me.firstName}
-                  />
-                  <TextField
-                    id="lastName"
-                    error={error("lastName")}
-                    name="lastName"
-                    label="Last name"
-                    type="text"
-                    required
-                    autoComplete="family-name"
-                    maxLength={ATTENDEE_LIMITS.lastName}
-                    defaultValue={typed ? typed.lastName : selfDone ? "" : me.lastName}
-                  />
-                </div>
-                <TextField
-                  id="email"
-                  error={error("email")}
-                  name="email"
-                  label="Email"
-                  type="email"
-                  required
-                  maxLength={ATTENDEE_LIMITS.email}
-                  defaultValue={typed ? typed.email : selfDone ? "" : me.email}
-                />
-                <AttendeeAnswerFields values={typed} />
-              </Stack>
-            </FieldSet>
 
             {noRefundAfter ? (
               <p>Registration fees are not refunded after {formatDeadline(noRefundAfter)}.</p>
