@@ -75,8 +75,13 @@ export function PresentationsList({
       key: "status",
       header: "Status",
       phone: "status",
+      // One pill, so a phone keeps room for the title: a conflict is the one to act on first.
       cell: (entry) =>
-        entry.judges.length < MIN_JUDGES ? <Pill tone="warn">Fewer Than {MIN_JUDGES}</Pill> : null,
+        entry.judges.some((judge) => judge.conflict) ? (
+          <Pill tone="warn">Judge Conflict</Pill>
+        ) : entry.seats < MIN_JUDGES ? (
+          <Pill tone="warn">Fewer Than {MIN_JUDGES}</Pill>
+        ) : null,
     },
   ];
   return (
@@ -112,6 +117,7 @@ export function PresentationsList({
                         {judge.name}
                         {judge.scored ? ", Scored" : ""}
                       </Pill>
+                      {judge.conflict ? <Pill tone="warn">Conflict: {judge.conflict}</Pill> : null}
                       <ConfirmForm
                         intent="unassign"
                         fields={{ assignmentId: judge.assignmentId }}

@@ -1,7 +1,6 @@
 // A meeting's two judging rubrics (rubrics.ts): the chair loads the branch's standard items and edits them; judges
 // score with them.
-import { and, count, eq } from "drizzle-orm";
-import { chunked, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
+import { eq, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { RUBRIC_KINDS, RUBRICS, type RubricSection, STANDARD_RUBRICS } from "../rubrics";
 import type { AbstractFormat } from "../vocab";
@@ -12,10 +11,9 @@ import {
   isChair,
   isJudge,
   NotFoundError,
-  runBatch,
   ValidationError,
 } from "./core";
-import { listItems } from "./judging-facts";
+import { assertJudgingOpen, closedAt, listItems } from "./judging-facts";
 
 export interface ItemInput {
   /** The rubric and the group inside it, as "poster:content". */
@@ -57,18 +55,28 @@ export function rubricMethods(db: DB) {
     if (!isChair(actor, editionId)) throw new ForbiddenError();
   }
 
-  // Adding or removing an item after scoring starts would leave score sheets that no longer add up alike.
-  async function assertNoScores(editionId: string, rubric: AbstractFormat) {
-    const [{ n }] = await db
-      .select({ n: count() })
-      .from(schema.judgingScore)
-      .innerJoin(schema.judgingItem, eq(schema.judgingItem.id, schema.judgingScore.itemId))
-      .where(
-        and(eq(schema.judgingItem.editionId, editionId), eq(schema.judgingItem.rubric, rubric)),
-      );
-    if (n > 0) {
+  /** A chair of the meeting, while judging is open: a closed round's scores keep the rubric they were given under. */
+  async function requireEditable(actor: Actor, editionId: string) {
+    requireChair(actor, editionId);
+    await assertJudgingOpen(db, editionId);
+  }
+
+  /** The rubrics judges have started scoring with. */
+  async function scoredRubrics(editionId: string) {
+    const rows = await db
+      .selectDistinct({ rubric: schema.judgingItem.rubric })
+      .from(schema.judgingItem)
+      .innerJoin(schema.judgingScore, eq(schema.judgingItem.id, schema.judgingScore.itemId))
+      .where(eq(schema.judgingItem.editionId, editionId));
+    return rows.map((r) => r.rubric);
+  }
+
+  // A change after scoring starts would leave sheets that no longer add up alike, or scores that mean something else.
+  async function assertNoScores(editionId: string, ...rubrics: AbstractFormat[]) {
+    const scored = await scoredRubrics(editionId);
+    if (rubrics.some((rubric) => scored.includes(rubric))) {
       throw new ValidationError(
-        "Judges have started scoring with this rubric, so its items can no longer be added, moved or removed.",
+        "Judges have started scoring with this rubric, so only what judges look for can still change.",
       );
     }
   }
@@ -78,7 +86,7 @@ export function rubricMethods(db: DB) {
       where: eq(schema.judgingItem.id, itemId),
     });
     if (!row) throw new NotFoundError();
-    requireChair(actor, row.editionId);
+    await requireEditable(actor, row.editionId);
     return row;
   }
 
@@ -87,6 +95,16 @@ export function rubricMethods(db: DB) {
     async criteria(actor: Actor, editionId: string) {
       if (!isChair(actor, editionId) && !isJudge(actor, editionId)) throw new ForbiddenError();
       return listItems(db, editionId);
+    },
+
+    /** What the chair can no longer change: everything once judging is closed, and most of a rubric with scores. */
+    async rubricLocks(actor: Actor, editionId: string) {
+      requireChair(actor, editionId);
+      const [closed, scored] = await Promise.all([
+        closedAt(db, editionId),
+        scoredRubrics(editionId),
+      ]);
+      return { closed: !!closed, scored };
     },
 
     /** The rubrics as submitters read them before they enter: what each item looks for, no scores. */
@@ -101,7 +119,7 @@ export function rubricMethods(db: DB) {
     },
 
     async addCriterion(actor: Actor, editionId: string, input: ItemInput) {
-      requireChair(actor, editionId);
+      await requireEditable(actor, editionId);
       const values = cleanItem(input);
       await assertNoScores(editionId, values.rubric);
       const existing = await listItems(db, editionId, values.rubric);
@@ -118,9 +136,10 @@ export function rubricMethods(db: DB) {
     async updateCriterion(actor: Actor, itemId: string, input: ItemInput) {
       const row = await itemFor(actor, itemId);
       const values = cleanItem(input);
-      if (values.rubric !== row.rubric) {
-        await assertNoScores(row.editionId, row.rubric);
-        await assertNoScores(row.editionId, values.rubric);
+      const { description: _description, ...fixed } = values;
+      const { rubric, section, label, levels } = row;
+      if (JSON.stringify(fixed) !== JSON.stringify({ rubric, section, label, levels })) {
+        await assertNoScores(row.editionId, rubric, values.rubric);
       }
       await db.update(schema.judgingItem).set(values).where(eq(schema.judgingItem.id, itemId));
     },
@@ -133,24 +152,26 @@ export function rubricMethods(db: DB) {
 
     /** The branch's standard items, into whichever rubric is still empty. */
     async loadDefaultRubric(actor: Actor, editionId: string) {
-      requireChair(actor, editionId);
-      const has = new Set((await listItems(db, editionId)).map((c) => c.rubric));
-      const rows = RUBRIC_KINDS.filter((kind) => !has.has(kind)).flatMap((rubric) =>
+      await requireEditable(actor, editionId);
+      const items = RUBRIC_KINDS.flatMap((rubric) =>
         STANDARD_RUBRICS[rubric].map((item, sortOrder) => ({
           id: crypto.randomUUID(),
-          editionId,
           rubric,
           ...item,
           sortOrder,
-          createdAt: new Date(),
         })),
       );
-      if (rows.length === 0) throw new ValidationError("This meeting already has both rubrics.");
-      // An item row binds 9 columns.
-      await runBatch(
-        db,
-        chunked(rows, rowsPerInsert(9)).map((part) => db.insert(schema.judgingItem).values(part)),
-      );
+      // One statement finds the empty rubrics and fills them, so two loads at once cannot both write.
+      const added = await db.all(sql`
+        INSERT INTO judging_item
+          (id, edition_id, rubric, section, label, description, levels, sort_order, created_at)
+        SELECT value ->> 'id', ${editionId}, value ->> 'rubric', value ->> 'section', value ->> 'label',
+          value ->> 'description', value ->> 'levels', value ->> 'sortOrder', ${Date.now()}
+        FROM json_each(${JSON.stringify(items)})
+        WHERE value ->> 'rubric' NOT IN
+          (SELECT rubric FROM judging_item WHERE edition_id = ${editionId})
+        RETURNING id`);
+      if (added.length === 0) throw new ValidationError("This meeting already has both rubrics.");
     },
   };
 }

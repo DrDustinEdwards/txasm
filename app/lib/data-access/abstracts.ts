@@ -15,6 +15,7 @@ import { createAbstractsChair } from "./abstracts-chair";
 import { chairsAbstract } from "./own-abstract";
 import {
   assertBeforeDeadline,
+  assertResultStands,
   assertSubmissionOpen,
   assertSubmittable,
   inFormOrder,
@@ -251,6 +252,10 @@ export function createAbstracts(db: DB) {
       }
       if (levelErrors.length > 0) throw new FieldErrors(levelErrors);
 
+      if (set.inCompetition === false || (set.format !== undefined && set.format !== row.format)) {
+        await assertResultStands(db, row);
+      }
+
       // A submitted abstract keeps passing the submit checks when its author edits it: it cannot be saved over the word limit or without a
       // level, topic, title or body.
       // A chair fixing a field is not held to the rest of the abstract (an imported or half-filled one stays editable).
@@ -415,6 +420,7 @@ export function createAbstracts(db: DB) {
       if (row.status === "withdrawn") {
         throw new ValidationError("This abstract is already withdrawn.");
       }
+      await assertResultStands(db, row);
       // The rule: an author may withdraw until the abstract is printed in a published book; after that a chair
       // decides, because the printed record and its numbering do not change by one author's click.
       if (!asChair) {

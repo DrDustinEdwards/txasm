@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { isEmptyRichText, richTextWords } from "capsomer/behavior/rich-text-field";
 import type { FieldError } from "../field-errors";
@@ -187,6 +187,37 @@ async function requireEditableAbstract(db: DB, actor: Actor, abstractId: string)
   }
   await assertBeforeDeadline(db, row.editionId);
   return row;
+}
+
+/**
+ * Refuses a change that would take a scored entry, or its scores, out of the results of closed judging: leaving the
+ * competition, or moving between oral and poster.
+ */
+export async function assertResultStands(
+  db: DB,
+  abstract: { id: string; status: AbstractStatus; inCompetition: boolean },
+) {
+  if (abstract.status !== "accepted" || !abstract.inCompetition) return;
+  const [scored] = await db
+    .select({ id: schema.judgeAssignment.id })
+    .from(schema.judgeAssignment)
+    .innerJoin(schema.judgingScore, eq(schema.judgingScore.assignmentId, schema.judgeAssignment.id))
+    .innerJoin(
+      schema.judgingRound,
+      eq(schema.judgingRound.editionId, schema.judgeAssignment.editionId),
+    )
+    .where(
+      and(
+        eq(schema.judgeAssignment.abstractId, abstract.id),
+        isNotNull(schema.judgingRound.closedAt),
+      ),
+    )
+    .limit(1);
+  if (scored) {
+    throw new ValidationError(
+      "Judging is closed and this presentation has scores, so it stays in the competition with the format it was judged in. A chair can open judging again to change that.",
+    );
+  }
 }
 
 // requireEditableAbstract, plus the submitter's own abstract sent back for revision, which stays editable after

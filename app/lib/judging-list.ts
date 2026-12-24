@@ -25,7 +25,12 @@ export function specFor(groups: readonly { value: string; label: string }[]): Li
           {
             value: "short",
             label: `Fewer Than ${MIN_JUDGES} Judges`,
-            test: (row) => row.judges.length < MIN_JUDGES,
+            test: (row) => row.seats < MIN_JUDGES,
+          },
+          {
+            value: "conflict",
+            label: "Judge Conflicts",
+            test: (row) => row.judges.some((judge) => judge.conflict),
           },
           {
             value: "unscored",

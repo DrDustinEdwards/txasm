@@ -11,6 +11,7 @@ import {
 } from "../vocab";
 import { submittedAbstracts } from "./abstracts-chair";
 import { createDecisionRelease, isReleased } from "./decision-release";
+import { assertResultStands } from "./abstract-rules";
 import { chairsAbstract, ownAbstractIds, refuseOwnAbstract } from "./own-abstract";
 import {
   type Actor,
@@ -276,6 +277,8 @@ export function createDecisions(db: DB) {
       if (!abs) throw new NotFoundError();
       if (!isChair(actor, abs.editionId)) throw new ForbiddenError();
       await refuseOwnAbstract(db, actor, abs.id, "clear the decision of");
+      // Clearing takes the acceptance and the format back.
+      await assertResultStands(db, abs);
 
       const decided = await db.query.decision.findFirst({
         columns: { presentationType: true },
