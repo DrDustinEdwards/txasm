@@ -3,7 +3,7 @@
 //
 // Only pages the site has a route for exist (seeded by migration 0019): Carrel cannot create, rename, trash or delete
 // one (a deleted page could never come back), so the package answers those routes 501. An unpublished page keeps its
-// working source; its route answers 404, or on home the site's own welcome.
+// working source; its route answers 404, or on home the built-in About text.
 //
 // Carrel holds an update scheduled on a page and publishes it at its time, so the site stores nothing waiting.
 //

@@ -122,14 +122,13 @@ jobs:
       pre-deploy: npx devkit-migrations drizzle --apply txasm && npm run build
       sha-var: DEPLOY_SHA
       d1-database: txasm
-      # No gradual rollout yet (D4): 0 deploys at once. With the split at 10%, a page the new version served can ask the old
-      # one (90% of requests) for a hashed stylesheet or script only the new one has, and get a 404 (Cloudflare Docs, "Version
-      # skew and static assets"). Version affinity prevents it, by a Transform Rule that sets Cloudflare-Workers-Version-Key
-      # on a zone route. The site is on txasm.org since the cutover (2026-12-10), so the rule can now be made.
-      # keep-assets above covers the other direction only (an old page asking the new version). Once the
-      # affinity rule exists (docs/cutover.md, "Version affinity"), set this back to 10 and add gradual-minutes: 10.
-      # A Durable Object migration (wrangler.jsonc) cannot go out gradually either way.
-      gradual-percent: 0
+      # Gradual rollout (D4): the new version takes 10% of traffic for 10 minutes at most before the live gate judges it
+      # and it takes all traffic; a refused one is rolled back to the version it shared traffic with. The txasm.org zone's
+      # Transform Rule keeps each reader on one version (docs/cutover.md, "Version affinity"), and keep-assets above covers
+      # an old page asking the new version. A deploy that adds a Durable Object migration (wrangler.jsonc) cannot go out
+      # gradually: set gradual-percent to 0 for that one.
+      gradual-percent: 10
+      gradual-minutes: 10
       # No preview per pull request (D6): Cloudflare makes no preview URL for a Worker that has a Durable Object, and
       # txasm has one (RateLimiter, the sign-in limits). Stated, so it is not mistaken for forgotten.
       preview: false

@@ -16,14 +16,8 @@
   }
 }
 .ho-about-text {
-  display: grid;
-  gap: var(--space-3);
   max-inline-size: 65ch;
   font-size: var(--title-5);
-  line-height: 1.6;
-}
-.ho-about-text p {
-  margin: 0;
 }
 .ho-parts {
   display: grid;
