@@ -178,7 +178,9 @@ export function createCertificates(db: DB) {
       );
     }
     if (kind === "attendance") {
-      // A certificate of attendance is for a registrant the desk checked in at the meeting.
+      // A certificate of attendance is for a registrant the desk checked in at the meeting, once it has started, whose
+      // registration is not left unpaid.
+      if (!edition.meetingStartsAt || edition.meetingStartsAt.getTime() > Date.now()) return [];
       const rows = await db
         .select({
           id: schema.registration.id,
@@ -195,6 +197,7 @@ export function createCertificates(db: DB) {
           and(
             eq(schema.registration.editionId, edition.id),
             eq(schema.registration.status, "active"),
+            ne(schema.registration.paymentStatus, "unpaid"),
             isNotNull(schema.registration.checkedInAt),
           ),
         )

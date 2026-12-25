@@ -76,3 +76,36 @@ test("a book or a program with nothing in it says so and gives the chair no inst
   assert.match(program, /The schedule has no sessions yet\./);
   assert.doesNotMatch(program, /Build the program/);
 });
+
+test("an affiliation prints its state with its city", () => {
+  const html = renderArrangedBook({
+    edition,
+    status: "published",
+    sections: [
+      {
+        id: "s1",
+        title: "Posters",
+        codeRange: null,
+        entries: [
+          {
+            ...entry,
+            presentationType: "poster",
+            affiliations: [
+              {
+                ordinal: 1,
+                department: "Biology",
+                institution: "Sample University",
+                city: "Stephenville",
+                region: "TX",
+                country: "USA",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    authorIndex: [],
+    entryCount: 1,
+  } as never);
+  assert.match(html, /Biology, Sample University, Stephenville, TX, USA/);
+});

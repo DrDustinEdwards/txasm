@@ -17,10 +17,13 @@ import { refuse, requireActor } from "~/lib/auth.server";
 import {
   ConflictOfInterestError,
   DeadlinePassedError,
+  FieldErrors,
   ValidationError,
   getDataAccess,
 } from "~/lib/data-access";
 import { FORM_LIMIT } from "~/lib/form.server";
+import { FormErrors } from "~/components/form-errors";
+import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import { postedScores, RUBRIC_SECTION_LABELS, RUBRICS } from "~/lib/rubrics";
 import { JudgingEntryLines } from "~/components/judging-entry";
 import { MemberHead } from "~/components/member-parts";
@@ -66,8 +69,9 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       scores,
       comment: String(form.get("comment") ?? ""),
     });
-    return redirect(nextAssignmentId ? `/judging/${nextAssignmentId}` : "/judging");
+    return redirect(nextAssignmentId ? `/judging/${nextAssignmentId}` : "/judging?saved=1");
   } catch (error) {
+    if (error instanceof FieldErrors) return { fieldErrors: error.fields };
     if (
       error instanceof ValidationError ||
       error instanceof DeadlinePassedError ||
@@ -81,7 +85,9 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
 export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) {
   const sheet = loaderData;
-  const status = useActionStatus(useActionData<typeof action>());
+  const actionData = useActionData<typeof action>();
+  const status = useActionStatus(actionData);
+  const errors = fieldErrorsOf(actionData);
   const { format } = sheet.entry;
   const rubric = format ? RUBRICS[format] : null;
 
@@ -103,6 +109,7 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
         <JudgingEntryLines entry={sheet.entry} />
       </MemberHead>
 
+      <FormErrors errors={errors} post={actionData} />
       <FormStatus status={status} />
       {sheet.closed ? (
         <Banner tone="warn">Judging is closed. Your scores can no longer change.</Banner>
@@ -115,7 +122,7 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
       ) : sheet.criteria.length === 0 ? (
         <Banner tone="info">The rubric is not ready yet. Check back soon.</Banner>
       ) : (
-        <Stack as={Form} method="post" gap={6}>
+        <Stack as={Form} method="post" noValidate gap={6}>
           <Text size="small" tone="muted">
             {rubric.instructions}
           </Text>
@@ -134,6 +141,7 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
                     number={sheet.criteria.indexOf(item) + 1}
                     value={sheet.scores[item.id]}
                     disabled={sheet.closed}
+                    error={errorFor(errors, `score-${item.id}`)}
                   />
                 ))}
               </Stack>
@@ -154,7 +162,7 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
           {sheet.closed ? null : (
             <div>
               <button type="submit" className="cap-btn" data-variant="primary" data-size="lg">
-                {sheet.nextAssignmentId ? "Save and next" : "Save"}
+                {sheet.nextAssignmentId ? "Save and Next" : "Save"}
               </button>
             </div>
           )}
@@ -169,7 +177,7 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
             variant="danger"
             confirm={{
               title: "Declare a conflict and leave this presentation?",
-              action: "Declare conflict",
+              action: "Declare Conflict",
             }}
             controls={
               <>
@@ -182,7 +190,7 @@ export default function JudgingScoreSheet({ loaderData }: Route.ComponentProps) 
               </>
             }
           >
-            I have a conflict
+            I Have a Conflict
           </ConfirmForm>
         </Disclosure>
       )}

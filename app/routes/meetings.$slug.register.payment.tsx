@@ -26,7 +26,10 @@ export const headers = () => ({ ...PRIVATE_PAGE_HEADERS, "X-Robots-Tag": "noinde
 export async function loader({ request, context, params }: Route.LoaderArgs) {
   await requireActor(request);
   await orNotFound(getDataAccess(context.get(cloudflareContext).env).editions.get(params.slug));
-  return { canceled: new URL(request.url).searchParams.has("canceled") };
+  // Only the payment provider's way back carries a payment: opened without one, there is nothing to finish.
+  const query = new URL(request.url).searchParams;
+  if (!query.get("payment")) throw redirect(registerPath(params.slug));
+  return { canceled: query.has("canceled") };
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {

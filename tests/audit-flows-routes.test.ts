@@ -157,7 +157,8 @@ test("a refused certificate answers 403, 404 or 400, not a server error, and the
         "INSERT INTO edition_certificate (edition_id, released_at, created_at, updated_at) VALUES (?, 1, 1, 1)",
       )
       .bind(EDITION),
-    db.prepare("UPDATE registration SET checked_in_at = 1"),
+    db.prepare("UPDATE registration SET checked_in_at = 1, payment_status = 'paid'"),
+    db.prepare("UPDATE edition SET meeting_starts_at = 1 WHERE id = ?").bind(EDITION),
   ]);
   assert.equal(await status("reader", "award", "?key=ar-r"), 404);
   const unset = await refusal(() => load("admin", "attendance"));

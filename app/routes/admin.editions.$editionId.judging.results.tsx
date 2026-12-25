@@ -158,6 +158,9 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
           Judging is still open, so these results can change. Close judging to record awards.
         </Banner>
       )}
+      {results.closedAt && awards.length === 0 ? (
+        <Banner tone="info">No award is on file, so no result can be recorded as one.</Banner>
+      ) : null}
       {results.hiddenOwn > 0 ? (
         <Banner tone="info">{hiddenOwnNote(results.hiddenOwn)}</Banner>
       ) : null}

@@ -172,6 +172,7 @@ export function createDecisions(db: DB) {
           title: r.title,
           status: r.status,
           submittedAt: r.submittedAt,
+          presentationPreference: r.presentationPreference,
           authorNames: namesByAbstract.get(r.id) ?? [],
           // A chair's own abstract: another chair or an admin decides it.
           own: isOwn,

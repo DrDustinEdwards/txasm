@@ -133,6 +133,7 @@ export function createAbstracts(db: DB) {
           code: schema.abstract.code,
           status: schema.abstract.status,
           updatedAt: schema.abstract.updatedAt,
+          submittedAt: schema.abstract.submittedAt,
           editionId: schema.abstract.editionId,
           edition: {
             name: schema.edition.name,

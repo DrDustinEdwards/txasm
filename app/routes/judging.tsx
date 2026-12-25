@@ -1,3 +1,4 @@
+import { Banner } from "capsomer/react/banner";
 import { Stack } from "capsomer/react/stack";
 import { Text, Title } from "capsomer/react/text";
 import { Panel } from "capsomer/react/panel";
@@ -19,17 +20,21 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
-  return { meetings: await getDataAccess(env).judgeScores.listMine(actor) };
+  return {
+    meetings: await getDataAccess(env).judgeScores.listMine(actor),
+    saved: new URL(request.url).searchParams.has("saved"),
+  };
 }
 
 export default function JudgingList({ loaderData }: Route.ComponentProps) {
-  const { meetings } = loaderData;
+  const { meetings, saved } = loaderData;
 
   return (
     <div className="member-page">
       <Title as="h1" size={2}>
         My Judging
       </Title>
+      {saved ? <Banner tone="ok">Your scores were saved.</Banner> : null}
       {meetings.every((meeting) => meeting.entries.length === 0) ? (
         <Empty kind="nothing-yet" title="No presentations are assigned to you yet." />
       ) : null}

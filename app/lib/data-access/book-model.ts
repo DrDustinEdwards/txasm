@@ -30,6 +30,7 @@ export interface BookAffiliation {
   institution: string;
   department: string | null;
   city: string | null;
+  region: string | null;
   country: string | null;
 }
 
@@ -250,6 +251,7 @@ export async function assembleBookAbstracts(
       institution: a.institution,
       department: a.department,
       city: a.city,
+      region: a.region,
       country: a.country,
     });
     affiliationsByAbstract.set(a.abstractId, list);

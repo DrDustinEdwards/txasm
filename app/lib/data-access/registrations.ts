@@ -40,6 +40,7 @@ import {
   priceSelection,
   refuseOverLimit,
   refusedByBatch,
+  noPlaces,
 } from "./registration-pricing";
 import { createSettings, type PlatformSettings } from "./settings";
 
@@ -210,9 +211,8 @@ export function createRegistrations(db: DB) {
         }),
       ].filter((line) => line.fee.capacity !== null);
       for (const { fee: limited, quantity } of limitedFees) {
-        if ((await taken(limited)) + quantity > (limited.capacity ?? 0)) {
-          throw new ValidationError(`${limited.label} is full.`);
-        }
+        const refusal = noPlaces(limited, await taken(limited), quantity);
+        if (refusal) throw new ValidationError(refusal);
       }
 
       // The typed address picks a person record only when it is the registering account's own address, which that
@@ -321,10 +321,10 @@ export function createRegistrations(db: DB) {
       } catch (error) {
         if (!refusedByBatch(error)) throw error;
         const counts = await Promise.all(limitedFees.map((line) => taken(line.fee)));
-        const full = limitedFees.find(
-          (line, i) => counts[i] + line.quantity > (line.fee.capacity ?? 0),
-        );
-        throw new ValidationError(full ? `${full.fee.label} is full.` : CHANGED_MEANWHILE);
+        const refusal = limitedFees
+          .map((line, i) => noPlaces(line.fee, counts[i], line.quantity))
+          .find(Boolean);
+        throw new ValidationError(refusal ?? CHANGED_MEANWHILE);
       }
       return { id, totalCents };
     },

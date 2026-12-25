@@ -565,12 +565,17 @@ test("the payment return page needs a sign-in, shows a canceled return, and 404s
     route.loader({ request: request(path, who), params: p, context: asRouteContext() } as never);
   const signedOut = await refusal(() => load("/meetings/csv-2027/register/payment"));
   assert.ok(signedOut, "a signed-out visitor is sent to sign in");
-  assert.deepEqual(await load("/meetings/csv-2027/register/payment", "reader"), {
+  assert.deepEqual(await load("/meetings/csv-2027/register/payment?payment=p1", "reader"), {
     canceled: false,
   });
-  assert.deepEqual(await load("/meetings/csv-2027/register/payment?canceled=1", "reader"), {
-    canceled: true,
-  });
+  assert.deepEqual(
+    await load("/meetings/csv-2027/register/payment?payment=p1&canceled=1", "reader"),
+    { canceled: true },
+  );
+  // Opened with no payment to finish, it goes back to the registration page.
+  const bare = await refusal(() => load("/meetings/csv-2027/register/payment", "reader"));
+  assert.equal(bare?.status, 302);
+  assert.equal(bare?.headers.get("location"), "/meetings/csv-2027/register");
   const missing = await refusal(() =>
     load("/meetings/nope/register/payment", "reader", { slug: "nope" }),
   );

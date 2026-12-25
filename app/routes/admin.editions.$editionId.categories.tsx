@@ -150,7 +150,7 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
       cell: (fee) => (
         <span className="cap-cluster">
           {fee.realPayment ? <Pill tone="warn">Real Payment</Pill> : null}
-          {fee.active ? null : <Pill tone="muted">Not Offered</Pill>}
+          <Pill tone={fee.active ? "ok" : "muted"}>{fee.active ? "Offered" : "Not Offered"}</Pill>
         </span>
       ),
     },

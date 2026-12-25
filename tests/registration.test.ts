@@ -294,7 +294,8 @@ test("a registration that lands between the check and the write takes the last p
       attendee("late-dinner@example.com", student, { addons: { [ticket.id]: 2 } }),
       NOW,
     ),
-    (error) => error instanceof ValidationError && /Dinner ticket is full/.test(error.message),
+    (error) =>
+      error instanceof ValidationError && /Dinner ticket has 1 place left/.test(error.message),
   );
   assert.equal(await da.registrations.taken(ticket), 2);
   // One more still fits.

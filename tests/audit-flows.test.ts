@@ -259,6 +259,22 @@ test("certificate wording is copied from another meeting the chair also chairs, 
 });
 
 test("a checked-in registrant gets a certificate of attendance; no one else gets theirs", async () => {
+  // Not before the meeting has started, and not while the registration is unpaid.
+  const offered = async () =>
+    (await da.certificates.list(chair, "ed-a")).attendance.map((r) => r.key);
+  const run = (sql: string, ...values: unknown[]) =>
+    db
+      .prepare(sql)
+      .bind(...values)
+      .run();
+  await run("UPDATE registration SET payment_status = 'paid' WHERE id = 'reg-in'");
+  assert.deepEqual(await offered(), []);
+  await run("UPDATE edition SET meeting_starts_at = ? WHERE id = 'ed-a'", Date.now() + 86_400_000);
+  assert.deepEqual(await offered(), []);
+  await run("UPDATE edition SET meeting_starts_at = ? WHERE id = 'ed-a'", Date.now() - 1000);
+  await run("UPDATE registration SET payment_status = 'unpaid' WHERE id = 'reg-in'");
+  assert.deepEqual(await offered(), []);
+  await run("UPDATE registration SET payment_status = 'waived' WHERE id = 'reg-in'");
   const { attendance } = await da.certificates.list(chair, "ed-a");
   assert.deepEqual(
     attendance.map((r) => r.key),

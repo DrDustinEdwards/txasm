@@ -319,7 +319,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
       <FormErrors errors={errors} post={actionData} />
       <FormStatus status={status} />
 
-      <Stack as={Form} method="post" gap={6}>
+      <Stack as={Form} method="post" noValidate gap={6}>
         <AbstractPanel
           title={abstract.title}
           bodyText={abstract.bodyText}
@@ -376,7 +376,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
                 className="cap-btn"
                 data-variant="primary"
               >
-                Submit abstract
+                Submit Abstract
               </button>
               <button
                 type="submit"
@@ -386,7 +386,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
                 disabled={submitting}
                 className="cap-btn"
               >
-                Save draft
+                Save Draft
               </button>
             </>
           ) : (
@@ -398,7 +398,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
               className="cap-btn"
               data-variant="primary"
             >
-              {isRevise ? "Resubmit abstract" : "Save changes"}
+              {isRevise ? "Resubmit Abstract" : "Save Changes"}
             </button>
           )}
           <Link to={back.href}>{own ? "Back to my abstracts" : "Back to reviews"}</Link>
@@ -417,13 +417,13 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
                 lead: isDraft
                   ? "It stays on My Abstracts as Withdrawn and cannot be submitted. You cannot undo this."
                   : "It leaves the meeting, its reviewers, and the program. You cannot undo this.",
-                action: isDraft ? "Withdraw draft" : "Withdraw abstract",
+                action: isDraft ? "Withdraw Draft" : "Withdraw Abstract",
               })
             }
             className="cap-btn"
             data-variant="danger"
           >
-            {isDraft ? "Withdraw draft" : "Withdraw abstract"}
+            {isDraft ? "Withdraw Draft" : "Withdraw Abstract"}
           </button>
         </div>
       </Stack>

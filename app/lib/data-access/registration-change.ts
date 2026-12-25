@@ -38,6 +38,7 @@ import {
   priceSelection,
   refuseOverLimit,
   refusedByBatch,
+  noPlaces,
 } from "./registration-pricing";
 import { controls } from "./registration-attendee";
 import {
@@ -326,9 +327,8 @@ export function createRegistrationChanges(db: DB) {
         }),
       ].filter((line) => line.fee.capacity !== null);
       for (const { fee, quantity } of wanted) {
-        if ((await taken(fee)) + quantity > (fee.capacity ?? 0)) {
-          throw new ValidationError(`${fee.label} is full.`);
-        }
+        const refusal = noPlaces(fee, await taken(fee), quantity);
+        if (refusal) throw new ValidationError(refusal);
       }
       try {
         await write(
@@ -354,12 +354,10 @@ export function createRegistrationChanges(db: DB) {
           db.query.registration.findFirst({ where: eq(schema.registration.id, row.id) }),
           ...wanted.map((line) => taken(line.fee)),
         ]);
-        const full = wanted.find(
-          ({ fee, quantity }, i) => counts[i] + quantity > (fee.capacity ?? 0),
-        );
-        if (full && again?.revision === row.revision) {
-          throw new ValidationError(`${full.fee.label} is full.`);
-        }
+        const refusal = wanted
+          .map(({ fee, quantity }, i) => noPlaces(fee, counts[i], quantity))
+          .find(Boolean);
+        if (refusal && again?.revision === row.revision) throw new ValidationError(refusal);
         throw new ValidationError(MESSAGES.moved);
       }
       return quote;
