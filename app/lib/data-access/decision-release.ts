@@ -288,9 +288,9 @@ async function mailDecision(
       presentationType: decisionRow.presentationType,
       message: decisionRow.decisionMessage,
     });
-    // Only an email that is not set up yet leaves the author to read the decision in the app. A send that was refused
+    // Email that is not set up yet, or a deleted account, leaves the decision in the app. A send that was refused
     // (a bounce, an outage, an unverified sender) is a failure, so the chair can send it again.
-    if (!result.sent && result.code !== "not_configured") {
+    if (!result.sent && !["not_configured", "no_mailbox"].includes(result.code)) {
       throw new ValidationError(
         `The decision email could not be sent (${result.code}). The author is not marked notified; try again.`,
       );

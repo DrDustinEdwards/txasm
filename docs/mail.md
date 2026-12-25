@@ -34,7 +34,8 @@ event for an ordinary recipient ever shows up in a queue, a consumer is a small 
 3. **A marked address is skipped.** `sendDeliverable` sends to another verified, unmarked address of the same person (the
    preferred one first) when there is one, and otherwise sends nothing and returns the code `undeliverable`, which the
    sent-mail log shows as a failed send. The log names counts (`mail_skipped_undeliverable`,
-   `mail_marked_undeliverable`), never an address. The sign-in mail is not skipped: it goes to the address typed.
+   `mail_marked_undeliverable`), never an address. A `.invalid` address (a deleted account's records) is never mailed
+   (`no_mailbox`). The sent-mail log holds the address the mail went to. The sign-in mail is not skipped: it goes to the address typed.
 4. **Admins see it as a fact.** The person page shows a **Bounced** (or **Spam Complaint**) pill with the date beside the
    address, and a **Clear Bounce** button for when a person gives that address again. There is no list, count or filter of
    bounced people: a bounce is a record, not a task. Clearing first deletes the address from Cloudflare's suppression list

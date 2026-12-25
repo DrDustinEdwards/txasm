@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, inArray, or } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, notExists, or, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { chunked, likeContains, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
 import { type Actor, type DB, ForbiddenError, isChair, runBatch } from "./core";
@@ -59,6 +59,73 @@ export function createEmailLog(db: DB) {
         db,
         chunked(values, rowsPerInsert(10)).map((part) => db.insert(schema.sentEmail).values(part)),
       );
+    },
+
+    /**
+     * Writes the row of a mail about to go, unless the same kind went to that address since `since` or is on its way.
+     * One statement checks and writes, so of two clicks at once only one gets the row's id; the other gets null.
+     */
+    async claim(
+      actor: Actor,
+      row: Omit<SentEmailInput, "outcome" | "detail">,
+      since: Date,
+    ): Promise<string | null> {
+      if (!isChair(actor, row.editionId)) throw new ForbiddenError();
+      const log = schema.sentEmail;
+      const toEmail = row.toEmail.trim().toLowerCase();
+      const [claimed] = await db
+        .insert(log)
+        .select(
+          db
+            .select({
+              id: sql<string>`${crypto.randomUUID()}`.as("id"),
+              editionId: schema.edition.id,
+              kind: sql<SentEmailKind>`${row.kind}`.as("kind"),
+              toEmail: sql<string>`${toEmail}`.as("to_email"),
+              toName: sql<string | null>`${row.toName ?? null}`.as("to_name"),
+              subject: sql<string>`${row.subject}`.as("subject"),
+              outcome: sql<SentEmailOutcome>`'sending'`.as("outcome"),
+              detail: sql<string | null>`null`.as("detail"),
+              sentById: sql<string>`${actor.userId}`.as("sent_by_id"),
+              createdAt: sql<Date>`${Date.now()}`.as("created_at"),
+            })
+            .from(schema.edition)
+            .where(
+              and(
+                eq(schema.edition.id, row.editionId),
+                notExists(
+                  db
+                    .select({ id: log.id })
+                    .from(log)
+                    .where(
+                      and(
+                        eq(log.editionId, row.editionId),
+                        eq(log.kind, row.kind),
+                        eq(log.toEmail, toEmail),
+                        inArray(log.outcome, ["sent", "sending"]),
+                        gte(log.createdAt, since),
+                      ),
+                    ),
+                ),
+              ),
+            ),
+        )
+        .returning({ id: log.id });
+      return claimed?.id ?? null;
+    },
+
+    /** How a claimed mail came out. */
+    async settle(
+      actor: Actor,
+      editionId: string,
+      id: string,
+      result: Pick<SentEmailInput, "outcome" | "detail">,
+    ) {
+      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      await db
+        .update(schema.sentEmail)
+        .set({ outcome: result.outcome, detail: result.detail ?? null })
+        .where(and(eq(schema.sentEmail.id, id), eq(schema.sentEmail.editionId, editionId)));
     },
 
     /**

@@ -2,7 +2,7 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { createdAt, edition, pk, tsMs, updatedAt } from "./schema";
 
 import type { SentEmailKind } from "../lib/vocab";
-export type SentEmailOutcome = "sent" | "not_configured" | "failed";
+export type SentEmailOutcome = "sending" | "sent" | "not_configured" | "failed";
 
 // Mail the site sent on an organizer's or a system's behalf, one row per recipient, so a chair sees who was told what and
 // when ("last sent") and a failure is not silent. outcome "not_configured" is a send made while email is still off.
@@ -16,7 +16,7 @@ export const sentEmail = sqliteTable(
     toEmail: text("to_email").notNull(), // lowercased
     toName: text("to_name"),
     subject: text("subject").notNull(),
-    // sent, not_configured (email is off) or failed.
+    // sending (claimed just before the send, settled after it), sent, not_configured (email is off), or failed.
     outcome: text("outcome").$type<SentEmailOutcome>().notNull(),
     detail: text("detail"), // the refusal code of a failed send
     // The account that sent it; null for a notice the site sent by itself (data-access/notices.ts). Plain text, not a foreign key: the log outlives the account (as meeting_role.granted_user_id).

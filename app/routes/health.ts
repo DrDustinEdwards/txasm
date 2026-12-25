@@ -5,8 +5,8 @@
 // UPLOADS down only figures, camera-ready files and library pictures fail, with BOOKS down only generated books and the
 // backup.
 //
-// SEND_EMAIL is probed by presence only (emailCheck sends nothing).
-// Not probed: the two rate limit bindings (a read spends the count) and BROWSER (a probe opens a billed session).
+// SEND_EMAIL and BROWSER are probed by presence only (a send mails someone; a session is billed).
+// Not probed: the two rate limit bindings (a read spends the count).
 // `sha` is the deployed commit, passed by CI's deploy as DEPLOY_SHA. No table names, counts or keys.
 import {
   authSpikeCheck,

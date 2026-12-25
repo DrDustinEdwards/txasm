@@ -6,7 +6,7 @@
 // the site holds, so the site stops mailing it before the next mail fails. Clearing a mark lifts the address from the
 // list too (liftSuppression), or the next read would mark it again.
 //
-// Needs CLOUDFLARE_ACCOUNT_ID (a var) and EMAIL_SUPPRESSIONS_TOKEN (a secret: an API token with Email Sending Write,
+// Needs two secrets, CLOUDFLARE_ACCOUNT_ID and EMAIL_SUPPRESSIONS_TOKEN (an API token with Email Sending Write,
 // which also reads). Without them the job logs that it did nothing, and clearing a mark only clears it here.
 
 import { logEvent } from "@dustinedwards/site-runtime/log";

@@ -190,12 +190,12 @@ export function createRegistrationAdmin(
       });
     },
 
-    /** An organizer records a payment taken outside the site (a check, an invoice) or one made at the desk. */
+    /** An organizer records a payment taken outside the site or at the desk. Returns the cents it recorded, if any. */
     async markPaid(
       actor: Actor,
       registrationId: string,
       input: { method: PaymentMethod; ref?: string | null },
-    ) {
+    ): Promise<number> {
       const row = await mustManage(actor, registrationId);
       if (!PAYMENT_METHODS.includes(input.method)) {
         throw new ValidationError("Choose how it was paid.");
@@ -226,7 +226,7 @@ export function createRegistrationAdmin(
               },
             ],
           );
-          return;
+          return money.lineCents;
         }
       }
       // What is received now is what is still owed: the whole of it, or the balance left after a change.
@@ -252,18 +252,19 @@ export function createRegistrationAdmin(
           },
         ],
       );
+      return owed;
     },
 
     /**
      * Marks a registration not paid (a payment recorded by mistake), refunded (the money was returned: the whole of what
      * is held) or no charge (what is owed is waived). Each writes its entry to the ledger. Money taken online is not
-     * undone by hand: its payment record would stay completed.
+     * undone by hand: its payment record would stay completed. Returns the cents it recorded as refunded.
      */
     async setPayment(
       actor: Actor,
       registrationId: string,
       paymentStatus: "unpaid" | "refunded" | "waived",
-    ) {
+    ): Promise<number> {
       const row = await mustManage(actor, registrationId);
       const held = await ledgerOf(db, row);
       const ledger = summarize(held);
@@ -319,6 +320,7 @@ export function createRegistrationAdmin(
         },
         entries,
       );
+      return paymentStatus === "refunded" ? ledger.receivedCents : 0;
     },
 
     /**
@@ -366,6 +368,7 @@ export function createRegistrationAdmin(
       ]);
     },
 
+    /** Cancels or restores a registration. Returns whether that changed it. */
     async setStatus(actor: Actor, registrationId: string, status: "active" | "canceled") {
       const row = await mustManage(actor, registrationId);
       const patch: Partial<typeof schema.registration.$inferInsert> = { status };
@@ -428,6 +431,7 @@ export function createRegistrationAdmin(
         status === row.status ? adopted : [...adopted, statusEntry(status, by)],
         limited,
       );
+      return status !== row.status;
     },
 
     /**

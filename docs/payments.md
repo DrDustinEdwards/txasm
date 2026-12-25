@@ -265,6 +265,9 @@ should not do (pay again) and where to write: the contact address from the site 
 set). No review, refund or reply is promised, because the site has no stated policy for one. The organizers (the meeting's chairs, officers with the registrations area, and the settings contact address) are
 mailed when a dispute opens, when it resolves and when a capture is reversed.
 
+What an organizer records by hand is mailed too, under the kind "Registration": a payment (the amount recorded, not the
+whole fee), a refund, a cancellation, and a restored registration. Waiving a fee and Mark Not Paid mail no one.
+
 ## Which price a checkout charges
 
 A registration holds the price it was bought at (`feePrice` returns the held attendance price), so the total is a snapshot

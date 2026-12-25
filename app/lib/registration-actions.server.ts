@@ -24,20 +24,27 @@ async function runRegistrationAction(
   const intent = String(form.get("intent") ?? "");
   try {
     if (intent === "paid") {
-      await registrations.markPaid(actor, id, {
+      const cents = await registrations.markPaid(actor, id, {
         method: String(form.get("method") ?? "") as PaymentMethod,
         ref: String(form.get("ref") ?? ""),
       });
-      await notifyRegistration(env, id, "paid");
+      if (cents > 0) await notifyRegistration(env, id, "paid", cents);
     } else if (intent === "unpaid" || intent === "refunded" || intent === "waived") {
-      await registrations.setPayment(actor, id, intent);
+      const cents = await registrations.setPayment(actor, id, intent);
+      if (cents > 0) await notifyRegistration(env, id, "refunded", cents);
     } else if (intent === "cancel" || intent === "restore") {
-      await registrations.setStatus(actor, id, intent === "cancel" ? "canceled" : "active");
-      if (intent === "cancel") await notifyRegistration(env, id, "canceled");
+      const changed = await registrations.setStatus(
+        actor,
+        id,
+        intent === "cancel" ? "canceled" : "active",
+      );
+      if (changed) await notifyRegistration(env, id, intent === "cancel" ? "canceled" : "restored");
     } else if (intent === "refundReturned") {
       if (await overLimit(env, `register:${actor.userId}`, RATES.register))
         return { error: TOO_MANY };
-      await registrations.recordRefund(actor, id, parseRefundAmount(form));
+      const cents = parseRefundAmount(form);
+      await registrations.recordRefund(actor, id, cents);
+      await notifyRegistration(env, id, "refunded", cents);
     } else if (intent === "checkin" || intent === "checkout") {
       await registrations.checkIn(actor, editionId, id, intent === "checkin");
     } else if (intent === "bulkCheckin") {

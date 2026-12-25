@@ -273,6 +273,7 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
                         title: `Mark ${name} refunded?`,
                         body: [
                           `The registration shows as refunded. This records a refund; it does not send ${money(row.paidCents)} back. Use the payment provider for that.`,
+                          "The person who registered is emailed.",
                         ],
                         action: "Mark Refunded",
                       }}
@@ -297,6 +298,7 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
                     and is not recorded for a registration yet.
                   </Text>
                 ) : null}
+                <Text>Recording a refund emails the person who registered.</Text>
                 <IntentForm
                   intent="refundReturned"
                   fields={fields}

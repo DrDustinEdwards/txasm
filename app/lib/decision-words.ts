@@ -7,11 +7,14 @@ export function isUndecided(abstract: { decision: unknown; status: string }): bo
   return !abstract.decision && abstract.status !== "withdrawn";
 }
 
-/** What Notify author again did, from the send's own outcome: emailed, not emailed because mail is off, or failed. */
+/** What Notify author again did, from the send's own outcome: emailed, not emailed (mail is off, or the account was deleted), or failed. */
 export function notifyMessage(outcome: { sent: boolean; code?: string } | null): string {
   if (outcome?.sent) return "The author was emailed the decision.";
   if (!outcome || outcome.code === "not_configured") {
     return "The author was not emailed: email is off. They see the decision on My Abstracts.";
+  }
+  if (outcome.code === "no_mailbox") {
+    return "The author was not emailed: their account was deleted.";
   }
   return `The email to the author failed (${outcome.code}). They see the decision on My Abstracts.`;
 }

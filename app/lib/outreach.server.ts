@@ -12,7 +12,7 @@ import {
   presenterTimesEmail,
   reviewReminderEmail,
 } from "./email.server";
-import { sendDeliverable } from "./deliverability.server";
+import { ALREADY_SENT, logged, sendDeliverable } from "./deliverability.server";
 import { formatDeadline } from "./format";
 import { slotWhen } from "./meeting-display";
 import type { ReminderRole } from "./data-access/reminders";
@@ -27,6 +27,8 @@ interface OutreachResult {
   /** Sends made while email is off: the log has them, nobody received them. */
   notSent: number;
   failed: number;
+  /** Mailed by another click since the batch was chosen. */
+  skipped: number;
   firstError?: string;
 }
 
@@ -36,6 +38,8 @@ const MAIL_BATCH = 40;
 /** A person who was actually mailed this recently (a send made while email is off does not count) is not mailed again. */
 const RECENT_MS = 12 * 60 * 60 * 1000;
 
+// Each mail is claimed in the log before it goes and settled after, so a run that stops part way, or a second click at
+// the same moment, mails no one twice.
 async function sendLogged(
   env: Env,
   da: DataAccess,
@@ -44,37 +48,35 @@ async function sendLogged(
   kind: SentEmailKind,
   messages: Outgoing[],
 ): Promise<OutreachResult> {
-  const result: OutreachResult = { sent: 0, notSent: 0, failed: 0 };
-  const rows = [];
+  const result: OutreachResult = { sent: 0, notSent: 0, failed: 0, skipped: 0 };
   const names = messages.length > 0 ? await da.settings.get() : undefined;
   const testMeeting = (await da.testMeetings.find({ editionId }))?.isTest === true;
   for (const message of messages) {
+    const row = { editionId, kind, toName: message.name ?? null, subject: message.subject };
+    let claimed: string | null = null;
     const outcome = await sendDeliverable(
       env,
       { to: message.to, subject: message.subject, text: message.text, plain: message.plain },
       { names, testMeeting },
+      async (to) => {
+        const since = new Date(Date.now() - RECENT_MS);
+        claimed = await da.emailLog.claim(actor, { ...row, toEmail: to }, since);
+        return claimed !== null;
+      },
     );
+    if (!outcome.sent && outcome.code === ALREADY_SENT) {
+      result.skipped += 1;
+      continue;
+    }
+    if (claimed) await da.emailLog.settle(actor, editionId, claimed, logged(outcome));
+    else await da.emailLog.record(actor, [{ ...row, ...logged(outcome) }]);
     if (outcome.sent) result.sent += 1;
     else if (outcome.code === "not_configured") result.notSent += 1;
     else {
       result.failed += 1;
       result.firstError ??= outcome.code;
     }
-    rows.push({
-      editionId,
-      kind,
-      toEmail: message.to,
-      toName: message.name ?? null,
-      subject: message.subject,
-      outcome: outcome.sent
-        ? ("sent" as const)
-        : outcome.code === "not_configured"
-          ? ("not_configured" as const)
-          : ("failed" as const),
-      detail: outcome.sent ? null : outcome.code,
-    });
   }
-  await da.emailLog.record(actor, rows);
   return result;
 }
 
@@ -90,6 +92,7 @@ function outreachSummary(result: OutreachResult, skipped = 0): string {
   if (result.failed > 0) {
     parts.push(`${result.failed} could not be sent (${result.firstError ?? "unknown"}).`);
   }
+  skipped += result.skipped;
   if (skipped > 0) parts.push(`${skipped} skipped, already emailed in the last 12 hours.`);
   return parts.join(" ") || "Nobody to email.";
 }
@@ -260,18 +263,7 @@ export function loggedDecisionSender(env: Env, da: DataAccess, actor: Actor, edi
     const testMeeting = (await da.testMeetings.find({ editionId }))?.isTest === true;
     const outcome = await sendDeliverable(env, { to: payload.to, ...mail }, { names, testMeeting });
     const log = da.emailLog.record(actor, [
-      {
-        editionId,
-        kind: "decision",
-        toEmail: payload.to,
-        subject: mail.subject,
-        outcome: outcome.sent
-          ? "sent"
-          : outcome.code === "not_configured"
-            ? "not_configured"
-            : "failed",
-        detail: outcome.sent ? null : outcome.code,
-      },
+      { editionId, kind: "decision", subject: mail.subject, ...logged(outcome) },
     ]);
     // The mail has gone: a log that cannot be written does not make it a failed send, which would mail the author again.
     await log.catch((error: unknown) =>
