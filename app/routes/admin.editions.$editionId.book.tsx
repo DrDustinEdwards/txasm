@@ -21,7 +21,8 @@ import {
   type BookView,
 } from "~/lib/data-access";
 import { type BookPdfOutcome, makeBookPdf } from "~/lib/book-pdf.server";
-import { DATE_TIME, joinMeta, pdfMadeWords } from "~/lib/format";
+import { DATE_TIME, joinMeta } from "~/lib/format";
+import { pdfMadeWords } from "~/lib/pdf-words";
 import { formatDate } from "capsomer/behavior/time";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import { readForm } from "@dustinedwards/site-runtime/body";

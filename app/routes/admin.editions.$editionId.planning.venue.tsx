@@ -13,11 +13,11 @@ import { FactList } from "~/components/fact-list";
 import {
   AddPanel,
   FormSection,
-  ListSection,
   PanelButton,
   useAddPanel,
   useEditPanels,
 } from "~/components/form-layout";
+import { ListSection } from "~/components/list-section";
 import { ContactFields, MealFields, NoteField, RoomFields } from "~/components/plan-fields";
 import { PlanEditor, PlanningPage, PlanRow } from "~/components/planning-page";
 import { RegistrationNeeds } from "~/components/registration-needs";

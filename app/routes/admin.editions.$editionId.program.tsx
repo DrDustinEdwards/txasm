@@ -36,7 +36,8 @@ import {
   parseInvitation,
   parseTimeOnDay,
 } from "~/lib/form.server";
-import { MEETING_ZONE, pdfMadeWords } from "~/lib/format";
+import { MEETING_ZONE } from "~/lib/format";
+import { pdfMadeWords } from "~/lib/pdf-words";
 import { orderedByHand } from "~/lib/session-clock";
 import schedule from "capsomer/schedule.css?url";
 import generatedFile from "~/styles/generated-file.css?url";

@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useLocation, useNavigation } from "react-router";
 import { ButtonLink } from "capsomer/react/link";
-import { Stack } from "capsomer/react/stack";
-import { Text, Title } from "capsomer/react/text";
+import { Text } from "capsomer/react/text";
 import { flipped } from "~/components/row-edit";
 import "~/styles/admin-forms.css";
 
@@ -221,31 +220,6 @@ export function AddPanel({
       <h2>{title}</h2>
       {children}
     </section>
-  );
-}
-
-/** A part of a page that holds several lists: its heading with what belongs beside it (a count, an Add button), then its content. */
-export function ListSection({
-  id,
-  title,
-  aside,
-  children,
-}: {
-  id: string;
-  title: string;
-  aside?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <Stack as="section" gap={3} aria-labelledby={id}>
-      <div className="list-section-head">
-        <Title as="h2" size={4} id={id}>
-          {title}
-        </Title>
-        {aside}
-      </div>
-      {children}
-    </Stack>
   );
 }
 

@@ -1,5 +1,6 @@
 import { AdminForm } from "~/components/admin-form";
-import { AddPanel, ListSection, PanelButton, useAddPanel } from "~/components/form-layout";
+import { AddPanel, PanelButton, useAddPanel } from "~/components/form-layout";
+import { ListSection } from "~/components/list-section";
 import { IntentForm } from "~/components/intent-form";
 import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { EditToggle, useOpenRows } from "~/components/row-edit";

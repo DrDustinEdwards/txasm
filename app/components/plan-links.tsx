@@ -1,12 +1,7 @@
 import { useState } from "react";
 import { AdminForm } from "~/components/admin-form";
-import {
-  AddPanel,
-  ListSection,
-  PanelButton,
-  useAddPanel,
-  useEditPanels,
-} from "~/components/form-layout";
+import { AddPanel, PanelButton, useAddPanel, useEditPanels } from "~/components/form-layout";
+import { ListSection } from "~/components/list-section";
 import { LinkFields } from "~/components/plan-fields";
 import { PlanEditor, PlanRow } from "~/components/planning-page";
 import type { FieldError } from "~/lib/field-errors";

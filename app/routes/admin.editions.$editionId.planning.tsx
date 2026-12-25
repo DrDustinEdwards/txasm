@@ -18,13 +18,8 @@ import { Text } from "capsomer/react/text";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import type { Route } from "./+types/admin.editions.$editionId.planning";
 import { AdminForm } from "~/components/admin-form";
-import {
-  AddPanel,
-  ListSection,
-  PanelButton,
-  useAddPanel,
-  useEditPanels,
-} from "~/components/form-layout";
+import { AddPanel, PanelButton, useAddPanel, useEditPanels } from "~/components/form-layout";
+import { ListSection } from "~/components/list-section";
 import { IntentForm } from "~/components/intent-form";
 import { CopyPlanPanel } from "~/components/plan-copy";
 import { OwnerNames, TaskFields } from "~/components/plan-fields";

@@ -14,11 +14,11 @@ import {
   AddPanel,
   FieldPair,
   FormSection,
-  ListSection,
   PanelButton,
   useAddPanel,
   useEditPanels,
 } from "~/components/form-layout";
+import { ListSection } from "~/components/list-section";
 import { IntentForm } from "~/components/intent-form";
 import { LineFields, SectionNames } from "~/components/plan-fields";
 import { PlanEditor, PlanningPage } from "~/components/planning-page";
