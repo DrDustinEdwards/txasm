@@ -1,7 +1,7 @@
 import { and, desc, eq, ne } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
-import { sanitizeTitle } from "../richtext";
+import { sanitizeTitle } from "./rich-input";
 import { loadPeople } from "./abstract-people";
 import { createAbstractSave } from "./abstract-save";
 import { createAbstractsChair } from "./abstracts-chair";

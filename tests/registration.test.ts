@@ -25,7 +25,8 @@ const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: n
 const mentor: Actor = { userId: "u-mentor", grants: [] } as Actor;
 const other: Actor = { userId: "u-other", grants: [] } as Actor;
 const DAY = 86_400_000;
-const NOW = Date.UTC(2027, 1, 1);
+// A day ahead of the real clock: some rules read the real time, so a fixed date would pass only until it came.
+const NOW = new Date().setUTCHours(0, 0, 0, 0) + DAY;
 let student = "";
 let faculty = "";
 let room = "";

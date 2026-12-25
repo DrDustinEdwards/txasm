@@ -5,7 +5,7 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import type { Route } from "./+types/my.registrations.$registrationId.change";
 import { pageTitle } from "~/lib/site-meta";
-import { requireActor } from "~/lib/auth.server";
+import { refuse, requireActor } from "~/lib/auth.server";
 import { DeadlinePassedError, getDataAccess, ValidationError } from "~/lib/data-access";
 import { FORM_LIMIT } from "~/lib/form.server";
 import { runChange } from "~/lib/registration-change.server";
@@ -37,7 +37,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     if (error instanceof ValidationError || error instanceof DeadlinePassedError) {
       return { blocked: error.message, options: null, history: [] };
     }
-    throw error;
+    refuse(error, request, "registration");
   }
 }
 

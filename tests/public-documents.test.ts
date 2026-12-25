@@ -201,6 +201,23 @@ test("a document moves only to a category that takes its file", async () => {
   );
 });
 
+test("a draft document is in no public list until it is published", async () => {
+  const da = await data();
+  const doc = await da.documents.create(admin, {
+    category: "newsletter",
+    title: "Draft Issue",
+    season: "fall",
+    year: 1998,
+  });
+  const listed = async () => [
+    (await da.documents.listByCategory("newsletter")).some((d) => d.slug === doc.slug),
+    (await da.documents.listRecent(["newsletter"], 50)).some((d) => d.id === doc.id),
+  ];
+  assert.deepEqual(await listed(), [false, false]);
+  await da.documents.publish(admin, doc.id);
+  assert.deepEqual(await listed(), [true, true]);
+});
+
 test("a newsletter is published only with its season and year", async () => {
   const da = await data();
   const doc = await da.documents.create(admin, { category: "newsletter", title: "No Issue" });

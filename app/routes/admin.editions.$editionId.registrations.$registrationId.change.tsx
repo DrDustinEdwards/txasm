@@ -4,7 +4,7 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import type { Route } from "./+types/admin.editions.$editionId.registrations.$registrationId.change";
 import { pageTitle } from "~/lib/site-meta";
-import { requireRegistrations, requireRegistrationsEdition } from "~/lib/auth.server";
+import { refuse, requireRegistrations, requireRegistrationsEdition } from "~/lib/auth.server";
 import {
   DeadlinePassedError,
   getDataAccess,
@@ -36,7 +36,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     if (error instanceof ValidationError || error instanceof DeadlinePassedError) {
       return { edition, blocked: error.message, options: null, history: [] };
     }
-    throw error;
+    refuse(error, request, "registrations");
   }
 }
 
@@ -45,7 +45,9 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
   // The registration has to be this meeting's: the organizer's right is to this meeting's registrations.
-  const { registration } = await da.registrationOwn.receipt(actor, params.registrationId);
+  const { registration } = await da.registrationOwn
+    .receipt(actor, params.registrationId)
+    .catch((error) => refuse(error, request, "registrations"));
   if (registration.editionId !== params.editionId)
     return data({ error: "Not found." }, { status: 404 });
   const form = await readForm(request, FORM_LIMIT);

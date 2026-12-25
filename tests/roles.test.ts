@@ -95,6 +95,13 @@ test("only an admin grants or revokes, not a chair and not a reader", async () =
   assert.equal((await grants()).length, 3);
 });
 
+test("only an admin reads who holds a meeting's roles", async () => {
+  for (const who of [chair, reader]) {
+    await assert.rejects(da.roles.listForEdition(who, "ed-a"), ForbiddenError);
+  }
+  assert.ok((await da.roles.listForEdition(admin, "ed-a")).length > 0);
+});
+
 test("a grant needs an address with an account and a meeting that exists", async () => {
   await assert.rejects(
     da.roles.grant(admin, { email: " ", role: "reviewer", editionId: "ed-a" }),

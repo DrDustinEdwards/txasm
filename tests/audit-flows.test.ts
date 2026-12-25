@@ -316,6 +316,9 @@ test("a reviewer sees the topic, level, preference and competition; a meeting ca
   assert.deepEqual(hidden.people.institutions, []);
   assert.equal(hidden.people.mentor, null);
   assert.equal(hidden.topic, "Sample topic");
+  // Another reviewer of the same meeting cannot open an assignment that is not theirs.
+  const other = { userId: "u-rev2", grants: [{ role: "reviewer", editionId: "ed-a" }] } as Actor;
+  await assert.rejects(da.reviewFacts.forAssignment(other, "ra-1"), ForbiddenError);
   // The reviewer's list carries no author, institution or mentor at all.
   const [listed] = await da.reviews.listAssignedAll(reviewer);
   assert.ok(listed);

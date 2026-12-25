@@ -86,6 +86,7 @@ export function PlanLinks({
             <li key={link.id}>
               <a href={link.url} target="_blank" rel="noopener noreferrer">
                 {link.label}
+                <span className="cap-sr-only"> (opens in a new tab)</span>
               </a>
             </li>
           ))}

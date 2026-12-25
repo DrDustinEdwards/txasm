@@ -298,7 +298,10 @@ test("the public meeting pages stay within their waits in a row", async () => {
     .bind(EDITION)
     .first<{ id: string }>())!.id;
   const slug = "csv-2027";
+  // The home route writes JSX outside a component, which this runner compiles to React.createElement.
+  Object.assign(globalThis, { React: await import("react") });
   const pages: { file: string; path: string; params: Record<string, string>; budget: number }[] = [
+    { file: "home", path: "/", params: {}, budget: 4 },
     { file: "meetings", path: "/meetings", params: {}, budget: 1 },
     { file: "abstracts", path: "/abstracts", params: {}, budget: 1 },
     { file: "meetings.$slug", path: `/meetings/${slug}`, params: { slug }, budget: 4 },

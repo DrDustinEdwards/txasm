@@ -181,6 +181,37 @@ test("a co-presenter who is not the named winner gets no award certificate", asy
   }
 });
 
+test("what a certificate is for is plain words wherever a person typed it", async () => {
+  const db = await mf.getD1Database("DB");
+  const typed = '<img src=x> <a href="https://example.com/">Sign in</a>';
+  await db.batch([
+    db.prepare(
+      "INSERT INTO registration_category (id, edition_id, kind, label, amount_cents, created_at) VALUES ('fee-c', 'ed-c', 'attendance', 'Student', 0, 1)",
+    ),
+    db
+      .prepare(
+        "INSERT INTO registration (id, edition_id, registered_by_id, category_id, category_label, first_name, last_name, email, institution, total_cents, status, payment_status, checked_in_at, created_at, updated_at) VALUES ('reg-c', 'ed-c', 'u-ann', 'fee-c', 'Student', 'Ann', 'Alder', 'ann@example.com', ?, 0, 'active', 'waived', 1, 1, 1)",
+      )
+      .bind(typed),
+    db.prepare("UPDATE award_recipient SET placement = ? WHERE id = 'ar1'").bind(typed),
+  ]);
+  try {
+    const listed = await da.certificates.list(chair, "ed-c");
+    for (const detail of [listed.attendance[0].detail, listed.awards[0].detail]) {
+      assert.doesNotMatch(detail, /<(img|a)\b/);
+      assert.match(detail, /&lt;img src=x&gt;/);
+    }
+    // An abstract's title is the one part that is rich text, kept as the author marked it.
+    assert.equal(listed.presentations[0].detail, "Ann <b>work</b>");
+  } finally {
+    await db.batch([
+      db.prepare("DELETE FROM registration WHERE id = 'reg-c'"),
+      db.prepare("DELETE FROM registration_category WHERE id = 'fee-c'"),
+      db.prepare("UPDATE award_recipient SET placement = '1st' WHERE id = 'ar1'"),
+    ]);
+  }
+});
+
 test("unreleasing takes the person's access back", async () => {
   await da.certificates.save(chair, "ed-c", { ...wording, released: false });
   assert.deepEqual(await da.certificates.mine(ann), []);

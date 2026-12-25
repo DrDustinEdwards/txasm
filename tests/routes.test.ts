@@ -707,6 +707,18 @@ test("a generated PDF replaces its file, keeps the one before when a render fail
   assert.equal(kept?.generated_at, second?.generated_at);
   assert.deepEqual(await keys(), [second?.r2_key]);
 
+  // So does one that fails after a run that was cut off (the row left generating, past its five minutes).
+  await db
+    .prepare(
+      "UPDATE document SET gen_status = 'generating', updated_at = updated_at - 600000 WHERE edition_id = ? AND category = 'program'",
+    )
+    .bind(EDITION)
+    .run();
+  const failing = () => Promise.reject(new Error("no browser"));
+  assert.equal(await run(failing), "kept-previous");
+  assert.equal((await row())?.gen_status, "ready");
+  assert.equal((await row())?.r2_key, second?.r2_key);
+
   // With no PDF before it, a failed run is marked failed and the next one can start.
   await db
     .prepare("DELETE FROM document WHERE edition_id = ? AND category = 'program'")

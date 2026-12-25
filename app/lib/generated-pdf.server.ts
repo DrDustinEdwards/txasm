@@ -102,7 +102,8 @@ export async function generatePdf(
       { category, editionId, error: String(error) },
       { level: "error" },
     );
-    if (prior?.genStatus === "ready" && prior.r2Key) {
+    // The row names the last file that was made, whatever became of the runs since: a run cut off leaves it generating.
+    if (prior?.r2Key && prior.generatedAt) {
       const kept = prior;
       const restored = await bestEffort("keep the previous file", () =>
         da.documents.recordReady(actor, claim.id, {
