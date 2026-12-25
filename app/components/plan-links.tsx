@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { AdminForm } from "~/components/admin-form";
 import { AddPanel, PanelButton, useAddPanel, useEditPanels } from "~/components/form-layout";
+import { ListSection } from "~/components/list-section";
 import { LinkFields } from "~/components/plan-fields";
-import { PlanEditor, PlanRow, PlanSection } from "~/components/planning-page";
+import { PlanEditor, PlanRow } from "~/components/planning-page";
 import type { FieldError } from "~/lib/field-errors";
 
 /** The documents a meeting keeps elsewhere: a row of links, and a list to change them in. */
@@ -20,7 +21,7 @@ export function PlanLinks({
   const [changing, setChanging] = useState(false);
   const listing = changing && links.length > 0;
   return (
-    <PlanSection
+    <ListSection
       id="links-heading"
       title="Links"
       aside={
@@ -92,6 +93,6 @@ export function PlanLinks({
           ))}
         </ul>
       ) : null}
-    </PlanSection>
+    </ListSection>
   );
 }

@@ -78,7 +78,9 @@ export default function AdminOfficers({ loaderData }: Route.ComponentProps) {
       sortable: true,
       cell: (r) => (
         <>
-          <Link to={officerHref(r.id)}>{r.name ?? "Not recorded"}</Link>
+          <Link to={officerHref(r.id)} className="nowrap">
+            {r.name ?? "Not recorded"}
+          </Link>
           <span className="sub phone-sub">{r.role}</span>
         </>
       ),

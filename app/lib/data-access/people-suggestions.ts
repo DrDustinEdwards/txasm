@@ -2,11 +2,13 @@
 // reads: the names at institutions that do not fit, and the pairs that differ by a middle name or one letter.
 import { distance } from "./people-names";
 
-/** What a suggestion needs of a printed name: its spelling, its comparable name and its comparable institution. */
+/** What a suggestion needs of a printed name: its spelling and comparable name, and its institution both ways. */
 interface Printed {
   name: string;
   key: string;
   institution: string;
+  /** The institution as printed. */
+  printedInstitution: string;
 }
 
 export interface NameSuggestion {
@@ -18,6 +20,7 @@ export interface NameSuggestion {
     | "near spelling"
     | "several names in one field";
   names: string[];
+  /** As printed, one spelling of each. */
   institutions: string[];
 }
 
@@ -28,6 +31,17 @@ export const mostCommon = (values: string[]) => {
     [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? ""
   );
 };
+
+/** Each institution once, in the spelling printed most. */
+function schoolsOf(rows: Printed[]): string[] {
+  const spellings = new Map<string, string[]>();
+  for (const { institution, printedInstitution } of rows) {
+    if (institution) {
+      spellings.set(institution, [...(spellings.get(institution) ?? []), printedInstitution]);
+    }
+  }
+  return [...spellings.values()].map(mostCommon);
+}
 
 // The groups the rule could not decide, then (for the small officer and award pool only) pairs of names that differ by
 // a middle name or one letter. The pair scan is quadratic, so the author pass leaves it out.
@@ -42,7 +56,7 @@ export function suggestionsFor(
     out.push({
       reason: rows.some((r) => !r.institution) ? "no institution" : "different institutions",
       names: [mostCommon(rows.map((r) => r.name))],
-      institutions: [...new Set(rows.map((r) => r.institution).filter(Boolean))],
+      institutions: schoolsOf(rows),
     });
   }
   if (!pairs) return out;
@@ -73,7 +87,7 @@ export function suggestionsFor(
           mostCommon(groups.get(a)!.map((r) => r.name)),
           mostCommon(groups.get(b)!.map((r) => r.name)),
         ],
-        institutions: [...new Set(rows.map((r) => r.institution).filter(Boolean))],
+        institutions: schoolsOf(rows),
       });
     }
   }

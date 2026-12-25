@@ -65,7 +65,7 @@ export function DecisionPanel({ abstract }: { abstract: AbstractRow }) {
       >
         <div className="cap-grid" data-cols="2">
           <FieldSet legend="Outcome">
-            <div className="cap-cluster">
+            <div className="cap-cluster" data-gap="4">
               {OUTCOME_OPTIONS.map((option) => (
                 <Check
                   key={option.value}

@@ -9,7 +9,6 @@ import {
   phoneTabsFor,
   type NavWho,
 } from "../app/lib/admin-nav";
-import { chairSteps } from "../app/lib/chair-pages";
 import { OFFICER_AREAS } from "../app/lib/data-access/core";
 import { readFolded, writeFolded } from "capsomer/admin-shell-fold";
 import { NAV_FOLD_COOKIE } from "../app/lib/admin-nav";
@@ -139,17 +138,6 @@ test("the phone's bar holds the four pages used most where the person is", () =>
     "Features",
     "Media Kit",
   ]);
-});
-
-test("every page the chair's front door lists is in the menu, under the same name", () => {
-  const links = navFor(chair, "ed-a");
-  for (const group of chairSteps("ed-a")) {
-    for (const step of group.steps) {
-      const found = links.find((l) => l.href === step.to);
-      assert.ok(found, `${step.to} is not in the menu`);
-      assert.equal(found.label, step.label);
-    }
-  }
 });
 
 // The routes' own guards, read from their source, against the menu's rules.

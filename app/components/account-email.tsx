@@ -80,7 +80,7 @@ export function EmailPanel({
             <TextField
               id="newEmail"
               name="newEmail"
-              label="New email address"
+              label="New Email Address"
               type="email"
               autoComplete="email"
               required

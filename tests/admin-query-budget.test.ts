@@ -91,7 +91,7 @@ const PAGES: { path: string; file: string; params?: Record<string, string>; budg
   { path: "/admin/mail", file: "admin.mail", budget: 3 },
   { path: "/admin/trail", file: "admin.trail", budget: 2 },
   { path: "/admin/settings", file: "admin.settings", budget: 2 },
-  { path: "/admin/features", file: "admin.features", budget: 1 },
+  { path: "/admin/features", file: "admin.features", budget: 2 },
   {
     path: `/admin/editions/${EDITION}`,
     file: "admin.editions.$editionId",

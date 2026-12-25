@@ -44,7 +44,7 @@ import {
   iconAccount,
 } from "capsomer/react/icons";
 import { routerRenderLink } from "capsomer/react/link";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
   Outlet,
   type ShouldRevalidateFunction,
@@ -74,6 +74,7 @@ import type { Route } from "./+types/admin.layout";
 import type { loader as rootLoader } from "~/root";
 import { getUserContext } from "~/lib/auth.server";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
+import { FramedErrorPage } from "~/components/framed-error-page";
 import { LazyTestBanner } from "~/components/test-banner-lazy";
 import { BrandMark } from "~/components/brand-mark";
 import { initials } from "capsomer/behavior/avatar";
@@ -86,6 +87,7 @@ import {
   type NavIcon,
   type NavLink,
 } from "~/lib/admin-nav";
+import { errorPageTitle } from "~/lib/site-meta";
 import { THEME_COOKIE, THEME_PREF_KEY } from "~/lib/theme";
 
 // The admin and chair areas are apps: every route under this layout hydrates (root.tsx, the `hydrate` handle).
@@ -213,6 +215,30 @@ function toEntry(link: NavLink, currentId: string | undefined): AdminEntry {
 }
 
 export default function AdminLayout({ loaderData }: Route.ComponentProps) {
+  return (
+    <Shell loaderData={loaderData}>
+      <Outlet />
+    </Shell>
+  );
+}
+
+// A page that is missing, refused, or broken keeps the menu, so the person can go on. With no one signed in, or when
+// the shell itself could not load, the root's plain error page shows.
+export function ErrorBoundary({ error, loaderData }: Route.ErrorBoundaryProps) {
+  const settings = useRouteLoaderData<typeof rootLoader>("root")?.settings;
+  if (!loaderData?.email) throw error;
+  return (
+    <Shell loaderData={loaderData}>
+      <title>{errorPageTitle(error, settings)}</title>
+      <FramedErrorPage error={error} home={navFor(loaderData)[0]?.href} />
+    </Shell>
+  );
+}
+
+function Shell({
+  loaderData,
+  children,
+}: Pick<Route.ComponentProps, "loaderData"> & { children: ReactNode }) {
   const { email, meetings } = loaderData;
   // What the shell calls itself: a chair, reviewer or judge is not an admin and should not be told they are in "Admin".
   const { isAdmin, isChair, isReviewer, isJudge } = loaderData;
@@ -336,7 +362,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
       <div className="cap-admin-page">
         {editionId && loaderData.testMeetings.includes(editionId) ? <LazyTestBanner /> : null}
         <RouteAnnouncer />
-        {splash ? <RouteSplash mark={{ src: "/txasm-mark.svg", alt: "" }} /> : <Outlet />}
+        {splash ? <RouteSplash mark={{ src: "/txasm-mark.svg", alt: "" }} /> : children}
       </div>
       <LazyCommandMenu
         host={host}

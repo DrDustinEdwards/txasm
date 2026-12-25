@@ -49,7 +49,7 @@ export function WhoFields({
   return (
     <Stack gap={3}>
       <fieldset className="cap-fieldset">
-        <legend className="cap-label">Who to Print</legend>
+        <legend className="cap-sr-only">Who to Print</legend>
         <Stack gap={2}>
           {WHO.map((option) => (
             <Check

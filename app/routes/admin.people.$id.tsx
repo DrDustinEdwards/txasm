@@ -289,7 +289,10 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
             <PanelButton panel={spelling}>Add Spelling</PanelButton>
           </div>
         )}
-        {emails.length > 0 ? (
+      </Panel>
+
+      {emails.length > 0 ? (
+        <Panel title="Email Addresses" headingId="emails-heading">
           <ul className="divided" aria-label="Email Addresses">
             {emails.map((e) => (
               <li key={e.id} className="row-pad">
@@ -322,8 +325,8 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
               </li>
             ))}
           </ul>
-        ) : null}
-      </Panel>
+        </Panel>
+      ) : null}
 
       <Panel title="Membership and Meetings" headingId="service-heading">
         <p>

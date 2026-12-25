@@ -34,21 +34,21 @@ export function AttendeeAnswerFields({
         <TextField
           id={id("badgeName")}
           name="badgeName"
-          label="Name on badge, if different"
+          label="Name on Badge, if Different"
           maxLength={ATTENDEE_LIMITS.badgeName}
           defaultValue={values?.badgeName ?? ""}
         />
         <TextField
           id={id("dietary")}
           name="dietary"
-          label="Dietary needs"
+          label="Dietary Needs"
           maxLength={ATTENDEE_LIMITS.dietary}
           defaultValue={values?.dietary ?? ""}
         />
         <TextField
           id={id("accessNeeds")}
           name="accessNeeds"
-          label="Access needs"
+          label="Access Needs"
           maxLength={ATTENDEE_LIMITS.accessNeeds}
           defaultValue={values?.accessNeeds ?? ""}
         />
@@ -56,7 +56,7 @@ export function AttendeeAnswerFields({
       <TextField
         id={id("emergencyContact")}
         name="emergencyContact"
-        label="Emergency contact"
+        label="Emergency Contact"
         help="A name and a phone number."
         maxLength={ATTENDEE_LIMITS.emergencyContact}
         defaultValue={values?.emergencyContact ?? ""}
@@ -65,7 +65,7 @@ export function AttendeeAnswerFields({
         id={id("photoOk")}
         name="photoOk"
         defaultChecked={values?.photoOk ?? false}
-        label="The branch may use photos of me taken at the meeting."
+        label="The branch may use photos of this person taken at the meeting."
       />
     </>
   );

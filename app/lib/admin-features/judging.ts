@@ -1,4 +1,4 @@
-import { AREA_NAMES, MEETINGS, PUBLIC_PAGES, type FeatureSection } from "./types";
+import { AREA_NAMES, PUBLIC_PAGES, type FeatureSection } from "./types";
 
 export const JUDGING_SECTIONS: FeatureSection[] = [
   {
@@ -10,13 +10,13 @@ export const JUDGING_SECTIONS: FeatureSection[] = [
         name: "Assign Judges",
         text: "Choose how many judges each student presentation gets and assign them automatically. You can remove a judge from a presentation.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "judging",
       },
       {
         name: "Who Judges What",
         text: "Judging shows each presentation against each judge, filled once scored. A presentation short of judges leads the grid and says how many more it needs.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "judging",
       },
       {
         name: "Judge Conflicts",
@@ -27,13 +27,13 @@ export const JUDGING_SECTIONS: FeatureSection[] = [
         name: "Judge Reminders",
         text: "Email judges with unfinished scoring. Nobody is emailed twice within 12 hours.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "judging",
       },
       {
         name: "Judging Rubric",
         text: "Posters are scored 1 to 5 with the poster rubric and talks 0 to 6 with the oral rubric. Load the standard items, then edit them for the meeting.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "rubric",
       },
       {
         name: "Score Presentations",
@@ -46,19 +46,19 @@ export const JUDGING_SECTIONS: FeatureSection[] = [
         name: "Close Judging",
         text: "Close judging so scores cannot change, and open it again if needed.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "judging",
       },
       {
         name: "Judging Results",
         text: "Each group, such as Undergraduate oral, is ranked by the average of the judges' totals, with award topics such as Medical Microbiology ranked on their own. Download a spreadsheet.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "results",
       },
       {
         name: "Record an Award",
         text: "Record a winner from the results as an award recipient, with a placement.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "results",
       },
       {
         name: "Manage Awards",

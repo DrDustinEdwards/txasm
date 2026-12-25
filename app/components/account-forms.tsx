@@ -68,7 +68,7 @@ export function DeletePanel({
         ) : (
           <Stack gap={3}>
             <p>
-              This deletes your sign-in: your account, its passkeys and signed-in devices, and the
+              This deletes your sign-in: your account, its passkeys, and signed-in devices, and the
               email address and name on the account. It cannot be undone.
             </p>
             <Text size="small">

@@ -141,7 +141,7 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Upload Documents",
-        text: "Upload newsletters, abstract books and programs as PDFs up to 50 MB, and brand images up to 5 MB.",
+        text: "Upload newsletters, abstract books, and programs as PDFs up to 50 MB, and brand images up to 5 MB.",
         tag: "Officers",
         to: "/admin/documents",
         label: "Documents",
@@ -155,7 +155,7 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
       },
       {
         name: "The Trail",
-        text: "Keep each meeting's year, season and host city, and the national meetings held in Texas.",
+        text: "Keep each meeting's year, season, and host city, and the national meetings held in Texas.",
         tag: "Officers",
         to: "/admin/trail",
         label: "Trail",
@@ -169,7 +169,7 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Media Kit",
-        text: "Download the logo in SVG and PNG, and see the brand colors, typefaces and name for flyers, slides and social posts.",
+        text: "Download the logo in SVG and PNG, and see the brand colors, typefaces, and name for flyers, slides, and social posts.",
         tag: "Officers",
         to: "/admin/media-kit",
         label: "Media Kit",

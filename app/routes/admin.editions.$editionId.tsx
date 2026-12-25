@@ -34,10 +34,8 @@ import {
   EDITION_STATUSES,
   EDITION_STATUS_HELP,
   EDITION_STATUS_LABELS,
-  SEASON_LABELS,
   type AbstractStatus,
   type EditionStatus,
-  type Season,
 } from "~/lib/vocab";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -200,11 +198,7 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
 
       <Stack gap={2}>
         <Text tone="muted">
-          {joinMeta([
-            `${edition.year} ${SEASON_LABELS[edition.season as Season]}`,
-            dateRange(edition.meetingStartsAt, edition.meetingEndsAt),
-            where,
-          ])}
+          {joinMeta([dateRange(edition.meetingStartsAt, edition.meetingEndsAt), where])}
         </Text>
         <div className="cap-cluster stage-row">
           <Text as="span" weight="strong">
@@ -341,8 +335,6 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
                 label={ABSTRACT_STATUS_LABELS[s.status]}
               />
             ))}
-          </StatTiles>
-          <StatTiles label="Review figures" layout="balanced" widest={1}>
             <StatTile
               href={`${base}/review?show=waiting`}
               renderLink={routerRenderLink}

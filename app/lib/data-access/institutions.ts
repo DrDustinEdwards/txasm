@@ -130,7 +130,7 @@ export function createInstitutions(db: DB) {
       for (const value of [input.city, input.region, input.country]) {
         if ((value?.trim().length ?? 0) > INSTITUTION_PLACE_MAX) {
           throw new ValidationError(
-            `A city, region or country is at most ${INSTITUTION_PLACE_MAX} characters.`,
+            `A city, region, or country is at most ${INSTITUTION_PLACE_MAX} characters.`,
           );
         }
       }

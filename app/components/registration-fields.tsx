@@ -44,7 +44,7 @@ export function RegistrationFields({
         required
         id="categoryId"
         name="categoryId"
-        legend="Registration type (required)"
+        legend="Registration Type (Required)"
         error={error("categoryId")}
         className="fee-list"
         defaultValue={typed?.categoryId || undefined}
@@ -82,7 +82,7 @@ export function RegistrationFields({
               id="firstName"
               error={error("firstName")}
               name="firstName"
-              label="First name"
+              label="First Name"
               type="text"
               required
               autoComplete={prefill ? "given-name" : "off"}
@@ -93,7 +93,7 @@ export function RegistrationFields({
               id="lastName"
               error={error("lastName")}
               name="lastName"
-              label="Last name"
+              label="Last Name"
               type="text"
               required
               autoComplete={prefill ? "family-name" : "off"}

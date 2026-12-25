@@ -193,7 +193,7 @@
   align-items: end;
 }
 .desk-find .cap-btn {
-  min-block-size: 2.75rem;
+  min-block-size: var(--control);
 }
 @media (width >= 30rem) {
   .desk-person {
@@ -207,4 +207,9 @@
     grid-template-columns: minmax(0, 24rem) max-content;
     justify-content: start;
   }
+}
+
+/* The judging matrix sits on the page, not in a panel, so its sticky first column takes the page's color. */
+.cap-matrix {
+  --cap-matrix-ground: var(--ground);
 }

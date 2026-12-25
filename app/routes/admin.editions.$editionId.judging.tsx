@@ -233,15 +233,9 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
         </AdminForm>
       </AddPanel>
 
-      <PresentationsList
-        base={`${base}/judging`}
-        groups={groups}
-        list={list}
-        closed={closed}
-        rows={rows}
-      />
+      <PresentationsList base={base} groups={groups} list={list} closed={closed} rows={rows} />
 
-      <JudgesList base={`${base}/judging`} judges={judges} rows={rows} />
+      <JudgesList base={base} judges={judges} rows={rows} />
 
       {coverage && assigned > 0 ? (
         <Stack as="section" gap={3} aria-labelledby="coverage-heading">

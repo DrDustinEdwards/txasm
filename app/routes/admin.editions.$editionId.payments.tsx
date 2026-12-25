@@ -23,7 +23,7 @@ import { createTestPayment } from "~/lib/payments/test-provider.server";
 import { SIMULATION_LABELS, SIMULATIONS } from "~/lib/payments/test-simulations";
 import { simulatePayment } from "~/lib/payments/test-events.server";
 import { getDataAccess, getPaymentEvents, isAdmin } from "~/lib/data-access";
-import { DATE_TIME } from "~/lib/format";
+import { DATE_MEDIUM, DATE_TIME, TIME_OF_DAY } from "~/lib/format";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { flagLines, paymentTotals, statusLabel } from "~/lib/payment-list-view";
 import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
@@ -97,7 +97,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     cents === null ? "–" : formatMoney(cents, currency);
   const shown = rows.map((row) => ({
     id: row.id,
-    paidOn: formatDate(row.completedAt ?? row.createdAt, DATE_TIME),
+    paidOn: formatDate(row.completedAt ?? row.createdAt, DATE_MEDIUM),
+    paidAt: formatDate(row.completedAt ?? row.createdAt, TIME_OF_DAY),
     payerName: row.payerName,
     payerEmail: row.payerEmail,
     covers: row.covers,
@@ -190,12 +191,6 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
   const base = `/admin/editions/${edition.id}/payments`;
   const columns: AdminListColumn<Shown>[] = [
     {
-      key: "paid",
-      header: "Paid On",
-      sortable: true,
-      cell: (row) => <span className="nowrap">{row.paidOn}</span>,
-    },
-    {
       key: "payer",
       header: "Payer",
       sortable: true,
@@ -203,6 +198,18 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
         <>
           {row.payerName || row.payerEmail}
           {row.payerName ? <span className="sub">{row.payerEmail}</span> : null}
+          <span className="sub phone-sub">{row.paidOn}</span>
+        </>
+      ),
+    },
+    {
+      key: "paid",
+      header: "Paid On",
+      sortable: true,
+      cell: (row) => (
+        <>
+          <span className="nowrap">{row.paidOn}</span>
+          <span className="sub nowrap">{row.paidAt}</span>
         </>
       ),
     },
@@ -211,10 +218,10 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
       header: "Covered",
       drop: 2,
       cell: (row) => (
-        <>
+        <div className="payment-covers">
           {row.covers.slice(0, 3).join("; ")}
           {row.covers.length > 3 ? ` and ${row.covers.length - 3} more` : ""}
-        </>
+        </div>
       ),
     },
     {
@@ -227,7 +234,7 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
     },
     {
       key: "fee",
-      header: "Fee at Capture",
+      header: "Fee",
       num: true,
       sortable: true,
       drop: 1,
@@ -235,7 +242,7 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
     },
     {
       key: "net",
-      header: "Net at Capture",
+      header: "Net",
       num: true,
       sortable: true,
       drop: 1,
@@ -249,7 +256,29 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
       drop: 2,
       cell: (row) => row.refunded,
     },
-    { key: "status", header: "Status", phone: "status", cell: (row) => row.status },
+    {
+      key: "status",
+      header: "Status",
+      phone: "status",
+      cell: (row) =>
+        row.flags.length === 0 ? (
+          row.status
+        ) : (
+          <div className="payment-flags">
+            {row.status}
+            {row.flags.map((line) => (
+              <Text key={line} size="small" tone="crit">
+                {line}
+              </Text>
+            ))}
+            {row.caseId ? (
+              <RowAction intent="case-handled" fields={{ caseId: row.caseId }} variant="default">
+                Mark Handled
+              </RowAction>
+            ) : null}
+          </div>
+        ),
+    },
     {
       key: "capture",
       header: "Transaction",
@@ -287,24 +316,6 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
           },
         ]
       : []),
-    {
-      key: "flags",
-      header: "Flags",
-      cell: (row) => (
-        <span className="cap-cluster">
-          {row.flags.map((line) => (
-            <Pill key={line} tone="crit">
-              {line}
-            </Pill>
-          ))}
-          {row.caseId ? (
-            <RowAction intent="case-handled" fields={{ caseId: row.caseId }}>
-              Mark Handled
-            </RowAction>
-          ) : null}
-        </span>
-      ),
-    },
   ];
   return (
     <AdminPage
@@ -331,15 +342,15 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
         foot={totals.map((own) => (
           <tr key={own.label}>
             <th scope="row">{own.label}</th>
-            <td />
             <td>{plural(own.payments, "payment")}</td>
+            <td />
             <td data-num>{own.gross}</td>
             <td data-num>{own.fee}</td>
             <td data-num>{own.net}</td>
             <td data-num>{own.refunded}</td>
             <td />
             <td />
-            <td />
+            {testMeeting ? <td /> : null}
           </tr>
         ))}
       />

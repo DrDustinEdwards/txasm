@@ -19,11 +19,12 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import type { Route } from "./+types/admin.editions.$editionId.planning";
 import { AdminForm } from "~/components/admin-form";
 import { AddPanel, PanelButton, useAddPanel, useEditPanels } from "~/components/form-layout";
+import { ListSection } from "~/components/list-section";
 import { IntentForm } from "~/components/intent-form";
 import { CopyPlanPanel } from "~/components/plan-copy";
 import { OwnerNames, TaskFields } from "~/components/plan-fields";
 import { PlanLinks } from "~/components/plan-links";
-import { PlanEditor, PlanningPage, PlanRow, PlanSection } from "~/components/planning-page";
+import { PlanEditor, PlanningPage, PlanRow } from "~/components/planning-page";
 import { navFor, type NavWho } from "~/lib/admin-nav";
 import { requireMeetingRead } from "~/lib/auth.server";
 import { can, getDataAccess } from "~/lib/data-access";
@@ -331,7 +332,7 @@ export default function PlanningTasks({ loaderData }: Route.ComponentProps) {
           </div>
           {areas.length === 0 ? <Empty kind="no-match" title="No tasks here." /> : null}
           {areas.map((group) => (
-            <PlanSection
+            <ListSection
               key={group.area}
               id={`area-${group.area}`}
               title={PLAN_AREA_LABELS[group.area]}
@@ -407,7 +408,7 @@ export default function PlanningTasks({ loaderData }: Route.ComponentProps) {
                   );
                 })}
               </ul>
-            </PlanSection>
+            </ListSection>
           ))}
         </>
       )}

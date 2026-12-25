@@ -18,9 +18,10 @@ import {
   useAddPanel,
   useEditPanels,
 } from "~/components/form-layout";
+import { ListSection } from "~/components/list-section";
 import { IntentForm } from "~/components/intent-form";
 import { LineFields, SectionNames } from "~/components/plan-fields";
-import { PlanEditor, PlanningPage, PlanSection } from "~/components/planning-page";
+import { PlanEditor, PlanningPage } from "~/components/planning-page";
 import { EditToggle } from "~/components/row-edit";
 import { requireMeetingRead } from "~/lib/auth.server";
 import { getDataAccess, runsRegistrations } from "~/lib/data-access";
@@ -262,7 +263,7 @@ export default function PlanningBudget({ loaderData }: Route.ComponentProps) {
         </AdminForm>
       </AddPanel>
 
-      <PlanSection
+      <ListSection
         id="summary-heading"
         title="Summary"
         aside={<PanelButton panel={pricingPanel}>Edit Pricing</PanelButton>}
@@ -327,7 +328,7 @@ export default function PlanningBudget({ loaderData }: Route.ComponentProps) {
             registration officers see them.
           </Text>
         ) : null}
-      </PlanSection>
+      </ListSection>
 
       {empty ? (
         <Empty
@@ -341,7 +342,7 @@ export default function PlanningBudget({ loaderData }: Route.ComponentProps) {
         />
       ) : null}
 
-      <PlanSection id="income-heading" title="Income">
+      <ListSection id="income-heading" title="Income">
         <BudgetTable title="Income" first="Line">
           {bodies(
             income,
@@ -363,10 +364,10 @@ export default function PlanningBudget({ loaderData }: Route.ComponentProps) {
             <SumRow label="Total" {...totals.income} />
           </tfoot>
         </BudgetTable>
-      </PlanSection>
+      </ListSection>
 
       {expenses.length > 0 || feesText ? (
-        <PlanSection id="expenses-heading" title="Expenses">
+        <ListSection id="expenses-heading" title="Expenses">
           <BudgetTable title="Expenses" first="Line">
             {bodies(
               expenses,
@@ -389,7 +390,7 @@ export default function PlanningBudget({ loaderData }: Route.ComponentProps) {
               <SumRow label="Total" {...totals.expense} />
             </tfoot>
           </BudgetTable>
-        </PlanSection>
+        </ListSection>
       ) : null}
     </PlanningPage>
   );

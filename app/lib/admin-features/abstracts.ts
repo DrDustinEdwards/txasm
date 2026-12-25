@@ -1,14 +1,14 @@
-import { MEETINGS, PUBLIC_PAGES, type FeatureSection } from "./types";
+import { PUBLIC_PAGES, type FeatureSection } from "./types";
 
 export const ABSTRACT_SECTIONS: FeatureSection[] = [
   {
     id: "abstracts",
-    title: "Abstracts, Review and Decisions",
+    title: "Abstracts, Review, and Decisions",
     intro: "From an author's first draft to the decision email.",
     items: [
       {
         name: "Write an Abstract",
-        text: "Authors enter a title, body, topic, level, authors and affiliations, and prefer oral or poster. They can save a draft, submit and withdraw.",
+        text: "Authors enter a title, body, topic, level, authors, and affiliations, and prefer oral or poster. They can save a draft, submit, and withdraw.",
         tag: "Signed In",
         to: "/my/abstracts",
         label: "My Abstracts",
@@ -32,19 +32,19 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
         name: "Add Roles",
         text: "Add chairs, reviewers, and judges by email on a meeting's Roles page. The person is emailed and must have signed in once.",
         tag: "Admins",
-        ...MEETINGS,
+        page: "roles",
       },
       {
         name: "Assign Reviewers",
         text: "Give one abstract to a reviewer, or tick several for one reviewer. An author, the mentor, or a reviewer who declared a conflict cannot be assigned.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "reviewers",
       },
       {
         name: "Review Progress",
         text: "Reviewers shows reviews in against assigned, and a bar for each reviewer, so a chair sees who is behind and whether the work is spread evenly.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "reviewers",
       },
       {
         name: "Write a Review",
@@ -62,37 +62,37 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
         name: "Read Reviews",
         text: "Read every review of an abstract, including the confidential comments, under its status, authors, category, and decision, and edit or withdraw the abstract.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "decisions",
       },
       {
         name: "Review Reminders",
         text: "Email reviewers with unfinished reviews. Nobody is emailed twice within 12 hours.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "reviewers",
       },
       {
         name: "Record Decisions",
         text: "Accept as oral or poster, reject, or ask for revision, with a message to the author. Tick several abstracts to accept them at once: a confirmation names each one, and nothing is released or emailed until you release the decisions.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "decisions",
       },
       {
         name: "Release Decisions",
         text: "Decisions stay private until released, and releasing emails each author. A chair's own abstracts are left for another chair or an admin.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "decisions",
       },
       {
         name: "Presenter List",
-        text: "See who presents each accepted abstract and who has registered. Email the ones who have not, and once the program is published, email every presenter their day, time and room.",
+        text: "See who presents each accepted abstract and who has registered. Email the ones who have not, and once the program is published, email every presenter their day, time, and room.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "presenters",
       },
       {
         name: "Abstract Spreadsheet",
         text: "Download status, level, topic, format, authors, affiliations, and decision from the Reviewers or Decisions page.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "decisions",
       },
       {
         name: "Search Abstracts",

@@ -43,6 +43,13 @@ export function deadlinePassed(deadline: Date | number, now: Date | number = Dat
 // A calendar day in Central, no time ("Nov 3, 2026"): a membership end, an early-price cutoff, a count of days.
 export const DATE_MEDIUM = { style: "medium", zone: MEETING_ZONE } as const;
 
+// The time a list shows under a date, on its own line ("11:59 PM CST").
+export const TIME_OF_DAY = {
+  style: "time",
+  zone: MEETING_ZONE,
+  zoneName: true,
+} as const;
+
 // A UTC instant's calendar day in Central, as YYYY-MM-DD (the CSV exports).
 export function centralDay(date: Date): string {
   const parts = new Intl.DateTimeFormat("en-CA", {

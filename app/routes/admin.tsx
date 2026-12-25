@@ -58,10 +58,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const tiles = attentionTiles(attention, {
     namesToReview: unlinkedNames,
   });
-  // The soonest closing date of a meeting still being run that the person may open.
+  // The soonest closing date of a real meeting still being run that the person may open.
   const deadline =
     editions
-      .filter((e) => !(FINISHED_STAGES as readonly string[]).includes(e.status))
+      .filter((e) => !e.isTest && !(FINISHED_STAGES as readonly string[]).includes(e.status))
       .flatMap((e) => {
         const next = nextDeadline(e, now);
         return next ? [{ edition: e, next }] : [];
@@ -145,11 +145,12 @@ export default function AdminHome({ loaderData }: Route.ComponentProps) {
   const { editions, canMeetings, seesMeetings, admin, tiles, deadline } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const past = editions.filter((e) => e.status === "complete" || e.status === "archived");
-  // The meeting nearest in time first; the finished ones stay newest first, as the data access lists them.
+  // The real meeting nearest in time first, a test meeting last; the finished ones stay newest first, as the data access lists them.
   const current = editions
     .filter((e) => !past.includes(e))
     .sort(
       (a, b) =>
+        Number(a.isTest) - Number(b.isTest) ||
         (a.meetingStartsAt?.getTime() ?? Infinity) - (b.meetingStartsAt?.getTime() ?? Infinity),
     );
 

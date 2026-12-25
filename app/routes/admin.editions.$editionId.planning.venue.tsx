@@ -17,8 +17,9 @@ import {
   useAddPanel,
   useEditPanels,
 } from "~/components/form-layout";
+import { ListSection } from "~/components/list-section";
 import { ContactFields, MealFields, NoteField, RoomFields } from "~/components/plan-fields";
-import { PlanEditor, PlanningPage, PlanRow, PlanSection } from "~/components/planning-page";
+import { PlanEditor, PlanningPage, PlanRow } from "~/components/planning-page";
 import { RegistrationNeeds } from "~/components/registration-needs";
 import { requireMeetingRead } from "~/lib/auth.server";
 import { can, getDataAccess, isAdmin, runsRegistrations } from "~/lib/data-access";
@@ -122,7 +123,7 @@ export default function PlanningVenue({ loaderData }: Route.ComponentProps) {
 
   return (
     <PlanningPage edition={edition} tab="venue" now={now} post={actionData}>
-      <PlanSection
+      <ListSection
         id="venue-heading"
         title="Venue"
         aside={
@@ -164,9 +165,9 @@ export default function PlanningVenue({ loaderData }: Route.ComponentProps) {
         ) : (
           <Empty kind="nothing-yet" title="No venue yet." />
         )}
-      </PlanSection>
+      </ListSection>
 
-      <PlanSection
+      <ListSection
         id="rooms-heading"
         title="Rooms"
         aside={<PanelButton panel={room}>Add Room</PanelButton>}
@@ -223,9 +224,9 @@ export default function PlanningVenue({ loaderData }: Route.ComponentProps) {
             </ul>
           </Stack>
         ))}
-      </PlanSection>
+      </ListSection>
 
-      <PlanSection
+      <ListSection
         id="contacts-heading"
         title="Contacts"
         aside={<PanelButton panel={contact}>Add Contact</PanelButton>}
@@ -286,9 +287,9 @@ export default function PlanningVenue({ loaderData }: Route.ComponentProps) {
         ) : (
           <Empty kind="nothing-yet" title="No contacts yet." />
         )}
-      </PlanSection>
+      </ListSection>
 
-      <PlanSection
+      <ListSection
         id="food-heading"
         title="Food"
         aside={<PanelButton panel={meal}>Add Meal</PanelButton>}
@@ -350,7 +351,7 @@ export default function PlanningVenue({ loaderData }: Route.ComponentProps) {
         ) : (
           <Empty kind="nothing-yet" title="No meals yet." />
         )}
-      </PlanSection>
+      </ListSection>
 
       {needs ? <RegistrationNeeds needs={needs} /> : null}
     </PlanningPage>

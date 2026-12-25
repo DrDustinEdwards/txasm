@@ -37,6 +37,7 @@ import {
   parseTimeOnDay,
 } from "~/lib/form.server";
 import { MEETING_ZONE } from "~/lib/format";
+import { pdfMadeWords } from "~/lib/pdf-words";
 import { orderedByHand } from "~/lib/session-clock";
 import schedule from "capsomer/schedule.css?url";
 import generatedFile from "~/styles/generated-file.css?url";
@@ -417,11 +418,12 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
       )}
 
       <GeneratedFile
-        title="Program Document"
+        title="Program PDF"
         record={document?.record}
         downloadHref={`/admin/editions/${edition.id}/program-document/download`}
-        generateLabel="Generate program PDF"
-        regenerateLabel="Regenerate program PDF"
+        generateLabel="Generate Program PDF"
+        regenerateLabel="Regenerate Program PDF"
+        downloadLabel="Download Program PDF"
         fields={{ intent: "document-generate" }}
         busy={busy}
         renderForm={({ className, children }) => (
@@ -429,6 +431,11 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
             {children}
           </Form>
         )}
+        messages={
+          document?.record.generatedAt
+            ? pdfMadeWords(document.record.generatedAt, "Regenerate it to include them.")
+            : undefined
+        }
       >
         {document?.record.generatedAt ? (
           document.status === "published" ? (

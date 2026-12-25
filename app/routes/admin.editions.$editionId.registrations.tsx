@@ -173,7 +173,11 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
       header: "Checked In",
       sortable: true,
       drop: 1,
-      cell: (row) => (row.checkedInAt ? formatDate(row.checkedInAt, DATE_MEDIUM) : "–"),
+      cell: (row) => (
+        <span className="nowrap">
+          {row.checkedInAt ? formatDate(row.checkedInAt, DATE_MEDIUM) : "–"}
+        </span>
+      ),
     },
   ];
 

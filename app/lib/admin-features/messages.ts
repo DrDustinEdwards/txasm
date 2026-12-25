@@ -3,14 +3,7 @@ import {
   DEFAULT_DELETED_RECORD_YEARS,
   SENSITIVE_DAYS_AFTER_MEETING,
 } from "../retention-periods";
-import {
-  ACCOUNT,
-  AREA_NAMES,
-  MEETINGS,
-  PUBLIC_PAGES,
-  SETTINGS,
-  type FeatureSection,
-} from "./types";
+import { ACCOUNT, AREA_NAMES, PUBLIC_PAGES, SETTINGS, type FeatureSection } from "./types";
 
 const EMAIL_FORWARDS = { to: "/admin/mail", label: "Email Forwards" } as const;
 
@@ -55,13 +48,13 @@ export const MESSAGE_SECTIONS: FeatureSection[] = [
         name: "Sent Email Log",
         text: "Search every email sent for a meeting and filter by kind. Each shows whether it was sent.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "emails",
       },
     ],
   },
   {
     id: "records",
-    title: "Records, Backups and Privacy",
+    title: "Records, Backups, and Privacy",
     intro: "What the site keeps, and for how long.",
     items: [
       {

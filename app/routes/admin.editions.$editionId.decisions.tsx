@@ -242,9 +242,9 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
       sortable: true,
       cell: (a) => (
         <>
-          <span className="clamp-2">
+          <Link to={`/admin/editions/${edition.id}/review/${a.id}`} className="clamp-2">
             <RichText as="span" html={a.title} fallback="Untitled" />
-          </span>
+          </Link>
           <span className="sub">
             {a.authorNames.length > 0 ? a.authorNames.join(", ") : "No authors listed"}
           </span>
@@ -256,12 +256,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
       header: "Reviews",
       sortable: true,
       drop: 2,
-      cell: (a) =>
-        a.reviewCount > 0 ? (
-          <Link to={`/admin/editions/${edition.id}/review/${a.id}`}>{reviewFigure(a)}</Link>
-        ) : (
-          reviewFigure(a)
-        ),
+      cell: (a) => reviewFigure(a),
     },
     {
       key: "decision",

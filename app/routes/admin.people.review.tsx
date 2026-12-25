@@ -20,9 +20,12 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Names to Review"));
 }
 
-const OFFICERS = "Officers, Awards and Mentors";
+const OFFICERS = "Officers, Awards, and Mentors";
 const AUTHORS = "Abstract Authors";
 const MEMBERS = "Membership List";
+
+/** The matching's reason as the page says it: "different institutions" is "Different institutions". */
+const why = (reason: string) => reason.charAt(0).toUpperCase() + reason.slice(1);
 
 type Suggestion = {
   id: string;
@@ -118,7 +121,7 @@ export default function NamesToReview({ loaderData }: Route.ComponentProps) {
       cell: (row) => (
         <>
           {row.names.join(" and ")}
-          <span className="sub phone-sub">{row.reason}</span>
+          <span className="sub phone-sub">{why(row.reason)}</span>
         </>
       ),
     },
@@ -129,8 +132,8 @@ export default function NamesToReview({ loaderData }: Route.ComponentProps) {
       cell: (row) => (
         <>
           {row.institutions.length > 0
-            ? `${row.reason}: ${row.institutions.join("; ")}`
-            : row.reason}
+            ? `${why(row.reason)}: ${row.institutions.join("; ")}`
+            : why(row.reason)}
           {row.onFile?.map((p) => (
             <span key={p.id} className="sub">
               On file: {p.name}, {p.institution || "no school"}

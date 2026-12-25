@@ -96,13 +96,13 @@ export function PresentationsList({
         columns={entryColumns}
         caption="Presentations in the competition"
         noun="presentations"
-        searchLabel="Search by Code, Title or Presenter"
+        searchLabel="Search by Code, Title, or Presenter"
         rowName={(entry) => entry.code ?? entry.presenter}
         rowAction={(entry) => (
           <EditToggle
             open={open.has(entry.id)}
             onToggle={() => toggle(entry.id)}
-            label="Judges"
+            label="Edit Judges"
             subject={`for ${entry.code ?? entry.presenter}`}
           />
         )}
@@ -239,7 +239,7 @@ export function JudgesList({
           <EditToggle
             open={open.has(judge.id)}
             onToggle={() => toggle(judge.id)}
-            label="Institution"
+            label="Edit Institution"
             subject={`of ${judge.name || judge.email}`}
           />
         )}
