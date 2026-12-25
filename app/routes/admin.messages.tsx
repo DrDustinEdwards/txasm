@@ -138,6 +138,9 @@ export default function Messages({ loaderData }: Route.ComponentProps) {
             {row.name}
           </button>
           <span className="sub">{row.email}</span>
+          <span className="sub phone-sub">
+            <span className="clamp-2">{row.message}</span>
+          </span>
         </>
       ),
     },

@@ -188,9 +188,9 @@ export function RegistrationChangeForm({
         <FormSection
           title="Hand to Another Person"
           id="handover"
-          help={`${name} is replaced by someone else. Their badge name, diet, access needs and emergency contact are cleared, and photo permission starts off. No money moves. ${
+          help={`${name} is replaced by someone else. Their badge name, diet, access needs, and emergency contact are cleared, and photo permission starts off. No money moves. ${
             controlPasses
-              ? "The new person takes control of this registration: once signed in with their email they can change it, cancel it and pay for it. You will no longer see its answers or ticket, and you keep the receipt for what you paid."
+              ? "The new person takes control of this registration: once signed in with their email they can change it, cancel it, and pay for it. You will no longer see its answers or ticket, and you keep the receipt for what you paid."
               : "You keep control of this registration and its payment. The new person sees it once their email is confirmed on the site."
           }`}
         >

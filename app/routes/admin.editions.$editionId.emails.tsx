@@ -10,7 +10,7 @@ import { readListState, type ListShape } from "capsomer/behavior/admin-list";
 import type { Route } from "./+types/admin.editions.$editionId.emails";
 import { pageTitle } from "~/lib/site-meta";
 import { requireChairEdition } from "~/lib/auth.server";
-import { DATE_TIME } from "~/lib/format";
+import { DATE_MEDIUM, TIME_OF_DAY } from "~/lib/format";
 import { SENT_EMAIL_FIND_MAX, SENT_EMAIL_KIND_LABELS, SENT_EMAIL_KINDS } from "~/lib/vocab";
 import "capsomer/pagination.css";
 import "~/styles/admin-pages.css";
@@ -117,7 +117,12 @@ export default function EditionEmails({ loaderData }: Route.ComponentProps) {
       key: "when",
       header: "Sent",
       phone: "key",
-      cell: (row) => formatDate(row.createdAt, DATE_TIME),
+      cell: (row) => (
+        <>
+          <span className="nowrap">{formatDate(row.createdAt, DATE_MEDIUM)}</span>{" "}
+          <span className="sub nowrap">{formatDate(row.createdAt, TIME_OF_DAY)}</span>
+        </>
+      ),
     },
     {
       key: "outcome",
@@ -140,7 +145,7 @@ export default function EditionEmails({ loaderData }: Route.ComponentProps) {
         columns={columns}
         caption="Sent email"
         noun="emails"
-        searchLabel="Search by Address, Name or Subject"
+        searchLabel="Search by Address, Name, or Subject"
         rowName={(row) => row.subject}
         empty={
           <Empty

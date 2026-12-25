@@ -37,6 +37,13 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Certificates"));
 }
 
+/** One certificate of the kind, as a row names it. */
+const KIND_NAMES: Record<CertificateKind, string> = {
+  presentation: "Presentation",
+  award: "Award",
+  attendance: "Attendance",
+};
+
 const KIND_TITLES: Record<CertificateKind, string> = {
   presentation: "Certificates of Presentation",
   award: "Award Certificates",
@@ -226,7 +233,7 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
       header: "Certificate",
       sortable: true,
       phone: "status",
-      cell: (row) => KIND_TITLES[row.kind],
+      cell: (row) => KIND_NAMES[row.kind],
     },
   ];
 
@@ -361,7 +368,7 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
             label="Release Certificates"
           />
           <Text size="small" tone="muted">
-            When this is on, presenters, award recipients and attendees can download their own
+            When this is on, presenters, award recipients, and attendees can download their own
             certificate from their account.
           </Text>
         </FormSection>

@@ -77,7 +77,7 @@ function adminTools(env: Env, purge: Purge): Record<string, Tool> {
   return {
     whats_next: {
       description:
-        "What waits on the admin now: each unfinished meeting's balances, refunds, unassigned and overdue reviews and undecided abstracts; contact messages; unlinked names; and the membership list's lines still waiting.",
+        "What waits on the admin now: each unfinished meeting's balances, refunds, unassigned and overdue reviews, and undecided abstracts; contact messages; unlinked names; and the membership list's lines still waiting.",
       run: tool(async (actor) => {
         const [attention, unlinkedNames, memberList] = await Promise.all([
           da.attention.home(actor),
@@ -88,7 +88,7 @@ function adminTools(env: Env, purge: Purge): Record<string, Tool> {
       }),
     },
     list_meetings: {
-      description: "Every meeting: slug, name, stage, dates and place.",
+      description: "Every meeting: slug, name, stage, dates, and place.",
       run: tool(async (actor) =>
         (await da.editions.list(actor)).map((m) => ({
           slug: m.slug,
@@ -128,7 +128,7 @@ function adminTools(env: Env, purge: Purge): Record<string, Tool> {
     },
     names_to_review: {
       description:
-        "The names that need a person's eye, from the officer list, the abstracts' authors and the membership list: each group's reason, names and institutions.",
+        "The names that need a person's eye, from the officer list, the abstracts' authors, and the membership list: each group's reason, names, and institutions.",
       run: tool(async (actor) => {
         const review = await da.people.listToReview(actor);
         return {
@@ -221,7 +221,7 @@ function adminTools(env: Env, purge: Purge): Record<string, Tool> {
     },
     merge_people: {
       description:
-        "Folds one person record into another when they are the same person (both ids from find_people): every printed row, membership and address of the loser moves to the winner, and the loser stays as a merged record that the person page can split again. dry_run names both and changes nothing.",
+        "Folds one person record into another when they are the same person (both ids from find_people): every printed row, membership, and address of the loser moves to the winner, and the loser stays as a merged record that the person page can split again. dry_run names both and changes nothing.",
       run: writes("merge_people", async (actor, args) => {
         const winnerId = text(args, "winner_id", 80);
         const loserId = text(args, "loser_id", 80);
@@ -250,7 +250,7 @@ function adminTools(env: Env, purge: Purge): Record<string, Tool> {
     },
     email_presenter_times: {
       description:
-        "Emails each presenter on a meeting's published program their day, time, session and room, one mail per person; anyone mailed in the last 12 hours is skipped, and one run mails at most 40. dry_run counts who would be mailed and sends nothing.",
+        "Emails each presenter on a meeting's published program their day, time, session, and room, one mail per person; anyone mailed in the last 12 hours is skipped, and one run mails at most 40. dry_run counts who would be mailed and sends nothing.",
       run: tool(async (actor, args) => {
         const meeting = await meetingOf(da, actor, text(args, "meeting", 80));
         const note = typeof args.note === "string" ? args.note.trim().slice(0, 2000) : "";

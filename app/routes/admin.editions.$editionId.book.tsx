@@ -21,7 +21,7 @@ import {
   type BookView,
 } from "~/lib/data-access";
 import { type BookPdfOutcome, makeBookPdf } from "~/lib/book-pdf.server";
-import { DATE_TIME, joinMeta } from "~/lib/format";
+import { DATE_TIME, joinMeta, pdfMadeWords } from "~/lib/format";
 import { formatDate } from "capsomer/behavior/time";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -34,7 +34,6 @@ import { Pill, Status } from "capsomer/react/status";
 import { Empty } from "capsomer/react/empty";
 import { ButtonLink } from "capsomer/react/link";
 import "~/styles/admin-pages.css";
-import { Time } from "capsomer/react/time";
 import { RichText } from "capsomer/react/trusted-html";
 import generatedFile from "~/styles/generated-file.css?url";
 
@@ -380,6 +379,9 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
         title="Book PDF"
         record={pdf?.record}
         downloadHref={`/admin/editions/${edition.id}/book/download`}
+        downloadLabel="Download Book PDF"
+        generateLabel="Generate Book PDF"
+        regenerateLabel="Regenerate Book PDF"
         generate={published}
         fields={{ intent: "pdf-make" }}
         busy={busy}
@@ -392,15 +394,8 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
           generating: "The PDF is being made. Refresh in a minute.",
           failed:
             "The PDF could not be made. Try again, and tell the site owner if it keeps failing.",
-          ...(pdf?.generatedAt && typeof pdf.abstractCount === "number"
-            ? {
-                ready: (
-                  <>
-                    Made <Time at={pdf.generatedAt} format="exact" />, {pdf.abstractCount}{" "}
-                    abstracts.
-                  </>
-                ),
-              }
+          ...(pdf?.generatedAt
+            ? pdfMadeWords(pdf.generatedAt, "Regenerate it to include them.", pdf.abstractCount)
             : {}),
         }}
       >

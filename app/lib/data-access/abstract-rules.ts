@@ -141,7 +141,7 @@ export async function assertSubmittable(
   if (!state.approvalsConfirmed) {
     errors.push({
       id: "approvalsConfirmed",
-      text: "Confirm that any required IRB, IACUC or IBC approval was obtained, or that none is needed.",
+      text: "Confirm that any required IRB, IACUC, or IBC approval was obtained, or that none is needed.",
     });
   }
   errors.push(...peopleErrors(people));

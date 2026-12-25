@@ -151,7 +151,7 @@ export function PresentationPanel({
             aria-describedby={
               errorFor(errors, "approvalsConfirmed") ? "approvals-error" : undefined
             }
-            label="Any approval this work needs was obtained (IRB for human subjects, IACUC for animals, IBC for biosafety and recombinant DNA), or none is needed"
+            label="Any approval this work needs was obtained (IRB for human subjects, IACUC for animals, and IBC for biosafety and recombinant DNA), or none is needed"
           />
           <p
             id="approvals-error"

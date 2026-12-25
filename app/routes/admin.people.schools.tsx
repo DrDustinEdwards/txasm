@@ -82,7 +82,11 @@ export default function AdminSchoolNames({ loaderData }: Route.ComponentProps) {
     {
       key: "kind",
       header: "Kind",
-      cell: (row) => (row.formerUntil ? `Former Name, Until ${row.formerUntil}` : "Other Spelling"),
+      cell: (row) => (
+        <span className="nowrap">
+          {row.formerUntil ? `Former Name, Until ${row.formerUntil}` : "Other Spelling"}
+        </span>
+      ),
     },
   ];
 

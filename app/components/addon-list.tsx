@@ -24,7 +24,7 @@ export function AddonList({
 }) {
   if (addons.length === 0) return null;
   return (
-    <FieldSet legend="Add-ons">
+    <FieldSet legend="Add-Ons">
       <ul className="divided">
         {addons.map((fee) => (
           <li key={fee.id} className="addon-row row-pad">

@@ -1,4 +1,4 @@
-import { AREA_NAMES, MEETINGS, PUBLIC_PAGES, SETTINGS, type FeatureSection } from "./types";
+import { AREA_NAMES, PUBLIC_PAGES, SETTINGS, type FeatureSection } from "./types";
 
 const MY_REGISTRATIONS = { to: "/my/registrations", label: "My Registrations" } as const;
 
@@ -10,7 +10,7 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
     items: [
       {
         name: "Register Online",
-        text: "Sign in, choose a registration type and any add-ons. One account can register several people and pay once.",
+        text: "Sign in, then choose a registration type and any add-ons. One account can register several people and pay once.",
         tag: "Signed In",
         to: PUBLIC_PAGES.meetings.path,
         label: PUBLIC_PAGES.meetings.name,
@@ -19,19 +19,19 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
         name: "Set Fees",
         text: "Add registration types and add-ons, each with a price and a note. A fee marked not offered is left off the form.",
         tag: "Officers",
-        ...MEETINGS,
+        page: "fees",
       },
       {
         name: "Early Prices",
         text: "A fee can have an early price that ends on a date you choose.",
         tag: "Officers",
-        ...MEETINGS,
+        page: "fees",
       },
       {
         name: "Limited Places",
         text: "A fee can have a limit on places. A fee that is full cannot be chosen.",
         tag: "Officers",
-        ...MEETINGS,
+        page: "fees",
       },
       {
         name: "Free Registrations",
@@ -48,31 +48,31 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
         name: "Record a Check",
         text: "Record a check or other payment by hand, with its check or invoice number. Or mark a registration No charge.",
         tag: "Officers",
-        ...MEETINGS,
+        page: "registrations",
       },
       {
         name: "Who Has Paid",
-        text: "See who has paid and who owes, with the totals. Filter (including Balance due), search by name, email or institution, and download a spreadsheet.",
+        text: "See who has paid and who owes, with the totals. Filter (including Balance due), search by name, email, or institution, and download a spreadsheet.",
         tag: "Officers",
-        ...MEETINGS,
+        page: "registrations",
       },
       {
         name: "What to Plan For",
         text: "Registrations counts what was ordered, fees and add-ons, for the venue and the caterer. An admin also sees the dietary and access answers counted as typed.",
         tag: "Officers",
-        ...MEETINGS,
+        page: "registrations",
       },
       {
         name: "Add a Walk-In",
         text: "Register someone yourself from Registrations or the check-in desk, also after registration has closed. Then record their check or cash and check them in. The registration is theirs, not on your own account.",
         tag: "Officers",
-        ...MEETINGS,
+        page: "registrations",
       },
       {
         name: "Cancel a Registration",
         text: "Cancel or restore a registration; both show in its history. A paid one that is canceled is flagged as a refund due, and one restored after its refund owes the price again.",
         tag: "Officers",
-        ...MEETINGS,
+        page: "registrations",
       },
       {
         name: "Cancel Your Own",
@@ -95,25 +95,25 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
         name: "Record a Refund",
         text: "Record a refund of any amount once it is sent, also for a canceled paid registration. A part refund PayPal reports shows Refund received, not assigned until you say whose it was.",
         tag: "Officers",
-        ...MEETINGS,
+        page: "registrations",
       },
       {
         name: "Payments List",
         text: "Every payment for a meeting with who paid, what it covered, what PayPal took and kept, what was refunded and its PayPal transaction. Totals at the bottom, filters, and a spreadsheet download.",
         tag: "Officers",
-        ...MEETINGS,
+        page: "payments",
       },
       {
         name: "Payment Disputes",
         text: "When PayPal reports a dispute or reverses a payment, the payment and its registrations are flagged and the organizers are emailed. Money PayPal gives back is recorded as a refund, never more than the payment took, and a resolved case can be marked handled.",
         tag: "Officers",
-        ...MEETINGS,
+        page: "payments",
       },
       {
         name: "Unplaced PayPal Events",
         text: "A PayPal event that matches no payment is kept on the Payments list, with no personal details, until an admin marks it handled.",
         tag: "Admins",
-        ...MEETINGS,
+        page: "payments",
       },
       {
         name: "Payment Problem Emails",
@@ -131,7 +131,7 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
         name: "Adjust a Total",
         text: "Correct a registration's total with a reason. Money already paid stays paid, so the person owes the difference or is owed it back, and the change is kept in the history.",
         tag: "Officers",
-        ...MEETINGS,
+        page: "registrations",
       },
       {
         name: "Change a Registration",
@@ -175,19 +175,19 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
         name: "Check-In Desk",
         text: "Scan a ticket with the camera or type its code, or find a person by name. The desk says if they already checked in or still owe, and shows how many are in and how many have not arrived yet.",
         tag: "Officers",
-        ...MEETINGS,
+        page: "check-in",
       },
       {
         name: "Name Badges",
         text: "Print name badges on Avery 5390 or 5392 inserts at true size: choose who, start on a partly used sheet, adjust for your printer, and print a test sheet first.",
         tag: "Officers",
-        ...MEETINGS,
+        page: "badges",
       },
       {
         name: "Certificate Wording",
         text: "Set the wording and two signers for each kind of certificate, or copy them from another meeting.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "certificates",
       },
       {
         name: "Certificate Kinds",
@@ -198,7 +198,7 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
         name: "Download Certificates",
         text: "Search the certificates by name, narrow them to one kind, and download all of one kind as one PDF or one person's.",
         tag: "Chairs",
-        ...MEETINGS,
+        page: "certificates",
       },
       {
         name: "Release Certificates",

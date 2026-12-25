@@ -1,3 +1,5 @@
+import { AdminForm } from "~/components/admin-form";
+import { AddPanel, ListSection, PanelButton, useAddPanel } from "~/components/form-layout";
 import { IntentForm } from "~/components/intent-form";
 import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { EditToggle, useOpenRows } from "~/components/row-edit";
@@ -7,7 +9,6 @@ import { Stack } from "capsomer/react/stack";
 import type { ReactNode } from "react";
 import { useActionData } from "react-router";
 import { Check, Field, TextField } from "capsomer/react/field";
-import { Title } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import "capsomer/disclosure.css";
@@ -237,6 +238,9 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const { open, toggle } = useOpenRows();
+  const addMeeting = useAddPanel(actionData, "meeting-create");
+  const addNational = useAddPanel(actionData, "national-create");
+  const addCity = useAddPanel(actionData, "city-create");
 
   const remove = (id: string, intent: string, title: string, what: string) => (
     <ConfirmForm
@@ -306,15 +310,22 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
     <AdminPage title="Trail">
       <FormStatus status={status} />
 
-      <Stack as="section" gap={3} aria-labelledby="meetings-heading">
-        <Title as="h2" size={4} id="meetings-heading">
-          Meetings
-        </Title>
-        <Disclosure summary="Add a Meeting" size="sm" marker="triangle">
-          <IntentForm intent="meeting-create" submit="Add Meeting" busy="Adding...">
+      <ListSection
+        id="meetings-heading"
+        title="Meetings"
+        aside={<PanelButton panel={addMeeting}>Add Meeting</PanelButton>}
+      >
+        <AddPanel open={addMeeting.open} title="Add Meeting" id="meeting-create">
+          <AdminForm
+            intent="meeting-create"
+            submit="Add Meeting"
+            busy="Adding..."
+            onCancel={addMeeting.hide}
+            post={actionData}
+          >
             <MeetingFields cities={cities} />
-          </IntentForm>
-        </Disclosure>
+          </AdminForm>
+        </AddPanel>
         <AdminList
           base="/admin/trail"
           spec={spec}
@@ -348,17 +359,24 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
           }
           empty={<Empty kind="nothing-yet" title="No meetings on the trail yet." />}
         />
-      </Stack>
+      </ListSection>
 
-      <Stack as="section" gap={3} aria-labelledby="national-heading">
-        <Title as="h2" size={4} id="national-heading">
-          National Meetings in Texas
-        </Title>
-        <Disclosure summary="Add a National Meeting" size="sm" marker="triangle">
-          <IntentForm intent="national-create" submit="Add National Meeting" busy="Adding...">
+      <ListSection
+        id="national-heading"
+        title="National Meetings in Texas"
+        aside={<PanelButton panel={addNational}>Add National Meeting</PanelButton>}
+      >
+        <AddPanel open={addNational.open} title="Add National Meeting" id="national-create">
+          <AdminForm
+            intent="national-create"
+            submit="Add National Meeting"
+            busy="Adding..."
+            onCancel={addNational.hide}
+            post={actionData}
+          >
             <NationalFields />
-          </IntentForm>
-        </Disclosure>
+          </AdminForm>
+        </AddPanel>
         <AdminList
           base="/admin/trail"
           spec={PLAIN_SPEC}
@@ -392,17 +410,24 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
           }
           empty={<Empty kind="nothing-yet" title="No national meetings listed yet." />}
         />
-      </Stack>
+      </ListSection>
 
-      <Stack as="section" gap={3} aria-labelledby="cities-heading">
-        <Title as="h2" size={4} id="cities-heading">
-          Cities
-        </Title>
-        <Disclosure summary="Add a City" size="sm" marker="triangle">
-          <IntentForm intent="city-create" submit="Add City" busy="Adding...">
+      <ListSection
+        id="cities-heading"
+        title="Cities"
+        aside={<PanelButton panel={addCity}>Add City</PanelButton>}
+      >
+        <AddPanel open={addCity.open} title="Add City" id="city-create">
+          <AdminForm
+            intent="city-create"
+            submit="Add City"
+            busy="Adding..."
+            onCancel={addCity.hide}
+            post={actionData}
+          >
             <CityFields />
-          </IntentForm>
-        </Disclosure>
+          </AdminForm>
+        </AddPanel>
         <Disclosure
           summary={`All Cities (${cities.length})`}
           variant="card"
@@ -439,7 +464,7 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
             empty={<Empty kind="nothing-yet" title="No cities yet." />}
           />
         </Disclosure>
-      </Stack>
+      </ListSection>
     </AdminPage>
   );
 }

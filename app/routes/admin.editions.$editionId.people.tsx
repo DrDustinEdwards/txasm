@@ -2,12 +2,21 @@ import { Field } from "capsomer/react/field";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
-import { Panel } from "capsomer/react/panel";
-import { ButtonLink, Link } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import { TextField } from "capsomer/react/field";
-import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { redirect, useActionData } from "react-router";
+import { PLAIN_SPEC, plainView } from "capsomer/behavior/admin-list";
+import { AdminForm } from "~/components/admin-form";
+import { AdminList, type AdminListColumn } from "~/components/admin-list";
+import {
+  AddPanel,
+  FormSection,
+  PanelButton,
+  useAddPanel,
+  useEditPanels,
+} from "~/components/form-layout";
+import { EditToggle } from "~/components/row-edit";
 import { AdminPage } from "~/components/admin-page";
 import { SortOrderField } from "~/components/sort-order-field";
 import { ConfirmForm, RowAction } from "~/components/confirm-form";
@@ -30,11 +39,9 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
   const rows = await da.meetingRoles.listForEdition(actor, edition.id);
-  const editId = new URL(request.url).searchParams.get("edit");
   return {
     edition,
     rows,
-    editing: rows.find((row) => row.id === editId) ?? null,
     admin: isAdmin(actor),
   };
 }
@@ -103,132 +110,177 @@ function Access({ row }: { row: Row }) {
   );
 }
 
+/** The fields of one entry: the same to add a person and to change one. */
+function PersonFields({ row }: { row?: Row }) {
+  const id = row?.id ?? "new";
+  return (
+    <FormSection>
+      <Field label="Role" id={`role-${id}`}>
+        <NativeSelect
+          name="role"
+          defaultValue={row?.role ?? "organizer"}
+          options={MEETING_ROLES.map((role) => ({
+            value: role,
+            label: MEETING_ROLE_LABELS[role],
+          }))}
+        />
+      </Field>
+      <TextField
+        id={`name-${id}`}
+        label="Name as Printed"
+        name="name"
+        required
+        defaultValue={row?.name ?? ""}
+      />
+      <TextField
+        id={`institution-${id}`}
+        label="Institution"
+        name="institution"
+        defaultValue={row?.institution ?? ""}
+      />
+      <TextField
+        id={`email-${id}`}
+        label="Email"
+        name="email"
+        type="email"
+        autoComplete="off"
+        defaultValue={row?.email ?? ""}
+      />
+      <TextField id={`note-${id}`} label="Note" name="note" defaultValue={row?.note ?? ""} />
+      <SortOrderField id={`sort-${id}`} defaultValue={row?.sortOrder} />
+    </FormSection>
+  );
+}
+
 export default function EditionPeople({ loaderData }: Route.ComponentProps) {
-  const { edition, rows, editing, admin } = loaderData;
-  const status = useActionStatus(useActionData<typeof action>());
-  const submitting = useNavigation().state === "submitting";
-  const here = `/admin/editions/${edition.id}/people`;
+  const { edition, rows, admin } = loaderData;
+  const actionData = useActionData<typeof action>();
+  const status = useActionStatus(actionData);
+  const { open, toggle } = useEditPanels(actionData);
+  const add = useAddPanel(actionData, "save");
+
+  const columns: AdminListColumn<Row>[] = [
+    {
+      key: "name",
+      header: "Name",
+      cell: (row) => (
+        <>
+          {row.name}
+          {row.institution || row.email ? (
+            <span className="sub">{joinMeta([row.institution, row.email])}</span>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      key: "role",
+      header: "Role",
+      phone: "key",
+      cell: (row) => (
+        <>
+          {MEETING_ROLE_LABELS[row.role]}
+          {row.note ? <span className="sub">{row.note}</span> : null}
+        </>
+      ),
+    },
+    {
+      key: "person",
+      header: "Person on File",
+      phone: "status",
+      cell: (row) =>
+        row.personId ? (
+          <Pill tone="ok" href={admin ? `/admin/people/${row.personId}` : undefined}>
+            Linked
+          </Pill>
+        ) : (
+          <Pill tone="muted">Not Linked</Pill>
+        ),
+    },
+    ...(admin
+      ? [
+          {
+            key: "access",
+            header: "Access",
+            drop: 1 as const,
+            cell: (row: Row) =>
+              row.access.state === "on" ? <Pill tone="info">Has Access</Pill> : "–",
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <AdminPage title="Who Served" edition={edition}>
+    <AdminPage
+      title="Who Served"
+      edition={edition}
+      actions={
+        <PanelButton panel={add} primary>
+          Add Person
+        </PanelButton>
+      }
+    >
       <FormStatus status={status} />
 
-      {rows.length === 0 ? (
-        <Empty kind="nothing-yet" title="Nobody listed yet." />
-      ) : (
-        <ul className="divided" aria-label="Who Served">
-          {rows.map((row) => (
-            <li key={row.id} className="row-pad">
-              <Stack gap={2}>
-                <div className="cap-spread">
-                  <Stack gap={1}>
-                    <strong>{row.name}</strong>
-                    <Text as="span" size="small">
-                      {MEETING_ROLE_LABELS[row.role]}
-                      {row.note ? `, ${row.note}` : ""}
-                    </Text>
-                    {row.institution || row.email ? (
-                      <Text as="span" size="small" tone="muted">
-                        {joinMeta([row.institution, row.email])}
-                      </Text>
-                    ) : null}
-                  </Stack>
-                  <span className="cap-cluster" data-justify="end">
-                    {row.personId ? (
-                      <Pill tone="ok" href={admin ? `/admin/people/${row.personId}` : undefined}>
-                        Linked to a Person
-                      </Pill>
-                    ) : (
-                      <Pill tone="muted">Not Linked</Pill>
-                    )}
-                    {admin && row.access.state === "on" ? (
-                      <Pill tone="info">Has {row.access.grant} access</Pill>
-                    ) : null}
-                  </span>
-                </div>
-                <div className="cap-cluster">
-                  <ButtonLink to={`${here}?edit=${row.id}`} size="sm">
-                    Edit<span className="cap-sr-only"> {row.name}</span>
-                  </ButtonLink>
-                  {admin ? <Access row={row} /> : null}
-                  <ConfirmForm
-                    intent="remove"
-                    fields={{ id: row.id }}
-                    label={`Remove ${row.name}`}
-                    confirm={{
-                      title: `Remove ${row.name} from Who Served?`,
-                      body: [
-                        `${row.name} no longer shows as having served at this meeting, and the service comes off their record.`,
-                      ],
-                      action: "Remove Entry",
-                    }}
-                  >
-                    Remove
-                  </ConfirmForm>
-                </div>
-              </Stack>
-            </li>
-          ))}
-        </ul>
-      )}
+      <AddPanel open={add.open} title="Add Person" id="add-person">
+        <AdminForm
+          intent="save"
+          submit="Add Person"
+          busy="Adding..."
+          onCancel={add.hide}
+          post={actionData}
+        >
+          <PersonFields />
+        </AdminForm>
+      </AddPanel>
 
-      <Panel title={editing ? `Edit ${editing.name}` : "Add a Person"}>
-        {/* The key empties the fields when the page moves between adding and editing. */}
-        <Stack as={Form} method="post" noValidate key={editing?.id ?? "new"}>
-          <input type="hidden" name="intent" value="save" />
-          <input type="hidden" name="id" value={editing?.id ?? ""} />
-          <div className="cap-grid" data-cols="2">
-            <Field label="Role">
-              <NativeSelect
-                id="role"
-                name="role"
-                defaultValue={editing?.role ?? "organizer"}
-                options={MEETING_ROLES.map((role) => ({
-                  value: role,
-                  label: MEETING_ROLE_LABELS[role],
-                }))}
-              />
-            </Field>
-            <TextField
-              id="name"
-              label="Name as Printed"
-              name="name"
-              required
-              defaultValue={editing?.name ?? ""}
-            />
-          </div>
-          <div className="cap-grid" data-cols="2">
-            <TextField
-              id="institution"
-              label="Institution"
-              name="institution"
-              defaultValue={editing?.institution ?? ""}
-            />
-            <TextField
-              id="email"
-              label="Email"
-              name="email"
-              type="email"
-              autoComplete="off"
-              defaultValue={editing?.email ?? ""}
-            />
-          </div>
-          <div className="cap-grid" data-cols="2">
-            <TextField id="note" label="Note" name="note" defaultValue={editing?.note ?? ""} />
-            <SortOrderField
-              id="sortOrder"
-              defaultValue={editing?.sortOrder ?? 0}
-              label="Sort Order"
-            />
-          </div>
-          <div className="cap-cluster">
-            <button type="submit" disabled={submitting} className="cap-btn" data-variant="primary">
-              {editing ? "Save" : "Add"}
-            </button>
-            {editing ? <Link to={here}>Cancel</Link> : null}
-          </div>
-        </Stack>
-      </Panel>
+      <AdminList
+        base={`/admin/editions/${edition.id}/people`}
+        spec={PLAIN_SPEC}
+        view={plainView(rows)}
+        columns={columns}
+        caption="Who served"
+        noun="people"
+        searchLabel="Search People"
+        rowName={(row) => row.name}
+        rowAction={(row) => (
+          <EditToggle open={open.has(row.id)} onToggle={() => toggle(row.id)} subject={row.name} />
+        )}
+        rowDetail={(row) =>
+          open.has(row.id) ? (
+            <Stack gap={6}>
+              <AdminForm
+                intent="save"
+                fields={{ id: row.id }}
+                submit="Save Person"
+                busy="Saving..."
+                onCancel={() => toggle(row.id)}
+                post={actionData}
+              >
+                <PersonFields row={row} />
+              </AdminForm>
+              <div className="cap-cluster">
+                {admin ? <Access row={row} /> : null}
+                <ConfirmForm
+                  intent="remove"
+                  fields={{ id: row.id }}
+                  variant="default"
+                  label={`Remove ${row.name}`}
+                  confirm={{
+                    title: `Remove ${row.name} from Who Served?`,
+                    body: [
+                      `${row.name} no longer shows as having served at this meeting, and the service comes off their record.`,
+                    ],
+                    action: "Remove Entry",
+                  }}
+                >
+                  Remove
+                </ConfirmForm>
+              </div>
+            </Stack>
+          ) : null
+        }
+        empty={<Empty kind="nothing-yet" title="Nobody listed yet." />}
+      />
     </AdminPage>
   );
 }

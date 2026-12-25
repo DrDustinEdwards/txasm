@@ -1,5 +1,5 @@
-import { plural } from "@drdustinedwards/site-helpers/text";
-import { Text } from "capsomer/react/text";
+import { htmlToText, plural } from "@drdustinedwards/site-helpers/text";
+import { Text, Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { ButtonLink } from "capsomer/react/link";
 import { Banner } from "capsomer/react/banner";
@@ -102,7 +102,12 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   ];
   return {
     edition,
-    abstract: { id: abstract.id, title: abstract.title, status: abstract.status },
+    abstract: {
+      id: abstract.id,
+      title: abstract.title,
+      status: abstract.status,
+      bodyText: abstract.bodyText,
+    },
     done: DONE[new URL(request.url).searchParams.get("done") ?? ""] ?? null,
     facts,
     reviews,
@@ -156,6 +161,14 @@ export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
     >
       {done ? <Banner tone="ok">{done}</Banner> : null}
       <FactList facts={facts} />
+      {abstract.bodyText && htmlToText(abstract.bodyText).trim() ? (
+        <Stack as="section" gap={3} aria-labelledby="abstract-heading">
+          <Title as="h2" size={4} id="abstract-heading">
+            Abstract
+          </Title>
+          <RichText className="cap-text" html={abstract.bodyText} />
+        </Stack>
+      ) : null}
       {withheld ? (
         <Banner tone="info">
           This is your own abstract or your student's. Another chair or an admin reads its reviews
@@ -172,7 +185,10 @@ export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
           }
         />
       ) : (
-        <>
+        <Stack as="section" gap={3} aria-labelledby="reviews-heading">
+          <Title as="h2" size={4} id="reviews-heading">
+            Reviews
+          </Title>
           <ul className="divided" aria-label="Reviews">
             {reviews.map((review) => (
               <li key={review.id} className="row-pad">
@@ -192,7 +208,7 @@ export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
                   </div>
                   {review.overallComment ? (
                     <Stack gap={1}>
-                      <Text as="h2" size="small" weight="strong">
+                      <Text as="h3" size="small" weight="strong">
                         Comment to the Chairs and Reviewers
                       </Text>
                       <RichText
@@ -219,7 +235,7 @@ export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
               </li>
             ))}
           </ul>
-        </>
+        </Stack>
       )}
     </AdminPage>
   );

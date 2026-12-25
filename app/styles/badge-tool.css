@@ -1,4 +1,4 @@
-/* The name-badge tool: the sheet preview, the slot picker and the one red button. */
+/* The name-badge tool: the sheet preview, and the slot picker. */
 @font-face {
   font-family: "Source Serif 4";
   font-style: normal;
@@ -93,14 +93,6 @@
 .slot-picker > button:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
-}
-
-/* The one main action takes the logo's red. */
-.badge-download {
-  --primary: #a30e28;
-  --primary-fg: #ffffff;
-  --primary-line: #a30e28;
-  --primary-hover: #8a0b21;
 }
 
 .badge-people {

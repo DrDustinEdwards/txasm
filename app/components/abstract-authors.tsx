@@ -273,14 +273,14 @@ export function AuthorsFieldset({
             <Stack gap={4} role="group" aria-label={`Author ${index + 1}`}>
               <div className="member-trio">
                 <TextField
-                  label="First name"
+                  label="First Name"
                   type="text"
                   value={author.firstName}
                   autoComplete="off"
                   onChange={(e) => updateAuthor(index, { firstName: e.target.value })}
                 />
                 <TextField
-                  label="Last name"
+                  label="Last Name"
                   type="text"
                   value={author.lastName}
                   autoComplete="off"

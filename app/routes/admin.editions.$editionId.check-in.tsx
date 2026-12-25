@@ -219,7 +219,7 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
               id="q"
               name="q"
               type="search"
-              label="Name, Email or Badge Name"
+              label="Name, Email, or Badge Name"
               defaultValue={q}
               autoComplete="off"
               enterKeyHint="search"

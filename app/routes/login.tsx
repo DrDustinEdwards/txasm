@@ -205,7 +205,7 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
         </Title>
         {reauth ? (
           <p>
-            To change your passkeys, email or signed-in devices, or to delete your account, sign in
+            To change your passkeys, email, or signed-in devices, or to delete your account, sign in
             again.
           </p>
         ) : null}

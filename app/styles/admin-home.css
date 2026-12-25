@@ -12,6 +12,23 @@
   gap: var(--space-2);
 }
 
+/* The Chair Portal: a meeting's pages in the menu's groups, as many columns as fit. */
+.chair-groups {
+  display: grid;
+  gap: var(--space-5) var(--space-6);
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+}
+.chair-groups ul {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.chair-groups a {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target);
+}
+
 /* Stat tiles (the balanced layout) as the dashboards read them: the label on top in the muted ink, the figure large under it, the detail
    last. Capsomer's compact tile keeps figure and label on one line; here the figure is what the eye should land on. */
 .cap-tiles[data-layout="balanced"] .cap-tile-line {

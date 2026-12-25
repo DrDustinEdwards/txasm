@@ -5,12 +5,17 @@ export const FEATURE_TAGS = ["Officers", "Chairs", "Admins", "Signed In", "Every
 type FeatureTag = (typeof FEATURE_TAGS)[number];
 
 // `name` is two to five words in Title Case; `text` is one or two short sentences. `to` and `label` give the page where
-// it is done, the label being the name that page gives itself.
+// it is done, the label being the name that page gives itself. `page` is one of a meeting's own pages, by its id in the
+// menu (lib/admin-nav-meeting.ts): the Features page links it in the meeting being run now.
 type FeatureItem = {
   name: string;
   text: string;
   tag: FeatureTag;
-} & ({ to: string; label: string } | { to?: undefined; label?: undefined });
+} & (
+  | { to: string; label: string; page?: undefined }
+  | { page: string; to?: undefined; label?: undefined }
+  | { page?: undefined; to?: undefined; label?: undefined }
+);
 
 export type FeatureSection = {
   id: string;
@@ -30,8 +35,7 @@ export const AREA_NAMES = {
   messages: "Messages",
 } as const;
 
-// A page that belongs to one meeting cannot be linked without a meeting: its card links Home, which lists them.
-export const MEETINGS = { to: "/admin", label: "Home" } as const;
+export const HOME = { to: "/admin", label: "Home" } as const;
 export const SETTINGS = { to: "/admin/settings", label: "Settings" } as const;
 export const ACCOUNT = { to: "/account", label: "Account" } as const;
 export const PUBLIC_PAGES = PAGES;

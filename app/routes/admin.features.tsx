@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { useRouteLoaderData } from "react-router";
+import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { AnchorBar } from "capsomer/react/anchor-bar";
 import { FeatureGrid } from "capsomer/react/feature";
 import { Link } from "capsomer/react/link";
@@ -10,6 +12,9 @@ import type { Route } from "./+types/admin.features";
 import { AdminPage } from "~/components/admin-page";
 import { requireAdminEntry } from "~/lib/auth.server";
 import { FEATURE_SECTIONS, FEATURE_TAGS } from "~/lib/admin-features";
+import { navFor, type NavWho } from "~/lib/admin-nav";
+import { can, getDataAccess, isChairAnywhere } from "~/lib/data-access";
+import { FINISHED_STAGES } from "~/lib/data-access/attention";
 import { pageTitle } from "~/lib/site-meta";
 import "capsomer/anchor-bar.css";
 import "capsomer/chips.css";
@@ -21,9 +26,25 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 // Anyone who may enter the admin area (an admin, an officer with an area, a chair) may read this; it changes nothing.
-export async function loader({ request }: Route.LoaderArgs) {
-  await requireAdminEntry(request);
-  return null;
+// A card about one of a meeting's pages links it in the meeting being run now: the soonest real one not finished, else
+// the newest.
+export async function loader({ request, context }: Route.LoaderArgs) {
+  const { actor } = await requireAdminEntry(request);
+  const { editions } = getDataAccess(context.get(cloudflareContext).env);
+  const rows =
+    can(actor, "meetings") || can(actor, "registrations")
+      ? await editions.list(actor)
+      : isChairAnywhere(actor)
+        ? await editions.listForChair(actor)
+        : [];
+  const real = rows.filter((edition) => !edition.isTest);
+  const running = real
+    .filter((edition) => !(FINISHED_STAGES as readonly string[]).includes(edition.status))
+    .sort(
+      (a, b) =>
+        (a.meetingStartsAt?.getTime() ?? Infinity) - (b.meetingStartsAt?.getTime() ?? Infinity),
+    );
+  return { meetingId: (running[0] ?? real[0])?.id ?? null };
 }
 
 const FILTERS = ["All", ...FEATURE_TAGS] as const;
@@ -69,7 +90,25 @@ function TagFilter({
   );
 }
 
-export default function AdminFeatures() {
+/** Where a card leads: a fixed page, or a meeting's page when this person may open it. */
+type Lead = (item: (typeof FEATURE_SECTIONS)[number]["items"][number]) => ReactNode;
+
+export default function AdminFeatures({ loaderData }: Route.ComponentProps) {
+  const who = useRouteLoaderData<NavWho>("routes/admin.layout");
+  const pages = new Map(
+    who && loaderData.meetingId
+      ? navFor(who, loaderData.meetingId).map((page) => [page.id, page])
+      : [],
+  );
+  const lead: Lead = (item) => {
+    const page = item.page ? pages.get(`meeting:${item.page}`) : undefined;
+    const to = page?.href ?? item.to;
+    return to ? (
+      <span className="features-link">
+        <Link to={to}>{page?.label ?? item.label}</Link>
+      </span>
+    ) : null;
+  };
   const [active, setActive] = useState<Filter>("All");
   const sections = FEATURE_SECTIONS.map((section) => ({
     ...section,
@@ -107,11 +146,7 @@ export default function AdminFeatures() {
                     text: (
                       <>
                         {item.text}
-                        {item.to ? (
-                          <span className="features-link">
-                            <Link to={item.to}>{item.label}</Link>
-                          </span>
-                        ) : null}
+                        {lead(item)}
                       </>
                     ),
                     tag: (

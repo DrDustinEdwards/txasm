@@ -301,7 +301,7 @@ export default function Badges({ loaderData }: Route.ComponentProps) {
               name="intent"
               value="badges"
               disabled={busy !== null || total === 0}
-              className="cap-btn badge-download"
+              className="cap-btn"
               data-variant="primary"
             >
               {busy === "badges" ? "Making the PDF…" : "Download Badges"}

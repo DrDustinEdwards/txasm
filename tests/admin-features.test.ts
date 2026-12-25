@@ -33,6 +33,7 @@ const SMALL_WORDS = new Set(["a", "an", "and", "of", "the", "in", "to", "for", "
 
 test("every section has an intro and cards, every card has a short Title Case name and a known tag, and every link names a page that exists", async () => {
   const { FEATURE_SECTIONS, FEATURE_TAGS } = await import("../app/lib/admin-features");
+  const { MEETING_ITEMS } = await import("../app/lib/admin-nav");
   const patterns = await routePatterns();
   assert.ok(FEATURE_SECTIONS.length >= 8);
   const ids = FEATURE_SECTIONS.map((s) => s.id);
@@ -57,6 +58,12 @@ test("every section has an intro and cards, every card has a short Title Case na
         (FEATURE_TAGS as readonly string[]).includes(item.tag),
         `${item.name} has a known tag`,
       );
+      if (item.page !== undefined) {
+        assert.ok(
+          MEETING_ITEMS.some((entry) => entry.id === item.page),
+          `${item.page} is a page of a meeting in the menu`,
+        );
+      }
       if (item.to === undefined) continue;
       assert.ok(item.label?.trim(), `${item.to} has a label`);
       assert.ok(patterns.includes(item.to), `${item.to} is a route in app/routes.ts`);

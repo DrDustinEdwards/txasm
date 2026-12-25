@@ -96,12 +96,7 @@ export default function AdminAwards({ loaderData }: Route.ComponentProps) {
       key: "name",
       header: "Award",
       sortable: true,
-      cell: (award) => (
-        <>
-          <Link to={`/admin/awards/${award.slug}`}>{award.name}</Link>
-          <span className="sub">{award.slug}</span>
-        </>
-      ),
+      cell: (award) => <Link to={`/admin/awards/${award.slug}`}>{award.name}</Link>,
     },
     {
       key: "recipients",

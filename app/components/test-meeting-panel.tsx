@@ -29,39 +29,32 @@ export function TestMeetingPanel({
   const [copied, setCopied] = useState(false);
   const empty = counts.registrations + counts.payments + counts.abstracts === 0;
   if (!isTest) {
+    // A meeting that already holds something can never become a test, so there is nothing to offer.
+    if (!empty) return null;
     return (
       <Panel title="Test Meeting" level={2}>
-        {empty ? (
-          <Stack>
-            <Text tone="muted">
-              A test meeting is hidden from the menu, search, and Google, and opens only by a
-              private link you send. It counts toward no real record. This can be set only while the
-              meeting has no registrations, payments, or abstracts, and it can never be turned off:
-              a test meeting never becomes a real one, and a real meeting with data never becomes a
-              test.
-            </Text>
-            <div>
-              <ConfirmForm
-                intent="test-mark"
-                fields={{}}
-                variant="default"
-                confirm={{
-                  title: "Make this a test meeting?",
-                  body: ["This cannot be undone. A test meeting never becomes a real meeting."],
-                  action: "Make This a Test Meeting",
-                }}
-              >
-                Make This a Test Meeting
-              </ConfirmForm>
-            </div>
-          </Stack>
-        ) : (
+        <Stack>
           <Text tone="muted">
-            This meeting has {plural(counts.registrations, "registration")},{" "}
-            {plural(counts.payments, "payment")}, and {plural(counts.abstracts, "abstract")}, so it
-            cannot be a test meeting. A real meeting with data never becomes a test.
+            A test meeting is hidden from the menu, search, and Google, and opens only by a private
+            link you send. It counts toward no real record. This can be set only while the meeting
+            has no registrations, payments, or abstracts, and it can never be turned off: a test
+            meeting never becomes a real one, and a real meeting with data never becomes a test.
           </Text>
-        )}
+          <div>
+            <ConfirmForm
+              intent="test-mark"
+              fields={{}}
+              variant="default"
+              confirm={{
+                title: "Make this a test meeting?",
+                body: ["This cannot be undone. A test meeting never becomes a real meeting."],
+                action: "Make This a Test Meeting",
+              }}
+            >
+              Make This a Test Meeting
+            </ConfirmForm>
+          </div>
+        </Stack>
       </Panel>
     );
   }
