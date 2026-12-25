@@ -21,10 +21,10 @@ let scratch: D1Like;
 let bucket: R2Like;
 
 before(async () => {
-  mf = new Miniflare(storageOnly(["DB", "SCRATCH"], ["BOOKS"]));
+  mf = new Miniflare(storageOnly(["DB", "SCRATCH"], ["BACKUPS"]));
   db = (await mf.getD1Database("DB")) as unknown as D1Like;
   scratch = (await mf.getD1Database("SCRATCH")) as unknown as D1Like;
-  bucket = (await mf.getR2Bucket("BOOKS")) as unknown as R2Like;
+  bucket = (await mf.getR2Bucket("BACKUPS")) as unknown as R2Like;
   await applyMigrations(db);
 });
 after(() => mf.dispose());
@@ -67,7 +67,7 @@ test("a backup that holds a row from before the rules restores whole, and the ru
     /edition: status is one of/,
   );
 
-  await runNightlyBackup({ DB: db, BOOKS: bucket } as unknown as Parameters<
+  await runNightlyBackup({ DB: db, BACKUPS: bucket } as unknown as Parameters<
     typeof runNightlyBackup
   >[0]);
   const latest = await latestDump(bucket);
