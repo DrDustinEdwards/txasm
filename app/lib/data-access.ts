@@ -89,10 +89,10 @@ export type { Actor, OfficerArea } from "./data-access/core";
 export { authorMayEdit, submissionWindow } from "./data-access/abstract-rules";
 export { refundsEndAt, registrationWindow } from "./data-access/registrations";
 export type { Payment, SettleOutcome } from "./data-access/payments";
-export { MIXED_CART } from "./data-access/payments";
+export { MIXED_CART } from "./data-access/payment-channel";
 export { STILL_CONFIRMING } from "./data-access/payments";
 export { PaymentBusyError, providerOf } from "./data-access/payment-flags";
-export type { AuthorInput, AffiliationInput } from "./data-access/abstracts";
+export type { AuthorInput, AffiliationInput } from "./data-access/abstract-input";
 export { GRANTABLE_ROLES } from "./data-access/roles";
 export type {
   BookAuthor,
@@ -113,9 +113,8 @@ export type {
 export type { PublicAbstractSummary } from "./data-access/public-abstracts";
 export type { EditionPatch } from "./data-access/editions";
 export type { SponsorPublic, SpeakerPublic } from "./data-access/speakers-sponsors";
-export type { AwardRecipientView } from "./data-access/award-types";
 export type { Officer, PastOfficer, PastOfficerTab } from "./data-access/officers";
-export type { FooterLink, PlatformSettings, PlatformSettingsPatch } from "./data-access/settings";
+export type { PlatformSettings, PlatformSettingsPatch } from "./data-access/settings";
 export type { Page, PageSearch, PageWrite, PublishedPage } from "./data-access/pages";
 export type { MediaRow } from "./data-access/media";
 
@@ -231,7 +230,7 @@ export function getMeetingImporter(env: Env) {
 // acting user, authenticated by the site API's key, and audited by the
 // page_revision row each write appends. Only app/lib/carrel calls it.
 export function getCarrelPages(env: Env) {
-  return createCarrelPages(getDb(env), env.DB);
+  return createCarrelPages(getDb(env));
 }
 
 // The media library's index, on Carrel's path like the pages: the same machine caller, reached

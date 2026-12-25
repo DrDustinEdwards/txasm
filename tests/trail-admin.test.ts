@@ -66,17 +66,17 @@ test("a new city and meeting appear on the page, and bad input is refused", asyn
   });
   await assert.rejects(
     da.trail.createCity(admin, { name: "Wichita Falls", latitude: 33.9, longitude: -98.5 }),
-    AlreadyExistsError,
+    { name: "AlreadyExistsError", message: "A city with this name is already on the Trail." },
   );
   await assert.rejects(
     da.trail.createCity(admin, { name: "Bad", latitude: 133, longitude: -98.5 }),
     ValidationError,
   );
   await da.trail.createMeeting(admin, { year: 2027, season: "fall", cityId: city.id });
-  await assert.rejects(
-    da.trail.createMeeting(admin, { year: 2027, season: "fall" }),
-    AlreadyExistsError,
-  );
+  await assert.rejects(da.trail.createMeeting(admin, { year: 2027, season: "fall" }), {
+    name: "AlreadyExistsError",
+    message: "The Trail already has a meeting for this season and year.",
+  });
   await assert.rejects(
     da.trail.createMeeting(admin, { year: 1900, season: "fall" }),
     ValidationError,

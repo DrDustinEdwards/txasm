@@ -8,7 +8,7 @@ import { type EmailContent, plainMail } from "./email.server";
 import { BUYER_FAVOR, outcomeWords, words } from "./vocab";
 
 /** The kinds that go to the person who paid. */
-export type PayerProblem = "duplicate" | "mismatch" | "orphan" | "denied";
+export type PayerProblem = "duplicate" | "mismatch" | "orphan" | "denied" | "closed";
 
 /** Where to write: the settings' address, else the site's Contact page. */
 const contactLine = (contact: string | null, origin: string) =>
@@ -55,6 +55,17 @@ export function payerProblemNotice(
       [
         `Your payment of ${paid} for ${input.meetingName} was received, but a registration it covered was canceled before the payment finished, so that part was not applied to a registration.`,
         `About this payment, ${contactLine(input.contact, input.origin)}`,
+      ],
+      mine,
+    );
+  }
+  if (kind === "closed") {
+    return plainMail(
+      `Nothing was charged for ${input.meetingName}`,
+      [
+        `Your registrations for ${input.meetingName} changed after you approved a payment of ${paid}, so it was not taken.`,
+        "My Registrations shows what is still owed, if anything.",
+        contact,
       ],
       mine,
     );

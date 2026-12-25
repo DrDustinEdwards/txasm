@@ -31,6 +31,8 @@ before(async () => {
     kind: "attendance",
     label: "Student",
     amountCents: 4550,
+    earlyAmountCents: 3550,
+    earlyUntil: new Date("2026-11-01T05:00:00Z"),
   });
   await db
     .prepare(
@@ -57,8 +59,14 @@ test("only an admin makes, links, renews or deletes a test meeting", async () =>
   await da.testMeetings.remove(admin, made.id);
 });
 
-test("a new test meeting is named from the settings, dated ahead, and made from the latest real meeting", async () => {
+test("a new test meeting is named from the settings, dated ahead, and made from the latest real meeting with fees", async () => {
   const now = new Date("2026-12-10T00:00:00Z");
+  // A newer meeting nobody has set up yet has nothing to copy.
+  await db
+    .prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-bare', 'fall-2029', 'Fall 2029', 'fall', 2029, 'draft', 1, 1)",
+    )
+    .run();
   const made = await da.testMeetings.create(admin, now);
   assert.equal(made.name, "Example Test Meeting");
   const row = (await one<Record<string, number | string>>(
@@ -72,17 +80,21 @@ test("a new test meeting is named from the settings, dated ahead, and made from 
   );
   const fees = await db
     .prepare(
-      "SELECT label, description, amount_cents, real_payment FROM registration_category WHERE edition_id = ? ORDER BY sort_order",
+      "SELECT label, description, amount_cents, early_amount_cents, early_until, real_payment FROM registration_category WHERE edition_id = ? ORDER BY sort_order",
     )
     .bind(made.id)
     .all<{
       label: string;
       description: string | null;
       amount_cents: number;
+      early_amount_cents: number | null;
+      early_until: number | null;
       real_payment: number;
     }>();
   const byLabel = Object.fromEntries(fees.results.map((fee) => [fee.label, fee]));
   assert.equal(byLabel["Student"].amount_cents, 4550);
+  assert.equal(byLabel["Student"].early_amount_cents, 3550);
+  assert.ok(byLabel["Student"].early_until! > now.getTime(), "the early price is still on");
   assert.equal(byLabel["Student"].real_payment, 0);
   assert.equal(byLabel["Real Payment Test"].amount_cents, 100);
   assert.equal(byLabel["Real Payment Test"].real_payment, 1);

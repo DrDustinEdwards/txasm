@@ -7,6 +7,7 @@ import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { formatDate } from "capsomer/behavior/time";
 import { DATE_TIME } from "~/lib/format";
+import type { SentEmailOutcome } from "~/db/outreach-schema";
 
 // "Remind" for the people who have not finished: who, how much is left, when the chair last sent it, and the one button.
 // The route's action runs outreach.server.ts remindOpenWork on intent "remind".
@@ -18,7 +19,7 @@ export function ReminderPanel({
   /** "reviewers" or "judges". */
   noun: "reviewers" | "judges";
   people: { userId: string; name: string | null; email: string; open: number }[];
-  lastRun: { at: Date | string; outcome: "sent" | "not_configured" | "failed" } | null;
+  lastRun: { at: Date | string; outcome: SentEmailOutcome } | null;
 }) {
   const busy = useNavigation().state === "submitting";
   const open = people.reduce((sum, person) => sum + person.open, 0);
@@ -36,11 +37,12 @@ export function ReminderPanel({
             : `${people.length} ${people.length === 1 ? noun.slice(0, -1) : noun} with ${open} ${work} still open.`}{" "}
           {lastRun
             ? `Last sent ${formatDate(new Date(lastRun.at), DATE_TIME)}${
-                lastRun.outcome === "sent"
-                  ? ""
-                  : lastRun.outcome === "failed"
-                    ? ", and it failed"
-                    : ", not delivered because email is switched off"
+                {
+                  sent: "",
+                  sending: ", and it was not confirmed",
+                  failed: ", and it failed",
+                  not_configured: ", not delivered because email is switched off",
+                }[lastRun.outcome]
               }.`
             : "Not sent yet."}
         </Text>

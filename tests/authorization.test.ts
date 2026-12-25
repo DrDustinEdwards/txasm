@@ -142,26 +142,38 @@ test("an abstract's authors and affiliations are replaced together or not at all
   assert.deepEqual(before, [{ name: "Author b-0", institution: "Sample University" }]);
 
   await assert.rejects(
-    dataAccess.abstracts.setContributors(chairOfB, "b-0", {
-      affiliations: [{ institution: "Example College" }],
-      authors: [{ firstName: "Ada", lastName: 42 as unknown as string, affiliationOrdinals: [1] }],
-    }),
+    dataAccess.abstracts.update(
+      chairOfB,
+      "b-0",
+      {},
+      {
+        affiliations: [{ institution: "Example College" }],
+        authors: [
+          { firstName: "Ada", lastName: 42 as unknown as string, affiliationOrdinals: [1] },
+        ],
+      },
+    ),
     ValidationError,
   );
   assert.deepEqual(await lines(), before);
 
-  await dataAccess.abstracts.setContributors(chairOfB, "b-0", {
-    affiliations: [{ institution: "Example College" }, { institution: "Sample University" }],
-    authors: [
-      { firstName: "Ada", lastName: "Lovelace", affiliationOrdinals: [2, 1, 1] },
-      {
-        firstName: "Sam",
-        lastName: "Sample",
-        email: "U-Stranger@example.com",
-        affiliationOrdinals: [2, 9],
-      },
-    ],
-  });
+  await dataAccess.abstracts.update(
+    chairOfB,
+    "b-0",
+    {},
+    {
+      affiliations: [{ institution: "Example College" }, { institution: "Sample University" }],
+      authors: [
+        { firstName: "Ada", lastName: "Lovelace", affiliationOrdinals: [2, 1, 1] },
+        {
+          firstName: "Sam",
+          lastName: "Sample",
+          email: "U-Stranger@example.com",
+          affiliationOrdinals: [2, 9],
+        },
+      ],
+    },
+  );
   const linked = await d1
     .prepare("SELECT last_name, user_id FROM author WHERE abstract_id = 'b-0' ORDER BY ordinal")
     .all()
@@ -209,9 +221,17 @@ test("an author edits an abstract only while it is a draft, submitted or under r
       .bind(id),
     d1
       .prepare(
-        "INSERT INTO author (id, abstract_id, first_name, last_name, ordinal, is_presenting, created_at) VALUES ('au-dec', ?, 'Ann', 'Author', 1, 1, 1)",
+        "INSERT INTO author (id, abstract_id, first_name, last_name, email, ordinal, is_presenting, is_corresponding, created_at) VALUES ('au-dec', ?, 'Ann', 'Author', 'ann@example.com', 1, 1, 1, 1)",
       )
       .bind(id),
+    d1
+      .prepare(
+        "INSERT INTO affiliation (id, abstract_id, ordinal, institution) VALUES ('af-dec', ?, 1, 'Sample University')",
+      )
+      .bind(id),
+    d1.prepare(
+      "INSERT INTO author_affiliation (author_id, affiliation_id) VALUES ('au-dec', 'af-dec')",
+    ),
   ]);
   const setStatus = (status: string) =>
     d1.prepare("UPDATE abstract SET status = ? WHERE id = ?").bind(status, id).run();
@@ -229,7 +249,7 @@ test("an author edits an abstract only while it is a draft, submitted or under r
       status,
     );
     await assert.rejects(
-      dataAccess.abstracts.setContributors(submitter, id, {
+      dataAccess.abstracts.update(submitter, id, {}, {
         authors: [],
         affiliations: [],
       } as never),

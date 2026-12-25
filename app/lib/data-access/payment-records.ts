@@ -48,15 +48,16 @@ export function createPaymentRecords(db: DB) {
     },
 
     /**
-     * Payments that took money and have no fee on file (recorded before fees were kept), for the scheduled check to ask
-     * the provider about: the longest unasked first, and none asked again within a day.
+     * The provider's payments that took money and have no fee on file (recorded before fees were kept), for the scheduled
+     * check to ask it about: the longest unasked first, and none asked again within a day.
      */
-    async withoutFees(limit: number, now = Date.now()) {
+    async withoutFees(provider: PaymentProviderId, limit: number, now = Date.now()) {
       return db
         .select()
         .from(schema.payment)
         .where(
           and(
+            providerIs(provider),
             inArray(schema.payment.status, ["completed", "duplicate", "mismatch", "refunded"]),
             isNotNull(schema.payment.providerCaptureId),
             isNull(schema.payment.feeCents),

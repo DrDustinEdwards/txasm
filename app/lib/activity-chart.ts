@@ -1,5 +1,5 @@
 import type { LineChartOptions } from "enarratio/lite/line";
-import { centralDay, MEETING_ZONE } from "./format";
+import { centralDay, MEETING_ZONE_NAME } from "./format";
 
 // The overview's "how are we doing" charts: sign-ups or submissions added up day by day, with the meeting's closing
 // dates marked, so a chair sees at a glance whether a meeting is on pace. Pure (days are Central calendar days), so
@@ -86,7 +86,7 @@ export function activityChart(input: ActivityInput): ActivityChart | null {
       alt: finding,
       xLabel: null,
       yLabel: `${input.what}, added up`,
-      source: `Counted from when each was made, by day in ${MEETING_ZONE.replace("_", " ")} time.`,
+      source: `Counted from when each was made, by day in ${MEETING_ZONE_NAME}.`,
       summary: false,
       csv: true,
     },

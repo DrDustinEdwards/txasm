@@ -3,7 +3,13 @@ import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { type DB, runBatch, ValidationError } from "./core";
 import { refusedByBatch } from "./registration-pricing";
-import { impliedEntries, type Money, summarize, type Summary } from "../registration-money";
+import {
+  impliedEntries,
+  type Money,
+  REFUND_WAIVER_NOTE,
+  summarize,
+  type Summary,
+} from "../registration-money";
 
 // A registration's ledger (registration_entry): the one place money moves are written. Every write is a statement for
 // the caller's batch, so an entry, the cached balance and the payment status always change together.
@@ -207,7 +213,7 @@ export function guardedUpdate(
   ];
 }
 
-const CHANGED_MEANWHILE =
+export const CHANGED_MEANWHILE =
   "This registration changed while you were saving. Look at it again and repeat the change.";
 
 /** Runs a batch that starts with guardedUpdate; a registration written to meanwhile refuses it, and nothing is saved. */
@@ -220,16 +226,34 @@ export async function runGuarded(db: DB, statements: BatchItem<"sqlite">[]) {
   }
 }
 
-/** The entries that take recorded payments, and the refunds of them, back out of a ledger: it then holds neither. */
+/**
+ * The entries that take recorded payments, their refunds, and what was kept or forgiven of them back out of a ledger, so
+ * the price is owed again and no more. A payment's reversal names it, so it no longer counts as money behind the
+ * registration; a refund's does not, so the provider's refund stays assigned.
+ */
 export function paymentReversals(
-  ledger: Summary,
+  ledger: Money[],
   note: string,
   by: Pick<EntryInput, "actorId" | "actorRole">,
 ): EntryInput[] {
-  if (ledger.paymentsCents <= 0) return [];
-  const refunded = ledger.paymentsCents - ledger.receivedCents;
-  return [
-    { kind: "payment", amountCents: ledger.paymentsCents, note, ...by },
-    ...(refunded > 0 ? [{ kind: "refund" as const, amountCents: -refunded, note, ...by }] : []),
+  const taken = new Map<string | null, number>();
+  for (const e of ledger.filter((entry) => entry.kind === "payment")) {
+    const paymentId = e.paymentId ?? null;
+    taken.set(paymentId, (taken.get(paymentId) ?? 0) + e.amountCents);
+  }
+  const { paymentsCents, receivedCents, keptCents } = summarize(ledger);
+  const forgiven = summarize(ledger.filter((e) => e.note === REFUND_WAIVER_NOTE)).waivedCents;
+  const entries: EntryInput[] = [
+    ...[...taken].map(([paymentId, cents]) => ({
+      kind: "payment" as const,
+      amountCents: -cents,
+      paymentId,
+    })),
+    { kind: "refund", amountCents: receivedCents - paymentsCents },
+    { kind: "kept", amountCents: -keptCents },
   ];
+  return [
+    ...entries.map((entry) => ({ ...entry, note, ...by })),
+    { kind: "waiver" as const, amountCents: forgiven, note: REFUND_WAIVER_NOTE, ...by },
+  ].filter((entry) => entry.amountCents !== 0);
 }

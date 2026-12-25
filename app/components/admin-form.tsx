@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Form, type FetcherWithComponents } from "react-router";
 import { FormErrors } from "~/components/form-errors";
 import { FormActions } from "~/components/form-layout";
-import { useSending } from "~/components/intent-form";
+import { HiddenFields, useSending } from "~/components/intent-form";
 import type { FieldError } from "~/lib/field-errors";
 
 /**
@@ -63,10 +63,7 @@ export function AdminForm({
       preventScrollReset={keepScroll}
       className="form-column"
     >
-      <input type="hidden" name="intent" value={intent} />
-      {Object.entries(fields).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
-      ))}
+      <HiddenFields intent={intent} fields={fields} />
       <FormErrors
         errors={scope ? errors.filter((e) => e.id.endsWith(scope)) : errors}
         post={post}

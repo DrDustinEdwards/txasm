@@ -1,5 +1,6 @@
 import { redirectResponse } from "@dustinedwards/site-runtime/http";
 import { redirectStatus } from "@dustinedwards/site-runtime/url";
+import { PAGES } from "./page-names";
 
 // Where an address on the old WordPress txasm.org goes on this site, so a link, a bookmark or a search result from
 // before the cutover still lands on the same thing. Pure and rule-based: a meeting's program, abstract book and
@@ -21,7 +22,6 @@ const RULES: ReadonlyArray<readonly [RegExp, (m: RegExpMatchArray) => string]> =
   [new RegExp(`^/${SEASON}-meeting-information$`), () => "/meetings"],
   [new RegExp(`^/registration-\\d{4}-(spring|fall)$`), () => "/meetings"],
   [/^\/programs$/, () => "/meetings?has=program"],
-  [/^\/abstracts$/, () => "/meetings?has=abstract-book"],
   // WordPress's machine addresses.
   [/^\/feed$/, () => "/rss.xml"],
   [/^\/(wp-sitemap|sitemap_index)\.xml$/, () => "/sitemap.xml"],
@@ -86,16 +86,15 @@ export function legacyRedirectResponse(request: Request): Response | null {
   return to ? moved(request, to) : null;
 }
 
-// The public hubs whose paths are all lowercase, so a capitalized address is the same page under a second URL.
+// The public paths that are all lowercase, so a capitalized address is the same page under a second URL: each named page,
+// and the hubs whose own pages are lowercase too. /abstracts is no such hub: an abstract's id follows it.
+const PAGE_PATHS: ReadonlySet<string> = new Set(Object.values(PAGES).map((page) => page.path));
 const LOWERCASE_HUBS = new Set([
   "meetings",
-  "awardees",
   "awards",
   "newsletters",
-  "trail",
-  "sponsorship",
-  "contact",
-  "branch-officers",
+  "history",
+  "archives",
   "archive",
 ]);
 
@@ -117,14 +116,10 @@ function earlyTarget(pathname: string): string | null {
     const moved = legacyRedirect(pathname);
     if (moved) return moved;
   }
-  const segments = pathname.split("/").filter(Boolean);
-  if (
-    segments.length > 0 &&
-    segments.length <= 3 &&
-    pathname !== pathname.toLowerCase() &&
-    LOWERCASE_HUBS.has(segments[0]!.toLowerCase())
-  ) {
-    return pathname.toLowerCase();
-  }
-  return null;
+  const lower = pathname.toLowerCase();
+  if (pathname === lower) return null;
+  const path = lower.replace(/(?<=.)\/$/, "");
+  const segments = path.split("/").slice(1);
+  const known = PAGE_PATHS.has(path) || (segments.length <= 3 && LOWERCASE_HUBS.has(segments[0]!));
+  return known ? path : null;
 }

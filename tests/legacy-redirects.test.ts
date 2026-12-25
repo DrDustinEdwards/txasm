@@ -1,6 +1,7 @@
 import { archiveCategory, categoryPath } from "../app/lib/document-nav";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { PAGES } from "../app/lib/page-names";
 import {
   awardSlugOf,
   earlyRedirect,
@@ -42,7 +43,7 @@ test("the old /txasm prefix reaches the same page", () => {
 test("award pages, index pages and old logistics pages land on their closest page", () => {
   assert.equal(legacyRedirect("/thomas-s-matney-award/"), "/awards/thomas-s-matney-award");
   assert.equal(legacyRedirect("/programs/"), "/meetings?has=program");
-  assert.equal(legacyRedirect("/abstracts/"), "/meetings?has=abstract-book");
+  assert.equal(legacyRedirect("/abstracts/"), null, "the abstract search is a page here");
   assert.equal(legacyRedirect("/registration-2025-fall/"), "/meetings");
   assert.equal(legacyRedirect("/fall-2023-meeting-information/"), "/meetings");
 });
@@ -102,6 +103,18 @@ test("an old address with a slash takes one hop, a capitalized hub goes to lower
     "https://txasm.test/meetings?q=phage",
   );
   assert.equal(early("/AWARDEES")?.status, 301);
+  for (const { path } of Object.values(PAGES).filter((page) => !page.path.includes("?"))) {
+    assert.equal(
+      early(path.toUpperCase())?.headers.get("location"),
+      `https://txasm.test${path}`,
+      path,
+    );
+  }
+  assert.equal(
+    early("/Newsletters/Fall-1990-Newsletter/")?.headers.get("location"),
+    "https://txasm.test/newsletters/fall-1990-newsletter",
+  );
+  assert.equal(early("/abstracts/AbC/edit"), null, "an abstract's id keeps its case");
   // A form posted to an old address is sent on with its method and body (308), not turned into a GET.
   assert.equal(early("/Meetings", "POST")?.status, 308);
   assert.equal(

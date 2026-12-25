@@ -230,7 +230,7 @@ export default function AdminMediaKit() {
                 On navy and other dark backgrounds use the white logo. On white and light
                 backgrounds use the full logo, or the navy logo for one-color printing.
               </li>
-              <li>Do not recolor the logo, and do not stretch, rotate or crop it.</li>
+              <li>Do not recolor the logo, and do not stretch, rotate, or crop it.</li>
             </ul>
           </Stack>
         </section>

@@ -71,7 +71,7 @@ jobs:
       - run: npm ci
       - run: npm run check:conformance
 
-  # devkit's shared deploy (worker-deploy.yml), as the web Worker's in ci-cf.yml: a merge to main deploys
+  # devkit's shared deploy (worker-deploy.yml), as the web Worker's in ci.yml: a merge to main deploys
   # txasm-admin-mcp with DEPLOY_SHA set, waits for /health to report it, checks the live door, and rolls
   # it back on a refusal. The pre-deploy stages wrangler.jsonc from the example and fills the OAUTH_KV id
   # by the namespace's title, so no id is committed or kept in GitHub. Dormant until the repository variable

@@ -1,8 +1,7 @@
 // What judging reads about a meeting's competition entries and its judges. Nothing here checks who is asking; the
 // callers in judging.ts and judging-scores.ts do.
-import { and, asc, eq, inArray, isNotNull, isNull, or, sql, sum } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, or, sql, sum } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
-import { provesIdentity } from "./people-find";
 import { identitiesOf } from "./own-abstract";
 import * as schema from "../../db/schema";
 import { STUDENT_LEVELS, type AbstractFormat, type StudentLevel } from "../vocab";
@@ -123,8 +122,8 @@ export interface JudgeRow extends JudgeFacts {
 
 /**
  * The meeting's judges, and the former ones still on an entry, whose scores count. A judge's institutions are the one the chair typed, the
- * one on the registration they made for this meeting and the one on their person record, each matched by their sign-in
- * address.
+ * one on the registration they made for this meeting, and those on their person record and every record merged with it,
+ * each matched by their sign-in address.
  */
 export async function loadJudgesAndFormer(db: DB, editionId: string): Promise<JudgeRow[]> {
   const onEntries = db
@@ -139,7 +138,6 @@ export async function loadJudgesAndFormer(db: DB, editionId: string): Promise<Ju
       email: schema.user.email,
       typed: schema.judgeProfile.institution,
       registered: schema.registration.institution,
-      onRecord: schema.person.institution,
     })
     .from(schema.user)
     .leftJoin(
@@ -167,29 +165,35 @@ export async function loadJudgesAndFormer(db: DB, editionId: string): Promise<Ju
         eq(schema.registration.registeredById, schema.user.id),
       ),
     )
-    .leftJoin(
-      schema.personEmail,
-      and(eq(schema.personEmail.email, sql`lower(${schema.user.email})`), provesIdentity),
-    )
-    .leftJoin(
-      schema.person,
-      and(eq(schema.person.id, schema.personEmail.personId), isNull(schema.person.mergedIntoId)),
-    )
     .where(or(isNotNull(schema.roleGrant.id), inArray(schema.user.id, onEntries)))
     .orderBy(asc(schema.user.email));
   const identities = await identitiesOf(
     db,
     rows.map((row) => row.email),
   );
-  return rows.map((row) => ({
-    userId: row.userId,
-    active: row.grantId !== null,
-    identity: identities.get(row.email.trim().toLowerCase())!,
-    name: row.name,
-    email: row.email,
-    institution: row.typed ?? "",
-    institutions: [row.typed, row.registered, row.onRecord].filter((v): v is string => !!v),
-  }));
+  // A merge leaves each record its own school, so every record that is the judge is read.
+  const records = await db
+    .select({ id: schema.person.id, institution: schema.person.institution })
+    .from(schema.person)
+    .where(
+      inList(
+        schema.person.id,
+        [...identities.values()].flatMap((who) => [...who.personIds]),
+      ),
+    );
+  return rows.map((row) => {
+    const identity = identities.get(row.email.trim().toLowerCase())!;
+    const onRecord = records.filter((r) => identity.personIds.has(r.id)).map((r) => r.institution);
+    return {
+      userId: row.userId,
+      active: row.grantId !== null,
+      identity,
+      name: row.name,
+      email: row.email,
+      institution: row.typed ?? "",
+      institutions: [row.typed, row.registered, ...onRecord].filter((v): v is string => !!v),
+    };
+  });
 }
 
 /** The people holding an active judge grant for the meeting. */

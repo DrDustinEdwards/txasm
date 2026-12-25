@@ -5,7 +5,7 @@ Reusable parser for Texas Branch ASM abstract book PDFs.
 ## Usage
 
 ```
-python3 parse-abstract-book.py <input_pdf> <output_json>
+python3 parse-abstract-book.py <input_pdf> <output_json> [--ocr]
 ```
 
 ## Output
@@ -27,7 +27,7 @@ Fill these in before seeding to production.
 
 - Span-level PyMuPDF parse with font-flag recovery of italics (species) and superscript affiliation numbering
 - Multi-affiliation author-ref mapping
-- Title-italic drop detection via OCR (requires pytesseract + tesseract)
+- Title-italic drop detection via OCR, only with `--ocr` (requires pytesseract + tesseract)
 - Flagging of decisions for review (honorifics, lowercase names, career talks, etc.)
 - Output ready for `scripts/import-meeting.ts`
 
@@ -41,7 +41,7 @@ Fill these in before seeding to production.
 
 1. Open the output JSON and fill in the `meeting` placeholders.
 2. Review any entries in `parseFlags` (review_needed, title_ocr_available).
-3. Manually verify `level` for poster abstracts; the parser sets `null` for all -- set to `"graduate"`, `"undergraduate"`, etc. as appropriate.
+3. Manually verify `level` for poster abstracts; it is `null` in the older layout and inferred from the code in the newer one. Set it to `"graduate"`, `"undergraduate"`, etc. as appropriate.
 4. Run the seeder against local D1:
    ```
    npm run import:meeting -- scripts/seed-data/<slug>.json

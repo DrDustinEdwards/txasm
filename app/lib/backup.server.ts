@@ -6,7 +6,7 @@
 // The dumps share BOOKS (a content bucket) under backups/; the site has no backups bucket binding. Moving them means a
 // new locked txasm-backups bucket, a BACKUPS binding and the restore drill's `bucket` pointed at it in one change.
 //
-// Not backed up: BOOKS' PDFs (made again from each book's frozen render in D1) and the RATE_LIMITER Durable Object
+// Not backed up: BOOKS' PDFs (made again from each book's Abstract Book page) and the RATE_LIMITER Durable Object
 // (losing it only resets limits). The UPLOADS bucket is copied under files/uploads/ by d1-dump's backupFiles.
 // A system job with no acting user, it reads the D1 binding directly, never the schema or Drizzle client.
 import { createSiteBackup } from "@dustinedwards/d1-dump";

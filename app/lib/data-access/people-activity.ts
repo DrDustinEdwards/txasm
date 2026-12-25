@@ -3,26 +3,13 @@ import { and, eq, isNull, max, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import type { DB } from "./core";
-import { topIn } from "./people-find";
+import { mergedGroup, topIn } from "./people-find";
 import type { EditionStatus, MeetingTie } from "../vocab";
 import { realMeeting } from "./real-only";
 
 // When a person was last active: the later of the last meeting an address of theirs was used for (person_email.last_used_at,
 // set by an outside list's import) and the start of the last meeting they registered for or presented at. A person merged
 // into another counts for the one they were merged into, so the answer is by the top person.
-
-/** The ids that fold into `id`: itself and every person merged into it, however deep. */
-async function mergedGroup(db: DB, id: string): Promise<string[]> {
-  const group = [id];
-  for (let i = 0; i < group.length && group.length < 200; i += 1) {
-    const from = await db
-      .select({ id: schema.person.id })
-      .from(schema.person)
-      .where(eq(schema.person.mergedIntoId, group[i]));
-    for (const row of from) if (!group.includes(row.id)) group.push(row.id);
-  }
-  return group;
-}
 
 /**
  * The last-active time (ms) of each top person who has one. With `only` it reads just that person's group; without, everyone

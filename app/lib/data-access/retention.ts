@@ -1,5 +1,4 @@
-import { and, inArray, isNotNull, lt, notLike, or, sql } from "drizzle-orm";
-import { chunked, inList } from "@dustinedwards/site-runtime/d1";
+import { and, eq, exists, inArray, isNotNull, lt, notLike, or, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { DB } from "./core";
 import {
@@ -59,36 +58,42 @@ export function createRetention(db: DB) {
       recordsBefore.setUTCFullYear(
         recordsBefore.getUTCFullYear() - (platform?.years ?? DEFAULT_DELETED_RECORD_YEARS),
       );
-      const blanked = await db
-        .update(schema.registration)
-        .set({
-          firstName: "Deleted",
-          lastName: "account",
-          email: sql`'removed-' || ${schema.registration.id} || ${BLANK_DOMAIN}`,
-          institution: null,
-          badgeName: null,
-          personId: null,
-          adminNote: null,
-          checkInCode: null,
-        })
-        .where(
-          and(
-            heldBefore(recordsBefore.getTime()),
-            isNotNull(schema.registration.accountDeletedAt),
-            notLike(schema.registration.email, `%${BLANK_DOMAIN}`),
-          ),
-        )
-        .returning({ id: schema.registration.id });
-      // The ledger's words name people too (a hand-over's from and to, an organizer's note): they go in the same prune.
-      for (const part of chunked(
-        blanked.map((r) => r.id),
-        80,
-      )) {
-        await db
+      const toBlank = and(
+        heldBefore(recordsBefore.getTime()),
+        isNotNull(schema.registration.accountDeletedAt),
+        notLike(schema.registration.email, `%${BLANK_DOMAIN}`),
+      );
+      // The ledger's words name people too (a hand-over's from and to, an organizer's note): both go in one batch, the
+      // ledger first, while the registration still says it is due.
+      const [, blanked] = await db.batch([
+        db
           .update(schema.registrationEntry)
           .set({ fromText: null, toText: null, note: null })
-          .where(inList(schema.registrationEntry.registrationId, part));
-      }
+          .where(
+            exists(
+              db
+                .select({ id: schema.registration.id })
+                .from(schema.registration)
+                .where(
+                  and(eq(schema.registration.id, schema.registrationEntry.registrationId), toBlank),
+                ),
+            ),
+          ),
+        db
+          .update(schema.registration)
+          .set({
+            firstName: "Deleted",
+            lastName: "account",
+            email: sql`'removed-' || ${schema.registration.id} || ${BLANK_DOMAIN}`,
+            institution: null,
+            badgeName: null,
+            personId: null,
+            adminNote: null,
+            checkInCode: null,
+          })
+          .where(toBlank)
+          .returning({ id: schema.registration.id }),
+      ]);
       const messages = await db
         .delete(schema.contactMessage)
         .where(lt(schema.contactMessage.createdAt, messagesBefore))

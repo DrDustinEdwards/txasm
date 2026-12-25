@@ -28,7 +28,7 @@ export function RegistrationRow({
   changeable = false,
 }: {
   row: RegistrationRowData;
-  /** Whether registration is open, so the registrant may change it. */
+  /** Whether registration is open, so the registrant may change or cancel it. */
   changeable?: boolean;
 }) {
   const balance = dueCentsOf(row);
@@ -42,8 +42,8 @@ export function RegistrationRow({
           className="plain-lines"
           aria-label={`What ${row.firstName} ${row.lastName} Is Paying for`}
         >
-          {lineItems(row).map((line) => (
-            <li key={line.label}>
+          {lineItems(row).map((line, index) => (
+            <li key={`${index}-${line.label}`}>
               <Text as="span" size="small" tone="muted">
                 {line.label}{" "}
                 <span className="tabular">{formatMoney(line.cents, row.currency)}</span>
@@ -56,7 +56,7 @@ export function RegistrationRow({
         <span className="tabular">{formatMoney(row.totalCents, row.currency)}</span>
         <Pill tone={balance > 0 ? "warn" : PAYMENT_TONES[row.paymentStatus]}>
           {PAYMENT_STATUS_LABELS[row.paymentStatus]}
-          {row.paymentStatus === "paid" && balance > 0
+          {balance > 0 && balance !== row.totalCents
             ? `, ${formatMoney(balance, row.currency)} due`
             : ""}
         </Pill>
@@ -69,7 +69,7 @@ export function RegistrationRow({
             </span>
           </ButtonLink>
         ) : null}
-        {row.paymentStatus === "paid" ? null : (
+        {!changeable || row.paymentStatus === "paid" ? null : (
           <ConfirmForm
             intent="cancel"
             fields={{ registrationId: row.id }}

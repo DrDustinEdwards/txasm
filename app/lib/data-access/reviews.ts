@@ -4,7 +4,7 @@ import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
 import { sanitizeBody } from "../richtext";
 import { CONFLICT_REASONS, type ConflictReason, REVIEW_RECOMMENDATIONS } from "../vocab";
-import { refuseOwnAbstract } from "./own-abstract";
+import { abstractsTiedTo, refuseOwnAbstract, TIED_REVIEWER } from "./own-abstract";
 import { createReviewReads } from "./reviews-read";
 import {
   type Actor,
@@ -48,10 +48,13 @@ async function refuseIfSubmitted(db: DB, assignmentId: string, what: string) {
 const noSubmittedReview = (assignmentId: string) =>
   sql`NOT EXISTS (SELECT 1 FROM review WHERE assignment_id = ${assignmentId} AND status = 'submitted')`;
 
+const isTied = async (db: DB, reviewerId: string, abstractId: string) =>
+  (await abstractsTiedTo(db, reviewerId, [abstractId])).has(abstractId);
+
 export function createReviews(db: DB) {
   return {
     // Chair/admin only. Conflict of interest enforced at assignment time:
-    // the reviewer cannot be an author of the abstract (by account or email),
+    // the reviewer cannot be the abstract's submitter, an author or its mentor (abstractsTiedTo),
     // and any declared review_conflict blocks the assignment.
     async assignReviewer(
       actor: Actor,
@@ -78,19 +81,9 @@ export function createReviews(db: DB) {
       });
       if (!reviewerRow) throw new NotFoundError("reviewer not found");
 
-      const authors = await db
-        .select({ userId: schema.author.userId, email: schema.author.email })
-        .from(schema.author)
-        .where(eq(schema.author.abstractId, input.abstractId));
-
-      const isOwnAuthor =
-        abs.submitterId === input.reviewerId ||
-        authors.some(
-          (a) =>
-            a.userId === input.reviewerId ||
-            (!!a.email && a.email.toLowerCase() === reviewerRow.email.toLowerCase()),
-        );
-      if (isOwnAuthor) throw new ConflictOfInterestError("reviewer is an author");
+      if (await isTied(db, input.reviewerId, abs.id)) {
+        throw new ConflictOfInterestError(TIED_REVIEWER);
+      }
 
       const declared = await db.query.reviewConflict.findFirst({
         where: and(
@@ -157,6 +150,12 @@ export function createReviews(db: DB) {
         throw new ValidationError("Choose a recommendation.");
       }
 
+      // The authors or the mentor may have changed since the reviewer was assigned.
+      if (await isTied(db, assignment.reviewerId, assignment.abstractId)) {
+        throw new ConflictOfInterestError(
+          "You are an author or the mentor of this abstract, so you cannot review it.",
+        );
+      }
       // An assignment made in the moment before a conflict was declared still cannot be reviewed.
       const declared = await db.query.reviewConflict.findFirst({
         columns: { reason: true },

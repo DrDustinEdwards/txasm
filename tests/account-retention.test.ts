@@ -336,13 +336,33 @@ test("a deleted account's registration keeps its name and email for the set year
   assert.equal((await retention.prune(yearsOn(6))).blanked, 0);
   assert.equal(((await row()) as { email: string }).email, "departed@example.com");
 
+  await d1
+    .prepare(
+      "INSERT INTO registration_entry (id, registration_id, edition_id, kind, amount_cents, currency, from_text, to_text, note, created_at) VALUES ('re-gone', 'rg-gone', 'ed-gone', 'transfer', 0, 'usd', 'Gone Person', 'New Person', 'asked by phone', 1)",
+    )
+    .run();
+  const words = () =>
+    d1
+      .prepare("SELECT from_text, to_text, note FROM registration_entry WHERE id = 're-gone'")
+      .first();
+
   // With the setting at five, the same night blanks it; what was registered for and paid stays.
   await d1
     .prepare(
       "INSERT INTO platform_settings (id, deleted_record_years, created_at, updated_at) VALUES ('default', 5, 1, 1) ON CONFLICT (id) DO UPDATE SET deleted_record_years = 5",
     )
     .run();
+  // A fault on the ledger leaves the registration due, so the next night clears both.
+  await d1
+    .prepare(
+      "CREATE TRIGGER fault BEFORE UPDATE ON registration_entry BEGIN SELECT RAISE(ABORT, 'fault'); END",
+    )
+    .run();
+  await assert.rejects(retention.prune(yearsOn(6)));
+  assert.equal(((await row()) as { email: string }).email, "departed@example.com");
+  await d1.prepare("DROP TRIGGER fault").run();
   assert.equal((await retention.prune(yearsOn(6))).blanked, 1);
+  assert.deepEqual(await words(), { from_text: null, to_text: null, note: null });
   assert.deepEqual(await row(), {
     first_name: "Deleted",
     last_name: "account",

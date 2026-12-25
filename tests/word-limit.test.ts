@@ -26,7 +26,13 @@ after(async () => {
   await mf.dispose();
 });
 
-test("a meeting's own word limit wins, else the default", async () => {
+test("a meeting's own word limit wins, else the one in Settings, else the default", async () => {
   assert.equal(await dataAccess.abstracts.wordLimit("ed-own"), 180);
   assert.equal(await dataAccess.abstracts.wordLimit("ed-default"), DEFAULT_WORD_LIMIT);
+  await dataAccess.settings.update(
+    { userId: "u-admin", grants: [{ role: "admin", editionId: null }] },
+    { defaultAbstractWordLimit: 275 },
+  );
+  assert.equal(await dataAccess.abstracts.wordLimit("ed-default"), 275);
+  assert.equal(await dataAccess.abstracts.wordLimit("ed-own"), 180);
 });

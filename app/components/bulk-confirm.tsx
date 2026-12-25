@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Form, useNavigation } from "react-router";
 import { FormActions, FormSection } from "~/components/form-layout";
-import { useSending } from "~/components/intent-form";
+import { HiddenFields, useSending } from "~/components/intent-form";
 import "~/styles/admin-forms.css";
 
 /**
@@ -48,10 +48,13 @@ export function BulkConfirm({
   const posting = useNavigation().state === "submitting";
   if (posting && dismissed !== null) setDismissed(null);
   const sending = useSending(intent, fields);
-  // The answer replaces what was on screen, so the person is moved to it.
-  useEffect(() => heading.current?.focus(), []);
+  const shown = dismissed !== token;
+  // The answer replaces what was on screen, so the person is moved to it each time it opens.
+  useEffect(() => {
+    if (shown) heading.current?.focus();
+  }, [shown, token]);
   // Cancel closes the step on the page; with no script it is a link that loads the list again.
-  if (dismissed === token) return null;
+  if (!shown) return null;
   return (
     <Form
       method="post"
@@ -60,11 +63,7 @@ export function BulkConfirm({
       aria-labelledby="bulk-confirm-title"
       id="bulk-confirm"
     >
-      <input type="hidden" name="intent" value={intent} />
-      <input type="hidden" name="confirmToken" value={token} />
-      {Object.entries(fields).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
-      ))}
+      <HiddenFields intent={intent} fields={{ confirmToken: token, ...fields }} />
       {rows.map((row) => (
         <input key={row.id} type="hidden" name={rowField} value={row.id} />
       ))}

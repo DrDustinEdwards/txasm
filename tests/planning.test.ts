@@ -22,8 +22,8 @@ import {
   sumLines,
 } from "../app/lib/planning";
 import { checklistFor, commonLines } from "../app/lib/planning-checklist";
+import { budgetFigures } from "../app/lib/planning-budget.server";
 import type { Invitation } from "../app/lib/vocab";
-import { fileState } from "capsomer/behavior/generated-file";
 import { insertUser, openTestData } from "./d1";
 
 // A meeting's plan: who may open it, the checklist's dates, and copying a plan to the next meeting.
@@ -396,52 +396,8 @@ test("a new name does not inherit the last person's invitation, for a speaker an
   assert.equal(await people.moderator(" ", "confirmed"), null);
 });
 
-test("a program PDF is out of date once a person on the program changes, until it is made again", async () => {
-  const at = (ms: number) => new Date(Date.now() + ms).getTime();
-  const { id } = await da.documents.recordGenerating(chair, {
-    editionId: "fall",
-    category: "program",
-  });
-  await da.documents.recordReady(chair, id, { r2Key: "a.pdf", fileName: "a.pdf" });
-  await da.documents.publish(chair, id);
-  const state = async () =>
-    fileState((await da.documents.getGeneratedForEdition(chair, "fall", "program"))?.record).state;
-  const madeAt = (ms: number) =>
-    db.prepare("UPDATE document SET generated_at = ? WHERE id = ?").bind(at(ms), id).run();
-  await madeAt(1000);
-  assert.equal(await state(), "ready");
-  // Made before a change to someone it could name.
-  const speaker = (await da.invitedSpeakers.listForEdition(chair, "fall"))[0]!;
-  const past = at(-60_000);
-  await db.batch(
-    ["program_session", "invited_speaker", "program_item"].map((table) =>
-      db.prepare(`UPDATE ${table} SET created_at = ?, updated_at = ?`).bind(past, past),
-    ),
-  );
-  await madeAt(-30_000);
-  assert.equal(await state(), "ready");
-  // Someone invited since was never on it.
-  const added = await da.invitedSpeakers.create(chair, {
-    editionId: "fall",
-    name: "Later Example",
-    invitation: "invited",
-  });
-  assert.equal(await state(), "ready");
-  await da.invitedSpeakers.remove(chair, added!.id);
-  await da.invitedSpeakers.update(chair, speaker.id, { invitation: "declined" });
-  assert.equal(await state(), "stale");
-  await madeAt(1000);
-  assert.equal(await state(), "ready");
-  await madeAt(-30_000);
-  await db.prepare("UPDATE invited_speaker SET updated_at = ?").bind(past).run();
-  assert.equal(await state(), "ready");
-  const [session] = await da.programSessions.listForEdition(chair, "fall");
-  await da.programSessions.update(chair, session!.id, { moderatorInvitation: "declined" });
-  assert.equal(await state(), "stale");
-});
-
 test("registration income is the money the branch keeps: refunds owed are out, a kept fee is in", () => {
-  const row = { status: "active", totalCents: 5000, paidCents: 5000, refundOwedCents: 0 };
+  const row = { status: "active", paidCents: 5000, refundOwedCents: 0 };
   assert.deepEqual(
     registrationIncome([
       { ...row, balanceCents: 0 },
@@ -449,8 +405,21 @@ test("registration income is the money the branch keeps: refunds owed are out, a
       { ...row, status: "canceled", refundOwedCents: 5000, balanceCents: 0 },
       { ...row, status: "canceled", balanceCents: 0 },
     ]),
-    { received: 10_000, billed: 10_000, due: 5000 },
+    { received: 10_000, due: 5000 },
   );
+});
+
+test("an unpriced budget expects what has come in and is still due, not a waived registration's price", () => {
+  const row = { status: "active", totalCents: 5000, refundOwedCents: 0, balanceCents: 0 };
+  const rows = [
+    { ...row, paidCents: 5000 },
+    { ...row, paidCents: 0, balanceCents: 5000 },
+    { ...row, paidCents: 0 },
+  ] as Parameters<typeof budgetFigures>[2];
+  const pricing = { people: null, registrationCents: null, taxBps: 0 } as Parameters<
+    typeof budgetFigures
+  >[1];
+  assert.match(JSON.stringify(budgetFigures([], pricing, rows, null)), /"expectedText":"\$100"/);
 });
 
 test("a copied plan moves its days, starts its tasks again, and fills only empty parts", async () => {

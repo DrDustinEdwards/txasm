@@ -22,15 +22,6 @@
   margin-block-end: var(--space-2);
 }
 
-/* The one main action on a page is the branch red (#a30e28); every other button is Capsomer's navy or plain. */
-.main-action.cap-btn {
-  --cap-btn-bg: #a30e28;
-  --cap-btn-line: #a30e28;
-  --cap-btn-hover: #86091f;
-  --cap-btn-press: #86091f;
-  --cap-btn-fg: #fff;
-}
-
 /* The loading screen (routes/admin.layout.tsx) sits under the admin bar, so it fills the page area, not the window. */
 .cap-admin-page .cap-route-splash {
   min-block-size: 60dvh;

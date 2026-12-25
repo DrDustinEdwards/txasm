@@ -52,7 +52,8 @@ export interface ProgramItemPatch {
   kind?: ProgramItemKind;
   customTitle?: string;
   note?: string | null;
-  startsAt?: Date | null;
+  /** A time on its session's day ("09:15", Central), or null for none. */
+  time?: string | null;
 }
 
 interface ProgramItemResolved {
@@ -64,6 +65,8 @@ interface ProgramItemResolved {
   abstractId: string | null;
   abstractCode: string | null; // book_entry.code from the published book; null until publish
   abstractTitle: string | null; // sanitized HTML
+  /** Its abstract was withdrawn or is not accepted any more, so the public program leaves it out. */
+  hidden: boolean;
   presentingAuthorName: string | null;
   speakerId: string | null;
   speakerName: string | null; // plain text
@@ -301,7 +304,7 @@ export async function acceptedAbstractsInBookOrder(
 // only invited, or after declining. The slot keeps its kind label ("Invited speaker") until then.
 const isAnnounced = (invitation: Invitation | null) =>
   invitation === null || invitation === "confirmed";
-export const announced = (column: typeof schema.invitedSpeaker.invitation) =>
+const announced = (column: typeof schema.invitedSpeaker.invitation) =>
   or(isNull(column), eq(column, "confirmed"));
 
 type Invited = { name: string | null; invitation: Invitation | null };
@@ -400,6 +403,7 @@ async function resolveProgram(
           note: item.note,
           abstractId: item.abstractId,
           abstractCode: item.abstractId ? (codeById.get(item.abstractId) ?? null) : null,
+          hidden: !!item.abstractId && notAccepted.has(item.abstractId),
           abstractTitle: item.abstractId ? (titleById.get(item.abstractId) ?? null) : null,
           presentingAuthorName: item.abstractId
             ? (presentingById.get(item.abstractId) ?? null)

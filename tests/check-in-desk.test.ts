@@ -67,3 +67,25 @@ test("the desk is for people who run registrations: a reader is refused", async 
   );
   assert.equal(refused?.status, 403);
 });
+
+test("opening the badges as a page, to check their layout, does not mark them printed", async () => {
+  const { action } = await import("../app/routes/admin.editions.$editionId.badges.pdf");
+  const response = await action({
+    request: request(`/admin/editions/${EDITION}/badges/pdf?preview=1`, "admin", {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        origin: "http://localhost:5173",
+      },
+      body: new URLSearchParams({ intent: "badges", who: "all" }),
+    }),
+    params: { editionId: EDITION },
+    context: asRouteContext(),
+  } as never);
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /Quillfeather/);
+  const marked = await db
+    .prepare("SELECT count(*) AS n FROM registration WHERE badge_printed_at IS NOT NULL")
+    .first<{ n: number }>();
+  assert.equal(marked?.n, 0);
+});

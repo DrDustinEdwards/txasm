@@ -45,14 +45,19 @@ export async function acceptedAbstract(
     categoryId: null,
     code: null,
   });
-  await da.abstracts.setContributors(m.actor, created.id, {
-    affiliations: [{ institution: "Rice University" }],
-    authors: authors.map(([firstName, lastName], i) => ({
-      firstName,
-      lastName,
-      isPresenting: i === 0,
-      affiliationOrdinals: [1],
-    })),
-  });
+  await da.abstracts.update(
+    m.actor,
+    created.id,
+    {},
+    {
+      affiliations: [{ institution: "Rice University" }],
+      authors: authors.map(([firstName, lastName], i) => ({
+        firstName,
+        lastName,
+        isPresenting: i === 0,
+        affiliationOrdinals: [1],
+      })),
+    },
+  );
   return created.id;
 }

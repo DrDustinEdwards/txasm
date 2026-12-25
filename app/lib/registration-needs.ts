@@ -6,6 +6,7 @@ type RowLike = {
   status: string;
   dietary: string | null;
   accessNeeds: string | null;
+  categoryLabel: string;
   items: readonly { label: string; quantity: number }[];
 };
 
@@ -79,7 +80,8 @@ export function registrationNeeds(rows: readonly RowLike[], canReadAnswers: bool
   const active = rows.filter((row) => row.status === "active");
   const by = new Map<string, number>();
   for (const row of active) {
-    for (const item of row.items) by.set(item.label, (by.get(item.label) ?? 0) + item.quantity);
+    for (const item of [{ label: row.categoryLabel, quantity: 1 }, ...row.items])
+      by.set(item.label, (by.get(item.label) ?? 0) + item.quantity);
   }
   return {
     active: active.length,

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useLocation, useNavigation } from "react-router";
 import { ButtonLink } from "capsomer/react/link";
 import { Text } from "capsomer/react/text";
+import { flipped } from "~/components/row-edit";
 import "~/styles/admin-forms.css";
 
 /**
@@ -52,7 +53,7 @@ export function FieldPair({ children }: { children: ReactNode }) {
 
 /**
  * The bar at the foot of a form: the one primary button, then a plain Cancel (a link to where the form came from, or a
- * button that closes its panel). On a long form it sticks to the bottom of the screen, above the phone's tab bar.
+ * button that closes its panel). On a long form it sticks to the bottom of the page's scrolling area.
  */
 export function FormActions({
   submit,
@@ -198,13 +199,7 @@ const NO_ROWS: ReadonlySet<string> = new Set();
 /** The set of rows whose edit panel is open; a good save closes its own row. */
 export function useEditPanels(actionData: unknown) {
   const [open, setOpen] = usePanels(actionData, NO_ROWS, openAfter);
-  const toggle = (id: string) =>
-    setOpen((now) => {
-      const next = new Set(now);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-  return { open, toggle };
+  return { open, toggle: (id: string) => setOpen(flipped(id)) };
 }
 
 /** The panel an Add button opens above a list: its heading, the form, no page of its own. For forms of about six fields or fewer. */

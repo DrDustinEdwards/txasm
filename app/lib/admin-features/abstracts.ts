@@ -15,7 +15,7 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Submission Checks",
-        text: "A title, a body within the word limit, a topic, a level and one author are required. A submitted abstract can be changed until submission closes.",
+        text: "A title, a body within the word limit, a topic, a level, and one author are required. A submitted abstract can be changed until submission closes.",
         tag: "Signed In",
       },
       {
@@ -30,13 +30,13 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Add Roles",
-        text: "Add chairs, reviewers and judges by email on a meeting's Roles page. The person is emailed and must have signed in once.",
+        text: "Add chairs, reviewers, and judges by email on a meeting's Roles page. The person is emailed and must have signed in once.",
         tag: "Admins",
         ...MEETINGS,
       },
       {
         name: "Assign Reviewers",
-        text: "Give one abstract to a reviewer, or tick several for one reviewer. An author, or a reviewer who declared a conflict, cannot be assigned.",
+        text: "Give one abstract to a reviewer, or tick several for one reviewer. An author, the mentor, or a reviewer who declared a conflict cannot be assigned.",
         tag: "Chairs",
         ...MEETINGS,
       },
@@ -48,7 +48,7 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Write a Review",
-        text: "Reviewers recommend accept, revise or reject, with a shared comment and a confidential comment for chairs. Reviews close on the Reviews due date.",
+        text: "Reviewers recommend accept, revise, or reject, with a shared comment and a confidential comment for chairs. Reviews close on the Reviews due date.",
         tag: "Signed In",
         to: "/review",
         label: "My Reviews",
@@ -60,7 +60,7 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Read Reviews",
-        text: "Read every review of an abstract, including the confidential comments, under its status, authors, category and decision.",
+        text: "Read every review of an abstract, including the confidential comments, under its status, authors, category, and decision, and edit or withdraw the abstract.",
         tag: "Chairs",
         ...MEETINGS,
       },
@@ -96,7 +96,7 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Search Abstracts",
-        text: "When a meeting's abstracts are public, anyone can search them by author, title or topic.",
+        text: "When a meeting's abstracts are public, anyone can search them by author, title, or topic.",
         tag: "Everyone",
         to: PUBLIC_PAGES.abstracts.path,
         label: PUBLIC_PAGES.abstracts.name,

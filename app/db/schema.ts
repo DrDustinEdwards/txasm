@@ -234,6 +234,7 @@ export const affiliation = sqliteTable(
     institution: text("institution").notNull(),
     department: text("department"),
     city: text("city"),
+    region: text("region"),
     country: text("country"),
   },
   (t) => [unique("uq_affiliation_ordinal").on(t.abstractId, t.ordinal)],
@@ -436,8 +437,7 @@ export const document = sqliteTable(
 
 // Abstract book layer, the chair-driven builder for new meetings: one abstract_book per edition holds the arrangement,
 // book_section groups accepted abstracts, book_entry places one abstract and carries its computed code (per-prefix
-// running number; never on abstract.code, the archive's printed record). publishedHtml is the frozen render. Archive
-// abstracts get no book row. See app/lib/book-numbering.ts for the reflow.
+// running number, app/lib/book-numbering.ts). Archive abstracts get no book row.
 
 export const abstractBook = sqliteTable("abstract_book", {
   id: pk(),
@@ -448,7 +448,7 @@ export const abstractBook = sqliteTable("abstract_book", {
   status: text("status", { enum: ["draft", "published"] })
     .notNull()
     .default("draft"),
-  publishedHtml: text("published_html"), // frozen render, set on publish
+  publishedHtml: text("published_html"), // no longer written or read
   publishedAt: tsMs("published_at"),
   generatedById: text("generated_by_id").references(() => user.id),
   createdAt: createdAt(),

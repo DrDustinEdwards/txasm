@@ -18,7 +18,6 @@ import {
 import type {
   AwardRecipientInput,
   AwardRecipientPatch,
-  AwardRecipientView,
   AwardSearchFilters,
   AwardSearchResult,
 } from "./award-types";
@@ -35,9 +34,21 @@ function requireRecipientWriter(actor: Actor, editionId: string | null): void {
   throw new ForbiddenError();
 }
 
+// The award pages print a school year with an en dash, so a year copied from one is read as typed with a hyphen.
+const hyphened = (year: string) => year.replace(/[\u2012-\u2015]/g, "-");
+
+/** The rows of a year: "2025", or a school year however it is stored ("2025-26" and "2025-2026" are one). */
+function inYear(typed: string): SQL {
+  const { year } = schema.awardRecipient;
+  const [, from, to] = /^(\d{4})-(?:\d{2})?(\d{2})$/.exec(hyphened(typed)) ?? [];
+  return from
+    ? sql`${year} in (${`${from}-${to}`}, ${`${from}-${from.slice(0, 2)}${to}`})`
+    : eq(year, typed);
+}
+
 // A year is one year ("2023") or a school year ("2023-24", "2023-2024"), as the award pages print them.
 function cleanYear(raw: string): string {
-  const year = raw.trim();
+  const year = hyphened(raw.trim());
   if (!year) throw new ValidationError("Year is required.");
   const match = /^(\d{4})(?:-(\d{2}|\d{4}))?$/.exec(year);
   if (!match || Number(match[1]) < 1900 || Number(match[1]) > 2100) {
@@ -123,22 +134,22 @@ function withoutPeople<T extends { personId: string | null; mentorPersonId: stri
   return rows.map(({ personId: _person, mentorPersonId: _mentor, ...row }) => row);
 }
 
-export async function recipientsForAward(db: DB, awardId: string): Promise<AwardRecipientView[]> {
+/** Every recipient of an award, saying which are a test meeting's: the admin sees those, the public pages do not. */
+export async function recipientsForAward(db: DB, awardId: string) {
   return withoutPeople(
     await db
-      .select(recipientColumns)
+      .select({
+        ...recipientColumns,
+        isTest: sql`not ${inRealMeeting(schema.awardRecipient.editionId)}`.mapWith(Boolean),
+      })
       .from(schema.awardRecipient)
-      .where(
-        and(
-          eq(schema.awardRecipient.awardId, awardId),
-          inRealMeeting(schema.awardRecipient.editionId),
-        ),
-      )
+      .where(eq(schema.awardRecipient.awardId, awardId))
       .orderBy(
         // Years newest first by their first four digits ("2023-24" is 2023), whatever sort order each row holds.
         desc(sql`cast(substr(${schema.awardRecipient.year}, 1, 4) as integer)`),
         desc(schema.awardRecipient.year),
         schema.awardRecipient.sortOrder,
+        schema.awardRecipient.placement,
         schema.awardRecipient.personName,
       ),
   );
@@ -155,7 +166,8 @@ export function createAwardRecipients(db: DB) {
       return row?.n ?? 0;
     },
 
-    async listForAward(awardId: string): Promise<AwardRecipientView[]> {
+    /** For the admin's pages. */
+    async listForAward(awardId: string) {
       return recipientsForAward(db, awardId);
     },
 
@@ -208,10 +220,10 @@ export function createAwardRecipients(db: DB) {
         }
       }
       if (patch.institution !== undefined) {
-        set.institution = patch.institution?.trim() || null;
+        set.institution = spaceSlashes(patch.institution?.trim() || null);
       }
       if (patch.mentor !== undefined) {
-        set.mentor = patch.mentor?.trim() || null;
+        set.mentor = spaceSlashes(patch.mentor?.trim() || null);
         if (!sameName(set.mentor ?? "", row.mentor ?? "")) {
           set.mentorPersonId = null;
         }
@@ -269,7 +281,7 @@ export function createAwardRecipients(db: DB) {
             contains(schema.awardRecipient.personName, term),
             contains(schema.awardRecipient.institution, term),
             contains(schema.awardRecipient.mentor, term),
-            contains(schema.awardRecipient.year, term),
+            contains(schema.awardRecipient.year, hyphened(term)),
             contains(schema.award.name, term),
             contains(schema.award.slug, term),
           ),
@@ -279,7 +291,7 @@ export function createAwardRecipients(db: DB) {
         conditions.push(eq(schema.award.slug, filters.awardSlug));
       }
       if (filters.year) {
-        conditions.push(eq(schema.awardRecipient.year, filters.year));
+        conditions.push(inYear(filters.year));
       }
       if (filters.institution) {
         conditions.push(
@@ -301,6 +313,7 @@ export function createAwardRecipients(db: DB) {
           desc(schema.awardRecipient.year),
           schema.award.sortOrder,
           schema.awardRecipient.sortOrder,
+          schema.awardRecipient.placement,
         )
         .limit(AWARD_SEARCH_LIMIT + 1);
       return {

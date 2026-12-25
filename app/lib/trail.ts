@@ -1,6 +1,7 @@
 import { SEASON_LABELS, type Season } from "./vocab";
 import {
   documentOnlyMeetings,
+  isVirtualPlace,
   meetingDocs,
   type MeetingDocument,
   type MeetingRef,
@@ -58,7 +59,7 @@ export function meetingHrefs(
   withProgram?: ReadonlySet<string>,
 ): Record<string, string> {
   const hrefs: Record<string, string> = {};
-  const meetings = [...editions, ...documentOnlyMeetings(editions, documents)];
+  const meetings = [...editions, ...documentOnlyMeetings(documents)];
   const docs = meetingDocs(
     meetings,
     withProgram ?? new Set(editions.map((e) => e.slug)),
@@ -90,7 +91,7 @@ const rho = (lat: number) => Math.sqrt(CONE_C - 2 * CONE_N * Math.sin(lat * RAD)
 /**
  * Where a place falls on the map, in the map's own units: an Albers equal-area conic projection, then the affine
  * fit (trail-geo.json) that lays it on the outline drawn for the October presentation. A new host city needs only
- * its latitude and longitude in trail-geo.json.
+ * its latitude and longitude, typed on the admin Trail page.
  */
 export function projectCity(
   lat: number,
@@ -125,20 +126,6 @@ export function mapPoint(
   const x = Math.min(MAP_SIZE.width - EDGE, Math.max(EDGE, px));
   const y = Math.min(MAP_SIZE.height - EDGE, Math.max(EDGE, py));
   return { x, y, offMap: x !== px || y !== py };
-}
-
-/** The Trail page's own count of what the branch has done: meetings held (a year with no meeting is not one), the
- *  host cities that have had one, and the first year. Null when no meeting is recorded. */
-export function summarizeTrail(
-  meetings: ReadonlyArray<{ year: number; cityId: string | null; noMeeting: boolean }>,
-): { meetings: number; cities: number; firstYear: number } | null {
-  const held = meetings.filter((m) => !m.noMeeting);
-  if (held.length === 0) return null;
-  return {
-    meetings: held.length,
-    cities: new Set(held.map((m) => m.cityId).filter((c) => c !== null)).size,
-    firstYear: Math.min(...held.map((m) => m.year)),
-  };
 }
 
 export interface TrailRow {
@@ -197,7 +184,7 @@ export function heldEditionMeetings(
     const city = e.city?.trim();
     if (e.status === "draft" || !city || !end || end.getTime() >= now.getTime()) continue;
     if (has.has(`${e.year}-${e.season}`)) continue;
-    const virtual = /virtual/i.test(city);
+    const virtual = isVirtualPlace(city);
     const match = virtual ? null : matchCity(city, cities);
     rows.push({
       id: `edition:${e.id}`,

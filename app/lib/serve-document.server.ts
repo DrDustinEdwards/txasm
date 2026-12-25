@@ -1,7 +1,7 @@
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { ipKey } from "@dustinedwards/site-runtime/rate-limit";
 import { r2ObjectResponse } from "@dustinedwards/site-runtime/r2-object";
-import { forbidden, getSessionUser, requireChair } from "./auth.server";
+import { forbidden, getSessionUser, requireChair, withAccess } from "./auth.server";
 import { ForbiddenError, NotFoundError, getActor, getDataAccess } from "./data-access";
 import { applyDocumentHeaders, documentCacheControl } from "./document-headers";
 import { overLimit, RATES, TOO_MANY } from "./rate-limits.server";
@@ -29,7 +29,7 @@ export async function serveDocument(
     });
   }
   const user = await getSessionUser(request);
-  const actor = user ? await getActor(env, user) : null;
+  const actor = user ? await withAccess(request, await getActor(env, user)) : null;
 
   let doc;
   try {

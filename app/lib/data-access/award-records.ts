@@ -2,7 +2,7 @@
 // a recipient row per presenter is copied from the abstract (name, institution, mentor, level and format, meeting), so nobody
 // retypes a name that the certificates then match against.
 import { spaceSlashes } from "../format";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { competitionGroupLabel } from "../vocab";
@@ -16,6 +16,7 @@ import {
   ValidationError,
 } from "./core";
 import { maybeSameMeeting } from "./award-recipients";
+import { insertUnless } from "./insert-unless";
 import { loadEntries } from "./judging-facts";
 import { refuseOwnAbstract } from "./own-abstract";
 import { sameName } from "./people-names";
@@ -55,6 +56,9 @@ async function presentersOf(db: DB, abstractId: string) {
     };
   });
 }
+
+const alreadyRecorded = () =>
+  new AlreadyExistsError("This presentation is already recorded for that award.");
 
 export function createAwardRecords(db: DB) {
   return {
@@ -137,21 +141,32 @@ export function createAwardRecords(db: DB) {
           ? []
           : presenters.filter((p) => !listed.some((row) => sameName(row.personName, p.name)));
       if (missing.length === 0) {
-        throw new AlreadyExistsError("This presentation is already recorded for that award.");
+        throw alreadyRecorded();
       }
-      await db.insert(schema.awardRecipient).values(
+      const { awardRecipient } = schema;
+      const added = await insertUnless(
+        db,
+        awardRecipient,
         missing.map((presenter) => ({
           awardId: award.id,
           editionId: edition.id,
           abstractId: entry.id,
           year,
-          category: competitionGroupLabel(entry.level, entry.format),
+          // Posters are placed by topic (judging-groups.ts), so the topic is what a place is in.
+          category:
+            entry.format === "poster"
+              ? entry.category
+              : competitionGroupLabel(entry.level, entry.format),
           placement: placement || null,
           personName: presenter.name,
           institution: spaceSlashes(presenter.institutions.join("; ") || null),
           mentor: spaceSlashes(abstract?.mentorName?.trim() || null),
+          sortOrder: 0,
         })),
+        sql`select 1 from ${awardRecipient} where ${awardRecipient.awardId} = ${award.id} and ${awardRecipient.abstractId} = ${entry.id} and ${awardRecipient.personName} = json_extract(value, '$.personName')`,
       );
+      // Someone else recorded it while this was being read.
+      if (added.length === 0) throw alreadyRecorded();
       return { awardSlug: award.slug, awardName: award.name };
     },
   };

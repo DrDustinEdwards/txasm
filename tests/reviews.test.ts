@@ -55,7 +55,7 @@ before(async () => {
       "INSERT INTO author (id, abstract_id, first_name, last_name, email, ordinal, is_presenting, created_at) VALUES ('au-1', 'a-1', 'Sam', 'Author', 'Reviewer@Example.com', 1, 1, 1)",
     ),
     db.prepare(
-      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES ('a-0', 'ed-a', 'u-reviewer', 'Sample abstract', 'accepted', 1, 1)",
+      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES ('a-0', 'ed-a', 'u-author', 'Sample abstract', 'accepted', 1, 1)",
     ),
     db.prepare(
       "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('as-0', 'ed-a', 'a-0', 'u-reviewer', 1, 1)",
@@ -424,21 +424,6 @@ test("a release that stopped part way is finished by the next run: released, not
   assert.ok(mailed.length >= 1, "the released, unmailed author is mailed again");
 });
 
-test("the edit form gets back the state an author typed, from the institution list", async () => {
-  await dataAccess.institutions.ensure(author, {
-    name: "Texas A&M University",
-    city: "College Station",
-    region: "TX",
-  });
-  const regions = await dataAccess.institutions.regionsOf([
-    "Texas A&M University",
-    "texas a&m  university ",
-    "Unlisted College",
-  ]);
-  assert.equal(regions.get("Texas A&M University"), "TX");
-  assert.equal(regions.get("texas a&m  university "), "TX");
-  assert.equal(regions.has("Unlisted College"), false);
-});
 test("an abstract withdrawn after the decision list was read is not released or mailed", async () => {
   await d1
     .prepare(

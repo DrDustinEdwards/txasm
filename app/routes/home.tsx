@@ -23,9 +23,6 @@ export const headers = () => publicPageHeaders();
 // What a visitor came for: the next meeting (or the latest, when none is open) with its dates, place and actions, then
 // what the branch is. Officers, awards and contact have their own pages in the header. The stored "home" page is Carrel's: its
 // body is the About text, and its title and description are for search.
-// Until the About text is put in that page, its body is still the welcome migration 0019 seeded, which the site never
-// showed, so the built-in text below stands in. Delete both once the live row holds the About text.
-const UNUSED_SEED = "<p>We bring Texas microbiologists together";
 
 export async function loader({ context }: Route.LoaderArgs) {
   const preview = context.get(pagePreviewContext);
@@ -52,10 +49,7 @@ export async function loader({ context }: Route.LoaderArgs) {
     page: page
       ? { title: page.title, description: page.description, searchFields: page.searchFields }
       : page,
-    about:
-      page && !page.html.startsWith(UNUSED_SEED)
-        ? wrapRendered(page.html, page.renderVersion)
-        : null,
+    about: page ? wrapRendered(page.html, page.renderVersion) : null,
     next: upcoming[0] ?? null,
     latest: latest ? { ...latest, hasProgram: latestHasProgram } : null,
   };
@@ -162,20 +156,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </Title>
           {loaderData.about ? (
             <RichText className="ho-about-text page-prose" html={loaderData.about} />
-          ) : (
-            <div className="ho-about-text page-prose">
-              <p>
-                The {labels.full} promotes the science of microbiology across the state through
-                meetings, discussions, and education.
-              </p>
-              <p>
-                {settings?.foundingYear ? `Founded in ${settings.foundingYear}, the` : "The"}{" "}
-                {labels.full} hosts two annual meetings. The spring meeting promotes undergraduate
-                and graduate research and education. Participants include students from colleges,
-                universities, and community colleges throughout the state.
-              </p>
-            </div>
-          )}
+          ) : null}
         </div>
         <ul className="ho-parts">
           {MEETING_PARTS.map((part) => (

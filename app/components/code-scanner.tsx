@@ -17,6 +17,13 @@ async function makeDetector(): Promise<Detector> {
 }
 
 const SAME_CODE_MS = 4000;
+/** Whether a code just came into view: not seen in the last few seconds. Each sighting counts, so one held still is new once. */
+export function newlySeen(seen: Map<string, number>, code: string, now: number): boolean {
+  const last = seen.get(code);
+  seen.set(code, now);
+  return last === undefined || now - last >= SAME_CODE_MS;
+}
+
 const POLL_MS = 250;
 const MAX_DETECT_FAILURES = 5;
 
@@ -32,8 +39,8 @@ export function cameraProblem(error: unknown): string {
 }
 
 /**
- * A camera view that reads QR codes and hands each one to `onCode`. The same code read again within a few seconds is
- * ignored, so holding a ticket in view does not check a person in twice.
+ * A camera view that reads QR codes and hands each one to `onCode`. A code is new again only after a few seconds
+ * out of view, so holding a ticket in view does not check a person in twice.
  */
 export function CodeScanner({ onCode }: { onCode: (text: string) => void }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -81,9 +88,7 @@ export function CodeScanner({ onCode }: { onCode: (text: string) => void }) {
               failures = 0;
               const now = Date.now();
               for (const { rawValue } of found) {
-                if (now - (seen.get(rawValue) ?? 0) < SAME_CODE_MS) continue;
-                seen.set(rawValue, now);
-                handler.current(rawValue);
+                if (newlySeen(seen, rawValue, now)) handler.current(rawValue);
               }
             })
             .catch(() => {
@@ -129,7 +134,7 @@ export function CodeScanner({ onCode }: { onCode: (text: string) => void }) {
             setOn(!on);
           }}
         >
-          {on ? "Stop scanning" : "Scan with camera"}
+          {on ? "Stop Scanning" : "Scan with Camera"}
         </button>
       </div>
       {problem ? (

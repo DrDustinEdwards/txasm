@@ -42,6 +42,12 @@ export function allowedMimeTypesForCategory(category: DocumentCategory): readonl
   return isImageCategory(category) ? IMAGE_MIME_TYPES : [PDF_MIME_TYPE];
 }
 
+/** Why a file is refused for a category. */
+export const wrongFileType = (category: DocumentCategory) =>
+  isImageCategory(category)
+    ? "Brand images must be a PNG, JPEG, WebP, GIF, or SVG file."
+    : "The file must be a PDF.";
+
 export function fileKindForMime(mime: string): DocumentFileKind {
   return mime === PDF_MIME_TYPE ? "pdf" : "image";
 }

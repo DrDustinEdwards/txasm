@@ -25,7 +25,7 @@ import { requireRegistrationsEdition } from "~/lib/auth.server";
 import type { getDataAccess } from "~/lib/data-access";
 import { NotFoundError } from "~/lib/data-access";
 import { DATE_MEDIUM, DATE_TIME, formatDeadline } from "~/lib/format";
-import { lineItems } from "~/lib/registration-lines";
+import { changeLine, lineItems } from "~/lib/registration-lines";
 import { registrationStatus } from "~/lib/registration-status";
 import { registrationAction } from "~/lib/registration-actions.server";
 import { pageTitle } from "~/lib/site-meta";
@@ -55,7 +55,11 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 // shared money module out of this route's browser chunk, so it stays in the one chunk the public registration pages load.
 function moneyText(
   row: Row,
-  history: Array<{ amountCents: number }>,
+  history: Array<{
+    amountCents: number;
+    fromTotalCents: number | null;
+    toTotalCents: number | null;
+  }>,
 ): { amounts: Record<number, string>; refundInput: string } {
   const cents = [
     row.totalCents,
@@ -63,12 +67,15 @@ function moneyText(
     row.balanceCents,
     row.refundOwedCents,
     row.refundNotAssignedCents,
-    row.refundOwedCents + row.refundNotAssignedCents,
     row.paymentReceived?.amountCents ?? 0,
     row.paymentReceived?.owedCents ?? 0,
     0,
     ...lineItems(row).map((line) => line.cents),
-    ...history.map((change) => Math.abs(change.amountCents)),
+    ...history.flatMap((change) => [
+      Math.abs(change.amountCents),
+      change.fromTotalCents ?? 0,
+      change.toTotalCents ?? 0,
+    ]),
   ];
   return {
     amounts: Object.fromEntries(cents.map((c) => [c, formatMoney(c, row.currency)])),
@@ -138,12 +145,8 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
       <StatTiles label="Money" layout="balanced">
         <StatTile figure={money(row.totalCents)} label="Total" />
         <StatTile figure={money(row.paidCents)} label="Received" />
-        {owedBack ? (
-          <StatTile
-            figure={money(row.refundOwedCents + row.refundNotAssignedCents)}
-            label="Refund Due"
-            tone="warn"
-          />
+        {row.refundOwedCents > 0 ? (
+          <StatTile figure={money(row.refundOwedCents)} label="Refund Due" tone="warn" />
         ) : (
           <StatTile
             figure={money(canceled ? 0 : row.balanceCents)}
@@ -203,17 +206,7 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
                 {history.map((change) => (
                   <li key={change.id}>
                     <span className="when">{formatDate(change.createdAt, DATE_MEDIUM)}</span>
-                    <span>
-                      {change.kind === "refund"
-                        ? `Refund of ${money(change.amountCents)} recorded`
-                        : change.kind === "waiver"
-                          ? `${money(Math.abs(change.amountCents))} of the price forgiven, because that refund was not owed back`
-                          : change.kind === "transfer"
-                            ? `Handed over: ${change.fromText ?? ""} to ${change.toText ?? ""}`
-                            : `Changed from ${change.fromText ?? ""} to ${change.toText ?? ""}`}
-                      {" by "}
-                      {change.actorRole === "organizer" ? "an organizer" : "the registrant"}
-                    </span>
+                    <span>{changeLine(change, money)}</span>
                   </li>
                 ))}
               </ul>
@@ -280,6 +273,7 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
                         title: `Mark ${name} refunded?`,
                         body: [
                           `The registration shows as refunded. This records a refund; it does not send ${money(row.paidCents)} back. Use the payment provider for that.`,
+                          "The person who registered is emailed.",
                         ],
                         action: "Mark Refunded",
                       }}
@@ -295,11 +289,16 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
           {owedBack ? (
             <Panel title="Refund" id="refund">
               <Stack gap={3}>
-                <Text>
-                  {row.refundOwedCents > 0
-                    ? `${money(row.refundOwedCents)} is owed back.`
-                    : `${money(row.refundNotAssignedCents)} was refunded by the payment provider and is not assigned to this registration yet.`}
-                </Text>
+                {row.refundOwedCents > 0 ? (
+                  <Text>{money(row.refundOwedCents)} is owed back.</Text>
+                ) : null}
+                {row.refundNotAssignedCents > 0 ? (
+                  <Text>
+                    {money(row.refundNotAssignedCents)} was already refunded by the payment provider
+                    and is not recorded for a registration yet.
+                  </Text>
+                ) : null}
+                <Text>Recording a refund emails the person who registered.</Text>
                 <IntentForm
                   intent="refundReturned"
                   fields={fields}

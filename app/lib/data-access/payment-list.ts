@@ -1,7 +1,7 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { BUYER_FAVOR, type PaymentAttemptStatus } from "../vocab";
-import { needsAttention, pickCase } from "./payment-flags";
+import { needsAttention, pickCase, stillBehind } from "./payment-flags";
 import { refundEntriesByPayment } from "./registration-save";
 import {
   type Actor,
@@ -16,8 +16,8 @@ import {
 // The treasurer's view of a meeting's money: every payment with what PayPal took and kept, what went back, and what needs
 // an organizer. Read-only except that an admin marks a stranger event handled.
 
-// Statuses that took money, or may have: the list's default. The rest are attempts that never reached a capture.
-const NOT_TAKEN: PaymentAttemptStatus[] = ["created", "failed"];
+// Attempts that took no money, or none that the provider has confirmed; the rest are the list's default.
+const NOT_TAKEN: PaymentAttemptStatus[] = ["created", "pending", "failed"];
 
 export interface PaymentFlags {
   mismatch: boolean;
@@ -81,6 +81,7 @@ export function createPaymentList(db: DB) {
             categoryLabel: schema.registration.categoryLabel,
             status: schema.registration.status,
             paymentStatus: schema.registration.paymentStatus,
+            behind: stillBehind,
           })
           .from(schema.paymentRegistration)
           .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
@@ -119,14 +120,17 @@ export function createPaymentList(db: DB) {
       }
       return payments.map((p) => {
         const covers = lines.filter((line) => line.paymentId === p.id);
-        const took = !NOT_TAKEN.includes(p.status) && p.status !== "pending";
+        const took = !NOT_TAKEN.includes(p.status);
         const gross = took ? (p.capturedCents ?? p.amountCents) : null;
         const flags: PaymentFlags = {
           mismatch: p.status === "mismatch",
           duplicate: p.status === "duplicate",
           orphan:
             p.status === "completed" &&
-            covers.some((line) => line.status === "canceled" && line.paymentStatus === "unpaid"),
+            covers.some(
+              (line) =>
+                line.status === "canceled" && line.paymentStatus === "unpaid" && line.behind,
+            ),
           unassignedRefundCents:
             p.status === "completed" ? Math.max(0, p.refundedCents - (assigned.get(p.id) ?? 0)) : 0,
           unreported: (cases.get(p.id) ?? []).some(
@@ -147,7 +151,7 @@ export function createPaymentList(db: DB) {
           // A payment refunded in full shows the whole of what it took as refunded.
           refundedTotalCents:
             p.status === "refunded" ? Math.max(p.refundedCents, gross ?? 0) : p.refundedCents,
-          taken: p.status !== "created" && p.status !== "failed",
+          taken: took,
           flags,
           flagged:
             flags.mismatch ||

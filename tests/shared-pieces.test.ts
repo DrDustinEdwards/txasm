@@ -5,6 +5,7 @@ import { ValidationError } from "../app/lib/data-access/core";
 import { boughtLine } from "../app/lib/registration-lines";
 import { topIn } from "../app/lib/data-access/people-find";
 import { leadingAction } from "../app/lib/page-action";
+import { newlySeen } from "../app/components/code-scanner";
 import { isSending } from "../app/components/intent-form";
 import { joinMeta } from "../app/lib/format";
 import { queryList } from "capsomer/behavior/admin-list";
@@ -63,6 +64,15 @@ test("notifyMessage tells emailed, email off and a failed send apart", () => {
 });
 
 // A row's facts read "Jane Doe · Graduate · Poster" on every list, never "Jane Doe . Graduate".
+test("a ticket held in front of the camera is read once, and again after it has been away", () => {
+  const seen = new Map<string, number>();
+  const read = (now: number) => newlySeen(seen, "T1", now);
+  assert.equal(read(0), true);
+  for (let now = 250; now <= 9000; now += 250) assert.equal(read(now), false, String(now));
+  assert.equal(newlySeen(seen, "T2", 9000), true);
+  assert.equal(read(13_000), true);
+});
+
 test("joinMeta joins with the middle dot and leaves out empty facts", () => {
   assert.equal(
     joinMeta(["Jane Doe", null, "Graduate", "", undefined, "Poster"]),

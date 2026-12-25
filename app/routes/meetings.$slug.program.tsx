@@ -13,6 +13,7 @@ import {
   type SpeakerPublic,
   type SponsorPublic,
 } from "~/lib/data-access";
+import { abstractsArePublic } from "~/lib/data-access/program-model";
 import { MEETING_ZONE, joinParts } from "~/lib/format";
 import { formatDate } from "capsomer/behavior/time";
 import { dateRange, meetingDocs } from "~/lib/meeting-display";
@@ -69,6 +70,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   return {
     slug: edition.slug,
     archive,
+    abstractsPublic: abstractsArePublic(edition),
     edition: {
       name: edition.name,
       meetingStartsAt: edition.meetingStartsAt,
@@ -217,7 +219,7 @@ function SponsorList({ sponsors }: { sponsors: SponsorPublic[] }) {
 }
 
 export default function PublicProgram({ loaderData }: Route.ComponentProps) {
-  const { edition, program, slug, archive } = loaderData;
+  const { edition, program, slug, archive, abstractsPublic } = loaderData;
   const dateLine = dateRange(edition.meetingStartsAt, edition.meetingEndsAt);
   const venueLine = joinParts([edition.venueName, edition.city]);
   const hasProgram = program.days.length > 0;
@@ -238,7 +240,7 @@ export default function PublicProgram({ loaderData }: Route.ComponentProps) {
           {edition.name} Program
         </Title>
         <p className="cap-muted">{[dateLine, venueLine].filter(Boolean).join(" · ")}</p>
-        {hasProgram ? (
+        {hasProgram && program.speakers.length + program.sponsors.length > 0 ? (
           <nav aria-label="On this page" className="page-jump">
             {program.speakers.length > 0 ? <a href="#speakers-h">Invited Speakers</a> : null}
             {program.sponsors.length > 0 ? <a href="#sponsors-h">Sponsors</a> : null}
@@ -249,16 +251,20 @@ export default function PublicProgram({ loaderData }: Route.ComponentProps) {
       {!hasProgram ? (
         <Stack gap={3} as="section" aria-label="Program documents">
           {archive.length === 0 ? <p>No program posted.</p> : null}
-          <ul className="pt-archive">
-            {archive.map((a) => (
-              <li key={a.href}>
-                <Link to={a.href}>{a.label}</Link>
-              </li>
-            ))}
-            <li>
-              <Link to={`/meetings/${slug}/abstracts`}>Abstracts</Link>
-            </li>
-          </ul>
+          {archive.length > 0 || abstractsPublic ? (
+            <ul className="pt-archive">
+              {archive.map((a) => (
+                <li key={a.href}>
+                  <Link to={a.href}>{a.label}</Link>
+                </li>
+              ))}
+              {abstractsPublic ? (
+                <li>
+                  <Link to={`/meetings/${slug}/abstracts`}>Abstracts</Link>
+                </li>
+              ) : null}
+            </ul>
+          ) : null}
         </Stack>
       ) : (
         <Stack gap={6}>

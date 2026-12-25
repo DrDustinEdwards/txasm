@@ -6,7 +6,7 @@ import type { Route } from "./+types/chair";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { refuse, requireActor } from "~/lib/auth.server";
+import { refuse, requireAdminEntry } from "~/lib/auth.server";
 import { can, getDataAccess } from "~/lib/data-access";
 import { publicWaits } from "~/lib/data-access/program-model";
 import { PublicWaits } from "~/components/public-waits";
@@ -19,10 +19,10 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Chair Portal"));
 }
 
-// The chair's front door: their meetings, and under each the pages a chair may open. Any signed-in person may ask; one
-// with no chair grant is told so by a 403 (the data access refuses).
+// The chair's front door: their meetings, and under each the pages a chair may open. An admin, who chairs every meeting,
+// comes through Access; an officer who chairs none is refused by the data access.
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const { actor } = await requireActor(request);
+  const { actor } = await requireAdminEntry(request);
   const { env } = context.get(cloudflareContext);
   try {
     const editions = await getDataAccess(env).editions.listForChair(actor);

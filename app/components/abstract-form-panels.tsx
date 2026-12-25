@@ -1,7 +1,7 @@
 import { Check, Field, TextField } from "capsomer/react/field";
 import { Panel } from "capsomer/react/panel";
 import { RichTextField } from "capsomer/react/rich-text-field";
-import { BODY_TAGS, TITLE_TAGS } from "~/lib/richtext";
+import { BODY_TAGS } from "~/lib/richtext";
 import {
   ABSTRACT_LEVEL_LABELS,
   type AbstractLevel,
@@ -46,7 +46,7 @@ export function AbstractPanel({
           <RichTextField
             name="title"
             label="Title"
-            tags={TITLE_TAGS}
+            tags={BODY_TAGS}
             initialHTML={title}
             error={errorFor(errors, "title")}
             required

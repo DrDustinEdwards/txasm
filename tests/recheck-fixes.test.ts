@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { withDeadlineYear } from "../app/lib/nominations";
+import { meetingDay } from "../app/lib/format";
 import { eventDate } from "../app/lib/site-meta";
 import { DECISION_OUTCOME_ACTIONS, DECISION_OUTCOME_LABELS, reviewSummary } from "../app/lib/vocab";
 import { resolveSettings } from "../app/lib/data-access/settings";
@@ -66,8 +67,10 @@ test("a meeting's dates in structured data keep its last day", () => {
   // Typed as Central dates with no time: midnight CDT is 05:00 UTC, midnight CST 06:00 UTC.
   assert.equal(eventDate(new Date("2027-10-16T05:00:00.000Z")), "2027-10-16");
   assert.equal(eventDate(new Date("2027-01-16T06:00:00.000Z")), "2027-01-16");
-  // The archive's dates at midnight UTC are days too; a real time of day stays an instant.
-  assert.equal(eventDate(new Date("2026-10-15T00:00:00.000Z")), "2026-10-15");
+  // A real time of day stays an instant, 7:00 PM in summer (midnight UTC) included, and its day is the Central one.
+  const evening = new Date("2027-03-20T00:00:00.000Z");
+  assert.equal(eventDate(evening), "2027-03-20T00:00:00.000Z");
+  assert.equal(meetingDay(evening), "2027-03-19");
   assert.equal(eventDate(new Date("2027-10-14T14:00:00.000Z")), "2027-10-14T14:00:00.000Z");
   assert.equal(eventDate(null), undefined);
 });

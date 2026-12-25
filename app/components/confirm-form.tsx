@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Form, type FetcherWithComponents } from "react-router";
 import { confirmSubmit } from "capsomer/behavior/confirm-dialog";
-import { useSending } from "./intent-form";
+import { HiddenFields, useSending } from "./intent-form";
 
 type ActionProps = {
   intent: string;
@@ -77,10 +77,7 @@ function ActionForm({
       preventScrollReset={keepScroll}
       className={controls ? "cap-stack" : undefined}
     >
-      <input type="hidden" name="intent" value={intent} />
-      {Object.entries(fields).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
-      ))}
+      <HiddenFields intent={intent} fields={fields} />
       {controls}
       {controls ? <div>{button}</div> : button}
     </FormComponent>

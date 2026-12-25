@@ -7,11 +7,11 @@
 // that does not change the constrained column is let through. `--violations` prints a query that lists existing rows
 // that break a rule, to run before the deploy (docs/cutover.md).
 //
-//   npx tsx scripts/db-constraints.ts               the migration SQL (drizzle/0061_check_triggers.sql is this, exactly; --later is 0067, --flows is 0073)
+//   npx tsx scripts/db-constraints.ts               the migration SQL (drizzle/0061_check_triggers.sql is this, exactly; LATER_STEPS has a flag for each later one)
 //   npx tsx scripts/db-constraints.ts --violations  queries listing each rule some row breaks
 //
 // The word lists come from the Drizzle schema (every text column with an enum, every boolean), so a new value added to
-// the schema needs a migration that adds triggers for it (laterMigrationSql); tests/constraints.test.ts fails until it
+// the schema needs a migration that adds triggers for it (a LATER_STEPS entry); tests/constraints.test.ts fails until it
 // is. The money, count and score rules are the list at the end of this file.
 import { is } from "drizzle-orm";
 import { getTableConfig, SQLiteTable } from "drizzle-orm/sqlite-core";
@@ -178,12 +178,20 @@ export function constraintRules(): Rule[] {
   return [...schemaRules(), ...moneyAndScoreRules()];
 }
 
-// Rules the schema gained after 0061 was written: a table's triggers are fixed when its migration runs, so these come in
-// later migrations (0067, 0073, 0080, 0082, 0084, then 0087, then 0090, then 0092, then 0094, then 0095) that each add another pair of triggers, and the earlier files stay exactly what
-// they printed. A null list is a whole new table.
+// Rules the schema gained after 0061 was written: a table's triggers are fixed when its migration runs and dropping one is
+// a contract migration, so each later migration adds another pair, named with its suffix, and the earlier files stay
+// exactly what they printed. A null list is a whole new table. `flag` is the script's option that prints the step.
 type LaterColumns = Record<string, string[] | null>;
-const LATER: { suffix: string; columns: LaterColumns }[] = [
+interface LaterStep {
+  file: string;
+  flag: string;
+  suffix: string;
+  columns: LaterColumns;
+}
+export const LATER_STEPS: LaterStep[] = [
   {
+    file: "0067_people_check_triggers.sql",
+    flag: "--later",
     suffix: "_later",
     columns: {
       award: ["for_students"],
@@ -192,6 +200,8 @@ const LATER: { suffix: string; columns: LaterColumns }[] = [
     },
   },
   {
+    file: "0073_flows_check_triggers.sql",
+    flag: "--flows",
     suffix: "_flows",
     columns: {
       edition: ["hide_authors_from_reviewers"],
@@ -199,6 +209,8 @@ const LATER: { suffix: string; columns: LaterColumns }[] = [
     },
   },
   {
+    file: "0080_entry_check_triggers.sql",
+    flag: "--change",
     suffix: "_paid",
     columns: {
       registration: ["balance_cents"],
@@ -206,9 +218,21 @@ const LATER: { suffix: string; columns: LaterColumns }[] = [
       payment: ["refunded_cents"],
     },
   },
-  { suffix: "_refunds", columns: { payment_refund: null } },
-  { suffix: "_held", columns: { registration: ["held_by_attendee"] } },
   {
+    file: "0082_refund_check_triggers.sql",
+    flag: "--refunds",
+    suffix: "_refunds",
+    columns: { payment_refund: null },
+  },
+  {
+    file: "0084_held_check_triggers.sql",
+    flag: "--held",
+    suffix: "_held",
+    columns: { registration: ["held_by_attendee"] },
+  },
+  {
+    file: "0087_dispute_check_triggers.sql",
+    flag: "--disputes",
     suffix: "_disputes",
     columns: {
       payment: ["fee_cents", "net_cents"],
@@ -217,6 +241,8 @@ const LATER: { suffix: string; columns: LaterColumns }[] = [
     },
   },
   {
+    file: "0090_test_meeting.sql",
+    flag: "--test-meeting",
     suffix: "_test_meeting",
     columns: {
       edition: ["is_test"],
@@ -224,11 +250,33 @@ const LATER: { suffix: string; columns: LaterColumns }[] = [
       payment: ["is_test", "pretend"],
     },
   },
-  { suffix: "_member_list", columns: { member_list_entry: ["email_added", "person_created"] } },
-  { suffix: "_spelling", columns: { member_list_entry: ["spelling_added"] } },
-  { suffix: "_charts", columns: { platform_settings: ["show_archive_charts"] } },
-  { suffix: "_approvals", columns: { abstract: ["approvals_confirmed"] } },
   {
+    file: "0092_member_list.sql",
+    flag: "--member-list",
+    suffix: "_member_list",
+    columns: { member_list_entry: ["email_added", "person_created"] },
+  },
+  {
+    file: "0094_member_list_spelling_added.sql",
+    flag: "--spelling",
+    suffix: "_spelling",
+    columns: { member_list_entry: ["spelling_added"] },
+  },
+  {
+    file: "0095_archive_charts.sql",
+    flag: "--charts",
+    suffix: "_charts",
+    columns: { platform_settings: ["show_archive_charts"] },
+  },
+  {
+    file: "0097_abstract_approvals.sql",
+    flag: "--approvals",
+    suffix: "_approvals",
+    columns: { abstract: ["approvals_confirmed"] },
+  },
+  {
+    file: "0099_judging_rubrics.sql",
+    flag: "--rubrics",
     suffix: "_rubrics",
     columns: {
       award: ["competition_level", "competition_format"],
@@ -237,6 +285,8 @@ const LATER: { suffix: string; columns: LaterColumns }[] = [
     },
   },
   {
+    file: "0100_meeting_plan.sql",
+    flag: "--planning",
     suffix: "_planning",
     columns: {
       meeting_plan: null,
@@ -276,7 +326,7 @@ const levelRuleAt0061 = (rule: Rule): Rule => {
 /** The rules as 0061 wrote them. */
 export const rulesAt0061 = (): Rule[] =>
   constraintRules()
-    .filter((rule) => !LATER.some((step) => inColumns(step.columns, rule)))
+    .filter((rule) => !LATER_STEPS.some((step) => inColumns(step.columns, rule)))
     .map((rule) => (isAbstractLevel(rule) ? levelRuleAt0061(rule) : rule));
 
 /**
@@ -285,23 +335,18 @@ export const rulesAt0061 = (): Rule[] =>
  */
 export function widenedAbstractLevelsSql(): string {
   const abstractRules = constraintRules().filter(
-    (rule) => rule.table === "abstract" && !LATER.some((step) => inColumns(step.columns, rule)),
+    (rule) =>
+      rule.table === "abstract" && !LATER_STEPS.some((step) => inColumns(step.columns, rule)),
   );
   return `DROP TRIGGER IF EXISTS ${ident("ck_abstract_ins")};\n--> statement-breakpoint\nDROP TRIGGER IF EXISTS ${ident("ck_abstract_upd")};\n--> statement-breakpoint\n${migrationSql(abstractRules)}`;
 }
 
-/**
- * 0067 (step 0), 0073 (step 1) and 0080 (step 2): triggers for the rules that step gained, beside the ones already made. A trigger is
- * fixed when its migration runs and dropping one is a contract migration, so a table whose rules grew gets another
- * pair, named with the step's suffix, and the old pairs stay.
- */
-export function laterMigrationSql(step = 0): string {
-  const { suffix, columns } = LATER[step];
-  return migrationSql(
+/** The triggers for the rules one later step gained. */
+export const laterMigrationSql = ({ suffix, columns }: LaterStep): string =>
+  migrationSql(
     constraintRules().filter((rule) => inColumns(columns, rule)),
     suffix,
   );
-}
 
 function byTable(rules: Rule[]): Map<string, Rule[]> {
   const grouped = new Map<string, Rule[]>();

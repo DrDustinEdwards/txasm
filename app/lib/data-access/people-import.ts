@@ -3,7 +3,7 @@ import { isEmail } from "@dustinedwards/site-runtime/email";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, can, runBatch } from "./core";
-import { topIn } from "./people-find";
+import { fileContact, onFile, topIn } from "./people-find";
 import { normalizeName } from "./people-names";
 
 // Attaching imported contact addresses (migration 0065). An operator stages rows from an outside list in contact_import with
@@ -67,7 +67,7 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
       })
       .from(schema.abstract)
       .where(inArray(schema.abstract.editionId, inMeetings)),
-    db.select().from(schema.personEmail),
+    db.select().from(schema.personEmail).where(onFile),
     // Who each merged person now is, read once: asking person by person cost one database trip each.
     db
       .select({ id: schema.person.id, mergedIntoId: schema.person.mergedIntoId })
@@ -140,8 +140,8 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
     }
     if (found.size === 1) personId = [...found][0];
     // (b) an address already on file
-    const onFile = filed.get(email);
-    if (!personId && onFile) personId = top(onFile.personId);
+    const held = filed.get(email);
+    if (!personId && held) personId = top(held.personId);
     if (!personId && fresh.has(name)) personId = fresh.get(name)!;
     else if (!personId) {
       const named =
@@ -166,17 +166,17 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
       });
       continue;
     }
-    if (!onFile) {
+    if (!held) {
       filed.set(email, { personId, at });
       planned.push({ row, outcome: { kind: "attach", personId, at } });
-    } else if (top(onFile.personId) !== personId) {
+    } else if (top(held.personId) !== personId) {
       planned.push({
         row,
         outcome: { kind: "conflict", reason: "The address belongs to another person." },
       });
-    } else if (at && (!onFile.at || at > onFile.at)) {
-      filed.set(email, { personId: onFile.personId, at });
-      planned.push({ row, outcome: { kind: "update", personId: onFile.personId, at } });
+    } else if (at && (!held.at || at > held.at)) {
+      filed.set(email, { personId: held.personId, at });
+      planned.push({ row, outcome: { kind: "update", personId: held.personId, at } });
     } else {
       planned.push({ row, outcome: { kind: "unchanged", personId } });
     }
@@ -225,16 +225,7 @@ export function createPeopleImport(db: DB) {
         if (outcome.kind === "attach" || outcome.kind === "create") {
           report.attached += 1;
           statements.push(
-            db
-              .insert(schema.personEmail)
-              .values({
-                personId: outcome.personId,
-                email,
-                source: "imported",
-                verified: false,
-                lastUsedAt: outcome.at,
-              })
-              .onConflictDoNothing(),
+            fileContact(db, { personId: outcome.personId, email, lastUsedAt: outcome.at }),
           );
         } else if (outcome.kind === "update") {
           report.updated += 1;

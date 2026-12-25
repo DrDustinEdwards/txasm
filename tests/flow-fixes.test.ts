@@ -1,5 +1,6 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
+import { generatePdf } from "../app/lib/generated-pdf.server";
 import { tickOnlyAffiliation } from "../app/lib/abstract-ticks";
 import { spaceSlashes, splitName } from "../app/lib/format";
 import { newestMeetingFirst } from "../app/lib/vocab";
@@ -449,6 +450,64 @@ test("two chairs who start a document together: one gets it", async () => {
     da.documents.recordGenerating(admin, input),
   ]);
   assert.deepEqual(results.map((r) => r.status).sort(), ["fulfilled", "rejected"]);
+});
+
+test("a published PDF whose last run failed can still be renamed, and one with no file is not published", async () => {
+  const made = await da.editions.create(admin, { name: "Fall 2047", season: "fall", year: 2047 });
+  const input = { editionId: made.id, category: "program" as const };
+  const { id } = await da.documents.recordGenerating(admin, input);
+  await da.documents.recordFailed(admin, id);
+  await assert.rejects(da.documents.publish(admin, id), /Generate the document/);
+  await da.documents.recordReady(admin, id, { r2Key: "p.pdf", fileName: "p.pdf" });
+  await da.documents.publish(admin, id);
+  await da.documents.recordFailed(admin, id);
+  assert.equal((await da.documents.update(admin, id, { title: "Program" }))?.title, "Program");
+});
+
+test("a meeting's word limit has the same ceiling as the site's", async () => {
+  const made = await da.editions.create(admin, { name: "Fall 2048", season: "fall", year: 2048 });
+  await da.editions.update(admin, made.id, { abstractWordLimit: 5000 });
+  const over = da.editions.update(admin, made.id, { abstractWordLimit: 5001 });
+  await assert.rejects(over, /from 1 to 5000/);
+});
+
+test("a generated PDF whose row cannot be saved leaves no file behind", async () => {
+  const made = await da.editions.create(admin, {
+    name: "Spring 2046",
+    season: "spring",
+    year: 2046,
+  });
+  const files = new Set<string>();
+  const env = {
+    BOOKS: {
+      put: async (key: string) => void files.add(key),
+      delete: async (key: string) => void files.delete(key),
+    },
+  } as unknown as Env;
+  let stored = 0;
+  const failing = {
+    ...da,
+    documents: {
+      ...da.documents,
+      recordReady: async () => {
+        stored = files.size;
+        throw new Error("no database");
+      },
+    },
+  } as typeof da;
+  const result = await generatePdf(env, failing, admin, {
+    editionId: made.id,
+    category: "abstract_book",
+    stem: "book",
+    html: "",
+    origin: "https://txasm.org",
+    what: "the book",
+    fileName: () => "book.pdf",
+    render: async () => new Uint8Array([1]),
+  });
+  assert.equal(result, "failed");
+  assert.equal(stored, 1);
+  assert.equal(files.size, 0);
 });
 
 test("a file kept from an earlier run keeps the time it was generated", async () => {

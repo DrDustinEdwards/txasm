@@ -71,6 +71,8 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     "The name badges",
     TRUE_SIZE_PDF_OPTIONS,
   );
+  // The page's HTML, for checking the layout, prints nothing.
+  if (new URL(request.url).searchParams.get("preview") === "1") return response;
   try {
     await da.badges.markPrinted(
       actor,

@@ -8,7 +8,8 @@ import type { FieldSpec } from "capsomer/behavior/schema-form";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { AdminForm } from "~/components/admin-form";
 import { FormSection, SectionedPage } from "~/components/form-layout";
-import { fieldErrorsOf } from "~/lib/field-errors";
+import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
+import type { FooterLink } from "~/lib/footer-links";
 import type { Route } from "./+types/admin.settings";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
@@ -16,14 +17,9 @@ import { PARENT_ORGANIZATION } from "~/lib/brand";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireAdmin } from "~/lib/auth.server";
-import {
-  ValidationError,
-  getDataAccess,
-  type FooterLink,
-  type PlatformSettingsPatch,
-} from "~/lib/data-access";
+import { ValidationError, getDataAccess, type PlatformSettingsPatch } from "~/lib/data-access";
 import { readForm } from "@dustinedwards/site-runtime/body";
-import { formError, parseYear, FORM_LIMIT } from "~/lib/form.server";
+import { formError, FORM_LIMIT } from "~/lib/form.server";
 import "~/styles/member.css";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -37,20 +33,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return { settings };
 }
 
-function parseWordLimit(value: FormDataEntryValue | null): number {
-  const raw = String(value ?? "").trim();
-  const n = Number(raw);
-  if (!Number.isInteger(n)) {
-    throw new ValidationError("The default word limit must be a whole number.");
-  }
-  return n;
-}
-
-function parseWhole(value: FormDataEntryValue | null, name: string): number {
-  const n = Number(String(value ?? "").trim());
-  if (!Number.isInteger(n)) throw new ValidationError(`${name} must be a whole number.`);
-  return n;
-}
+/** A typed number for the data layer to check: empty is null, and words are not a number. */
+const numberOf = (form: FormData, name: string) => {
+  const raw = String(form.get(name) ?? "").trim();
+  return raw ? Number(raw) : null;
+};
 
 function parseFooterLinks(form: FormData): FooterLink[] {
   const rows = rowsFromForm(form, "footerLinks", ["label", "url"]);
@@ -58,8 +45,7 @@ function parseFooterLinks(form: FormData): FooterLink[] {
   return rows.map(({ label, url }) => ({ label: label ?? "", url: url ?? "" }));
 }
 
-// The settings form's fields, by section. The action reads them itself (parseYear, parseWordLimit) so
-// its messages stay in the admin's words; data-access validates and authorizes the write.
+// The settings form's fields, by section. Data-access checks each value and authorizes the write.
 const IDENTITY: FieldSpec[] = [
   {
     key: "shortName",
@@ -148,14 +134,14 @@ export async function action({ request, context }: Route.ActionArgs) {
       shortName: String(form.get("shortName") ?? ""),
       orgFullName: String(form.get("orgFullName") ?? ""),
       tagline: String(form.get("tagline") ?? ""),
-      foundingYear: parseYear(form.get("foundingYear"), "Founding year"),
+      foundingYear: numberOf(form, "foundingYear"),
       contactEmail: String(form.get("contactEmail") ?? ""),
       facebookUrl: String(form.get("facebookUrl") ?? ""),
       footerLinks: parseFooterLinks(form),
-      defaultAbstractWordLimit: parseWordLimit(form.get("defaultAbstractWordLimit")),
-      activeMonths: parseWhole(form.get("activeMonths"), "Active months"),
+      defaultAbstractWordLimit: numberOf(form, "defaultAbstractWordLimit") ?? 0,
+      activeMonths: numberOf(form, "activeMonths") ?? 0,
       refundsEndAtEarlyDeadline: form.get("refundsEndAtEarlyDeadline") !== null,
-      deletedRecordYears: parseWhole(form.get("deletedRecordYears"), "Years to keep a record"),
+      deletedRecordYears: numberOf(form, "deletedRecordYears") ?? 0,
       showArchiveCharts: form.get("showArchiveCharts") !== null,
     };
     await getDataAccess(env).settings.update(actor, patch);
@@ -179,6 +165,8 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
   const { settings } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
+  const errors = fieldErrorsOf(actionData);
+  const marks = errors.map(({ id, text }) => ({ key: id, text }));
 
   const [footerLinks, setFooterLinks] = useState<FooterLink[]>(() => settings.footerLinks);
   // After a save the page shows the links as stored (blank rows the server dropped go), not the rows as typed.
@@ -198,12 +186,12 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
           submit="Save Settings"
           busy="Saving..."
           cancelTo="/admin"
-          errors={fieldErrorsOf(actionData)}
+          errors={errors}
           post={actionData}
           sticky
         >
           <FormSection title="Identity" id="identity">
-            <SchemaFields specs={IDENTITY} values={settings} />
+            <SchemaFields specs={IDENTITY} values={settings} errors={marks} />
           </FormSection>
 
           <FormSection
@@ -213,6 +201,7 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
           >
             <RepeaterField
               legend={<span className="cap-sr-only">Footer Links</span>}
+              error={errorFor(errors, "footer")}
               rows={footerLinks}
               onChange={setFooterLinks}
               newRow={() => ({ label: "", url: "" })}
@@ -243,19 +232,19 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
           </FormSection>
 
           <FormSection title="Abstracts" id="abstracts">
-            <SchemaFields specs={DEFAULTS} values={settings} />
+            <SchemaFields specs={DEFAULTS} values={settings} errors={marks} />
           </FormSection>
 
           <FormSection title="Registration" id="registration">
-            <SchemaFields specs={REGISTRATION} values={settings} />
+            <SchemaFields specs={REGISTRATION} values={settings} errors={marks} />
           </FormSection>
 
           <FormSection title="People" id="people">
-            <SchemaFields specs={PEOPLE} values={settings} />
+            <SchemaFields specs={PEOPLE} values={settings} errors={marks} />
           </FormSection>
 
           <FormSection title="Charts" id="charts">
-            <SchemaFields specs={CHARTS} values={settings} />
+            <SchemaFields specs={CHARTS} values={settings} errors={marks} />
           </FormSection>
         </AdminForm>
       </SectionedPage>

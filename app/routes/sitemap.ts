@@ -1,7 +1,7 @@
-// /sitemap.xml: the public pages, every public meeting's program and abstract listing, each award,
-// every accepted abstract, each award, each person with a public page, and each newsletter and archive document, each with the date it last changed
-// where the data holds one (da.sitemap.lastModified); an index page takes the newest of what it lists, and a page no row
-// dates takes the day its text last changed (page-dates.server.ts).
+// /sitemap.xml: the public pages, every public meeting's program and abstract listing, every accepted
+// abstract, each award, and each newsletter and archive document, each with the date it last changed where the data holds
+// one (da.sitemap.lastModified); an index page takes the newest of what it lists, and a page no row dates takes the day
+// its text last changed (page-dates.server.ts).
 import { sitemapDocument } from "@drdustinedwards/site-helpers/sitemap";
 import { pageRecordStore, TRACKED_PATHS } from "~/lib/page-dates.server";
 import { getDataAccess } from "~/lib/data-access";
@@ -67,7 +67,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
       return meetingPages(m, withProgram).map(({ path }) => ({ path, lastmod }));
     }),
     // A meeting known only from its printed program or abstract book has a page too (meeting-archive.server.ts).
-    ...documentOnlyMeetings(meetings, meetingDocs).map((m) => ({
+    ...documentOnlyMeetings(meetingDocs).map((m) => ({
       path: `/meetings/${m.slug}`,
       // When its printed program or abstract book last changed: the page is made from them.
       lastmod: newest(

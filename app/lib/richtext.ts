@@ -4,8 +4,7 @@
 
 import { sanitizeRichText } from "capsomer/behavior/rich-text-field";
 
-export const TITLE_TAGS = ["em", "sup", "sub"] as const;
 export const BODY_TAGS = ["em", "sup", "sub"] as const;
 
-export const sanitizeTitle = (input: string): string => sanitizeRichText(input, TITLE_TAGS);
+export const sanitizeTitle = (input: string): string => sanitizeRichText(input, BODY_TAGS);
 export const sanitizeBody = (input: string): string => sanitizeRichText(input, BODY_TAGS);

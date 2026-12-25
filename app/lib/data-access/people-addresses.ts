@@ -1,9 +1,10 @@
-import { and, asc, eq, isNull, ne } from "drizzle-orm";
+import { and, asc, eq, isNull, ne, not } from "drizzle-orm";
+import { inList } from "@dustinedwards/site-runtime/d1";
 import { base64url, sha256Hex } from "@dustinedwards/site-runtime/encoding";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import * as schema from "../../db/schema";
 import { type DB, ValidationError } from "./core";
-import { personIdForEmail, topPersonId } from "./people-find";
+import { mergedGroup, personIdForEmail, provesIdentity, topPersonId } from "./people-find";
 import { normalizeName, splitPersonName } from "./people-names";
 
 // The addresses on a signed-in person's own record (/account). The sign-in address is theirs by signing in; another
@@ -72,11 +73,12 @@ export function createPersonAddresses(db: DB) {
     return row;
   }
 
+  /** Every address on the person's record, the ones on records merged into it included. */
   async function mine(personId: string) {
     return db
       .select()
       .from(schema.personEmail)
-      .where(eq(schema.personEmail.personId, personId))
+      .where(inList(schema.personEmail.personId, await mergedGroup(db, personId)))
       .orderBy(asc(schema.personEmail.createdAt));
   }
 
@@ -116,6 +118,43 @@ export function createPersonAddresses(db: DB) {
             ),
           ),
       ]);
+    },
+
+    /**
+     * An account's sign-in address changed, confirmed from both addresses: the new one is filed as proved on the person
+     * the old one finds, so the account keeps its record. One proved for another person already stays theirs.
+     */
+    async moveSignInAddress(from: string, to: string): Promise<void> {
+      const [old, email] = [lower(from), lower(to)];
+      const personId = await personIdForEmail(db, old);
+      if (!personId) return;
+      const [was] = await db
+        .select({ preferred: schema.personEmail.preferred })
+        .from(schema.personEmail)
+        .where(eq(schema.personEmail.email, old));
+      const mineNow = { personId, source: "account" as const, verified: true };
+      const [filed] = await db
+        .insert(schema.personEmail)
+        .values({ ...mineNow, email })
+        .onConflictDoUpdate({
+          target: schema.personEmail.email,
+          set: mineNow,
+          setWhere: not(provesIdentity!),
+        })
+        .returning({ id: schema.personEmail.id });
+      // Mail follows the sign-in address when it went to the old one.
+      if (filed && was?.preferred) {
+        await db.batch([
+          db
+            .update(schema.personEmail)
+            .set({ preferred: false })
+            .where(eq(schema.personEmail.email, old)),
+          db
+            .update(schema.personEmail)
+            .set({ preferred: true })
+            .where(eq(schema.personEmail.id, filed.id)),
+        ]);
+      }
     },
 
     /** The addresses on the signed-in person's record, the sign-in address marked; null when they have no person yet. */
@@ -244,12 +283,13 @@ export function createPersonAddresses(db: DB) {
     async setPreferred(user: Signer, addressId: string): Promise<void> {
       const row = await ownRow(user, addressId);
       if (!row.verified) throw new ValidationError("Confirm the address first.");
+      const group = await mergedGroup(db, await topPersonId(db, row.personId));
       await db.batch([
         db
           .update(schema.personEmail)
           .set({ preferred: false })
           .where(
-            and(eq(schema.personEmail.personId, row.personId), ne(schema.personEmail.id, row.id)),
+            and(inList(schema.personEmail.personId, group), ne(schema.personEmail.id, row.id)),
           ),
         db
           .update(schema.personEmail)

@@ -10,8 +10,8 @@ the pull request.
 
 ## 1. Boot the app on a local D1
 
-From the repo root, on the repo's Node (`.nvmrc`; in a cloud session put the Node
-26 the SessionStart hook installs on PATH):
+From the repo root, on the repo's Node (`.nvmrc`; a cloud session may start on
+an older one):
 
 ```sh
 npm ci

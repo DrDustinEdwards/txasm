@@ -19,10 +19,16 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Emails"));
 }
 
-const OUTCOME_TONES = { sent: "ok", not_configured: "warn", failed: "crit" } as const;
+const OUTCOME_TONES = {
+  sending: "warn",
+  sent: "ok",
+  not_configured: "warn",
+  failed: "crit",
+} as const;
 const OUTCOME_LABELS = {
+  sending: "Not Confirmed",
   sent: "Sent",
-  not_configured: "Not Sent, Email Is Off",
+  not_configured: "Email Off",
   failed: "Failed",
 } as const;
 
@@ -120,7 +126,7 @@ export default function EditionEmails({ loaderData }: Route.ComponentProps) {
       cell: (row) => (
         <Pill tone={OUTCOME_TONES[row.outcome]}>
           {OUTCOME_LABELS[row.outcome]}
-          {row.detail ? ` (${row.detail})` : ""}
+          {row.outcome === "failed" && row.detail ? ` (${row.detail})` : ""}
         </Pill>
       ),
     },

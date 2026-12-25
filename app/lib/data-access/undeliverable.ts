@@ -1,4 +1,4 @@
-import { type AnyColumn, and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { type AnyColumn, and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { chunked } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import type { UndeliverableReason } from "../../db/mail-schema";
@@ -12,7 +12,7 @@ const lowered = (column: AnyColumn) => sql<string>`lower(${column})`;
 const ADDRESSES_PER_QUERY = 40;
 
 // The addresses the site stopped mailing because Cloudflare Email Service refuses them: mail to the address hard-bounced
-// or was reported as spam. The server marks them (the send path, the nightly suppression read: no acting user, like
+// or was reported as spam. The server marks them (the send path, the weekly suppression read: no acting user, like
 // notices.ts); an admin or an officer with the People area reads and clears them.
 export function createUndeliverable(db: DB) {
   /** Of `addresses`, the ones the site holds on a person, an account or a registration: the only ones worth a row. */
@@ -31,7 +31,13 @@ export function createUndeliverable(db: DB) {
         db
           .select({ email: schema.registration.email })
           .from(schema.registration)
-          .where(inArray(lowered(schema.registration.email), part)),
+          .where(
+            and(
+              inArray(lowered(schema.registration.email), part),
+              // Its owner deleted their account: nothing is mailed there, so the mark is not made again.
+              isNull(schema.registration.accountDeletedAt),
+            ),
+          ),
       ]);
       for (const row of [...people, ...accounts, ...registrations]) found.add(lower(row.email));
     }
@@ -135,7 +141,7 @@ export function createUndeliverable(db: DB) {
      * Clears one mark, once the address works again. Refused without the People area. `lift` runs first with the
      * address, to take it off Cloudflare's suppression list (suppression-sync.server.ts); if it throws, the mark stays,
      * because a mark cleared here while Cloudflare still blocks the address would come back with the next send or
-     * nightly read.
+     * weekly read.
      */
     async clear(
       actor: Actor,

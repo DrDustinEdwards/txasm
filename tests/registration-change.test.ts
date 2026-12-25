@@ -12,7 +12,7 @@ import {
   ValidationError,
 } from "../app/lib/data-access";
 import { registrationNotice } from "../app/lib/notify.server";
-import { receiptKind, renderReceipt } from "../app/lib/receipt-html";
+import { type ReceiptData, receiptKind, renderReceipt } from "../app/lib/receipt-html";
 import { insertUser, openTestData, registrationRow, stubCheckout } from "./d1";
 
 // Changing a registration in place: the type and add-ons repriced by the register rules, only the difference in money
@@ -138,7 +138,6 @@ test("an unpaid registration is just priced again, and the change is on record",
   const [record] = await da.registrationChanges.history(prof, id);
   assert.equal(record.kind, "adjustment");
   assert.equal(record.actorRole, "registrant");
-  assert.equal(record.actorId, "u-prof");
   assert.equal(record.fromText, "Student");
   assert.equal(record.toText, "Postdoc, 2 × Banquet guest");
   assert.equal(record.fromTotalCents, 5000);
@@ -484,7 +483,9 @@ test("handing a registration over clears the first person's answers and moves th
     .bind(id)
     .run();
   await db
-    .prepare("UPDATE registration SET check_in_code = 'ABCDEFGHJK' WHERE id = ?")
+    .prepare(
+      "UPDATE registration SET check_in_code = 'ABCDEFGHJK', badge_printed_at = 1 WHERE id = ?",
+    )
     .bind(id)
     .run();
   const before = await db
@@ -509,6 +510,7 @@ test("handing a registration over clears the first person's answers and moves th
     "access_needs",
     "emergency_contact",
     "check_in_code",
+    "badge_printed_at",
   ]) {
     assert.equal(after?.[column], null, column);
   }
@@ -675,7 +677,10 @@ test("the receipt shows the true state: total, paid so far, balance due or amoun
     items: [],
     totalCents: 9000,
     balanceCents: 4000 as number | null,
+    paymentsCents: 5000,
     receivedCents: 5000,
+    refundOwedCents: 0,
+    waivedCents: 0,
     keptCents: 0,
     currency: "usd",
     status: "active" as const,
@@ -686,7 +691,7 @@ test("the receipt shows the true state: total, paid so far, balance due or amoun
     createdAt: new Date(),
     noRefundAfter: null,
   };
-  const page = (over: Partial<typeof reg>) =>
+  const page = (over: Partial<ReceiptData["registration"]>) =>
     renderReceipt({
       organization: "The Branch",
       contactEmail: null,
@@ -702,10 +707,25 @@ test("the receipt shows the true state: total, paid so far, balance due or amoun
   assert.match(balance, /<td>Balance due<\/td><td class="amount">\$40\.00<\/td>/);
   assert.match(balance, /Mail a check/);
 
-  const back = page({ totalCents: 3000, balanceCents: -2000 });
+  const back = page({ totalCents: 3000, balanceCents: -2000, refundOwedCents: 2000 });
   assert.match(back, /<h1>Receipt<\/h1>/);
   assert.match(back, /<td>Owed back to you<\/td><td class="amount">\$20\.00<\/td>/);
   assert.doesNotMatch(back, /Balance due/);
+
+  // Refunded: what was paid and returned, whatever the price became since.
+  const refunded = page({ paymentStatus: "refunded", totalCents: 3000, receivedCents: 0 });
+  assert.match(refunded, /<td>Total paid<\/td><td class="amount">\$50\.00<\/td>/);
+  assert.match(refunded, /<td>Refunded<\/td><td class="amount">\$50\.00<\/td>/);
+
+  // An invoice asks for what is still owed: a waived price that went up owes only the difference.
+  const invoice = page({
+    paymentStatus: "unpaid",
+    waivedCents: 5000,
+    paymentsCents: 0,
+    receivedCents: 0,
+  });
+  assert.match(invoice, /<td>Waived<\/td><td class="amount">\$50\.00<\/td>/);
+  assert.match(invoice, /<td>Total due<\/td><td class="amount">\$40\.00<\/td>/);
 
   const kept = page({ totalCents: 3000, balanceCents: 0, keptCents: 2000 });
   assert.match(kept, /<td>Paid, not refunded<\/td><td class="amount">\$20\.00<\/td>/);

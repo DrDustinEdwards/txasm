@@ -94,8 +94,13 @@ export function readEvent(event: Json): WebhookDelivery {
     currency: str(obj(money).currency_code).toLowerCase() || null,
   };
   const done = (read: PaymentEvent): WebhookDelivery => ({ ...base, event: read });
-  if (type === "PAYMENT.CAPTURE.COMPLETED" && orderId) {
-    return done({ kind: "completed", orderId, ...taken(resource) });
+  if (type === "PAYMENT.CAPTURE.COMPLETED") {
+    return done(
+      orderId
+        ? { kind: "completed", orderId, ...taken(resource) }
+        : // Money taken that names no order cannot be placed: kept for an admin.
+          { kind: "unreadable", type },
+    );
   }
   if (type === "PAYMENT.CAPTURE.PENDING" && orderId) return done({ kind: "pending", orderId });
   // The resource of an order event is the order itself.

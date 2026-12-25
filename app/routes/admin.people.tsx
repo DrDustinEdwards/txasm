@@ -201,7 +201,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                 className="cap-btn"
                 data-variant="primary"
                 confirm={{
-                  title: "Match officers, awardees and mentors to people?",
+                  title: "Match officers, awardees, and mentors to people?",
                   body: [
                     "Names on the Branch Officers and Awards pages are linked to people, and a person is created for a name with none. Names that might be the same person are listed for review, not merged.",
                   ],

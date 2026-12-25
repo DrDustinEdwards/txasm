@@ -71,7 +71,7 @@ export const MESSAGE_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Private Details",
-        text: `Dietary needs, access needs and emergency contacts are removed ${SENSITIVE_DAYS_AFTER_MEETING} days after the meeting.`,
+        text: `Dietary needs, access needs, and emergency contacts are removed ${SENSITIVE_DAYS_AFTER_MEETING} days after the meeting.`,
         tag: "Everyone",
       },
       {
@@ -81,7 +81,7 @@ export const MESSAGE_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Delete an Account",
-        text: "People can delete their own account. An admin, chair, reviewer or judge must hand that role over first.",
+        text: "People can delete their own account. An admin, chair, reviewer, or judge must hand that role over first.",
         tag: "Signed In",
         ...ACCOUNT,
       },

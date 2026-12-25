@@ -170,28 +170,26 @@ export function bySection<T extends { section: string | null }>(lines: readonly 
 type Money = {
   paidCents: number;
   refundOwedCents: number;
-  totalCents: number;
   status: string;
   balanceCents: number;
 };
 
 /**
  * What the meeting's registrations bring in, from the site's own records: money held less what is owed back (so a fee
- * kept after the refund date counts and one to be returned does not), what is billed, and what is still due.
+ * kept after the refund date counts and one to be returned does not), and what is still due.
  */
 export function registrationIncome(rows: readonly Money[]) {
   const active = rows.filter((row) => row.status === "active");
   return {
     received: rows.reduce((total, row) => total + row.paidCents - row.refundOwedCents, 0),
-    billed: active.reduce((total, row) => total + row.totalCents, 0),
     due: active.reduce((total, row) => total + row.balanceCents, 0),
   };
 }
 
-/** The parts of a plan that copy from one meeting to another. */
 /** The most characters a plan's fields hold, and the most steps a task has. */
 export const PLAN_LIMITS = { name: 200, note: 2000, url: 2000, phone: 40, steps: 20 } as const;
 
+/** The parts of a plan that copy from one meeting to another. */
 export const PLAN_PARTS = ["tasks", "budget", "venue", "rooms", "meals"] as const;
 export type PlanPart = (typeof PLAN_PARTS)[number];
 export const PLAN_PART_LABELS: Record<PlanPart, string> = {

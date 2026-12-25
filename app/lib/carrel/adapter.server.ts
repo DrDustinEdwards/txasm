@@ -156,14 +156,19 @@ export function createCarrelAdapter(
     const change = await build(current);
     const next = { ...current, ...change.fields };
     const version = await versionOf(next);
-    await pages.write(slug, {
+    const landed = await pages.write(slug, {
       event,
+      current,
       changeId,
       actor: actor?.name,
       version,
       source: next.source,
       ...change,
     });
+    if (!landed) {
+      const latest = await pages.get(slug);
+      throw new VersionConflictError(latest ? await versionOf(latest) : null);
+    }
     return {
       id: slug,
       version,

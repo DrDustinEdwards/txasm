@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isChair } from "./core";
@@ -85,6 +85,11 @@ export async function loadPresenters(db: DB, editionId: string) {
         .select({ personId: schema.personEmail.personId, email: schema.personEmail.email })
         .from(schema.personEmail)
         .where(inList(schema.personEmail.personId, people))
+        .orderBy(
+          desc(schema.personEmail.preferred),
+          desc(schema.personEmail.verified),
+          asc(schema.personEmail.createdAt),
+        )
     : [];
   const addressesOf = (personId: string | null) =>
     new Set(onFile.filter((row) => row.personId === personId).map((row) => row.email));
@@ -100,7 +105,7 @@ export async function loadPresenters(db: DB, editionId: string) {
             key: a.id,
             userId: a.userId,
             name: `${a.firstName} ${a.lastName}`.trim(),
-            // The address printed on the abstract, else one on file for the person it was matched to.
+            // The address printed on the abstract, else the best one on file for the person it was matched to.
             email: a.email?.trim().toLowerCase() || [...addressesOf(a.personId)][0] || null,
             personId: a.personId,
           }))

@@ -9,7 +9,7 @@ import { logEvent } from "@dustinedwards/site-runtime/log";
 import { getDataAccess, getNotices } from "./data-access";
 import { formatDeadline } from "./format";
 import { type EmailContent, plainMail } from "./email.server";
-import { sendDeliverable } from "./deliverability.server";
+import { logged, sendDeliverable } from "./deliverability.server";
 import {
   type OrganizerKind,
   organizerNotice,
@@ -37,14 +37,18 @@ function abstractNotice(
   );
 }
 
-/** A registration was made, marked paid or canceled: who it is for, what it costs, and where it is. */
+type RegistrationEvent = "registered" | "paid" | "refunded" | "canceled" | "restored" | "changed";
+
+/** What happened to a registration: who it is for, the money it moved or left to pay, and where it is. */
 export function registrationNotice(
-  event: "registered" | "paid" | "canceled" | "changed",
+  event: RegistrationEvent,
   input: {
     firstName: string;
     lastName: string;
     categoryLabel: string;
     totalCents: number;
+    /** What was recorded, for a "paid" or "refunded" notice. */
+    amountCents?: number;
     currency: string;
     paymentStatus: "unpaid" | "paid" | "refunded" | "waived";
     /** What is owed (above zero) or owed back (below), from its ledger. */
@@ -67,7 +71,34 @@ export function registrationNotice(
 ): EmailContent {
   const who = `${input.firstName} ${input.lastName}`.trim();
   const total = formatMoney(input.totalCents, input.currency);
+  const amount = formatMoney(input.amountCents ?? 0, input.currency);
   const mine = { label: "Open My Registrations", url: `${input.origin}/my/registrations` };
+  const pay = {
+    label: "Pay or Change the Registration",
+    url: `${input.origin}/meetings/${input.meetingSlug}/register`,
+  };
+  const balance = Math.max(0, input.balanceCents);
+  const balanceLine = balance > 0 ? [`Balance due: ${formatMoney(balance, input.currency)}.`] : [];
+  if (event === "restored") {
+    return plainMail(
+      `Registration restored for ${input.meetingName}`,
+      [
+        `The registration of ${who} for ${input.meetingName} was restored.`,
+        `Total: ${total}.`,
+        ...balanceLine,
+      ],
+      balance > 0 ? pay : mine,
+    );
+  }
+  if (event === "refunded") {
+    return plainMail(
+      `Refund recorded for ${input.meetingName}`,
+      [
+        `A refund of ${amount} was recorded for the registration of ${who} for ${input.meetingName}.`,
+      ],
+      mine,
+    );
+  }
   if (event === "canceled") {
     return plainMail(
       `Registration canceled for ${input.meetingName}`,
@@ -76,16 +107,11 @@ export function registrationNotice(
     );
   }
   if (event === "changed") {
-    const pay = {
-      label: "Pay or Change the Registration",
-      url: `${input.origin}/meetings/${input.meetingSlug}/register`,
-    };
-    const balance = Math.max(0, input.balanceCents);
     const owedBack = Math.max(0, -input.balanceCents);
     const kept = input.keptCents;
     const money = [
       `New total: ${total}.`,
-      ...(balance > 0 ? [`Balance due: ${formatMoney(balance, input.currency)}.`] : []),
+      ...balanceLine,
       ...(owedBack > 0
         ? [
             `Amount owed back to you: ${formatMoney(owedBack, input.currency)}. An organizer will refund it.`,
@@ -123,7 +149,7 @@ export function registrationNotice(
     return plainMail(
       `Payment recorded for ${input.meetingName}`,
       [
-        `A payment of ${total} was recorded for the registration of ${who} for ${input.meetingName}.`,
+        `A payment of ${amount} was recorded for the registration of ${who} for ${input.meetingName}.`,
         "The receipt is on My Registrations.",
       ],
       mine,
@@ -139,12 +165,7 @@ export function registrationNotice(
         ? [`Registration fees are not refunded after ${formatDeadline(input.noRefundAfter)}.`]
         : []),
     ],
-    owes
-      ? {
-          label: "Pay or Change the Registration",
-          url: `${input.origin}/meetings/${input.meetingSlug}/register`,
-        }
-      : mine,
+    owes ? pay : mine,
   );
 }
 
@@ -215,15 +236,9 @@ async function deliver(
     await getNotices(env).log({
       editionId: notice.meeting.editionId,
       kind,
-      toEmail: notice.to,
       toName: notice.name ?? null,
       subject: notice.content.subject,
-      outcome: outcome.sent
-        ? "sent"
-        : outcome.code === "not_configured"
-          ? "not_configured"
-          : "failed",
-      detail: outcome.sent ? null : outcome.code,
+      ...logged(outcome),
     });
   } catch (error) {
     logEvent(
@@ -250,7 +265,8 @@ export function notifyAbstract(env: Env, abstractId: string, event: "submitted" 
 export function notifyRegistration(
   env: Env,
   registrationId: string,
-  event: "registered" | "paid" | "canceled" | "changed",
+  event: RegistrationEvent,
+  amountCents?: number,
 ) {
   return deliver(env, "registration", `registration_${event}`, async (origin) => {
     const row = await getNotices(env).registration(registrationId);
@@ -259,7 +275,7 @@ export function notifyRegistration(
       to: row.email,
       name: row.name,
       meeting: row,
-      content: registrationNotice(event, { ...row, origin }),
+      content: registrationNotice(event, { ...row, amountCents, origin }),
     };
   });
 }

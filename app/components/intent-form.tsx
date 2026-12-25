@@ -30,6 +30,19 @@ export function useSending(
   return isSending(formData, intent, fields);
 }
 
+/** What a posted form says without showing it: the action it names, and the ids it is about. */
+export function HiddenFields({
+  intent,
+  fields,
+}: {
+  intent: string;
+  fields: Record<string, string>;
+}) {
+  return Object.entries({ intent, ...fields }).map(([name, value]) => (
+    <input key={name} type="hidden" name={name} value={value} />
+  ));
+}
+
 /**
  * A posted form that names its action in a hidden `intent` (the admin pages' create and update forms): its fields, then
  * one submit button, disabled while this form is sending. A form that adds shows `busy` while it sends. Given a fetcher,
@@ -45,6 +58,7 @@ export function IntentForm({
   fetcher,
   disabled,
   inline = false,
+  quiet = false,
   children,
 }: {
   intent: string;
@@ -56,49 +70,42 @@ export function IntentForm({
   fetcher?: FetcherWithComponents<unknown>;
   disabled?: boolean;
   inline?: boolean;
+  /** Not the page's primary action: a plain button, not the navy one. */
+  quiet?: boolean;
   children?: ReactNode;
 }) {
   const sending = useSending(intent, fields, fetcher);
   const FormComponent = fetcher ? fetcher.Form : Form;
+  const button = (
+    <button
+      type="submit"
+      disabled={disabled || sending}
+      className="cap-btn"
+      data-variant={size || quiet ? undefined : "primary"}
+      data-size={size}
+      // The second click of a double click can come before the button is drawn disabled.
+      onClick={(event) => {
+        if (event.detail > 1) event.preventDefault();
+      }}
+    >
+      {sending && busy ? busy : submit}
+    </button>
+  );
   if (inline) {
     // One control and its button on a line (a row's Add reviewer): the same form, laid out as a cluster.
     return (
       <FormComponent method="post" noValidate className="cap-cluster">
-        <input type="hidden" name="intent" value={intent} />
-        {Object.entries(fields).map(([name, value]) => (
-          <input key={name} type="hidden" name={name} value={value} />
-        ))}
+        <HiddenFields intent={intent} fields={fields} />
         {children}
-        <button
-          type="submit"
-          disabled={disabled || sending}
-          className="cap-btn"
-          data-variant={size ? undefined : "primary"}
-          data-size={size}
-        >
-          {sending && busy ? busy : submit}
-        </button>
+        {button}
       </FormComponent>
     );
   }
   return (
     <Stack as={FormComponent} method="post" noValidate gap={gap}>
-      <input type="hidden" name="intent" value={intent} />
-      {Object.entries(fields).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
-      ))}
+      <HiddenFields intent={intent} fields={fields} />
       {children}
-      <div className="cap-cluster">
-        <button
-          type="submit"
-          disabled={disabled || sending}
-          className="cap-btn"
-          data-variant={size ? undefined : "primary"}
-          data-size={size}
-        >
-          {sending && busy ? busy : submit}
-        </button>
-      </div>
+      <div className="cap-cluster">{button}</div>
     </Stack>
   );
 }

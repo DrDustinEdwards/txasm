@@ -52,6 +52,39 @@ test("an award's years come back newest first, whatever sort order each row hold
   );
 });
 
+test("a year's winners are listed by place, and a school year is found however it is written", async () => {
+  const { da } = await open;
+  const award = await da.awards.create(admin, { name: "Places", slug: "places", sortOrder: 7 });
+  for (const [placement, personName, year] of [
+    ["2nd", "Amy Second", "2025-26"],
+    ["1st", "Zed First", "2025-26"],
+    ["1st", "Long Form", "2025-2026"],
+    ["1st", "Other Year", "2025"],
+  ])
+    await da.awardRecipients.create(admin, { awardId: award.id, year, personName, placement });
+  const { years } = await da.awards.getBySlug("places");
+  assert.deepEqual(
+    years[0]?.categories[0]?.recipients.map((r) => r.personName),
+    ["Zed First", "Amy Second"],
+  );
+  const found = async (year: string, q = "") =>
+    (await da.awardRecipients.search(q, { year, awardSlug: "places" })).results
+      .map((r) => r.personName)
+      .sort();
+  const season = ["Amy Second", "Long Form", "Zed First"];
+  for (const typed of ["2025-26", "2025–26", "2025-2026", "2025–2026"])
+    assert.deepEqual(await found(typed), season, typed);
+  assert.deepEqual(await found("2025"), ["Other Year"]);
+  assert.deepEqual(await found("", "2025–26"), ["Amy Second", "Zed First"]);
+});
+
+test("a blank slug is made from the name when an award is edited, as when it is added", async () => {
+  const { da } = await open;
+  const award = await da.awards.create(admin, { name: "Blank", slug: "old-slug", sortOrder: 8 });
+  const saved = await da.awards.update(admin, award.id, { name: "Blank Slug Award", slug: "" });
+  assert.equal(saved?.slug, "blank-slug-award");
+});
+
 test("a new award counts as a student award until an admin says otherwise", async () => {
   const { da } = await open;
   const made = await da.awards.create(admin, { name: "Fresh", slug: "fresh", sortOrder: 4 });

@@ -23,7 +23,7 @@ const PAGE = (id: string, path: string) => `/admin/editions/${id}${path}`;
 export function attentionTiles(home: HomeAttention, extras: Extras): AttentionTile[] {
   const tiles: AttentionTile[] = [];
   const kinds: Array<{
-    key: "reviewsOverdue" | "refundsDue" | "balanceDue" | "noReviewer" | "undecided";
+    key: "reviewsOverdue" | "refundsDue" | "balanceDue" | "noReviewer" | "undecided" | "freedSlots";
     label: string;
     noun: string;
     path: string;
@@ -62,6 +62,13 @@ export function attentionTiles(home: HomeAttention, extras: Extras): AttentionTi
       label: "Decisions Waiting",
       noun: "Abstracts",
       path: "/decisions?show=undecided",
+      tone: "warn",
+    },
+    {
+      key: "freedSlots",
+      label: "Program Slots Freed",
+      noun: "Presentations no longer accepted",
+      path: "/program",
       tone: "warn",
     },
   ];
