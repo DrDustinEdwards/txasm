@@ -92,6 +92,21 @@ export function heldOfPayment(ledger: Money[], paymentId: string): number | null
   return Math.max(0, summarize(own).receivedCents);
 }
 
+/**
+ * The money a ledger holds, by the online payment it came from (null: recorded by hand), oldest first; only the payments
+ * that still hold some. A reversal (a payment or refund entry of the other sign, paymentReversals) takes out every
+ * payment and refund before it. The ledger is in the order it was written.
+ */
+export function heldByPayment(ledger: Money[]): Map<string | null, number> {
+  const held = new Map<string | null, number>();
+  for (const { kind, amountCents, paymentId = null } of ledger) {
+    if (kind !== "payment" && kind !== "refund") continue;
+    if (kind === "payment" ? amountCents > 0 : amountCents < 0) held.clear();
+    else held.set(paymentId, (held.get(paymentId) ?? 0) - amountCents);
+  }
+  return new Map([...held].filter(([, cents]) => cents > 0));
+}
+
 /** The entries a registration from before the ledger implies: its charge, and what its payment status says happened. */
 export function impliedEntries(row: Facts): Money[] {
   const total = row.totalCents;

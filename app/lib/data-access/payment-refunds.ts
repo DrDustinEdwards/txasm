@@ -1,5 +1,4 @@
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import { inList } from "@dustinedwards/site-runtime/d1";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import type { PaymentProviderId } from "../payments/provider";
@@ -20,67 +19,6 @@ export interface ReportedRefund {
   amountCents: number;
   cumulative: boolean;
   chargeback?: boolean;
-}
-
-/**
- * A refund an organizer recorded by hand before the provider reported it is this report's, when the registration's money
- * all came online and this payment took some of it: the entry takes the payment's name, oldest first, up to what is
- * reported. So it is not shown as a refund still to assign, and a later refund of the whole payment returns only the rest.
- * Only a refund recorded between this payment and the next reversal (paymentReversals) can be of it: an earlier one
- * belongs to an earlier payment, and may have been reversed with it.
- */
-async function takeUpRecorded(
-  db: DB,
-  paymentId: string,
-  method: (typeof PROVIDER_METHOD)[PaymentProviderId],
-  reportedCents: number,
-) {
-  const entries = await db
-    .select({
-      id: schema.registrationEntry.id,
-      registrationId: schema.registrationEntry.registrationId,
-      kind: schema.registrationEntry.kind,
-      cents: schema.registrationEntry.amountCents,
-      paymentId: schema.registrationEntry.paymentId,
-    })
-    .from(schema.registrationEntry)
-    .where(
-      and(
-        inArray(schema.registrationEntry.registrationId, covered(db, paymentId)),
-        inArray(schema.registrationEntry.kind, ["payment", "refund"]),
-      ),
-    )
-    // The order they were written in: created_at can tie, and is taken before the write.
-    .orderBy(sql`${schema.registrationEntry}.rowid`);
-  const paidByHand = new Set(
-    entries
-      .filter((entry) => entry.kind === "payment" && entry.paymentId === null)
-      .map((entry) => entry.registrationId),
-  );
-  let left =
-    reportedCents -
-    entries
-      .filter((entry) => entry.kind === "refund" && entry.paymentId === paymentId)
-      .reduce((sum, entry) => sum + entry.cents, 0);
-  const taken: string[] = [];
-  // The registrations holding this payment as of the entry being read.
-  const holding = new Set<string>();
-  for (const { id, registrationId, kind, cents, paymentId: named } of entries) {
-    // A payment is negative and a refund positive; the other sign is a reversal, which takes out every payment so far.
-    if (kind === "payment" ? cents > 0 : cents < 0) holding.delete(registrationId);
-    else if (kind === "payment" && named === paymentId) holding.add(registrationId);
-    if (kind !== "refund" || named !== null || cents <= 0 || cents > left) continue;
-    if (!holding.has(registrationId) || paidByHand.has(registrationId)) continue;
-    left -= cents;
-    taken.push(id);
-  }
-  if (taken.length === 0) return;
-  await db
-    .update(schema.registrationEntry)
-    .set({ paymentId, method })
-    .where(
-      and(inList(schema.registrationEntry.id, taken), isNull(schema.registrationEntry.paymentId)),
-    );
 }
 
 async function refundedOnce(
@@ -140,8 +78,6 @@ async function refundedOnce(
     ? sql`min(${cap}, ${schema.payment.refundedCents} + ${refund?.amountCents ?? 0})`
     : sql`min(${cap}, max(${schema.payment.refundedCents}, ${total}))`;
   if (!["completed", "duplicate", "mismatch"].includes(row.status)) return "already" as const;
-  if (row.status === "completed")
-    await takeUpRecorded(db, row.id, PROVIDER_METHOD[provider], total);
   const whole = total >= cap;
   const write = db
     .update(schema.payment)

@@ -12,7 +12,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "./core";
-import { disputedRegistrations, moneyBehind, PROVIDER_METHOD, providerOf } from "./payment-flags";
+import { disputedRegistrations, moneyBehind, PROVIDER_METHOD } from "./payment-flags";
 import {
   dueCentsOf,
   heldOfPayment,
@@ -23,7 +23,7 @@ import {
   summarize,
 } from "../registration-money";
 import { wantedUnits } from "./registration-change-types";
-import { refundedPayment, refundFlags } from "./registration-refund-flags";
+import { heldPayments, refundFlags } from "./registration-refund-flags";
 import {
   type EntryInput,
   ledgerOf,
@@ -323,12 +323,23 @@ export function createRegistrationAdmin(
       return paymentStatus === "refunded" ? ledger.receivedCents : 0;
     },
 
+    /** The payments a registration still holds money of, so a refund can say which one it returns. */
+    async heldPayments(actor: Actor, registrationId: string) {
+      return heldPayments(db, await ledgerOf(db, await mustManage(actor, registrationId)));
+    },
+
     /**
      * Records a refund of an amount against a registration, once the treasurer has returned it in the provider's screens
      * (or by check). Partial refunds are what this is for: a student of five who canceled, a paid registration that
-     * changed to a cheaper type. A refund PayPal reported for part of a payment and not yet assigned is taken up by it.
+     * changed to a cheaper type. Each refund is of one payment (null: money recorded by hand), so the provider's report of
+     * it, before or after, is already assigned. The payment is named when more than one still holds money.
      */
-    async recordRefund(actor: Actor, registrationId: string, amountCents: number) {
+    async recordRefund(
+      actor: Actor,
+      registrationId: string,
+      amountCents: number,
+      paymentId?: string | null,
+    ) {
       const row = await mustManage(actor, registrationId);
       const held = await ledgerOf(db, row);
       const ledger = summarize(held);
@@ -338,7 +349,17 @@ export function createRegistrationAdmin(
       if (amountCents > ledger.receivedCents) {
         throw new ValidationError("That is more than this registration has paid.");
       }
-      const against = await refundedPayment(db, row.id, held);
+      const payments = await heldPayments(db, held);
+      const against =
+        paymentId === undefined && payments.length === 1
+          ? payments[0]
+          : payments.find((payment) => payment.paymentId === paymentId);
+      if (!against) throw new ValidationError("Choose the payment this refund returns.");
+      if (amountCents > against.heldCents) {
+        throw new ValidationError(
+          "That is more than is held from that payment. Record one refund for each payment.",
+        );
+      }
       // A refund the registration is not owed back leaves it held for less than its price, and it would bill the person
       // again for what was returned: the part not owed back comes off what it owes instead (a waiver), so its balance stays
       // as it was. A canceled registration is not billed, so it records the refund as it is.
@@ -349,8 +370,8 @@ export function createRegistrationAdmin(
         {
           kind: "refund",
           amountCents,
-          method: against ? PROVIDER_METHOD[providerOf(against)] : null,
-          paymentId: against?.id ?? null,
+          method: against.method,
+          paymentId: against.paymentId,
           actorId: actor.userId,
           actorRole: "organizer",
         },

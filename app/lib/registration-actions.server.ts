@@ -43,7 +43,13 @@ async function runRegistrationAction(
       if (await overLimit(env, `register:${actor.userId}`, RATES.register))
         return { error: TOO_MANY };
       const cents = parseRefundAmount(form);
-      await registrations.recordRefund(actor, id, cents);
+      const payment = form.get("payment");
+      await registrations.recordRefund(
+        actor,
+        id,
+        cents,
+        payment === null ? undefined : String(payment) || null,
+      );
       await notifyRegistration(env, id, "refunded", cents);
     } else if (intent === "checkin" || intent === "checkout") {
       await registrations.checkIn(actor, editionId, id, intent === "checkin");

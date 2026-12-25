@@ -242,7 +242,12 @@ test("a refund recorded before PayPal reports it is that report's, and is not re
   const first = await payOnline();
   await da.registrationChanges.change(prof, id, { categoryId: fees.postdoc });
   await payOnline();
-  await da.registrations.recordRefund(chair, id, 1000);
+  await assert.rejects(da.registrations.recordRefund(chair, id, 1000), /Choose the payment/);
+  await assert.rejects(
+    da.registrations.recordRefund(chair, id, 5001, first.paymentId),
+    /one refund for each payment/,
+  );
+  await da.registrations.recordRefund(chair, id, 1000, first.paymentId);
   await events.refunded("paypal", first.captureId, 1000);
   assert.equal((await paymentOf(first.paymentId)).flags.unassignedRefundCents, 0);
   assert.equal((await listed(id)).paidCents, 8000);
@@ -277,8 +282,10 @@ test("a recorded refund answers the payment whose refund waits, and a whole refu
   const second = await payOnline();
   await events.refunded("paypal", first.captureId, 1000);
   await events.refunded("paypal", second.captureId, 1500);
-  await da.registrations.recordRefund(chair, id, 1500);
-  await da.registrations.recordRefund(chair, id, 1000);
+  const waiting = (await da.registrations.heldPayments(chair, id)).map((p) => p.reportedCents);
+  assert.deepEqual(waiting, [1000, 1500]);
+  await da.registrations.recordRefund(chair, id, 1500, second.paymentId);
+  await da.registrations.recordRefund(chair, id, 1000, first.paymentId);
   for (const { paymentId } of [first, second])
     assert.equal((await paymentOf(paymentId)).flags.unassignedRefundCents, 0);
   await events.refunded("paypal", first.captureId, 5000);
@@ -294,14 +301,15 @@ test("a refund recorded before PayPal reports it is not left unassigned when the
   assert.equal((await paymentOf(paymentId)).flags.unassignedRefundCents, 0);
 });
 
-// Two online payments, $90 returned in one entry that names neither, taken back out by a restore or by Mark Not Paid.
+// Two online payments, both returned, taken back out by a restore or by Mark Not Paid.
 const reversedByHand = async (how: "restored" | "marked not paid") => {
   const { id } = await register(fees.student);
-  await payOnline();
+  const first = await payOnline();
   await da.registrationChanges.change(prof, id, { categoryId: fees.postdoc });
-  await payOnline();
+  const second = await payOnline();
   if (how === "restored") await da.registrations.setStatus(chair, id, "canceled");
-  await da.registrations.recordRefund(chair, id, 9000);
+  await da.registrations.recordRefund(chair, id, 5000, first.paymentId);
+  await da.registrations.recordRefund(chair, id, 4000, second.paymentId);
   if (how === "restored") await da.registrations.setStatus(chair, id, "active");
   else await da.registrations.setPayment(chair, id, "unpaid");
   assert.equal((await listed(id)).balanceCents, 9000);
@@ -343,15 +351,16 @@ test("a refund recorded after a reversal is the later payment's, and one before 
   const { id } = await register(fees.student);
   const first = await payOnline();
   await da.registrationChanges.change(prof, id, { categoryId: fees.postdoc });
-  await payOnline();
+  const second = await payOnline();
   await da.registrations.setStatus(chair, id, "canceled");
-  await da.registrations.recordRefund(chair, id, 3000);
-  await da.registrations.recordRefund(chair, id, 6000);
+  await da.registrations.recordRefund(chair, id, 3000, first.paymentId);
+  await da.registrations.recordRefund(chair, id, 4000, second.paymentId);
+  await da.registrations.recordRefund(chair, id, 2000, first.paymentId);
   await da.registrations.setStatus(chair, id, "active");
   const third = await payOnline();
   await da.registrationAdjust.adjustTotal(chair, id, { totalCents: 10000, note: "Agreed" });
   await payOnline();
-  await da.registrations.recordRefund(chair, id, 2000);
+  await da.registrations.recordRefund(chair, id, 2000, third.paymentId);
   await events.refunded("paypal", third.captureId, 3000);
   assert.equal((await paymentOf(third.paymentId)).flags.unassignedRefundCents, 1000);
   await events.refunded("paypal", first.captureId, 3000);

@@ -6,7 +6,7 @@ import { Panel } from "capsomer/react/panel";
 import { ButtonLink } from "capsomer/react/link";
 import { Pill } from "capsomer/react/status";
 import { StatTile, StatTiles } from "capsomer/react/stat-tile";
-import { TextField } from "capsomer/react/field";
+import { Field, TextField } from "capsomer/react/field";
 import { NativeSelect } from "capsomer/react/select-native";
 import { formatDate } from "capsomer/behavior/time";
 import "capsomer/stat-tile.css";
@@ -46,8 +46,11 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     (candidate) => candidate.id === params.registrationId,
   );
   if (!row) throw new Response("Not found", { status: 404 });
-  const history = await da.registrationChanges.history(actor, row.id);
-  return { edition, row, history, ...moneyText(row, history) };
+  const [history, held] = await Promise.all([
+    da.registrationChanges.history(actor, row.id),
+    da.registrations.heldPayments(actor, row.id),
+  ]);
+  return { edition, row, history, ...moneyText(row, history), ...refundStart(row, held) };
 }
 
 // Every amount the page shows arrives as text, and the refund box's starting amount with it: formatting here keeps the
@@ -59,7 +62,7 @@ function moneyText(
     fromTotalCents: number | null;
     toTotalCents: number | null;
   }>,
-): { amounts: Record<number, string>; refundInput: string } {
+): { amounts: Record<number, string> } {
   const cents = [
     row.totalCents,
     row.paidCents,
@@ -78,7 +81,26 @@ function moneyText(
   ];
   return {
     amounts: Object.fromEntries(cents.map((c) => [c, formatMoney(c, row.currency)])),
-    refundInput: moneyInputValue(row.refundOwedCents, row.currency),
+  };
+}
+
+// What the refund form starts with. The payment is asked only when more than one still holds money: the one the provider
+// already reports a refund of comes first, and the amount is never more than it holds.
+function refundStart(
+  row: Row,
+  held: Awaited<ReturnType<ReturnType<typeof getDataAccess>["registrations"]["heldPayments"]>>,
+) {
+  const first = held.find((payment) => payment.reportedCents > 0) ?? held[0];
+  const cents = Math.min(row.refundOwedCents, first?.heldCents ?? 0);
+  return {
+    refundInput: cents > 0 ? moneyInputValue(cents, row.currency) : "",
+    refundOf: first?.paymentId ?? "",
+    heldPayments: held.map((payment) => ({
+      value: payment.paymentId ?? "",
+      label: `${payment.method ? PAYMENT_METHOD_LABELS[payment.method] : "Recorded by Hand"}${
+        payment.paidAt ? `, ${formatDate(payment.paidAt, DATE_MEDIUM)}` : ""
+      } (${formatMoney(payment.heldCents, row.currency)})`,
+    })),
   };
 }
 
@@ -87,7 +109,7 @@ export async function action(args: Route.ActionArgs) {
 }
 
 export default function RegistrationDetail({ loaderData }: Route.ComponentProps) {
-  const { edition, row, history, amounts, refundInput } = loaderData;
+  const { edition, row, history, amounts, refundInput, refundOf, heldPayments } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
   const base = `/admin/editions/${edition.id}/registrations`;
   const name = `${row.firstName} ${row.lastName}`;
@@ -299,16 +321,27 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
                 ) : null}
                 <Text>Recording a refund emails the person who registered.</Text>
                 <IntentForm
+                  key={row.refundOwedCents}
                   intent="refundReturned"
                   fields={fields}
                   submit="Record Refund"
                   size="sm"
                   inline
                 >
+                  {heldPayments.length > 1 ? (
+                    <Field label="Payment">
+                      <NativeSelect
+                        name="payment"
+                        size="sm"
+                        defaultValue={refundOf}
+                        options={heldPayments}
+                      />
+                    </Field>
+                  ) : null}
                   <TextField
                     name="amount"
                     label="Amount Refunded"
-                    defaultValue={row.refundOwedCents > 0 ? refundInput : ""}
+                    defaultValue={refundInput}
                     inputMode="decimal"
                   />
                 </IntentForm>
