@@ -240,7 +240,10 @@ test("an address a submitter types beside a name never reaches that name's recor
       .bind(person.id),
   ]);
   await da.people.linkEverythingNow();
-  await da.people.collectEmails(admin);
+  await da.people.collectEmails(
+    admin,
+    (await da.people.collectEmails(admin)).waiting.map((w) => w.email),
+  );
   await da.people.proveSignInAddress("u-typed");
   assert.equal(await da.people.recordForEmail("typed@example.org"), null);
 });

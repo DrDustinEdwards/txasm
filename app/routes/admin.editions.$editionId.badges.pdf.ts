@@ -7,7 +7,6 @@ import { FORM_LIMIT } from "~/lib/form.server";
 import { MAX_SHEETS, chosenFor, facesFor, readBadgeForm } from "~/lib/badge-print.server";
 import { renderBadgeSheets, renderTestSheet } from "~/lib/badge-html";
 import { TRUE_SIZE_PDF_OPTIONS, printResponse } from "~/lib/print-pdf.server";
-import { TOO_MANY, RATES, overLimit } from "~/lib/rate-limits.server";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 
 const refuse = (message: string, status = 400) =>
@@ -19,9 +18,6 @@ const refuse = (message: string, status = 400) =>
 export async function action({ request, context, params }: Route.ActionArgs) {
   const { actor } = await requireRegistrations(request, params.editionId);
   const { env } = context.get(cloudflareContext);
-  if (await overLimit(env, `badge-pdf:${actor.userId}`, RATES.badgePdf)) {
-    return refuse(TOO_MANY, 429);
-  }
   const da = getDataAccess(env);
   const edition = await da.editions.getById(actor, params.editionId);
   const form = readBadgeForm(await readForm(request, FORM_LIMIT));
@@ -36,6 +32,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     return printResponse(
       request,
       env,
+      actor.userId,
       renderTestSheet({ sheet: form.sheet, offset: form.offset }),
       `${form.sheet.name} test sheet`,
       "The test sheet",
@@ -59,6 +56,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const response = await printResponse(
     request,
     env,
+    actor.userId,
     renderBadgeSheets({
       meeting: edition.name,
       sheet: form.sheet,

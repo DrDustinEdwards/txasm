@@ -3,7 +3,7 @@ import { and, eq, isNull, max, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import type { DB } from "./core";
-import { mergedGroup, topIn } from "./people-find";
+import { mergedGroup, onFile, topIn } from "./people-find";
 import type { EditionStatus, MeetingTie } from "../vocab";
 import { realMeeting } from "./real-only";
 
@@ -140,7 +140,8 @@ export async function meetingsAttended(db: DB, id: string): Promise<MeetingAtten
         schema.personEmail,
         eq(schema.personEmail.email, sql`lower(trim(${schema.contactImport.email}))`),
       )
-      .where(inList(schema.personEmail.personId, group)),
+      // An address somebody only typed on their record says nothing of where its owner was listed.
+      .where(and(inList(schema.personEmail.personId, group), onFile)),
   ]);
   type Row = (typeof registered)[number];
   const byEdition = new Map<string, MeetingAttended & { order: number }>();

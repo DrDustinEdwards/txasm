@@ -1,7 +1,8 @@
 import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
-import { type Actor, type DB, ForbiddenError, can, runBatch } from "./core";
+import { inList } from "@dustinedwards/site-runtime/d1";
+import { type Actor, type DB, ForbiddenError, isAdmin, runBatch } from "./core";
 import { membershipOf } from "./membership";
 import { personIdForEmail } from "./people-find";
 import { meetingsAttended } from "./people-activity";
@@ -15,44 +16,77 @@ import { inRealMeeting, realMeeting } from "./real-only";
 
 const lower = (email: string) => email.trim().toLowerCase();
 
+/** An address typed on an officer or meeting-role line, with the name beside it. */
+export interface TypedAddress {
+  name: string;
+  email: string;
+}
+
+/** How many typed addresses one press files: as many as the page names before it. */
+const COLLECT_AT_ONCE = 25;
+
 export function createPeopleAccount(db: DB) {
   return {
     /**
-     * Copies the addresses typed on linked officer and meeting-role rows onto their people, so a later sign-in finds
-     * them. Whoever signs in with one gets that person's record, so an administrator runs this, never a job, and an
-     * author line, which any submitter types, is not read. An address already on another person is left alone.
+     * The addresses typed on linked officer and meeting-role rows that are on file for no one yet, a few at a time; the
+     * ones named in `file` are then filed on those people. Whoever signs in with one gets that person's record, and the
+     * lines are typed by officers and chairs, so only an administrator files them, and only the ones the page showed.
+     * An author line, which any submitter types, is not read.
      */
-    async collectEmails(actor: Actor): Promise<{ onFile: number }> {
-      if (!can(actor, "people")) throw new ForbiddenError();
-      const officers = await db
-        .select({ personId: schema.branchOfficer.personId, email: schema.branchOfficer.email })
-        .from(schema.branchOfficer)
-        .where(
-          and(isNotNull(schema.branchOfficer.personId), isNotNull(schema.branchOfficer.email)),
-        );
-      const served = await db
-        .select({ personId: schema.meetingRole.personId, email: schema.meetingRole.email })
-        .from(schema.meetingRole)
-        .where(
-          and(
-            inRealMeeting(schema.meetingRole.editionId),
-            isNotNull(schema.meetingRole.personId),
-            isNotNull(schema.meetingRole.email),
+    async collectEmails(actor: Actor, file: string[] = []): Promise<{ waiting: TypedAddress[] }> {
+      if (!isAdmin(actor)) throw new ForbiddenError();
+      const [officers, served] = await Promise.all([
+        db
+          .select({
+            personId: schema.branchOfficer.personId,
+            email: schema.branchOfficer.email,
+            name: schema.branchOfficer.name,
+          })
+          .from(schema.branchOfficer)
+          .where(
+            and(isNotNull(schema.branchOfficer.personId), isNotNull(schema.branchOfficer.email)),
           ),
-        );
-      const seen = new Map<string, string>();
+        db
+          .select({
+            personId: schema.meetingRole.personId,
+            email: schema.meetingRole.email,
+            name: schema.meetingRole.name,
+          })
+          .from(schema.meetingRole)
+          .where(
+            and(
+              inRealMeeting(schema.meetingRole.editionId),
+              isNotNull(schema.meetingRole.personId),
+              isNotNull(schema.meetingRole.email),
+            ),
+          ),
+      ]);
+      const seen = new Map<string, TypedAddress & { personId: string }>();
       for (const r of [...officers, ...served]) {
         const email = lower(r.email ?? "");
-        if (email.includes("@") && r.personId && !seen.has(email)) seen.set(email, r.personId);
+        if (email.includes("@") && r.personId && !seen.has(email)) {
+          seen.set(email, { email, name: r.name ?? "", personId: r.personId });
+        }
       }
-      const statements: BatchItem<"sqlite">[] = [...seen].map(([email, personId]) =>
-        db.insert(schema.personEmail).values({ personId, email }).onConflictDoNothing(),
-      );
-      for (let i = 0; i < statements.length; i += 60) {
-        await runBatch(db, statements.slice(i, i + 60));
+      const held = await db
+        .select({ email: schema.personEmail.email })
+        .from(schema.personEmail)
+        .where(inList(schema.personEmail.email, [...seen.keys()]));
+      for (const row of held) seen.delete(row.email);
+      const filed = [...seen.values()].filter((row) => file.includes(row.email));
+      if (filed.length > 0) {
+        await runBatch(
+          db,
+          filed.map(({ email, personId }) =>
+            db.insert(schema.personEmail).values({ personId, email }).onConflictDoNothing(),
+          ),
+        );
+        return { waiting: filed.map(({ name, email }) => ({ name, email })) };
       }
-      const [{ n }] = await db.select({ n: sql<number>`count(*)` }).from(schema.personEmail);
-      return { onFile: n };
+      const rows = [...seen.values()]
+        .sort((a, b) => a.email.localeCompare(b.email))
+        .slice(0, COLLECT_AT_ONCE);
+      return { waiting: rows.map(({ name, email }) => ({ name, email })) };
     },
 
     /** The record behind a signed-in address: who they are, what they served, won, mentored and presented. */

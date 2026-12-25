@@ -322,6 +322,29 @@ test("the rate helper stops an account after its limit and lets an unreachable c
   );
 });
 
+test("printed PDFs are counted per account, and a layout preview is not", async () => {
+  const { printResponse } = await import("../app/lib/print-pdf.server");
+  const { RATES } = await import("../app/lib/rate-limits.server");
+  const { limiter: RATE_LIMITER } = countingLimiter();
+  const env = { RATE_LIMITER } as unknown as Env;
+  const print = (who: string, query = "") =>
+    printResponse(
+      new Request(`https://txasm.test/receipt${query}`),
+      env,
+      who,
+      "<p>x</p>",
+      "x",
+      "It",
+    )
+      .then((response) => response.status)
+      .catch((refused: Response) => refused.status);
+  // No browser here, so a render that is let through fails as a 503.
+  for (let i = 0; i < RATES.printPdf[0].limit; i += 1) assert.equal(await print("u-1"), 503);
+  assert.equal(await print("u-1"), 429);
+  assert.equal(await print("u-2"), 503);
+  assert.equal(await print("u-1", "?preview=1"), 200);
+});
+
 test("every PayPal request carries a timeout signal", async () => {
   await register(mentor);
   await start(mentor);

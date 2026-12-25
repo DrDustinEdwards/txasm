@@ -144,3 +144,45 @@ test("access ends when the line is renamed, moved to the past officers, or remov
   await da.officerAccess.remove(admin, treasurerLine);
   assert.equal(isOfficer(await officer()), false);
 });
+
+test("only an admin changes where the officers' mail goes, or a line that holds access", async () => {
+  const content = { userId: "u-content", grants: [], areas: ["content"] } as unknown as Actor;
+  const line = { section: "officer" as const, role: "Secretary", name: "Sec Retary" };
+  // A current officer's email is where the officers' mail goes: adding, changing, or removing it is an admin's.
+  await assert.rejects(
+    da.branchOfficers.create(content, { ...line, email: "own@school.test" }),
+    ValidationError,
+  );
+  const made = await da.branchOfficers.create(admin, { ...line, email: "sec@school.test" });
+  for (const change of [
+    { email: "own@school.test" },
+    { email: null },
+    { section: "past" as const },
+  ]) {
+    await assert.rejects(
+      da.branchOfficers.update(content, made.id, { ...line, email: "sec@school.test", ...change }),
+      ValidationError,
+    );
+  }
+  await assert.rejects(da.branchOfficers.remove(content, made.id), ValidationError);
+  // The rest of the line is theirs to edit, and so is a line with no email and no access.
+  const edited = await da.branchOfficers.update(content, made.id, {
+    ...line,
+    email: "sec@school.test",
+    affiliation: "A School",
+  });
+  assert.equal(edited.affiliation, "A School");
+  const plain = await da.branchOfficers.create(content, { ...line, name: "No Mail" });
+  await da.branchOfficers.remove(content, plain.id);
+
+  // A line that holds access keeps its name and place until an admin changes them.
+  await da.officerAccess.set(admin, treasurerLine, { email: "tre@school.test", areas: ["people"] });
+  const treasurer = { section: "officer" as const, role: "Treasurer", sortOrder: 1 };
+  await assert.rejects(
+    da.branchOfficers.update(content, treasurerLine, { ...treasurer, name: "Someone Else" }),
+    ValidationError,
+  );
+  await assert.rejects(da.branchOfficers.remove(content, treasurerLine), ValidationError);
+  assert.equal((await da.officerAccess.list(admin)).size, 1);
+  await da.branchOfficers.remove(admin, made.id);
+});
