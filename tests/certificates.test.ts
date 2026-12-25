@@ -194,6 +194,8 @@ test("what a certificate is for is plain words wherever a person typed it", asyn
       )
       .bind(typed),
     db.prepare("UPDATE award_recipient SET placement = ? WHERE id = 'ar1'").bind(typed),
+    // Attendance certificates wait for the meeting to start.
+    db.prepare("UPDATE edition SET meeting_starts_at = 1 WHERE id = 'ed-c'"),
   ]);
   try {
     const listed = await da.certificates.list(chair, "ed-c");
@@ -208,6 +210,7 @@ test("what a certificate is for is plain words wherever a person typed it", asyn
       db.prepare("DELETE FROM registration WHERE id = 'reg-c'"),
       db.prepare("DELETE FROM registration_category WHERE id = 'fee-c'"),
       db.prepare("UPDATE award_recipient SET placement = '1st' WHERE id = 'ar1'"),
+      db.prepare("UPDATE edition SET meeting_starts_at = NULL WHERE id = 'ed-c'"),
     ]);
   }
 });
