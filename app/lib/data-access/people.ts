@@ -77,18 +77,17 @@ export function createPeople(db: DB) {
 
   const matching = createPeopleMatching(db);
 
-  const account = createPeopleAccount(db);
   const imports = createPeopleImport(db);
 
   return {
     ...matching,
-    ...account,
+    ...createPeopleAccount(db),
     ...imports,
 
     /**
      * The nightly run of the People page's buttons, in their order, so the records keep up without anyone pressing them:
-     * match officers, award names and authors to people, point awards at the abstracts that won, file the addresses on
-     * record and the imported ones. Each step is safe to run again, and a name the
+     * match officers, award names and authors to people, point awards at the abstracts that won, file the imported
+     * addresses. Filing the typed ones is left to a person (collectEmails). Each step is safe to run again, and a name the
      * matching cannot settle is left for the review page, as when a person presses the button.
      */
     async linkEverythingNow() {
@@ -98,9 +97,8 @@ export function createPeople(db: DB) {
       const officers = counts(await matching.linkOfficersAndAwardees(job));
       const authors = counts(await matching.linkAuthors(job));
       const awards = await matching.linkAwardsToAbstracts(job);
-      const emails = await account.collectEmails(job);
       const imported = await imports.attachImportedAddresses(job);
-      return { officers, authors, awards, emails, imported };
+      return { officers, authors, awards, imported };
     },
     ...createPersonAddresses(db),
     ...createPersonSchools(db, refuseIfMerged),

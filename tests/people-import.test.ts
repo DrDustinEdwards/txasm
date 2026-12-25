@@ -221,6 +221,30 @@ test("the nightly people job links new authors and files their imported addresse
   assert.equal(again.imported.attached, 0, "a second night changes nothing");
 });
 
+test("an address a submitter types beside a name never reaches that name's record", async () => {
+  const [person] = await da.people.list(admin, "Eastwood");
+  const m = await meeting("spring-2031", 2031, Date.UTC(2031, 3, 1));
+  await d1.batch([
+    d1.prepare(
+      "INSERT INTO user (id, email, name, created_at, updated_at) VALUES ('u-typed', 'typed@example.org', 'Typed Name', 1, 1)",
+    ),
+    d1
+      .prepare(
+        "INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES ('ab-typed', ?, 'u-typed', 'Typed', 'submitted', 1, 1)",
+      )
+      .bind(m.edition.id),
+    d1
+      .prepare(
+        "INSERT INTO author (id, abstract_id, first_name, last_name, email, user_id, person_id, ordinal, is_presenting, created_at) VALUES ('au-typed', 'ab-typed', 'Di', 'Eastwood', 'typed@example.org', 'u-typed', ?, 1, 1, 1)",
+      )
+      .bind(person.id),
+  ]);
+  await da.people.linkEverythingNow();
+  await da.people.collectEmails(admin);
+  await da.people.proveSignInAddress("u-typed");
+  assert.equal(await da.people.recordForEmail("typed@example.org"), null);
+});
+
 // The outside list often spells a title another way. The person who is an author under that name at that meeting is
 // still the one: the address attaches. The same name at another meeting only is no tie, and waits for review.
 test("an address attaches to the one author of that name at that meeting when the title differs", async () => {
