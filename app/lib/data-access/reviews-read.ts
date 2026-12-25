@@ -10,7 +10,7 @@ export function createReviewReads(db: DB) {
     // The one assignment the acting reviewer owns, with the abstract to read and
     // any review already started, for the review form. Scoped to the owner: a
     // reviewer who does not own the assignment is forbidden. The reviewer sees
-    // their own confidential comment because they wrote it.
+    // their own confidential comment because they wrote it. Who wrote the abstract is review-facts.ts's to say.
     async getAssignmentForReview(actor: Actor, assignmentId: string) {
       const assignment = await db.query.reviewAssignment.findFirst({
         where: eq(schema.reviewAssignment.id, assignmentId),
@@ -35,15 +35,6 @@ export function createReviewReads(db: DB) {
             })
           : undefined,
       ]);
-
-      const authorRows = await db
-        .select({
-          firstName: schema.author.firstName,
-          lastName: schema.author.lastName,
-        })
-        .from(schema.author)
-        .where(eq(schema.author.abstractId, abs.id))
-        .orderBy(schema.author.ordinal);
 
       const existing = await db.query.review.findFirst({
         where: eq(schema.review.assignmentId, assignmentId),
@@ -101,10 +92,6 @@ export function createReviewReads(db: DB) {
           level: abs.level,
           topic: topic?.name ?? null,
         },
-        authors: authorRows.map((a) => ({
-          firstName: a.firstName,
-          lastName: a.lastName,
-        })),
         review: existing
           ? {
               recommendation: existing.recommendation,

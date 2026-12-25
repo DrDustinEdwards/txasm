@@ -146,25 +146,35 @@ test("revise and resubmit: the author edits after the deadline, resubmits, and t
   );
   const updated = await da.abstracts.update(author, "r1", { bodyText: "A revised body." });
   assert.match(updated.bodyText ?? "", /revised/);
-  await da.abstracts.setContributors(author, "r1", {
-    affiliations: [{ institution: "Rice University" }],
-    authors: [{ firstName: "Ann", lastName: "Author", isPresenting: true }],
-  });
+  await da.abstracts.update(
+    author,
+    "r1",
+    {},
+    {
+      affiliations: [{ institution: "Rice University" }],
+      authors: [{ firstName: "Ann", lastName: "Author", isPresenting: true }],
+    },
+  );
   // A resubmission is held to the same checks on the people as a first submission.
   await assert.rejects(da.abstracts.submit(author, "r1"), /corresponding author/);
-  await da.abstracts.setContributors(author, "r1", {
-    affiliations: [{ institution: "Rice University" }],
-    authors: [
-      {
-        firstName: "Ann",
-        lastName: "Author",
-        email: "ann@example.com",
-        isPresenting: true,
-        isCorresponding: true,
-        affiliationOrdinals: [1],
-      },
-    ],
-  });
+  await da.abstracts.update(
+    author,
+    "r1",
+    {},
+    {
+      affiliations: [{ institution: "Rice University" }],
+      authors: [
+        {
+          firstName: "Ann",
+          lastName: "Author",
+          email: "ann@example.com",
+          isPresenting: true,
+          isCorresponding: true,
+          affiliationOrdinals: [1],
+        },
+      ],
+    },
+  );
   const again = await da.abstracts.submit(author, "r1");
   assert.equal(again.status, "submitted");
   assert.equal((await field("SELECT count(*) n FROM decision WHERE abstract_id = 'r1'")).n, 0);
@@ -207,7 +217,7 @@ test("a submitted abstract is held to the submit checks when it is edited", asyn
   await assert.rejects(da.abstracts.update(author, "e1", { level: null }), /level/);
   await assert.rejects(da.abstracts.update(author, "e1", { categoryId: "" }), /topic/);
   await assert.rejects(
-    da.abstracts.setContributors(author, "e1", { affiliations: [], authors: [] }),
+    da.abstracts.update(author, "e1", {}, { affiliations: [], authors: [] }),
     /at least one author/,
   );
   assert.equal(
@@ -277,7 +287,7 @@ test("the book says when abstracts were accepted after it was generated, and wil
 
   await raw.prepare(abstractRow("k3", "accepted", "format='poster'")).run();
   assert.equal((await da.books.get(chair, "ed"))?.missingCount, 1);
-  await assert.rejects(da.books.publish(chair, "ed", "<p>x</p>"), /not in this book/);
+  await assert.rejects(da.books.publish(chair, "ed"), /not in this book/);
 
   // A withdrawal after generate leaves no gap in the printed numbers, and shows as dropped.
   await raw.prepare("UPDATE abstract SET status = 'withdrawn' WHERE id = 'k1'").run();
@@ -294,7 +304,7 @@ test("the book says when abstracts were accepted after it was generated, and wil
   const regenerated = await da.books.generate(chair, "ed");
   assert.equal(regenerated.missingCount, 0);
   assert.equal(regenerated.droppedCount, 0);
-  await da.books.publish(chair, "ed", "<p>x</p>");
+  await da.books.publish(chair, "ed");
 });
 
 test("publishing writes the book's codes onto the abstracts, and reopening takes them off", async () => {
@@ -323,7 +333,7 @@ test("publishing writes the book's codes onto the abstracts, and reopening takes
   await da.books.reopen(chair, "ed");
   assert.equal((await codeOf("k2"))?.code, null);
   assert.deepEqual(await codeOf("k3"), { code: "P9", code_source: "printed" });
-  await da.books.publish(chair, "ed", "<p>x</p>");
+  await da.books.publish(chair, "ed");
   assert.deepEqual(await codeOf("k3"), { code: "P9", code_source: "printed" });
   assert.equal((await codeOf("k2"))?.code, await bookCode("k2"));
 });

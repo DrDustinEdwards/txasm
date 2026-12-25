@@ -92,7 +92,7 @@ export type { Payment, SettleOutcome } from "./data-access/payments";
 export { MIXED_CART } from "./data-access/payments";
 export { STILL_CONFIRMING } from "./data-access/payments";
 export { PaymentBusyError, providerOf } from "./data-access/payment-flags";
-export type { AuthorInput, AffiliationInput } from "./data-access/abstracts";
+export type { AuthorInput, AffiliationInput } from "./data-access/abstract-input";
 export { GRANTABLE_ROLES } from "./data-access/roles";
 export type {
   BookAuthor,

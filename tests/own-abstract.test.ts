@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import {
   type Actor,
+  ConflictOfInterestError,
   DeadlinePassedError,
   ForbiddenError,
   ValidationError,
@@ -180,7 +181,7 @@ test("a chair edits an abstract they wrote only by the author's rules, never pas
     (error) => error instanceof DeadlinePassedError,
   );
   await assert.rejects(
-    da.abstracts.setContributors(chair, "a-sub", { affiliations: [], authors: [] }),
+    da.abstracts.update(chair, "a-sub", {}, { affiliations: [], authors: [] }),
     (error) => error instanceof DeadlinePassedError,
   );
   // A co-author who did not submit it is no more than a co-author: not theirs to edit or read for editing.
@@ -258,4 +259,45 @@ test("a chair gets no judges' names or scores for their own entry, and cannot se
   assert.equal(shown.includes("a-other"), true);
   const full = await da.judgeScores.results(chair2, ED);
   assert.equal(full.groups.flatMap((g) => g.entries.map((e) => e.id)).includes("a-sub"), true);
+});
+
+test("whoever wrote, submitted, or mentors an abstract does not review it, by any door", async () => {
+  await d1.batch([
+    d1.prepare("UPDATE abstract SET status = 'under_review'"),
+    d1.prepare(
+      "INSERT INTO role_grant (id, user_id, role, edition_id, status, created_at) VALUES ('g-cr', 'u-chair', 'reviewer', 'ed', 'active', 1)",
+    ),
+  ]);
+  for (const abstractId of OWN) {
+    await assert.rejects(
+      da.reviews.assignReviewer(chair2, { abstractId, reviewerId: "u-chair" }),
+      ConflictOfInterestError,
+      abstractId,
+    );
+  }
+  const bulk = await da.chairTools.assignMany(chair2, {
+    editionId: ED,
+    abstractIds: ALL,
+    reviewerId: "u-chair",
+  });
+  assert.equal(bulk.assigned, 1);
+  assert.deepEqual(bulk.skipped.map((s) => s.abstractId).sort(), [...OWN].sort());
+  assert.ok(bulk.skipped.every((s) => /author or the mentor/.test(s.reason)));
+
+  // Named as the mentor after they were assigned: their review is refused.
+  const assignment = await d1
+    .prepare(
+      "SELECT id FROM review_assignment WHERE abstract_id = 'a-other' AND reviewer_id = 'u-chair'",
+    )
+    .first<{ id: string }>();
+  const reviewer = {
+    userId: "u-chair",
+    grants: [{ role: "reviewer", editionId: ED }],
+  } as Actor;
+  const review = { assignmentId: assignment!.id, recommendation: "accept" as const };
+  await da.reviews.submit(reviewer, review);
+  await d1
+    .prepare("UPDATE abstract SET mentor_email = 'chair.home@example.org' WHERE id = 'a-other'")
+    .run();
+  await assert.rejects(da.reviews.submit(reviewer, review), ConflictOfInterestError);
 });

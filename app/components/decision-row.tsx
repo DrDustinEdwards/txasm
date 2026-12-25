@@ -126,7 +126,7 @@ export function DecisionPanel({ abstract }: { abstract: AbstractRow }) {
               title: "Clear this decision?",
               body: [
                 decision.released
-                  ? "The author already saw this decision. Clearing it hides it from them again; they are not emailed about the change."
+                  ? "The author already saw this decision. Clearing it hides it from them again; they are not emailed about the change. A presentation already on the program leaves it."
                   : "The abstract goes back to having no decision. Nothing has been sent to the author.",
               ],
               action: "Clear Decision",

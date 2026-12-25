@@ -1,14 +1,9 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
 import { sanitizeBody } from "../richtext";
-import {
-  DECISION_OUTCOMES,
-  type AbstractStatus,
-  type DecisionOutcome,
-  type PresentationType,
-} from "../vocab";
+import { DECISION_OUTCOMES, type DecisionOutcome, type PresentationType } from "../vocab";
 import { submittedAbstracts } from "./abstracts-chair";
 import { createDecisionRelease, isReleased } from "./decision-release";
 import { assertResultStands } from "./abstract-rules";
@@ -33,17 +28,6 @@ export interface DecisionInput {
 // abstract. One decision per abstract. A recorded decision is staged: its author cannot see it and the
 // abstract's status has not moved. releaseDecisions publishes every staged decision of a meeting at once,
 // moves the statuses and emails (or marks in-app) each author.
-// The status an abstract returns to when it has no accept or reject: under_review while reviewers are
-// assigned, otherwise submitted. An abstract already in one of those stays there.
-async function statusWithoutDecision(db: DB, abs: { id: string; status: AbstractStatus }) {
-  if (abs.status === "submitted" || abs.status === "under_review") return abs.status;
-  const assigned = await db.query.reviewAssignment.findFirst({
-    columns: { id: true },
-    where: eq(schema.reviewAssignment.abstractId, abs.id),
-  });
-  return assigned ? ("under_review" as const) : ("submitted" as const);
-}
-
 /** The mean of each abstract's review totals. A review with no scores does not count as a zero. */
 export function averageTotals(rows: Array<{ abstractId: string; total: number }>) {
   const sums = new Map<string, { sum: number; n: number }>();
@@ -267,9 +251,10 @@ export function createDecisions(db: DB) {
       return new Map(rows.map(({ abstractId, ...decision }) => [abstractId, decision]));
     },
 
-    // Chair/admin removes a decision, staged or released, for corrections. An accepted or rejected
-    // abstract, or one sent back for revision, goes back to under_review when reviewers are assigned, otherwise
-    // to submitted; any other status stays.
+    // Chair/admin removes a decision, staged or released, for corrections. Clearing a released one undoes what the
+    // release did: the abstract goes back to under_review when reviewers are assigned, otherwise to submitted, without the
+    // decided format, and leaves the program. A staged one had changed nothing, so nothing else changes. All of it is
+    // decided in the statements, so a withdrawal or a release that lands first is not undone.
     async clearDecision(actor: Actor, abstractId: string) {
       const abs = await db.query.abstract.findFirst({
         where: eq(schema.abstract.id, abstractId),
@@ -277,33 +262,35 @@ export function createDecisions(db: DB) {
       if (!abs) throw new NotFoundError();
       if (!isChair(actor, abs.editionId)) throw new ForbiddenError();
       await refuseOwnAbstract(db, actor, abs.id, "clear the decision of");
-      // Clearing takes the acceptance and the format back.
-      await assertResultStands(db, abs);
+      // Clearing a released decision takes the acceptance and the format back.
+      if (await isReleased(db, abstractId)) await assertResultStands(db, abs);
 
-      const decided = await db.query.decision.findFirst({
-        columns: { presentationType: true },
-        where: eq(schema.decision.abstractId, abstractId),
-      });
-      const clear = db.delete(schema.decision).where(eq(schema.decision.abstractId, abstractId));
-      const unrelease = db
-        .delete(schema.decisionRelease)
-        .where(eq(schema.decisionRelease.abstractId, abstractId));
-      if (abs.status === "accepted" || abs.status === "rejected" || abs.status === "revise") {
-        await db.batch([
-          clear,
-          unrelease,
-          db
-            .update(schema.abstract)
-            .set({
-              status: await statusWithoutDecision(db, abs),
-              // The decided placement goes with the decision. An archived abstract with no decision keeps its format.
-              ...(decided?.presentationType ? { format: null } : {}),
-            })
-            .where(eq(schema.abstract.id, abstractId)),
-        ]);
-      } else {
-        await db.batch([clear, unrelease]);
-      }
+      await db.batch([
+        db
+          .update(schema.abstract)
+          .set({
+            status: sql`CASE WHEN EXISTS (SELECT 1 FROM review_assignment WHERE abstract_id = ${abstractId}) THEN 'under_review' ELSE 'submitted' END`,
+            // An archived abstract whose decision had no format keeps its own.
+            format: sql`CASE WHEN EXISTS (SELECT 1 FROM decision WHERE abstract_id = ${abstractId} AND presentation_type IS NOT NULL) THEN NULL ELSE ${schema.abstract.format} END`,
+          })
+          .where(
+            and(
+              eq(schema.abstract.id, abstractId),
+              inArray(schema.abstract.status, ["accepted", "rejected", "revise"]),
+              sql`EXISTS (SELECT 1 FROM decision_release WHERE abstract_id = ${abstractId})`,
+            ),
+          ),
+        db
+          .delete(schema.programItem)
+          .where(
+            and(
+              eq(schema.programItem.abstractId, abstractId),
+              sql`EXISTS (SELECT 1 FROM abstract WHERE id = ${abstractId} AND status IN ('submitted', 'under_review'))`,
+            ),
+          ),
+        db.delete(schema.decision).where(eq(schema.decision.abstractId, abstractId)),
+        db.delete(schema.decisionRelease).where(eq(schema.decisionRelease.abstractId, abstractId)),
+      ]);
 
       return { abstractId };
     },

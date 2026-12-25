@@ -1,5 +1,5 @@
-// The Decisions page's two rules that its loader, its list and its action share: which abstracts still wait for a
-// decision, and what Notify author again tells the chair. Pure, so the tests read them as the page does.
+// The Decisions page's rules that its loader, its list and its action share: which abstracts still wait for a
+// decision or for its email, and what a release and Notify author again tell the chair. Pure, so the tests read them as the page does.
 
 /** An abstract still waiting for a decision: none recorded, and not withdrawn. The tab's count, its list and the
  * bulk-accept set all use this one rule. */
@@ -14,4 +14,46 @@ export function notifyMessage(outcome: { sent: boolean; code?: string } | null):
     return "The author was not emailed: email is off. They see the decision on My Abstracts.";
   }
   return `The email to the author failed (${outcome.code}). They see the decision on My Abstracts.`;
+}
+
+/** A released decision whose author has not been told, the email having failed: the next release mails them. */
+export function isUntold(abstract: {
+  decision: { released: boolean; notifyState: string } | null;
+  status: string;
+  own: boolean;
+}): boolean {
+  const { decision } = abstract;
+  return (
+    !!decision?.released &&
+    decision.notifyState === "none" &&
+    abstract.status !== "withdrawn" &&
+    !abstract.own
+  );
+}
+
+/** What a release did, from its counts: each thing that went otherwise than planned is its own sentence. */
+export function releaseMessage(
+  r: {
+    released: number;
+    told: number;
+    unreleased: number;
+    failed: number;
+    changed: number;
+    held: number;
+    firstError?: string;
+  },
+  emailOn: boolean,
+): string {
+  const were = (n: number) => (n === 1 ? "was" : "were");
+  return [
+    `Released ${r.released}.`,
+    emailOn ? `Emailed ${r.told}.` : "Email is switched off, so nobody is emailed.",
+    r.unreleased ? `${r.unreleased} could not be released.` : "",
+    r.failed ? `${r.failed} could not be emailed.` : "",
+    r.changed ? `${r.changed} changed during the release and ${were(r.changed)} left as is.` : "",
+    r.held ? `${r.held} of your own ${were(r.held)} left for another chair or an admin.` : "",
+    r.firstError ? `First error: ${r.firstError}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }

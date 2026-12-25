@@ -18,7 +18,7 @@ import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { PageMenu } from "~/components/page-menu";
 import { EditToggle, useOpenRows } from "~/components/row-edit";
 import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
-import { isUndecided, notifyMessage } from "~/lib/decision-words";
+import { isUndecided, isUntold, notifyMessage, releaseMessage } from "~/lib/decision-words";
 import { AdminAction } from "~/components/admin-action";
 import { AdminPage } from "~/components/admin-page";
 import type { Route } from "./+types/admin.editions.$editionId.decisions";
@@ -96,8 +96,9 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const all = await da.decisions.listForEdition(actor, params.editionId);
   const { matching: _matching, ...list } = queryList(all, new URL(request.url), spec);
   const unreleased = all.filter((a) => a.decision && !a.decision.released).length;
+  const untold = all.filter(isUntold).length;
   const waits = publicWaits(edition);
-  return { edition, waits, canSetUp: can(actor, "meetings"), emailOn, list, unreleased };
+  return { edition, waits, canSetUp: can(actor, "meetings"), emailOn, list, unreleased, untold };
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
@@ -176,9 +177,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
     if (intent === "release") {
       const r = await da.decisions.releaseDecisions(actor, params.editionId, sendDecision);
-      return {
-        ok: `Released ${r.released}.${emailEnabled(env) ? "" : ` ${EMAIL_OFF}`}${r.failed ? ` ${r.failed} not notified${r.firstError ? ` (${r.firstError})` : ""}.` : ""}${r.held ? ` ${r.held} of your own ${r.held === 1 ? "abstract was" : "abstracts were"} left for another chair or an admin.` : ""}`,
-      };
+      return { ok: releaseMessage(r, emailEnabled(env)) };
     }
 
     if (intent === "clear") {
@@ -214,13 +213,25 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function Decisions({ loaderData }: Route.ComponentProps) {
-  const { edition, waits, canSetUp, emailOn, list, unreleased } = loaderData;
+  const { edition, waits, canSetUp, emailOn, list, unreleased, untold } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const { open, toggle } = useOpenRows();
   const base = `/admin/editions/${edition.id}/decisions`;
   const confirming = Boolean(actionData && "confirm" in actionData && actionData.confirm);
-  const stagedLabel = `${unreleased} Unreleased ${unreleased === 1 ? "Decision" : "Decisions"}`;
+  // A release also mails the authors an earlier one could not, so it is offered for them alone too.
+  const release =
+    unreleased > 0
+      ? {
+          label: `Release ${unreleased} Unreleased ${unreleased === 1 ? "Decision" : "Decisions"}`,
+          note: "Authors are not told until you release their decisions.",
+          action: "Release Decisions",
+        }
+      : {
+          label: `Email ${plural(untold, "Author")}`,
+          note: `${plural(untold, "author")} could not be emailed a released decision.`,
+          action: "Send Email",
+        };
   // A withdrawn abstract is no longer decided; a chair's own abstract is decided by another chair or an admin.
   const locked = (a: Abstract) => a.status === "withdrawn" || a.own;
 
@@ -352,7 +363,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
         />
       ) : null}
 
-      {unreleased > 0 && !confirming ? (
+      {(unreleased > 0 || (untold > 0 && emailOn)) && !confirming ? (
         <Banner
           tone="info"
           actions={
@@ -360,21 +371,21 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
               intent="release"
               fields={{}}
               confirm={{
-                title: `Release ${stagedLabel}?`,
+                title: `${release.label}?`,
                 body: [
                   emailOn
                     ? "Each author sees the decision on My Abstracts and is emailed it."
                     : `Each author sees the decision on My Abstracts. ${EMAIL_OFF}`,
                 ],
-                action: "Release Decisions",
+                action: release.action,
               }}
               variant="primary"
             >
-              Release {stagedLabel}
+              {release.label}
             </ConfirmForm>
           }
         >
-          Authors are not told until you release their decisions.
+          {release.note}
         </Banner>
       ) : null}
 

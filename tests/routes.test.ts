@@ -629,9 +629,9 @@ test("the payment return action refuses a body over the form limit before taking
   assert.equal(refused?.status, 413);
 });
 
-test("publishing a book freezes its HTML and reports the PDF pending when Browser Rendering is not there", async () => {
+test("a published book's PDF is reported pending when Browser Rendering is not there, and can be made again", async () => {
   const { getDataAccess } = await import("../app/lib/data-access");
-  const { publishArrangedBook } = await import("../app/lib/book-pdf.server");
+  const { makeBookPdf } = await import("../app/lib/book-pdf.server");
   const env = workerEnv as unknown as Env;
   const da = getDataAccess(env);
   const adminId = (await db
@@ -639,10 +639,12 @@ test("publishing a book freezes its HTML and reports the PDF pending when Browse
     .first<{ id: string }>())!.id;
   const admin = { userId: adminId, grants: [{ role: "admin", editionId: null }] } as never;
   await da.books.generate(admin, EDITION);
-  const outcome = await publishArrangedBook(env, da, admin, EDITION, ORIGIN);
-  assert.equal(outcome, "pending");
+  await assert.rejects(makeBookPdf(env, da, admin, EDITION, ORIGIN), /Publish the book first/);
+  await da.books.publish(admin, EDITION);
+  assert.equal(await makeBookPdf(env, da, admin, EDITION, ORIGIN), "pending");
+  assert.equal(await makeBookPdf(env, da, admin, EDITION, ORIGIN), "pending");
   const book = await da.books.get(admin, EDITION);
-  assert.ok(book?.publishedAt, "the arranged HTML is frozen even though the PDF is not made");
+  assert.ok(book?.publishedAt, "the book is published even though the PDF is not made");
   const doc = await db
     .prepare("SELECT gen_status FROM document WHERE edition_id = ? AND category = 'abstract_book'")
     .bind(EDITION)

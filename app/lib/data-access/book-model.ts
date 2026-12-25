@@ -61,10 +61,11 @@ export interface BookView {
   sections: BookSectionView[];
   includedCount: number;
   // How far the arrangement has drifted from the meeting's accepted abstracts since it was generated: abstracts
-  // accepted afterwards that have no entry, and entries whose abstract is no longer accepted (withdrawn or
-  // un-decided). Either means the chair should regenerate before publishing.
+  // accepted afterwards that have no entry, entries whose abstract is no longer accepted (withdrawn or
+  // un-decided), and printed entries whose section is not the one for their level, format and topic.
   missingCount: number;
   droppedCount: number;
+  misplacedCount: number;
 }
 
 export interface BookArrangementInput {
@@ -400,20 +401,31 @@ export async function loadBookView(db: DB, editionId: string): Promise<BookView 
       title: schema.abstract.title,
       level: schema.abstract.level,
       format: schema.abstract.format,
+      status: schema.abstract.status,
+      topic: schema.abstractCategory.name,
     })
     .from(schema.abstract)
+    .leftJoin(schema.abstractCategory, eq(schema.abstractCategory.id, schema.abstract.categoryId))
     .where(inList(schema.abstract.id, absIds));
   const absById = new Map(absRows.map((a) => [a.id, a]));
   const parts = await assembleBookAbstracts(db, absIds);
 
   const entriesBySection = new Map<string, BookEntryView[]>();
+  const sectionTitles = new Map(sections.map((s) => [s.id, s.title]));
   let includedCount = 0;
+  let droppedCount = 0;
+  let misplacedCount = 0;
   for (const e of entries) {
     const abs = absById.get(e.abstractId);
     const meta = parts.get(e.abstractId);
     const level = abs?.level ?? null;
     const format = meta?.presentationType ?? abs?.format ?? null;
-    if (e.included) includedCount += 1;
+    if (abs?.status !== "accepted") droppedCount += 1;
+    else if (e.included) {
+      includedCount += 1;
+      const section = bookSectionLabel(level, format, abs.topic);
+      if (sectionTitles.get(e.sectionId) !== section) misplacedCount += 1;
+    }
     const view: BookEntryView = {
       entryId: e.id,
       abstractId: e.abstractId,
@@ -435,12 +447,7 @@ export async function loadBookView(db: DB, editionId: string): Promise<BookView 
     .select({ id: schema.abstract.id })
     .from(schema.abstract)
     .where(and(eq(schema.abstract.editionId, editionId), eq(schema.abstract.status, "accepted")));
-  const stale = bookDrift(
-    accepted.map((a) => a.id),
-    entries.map((e) => e.abstractId),
-    new Set(absRows.map((a) => a.id)),
-    new Set(accepted.map((a) => a.id)),
-  );
+  const inBook = new Set(absIds);
 
   return {
     bookId: bookRow.id,
@@ -454,22 +461,8 @@ export async function loadBookView(db: DB, editionId: string): Promise<BookView 
       entries: entriesBySection.get(s.id) ?? [],
     })),
     includedCount,
-    missingCount: stale.missing,
-    droppedCount: stale.dropped,
-  };
-}
-
-// The accepted abstracts that have no entry in the book, and the entries whose abstract is gone or no longer
-// accepted. Pure, so the check is testable without a database.
-function bookDrift(
-  acceptedIds: readonly string[],
-  entryAbstractIds: readonly string[],
-  existingIds: ReadonlySet<string>,
-  acceptedSet: ReadonlySet<string>,
-) {
-  const inBook = new Set(entryAbstractIds);
-  return {
-    missing: acceptedIds.filter((id) => !inBook.has(id)).length,
-    dropped: entryAbstractIds.filter((id) => !existingIds.has(id) || !acceptedSet.has(id)).length,
+    missingCount: accepted.filter((a) => !inBook.has(a.id)).length,
+    droppedCount,
+    misplacedCount,
   };
 }

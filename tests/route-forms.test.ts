@@ -95,6 +95,42 @@ test("My Abstracts says an abstract was withdrawn after the edit page withdraws 
   assert.equal(justDid(new URLSearchParams("withdrawn=someone-else"), mine), null);
 });
 
+test("the abstract edit page saves for a chair, and an accepted abstract of one's own, without submitting it", async () => {
+  const { action } = await import("../app/routes/abstracts.$abstractId.edit");
+  const post = async (title: string, more: Record<string, string> = {}) =>
+    (await action({
+      request: request("/abstracts/a-f/edit", "admin", {
+        method: "POST",
+        body: new URLSearchParams({ intent: "submit", title, ...more }),
+      }),
+      params: { abstractId: "a-f" },
+      context: asRouteContext(),
+    } as never)) as Response;
+  const saved = () =>
+    db
+      .prepare("SELECT title, status, submitter_id FROM abstract WHERE id = 'a-f'")
+      .first<{ title: string; status: string; submitter_id: string }>();
+  const was = (await saved())!;
+  const review = `/admin/editions/${EDITION}/review/a-f`;
+  assert.equal((await post("Chair fix")).headers.get("location"), `${review}?done=saved`);
+  assert.deepEqual(await saved(), { ...was, title: "Chair fix" });
+
+  const setOwner = (id: string) =>
+    db.prepare("UPDATE abstract SET submitter_id = ? WHERE id = 'a-f'").bind(id).run();
+  const admin = await db
+    .prepare("SELECT id FROM user WHERE email = 'admin@example.com'")
+    .first<{ id: string }>();
+  await setOwner(admin!.id);
+  assert.equal((await post("Own fix")).headers.get("location"), "/my/abstracts?saved=a-f");
+  assert.equal((await saved())?.title, "Own fix");
+  await setOwner(was.submitter_id);
+  assert.equal(
+    (await post("", { intent: "withdraw" })).headers.get("location"),
+    `${review}?done=withdrawn`,
+  );
+  assert.equal((await saved())?.status, "withdrawn");
+});
+
 test("an award page says a recipient was added, and removes its own award", async () => {
   await db
     .prepare(

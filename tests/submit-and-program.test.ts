@@ -37,14 +37,18 @@ const people = (override: Record<string, unknown> = {}) => ({
 
 async function draft(contributors = people(), title = "A study of <em>Vibrio</em>") {
   const created = await da.abstracts.create(author, { editionId: "ed", title: "" });
-  await da.abstracts.update(author, created.id, {
-    title,
-    bodyText: "<p>We studied it.</p>",
-    level: "graduate",
-    categoryId: topic,
-    approvalsConfirmed: true,
-  });
-  await da.abstracts.setContributors(author, created.id, contributors);
+  await da.abstracts.update(
+    author,
+    created.id,
+    {
+      title,
+      bodyText: "<p>We studied it.</p>",
+      level: "graduate",
+      categoryId: topic,
+      approvalsConfirmed: true,
+    },
+    contributors,
+  );
   return created.id;
 }
 
@@ -209,6 +213,12 @@ test("an abstract is added as the kind of presentation it was accepted as, and a
     abstractId: poster,
   });
   assert.equal(added.kind, "poster");
+  await assert.rejects(
+    da.programItems.update(admin, added.id, { kind: "talk" }),
+    refused(/accepted as a poster/),
+  );
+  const noted = await da.programItems.update(admin, added.id, { kind: "poster", note: "Board 4" });
+  assert.equal(noted?.note, "Board 4");
 
   await db
     .prepare(

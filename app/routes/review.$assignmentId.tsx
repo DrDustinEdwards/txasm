@@ -57,9 +57,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       da.reviews.getAssignmentForReview(actor, params.assignmentId),
       da.reviewFacts.forAssignment(actor, params.assignmentId),
     ]);
-    // The authors as the meeting lets reviewers see them: at a meeting that hides them, none are sent.
-    const { authors: _authors, ...rest } = data;
-    return { ...rest, facts };
+    return { ...data, facts };
   } catch (error) {
     refuse(error, request, "review assignment");
   }

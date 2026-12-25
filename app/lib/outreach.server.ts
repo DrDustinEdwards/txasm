@@ -2,6 +2,7 @@
 // to the meeting's sent-mail log (data-access/email-log.ts). Server-only; the data layer never imports the mailer, so the
 // two meet here.
 
+import { logEvent } from "@dustinedwards/site-runtime/log";
 import type { Actor, DataAccess } from "./data-access";
 import type { SentEmailKind } from "./vocab";
 import {
@@ -258,7 +259,7 @@ export function loggedDecisionSender(env: Env, da: DataAccess, actor: Actor, edi
     const mail = decisionEmail({ ...payload, names, origin: env.BETTER_AUTH_URL });
     const testMeeting = (await da.testMeetings.find({ editionId }))?.isTest === true;
     const outcome = await sendDeliverable(env, { to: payload.to, ...mail }, { names, testMeeting });
-    await da.emailLog.record(actor, [
+    const log = da.emailLog.record(actor, [
       {
         editionId,
         kind: "decision",
@@ -272,6 +273,10 @@ export function loggedDecisionSender(env: Env, da: DataAccess, actor: Actor, edi
         detail: outcome.sent ? null : outcome.code,
       },
     ]);
+    // The mail has gone: a log that cannot be written does not make it a failed send, which would mail the author again.
+    await log.catch((error: unknown) =>
+      logEvent("decision_log_failed", { error: String(error) }, { level: "error" }),
+    );
     return outcome;
   };
 }

@@ -1,0 +1,1 @@
+ALTER TABLE `affiliation` ADD `region` text;

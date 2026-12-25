@@ -9,7 +9,7 @@ export interface AuthorInput {
   email?: string;
   isPresenting?: boolean;
   isCorresponding?: boolean;
-  affiliationOrdinals?: number[]; // which affiliation numbers attach to this author
+  affiliationOrdinals?: number[]; // the author's affiliations, by their place in the list as sent, from 1
 }
 
 export interface AffiliationInput {
@@ -83,14 +83,17 @@ function listOf(value: unknown, what: string): Record<string, unknown>[] {
   return value as Record<string, unknown>[];
 }
 
+// The named affiliations, each with the place it had in the list as sent: a blank row is dropped.
 export function cleanAffiliations(input: unknown) {
   return listOf(input, "affiliations")
     .map((a, i) => {
       const what = `affiliation ${i + 1}`;
       return {
+        row: i + 1,
         institution: textField(a.institution, what),
         department: textField(a.department, what) || null,
         city: textField(a.city, what) || null,
+        region: textField(a.region, what) || null,
         country: textField(a.country, what) || null,
       };
     })

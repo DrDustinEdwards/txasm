@@ -1,6 +1,7 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { isEmptyRichText, richTextWords } from "capsomer/behavior/rich-text-field";
+import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import type { FieldError } from "../field-errors";
 import { type AbstractStatus, DEFAULT_WORD_LIMIT, EDITION_STATUSES } from "../vocab";
 import {
@@ -13,6 +14,7 @@ import {
   ValidationError,
 } from "./core";
 import { deadlinePassed } from "../format";
+import { type AbstractPeople, peopleErrors } from "./abstract-people";
 import { chairsAbstract } from "./own-abstract";
 
 // When an author may write an abstract and what it must hold to be submitted: the submission window, the revision
@@ -91,19 +93,36 @@ type SubmittableState = Pick<
   "title" | "bodyText" | "level" | "categoryId" | "approvalsConfirmed"
 >;
 
-// What an abstract needs to be submitted, every part that is missing at once, each with the id of its field on the form.
-export async function submitErrors(
+// The fields of the abstract form from top to bottom: the order a summary lists what is wrong.
+const FORM_ORDER = [
+  "title",
+  "bodyText",
+  "categoryId",
+  "level",
+  "approvalsConfirmed",
+  "affiliations",
+  "authors",
+];
+const MAX_TITLE_CHARACTERS = 300;
+
+/**
+ * Refuses an abstract that could not be submitted, with every part that is missing at once, each with the id of its
+ * field on the form. Run on a submit, and on an edit of an abstract reviewers read.
+ */
+export async function assertSubmittable(
   db: DB,
   ed: { abstractWordLimit: number | null },
   state: SubmittableState,
-  authorCount: number,
-): Promise<FieldError[]> {
+  people: AbstractPeople,
+) {
   const errors: FieldError[] = [];
   if (isEmptyRichText(state.title)) {
     errors.push({ id: "title", text: "Add a title before submitting." });
-  }
-  if (authorCount < 1) {
-    errors.push({ id: "authors", text: "Add at least one author before submitting." });
+  } else if (htmlToText(state.title).length > MAX_TITLE_CHARACTERS) {
+    errors.push({
+      id: "title",
+      text: `The title is too long. Keep it under ${MAX_TITLE_CHARACTERS} characters.`,
+    });
   }
   if (!state.bodyText || isEmptyRichText(state.bodyText)) {
     errors.push({ id: "bodyText", text: "Add the abstract body before submitting." });
@@ -125,46 +144,16 @@ export async function submitErrors(
       text: "Confirm that any required IRB, IACUC or IBC approval was obtained, or that none is needed.",
     });
   }
-  return errors;
-}
-
-// The fields of the abstract form from top to bottom: the order a summary lists what is wrong.
-const FORM_ORDER = [
-  "title",
-  "bodyText",
-  "categoryId",
-  "level",
-  "approvalsConfirmed",
-  "affiliations",
-  "authors",
-];
-export function inFormOrder(errors: FieldError[]): FieldError[] {
-  const place = (e: FieldError) => FORM_ORDER.indexOf(e.id);
-  return [...errors].sort((a, b) => place(a) - place(b));
-}
-
-// The same checks as a refusal: run when a submitted abstract is edited, so an edit cannot leave one that would not pass.
-export async function assertSubmittable(
-  db: DB,
-  ed: { abstractWordLimit: number | null },
-  state: SubmittableState,
-  authorCount: number,
-) {
-  const errors = await submitErrors(db, ed, state, authorCount);
-  if (errors.length > 0) throw new FieldErrors(errors);
+  errors.push(...peopleErrors(people));
+  if (errors.length > 0) {
+    const place = (e: FieldError) => FORM_ORDER.indexOf(e.id);
+    throw new FieldErrors(errors.sort((a, b) => place(a) - place(b)));
+  }
 }
 
 // A submitted abstract is read by reviewers: an edit of one is held to the submit checks.
 export const readByReviewers = (status: AbstractStatus) =>
   status === "submitted" || status === "under_review";
-
-export async function authorCountOf(db: DB, abstractId: string) {
-  const rows = await db
-    .select({ id: schema.author.id })
-    .from(schema.author)
-    .where(eq(schema.author.abstractId, abstractId));
-  return rows.length;
-}
 
 // The abstract, if the actor may edit it now: a chair who is not its author any time, the submitter (a chair who wrote
 // it included) only before the deadline and only while it is a draft, submitted or under review.

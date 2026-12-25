@@ -283,11 +283,6 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
         </Banner>
       ) : null}
 
-      {edition.status === "submission_open" && list.all > 0 ? (
-        <Banner tone="warn">
-          Assigning a reviewer locks the abstract: its author can no longer edit or withdraw it.
-        </Banner>
-      ) : null}
       {loaderData.progress ? <ReviewProgress progress={loaderData.progress} /> : null}
 
       {bulk ? (

@@ -64,6 +64,8 @@ interface ProgramItemResolved {
   abstractId: string | null;
   abstractCode: string | null; // book_entry.code from the published book; null until publish
   abstractTitle: string | null; // sanitized HTML
+  /** Its abstract was withdrawn or is not accepted any more, so the public program leaves it out. */
+  hidden: boolean;
   presentingAuthorName: string | null;
   speakerId: string | null;
   speakerName: string | null; // plain text
@@ -400,6 +402,7 @@ async function resolveProgram(
           note: item.note,
           abstractId: item.abstractId,
           abstractCode: item.abstractId ? (codeById.get(item.abstractId) ?? null) : null,
+          hidden: !!item.abstractId && notAccepted.has(item.abstractId),
           abstractTitle: item.abstractId ? (titleById.get(item.abstractId) ?? null) : null,
           presentingAuthorName: item.abstractId
             ? (presentingById.get(item.abstractId) ?? null)

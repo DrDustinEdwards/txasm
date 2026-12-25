@@ -4,10 +4,9 @@ import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import type { PresentationType } from "../vocab";
 import { submittedAbstracts } from "./abstracts-chair";
-import { ownAbstractIds } from "./own-abstract";
+import { abstractsTiedTo, ownAbstractIds, TIED_REVIEWER } from "./own-abstract";
 import {
   type Actor,
-  ConflictOfInterestError,
   type DB,
   runBatch,
   ForbiddenError,
@@ -113,7 +112,7 @@ export function createChairTools(db: DB) {
       const skipped: { abstractId: string; reason: string }[] = [];
       if (ids.length === 0) return { assigned: 0, skipped };
 
-      const [reviewer, grant, found, existing, authors, declared, own] = await Promise.all([
+      const [reviewer, grant, found, existing, tied, declared, own] = await Promise.all([
         db.query.user.findFirst({ where: eq(schema.user.id, input.reviewerId) }),
         db.query.roleGrant.findFirst({
           columns: { id: true },
@@ -125,11 +124,7 @@ export function createChairTools(db: DB) {
           ),
         }),
         db
-          .select({
-            id: schema.abstract.id,
-            submitterId: schema.abstract.submitterId,
-            status: schema.abstract.status,
-          })
+          .select({ id: schema.abstract.id, status: schema.abstract.status })
           .from(schema.abstract)
           .where(
             and(inList(schema.abstract.id, ids), eq(schema.abstract.editionId, input.editionId)),
@@ -143,14 +138,7 @@ export function createChairTools(db: DB) {
               eq(schema.reviewAssignment.reviewerId, input.reviewerId),
             ),
           ),
-        db
-          .select({
-            abstractId: schema.author.abstractId,
-            userId: schema.author.userId,
-            email: schema.author.email,
-          })
-          .from(schema.author)
-          .where(inList(schema.author.abstractId, ids)),
+        abstractsTiedTo(db, input.reviewerId, ids),
         db
           .select({
             abstractId: schema.reviewConflict.abstractId,
@@ -167,9 +155,7 @@ export function createChairTools(db: DB) {
       ]);
       const abstractById = new Map(found.map((a) => [a.id, a]));
       const already = new Set(existing.map((a) => a.abstractId));
-      const authorsBy = group(authors);
       const declaredBy = new Map(declared.map((d) => [d.abstractId, d.reason]));
-      const reviewerEmail = reviewer?.email.toLowerCase();
 
       const toAssign: string[] = [];
       for (const abstractId of ids) {
@@ -194,23 +180,9 @@ export function createChairTools(db: DB) {
           });
         } else if (!reviewer) {
           skipped.push({ abstractId, reason: new NotFoundError("reviewer not found").message });
-        } else if (
-          abs.submitterId === input.reviewerId ||
-          (authorsBy.get(abstractId) ?? []).some(
-            (a) =>
-              a.userId === input.reviewerId ||
-              (!!a.email && a.email.toLowerCase() === reviewerEmail),
-          )
-        ) {
-          skipped.push({
-            abstractId,
-            reason: `Conflict of interest: ${new ConflictOfInterestError("reviewer is an author").message}.`,
-          });
-        } else if (declaredBy.has(abstractId)) {
-          skipped.push({
-            abstractId,
-            reason: `Conflict of interest: ${new ConflictOfInterestError(declaredBy.get(abstractId) ?? "").message}.`,
-          });
+        } else if (tied.has(abstractId) || declaredBy.has(abstractId)) {
+          const why = tied.has(abstractId) ? TIED_REVIEWER : declaredBy.get(abstractId);
+          skipped.push({ abstractId, reason: `Conflict of interest: ${why}.` });
         } else if (!grant) {
           skipped.push({ abstractId, reason: "That person is not a reviewer for this meeting." });
         } else {

@@ -1,6 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import type { ProgramItemKind } from "../vocab";
+import type { AbstractFormat, ProgramItemKind } from "../vocab";
 import {
   type Actor,
   AlreadyExistsError,
@@ -35,6 +35,28 @@ async function chairItem(db: DB, actor: Actor, itemId: string) {
   if (!item) throw new NotFoundError();
   await chairSession(db, actor, item.sessionId);
   return item;
+}
+
+// A talk is an oral presentation and a poster is a poster: the kind of an abstract's item follows what was decided.
+// Without a kind, a poster is a Poster and anything else a Talk.
+async function abstractKind(
+  db: DB,
+  abs: { id: string; format: AbstractFormat | null },
+  wanted?: string,
+): Promise<ProgramItemKind> {
+  const decided = await db.query.decision.findFirst({
+    columns: { presentationType: true },
+    where: eq(schema.decision.abstractId, abs.id),
+  });
+  const format = decided?.presentationType ?? abs.format;
+  const kind = assertKind(wanted ?? (format === "poster" ? "poster" : "talk"));
+  if (kind === "talk" && format === "poster") {
+    throw new ValidationError("That abstract was accepted as a poster. Make it a Poster.");
+  }
+  if (kind === "poster" && format === "oral") {
+    throw new ValidationError("That abstract was accepted as an oral talk. Make it a Talk.");
+  }
+  return kind;
 }
 
 async function nextSortOrder(db: DB, sessionId: string) {
@@ -94,20 +116,7 @@ export function createProgramItems(db: DB) {
       if (abs.status !== "accepted") {
         throw new ValidationError("Only accepted abstracts can be added to the program.");
       }
-      // A talk is an oral presentation and a poster is a poster: the item's kind follows what was decided.
-      const decided = await db.query.decision.findFirst({
-        columns: { presentationType: true },
-        where: eq(schema.decision.abstractId, input.abstractId),
-      });
-      const format = decided?.presentationType ?? abs.format;
-      // Without a kind, a poster is added as a Poster and anything else as a Talk.
-      const kind = assertKind(input.kind ?? (format === "poster" ? "poster" : "talk"));
-      if (kind === "talk" && format === "poster") {
-        throw new ValidationError("That abstract was accepted as a poster. Add it as a Poster.");
-      }
-      if (kind === "poster" && format === "oral") {
-        throw new ValidationError("That abstract was accepted as an oral talk. Add it as a Talk.");
-      }
+      const kind = await abstractKind(db, abs, input.kind);
 
       // One placement per abstract across the edition. The picker only offers
       // unplaced abstracts, so this guards direct calls and races.
@@ -228,7 +237,12 @@ export function createProgramItems(db: DB) {
       const item = await chairItem(db, actor, itemId);
 
       const set: Partial<typeof schema.programItem.$inferInsert> = {};
-      if (patch.kind !== undefined) set.kind = assertKind(patch.kind);
+      if (patch.kind !== undefined) {
+        const abs = item.abstractId
+          ? await db.query.abstract.findFirst({ where: eq(schema.abstract.id, item.abstractId) })
+          : undefined;
+        set.kind = abs ? await abstractKind(db, abs, patch.kind) : assertKind(patch.kind);
+      }
       // customTitle applies to plain custom items only (no abstract, no speaker);
       // ignore it for abstract and speaker items.
       if (patch.customTitle !== undefined && item.abstractId === null && item.speakerId === null) {

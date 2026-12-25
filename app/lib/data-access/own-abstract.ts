@@ -38,10 +38,10 @@ export async function identitiesOf(db: DB, logins: string[]): Promise<Map<string
   return found;
 }
 
-export async function identityOf(db: DB, actor: Actor): Promise<Identity> {
+export async function identityOf(db: DB, { userId }: { userId: string }): Promise<Identity> {
   const me = await db.query.user.findFirst({
     columns: { email: true },
-    where: eq(schema.user.id, actor.userId),
+    where: eq(schema.user.id, userId),
   });
   const [who] = me?.email ? (await identitiesOf(db, [me.email])).values() : [];
   return who ?? { emails: new Set(), names: new Set(), personIds: new Set() };
@@ -52,15 +52,22 @@ export async function ownAbstractIds(
   actor: Actor,
   abstractIds: string[],
 ): Promise<Set<string>> {
-  if (isAdmin(actor) || abstractIds.length === 0) return new Set();
-  const me = await identityOf(db, actor);
+  return isAdmin(actor) ? new Set() : abstractsTiedTo(db, actor.userId, abstractIds);
+}
+
+/** Those of the abstracts this person submitted, wrote or mentors: they neither chair nor review them. */
+export async function abstractsTiedTo(
+  db: DB,
+  userId: string,
+  abstractIds: string[],
+): Promise<Set<string>> {
+  if (abstractIds.length === 0) return new Set();
+  const me = await identityOf(db, { userId });
   const { emails, names, personIds } = me;
   const submitted = await db
     .select({ id: schema.abstract.id })
     .from(schema.abstract)
-    .where(
-      and(inList(schema.abstract.id, abstractIds), eq(schema.abstract.submitterId, actor.userId)),
-    );
+    .where(and(inList(schema.abstract.id, abstractIds), eq(schema.abstract.submitterId, userId)));
   const written = await db
     .select({
       id: schema.author.abstractId,
@@ -75,7 +82,7 @@ export async function ownAbstractIds(
       and(
         inList(schema.author.abstractId, abstractIds),
         or(
-          eq(schema.author.userId, actor.userId),
+          eq(schema.author.userId, userId),
           emails.size > 0
             ? sql`lower(${schema.author.email}) IN (SELECT value FROM json_each(${JSON.stringify([...emails])}))`
             : undefined,
@@ -106,10 +113,13 @@ export async function ownAbstractIds(
       : [];
   const own = new Set([...submitted, ...mentored].map((row) => row.id));
   for (const row of written) {
-    if (isAuthorLine(me, actor.userId, row)) own.add(row.id);
+    if (isAuthorLine(me, userId, row)) own.add(row.id);
   }
   return own;
 }
+
+/** Why someone abstractsTiedTo names is not assigned to review: it completes "Cannot assign: ". */
+export const TIED_REVIEWER = "reviewer is an author or the mentor";
 
 /** Refuses when the actor is a chair of an abstract they wrote or submitted; `what` completes "has to ... it". */
 export async function refuseOwnAbstract(db: DB, actor: Actor, abstractId: string, what: string) {

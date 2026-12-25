@@ -1,16 +1,9 @@
 import { and, desc, eq, ne } from "drizzle-orm";
-import { inList, chunked, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
-import { logEvent } from "@dustinedwards/site-runtime/log";
+import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
-import { sanitizeBody, sanitizeTitle } from "../richtext";
-import {
-  ABSTRACT_FORMATS,
-  ABSTRACT_LEVELS,
-  type AbstractFormat,
-  type AbstractLevel,
-} from "../vocab";
-import type { FieldError } from "../field-errors";
-import { peopleErrors } from "./abstract-people";
+import { sanitizeTitle } from "../richtext";
+import { loadPeople } from "./abstract-people";
+import { createAbstractSave } from "./abstract-save";
 import { createAbstractsChair } from "./abstracts-chair";
 import { chairsAbstract } from "./own-abstract";
 import {
@@ -18,49 +11,20 @@ import {
   assertResultStands,
   assertSubmissionOpen,
   assertSubmittable,
-  inFormOrder,
-  submitErrors,
-  authorCountOf,
+  authorMayEdit,
   readByReviewers,
-  requireEditable,
   revisionOpen,
   wordLimitFor,
 } from "./abstract-rules";
 import {
-  cleanAffiliations,
-  cleanAuthors,
-  type AffiliationInput,
-  type AuthorInput,
-  type CompetitionInput,
-  competitionFields,
-} from "./abstract-input";
-import {
   type Actor,
   type DB,
   DeadlinePassedError,
-  FieldErrors,
   ForbiddenError,
   isReviewer,
   NotFoundError,
   ValidationError,
 } from "./core";
-
-// Topic (categoryId), level and format organize an abstract; bodyText is its body, the four sections optional.
-export interface AbstractInput extends CompetitionInput {
-  editionId: string;
-  title: string;
-  categoryId?: string; // topic axis
-  level?: AbstractLevel | null;
-  format?: AbstractFormat | null;
-  bodyText?: string;
-  background?: string;
-  methods?: string;
-  results?: string;
-  conclusions?: string;
-  presentationPreference?: "oral" | "poster" | "either";
-}
-
-export type { AffiliationInput, AuthorInput } from "./abstract-input";
 
 export function createAbstracts(db: DB) {
   return {
@@ -162,7 +126,7 @@ export function createAbstracts(db: DB) {
     },
 
     async listMineAll(actor: Actor) {
-      return db
+      const rows = await db
         .select({
           id: schema.abstract.id,
           title: schema.abstract.title,
@@ -170,13 +134,25 @@ export function createAbstracts(db: DB) {
           status: schema.abstract.status,
           updatedAt: schema.abstract.updatedAt,
           editionId: schema.abstract.editionId,
-          editionName: schema.edition.name,
-          editionSlug: schema.edition.slug,
+          edition: {
+            name: schema.edition.name,
+            slug: schema.edition.slug,
+            status: schema.edition.status,
+            submissionOpensAt: schema.edition.submissionOpensAt,
+            submissionDeadline: schema.edition.submissionDeadline,
+          },
         })
         .from(schema.abstract)
         .innerJoin(schema.edition, eq(schema.abstract.editionId, schema.edition.id))
         .where(eq(schema.abstract.submitterId, actor.userId))
         .orderBy(desc(schema.abstract.updatedAt));
+      return rows.map(({ edition, ...row }) => ({
+        ...row,
+        editionName: edition.name,
+        editionSlug: edition.slug,
+        /** Whether its author may still change it. */
+        editable: authorMayEdit(edition, row.status),
+      }));
     },
 
     // Start a new draft owned by the actor. The meeting's submission must be open (submissionWindow).
@@ -198,153 +174,8 @@ export function createAbstracts(db: DB) {
       return created;
     },
 
-    // Sanitizes the title (em) and sections (em, sup, sub) on every write.
-    async update(actor: Actor, abstractId: string, patch: Partial<AbstractInput>) {
-      const row = await requireEditable(db, actor, abstractId);
-
-      const set: Partial<typeof schema.abstract.$inferInsert> = {};
-      if (patch.title !== undefined) set.title = sanitizeTitle(patch.title);
-      if (patch.background !== undefined) {
-        set.background = sanitizeBody(patch.background);
-      }
-      if (patch.methods !== undefined) set.methods = sanitizeBody(patch.methods);
-      if (patch.results !== undefined) set.results = sanitizeBody(patch.results);
-      if (patch.conclusions !== undefined) {
-        set.conclusions = sanitizeBody(patch.conclusions);
-      }
-      if (patch.bodyText !== undefined) {
-        set.bodyText = sanitizeBody(patch.bodyText);
-      }
-      if (patch.presentationPreference !== undefined) {
-        set.presentationPreference = patch.presentationPreference;
-      }
-      if (patch.categoryId !== undefined) {
-        // A topic of another meeting would drop the abstract from the listing, program and book.
-        const category = patch.categoryId
-          ? await db.query.abstractCategory.findFirst({
-              where: and(
-                eq(schema.abstractCategory.id, patch.categoryId),
-                eq(schema.abstractCategory.editionId, row.editionId),
-              ),
-            })
-          : null;
-        set.categoryId = category?.id ?? null;
-      }
-      const levelErrors: FieldError[] = [];
-      if (patch.level !== undefined) {
-        if (patch.level !== null && !ABSTRACT_LEVELS.includes(patch.level)) {
-          levelErrors.push({ id: "level", text: "Choose a valid level." });
-        } else set.level = patch.level ?? null;
-      }
-      if (patch.format !== undefined) {
-        if (patch.format !== null && !ABSTRACT_FORMATS.includes(patch.format)) {
-          throw new ValidationError("Format must be oral or poster.");
-        }
-        set.format = patch.format ?? null;
-      }
-
-      const level = set.level === undefined ? row.level : set.level;
-      try {
-        Object.assign(set, competitionFields(patch, level, row.inCompetition));
-      } catch (error) {
-        if (!(error instanceof FieldErrors)) throw error;
-        throw new FieldErrors([...levelErrors, ...error.fields]);
-      }
-      if (levelErrors.length > 0) throw new FieldErrors(levelErrors);
-
-      if (set.inCompetition === false || (set.format !== undefined && set.format !== row.format)) {
-        await assertResultStands(db, row);
-      }
-
-      // A submitted abstract keeps passing the submit checks when its author edits it: it cannot be saved over the word limit or without a
-      // level, topic, title or body.
-      // A chair fixing a field is not held to the rest of the abstract (an imported or half-filled one stays editable).
-      if (readByReviewers(row.status) && !(await chairsAbstract(db, actor, row))) {
-        const ed = await db.query.edition.findFirst({
-          where: eq(schema.edition.id, row.editionId),
-        });
-        await assertSubmittable(
-          db,
-          ed ?? { abstractWordLimit: null },
-          { ...row, ...set },
-          await authorCountOf(db, abstractId),
-        );
-      }
-
-      if (Object.keys(set).length > 0) {
-        await db.update(schema.abstract).set(set).where(eq(schema.abstract.id, abstractId));
-      }
-      return this.get(actor, abstractId);
-    },
-
-    // Replace the abstract's affiliations, authors and their links as one set, ordinals by position (an author's
-    // affiliationOrdinals name affiliations by position). Every field is checked before anything is written, then the
-    // deletes and inserts go to D1 in one batch, which D1 runs as a transaction: a failed statement rolls the whole
-    // batch back (https://developers.cloudflare.com/d1/worker-api/d1-database/#batch). A bad save leaves the old lists.
-    async setContributors(
-      actor: Actor,
-      abstractId: string,
-      input: { affiliations: AffiliationInput[]; authors: AuthorInput[] },
-    ) {
-      const row = await requireEditable(db, actor, abstractId);
-      const affiliations = cleanAffiliations(input.affiliations).map((a, i) => ({
-        ...a,
-        id: crypto.randomUUID(),
-        abstractId,
-        ordinal: i + 1,
-      }));
-      const cleaned = cleanAuthors(input.authors);
-      if (
-        readByReviewers(row.status) &&
-        !(await chairsAbstract(db, actor, row)) &&
-        cleaned.length < 1
-      ) {
-        throw new ValidationError("A submitted abstract needs at least one author.");
-      }
-      // An author who has an account is linked to it, so the conflict-of-interest
-      // check and account erase find them by id, not only by email.
-      const emails = [...new Set(cleaned.flatMap((a) => (a.email ? [a.email.toLowerCase()] : [])))];
-      const accounts = emails.length
-        ? await db
-            .select({ id: schema.user.id, email: schema.user.email })
-            .from(schema.user)
-            .where(inList(schema.user.email, emails))
-        : [];
-      const userByEmail = new Map(accounts.map((u) => [u.email.toLowerCase(), u.id]));
-      const authors = cleaned.map((a, i) => ({
-        id: crypto.randomUUID(),
-        userId: a.email ? (userByEmail.get(a.email.toLowerCase()) ?? null) : null,
-        abstractId,
-        ordinal: i + 1,
-        firstName: a.firstName,
-        lastName: a.lastName,
-        email: a.email,
-        isPresenting: a.isPresenting,
-        isCorresponding: a.isCorresponding,
-      }));
-      // An ordinal past the list is dropped, and a repeated one linked once (the
-      // link's primary key would refuse it, and with it the whole save).
-      const links = cleaned.flatMap((a, i) =>
-        [...new Set(a.affiliationOrdinals)]
-          .filter((ord) => ord >= 1 && ord <= affiliations.length)
-          .map((ord) => ({ authorId: authors[i].id, affiliationId: affiliations[ord - 1].id })),
-      );
-
-      // Each insert stays under D1's bound-parameter cap: affiliation binds 7
-      // columns per row, author 10 (with user_id and created_at), a link 2.
-      await db.batch([
-        db.delete(schema.author).where(eq(schema.author.abstractId, abstractId)),
-        db.delete(schema.affiliation).where(eq(schema.affiliation.abstractId, abstractId)),
-        ...chunked(affiliations, rowsPerInsert(7)).map((part) =>
-          db.insert(schema.affiliation).values(part),
-        ),
-        ...chunked(authors, rowsPerInsert(10)).map((part) => db.insert(schema.author).values(part)),
-        ...chunked(links, rowsPerInsert(2)).map((part) =>
-          db.insert(schema.authorAffiliation).values(part),
-        ),
-      ]);
-      return { affiliations: affiliations.length, authors: authors.length, links: links.length };
-    },
+    // Saving the form: the text, the authors and the affiliations (abstract-save.ts).
+    ...createAbstractSave(db),
 
     async submit(actor: Actor, abstractId: string) {
       const row = await db.query.abstract.findFirst({
@@ -368,17 +199,11 @@ export function createAbstracts(db: DB) {
         ed = await assertBeforeDeadline(db, row.editionId);
       }
 
-      const errors = await submitErrors(db, ed, row, await authorCountOf(db, abstractId));
+      // A draft and a revision are held to the same checks. Everything wrong comes back at once.
+      await assertSubmittable(db, ed, row, await loadPeople(db, abstractId));
 
       // Submitting an abstract that is already submitted or under review changes nothing: its status and date stay.
-      if (readByReviewers(row.status)) {
-        if (errors.length > 0) throw new FieldErrors(inFormOrder(errors));
-        return this.get(actor, abstractId);
-      }
-
-      // A draft and a revision are held to the same checks on the people. Everything wrong comes back at once.
-      errors.push(...(await peopleErrors(db, abstractId, row.title)));
-      if (errors.length > 0) throw new FieldErrors(inFormOrder(errors));
+      if (readByReviewers(row.status)) return this.get(actor, abstractId);
 
       if (row.status === "revise") {
         // The revision answers the decision: the old decision and its release go, and the chair decides again.
@@ -441,27 +266,12 @@ export function createAbstracts(db: DB) {
           );
         }
       }
-      // The status is checked in the statement too, so two withdrawals cannot both write. A withdrawn talk
-      // leaves the program in the same batch, so the status and the freed slot cannot disagree; the chair
-      // finds the freed slot in the log.
-      const [, freed] = await db.batch([
-        db
-          .update(schema.abstract)
-          .set({ status: "withdrawn", withdrawnAt: new Date() })
-          .where(and(eq(schema.abstract.id, abstractId), ne(schema.abstract.status, "withdrawn"))),
-        db
-          .delete(schema.programItem)
-          .where(eq(schema.programItem.abstractId, abstractId))
-          .returning({ id: schema.programItem.id, sessionId: schema.programItem.sessionId }),
-      ]);
-      if (freed.length > 0) {
-        logEvent("abstract_withdrawn_unscheduled", {
-          abstractId,
-          editionId: row.editionId,
-          wasStatus: row.status,
-          sessionIds: freed.map((f) => f.sessionId),
-        });
-      }
+      // The status is checked in the statement too, so two withdrawals cannot both write. A talk already on the program
+      // keeps its place there, hidden from the public, so a chair sees the freed slot (attention.ts, the builder).
+      await db
+        .update(schema.abstract)
+        .set({ status: "withdrawn", withdrawnAt: new Date() })
+        .where(and(eq(schema.abstract.id, abstractId), ne(schema.abstract.status, "withdrawn")));
       return this.get(actor, abstractId);
     },
 

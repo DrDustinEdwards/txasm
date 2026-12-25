@@ -36,7 +36,7 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Assign Reviewers",
-        text: "Give one abstract to a reviewer, or tick several for one reviewer. An author, or a reviewer who declared a conflict, cannot be assigned.",
+        text: "Give one abstract to a reviewer, or tick several for one reviewer. An author, the mentor, or a reviewer who declared a conflict cannot be assigned.",
         tag: "Chairs",
         ...MEETINGS,
       },
@@ -60,7 +60,7 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Read Reviews",
-        text: "Read every review of an abstract, including the confidential comments, under its status, authors, category and decision.",
+        text: "Read every review of an abstract, including the confidential comments, under its status, authors, category and decision, and edit or withdraw the abstract.",
         tag: "Chairs",
         ...MEETINGS,
       },

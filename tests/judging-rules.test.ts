@@ -323,13 +323,17 @@ test("a scored entry stays in closed results with its format, by every way out",
     () => da.abstracts.update(chair, "e1", { level: "faculty" }),
     () => da.abstracts.update(chair, "e1", { format: "poster" }),
     () => da.abstracts.withdraw(chair, "e1"),
-    () => da.decisions.clearDecision(chair, "e1"),
   ]) {
     await assert.rejects(leave(), stays, String(leave));
   }
+  await run(
+    "INSERT INTO decision_release (abstract_id, edition_id, released_by_id, released_at) VALUES ('e1', 'ed-a', 'u-admin', 1)",
+  );
+  await assert.rejects(da.decisions.clearDecision(chair, "e1"), stays);
+  await run("DELETE FROM decision_release WHERE abstract_id = 'e1'");
   // The staged decisions make both talks posters: only the one nobody scored moves.
   const released = await da.decisions.releaseDecisions(chair, ED, send);
-  assert.deepEqual([released.released, released.failed], [1, 1]);
+  assert.deepEqual([released.released, released.unreleased, released.failed], [1, 1, 0]);
   assert.match(released.firstError ?? "", /Judging is closed/);
   assert.equal((await talks(chair))[0].mean, 45);
   assert.equal((await talks(chair)).length, 2);

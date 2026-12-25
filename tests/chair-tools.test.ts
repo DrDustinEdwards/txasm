@@ -145,7 +145,7 @@ test("a reviewer on an abstract moves it to under review, in bulk and one at a t
   assert.equal(await status("a3"), "under_review");
 });
 
-test("withdrawing a scheduled abstract frees its program slot", async () => {
+test("a withdrawn talk leaves the public program and is flagged to the chair until its slot is dealt with", async () => {
   const db = await mf.getD1Database("DB");
   await db.batch([
     db.prepare(
@@ -159,8 +159,14 @@ test("withdrawing a scheduled abstract frees its program slot", async () => {
     ),
   ]);
   await da.abstracts.withdraw({ userId: "u-sub", grants: [] } as Actor, "a9");
-  const left = await db.prepare("SELECT id FROM program_item WHERE abstract_id = 'a9'").all();
-  assert.equal(left.results.length, 0);
+  const [session] = await da.programSessions.listForEdition(chair, "ed");
+  assert.equal(session.items[0].hidden, true);
+  assert.ok(!JSON.stringify(await da.programSessions.getPublicProgram("ed")).includes("Scheduled"));
+  const freed = async () =>
+    (await da.attention.home(chair)).meetings.find((m) => m.editionId === "ed")?.freedSlots ?? 0;
+  assert.equal(await freed(), 1);
+  await da.programItems.remove(chair, session.items[0].id);
+  assert.equal(await freed(), 0);
 });
 
 test("an author cannot withdraw an abstract printed in a published book; a chair can", async () => {

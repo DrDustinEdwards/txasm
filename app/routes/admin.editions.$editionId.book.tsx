@@ -20,7 +20,7 @@ import {
   type BookSectionView,
   type BookView,
 } from "~/lib/data-access";
-import { publishArrangedBook } from "~/lib/book-pdf.server";
+import { type BookPdfOutcome, makeBookPdf } from "~/lib/book-pdf.server";
 import { DATE_TIME, joinMeta } from "~/lib/format";
 import { formatDate } from "capsomer/behavior/time";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
@@ -67,14 +67,21 @@ function parseArrangement(text: string): BookArrangementInput {
   throw new ValidationError("Could not read the arrangement. Try again.");
 }
 
-// Generate, arrange, and publish are the builder. publish also produces the
-// arranged PDF (best-effort, gated on Browser Rendering) and delivers it through
-// the document/R2 path; pdf-publish flips that PDF to public in the archive.
+const PDF_OUTCOME: Record<BookPdfOutcome, string> = {
+  ready: "The PDF is ready.",
+  "kept-previous":
+    "The new PDF could not be made, so the earlier one is still the one people can download.",
+  pending: "The PDF could not be made yet. Generate it below in a few minutes.",
+};
+
+// Generate, arrange, and publish are the builder. publish also makes the book's PDF (best-effort, gated on Browser
+// Rendering), pdf-make makes it again, and pdf-publish flips it to public in the archive.
 export async function action({ request, context, params }: Route.ActionArgs) {
   const { actor } = await requireChair(request, params.editionId);
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
   const editionId = params.editionId;
+  const { origin } = new URL(request.url);
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "");
 
@@ -95,21 +102,13 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       return { book };
     }
     if (intent === "publish") {
-      const outcome = await publishArrangedBook(
-        env,
-        da,
-        actor,
-        editionId,
-        new URL(request.url).origin,
-      );
+      await da.books.publish(actor, editionId);
+      const outcome = await makeBookPdf(env, da, actor, editionId, origin);
       const book = await da.books.get(actor, editionId);
-      const note =
-        outcome === "ready"
-          ? " The PDF is ready."
-          : outcome === "kept-previous"
-            ? " The new PDF could not be made, so the earlier one is still the one people can download. Publish again to try once more."
-            : " The PDF could not be made yet. The book is not in the public archive until its PDF exists, so publish again in a few minutes.";
-      return { ok: `Book published. Codes are frozen.${note}`, book };
+      return { ok: `Book published. Codes are frozen. ${PDF_OUTCOME[outcome]}`, book };
+    }
+    if (intent === "pdf-make") {
+      return { ok: PDF_OUTCOME[await makeBookPdf(env, da, actor, editionId, origin)] };
     }
     if (intent === "reopen") {
       const book = await da.books.reopen(actor, editionId);
@@ -242,13 +241,16 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
         />
       ) : (
         <>
-          {!published && (book.missingCount > 0 || book.droppedCount > 0) ? (
+          {!published && book.missingCount + book.droppedCount + book.misplacedCount > 0 ? (
             <Banner tone="warn">
               {book.missingCount > 0
                 ? `${book.missingCount} abstract${book.missingCount === 1 ? " was" : "s were"} accepted after this book was generated and ${book.missingCount === 1 ? "is" : "are"} not in it. `
                 : ""}
               {book.droppedCount > 0
                 ? `${book.droppedCount} ${book.droppedCount === 1 ? "entry is" : "entries are"} no longer accepted and will not print. `
+                : ""}
+              {book.misplacedCount > 0
+                ? `${book.misplacedCount} ${book.misplacedCount === 1 ? "entry is" : "entries are"} in a section that does not match ${book.misplacedCount === 1 ? "its" : "their"} level, format, or topic. `
                 : ""}
               Regenerate the book to bring it up to date; that resets the arrangement.
             </Banner>
@@ -373,18 +375,23 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
         </>
       )}
 
-      {/* The published book's PDF, produced on publish (Browser Rendering) and
-          delivered through the document/R2 path. Publishing the book is what makes
-          it, so the panel has no Generate button. Publish it to the public archive. */}
+      {/* The published book's PDF, made on publish and again from here. Publish to Archive makes it public. */}
       <GeneratedFile
         title="Book PDF"
         record={pdf?.record}
         downloadHref={`/admin/editions/${edition.id}/book/download`}
-        generate={false}
+        generate={published}
+        fields={{ intent: "pdf-make" }}
+        busy={busy}
+        renderForm={({ className, children }) => (
+          <fetcher.Form method="post" className={className}>
+            {children}
+          </fetcher.Form>
+        )}
         messages={{
           generating: "The PDF is being made. Refresh in a minute.",
           failed:
-            "The PDF could not be made. Publish the book again to try once more, and tell the site owner if it keeps failing. The book is not in the public archive until its PDF exists; the preview above shows what it holds.",
+            "The PDF could not be made. Try again, and tell the site owner if it keeps failing.",
           ...(pdf?.generatedAt && typeof pdf.abstractCount === "number"
             ? {
                 ready: (

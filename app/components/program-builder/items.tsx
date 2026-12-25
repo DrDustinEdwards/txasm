@@ -90,6 +90,7 @@ function ItemBody({ item }: { item: Item }) {
       <span className="cap-cluster">
         {item.startsAt ? <strong className="tabular">{clock(item.startsAt)}</strong> : null}
         <Pill variant="secondary">{programKindLabel(item.kind)}</Pill>
+        {item.hidden ? <Pill tone="warn">Not Accepted, Hidden from the Public</Pill> : null}
       </span>
       <ProgramItemTitle item={item} />
       {item.note ? <p className="cap-meta">{item.note}</p> : null}

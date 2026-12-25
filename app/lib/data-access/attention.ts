@@ -36,6 +36,8 @@ export interface MeetingAttention {
   reviewsOverdue: number;
   /** Submitted abstracts with no decision recorded. */
   undecided: number;
+  /** Program items whose abstract was withdrawn or is not accepted any more: a slot to fill or remove. */
+  freedSlots: number;
 }
 
 export interface HomeAttention {
@@ -87,6 +89,7 @@ export function createAttention(db: DB) {
             noReviewer: 0,
             reviewsOverdue: 0,
             undecided: 0,
+            freedSlots: 0,
           },
         ]),
       );
@@ -103,7 +106,7 @@ export function createAttention(db: DB) {
         .filter((e) => chairs.includes(e.id) && reviewing.has(e.id))
         .map((e) => e.id);
       // Everything after the open meetings is read in one wave.
-      const [regs, flags, abstracts, overdue, waiting] = await Promise.all([
+      const [regs, flags, abstracts, overdue, freed, waiting] = await Promise.all([
         money.length > 0
           ? db
               .select({
@@ -156,6 +159,23 @@ export function createAttention(db: DB) {
               )
               .groupBy(schema.reviewAssignment.editionId)
           : [],
+        chairs.length > 0
+          ? db
+              .select({ editionId: schema.programSession.editionId, n: count() })
+              .from(schema.programItem)
+              .innerJoin(
+                schema.programSession,
+                eq(schema.programSession.id, schema.programItem.sessionId),
+              )
+              .innerJoin(schema.abstract, eq(schema.abstract.id, schema.programItem.abstractId))
+              .where(
+                and(
+                  inList(schema.programSession.editionId, chairs),
+                  ne(schema.abstract.status, "accepted"),
+                ),
+              )
+              .groupBy(schema.programSession.editionId)
+          : [],
         can(actor, "messages")
           ? db
               .select({ n: count() })
@@ -191,11 +211,22 @@ export function createAttention(db: DB) {
         const into = rows.get(row.editionId);
         if (into) into.reviewsOverdue = row.n;
       }
+      for (const row of freed) {
+        const into = rows.get(row.editionId);
+        if (into) into.freedSlots = row.n;
+      }
       const messagesWaiting = waiting ? (waiting[0]?.n ?? 0) : null;
 
       return {
         meetings: [...rows.values()].filter(
-          (m) => m.balanceDue + m.refundsDue + m.noReviewer + m.reviewsOverdue + m.undecided > 0,
+          (m) =>
+            m.balanceDue +
+              m.refundsDue +
+              m.noReviewer +
+              m.reviewsOverdue +
+              m.undecided +
+              m.freedSlots >
+            0,
         ),
         messagesWaiting,
       };

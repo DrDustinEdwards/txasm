@@ -98,27 +98,6 @@ export function createInstitutions(db: DB) {
         .slice(0, 10);
     },
 
-    // The state or province of each named institution that has one, by the name as given: an affiliation keeps no region
-    // of its own, so the edit form reads it back from the master list that the typed one went into on submit.
-    async regionsOf(names: string[]): Promise<Map<string, string>> {
-      const byKey = new Map<string, string[]>();
-      for (const n of names) {
-        const key = normalizeInstitutionName(n);
-        byKey.set(key, [...(byKey.get(key) ?? []), n]);
-      }
-      const out = new Map<string, string>();
-      if (byKey.size === 0) return out;
-      const rows = await db
-        .select({ key: schema.institution.normalizedName, region: schema.institution.region })
-        .from(schema.institution)
-        .where(inList(schema.institution.normalizedName, [...byKey.keys()]));
-      for (const row of rows) {
-        if (!row.region) continue;
-        for (const name of byKey.get(row.key) ?? []) out.set(name, row.region);
-      }
-      return out;
-    },
-
     async ensure(
       actor: Actor,
       input: { name: string; city?: string; region?: string; country?: string },
