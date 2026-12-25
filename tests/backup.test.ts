@@ -19,11 +19,11 @@ let bucket: R2Like;
 let env: Parameters<typeof runNightlyBackup>[0];
 
 before(async () => {
-  mf = new Miniflare(storageOnly(["DB", "SCRATCH"], ["BOOKS"]));
+  mf = new Miniflare(storageOnly(["DB", "SCRATCH"], ["BACKUPS"]));
   db = (await mf.getD1Database("DB")) as unknown as D1Like;
   scratchDb = (await mf.getD1Database("SCRATCH")) as unknown as D1Like;
-  bucket = (await mf.getR2Bucket("BOOKS")) as unknown as R2Like;
-  env = { DB: db, BOOKS: bucket } as unknown as typeof env;
+  bucket = (await mf.getR2Bucket("BACKUPS")) as unknown as R2Like;
+  env = { DB: db, BACKUPS: bucket } as unknown as typeof env;
 
   await applyMigrations(db);
 
@@ -105,7 +105,7 @@ test("the restore drill passes on a dump without the credential tables", async (
 });
 
 test("an emptied database never gets the complete marker", async () => {
-  const before = await backupHealth(env.BOOKS);
+  const before = await backupHealth(env.BACKUPS);
   await db.prepare("DELETE FROM platform_settings").run();
   try {
     await assert.rejects(runNightlyBackup(env), /left incomplete.*platform_settings dumped empty/);
@@ -116,7 +116,7 @@ test("an emptied database never gets the complete marker", async () => {
       )
       .run();
   }
-  const after = await backupHealth(env.BOOKS);
+  const after = await backupHealth(env.BACKUPS);
   assert.equal(after.last_ok, before.last_ok, "the failed run must not become the latest");
 });
 

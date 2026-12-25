@@ -2,7 +2,6 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useRevalidator } from "react-router";
 import { encode } from "uqr";
 import { Banner } from "capsomer/react/banner";
-import { Empty } from "capsomer/react/empty";
 import { Check, Field, TextField } from "capsomer/react/field";
 import { Panel } from "capsomer/react/panel";
 import { NativeSelect } from "capsomer/react/select-native";
@@ -139,20 +138,6 @@ export default function Badges({ loaderData }: Route.ComponentProps) {
     }
   }
 
-  if (rows.length === 0) {
-    return (
-      <AdminPage
-        title="Name Badges"
-        edition={edition}
-        parent={{ label: "Registrations", href: `/admin/editions/${edition.id}/registrations` }}
-      >
-        <Empty
-          kind="nothing-yet"
-          title="Nobody has registered yet, so there are no badges to print."
-        />
-      </AdminPage>
-    );
-  }
   const printed = rows.filter((row) => row.printedAt !== null).length;
 
   return (
@@ -220,22 +205,28 @@ export default function Badges({ loaderData }: Route.ComponentProps) {
           </Panel>
 
           <Panel title="Who to Print">
-            <WhoFields
-              rows={rows}
-              types={types}
-              who={who}
-              onWho={setWho}
-              ids={ids}
-              onIds={setIds}
-              typeIds={typeIds}
-              onTypeIds={setTypeIds}
-              since={since}
-              onSince={setSince}
-            />
-            <Text size="small" tone="muted">
-              {plural(printed, "badge")} of {rows.length} {printed === 1 ? "has" : "have"} been
-              printed.
-            </Text>
+            {rows.length === 0 ? (
+              <Text tone="muted">Nobody has registered yet.</Text>
+            ) : (
+              <>
+                <WhoFields
+                  rows={rows}
+                  types={types}
+                  who={who}
+                  onWho={setWho}
+                  ids={ids}
+                  onIds={setIds}
+                  typeIds={typeIds}
+                  onTypeIds={setTypeIds}
+                  since={since}
+                  onSince={setSince}
+                />
+                <Text size="small" tone="muted">
+                  {plural(printed, "badge")} of {rows.length} {printed === 1 ? "has" : "have"} been
+                  printed.
+                </Text>
+              </>
+            )}
           </Panel>
 
           <Panel title="Place on the Sheet">

@@ -1,12 +1,12 @@
 // /health: site-runtime's siteHealthResponse, 503 only when D1 does not answer (`ping`, the one fail-level check):
 // every page, sign-in, submission and review reads D1. Everything else is "warn" and 200 because the site still serves:
 // a stale or missing dump or uploads copy, a failed, stopped or never-run job (`cron_runs`), a run of failed sign-ins or
-// sign-in mails in the last hour (`auth_events`), and each binding below. The two buckets are warn by choice: with
-// UPLOADS down only figures, camera-ready files and library pictures fail, with BOOKS down only generated books and the
-// backup.
+// sign-in mails in the last hour (`auth_events`), and each binding below. The two content buckets are warn by
+// choice: with UPLOADS down only figures, camera-ready files and library pictures fail, with BOOKS down only generated
+// books.
 //
 // SEND_EMAIL and BROWSER are probed by presence only (a send mails someone; a session is billed).
-// Not probed: the two rate limit bindings (a read spends the count).
+// Not probed: BACKUPS (a dead bucket shows as a stale backup) and the two rate limit bindings (a read spends the count).
 // `sha` is the deployed commit, passed by CI's deploy as DEPLOY_SHA. No table names, counts or keys.
 import {
   authSpikeCheck,
