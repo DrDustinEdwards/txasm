@@ -103,6 +103,17 @@ test("a group's award is chosen for the chair only when one award can be meant",
   assert.equal(awardFits(offered[1], { level: "undergraduate", format: null }), false);
 });
 
+test("an award for one topic is not chosen for an entry in another", () => {
+  const award = { id: "medical", level: "graduate", format: "oral" } as const;
+  const chosen = (category: string) =>
+    resultGroups(
+      [{ level: "graduate", format: "oral", category, totals: [3] }],
+      [{ ...award, categoryLine: "Medical Microbiology" }],
+    ).find((g) => g.entries.length > 0)?.awardId;
+  assert.equal(chosen("Environmental Microbiology"), null);
+  assert.equal(chosen("Medical Microbiology: Viruses"), "medical");
+});
+
 test("an award is recorded only under one for the entry's level and format", async () => {
   await scored("p1");
   await close();
