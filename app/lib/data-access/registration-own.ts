@@ -14,7 +14,7 @@ import {
 import { deadlinePassed } from "../format";
 import { refundOwedCentsOf } from "../registration-money";
 import { pastRefundDeadline } from "./registration-save";
-import { summaryOf } from "./registration-ledger";
+import { guardedUpdate, runGuarded, summaryOf } from "./registration-ledger";
 import { controls, handedOver, isAttendee } from "./registration-attendee";
 import { registrationWindow } from "./registrations";
 
@@ -131,17 +131,18 @@ export function createRegistrationOwn(db: DB) {
       if (!win.open) {
         throw new DeadlinePassedError("Answers can no longer be changed for this meeting.");
       }
-      await db
-        .update(schema.registration)
-        .set({
+      // Held to the row as read: answers never land on a registration handed to someone else meanwhile.
+      await runGuarded(
+        db,
+        guardedUpdate(db, row, {
           institution: clipText(input.institution, ATTENDEE_LIMITS.institution),
           badgeName: clipText(input.badgeName, ATTENDEE_LIMITS.badgeName),
           dietary: clipText(input.dietary, ATTENDEE_LIMITS.dietary),
           accessNeeds: clipText(input.accessNeeds, ATTENDEE_LIMITS.accessNeeds),
           emergencyContact: clipText(input.emergencyContact, ATTENDEE_LIMITS.emergencyContact),
           photoOk: input.photoOk,
-        })
-        .where(eq(schema.registration.id, registrationId));
+        }),
+      );
     },
 
     /** What the account registered and handed over to the person it was for: only what its receipt needs. */

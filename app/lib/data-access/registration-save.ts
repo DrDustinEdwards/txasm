@@ -97,7 +97,8 @@ export const refundEntriesByPayment = (db: DB, editionId: string) =>
     .groupBy(schema.registrationEntry.paymentId);
 
 // For each registration, the part of its payments' refunds that no ledger holds: what the provider reports refunded on a
-// payment (refunded_cents) less the refund entries written against it, shared out by the lines the payment took.
+// payment (refunded_cents) less the refund entries written against it. It shows in full on every registration the payment
+// took, since any of them may be whose it was; recording it on one clears it from all.
 export async function unassignedRefunds(db: DB, editionId: string): Promise<Map<string, number>> {
   const refunded = await db
     .select({ id: schema.payment.id, cents: schema.payment.refundedCents })
