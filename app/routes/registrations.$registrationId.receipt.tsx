@@ -27,6 +27,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   return printResponse(
     request,
     env,
+    actor.userId,
     html,
     `${edition.name} ${kind} ${registration.lastName}`,
     `The ${kind}`,

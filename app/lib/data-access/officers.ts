@@ -2,7 +2,15 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import { normalizeName } from "./people-names";
 import * as schema from "../../db/schema";
-import { type Actor, type DB, ForbiddenError, can, firstOrNotFound, ValidationError } from "./core";
+import {
+  type Actor,
+  type DB,
+  ForbiddenError,
+  can,
+  firstOrNotFound,
+  isAdmin,
+  ValidationError,
+} from "./core";
 import { OFFICER_SECTIONS, type OfficerSection } from "../vocab";
 import { yearRange, yearText } from "../year-range";
 
@@ -183,6 +191,41 @@ export function createBranchOfficers(db: DB) {
       .orderBy(asc(schema.branchOfficer.sortOrder), asc(schema.branchOfficer.name));
   }
 
+  /** Where the officers' mail reaches a line: its address while it is a current officer's. */
+  const inbox = (line?: { section: string; email: string | null }) =>
+    line?.section === "officer" ? line.email || null : null;
+
+  /**
+   * What only an admin changes on a line: where the officers' mail goes, and, while the line holds admin access, whose
+   * line it is. Anyone else who edits the page leaves both as they are.
+   */
+  async function refuseAdminOnly(
+    actor: Actor,
+    before: Pick<Row, "id" | "section" | "email" | "name"> | undefined,
+    after?: Pick<Row, "section" | "email" | "name">,
+  ) {
+    if (isAdmin(actor)) return;
+    if (inbox(before) !== inbox(after)) {
+      throw new ValidationError(
+        "The officers' mail goes to a current officer's email, so only an admin adds, changes, or removes it.",
+      );
+    }
+    const kept =
+      before &&
+      after?.section === before.section &&
+      normalizeName(after.name ?? "") === normalizeName(before.name ?? "");
+    if (!before || kept) return;
+    const [access] = await db
+      .select({ id: schema.officerAccess.id })
+      .from(schema.officerAccess)
+      .where(eq(schema.officerAccess.officerId, before.id));
+    if (access) {
+      throw new ValidationError(
+        "This officer has access to the admin area. An admin has to switch it off first.",
+      );
+    }
+  }
+
   return {
     // Public.
     async getPage(): Promise<BranchOfficersPage> {
@@ -196,7 +239,9 @@ export function createBranchOfficers(db: DB) {
 
     async create(actor: Actor, input: BranchOfficerInput) {
       if (!can(actor, "content")) throw new ForbiddenError();
-      const [created] = await db.insert(schema.branchOfficer).values(validate(input)).returning();
+      const values = validate(input);
+      await refuseAdminOnly(actor, undefined, values);
+      const [created] = await db.insert(schema.branchOfficer).values(values).returning();
       return created;
     },
 
@@ -205,10 +250,16 @@ export function createBranchOfficers(db: DB) {
       const values = validate(input);
       const row = await firstOrNotFound(
         db
-          .select({ name: schema.branchOfficer.name, section: schema.branchOfficer.section })
+          .select({
+            id: schema.branchOfficer.id,
+            name: schema.branchOfficer.name,
+            section: schema.branchOfficer.section,
+            email: schema.branchOfficer.email,
+          })
           .from(schema.branchOfficer)
           .where(eq(schema.branchOfficer.id, id)),
       );
+      await refuseAdminOnly(actor, row, values);
       // A different name in this row is a different human: it does not inherit the old person's record, emails and
       // sign-in access. Matching links the person again.
       const renamed = normalizeName(row.name ?? "") !== normalizeName(values.name ?? "");
@@ -255,6 +306,11 @@ export function createBranchOfficers(db: DB) {
 
     async remove(actor: Actor, id: string) {
       if (!can(actor, "content")) throw new ForbiddenError();
+      const [row] = await db
+        .select()
+        .from(schema.branchOfficer)
+        .where(eq(schema.branchOfficer.id, id));
+      await refuseAdminOnly(actor, row);
       await db.delete(schema.branchOfficer).where(eq(schema.branchOfficer.id, id));
       return { id };
     },

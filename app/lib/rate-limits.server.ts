@@ -17,10 +17,13 @@ export const RATES = {
     { limit: 5, windowSeconds: 60 * 60 },
     { limit: 20, windowSeconds: 24 * 60 * 60 },
   ],
-  /** Name-badge PDFs and test sheets by one account: each is a full browser render. */
-  badgePdf: [{ limit: 12, windowSeconds: 10 * 60 }],
-  /** Document views and downloads from one address: a PDF viewer asks for a file in many ranges, so a page is a handful. */
-  document: [{ limit: 300, windowSeconds: 60 }],
+  /** Printed PDFs (name badges, receipts, certificates) by one account: each is a full browser render. */
+  printPdf: [{ limit: 12, windowSeconds: 10 * 60 }],
+  /**
+   * Document views and downloads from one address: a PDF viewer asks for a file in many ranges, so a page is a handful,
+   * and a meeting's venue shares one address among everyone reading the program there.
+   */
+  document: [{ limit: 1200, windowSeconds: 60 }],
   /** Searches of the abstracts and the award recipients from one address: each is a full-text query on D1. */
   search: [{ limit: 60, windowSeconds: 60 }],
   /** Deliveries to the payment webhook from one address. */

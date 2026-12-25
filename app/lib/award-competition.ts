@@ -45,6 +45,13 @@ export function awardCompetition(award: AwardCompetitionRecord): AwardCompetitio
   };
 }
 
+/** Whether an award can go to an entry: an award that names a level or a format takes only that one. */
+export const awardFits = (
+  award: Pick<AwardCompetition, "level" | "format">,
+  entry: { level: AbstractLevel | null; format: AbstractFormat | null },
+) =>
+  (!award.level || award.level === entry.level) && (!award.format || award.format === entry.format);
+
 /** Whether an abstract's topic ("Medical Microbiology: Viruses") falls under an award's category line. */
 export const inCategory = (categoryName: string | null, categoryLine: string) =>
   (categoryName ?? "").toLowerCase().includes(categoryLine.toLowerCase());

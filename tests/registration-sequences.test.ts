@@ -237,6 +237,31 @@ test("marked not paid, a registration owes its price and no more, whatever was k
   assert.equal((await listed(free.id)).balanceCents, 5000);
 });
 
+test("a refund recorded before PayPal reports it is that report's, and is not returned twice", async () => {
+  const { id } = await register(fees.student);
+  const first = await payOnline();
+  await da.registrationChanges.change(prof, id, { categoryId: fees.postdoc });
+  await payOnline();
+  await da.registrations.recordRefund(chair, id, 1000);
+  await events.refunded("paypal", first.captureId, 1000);
+  assert.equal((await paymentOf(first.paymentId)).flags.unassignedRefundCents, 0);
+  assert.equal((await listed(id)).paidCents, 8000);
+  await events.refunded("paypal", first.captureId, 5000);
+  // $90 taken, $10 and then the other $40 of the first payment returned.
+  assert.equal((await listed(id)).paidCents, 4000);
+  assert.equal((await listed(id)).balanceCents, 4000);
+});
+
+test("answers saved while the registration changes are refused, not written over the change", async () => {
+  const { id } = await register(fees.student);
+  const raced = beforeWrite(() => da.registrations.setStatus(chair, id, "canceled"));
+  await assert.rejects(
+    raced.registrationOwn.updateAnswers(prof, id, { dietary: "vegan", photoOk: false }),
+    /changed while you were saving/,
+  );
+  assert.equal((await row(id))?.dietary, null);
+});
+
 test("nothing is recorded as paid when nothing is owed", async () => {
   const { id } = await register(fees.student);
   await da.registrations.markPaid(chair, id, { method: "check", ref: "4" });

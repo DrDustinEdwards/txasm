@@ -264,6 +264,7 @@ test("a chair gets no judges' names or scores for their own entry, and cannot se
 test("whoever wrote, submitted, or mentors an abstract does not review it, by any door", async () => {
   await d1.batch([
     d1.prepare("UPDATE abstract SET status = 'under_review'"),
+    d1.prepare("DELETE FROM decision_release"),
     d1.prepare(
       "INSERT INTO role_grant (id, user_id, role, edition_id, status, created_at) VALUES ('g-cr', 'u-chair', 'reviewer', 'ed', 'active', 1)",
     ),

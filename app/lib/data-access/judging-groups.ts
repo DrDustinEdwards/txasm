@@ -23,9 +23,11 @@ export function resultGroups<T extends Ranked>(
       const own = rows.filter((r) => r.level === level && r.format === format);
       // Every oral and poster group is listed; an undecided one only when it has entries.
       if (format === null && own.length === 0) return [];
-      // `awardId` is the award a group's winners are most likely recorded under.
+      // `awardId` is the award a group's winners are recorded under, when only one can be meant: two awards for the same
+      // level and format with no topic to tell them apart leave the choice to the chair.
       const matching = awards.filter((a) => a.level === level && a.format === format);
-      const general = matching.find((a) => !a.categoryLine)?.id ?? null;
+      const only = (list: typeof matching) => (list.length === 1 ? list[0].id : null);
+      const general = only(matching.filter((a) => !a.categoryLine));
       const taken = new Set<T>();
       const take = (topic: string | null, awardId: string | null, takes: (r: T) => boolean) => {
         const entries = own.filter((r) => !taken.has(r) && takes(r));
@@ -42,7 +44,7 @@ export function resultGroups<T extends Ranked>(
         }
       }
       const split = groups.filter((group) => group.entries.length > 0);
-      if (split.length === 0) return [take(null, general ?? matching[0]?.id ?? null, () => true)];
+      if (split.length === 0) return [take(null, general ?? only(matching), () => true)];
       const rest = take("Other Topics", general, () => true);
       return rest.entries.length > 0 ? [...split, rest] : split;
     }),

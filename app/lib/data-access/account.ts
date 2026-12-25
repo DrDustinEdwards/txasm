@@ -1,4 +1,4 @@
-import { and, count, eq, getTableColumns, isNotNull, or, sql } from "drizzle-orm";
+import { and, count, eq, getTableColumns, isNotNull, not, or, sql } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import * as schema from "../../db/schema";
 import { inList } from "@dustinedwards/site-runtime/d1";
@@ -102,6 +102,7 @@ export function createAccount(db: DB) {
           .set({ [key]: heir } as never)
           .where(eq(column, userId));
       });
+      const theirOwn = inList(sql`lower(${schema.registration.email})`, proved);
       await db.batch([
         db
           .insert(schema.user)
@@ -118,7 +119,13 @@ export function createAccount(db: DB) {
               inList(sql`lower(${schema.author.email})`, proved),
             ),
           ),
-        // Health-adjacent and third-party details go now. The name and email stay with the payment record until the
+        // A registration made for someone else is that person's: it is handed to them whole, so they can still pay,
+        // change, and cancel it, and it goes with their own account.
+        db
+          .update(schema.registration)
+          .set({ heldByAttendee: true })
+          .where(and(eq(schema.registration.registeredById, userId), not(theirOwn))),
+        // The person's own health-adjacent details go now. The name and email stay with the payment record until the
         // meeting is deleted_record_years old; the date written here is what the daily prune goes by (retention.ts).
         db
           .update(schema.registration)
@@ -128,16 +135,7 @@ export function createAccount(db: DB) {
             emergencyContact: null,
             accountDeletedAt: new Date(),
           })
-          .where(
-            // One handed to the person it is for is theirs, not the one who registered it: it goes with their own account.
-            or(
-              and(
-                eq(schema.registration.registeredById, userId),
-                eq(schema.registration.heldByAttendee, false),
-              ),
-              inList(schema.registration.email, proved),
-            ),
-          ),
+          .where(theirOwn),
         // A faculty mentor's own address, typed on a student's abstract, goes with the mentor's account.
         db
           .update(schema.abstract)

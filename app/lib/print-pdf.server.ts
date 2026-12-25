@@ -1,10 +1,12 @@
 // A single-purpose printed page (certificates, receipts, name badges) as a PDF download. The same Browser Rendering path
 // as the abstract book and the program (book-pdf.server.ts); `?preview=1` returns the page's HTML instead, for the
-// person who has the page open to check its layout without waiting for a render. Callers have already gated who asks.
+// person who has the page open to check its layout without waiting for a render. Callers have already gated who asks;
+// `userId` is whose renders are counted.
 import puppeteer from "@cloudflare/puppeteer";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { pagedPdf } from "@dustinedwards/site-runtime/print-pdf";
 import { PAPER } from "./paper";
+import { overLimit, RATES, TOO_MANY } from "./rate-limits.server";
 import { bookPolicy } from "./security-headers";
 
 const safeName = (name: string) => name.replace(/[^\w .,()-]+/g, "").trim() || "document";
@@ -39,6 +41,7 @@ export const TRUE_SIZE_PDF_OPTIONS = {
 export async function printResponse(
   request: Request,
   env: Env,
+  userId: string,
   html: string,
   fileName: string,
   what: string,
@@ -53,6 +56,9 @@ export async function printResponse(
         ...(await bookPolicy()),
       },
     });
+  }
+  if (await overLimit(env, `print:${userId}`, RATES.printPdf)) {
+    throw new Response(TOO_MANY, { status: 429, headers: { "Retry-After": "600" } });
   }
   let bytes: Uint8Array;
   try {

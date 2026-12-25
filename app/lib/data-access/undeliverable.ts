@@ -1,8 +1,9 @@
 import { type AnyColumn, and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import { chunked } from "@dustinedwards/site-runtime/d1";
+import { chunked, inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import type { UndeliverableReason } from "../../db/mail-schema";
 import { type Actor, type DB, can, ForbiddenError, NotFoundError } from "./core";
+import { mergedGroup, onFile, topPersonId } from "./people-find";
 
 const lower = (email: string) => email.trim().toLowerCase();
 /** A stored address as compared here: marks are kept lowercased, so the address it is matched against is read the same way. */
@@ -98,7 +99,8 @@ export function createUndeliverable(db: DB) {
 
     /**
      * The address to mail for `address`: itself when it is not marked; otherwise another verified address of the same
-     * person that is not marked (the preferred one first); null when there is none.
+     * person that is not marked (the preferred one first); null when there is none. The person is whoever the address
+     * is on file for: a record somebody only typed it on gets none of its owner's mail.
      */
     async usable(address: string): Promise<string | null> {
       const email = lower(address);
@@ -107,14 +109,17 @@ export function createUndeliverable(db: DB) {
       const [own] = await db
         .select({ personId: schema.personEmail.personId })
         .from(schema.personEmail)
-        .where(eq(lowered(schema.personEmail.email), email));
+        .where(and(eq(lowered(schema.personEmail.email), email), onFile));
       if (!own) return null;
       const others = await db
         .select({ email: schema.personEmail.email, preferred: schema.personEmail.preferred })
         .from(schema.personEmail)
         .where(
           and(
-            eq(schema.personEmail.personId, own.personId),
+            inList(
+              schema.personEmail.personId,
+              await mergedGroup(db, await topPersonId(db, own.personId)),
+            ),
             eq(schema.personEmail.verified, true),
             ne(lowered(schema.personEmail.email), email),
           ),

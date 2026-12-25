@@ -2,6 +2,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import type { Actor } from "../app/lib/data-access";
+import { meetingsAttended } from "../app/lib/data-access/people-activity";
 import { personIdForEmail } from "../app/lib/data-access/people-find";
 import { getDb } from "../app/db/index.server";
 import { insertUser, openTestData } from "./d1";
@@ -83,9 +84,11 @@ test("an address typed and never confirmed gives its typist no line of a list", 
   await run(
     "INSERT INTO contact_import (batch, event_label, edition_id, role, given_name, family_name, email, abstract_title) VALUES ('b', 'A', 'ed-a', 'submitter', 'Gus', 'Guestly', 'guest@example.org', 'T')",
   );
+  const mine = await find(typist.email);
+  // Nor a meeting its owner was listed at.
+  assert.deepEqual(await meetingsAttended(getDb({ DB: d1 } as unknown as Env), mine!), []);
   await da.memberList.loadMemberList(admin);
   await da.people.linkEverythingNow();
-  const mine = await find(typist.email);
   for (const email of ["owner@example.org", "guest@example.org"]) {
     const row = await onFile(email);
     assert.equal(row?.source, "imported", email);
@@ -95,6 +98,19 @@ test("an address typed and never confirmed gives its typist no line of a list", 
   await da.people.proveSignInAddress("u-owner");
   assert.equal(await find("owner@example.org"), await lineOwner("owner@example.org"));
   assert.equal((await da.people.recordForEmail(typist.email))?.membership, null);
+});
+
+test("an address typed and never confirmed is no evidence of its typist's school", async () => {
+  const typist = { id: "u-namesake", email: "namesake@example.org", name: "Nell Qprinted" };
+  await da.people.addAddress(typist, "nell@unt.edu");
+  const line = await officer("Nell Qprinted", "University of North Texas");
+  await da.people.linkEverythingNow();
+  const linked = await d1
+    .prepare("SELECT person_id FROM branch_officer WHERE id = ?")
+    .bind(line.id)
+    .first<{ person_id: string | null }>();
+  assert.notEqual(linked?.person_id, await find(typist.email));
+  assert.equal((await da.people.recordForEmail(typist.email))?.officers.length, 0);
 });
 
 test("deleting an account removes the person's addresses, and no job files them again", async () => {

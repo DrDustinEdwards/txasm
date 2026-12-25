@@ -2,7 +2,7 @@ import { and, asc, desc, eq, ne } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isChair, isReviewer, NotFoundError } from "./core";
 import { deadlinePassed as pastDeadline } from "../format";
-import { ownAbstractIds, refuseOwnAbstract } from "./own-abstract";
+import { abstractsTiedTo, ownAbstractIds, refuseOwnAbstract } from "./own-abstract";
 
 // What a reviewer reads of their own assignments, and what a chair reads of a meeting's reviews. Nothing here writes.
 export function createReviewReads(db: DB) {
@@ -44,9 +44,11 @@ export function createReviewReads(db: DB) {
       const deadlinePassed = !!deadline && pastDeadline(deadline);
 
       // Reviews are blind until the reviewer has submitted their own: then the other submitted reviews of
-      // this abstract come back, recommendation and shared comment only, never the confidential comment.
+      // this abstract come back, recommendation and shared comment only, never the confidential comment. A reviewer
+      // named an author or the mentor since then reads none of them: it is their own abstract now.
       const otherReviews =
-        existing?.status === "submitted"
+        existing?.status === "submitted" &&
+        !(await abstractsTiedTo(db, actor.userId, [abs.id])).has(abs.id)
           ? await db
               .select({
                 id: schema.review.id,

@@ -73,6 +73,20 @@ function validateRecipient(input: AwardRecipientInput) {
   };
 }
 
+// A recipient's meeting is one on file, and a chair, whose write is tied to their meeting, files it under that meeting's
+// year. An admin may file an older record as it was printed.
+async function checkMeetingYear(db: DB, actor: Actor, editionId: string | null, year: string) {
+  if (!editionId) return;
+  const edition = await db.query.edition.findFirst({
+    columns: { year: true },
+    where: eq(schema.edition.id, editionId),
+  });
+  if (!edition) throw new ValidationError("Choose a meeting on file.");
+  if (!can(actor, "awards") && year !== String(edition.year)) {
+    throw new ValidationError(`An award of this meeting is filed under ${edition.year}.`);
+  }
+}
+
 /** Whether two rows may be the same win: one meeting, or either names none. */
 export const maybeSameMeeting = (a: string | null, b: string | null) => !a || !b || a === b;
 
@@ -178,6 +192,7 @@ export function createAwardRecipients(db: DB) {
       });
       if (!parent) throw new NotFoundError("award not found");
       const values = validateRecipient(input);
+      await checkMeetingYear(db, actor, values.editionId, values.year);
       await refuseTwin(db, input.awardId, values);
       const [created] = await db
         .insert(schema.awardRecipient)
@@ -230,6 +245,14 @@ export function createAwardRecipients(db: DB) {
       }
       if (patch.sortOrder !== undefined) set.sortOrder = patch.sortOrder;
 
+      if (set.editionId !== undefined || set.year !== undefined) {
+        await checkMeetingYear(
+          db,
+          actor,
+          set.editionId !== undefined ? set.editionId : row.editionId,
+          set.year ?? row.year,
+        );
+      }
       if (Object.keys(set).length > 0) {
         // Editing a row into a copy of another is the same mistake as entering it twice.
         await refuseTwin(

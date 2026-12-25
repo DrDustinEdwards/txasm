@@ -357,6 +357,26 @@ test("of two saves made from one version, the second is refused and leaves no re
   });
 });
 
+test("a re-render is written only over the html it was made from", async () => {
+  const pages = getCarrelPages({ DB: db } as unknown as Env);
+  await db
+    .prepare(
+      "INSERT INTO page (slug, source, title, html, render_version, created_at, updated_at) VALUES ('rerender', 's', 't', '<p>old</p>', '1', 1, 1)",
+    )
+    .run();
+  const html = async () =>
+    (await db.prepare("SELECT html FROM page WHERE slug = 'rerender'").first<{ html: string }>())
+      ?.html;
+  const fields = { html: "<p>rendered</p>", renderVersion: "2", searchFields: null };
+  // A publish landed between the read and the write: its html stays.
+  await db.prepare("UPDATE page SET html = '<p>published</p>' WHERE slug = 'rerender'").run();
+  assert.equal(await pages.rerendered("rerender", "<p>old</p>", fields), false);
+  assert.equal(await html(), "<p>published</p>");
+  assert.equal(await pages.rerendered("rerender", "<p>published</p>", fields), true);
+  assert.equal(await html(), "<p>rendered</p>");
+  await db.prepare("DELETE FROM page WHERE slug = 'rerender'").run();
+});
+
 test("a schedule is refused: Carrel holds it, so the page never stores an update waiting", async () => {
   const live = () =>
     db

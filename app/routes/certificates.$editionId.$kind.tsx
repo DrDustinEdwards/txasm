@@ -25,6 +25,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   return printResponse(
     request,
     env,
+    actor.userId,
     html,
     `${print.meeting} ${kind} certificate${one ? one : "s"}`,
     "The certificates",
