@@ -269,9 +269,7 @@ export default function PlanningTasks({ loaderData }: Route.ComponentProps) {
         </AdminForm>
       </AddPanel>
 
-      {empty && loaderData.links.length === 0 ? null : (
-        <PlanLinks links={loaderData.links} errors={errors} post={actionData} />
-      )}
+      <PlanLinks links={loaderData.links} errors={errors} post={actionData} />
 
       {empty ? (
         <Empty
