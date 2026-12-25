@@ -112,7 +112,7 @@ export const personInstitution = sqliteTable(
   ],
 );
 
-// Where an address came from. "record" is an address typed on an officer, author or role row; "account" is one the person
+// Where an address came from. "record" is an address typed on an officer or role row; "account" is one the person
 // proved, by signing in with it or by the confirm link; "imported" is one from an outside list (contact_import below),
 // which never signs anyone in until it is verified.
 export const PERSON_EMAIL_SOURCES = ["record", "account", "imported"] as const;

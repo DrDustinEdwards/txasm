@@ -18,8 +18,9 @@ const lower = (email: string) => email.trim().toLowerCase();
 export function createPeopleAccount(db: DB) {
   return {
     /**
-     * Copies the addresses already typed on linked officer rows and author lines onto their people, so a later
-     * sign-in finds them. An address already on another person is left alone. Never shown.
+     * Copies the addresses typed on linked officer and meeting-role rows onto their people, so a later sign-in finds
+     * them. Whoever signs in with one gets that person's record, so an administrator runs this, never a job, and an
+     * author line, which any submitter types, is not read. An address already on another person is left alone.
      */
     async collectEmails(actor: Actor): Promise<{ onFile: number }> {
       if (!can(actor, "people")) throw new ForbiddenError();
@@ -28,23 +29,6 @@ export function createPeopleAccount(db: DB) {
         .from(schema.branchOfficer)
         .where(
           and(isNotNull(schema.branchOfficer.personId), isNotNull(schema.branchOfficer.email)),
-        );
-      // An address typed on an author line is the submitter's word for it. Only one that belongs to the account
-      // linked to that author (the account's own sign-in address) is on file, so a typed address cannot give a
-      // stranger someone else's record.
-      const authors = await db
-        .select({ personId: schema.author.personId, email: schema.author.email })
-        .from(schema.author)
-        .innerJoin(schema.user, eq(schema.user.id, schema.author.userId))
-        .where(
-          and(
-            inRealMeeting(
-              sql`(select edition_id from abstract where id = ${schema.author.abstractId})`,
-            ),
-            isNotNull(schema.author.personId),
-            isNotNull(schema.author.email),
-            sql`lower(${schema.author.email}) = lower(${schema.user.email})`,
-          ),
         );
       const served = await db
         .select({ personId: schema.meetingRole.personId, email: schema.meetingRole.email })
@@ -57,7 +41,7 @@ export function createPeopleAccount(db: DB) {
           ),
         );
       const seen = new Map<string, string>();
-      for (const r of [...officers, ...authors, ...served]) {
+      for (const r of [...officers, ...served]) {
         const email = lower(r.email ?? "");
         if (email.includes("@") && r.personId && !seen.has(email)) seen.set(email, r.personId);
       }

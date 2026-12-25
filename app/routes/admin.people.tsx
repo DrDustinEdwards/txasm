@@ -266,15 +266,21 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                 >
                   Link Awards to Abstracts
                 </ConfirmButton>
-                <button
-                  type="submit"
+                <ConfirmButton
                   name="intent"
                   value="collectEmails"
                   disabled={submitting}
                   className="cap-btn"
+                  confirm={{
+                    title: "Collect emails for sign-in?",
+                    body: [
+                      "Emails typed on officer and meeting role lines go on file. Whoever signs in with one sees that person's record, so check new ones first.",
+                    ],
+                    action: "Collect Emails",
+                  }}
                 >
                   Collect Emails for Sign-In
-                </button>
+                </ConfirmButton>
               </div>
             </Stack>
             {emails ? <p>{emails.onFile} addresses on file for sign-in.</p> : null}
