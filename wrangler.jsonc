@@ -5,8 +5,7 @@
   // No newer than the workerd that @cloudflare/vite-plugin bundles supports, or `npm run dev` refuses to start.
   "compatibility_date": "2026-12-22",
   "compatibility_flags": ["nodejs_compat"],
-  // Keep dashboard-set secrets (BETTER_AUTH_SECRET, BETTER_AUTH_URL, ADMIN_EMAIL, CO_OWNER_EMAILS) from
-  // being wiped on deploy.
+  // Keep plain variables set in the dashboard when a deploy does not name them. (A deploy never removes a secret.)
   "keep_vars": true,
   // The site's own addresses. www answers too, so an old link to it lands on the site.
   "routes": [
@@ -94,7 +93,7 @@
   // Cloudflare Email Service (Email Sending). txasm.org is on Cloudflare DNS and onboarded for Email Sending (SPF,
   // DKIM and bounce records), so no-reply@txasm.org is a verified sender.
   "send_email": [{ "name": "SEND_EMAIL" }],
-  // Every minute: the updates Carrel scheduled on the site pages go live (workers/app.ts). 03:00 UTC daily: the
-  // backups, the 404 pruning, and the deadline jobs and reminders as they are wired (tune per edition windows).
+  // Every minute, daily at 03:00 UTC, and Sundays at 03:00 UTC (Cloudflare's 1 is Sunday): the jobs are in
+  // app/lib/cron.server.ts.
   "triggers": { "crons": ["* * * * *", "0 3 * * *", "0 3 * * 1"] },
 }
