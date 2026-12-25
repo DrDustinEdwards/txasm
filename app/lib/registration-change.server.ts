@@ -1,7 +1,7 @@
 // What the two change pages post, in one place: the registrant's (My Registrations) and an organizer's (the meeting's
 // registrations). A change is asked in two steps: "review" says what it would do to the money, "confirm" makes it.
 import { notifyRegistration } from "./notify.server";
-import type { Actor, DataAccess } from "./data-access";
+import { type Actor, type DataAccess, getNotices } from "./data-access";
 import type { FieldError } from "./field-errors";
 import { formError } from "./form.server";
 import { overLimit, RATES, TOO_MANY } from "./rate-limits.server";
@@ -23,7 +23,7 @@ export async function runChange(
 ): Promise<ChangeResult> {
   const intent = String(form.get("intent") ?? "");
   // Every step counts, for the person asking and for an organizer alike: a review prices, a confirm moves money, a
-  // hand-over mails a stranger.
+  // hand-over sends mail.
   if (await overLimit(env, `register:${actor.userId}`, RATES.register)) return { error: TOO_MANY };
   try {
     if (intent === "review") {
@@ -59,12 +59,14 @@ export async function runChange(
       return { ok: "The total is changed.", changed: true };
     }
     if (intent === "handover") {
+      // Read before the write: the notice goes to whoever managed it until now, never to the address just typed.
+      const gaveUp = await getNotices(env).registration(registrationId);
       try {
         await da.registrationChanges.handOver(actor, registrationId, parsePerson(form));
       } catch (error) {
         return { ...formError(error), values: parsePerson(form) };
       }
-      await notifyRegistration(env, registrationId, "changed");
+      await notifyRegistration(env, registrationId, "changed", undefined, gaveUp);
       return { ok: "The registration is handed over.", changed: true };
     }
     return { error: "Unknown action." };

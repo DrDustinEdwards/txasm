@@ -21,8 +21,8 @@ function FeeTable({ fees, addons }: Pick<Info["meeting"], "fees" | "addons">) {
         <th scope="row">{fee.label}</th>
         {early ? (
           <>
-            <td className="ri-num">{fee.early ?? fee.amount}</td>
-            <td>{fee.early && fee.earlyUntil ? formatDeadline(fee.earlyUntil) : ""}</td>
+            <td className="ri-num">{fee.early ?? "–"}</td>
+            <td>{fee.early && fee.earlyUntil ? formatDeadline(fee.earlyUntil) : "–"}</td>
           </>
         ) : null}
         <td className="ri-num">{fee.amount}</td>

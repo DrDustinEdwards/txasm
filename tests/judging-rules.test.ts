@@ -7,6 +7,7 @@ import {
   type Actor,
   ConflictOfInterestError,
   DeadlinePassedError,
+  FieldErrors,
   ForbiddenError,
   ValidationError,
 } from "../app/lib/data-access";
@@ -445,4 +446,33 @@ test("a sheet with no submitted date does not count", async () => {
   assert.equal((await da.judgeScores.scoreSheet(judge(1), assignmentId)).scored, false);
   const e1 = (await talks(chair)).find((e) => e.id === "e1")!;
   assert.deepEqual([e1.rank, e1.judges.length], [null, 0]);
+});
+
+test("a judge's entries are listed in the order of the day, and a sheet names every item left unscored", async () => {
+  const [, pm, am] = [await seat(1, "e1"), await seat(1, "e2"), await seat(1, "e3")];
+  await run(
+    "INSERT INTO program_session (id, edition_id, title, starts_at, ends_at, created_at, updated_at) VALUES ('ps-pm', 'ed-a', 'Afternoon', 1900020000000, 1900023600000, 1, 1), ('ps-am', 'ed-a', 'Morning', 1900000000000, 1900003600000, 1, 1)",
+    "INSERT INTO program_item (id, session_id, kind, abstract_id, created_at, updated_at) VALUES ('pi-2', 'ps-pm', 'talk', 'e2', 1, 1), ('pi-3', 'ps-am', 'talk', 'e3', 1, 1)",
+  );
+  // The morning talk, then the afternoon one, then the entry with no time yet.
+  const [meeting] = await da.judgeScores.listMine(judge(1));
+  assert.deepEqual(
+    meeting.entries.map((e) => e.title),
+    ["Entry e3", "Entry e2", "Entry e1"],
+  );
+  const sheet = await da.judgeScores.scoreSheet(judge(1), am);
+  assert.equal(sheet.nextAssignmentId, pm);
+  const { criteria } = sheet;
+  await assert.rejects(
+    da.judgeScores.save(judge(1), { assignmentId: am, scores: { [criteria[0].id]: 4 } }),
+    (error: unknown) => {
+      assert.ok(error instanceof FieldErrors);
+      assert.deepEqual(
+        error.fields.map((f) => f.id),
+        criteria.slice(1).map((c) => `score-${c.id}`),
+      );
+      assert.match(error.fields[0].text, /^Choose a score from \d+ to \d+ for ".+"\.$/);
+      return true;
+    },
+  );
 });

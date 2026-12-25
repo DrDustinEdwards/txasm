@@ -7,7 +7,7 @@ import type { SendDecision } from "../app/lib/data-access/decision-release";
 import { isUntold, releaseMessage } from "../app/lib/decision-words";
 import { loggedDecisionSender } from "../app/lib/outreach.server";
 import { insertUser, openTestData } from "./d1";
-import { withdrawingBefore } from "./racing-db";
+import { actingBefore, withdrawingBefore } from "./racing-db";
 
 // Releasing decisions while other chairs work: what is released is what was read, each author is mailed once, and
 // clearing undoes a release and nothing else. Every test starts from two fresh submitted abstracts, x1 and x2.
@@ -121,6 +121,25 @@ test("an author another run has just mailed is skipped, not mailed again", async
   };
   assert.equal((await release(send)).told, 1);
   assert.deepEqual(mailed.sort(), ["One", "Two"]);
+});
+
+test("of two sends that reach the claim together, the one that loses it mails nothing", async () => {
+  await accept("x1");
+  await release(async () => ({ sent: false, code: "E_DOWN" }));
+  // Another chair's send takes the claim just before this one's own claim is written.
+  const racing = actingBefore(db, /update "decision" set "notify_state"/i, () =>
+    db
+      .prepare("UPDATE decision SET notify_state = 'in_app', notified_at = ?")
+      .bind(Date.now())
+      .run(),
+  );
+  const mailed: string[] = [];
+  const told = racing.decisions.notifyAuthor(chair, "x1", async (mail) => {
+    mailed.push(mail.title);
+    return { sent: true };
+  });
+  await assert.rejects(told, /being notified now/);
+  assert.deepEqual(mailed, []);
 });
 
 test("a failed send gives the claim back, and a failed sent-mail log does not", async () => {

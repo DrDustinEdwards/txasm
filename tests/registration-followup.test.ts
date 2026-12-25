@@ -166,6 +166,12 @@ test("once control passes, the certificate of attendance is the new person's, no
   });
   await maker.handTo(id, person.email);
   await da.registrations.checkIn(admin, ED, id, true);
+  // It is offered once the meeting has started, for a registration that is paid.
+  await da.registrations.markPaid(admin, id, { method: "check" });
+  await db
+    .prepare("UPDATE edition SET meeting_starts_at = ? WHERE id = ?")
+    .bind(Date.now() - 1000, ED)
+    .run();
   assert.equal(
     (await da.certificates.mine(person.actor)).some((c) => c.key === id),
     true,

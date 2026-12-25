@@ -199,6 +199,18 @@ export const refuseOverLimit = (
       ),
     );
 
+/** Why a limited fee cannot take `quantity` more with `taken` of its places used: full, or how many are left. */
+export function noPlaces(
+  fee: { label: string; capacity: number | null },
+  taken: number,
+  quantity: number,
+): string | null {
+  const left = (fee.capacity ?? 0) - taken;
+  if (quantity <= left) return null;
+  if (left <= 0) return `${fee.label} is full.`;
+  return `${fee.label} has ${left === 1 ? "1 place" : `${left} places`} left.`;
+}
+
 /** Whether a batch failed on the statement above (the status column refusing its null). */
 export function refusedByBatch(error: unknown) {
   for (let e = error, hops = 0; e && hops < 4; hops += 1) {

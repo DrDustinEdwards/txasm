@@ -14,6 +14,7 @@ import {
   countViews,
   daysBetween,
   isDay,
+  isOverdue,
   lineExpected,
   marginPercent,
   PLAN_PAGES,
@@ -179,6 +180,31 @@ test("the checklist loads once, even when two people press it together", async (
   assert.ok(tasks.some((t) => t.steps?.length));
   assert.equal(new Set(tasks.map((t) => `${t.area} ${t.title}`)).size, tasks.length);
   assert.ok(tasks.every((t) => t.dueOn && isDay(t.dueOn) && !t.doneAt && t.createdAt));
+});
+
+test("what the site did itself on a date that has passed loads as done, and nothing else does", () => {
+  const at = (day: string) => new Date(`${day}T15:00:00Z`);
+  const tasks = checklistFor(
+    {
+      registrationOpensAt: at("2026-12-01"),
+      registrationClosesAt: at("2027-03-20"),
+      submissionOpensAt: at("2026-12-01"),
+      submissionDeadline: at("2027-02-15"),
+      reviewDeadline: null,
+      meetingStartsAt: at("2027-04-01"),
+      meetingEndsAt: at("2027-04-03"),
+    },
+    at("2026-12-24"),
+  )!;
+  const done = tasks.filter((t) => t.doneAt).map((t) => t.title);
+  assert.deepEqual(done, ["Open abstract submission", "Open registration"]);
+  assert.equal(
+    isOverdue(
+      tasks.find((t) => t.title === "Open registration")!,
+      "2026-12-24",
+    ),
+    false,
+  );
 });
 
 test("a row is changed only through its own meeting, and a bad value is refused", async () => {

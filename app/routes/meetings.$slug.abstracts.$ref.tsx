@@ -147,7 +147,15 @@ export default function AbstractPage({ loaderData }: Route.ComponentProps) {
               {abstract.affiliations.map((aff) => (
                 <li key={aff.ordinal}>
                   <sup>{aff.ordinal}</sup>
-                  <span>{joinParts([aff.institution, aff.department, aff.city, aff.country])}</span>
+                  <span>
+                    {joinParts([
+                      aff.institution,
+                      aff.department,
+                      aff.city,
+                      aff.region,
+                      aff.country,
+                    ])}
+                  </span>
                 </li>
               ))}
             </ol>

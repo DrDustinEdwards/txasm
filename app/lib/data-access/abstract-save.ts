@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { chunked, inList, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
-import { sanitizeBody, sanitizeTitle } from "../richtext";
+import { sanitizeBody, sanitizeTitle } from "./rich-input";
 import {
   ABSTRACT_FORMATS,
   ABSTRACT_LEVELS,

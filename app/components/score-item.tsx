@@ -1,4 +1,5 @@
 import { Text } from "capsomer/react/text";
+import { FieldError } from "~/components/form-errors";
 import { RUBRICS, scoresOf } from "~/lib/rubrics";
 import type { AbstractFormat } from "~/lib/vocab";
 
@@ -12,31 +13,34 @@ export function ScoreItem({
   number,
   value,
   disabled,
+  error,
 }: {
   rubric: AbstractFormat;
   item: { id: string; label: string; description: string | null; levels: string[] | null };
   number: number;
   value: number | undefined;
   disabled: boolean;
+  error: string | undefined;
 }) {
   const { scoreWords } = RUBRICS[rubric];
   const scores = scoresOf(rubric);
   // A scale edited since the descriptions were written would misname scores, so they show only when they cover it.
   const levels = item.levels?.length === scores.length ? item.levels : null;
   const radio = (score: number) => (
-    <input
-      type="radio"
-      name={`score-${item.id}`}
-      value={score}
-      required
-      defaultChecked={value === score}
-    />
+    <input type="radio" name={`score-${item.id}`} value={score} defaultChecked={value === score} />
   );
   return (
     <fieldset
+      id={`score-${item.id}`}
+      tabIndex={-1}
       className={levels ? "score-levels" : "cap-seg"}
       disabled={disabled}
-      aria-describedby={item.description ? `about-${item.id}` : undefined}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={
+        [item.description && `about-${item.id}`, error && `score-${item.id}-error`]
+          .filter(Boolean)
+          .join(" ") || undefined
+      }
     >
       <legend>
         {number}. {item.label}
@@ -70,6 +74,7 @@ export function ScoreItem({
           ))}
         </div>
       )}
+      <FieldError id={`score-${item.id}`} error={error} />
     </fieldset>
   );
 }

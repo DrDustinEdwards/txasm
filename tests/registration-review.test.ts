@@ -152,7 +152,7 @@ test("a waived registration made cheaper owes nothing back, in the quote, the li
   assert.equal((await row(id))?.balance_cents, 0);
   assert.equal((await row(id))?.payment_status, "waived");
   const notice = await getNotices({ DB: db } as unknown as Env).registration(id);
-  assert.ok((notice?.balanceCents ?? 0) >= 0);
+  assert.equal(notice?.balanceCents, 0);
 });
 
 // Item 3
@@ -591,6 +591,24 @@ test("a whole-refund webhook on a pre-ledger registration refunds it without a b
   assert.equal(await events.refunded("paypal", captureId, 5000), "refunded");
   assert.equal((await row(id))?.payment_status, "refunded");
   assert.deepEqual(await entries(id, "refund"), [5000]);
+});
+
+test("the notice of a hand-over goes to the person who gave the registration up", async () => {
+  const { n, maker, makeFor } = await people();
+  const { id } = await makeFor(`maker${serial}@example.com`);
+  const form = new FormData();
+  form.set("intent", "handover");
+  form.set("firstName", "Nia");
+  form.set("lastName", "Newcomer");
+  form.set("email", `person${n}@example.com`);
+  const env = { DB: db, BETTER_AUTH_URL: "https://txasm.test" } as unknown as Env;
+  await db.prepare("DELETE FROM sent_email").run();
+  assert.ok("changed" in (await runChange(da, env, maker, id, form)));
+  assert.equal((await row(id))?.held_by_attendee, 1);
+  const sent = await db.prepare("SELECT to_email, subject FROM sent_email").all();
+  assert.deepEqual(sent.results, [
+    { to_email: `maker${serial}@example.com`, subject: "Registration handed over for Meeting" },
+  ]);
 });
 
 // The new actions are rate limited

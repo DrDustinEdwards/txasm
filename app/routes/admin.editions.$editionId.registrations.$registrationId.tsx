@@ -23,7 +23,6 @@ import { PageMenu } from "~/components/page-menu";
 import { DangerSection, FormSection } from "~/components/form-layout";
 import { requireRegistrationsEdition } from "~/lib/auth.server";
 import type { getDataAccess } from "~/lib/data-access";
-import { NotFoundError } from "~/lib/data-access";
 import { DATE_MEDIUM, DATE_TIME, formatDeadline } from "~/lib/format";
 import { changeLine, lineItems } from "~/lib/registration-lines";
 import { registrationStatus } from "~/lib/registration-status";
@@ -46,7 +45,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const row = (await da.registrations.listForEdition(actor, edition.id)).find(
     (candidate) => candidate.id === params.registrationId,
   );
-  if (!row) throw new NotFoundError();
+  if (!row) throw new Response("Not found", { status: 404 });
   const history = await da.registrationChanges.history(actor, row.id);
   return { edition, row, history, ...moneyText(row, history) };
 }

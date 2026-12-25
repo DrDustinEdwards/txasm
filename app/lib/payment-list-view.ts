@@ -1,10 +1,14 @@
 // What the treasurer's payments list says about a payment, in one place for the page and the spreadsheet.
 import { formatMoney, moneyInputValue } from "@dustinedwards/site-runtime/money";
 import { centralDay } from "./format";
-import { PAYMENT_ATTEMPT_LABELS, outcomeWords } from "./vocab";
+import { PAYMENT_ATTEMPT_LABELS, PAYMENT_METHOD_LABELS, outcomeWords } from "./vocab";
 import type { createPaymentList } from "./data-access/payment-list";
 
 type Row = Awaited<ReturnType<ReturnType<typeof createPaymentList>["list"]>>[number];
+
+/** A payment's status: how far an online one got, or how one recorded by hand was paid. */
+export const statusLabel = (row: Row): string =>
+  row.byHand ? PAYMENT_METHOD_LABELS[row.byHand] : PAYMENT_ATTEMPT_LABELS[row.status];
 
 /** The flags on a payment, each as the sentence the list shows. */
 export function flagLines(row: Row): string[] {
@@ -38,7 +42,7 @@ export const PAYMENT_CSV_HEADER = [
   "Net at capture",
   "Refunded",
   "Status",
-  "PayPal capture",
+  "PayPal capture or reference",
   "Flags",
 ];
 
@@ -56,7 +60,7 @@ export function paymentCsvRow(row: Row): unknown[] {
     money(row.feeCents, row.currency),
     money(row.netCents, row.currency),
     money(row.refundedTotalCents, row.currency),
-    PAYMENT_ATTEMPT_LABELS[row.status],
+    statusLabel(row),
     row.captureId,
     flagLines(row).join("; "),
   ];

@@ -29,11 +29,11 @@ import {
   registrationWindow,
   type PlatformSettings,
 } from "~/lib/data-access";
-import { DATE_RANGE, formatDeadline, joinMeta, splitName } from "~/lib/format";
+import { formatDeadline, joinMeta, splitName } from "~/lib/format";
+import { dateRange } from "~/lib/meeting-display";
 import { Link } from "capsomer/react/link";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { parseRegistration } from "~/lib/registration-form.server";
-import { dateRange } from "capsomer/behavior/time";
 import "~/styles/member.css";
 
 import { PAYMENT_NOTICES } from "~/lib/payments/notices";
@@ -210,7 +210,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
         </Title>
         <p className="member-facts">
           {joinMeta([
-            dateRange(edition.meetingStartsAt, edition.meetingEndsAt, DATE_RANGE),
+            dateRange(edition.meetingStartsAt, edition.meetingEndsAt),
             place,
             // A closed window says so in its banner, so the line does not repeat it.
             window === "closed" ? null : registrationDateLine(edition, when),

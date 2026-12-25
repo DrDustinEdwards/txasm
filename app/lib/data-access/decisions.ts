@@ -2,7 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
-import { sanitizeBody } from "../richtext";
+import { sanitizeBody } from "./rich-input";
 import { DECISION_OUTCOMES, type DecisionOutcome, type PresentationType } from "../vocab";
 import { submittedAbstracts } from "./abstracts-chair";
 import { createDecisionRelease, isReleased } from "./decision-release";
@@ -172,6 +172,7 @@ export function createDecisions(db: DB) {
           title: r.title,
           status: r.status,
           submittedAt: r.submittedAt,
+          presentationPreference: r.presentationPreference,
           authorNames: namesByAbstract.get(r.id) ?? [],
           // A chair's own abstract: another chair or an admin decides it.
           own: isOwn,

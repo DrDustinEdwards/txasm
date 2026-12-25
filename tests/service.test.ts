@@ -15,8 +15,10 @@ const chair: Actor = { userId: "u-chair", grants: [{ role: "chair", editionId: "
 const other: Actor = { userId: "u-other", grants: [] } as Actor;
 // Signed in with the address that is on file for a person: registering with it is proved.
 const ana: Actor = { userId: "u-ana", grants: [] } as Actor;
-const ENDS = Date.UTC(2027, 3, 10);
-const NOW = Date.UTC(2027, 1, 1);
+// Next year by the real clock: some rules read the real time, so a fixed year would pass only until it came.
+const YEAR = new Date().getUTCFullYear() + 1;
+const ENDS = Date.UTC(YEAR, 3, 10);
+const NOW = Date.UTC(YEAR, 1, 1);
 let paidFee = "";
 let freeFee = "";
 let freeFeeB = "";
@@ -245,7 +247,7 @@ test("paying writes one membership and a person; a refund or a cancellation remo
   assert.equal(row.kind, "registration");
   assert.equal(row.starts_at, NOW);
   // One year after the meeting ends.
-  assert.equal(row.ends_at, Date.UTC(2028, 3, 10));
+  assert.equal(row.ends_at, Date.UTC(YEAR + 1, 3, 10));
   const person = await one<{ display_name: string; institution: string; family_name: string }>(
     "SELECT p.* FROM person p JOIN person_email e ON e.person_id = p.id WHERE e.email = 'zed@example.com'",
   );
@@ -301,8 +303,8 @@ test("a no-charge registration is a membership at once, for the person already o
   assert.equal(row.person_id, "p-known");
   assert.equal(await count("person"), people);
   // No end date on the meeting: one year after registering.
-  assert.equal(row.ends_at, Date.UTC(2028, 1, 1));
-  assert.equal(membershipEnd(new Date(NOW), null).getTime(), Date.UTC(2028, 1, 1));
+  assert.equal(row.ends_at, Date.UTC(YEAR + 1, 1, 1));
+  assert.equal(membershipEnd(new Date(NOW), null).getTime(), Date.UTC(YEAR + 1, 1, 1));
 
   await da.registrations.cancelMine(ana, id, NOW);
   assert.equal(await count("membership", `registration_id = '${id}'`), 0);
@@ -326,10 +328,10 @@ test("the members list is the admin's: one line per person, current or lapsed", 
     ],
   );
   assert.equal(current[1].institution, "Sample University");
-  assert.equal(current[0].endsAt.getTime(), Date.UTC(2028, 3, 10));
+  assert.equal(current[0].endsAt.getTime(), Date.UTC(YEAR + 1, 3, 10));
   assert.deepEqual(await da.memberships.list(admin, { lapsed: true }, NOW), []);
 
-  const later = Date.UTC(2028, 5, 1);
+  const later = Date.UTC(YEAR + 1, 5, 1);
   assert.deepEqual(await da.memberships.list(admin, {}, later), []);
   assert.equal((await da.memberships.list(admin, { lapsed: true }, later)).length, 2);
 });

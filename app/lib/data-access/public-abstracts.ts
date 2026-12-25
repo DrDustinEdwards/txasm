@@ -33,6 +33,7 @@ interface PublicAbstractAffiliation {
   institution: string; // plain text
   department: string | null;
   city: string | null;
+  region: string | null;
   country: string | null;
 }
 

@@ -1,6 +1,6 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import { BUYER_FAVOR, type PaymentAttemptStatus } from "../vocab";
+import { BUYER_FAVOR, type PaymentAttemptStatus, type PaymentMethod } from "../vocab";
 import { needsAttention, pickCase, stillBehind } from "./payment-flags";
 import { refundEntriesByPayment } from "./registration-save";
 import {
@@ -14,7 +14,8 @@ import {
 } from "./core";
 
 // The treasurer's view of a meeting's money: every payment with what PayPal took and kept, what went back, and what needs
-// an organizer. Read-only except that an admin marks a stranger event handled.
+// an organizer, and the money an organizer recorded by hand (a check, an invoice, cash). Read-only except that an admin
+// marks a stranger event handled.
 
 // Attempts that took no money, or none that the provider has confirmed; the rest are the list's default.
 const NOT_TAKEN: PaymentAttemptStatus[] = ["created", "pending", "failed"];
@@ -43,13 +44,93 @@ export interface PaymentFlags {
   } | null;
 }
 
+const NO_FLAGS: PaymentFlags = {
+  mismatch: false,
+  duplicate: false,
+  orphan: false,
+  unassignedRefundCents: 0,
+  unreported: false,
+  dispute: null,
+};
+
+/**
+ * The money organizers recorded by hand, one row for each registration that holds any: its payment entries that name no
+ * online payment, less the ones that took them back, and what was returned of it by hand.
+ */
+async function byHand(db: DB, editionId: string) {
+  const entries = await db
+    .select({
+      registrationId: schema.registrationEntry.registrationId,
+      kind: schema.registrationEntry.kind,
+      amountCents: schema.registrationEntry.amountCents,
+      currency: schema.registrationEntry.currency,
+      method: schema.registrationEntry.method,
+      createdAt: schema.registrationEntry.createdAt,
+      firstName: schema.registration.firstName,
+      lastName: schema.registration.lastName,
+      email: schema.registration.email,
+      categoryLabel: schema.registration.categoryLabel,
+      paymentRef: schema.registration.paymentRef,
+    })
+    .from(schema.registrationEntry)
+    .innerJoin(
+      schema.registration,
+      eq(schema.registration.id, schema.registrationEntry.registrationId),
+    )
+    .where(
+      and(
+        eq(schema.registrationEntry.editionId, editionId),
+        isNull(schema.registrationEntry.paymentId),
+        inArray(schema.registrationEntry.kind, ["payment", "refund"]),
+      ),
+    )
+    .orderBy(schema.registrationEntry.createdAt);
+  const ids = [...new Set(entries.map((entry) => entry.registrationId))];
+  return ids.flatMap((id) => {
+    const own = entries.filter((entry) => entry.registrationId === id);
+    const sum = (kind: "payment" | "refund") =>
+      own.filter((e) => e.kind === kind).reduce((total, e) => total + e.amountCents, 0);
+    const paid = own.filter((e) => e.kind === "payment" && e.amountCents < 0).at(-1);
+    const gross = -sum("payment");
+    if (!paid || gross <= 0) return [];
+    const refunded = Math.min(gross, Math.max(0, sum("refund")));
+    return [
+      {
+        id: `hand-${id}`,
+        status: "completed" as PaymentAttemptStatus,
+        byHand: paid.method ?? ("other" as PaymentMethod),
+        provider: null,
+        pretend: false,
+        isTest: false,
+        captureId: paid.paymentRef,
+        currency: paid.currency,
+        amountCents: gross,
+        capturedCents: gross,
+        feeCents: 0,
+        netCents: gross,
+        refundedCents: refunded,
+        completedAt: paid.createdAt,
+        createdAt: paid.createdAt,
+        payerName: `${paid.firstName} ${paid.lastName}`.trim(),
+        payerEmail: paid.email,
+        covers: [`${paid.lastName}, ${paid.firstName} (${paid.categoryLabel})`],
+        grossCents: gross,
+        refundedTotalCents: refunded,
+        taken: true,
+        flags: NO_FLAGS,
+        flagged: false,
+      },
+    ];
+  });
+}
+
 export function createPaymentList(db: DB) {
   return {
     /** Every payment for a meeting, newest first, for its chairs, the officers with Registrations and Payments, and admins. */
     async list(actor: Actor, editionId: string) {
       if (!runsRegistrations(actor, editionId)) throw new ForbiddenError();
       // The four reads of the meeting run side by side rather than one trip after another.
-      const [payments, lines, refundRows, disputeRows] = await Promise.all([
+      const [payments, lines, refundRows, disputeRows, handRows] = await Promise.all([
         db
           .select({
             id: schema.payment.id,
@@ -97,6 +178,7 @@ export function createPaymentList(db: DB) {
           .from(schema.paymentDispute)
           .where(eq(schema.paymentDispute.editionId, editionId))
           .orderBy(schema.paymentDispute.updatedAt),
+        byHand(db, editionId),
       ]);
       const assigned = new Map(refundRows.map((row) => [row.paymentId, Number(row.cents)]));
       const cases = new Map<string, Array<typeof schema.paymentDispute.$inferSelect>>();
@@ -118,7 +200,7 @@ export function createPaymentList(db: DB) {
           returnedCents: d.returnedCents,
         });
       }
-      return payments.map((p) => {
+      const online = payments.map((p) => {
         const covers = lines.filter((line) => line.paymentId === p.id);
         const took = !NOT_TAKEN.includes(p.status);
         const gross = took ? (p.capturedCents ?? p.amountCents) : null;
@@ -144,6 +226,7 @@ export function createPaymentList(db: DB) {
         };
         return {
           ...p,
+          byHand: null as PaymentMethod | null,
           covers: covers.map(
             (line) => `${line.lastName}, ${line.firstName} (${line.categoryLabel})`,
           ),
@@ -162,6 +245,9 @@ export function createPaymentList(db: DB) {
             flags.dispute?.attention === true,
         };
       });
+      const paidOn = (row: { completedAt: Date | null; createdAt: Date }) =>
+        (row.completedAt ?? row.createdAt).getTime();
+      return [...online, ...handRows].sort((a, b) => paidOn(b) - paidOn(a));
     },
 
     /** Verified events that matched no payment: an admin's, since they belong to no meeting. Unhandled first. */
