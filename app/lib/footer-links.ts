@@ -4,7 +4,7 @@
 // that needs JavaScript to open, so without it the footer is how a reader reaches them.
 import { PAGES } from "./page-names";
 
-interface FooterLink {
+export interface FooterLink {
   label: string;
   url: string;
 }

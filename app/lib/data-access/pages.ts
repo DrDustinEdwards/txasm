@@ -1,4 +1,4 @@
-import { and, desc, eq, getTableColumns } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { DB } from "./core";
 
@@ -65,8 +65,10 @@ export interface PageWrite {
   version: string;
   /** The page's working source after the write, which its revision keeps. */
   source: string;
+  /** The page as the caller read it: the write lands only while it still reads so. */
+  current: Pick<Page, "source" | "html" | "publishedAt">;
   /** The page row's change. */
-  fields?: Partial<
+  fields: Partial<
     Pick<
       Page,
       "source" | "title" | "description" | "searchFields" | "html" | "renderVersion" | "publishedAt"
@@ -74,12 +76,7 @@ export interface PageWrite {
   >;
 }
 
-export function createCarrelPages(db: DB, d1: D1Database) {
-  // A Drizzle query as a D1 statement, so the write and its revision run in one batch.
-  const statement = (query: { toSQL(): { sql: string; params: unknown[] } }) => {
-    const { sql, params } = query.toSQL();
-    return d1.prepare(sql).bind(...params);
-  };
+export function createCarrelPages(db: DB) {
   return {
     list: (): Promise<Page[]> =>
       db.select().from(schema.page).orderBy(desc(schema.page.updatedAt), schema.page.slug),
@@ -134,23 +131,27 @@ export function createCarrelPages(db: DB, d1: D1Database) {
       await db.update(schema.page).set(fields).where(eq(schema.page.slug, slug));
     },
 
-    /** The update and its audit row, together or not at all. */
-    async write(slug: string, w: PageWrite): Promise<void> {
-      await d1.batch([
-        ...(w.fields
-          ? [statement(db.update(schema.page).set(w.fields).where(eq(schema.page.slug, slug)))]
-          : []),
-        statement(
-          db.insert(schema.pageRevision).values({
-            pageSlug: slug,
-            event: w.event,
-            changeId: w.changeId,
-            version: w.version,
-            source: w.source,
-            actor: w.actor,
-          }),
-        ),
+    /** The update and its audit row, together or not at all: false when the page changed since the caller read it. */
+    async write(slug: string, w: PageWrite): Promise<boolean> {
+      const { page, pageRevision } = schema;
+      const unchanged = and(
+        eq(page.slug, slug),
+        eq(page.source, w.current.source),
+        eq(page.html, w.current.html),
+        w.current.publishedAt
+          ? eq(page.publishedAt, w.current.publishedAt)
+          : isNull(page.publishedAt),
+      );
+      const [, landed] = await db.batch([
+        // The columns in the table's own order, which an insert from a select needs.
+        db
+          .insert(pageRevision)
+          .select(
+            sql`select ${crypto.randomUUID()}, ${slug}, ${w.event}, ${w.changeId}, ${w.version}, ${w.source}, ${w.actor ?? null}, ${Date.now()} from ${page} where ${unchanged}`,
+          ),
+        db.update(page).set(w.fields).where(unchanged).returning({ slug: page.slug }),
       ]);
+      return landed.length > 0;
     },
   };
 }

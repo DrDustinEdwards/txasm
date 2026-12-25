@@ -121,7 +121,7 @@ export default function AdminSchoolNames({ loaderData }: Route.ComponentProps) {
               name="alias"
               label="Also Written"
               required
-              help="An abbreviation, a former name or another spelling."
+              help="An abbreviation, a former name, or another spelling."
               error={errorFor(errors, "alias")}
             />
             <TextField

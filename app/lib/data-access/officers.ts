@@ -149,7 +149,7 @@ function termYears(input: BranchOfficerInput, role: string | null) {
 
 function validate(input: BranchOfficerInput) {
   if (!OFFICER_SECTIONS.includes(input.section)) {
-    throw new ValidationError("Choose current officer, advisory board or past officer.");
+    throw new ValidationError("Choose current officer, advisory board, or past officer.");
   }
   const values = {
     section: input.section,

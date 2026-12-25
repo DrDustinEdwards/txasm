@@ -58,7 +58,7 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Match Names",
-        text: "Buttons match officers, award recipients, mentors and authors to people. Uncertain matches, and names on the membership list at another school, are listed to review: Same Person files a member under the person on file, Add as New Person makes a new one.",
+        text: "Buttons match officers, award recipients, mentors, and authors to people. Uncertain matches, and names on the membership list at another school, are listed to review: Same Person files a member under the person on file, Add as New Person makes a new one.",
         tag: "Officers",
         to: "/admin/people/review",
         label: "Names to Review",
@@ -99,7 +99,7 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Meeting Roles",
-        text: "Chairs, reviewers and judges get access from the meeting they serve. A chair opens the Chair Portal.",
+        text: "Chairs, reviewers, and judges get access from the meeting they serve. A chair opens the Chair Portal.",
         tag: "Chairs",
         to: "/chair",
         label: "Chair Portal",
@@ -111,7 +111,7 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Admin From Claude",
-        text: "TXASM Admin, an MCP server, lets the main admin ask Claude what waits, check meetings and names to review, load the membership list and email presenters their times. Every change shows a preview first.",
+        text: "TXASM Admin, an MCP server, lets the main admin ask Claude what waits, check meetings and names to review, load the membership list, and email presenters their times. Every change shows a preview first.",
         tag: "Admins",
       },
       {
@@ -121,7 +121,7 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Account Settings",
-        text: "People can change their name and email, add addresses, manage passkeys and see their signed-in devices.",
+        text: "People can change their name and email, add addresses, manage passkeys, and see their signed-in devices.",
         tag: "Signed In",
         ...ACCOUNT,
       },
@@ -134,7 +134,7 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
     items: [
       {
         name: "Officer Lists",
-        text: "Keep current officers, the advisory board and past officers, with role, affiliation, location and term.",
+        text: "Keep current officers, the advisory board, and past officers, with role, affiliation, location, and term.",
         tag: "Officers",
         to: "/admin/officers",
         label: "Branch Officers",
@@ -176,7 +176,7 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Site Settings",
-        text: "Set the site's names, contact email, footer links, default word limit, active months, refund rule and how long deleted accounts' records stay.",
+        text: "Set the site's names, contact email, footer links, default word limit, active months, refund rule, and how long deleted accounts' records stay.",
         tag: "Admins",
         ...SETTINGS,
       },

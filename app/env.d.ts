@@ -4,7 +4,6 @@
 // own are below. Declared on both the global Env (what loaders, actions, and the data/auth functions take) and
 // Cloudflare.Env (what `cloudflare:workers` exports as `env`), so the ambient env the auth helpers read stays
 // assignable to the Env those functions expect.
-// The email variables and binding are in wrangler.jsonc, so they are generated.
 type SiteSecrets = import("@dustinedwards/site-runtime/worker").SiteSecrets;
 
 interface TxasmSecrets extends SiteSecrets {

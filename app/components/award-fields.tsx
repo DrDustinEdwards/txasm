@@ -14,7 +14,7 @@ import {
   type StudentLevel,
 } from "~/lib/vocab";
 
-const RICH_HELP = "Takes italics, superscript and subscript.";
+const RICH_HELP = "Takes italics, superscript, and subscript.";
 
 /** An award's fields: the same to add an award and to edit one. */
 export function AwardFields({

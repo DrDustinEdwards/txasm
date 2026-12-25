@@ -226,7 +226,7 @@ function PublicFooter({ settings }: { settings: PlatformSettings | undefined }) 
             <FooterLink key={`${link.label}-${link.url}`} label={link.label} url={link.url} />
           ))}
           {settings?.facebookUrl ? (
-            <FooterLink label="Facebook group" url={settings.facebookUrl} />
+            <FooterLink label="Facebook Group" url={settings.facebookUrl} />
           ) : null}
         </nav>
         <Stack gap={2}>

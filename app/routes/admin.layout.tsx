@@ -26,6 +26,7 @@ import {
   iconOverview,
   iconPeople,
   iconQueue,
+  iconReceipt,
   iconRoles,
   iconScanSearch,
   iconGraduation,
@@ -59,7 +60,6 @@ import { AdminShell, type AdminEntry, type AdminShellLabels } from "capsomer/rea
 import { readFolded, writeFolded, withFolded } from "capsomer/admin-shell-fold";
 import { LazyCommandMenu, useCommandHost } from "capsomer/react/command-host";
 import { navCommands, type Command } from "capsomer/react/command-menu";
-// compact cards, and the settings page's schema form and repeater.
 import "capsomer/admin-shell.css";
 import "capsomer/command-menu.css";
 import "capsomer/dialog.css";
@@ -155,7 +155,7 @@ const ICONS: Record<NavIcon, string> = {
   overview: iconOverview,
   planning: iconList,
   "meeting-settings": iconSliders,
-  fees: iconBanknote,
+  fees: iconReceipt,
   categories: iconTag,
   roles: iconRoles,
   registrations: iconTicket,

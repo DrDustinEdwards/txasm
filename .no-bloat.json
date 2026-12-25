@@ -7,9 +7,9 @@
     "measured_at": "810dc2ba",
     "knip": {},
     "jscpd": {
-      "clones": 4,
-      "lines": 40,
-      "percentage": 0.03,
+      "clones": 5,
+      "lines": 48,
+      "percentage": 0.04,
       "unread": 1
     },
     "shared copies": {
@@ -22,13 +22,13 @@
       "public/pagedjs/paged.polyfill-0.4.3.js": 33251
     },
     "tests": {
-      "files": 119,
-      "cases": 949
+      "files": 118,
+      "cases": 943
     },
     "comments": {
-      "lines": 8668,
-      "code": 119550,
-      "percentage": 6.76
+      "lines": 8639,
+      "code": 119429,
+      "percentage": 6.75
     }
   }
 }

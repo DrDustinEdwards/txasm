@@ -72,7 +72,7 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
       {none ? (
         <Empty
           kind="nothing-yet"
-          title="No service, awards or accepted abstracts are on record yet."
+          title="No service, awards, or accepted abstracts are on record yet."
         />
       ) : null}
 

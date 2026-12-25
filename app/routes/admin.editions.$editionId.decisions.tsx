@@ -351,7 +351,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
             emailOn
               ? "No one is emailed now: authors see and are emailed their decisions only when you release them."
               : `Authors see their decisions only when you release them. ${EMAIL_OFF}`
-          }${actionData.confirm.left > 0 ? ` ${plural(actionData.confirm.left, "selected abstract")} cannot be accepted here (already decided, withdrawn or your own) and ${actionData.confirm.left === 1 ? "is" : "are"} left out.` : ""}`}
+          }${actionData.confirm.left > 0 ? ` ${plural(actionData.confirm.left, "selected abstract")} cannot be accepted here (already decided, withdrawn, or your own) and ${actionData.confirm.left === 1 ? "is" : "are"} left out.` : ""}`}
           rows={actionData.confirm.rows}
           rowNoun="abstract"
           rowField="abstractId"

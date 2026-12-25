@@ -413,7 +413,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
                 title: isDraft ? "Withdraw this draft?" : "Withdraw this abstract?",
                 lead: isDraft
                   ? "It stays on My Abstracts as Withdrawn and cannot be submitted. You cannot undo this."
-                  : "It leaves the meeting, its reviewers and the program. You cannot undo this.",
+                  : "It leaves the meeting, its reviewers, and the program. You cannot undo this.",
                 action: isDraft ? "Withdraw draft" : "Withdraw abstract",
               })
             }

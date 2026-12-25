@@ -135,6 +135,28 @@ test("presenters are listed for accepted abstracts only, each with the registrat
   );
 });
 
+test("a presenter with no printed address is written to at the preferred one, then a confirmed one", async () => {
+  const db = await mf.getD1Database("DB");
+  const reached = async () =>
+    (await da.presenters.listForEdition(chair, "ed-o")).find((r) => r.code === "A2")!.presenters[0]!
+      .email;
+  const mark = (id: string, preferred: number, verified: number) =>
+    db
+      .prepare("UPDATE person_email SET preferred = ?, verified = ? WHERE id = ?")
+      .bind(preferred, verified, id)
+      .run();
+  await db.prepare("UPDATE author SET email = NULL WHERE id = 'au2'").run();
+  await db.prepare("UPDATE person_email SET created_at = 2 WHERE id = 'pe2'").run();
+  await mark("pe1", 0, 0);
+  await mark("pe2", 1, 1);
+  assert.equal(await reached(), "ann@home.example");
+  await mark("pe2", 0, 1);
+  assert.equal(await reached(), "ann@home.example");
+  await mark("pe2", 0, 0);
+  assert.equal(await reached(), "ann@work.example");
+  await db.prepare("UPDATE author SET email = 'ann@work.example' WHERE id = 'au2'").run();
+});
+
 test("only a chair of the meeting reads who has registered", async () => {
   await assert.rejects(da.presenters.listForEdition(otherChair, "ed-o"), ForbiddenError);
   await assert.rejects(

@@ -61,11 +61,6 @@
   border-block-start: var(--line-w) solid var(--line);
   background: var(--ground);
 }
-@media (width < 48rem) {
-  .form-bar[data-sticky] {
-    inset-block-end: calc(5.5rem + env(safe-area-inset-bottom, 0px));
-  }
-}
 
 /* An add or edit panel that opens on demand, over or under its list. */
 .add-panel {

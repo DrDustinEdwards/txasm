@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { fromDateTimeLocal } from "capsomer/behavior/field";
+import { centralDay, MEETING_ZONE } from "../app/lib/format";
+import { addDays } from "../app/lib/planning";
 import { EDITION, asRouteContext, db, refusal, request, setUpRouteHarness } from "./route-harness";
 
 // The actions the 2026-12-09 flow fixes added refuse the wrong person: a reader is not the meeting's chair or an admin,
@@ -166,4 +169,67 @@ test("a refused certificate answers 403, 404 or 400, not a server error, and the
     preview.headers.get("Content-Security-Policy") ?? "",
     /style-src[^;]*'unsafe-inline'/,
   );
+});
+
+test("Settings marks every field in error at once and saves nothing", async () => {
+  const { action } = await import("../app/routes/admin.settings");
+  const save = (fields: Record<string, string>) =>
+    action({
+      request: post("/admin/settings", "admin", {
+        defaultAbstractWordLimit: "300",
+        activeMonths: "24",
+        deletedRecordYears: "7",
+        ...fields,
+      }),
+      params: {},
+      context: asRouteContext(),
+    } as never);
+  assert.deepEqual(await save({ shortName: "Kept" }), { ok: "Settings saved." });
+  const refused = (await save({
+    shortName: "Lost",
+    contactEmail: "nobody",
+    foundingYear: "soon",
+    defaultAbstractWordLimit: "1000000000",
+    activeMonths: "",
+    deletedRecordYears: "1000000",
+    footerLinks: JSON.stringify([
+      { label: "Fine", url: "/awards" },
+      { label: "Bare", url: "http://" },
+    ]),
+  })) as { fieldErrors: { id: string; text: string }[] };
+  assert.deepEqual(
+    refused.fieldErrors.map((e) => e.id),
+    [
+      "foundingYear",
+      "contactEmail",
+      "footer",
+      "defaultAbstractWordLimit",
+      "activeMonths",
+      "deletedRecordYears",
+    ],
+  );
+  const row = await db.prepare("SELECT short_name AS name FROM platform_settings").first();
+  assert.equal(row?.name, "Kept");
+});
+
+test("the admin home counts a deadline in Central calendar days", async () => {
+  const { loader } = await import("../app/routes/admin");
+  const daysTo = async (days: number, time: string) => {
+    const at = fromDateTimeLocal(`${addDays(centralDay(new Date()), days)}T${time}`, MEETING_ZONE)!;
+    await db
+      .prepare(
+        "UPDATE edition SET status = 'submission_open', submission_deadline = ? WHERE id = ?",
+      )
+      .bind(at.getTime(), EDITION)
+      .run();
+    const page = await loader({
+      request: request("/admin", "admin"),
+      params: {},
+      context: asRouteContext(),
+    } as never);
+    return page.deadline?.days;
+  };
+  assert.equal(await daysTo(0, "23:59"), 0);
+  assert.equal(await daysTo(1, "00:30"), 1);
+  assert.equal(await daysTo(2, "23:59"), 2);
 });

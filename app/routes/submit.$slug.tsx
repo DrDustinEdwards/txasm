@@ -135,7 +135,7 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
                     {ABSTRACT_STATUS_LABELS[abstract.status]}
                   </Pill>
                   <Link to={`/abstracts/${abstract.id}/edit`}>
-                    {abstract.status === "draft" ? (open ? "Continue" : "View") : "View or edit"}
+                    {abstract.status === "draft" ? (open ? "Continue" : "View") : "View or Edit"}
                     <span className="cap-sr-only">
                       {" "}
                       {plainTitle(abstract.title, "untitled draft")}
@@ -163,7 +163,7 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
             {rubric.length > 0 ? (
               <div>
                 <Title as="h3" size={4}>
-                  How student awards are scored
+                  How Student Awards Are Scored
                 </Title>
                 {RUBRIC_KINDS.map((kind) => {
                   const items = rubric.filter((item) => item.rubric === kind);
@@ -184,7 +184,7 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
               </div>
             ) : null}
             <Text size="small" tone="muted">
-              Your abstract and its author names stay in the Meeting archive for good. Deleting your
+              Your abstract and its author names stay in the meeting archive for good. Deleting your
               account later does not remove them.
             </Text>
             <Form method="post">
@@ -194,7 +194,7 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
                 className="cap-btn"
                 data-variant={mine.some((a) => a.status === "draft") ? "secondary" : "primary"}
               >
-                {submitting ? "Starting..." : "Start a new abstract"}
+                {submitting ? "Starting..." : "Start a New Abstract"}
               </button>
             </Form>
           </Stack>

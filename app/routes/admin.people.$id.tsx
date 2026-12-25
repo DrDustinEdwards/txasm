@@ -437,7 +437,7 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
                 confirm={{
                   title: `Merge ${person.displayName} into ${c.displayName}?`,
                   body: [
-                    `${person.displayName}'s spellings, email addresses, service and awards now show under ${c.displayName}.`,
+                    `${person.displayName}'s spellings, email addresses, service, and awards now show under ${c.displayName}.`,
                     `${person.displayName} stays as a merged record, and the merge can be undone from either page.`,
                   ],
                   action: "Merge",

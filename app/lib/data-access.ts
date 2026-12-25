@@ -114,7 +114,7 @@ export type { PublicAbstractSummary } from "./data-access/public-abstracts";
 export type { EditionPatch } from "./data-access/editions";
 export type { SponsorPublic, SpeakerPublic } from "./data-access/speakers-sponsors";
 export type { Officer, PastOfficer, PastOfficerTab } from "./data-access/officers";
-export type { FooterLink, PlatformSettings, PlatformSettingsPatch } from "./data-access/settings";
+export type { PlatformSettings, PlatformSettingsPatch } from "./data-access/settings";
 export type { Page, PageSearch, PageWrite, PublishedPage } from "./data-access/pages";
 export type { MediaRow } from "./data-access/media";
 
@@ -230,7 +230,7 @@ export function getMeetingImporter(env: Env) {
 // acting user, authenticated by the site API's key, and audited by the
 // page_revision row each write appends. Only app/lib/carrel calls it.
 export function getCarrelPages(env: Env) {
-  return createCarrelPages(getDb(env), env.DB);
+  return createCarrelPages(getDb(env));
 }
 
 // The media library's index, on Carrel's path like the pages: the same machine caller, reached

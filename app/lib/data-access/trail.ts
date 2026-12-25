@@ -74,6 +74,9 @@ function validateMeeting(input: TrailMeetingInput) {
 const cityLabel = (city: { name: string; region: string | null }) =>
   city.region ? `${city.name}, ${city.region}` : city.name;
 
+const CITY_TAKEN = "A city with this name is already on the Trail.";
+const MEETING_TAKEN = "The Trail already has a meeting for this season and year.";
+
 export function createTrail(db: DB) {
   async function storedMeetings() {
     return (
@@ -167,7 +170,7 @@ export function createTrail(db: DB) {
         .select({ id: schema.trailCity.id })
         .from(schema.trailCity)
         .where(eq(schema.trailCity.name, values.name));
-      if (existing) throw new AlreadyExistsError();
+      if (existing) throw new AlreadyExistsError(CITY_TAKEN);
       const [created] = await db.insert(schema.trailCity).values(values).returning();
       return created;
     },
@@ -179,7 +182,7 @@ export function createTrail(db: DB) {
         .select({ id: schema.trailCity.id })
         .from(schema.trailCity)
         .where(and(eq(schema.trailCity.name, values.name), ne(schema.trailCity.id, id)));
-      if (taken) throw new AlreadyExistsError();
+      if (taken) throw new AlreadyExistsError(CITY_TAKEN);
       return firstOrNotFound(
         db.update(schema.trailCity).set(values).where(eq(schema.trailCity.id, id)).returning(),
       );
@@ -211,7 +214,7 @@ export function createTrail(db: DB) {
             eq(schema.trailMeeting.season, values.season),
           ),
         );
-      if (existing) throw new AlreadyExistsError();
+      if (existing) throw new AlreadyExistsError(MEETING_TAKEN);
       const [created] = await db.insert(schema.trailMeeting).values(values).returning();
       return created;
     },
@@ -229,7 +232,7 @@ export function createTrail(db: DB) {
             ne(schema.trailMeeting.id, id),
           ),
         );
-      if (taken) throw new AlreadyExistsError();
+      if (taken) throw new AlreadyExistsError(MEETING_TAKEN);
       return firstOrNotFound(
         db
           .update(schema.trailMeeting)

@@ -79,11 +79,16 @@ export async function generatePdf(
       httpMetadata: { contentType: PDF_MIME_TYPE },
       ...(input.source ? { customMetadata: { source: await hashOf(input.source) } } : {}),
     });
-    await da.documents.recordReady(actor, claim.id, {
-      r2Key,
-      fileName,
-      abstractCount: input.abstractCount,
-    });
+    try {
+      await da.documents.recordReady(actor, claim.id, {
+        r2Key,
+        fileName,
+        abstractCount: input.abstractCount,
+      });
+    } catch (error) {
+      await bestEffort("delete the unsaved file", () => env.BOOKS.delete(r2Key));
+      throw error;
+    }
     // The row names the new file now: the one before it is no one's.
     const replaced = prior?.r2Key;
     if (replaced && replaced !== r2Key) {

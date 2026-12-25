@@ -1,9 +1,9 @@
 // Mail to an address Cloudflare Email Service refuses. Cloudflare suppresses an address after a hard bounce or a spam
 // complaint and then rejects every send to it with E_RECIPIENT_SUPPRESSED (developers.cloudflare.com/email-service/concepts/suppressions/).
 // sendDeliverable is the site's send for mail to a person: it skips an address already marked undeliverable (mailing
-// another verified address of the same person when there is one) and marks an address Cloudflare refuses, so the
-// people list can show who needs a new address. A `.invalid` address (a deleted account's records, the importer's
-// account) has no mailbox, so it is never mailed. The sign-in mail does not use it: it goes to the address typed.
+// another verified address of the same person when there is one) and marks an address Cloudflare refuses, which the
+// person's page shows. A `.invalid` address (a deleted account's records, the importer's account) has no mailbox, so it
+// is never mailed. The sign-in mail does not use it: it goes to the address typed.
 // The log names counts, never an address.
 
 import { logEvent } from "@dustinedwards/site-runtime/log";

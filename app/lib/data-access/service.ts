@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
+import { inList } from "@dustinedwards/site-runtime/d1";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import * as schema from "../../db/schema";
 import { MEETING_ROLES, type MeetingRole } from "../vocab";
@@ -91,6 +92,18 @@ export function createMeetingRoles(db: DB) {
     return row;
   };
 
+  // The access a row gave goes before the row stops saying who holds it (removed, or its role or address changed).
+  const endAccess = async (actor: Actor, row: typeof schema.meetingRole.$inferSelect) => {
+    const role = ROLE_GRANTS[row.role];
+    if (!row.grantedUserId || !role) return;
+    if (!isAdmin(actor)) {
+      throw new ValidationError(
+        "This person has access to the meeting. An admin has to switch it off first.",
+      );
+    }
+    await roles.revoke(actor, { editionId: row.editionId, role, userId: row.grantedUserId });
+  };
+
   return {
     /** The meeting's rows in role order. An admin also sees, per row, where the access its role carries stands. */
     async listForEdition(actor: Actor, editionId: string) {
@@ -107,19 +120,18 @@ export function createMeetingRoles(db: DB) {
       // Accounts and grants are the admins' to see (./roles), so a chair gets the rows alone.
       if (!isAdmin(actor)) return rows.map((row) => ({ ...row, access: none }));
 
-      const grants = await roles.listForEdition(actor, editionId);
-      const held = new Set(grants.map((g) => `${g.role}:${g.email}`));
       const emails = [
         ...new Set(rows.filter((row) => ROLE_GRANTS[row.role]).flatMap((row) => row.email ?? [])),
       ];
-      const accounts = new Set<string>();
-      for (let i = 0; i < emails.length; i += 80) {
-        const users = await db
+      const [grants, users] = await Promise.all([
+        roles.listForEdition(actor, editionId),
+        db
           .select({ email: schema.user.email })
           .from(schema.user)
-          .where(inArray(schema.user.email, emails.slice(i, i + 80)));
-        for (const u of users) accounts.add(u.email);
-      }
+          .where(inList(schema.user.email, emails)),
+      ]);
+      const held = new Set(grants.map((g) => `${g.role}:${g.email}`));
+      const accounts = new Set(users.map((u) => u.email));
       return rows.map((row) => {
         const grant = ROLE_GRANTS[row.role];
         if (!grant) return { ...row, access: none };
@@ -148,20 +160,24 @@ export function createMeetingRoles(db: DB) {
 
     /**
      * An address on file for a person links the row to them. Otherwise the row keeps the person it had while its
-     * name reads the same, and is unlinked when the name changes, since it may now be someone else.
+     * name reads the same, and is unlinked when the name changes, since it may now be someone else. A new address or a
+     * role with other access ends the access the row gave.
      */
     async update(actor: Actor, id: string, input: MeetingRoleInput) {
       const row = await mustManage(actor, id);
       const values = clean(input);
-      // While the row's access is on, the address says which account holds it: only an admin may change it.
-      if (row.grantedUserId && (values.email ?? null) !== (row.email ?? null) && !isAdmin(actor)) {
-        throw new ForbiddenError();
-      }
+      const moved =
+        values.email !== row.email || ROLE_GRANTS[values.role] !== ROLE_GRANTS[row.role];
+      if (moved) await endAccess(actor, row);
       const byEmail = values.email ? await personIdForEmail(db, values.email) : null;
       const sameName = sameNameKey(values.name, row.name);
       const [updated] = await db
         .update(schema.meetingRole)
-        .set({ ...values, personId: byEmail ?? (sameName ? row.personId : null) })
+        .set({
+          ...values,
+          personId: byEmail ?? (sameName ? row.personId : null),
+          ...(moved ? { grantedUserId: null } : {}),
+        })
         .where(eq(schema.meetingRole.id, id))
         .returning();
       return updated;
@@ -169,21 +185,7 @@ export function createMeetingRoles(db: DB) {
 
     async remove(actor: Actor, id: string) {
       const row = await mustManage(actor, id);
-      // The access the row gave goes with it: the row is the only place that shows it, so it is taken away first. Only an
-      // admin may take access away.
-      const role = ROLE_GRANTS[row.role];
-      if (row.grantedUserId && role) {
-        if (!isAdmin(actor)) {
-          throw new ValidationError(
-            "This person has access to the meeting. An admin has to switch it off before the row is removed.",
-          );
-        }
-        await roles.revoke(actor, {
-          editionId: row.editionId,
-          role,
-          userId: row.grantedUserId,
-        });
-      }
+      await endAccess(actor, row);
       await db.delete(schema.meetingRole).where(eq(schema.meetingRole.id, id));
     },
 
@@ -206,8 +208,7 @@ export function createMeetingRoles(db: DB) {
           .where(eq(schema.meetingRole.id, id));
         return;
       }
-      // The account that was granted it, even if the row's email was edited since; a row switched on before this
-      // was recorded falls back to the account under its email.
+      // The account that was granted it; a row switched on before this was recorded falls back to its email's account.
       const userId =
         row.grantedUserId ??
         (

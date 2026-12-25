@@ -241,7 +241,7 @@ export function AddItemForms({
             name="customTitle"
             type="text"
             required
-            help="A break, lunch or poster session, for example."
+            help="A break, lunch, or poster session, for example."
           />
           <KindSelect id={`custom-kind-${session.id}`} defaultValue="other" />
           <input

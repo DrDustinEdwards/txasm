@@ -215,23 +215,20 @@ function organizationLd(labels: SiteLabels) {
 
 /**
  * A meeting date as schema.org wants it. A date with no time of day is a calendar day ("2026-10-15", no zone): one stored
- * at midnight UTC (the archive's) or at midnight Central (what the edition form saves when only the day is typed). Taking
- * the Central day of the second keeps the last day of a meeting in its range: "Ends 16 Oct, 00:00" means the 16th. Any
+ * at midnight Central (what the edition form and the importer save when only the day is given). Taking its Central day keeps the last day of a meeting in its range: "Ends 16 Oct, 00:00" means the 16th. Any
  * other value is an instant.
  */
 export function eventDate(value: Date | string | null): string | undefined {
   if (!value) return undefined;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return undefined;
-  const iso = date.toISOString();
-  if (iso.endsWith("T00:00:00.000Z")) return iso.slice(0, 10);
   const clock = new Intl.DateTimeFormat("en-GB", {
     timeZone: MEETING_ZONE,
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
   }).format(date);
-  return clock === "00:00" ? centralDay(date) : iso;
+  return clock === "00:00" ? centralDay(date) : date.toISOString();
 }
 
 /** "Houston, TX" as a PostalAddress; a city with no state is the locality alone. */

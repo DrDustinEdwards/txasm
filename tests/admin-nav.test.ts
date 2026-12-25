@@ -108,6 +108,12 @@ test("group labels are unique, no page appears twice, no two pages share an icon
   const all = [...PLATFORM_ITEMS, ...MEETING_ITEMS];
   const icons = all.map((i) => i.icon);
   assert.equal(new Set(icons).size, icons.length, "an icon is used twice");
+  // The pictures too: the layout maps each name to a glyph.
+  const layout = readFileSync(new URL("../app/routes/admin.layout.tsx", import.meta.url), "utf8");
+  const map = /const ICONS[^{]*\{([^}]*)\}/.exec(layout)![1]!;
+  const glyphs = [...map.matchAll(/: (icon\w+)/g)].map((m) => m[1]);
+  assert.equal(glyphs.length, icons.length);
+  assert.equal(new Set(glyphs).size, glyphs.length, "a glyph is drawn twice");
   const links = navFor(admin, "ed-a", "2027 Spring Meeting");
   const hrefs = links.map((l) => l.href);
   assert.equal(new Set(hrefs).size, hrefs.length);
