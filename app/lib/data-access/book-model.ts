@@ -330,9 +330,10 @@ export async function recomputeBookCodes(db: DB, bookId: string): Promise<void> 
 }
 
 // A published book's codes become the abstracts' own, marked generated, so every reader (the public pages, the search,
-// the spreadsheet) shows what the book prints. A code the archive printed is never touched. Run on publish, and again
-// with `publish` false when the book is reopened, which takes the codes back off (a draft's codes still move).
-export async function syncAbstractCodes(db: DB, bookId: string, publish: boolean): Promise<void> {
+// the spreadsheet) shows what the book prints. A code the archive printed is never touched. The statements for the batch
+// that publishes the book, and, with `publish` false, for the one that reopens it, which takes the codes back off (a
+// draft's codes still move).
+export async function abstractCodeWrites(db: DB, bookId: string, publish: boolean) {
   const entries = await db
     .select({
       abstractId: schema.bookEntry.abstractId,
@@ -342,16 +343,13 @@ export async function syncAbstractCodes(db: DB, bookId: string, publish: boolean
     .from(schema.bookEntry)
     .where(eq(schema.bookEntry.bookId, bookId));
   const mine = or(isNull(schema.abstract.codeSource), eq(schema.abstract.codeSource, "generated"));
-  await runBatch(
-    db,
-    entries.map((e) => {
-      const code = publish && e.included ? e.code : null;
-      return db
-        .update(schema.abstract)
-        .set({ code, codeSource: code ? "generated" : null, updatedAt: new Date() })
-        .where(and(eq(schema.abstract.id, e.abstractId), mine));
-    }),
-  );
+  return entries.map((e) => {
+    const code = publish && e.included ? e.code : null;
+    return db
+      .update(schema.abstract)
+      .set({ code, codeSource: code ? "generated" : null, updatedAt: new Date() })
+      .where(and(eq(schema.abstract.id, e.abstractId), mine));
+  });
 }
 
 export async function findBook(db: DB, editionId: string) {

@@ -21,7 +21,7 @@ import { runCarrelMaintenance } from "~/lib/carrel/handler.server";
 import { rerenderStalePages } from "~/lib/carrel/render.server";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { getDataAccess, getRetention } from "~/lib/data-access";
-import { purgeWhenDatesPass } from "~/lib/meeting-dates.server";
+import { purgeStoredPages, purgeWhenDatesPass } from "~/lib/meeting-dates.server";
 import { runPageDates } from "~/lib/page-dates.server";
 import { syncSuppressions } from "~/lib/suppression-sync.server";
 import { getPaymentEvents } from "~/lib/data-access";
@@ -46,13 +46,16 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
     [MINUTE_CRON]: [
       siteApiMaintenanceJob(() => runCarrelMaintenance(env)),
       // Registration and submission open and close, and abstracts go public, on their own dates: the stored pages are
-      // purged at that minute.
+      // purged at that minute, or by the first run after it that goes well.
       {
         name: "meeting-dates",
         everyMinutes: 1,
         timeoutMs: 20_000,
         run: async () => {
-          const passed = await purgeWhenDatesPass(env);
+          const last = await env.DB.prepare(
+            "SELECT last_ok_at FROM cron_runs WHERE name = 'meeting-dates'",
+          ).first<{ last_ok_at: number | null }>();
+          const passed = await purgeWhenDatesPass(env, new Date(), undefined, last?.last_ok_at);
           if (passed) logEvent("meeting_dates_passed", { meetings: passed });
         },
       },
@@ -63,7 +66,9 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
         timeoutMs: 50_000,
         run: async () => {
           const done = await rerenderStalePages(env);
-          if (done) logEvent("render_stale", { pages: done });
+          if (!done) return;
+          logEvent("render_stale", { pages: done });
+          await purgeStoredPages("pages rendered again");
         },
       },
       // Every checkout that has not ended is settled with the provider (docs/payments.md): a webhook that never came,
@@ -125,7 +130,14 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
         // holds a backlog of that size; a normal night finds almost nothing to do.
         timeoutMs: FOUR_MINUTES,
         run: async () => {
-          logEvent("people_links", await getDataAccess(env).people.linkEverythingNow());
+          const made = await getDataAccess(env).people.linkEverythingNow();
+          logEvent("people_links", made);
+          // A name newly tied to a person changes what the abstract and award pages show.
+          const links = [made.officers, made.authors, made.awards].reduce(
+            (n, r) => n + r.linked,
+            0,
+          );
+          if (links > 0) await purgeStoredPages("people were linked");
         },
       },
       pruneNotFoundJob(env.DB),

@@ -5,6 +5,7 @@ import { spaceSlashes } from "../format";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
+import { awardCompetition, awardFits } from "../award-competition";
 import { competitionGroupLabel } from "../vocab";
 import {
   type Actor,
@@ -17,7 +18,7 @@ import {
 } from "./core";
 import { maybeSameMeeting } from "./award-recipients";
 import { insertUnless } from "./insert-unless";
-import { loadEntries } from "./judging-facts";
+import { closedAt, loadEntries, loadSheetTotals } from "./judging-facts";
 import { refuseOwnAbstract } from "./own-abstract";
 import { sameName } from "./people-names";
 
@@ -62,14 +63,23 @@ const alreadyRecorded = () =>
 
 export function createAwardRecords(db: DB) {
   return {
-    /** For the results page: every award to choose from, and the awards each listed entry is already recorded as. */
+    /**
+     * For the results page: every award to choose from, with the level and format it is for (awardFits), and the awards
+     * each listed entry is already recorded as.
+     */
     async forResults(actor: Actor, editionId: string, abstractIds: string[]) {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
       const [awards, rows] = await Promise.all([
         db
-          .select({ id: schema.award.id, name: schema.award.name })
+          .select()
           .from(schema.award)
-          .orderBy(asc(schema.award.sortOrder), asc(schema.award.name)),
+          .orderBy(asc(schema.award.sortOrder), asc(schema.award.name))
+          .then((list) =>
+            list.map((award) => {
+              const { level, format } = awardCompetition(award);
+              return { id: award.id, name: award.name, level, format };
+            }),
+          ),
         abstractIds.length === 0
           ? []
           : db
@@ -96,7 +106,8 @@ export function createAwardRecords(db: DB) {
 
     /**
      * Records a competition entry's presenters as recipients of an award. A chair of the meeting (or an admin); never on
-     * the chair's own abstract; each presenter is recorded once per award and meeting.
+     * the chair's own abstract; only once judging is closed, for an entry a judge scored, under an award for its level
+     * and format; each presenter is recorded once per award and entry.
      */
     async recordFromJudging(
       actor: Actor,
@@ -111,6 +122,22 @@ export function createAwardRecords(db: DB) {
       if (!entry)
         throw new NotFoundError("That presentation is not in this meeting's competition.");
       await refuseOwnAbstract(db, actor, entry.id, "record");
+      // A record is public at once and keeps its placement, so it waits for the scores to stop moving.
+      if (!(await closedAt(db, input.editionId))) {
+        throw new ValidationError("Close judging before recording an award.");
+      }
+      const [sheets, totals] = await Promise.all([
+        db.query.judgeAssignment.findMany({
+          columns: { id: true },
+          where: eq(schema.judgeAssignment.abstractId, entry.id),
+        }),
+        loadSheetTotals(db, input.editionId),
+      ]);
+      if (!sheets.some((sheet) => totals.total(sheet.id, entry.format) !== null)) {
+        throw new ValidationError(
+          "No judge scored this presentation, so it has no result to record.",
+        );
+      }
       const [award, edition, abstract, presenters] = await Promise.all([
         db.query.award.findFirst({ where: eq(schema.award.id, input.awardId) }),
         db.query.edition.findFirst({ where: eq(schema.edition.id, input.editionId) }),
@@ -121,6 +148,11 @@ export function createAwardRecords(db: DB) {
         presentersOf(db, entry.id),
       ]);
       if (!award) throw new ValidationError("Choose an award.");
+      if (!awardFits(awardCompetition(award), entry)) {
+        throw new ValidationError(
+          `The ${award.name} is for another level or format. Choose an award that fits this presentation.`,
+        );
+      }
       if (!edition) throw new NotFoundError();
       if (presenters.length === 0) {
         throw new ValidationError("This abstract has no presenting author.");
@@ -135,11 +167,13 @@ export function createAwardRecords(db: DB) {
           ),
         })
       ).filter((row) => maybeSameMeeting(row.editionId, edition.id));
-      // A presenter already there, recorded from here or typed in by hand, is not entered twice.
+      // A presenter already there for this entry, or typed in by hand with no entry, is not entered twice. The same
+      // person's other winning entry under the award is its own record.
+      const here = listed.filter((row) => !row.abstractId || row.abstractId === entry.id);
       const missing =
-        listed.filter((row) => row.abstractId === entry.id).length >= presenters.length
+        here.filter((row) => row.abstractId === entry.id).length >= presenters.length
           ? []
-          : presenters.filter((p) => !listed.some((row) => sameName(row.personName, p.name)));
+          : presenters.filter((p) => !here.some((row) => sameName(row.personName, p.name)));
       if (missing.length === 0) {
         throw alreadyRecorded();
       }

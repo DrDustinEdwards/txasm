@@ -11,7 +11,7 @@ import {
   type BookView,
   loadBookView,
   recomputeBookCodes,
-  syncAbstractCodes,
+  abstractCodeWrites,
 } from "./book-model";
 import { createBookRender } from "./books-render";
 import {
@@ -308,27 +308,32 @@ export function createBooks(db: DB) {
       // The codes follow the abstracts still accepted, so a withdrawn one leaves no gap in the numbers.
       await recomputeBookCodes(db, book.id);
       const now = new Date();
-      await db
-        .update(schema.abstractBook)
-        .set({
-          status: "published",
-          publishedAt: now,
-          generatedById: actor.userId,
-          updatedAt: now,
-        })
-        .where(eq(schema.abstractBook.id, book.id));
-      await syncAbstractCodes(db, book.id, true);
+      // The book and the codes on its abstracts change together: a published book whose codes no page shows cannot be left.
+      await runBatch(db, [
+        db
+          .update(schema.abstractBook)
+          .set({
+            status: "published",
+            publishedAt: now,
+            generatedById: actor.userId,
+            updatedAt: now,
+          })
+          .where(eq(schema.abstractBook.id, book.id)),
+        ...(await abstractCodeWrites(db, book.id, true)),
+      ]);
     },
 
     async reopen(actor: Actor, editionId: string): Promise<BookView> {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
       const book = await findBook(db, editionId);
       if (!book) throw new NotFoundError("no book for this meeting");
-      await db
-        .update(schema.abstractBook)
-        .set({ status: "draft", updatedAt: new Date() })
-        .where(eq(schema.abstractBook.id, book.id));
-      await syncAbstractCodes(db, book.id, false);
+      await runBatch(db, [
+        db
+          .update(schema.abstractBook)
+          .set({ status: "draft", updatedAt: new Date() })
+          .where(eq(schema.abstractBook.id, book.id)),
+        ...(await abstractCodeWrites(db, book.id, false)),
+      ]);
       const view = await loadBookView(db, editionId);
       if (!view) throw new NotFoundError("book not found");
       return view;

@@ -131,8 +131,8 @@ export async function rerenderUsing(env: Env, key: string): Promise<number> {
               image: { ...image, url: versionedPath(row), width: row.width, height: row.height },
             }
           : page.searchFields;
-      await pages.rerendered(page.slug, { html, renderVersion, searchFields });
-      done += 1;
+      if (await pages.rerendered(page.slug, page.html, { html, renderVersion, searchFields }))
+        done += 1;
     } catch (err) {
       logEvent(
         "render.media-failed",
@@ -162,8 +162,8 @@ export async function rerenderStalePages(env: Env): Promise<number> {
         ((await pages.revisions(page.slug)).length === 0 ? page.source : null);
       if (published === null) throw new Error("no publish revision holds its live source");
       const { html, renderVersion } = await renderBody(env, parseSource(published).body);
-      await pages.rerendered(page.slug, { html, renderVersion, searchFields: page.searchFields });
-      done += 1;
+      const fields = { html, renderVersion, searchFields: page.searchFields };
+      if (await pages.rerendered(page.slug, page.html, fields)) done += 1;
     } catch (err) {
       logEvent(
         "render.stale-failed",

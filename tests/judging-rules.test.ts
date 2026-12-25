@@ -151,6 +151,7 @@ test("posters are ranked within their own topic, and a winner keeps it on the pa
   // Talks of several topics are still one list where no award takes a topic.
   assert.equal((await talks(admin)).length, 3);
   const win = { editionId: ED, abstractId: "p3", awardId: "aw", placement: "1st" };
+  await da.judging.setClosed(chair, ED, true);
   await da.awardRecords.recordFromJudging(admin, win);
   const [certificate] = (await da.certificates.list(admin, ED)).awards;
   assert.equal(certificate?.award?.categoryLine, "Environmental Microbiology");
@@ -164,6 +165,8 @@ test("two people recording the same winner at once leave one row", async () => {
     "INSERT INTO award (id, slug, name, created_at, updated_at) VALUES ('aw', 'talk', 'Talk Award', 1, 1)",
   );
   const win = { editionId: ED, abstractId: "e1", awardId: "aw", placement: "1st" };
+  await score(1, "e1", 5);
+  await da.judging.setClosed(chair, ED, true);
   const tries = await Promise.allSettled(
     Array.from({ length: 6 }, () => da.awardRecords.recordFromJudging(admin, win)),
   );

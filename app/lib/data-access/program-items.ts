@@ -254,6 +254,11 @@ export function createProgramItems(db: DB) {
         const day = sessionDay(session);
         if (patch.time && !day) throw new ValidationError("Set the session's date first.");
         set.startsAt = patch.time ? centralMoment(`${day}T${patch.time}`) : null;
+        const at = set.startsAt?.getTime();
+        const { startsAt, endsAt } = session;
+        if (at && ((startsAt && at < startsAt.getTime()) || (endsAt && at >= endsAt.getTime()))) {
+          throw new ValidationError("That time is outside the session. Check the session's times.");
+        }
       }
       if (Object.keys(set).length > 0) {
         await db.update(schema.programItem).set(set).where(eq(schema.programItem.id, itemId));

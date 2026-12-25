@@ -735,7 +735,7 @@ test("the stored public pages are purged in the minute a meeting's abstracts go 
     insert.bind("ed-open-c", "spring-2033", "2033 Spring Meeting", 2033, "scheduled", null),
   ]);
   const purged: string[] = [];
-  const purge = async (why: string) => void purged.push(why);
+  const purge = async (why: string) => purged.push(why) > 0;
   const at = (ms: number) => new Date(opens + ms);
 
   assert.equal(await purgeWhenDatesPass(env, at(-1_000), purge), 0, "before the date");
@@ -747,6 +747,20 @@ test("the stored public pages are purged in the minute a meeting's abstracts go 
   assert.equal(await purgeWhenDatesPass(env, at(60_000), purge), 0, "a minute later it is done");
   assert.equal(await purgeWhenDatesPass(env, at(3_600_000), purge), 0);
   assert.deepEqual(purged, []);
+  // A run that follows missed or failed ones goes back to the last good one, and no further than the day a page is stored.
+  const hour = 3_600_000;
+  assert.equal(await purgeWhenDatesPass(env, at(hour), purge, opens - 5_000), 1, "made up");
+  assert.equal(await purgeWhenDatesPass(env, at(hour), purge, opens + 120_000), 0, "done since");
+  assert.equal(await purgeWhenDatesPass(env, at(25 * hour), purge, opens - 5_000), 0, "expired");
+  assert.equal(purged.length, 1);
+  await assert.rejects(
+    purgeWhenDatesPass(env, at(0), async () => false),
+    /not purged/,
+  );
+  await assert.rejects(
+    purgeWhenDatesPass(env, at(0), async () => null),
+    /not purged/,
+  );
   await db.prepare("DELETE FROM edition WHERE id IN ('ed-open-a','ed-open-b','ed-open-c')").run();
 
   // Each window's date, at the stage it matters in: an opening counts at its minute, a deadline once its minute is over.

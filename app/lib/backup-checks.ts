@@ -33,8 +33,8 @@ export const CREDENTIAL_ALLOW: Record<string, string> = {
     "a passkey's public id, sent to every browser that signs in with it; the private key never leaves the device, and a restore must keep it or every passkey stops working",
 };
 
-// The irreplaceable data: people, abstracts and their authors, reviews and decisions, and the
-// edition and platform settings every page reads. Each must be dumped and match
+// The irreplaceable data: accounts, abstracts and their authors, reviews and decisions, registrations and their money,
+// the people records and award recipients, and the edition and platform settings every page reads. Each must be dumped and match
 // the live row count, read straight after the dump (d1-dump's `counted`).
 export const REQUIRED_TABLES = [
   "user",
@@ -44,6 +44,13 @@ export const REQUIRED_TABLES = [
   "author",
   "review",
   "decision",
+  "registration",
+  "registration_entry",
+  "payment",
+  "payment_refund",
+  "person",
+  "person_email",
+  "award_recipient",
 ] as const;
 
 // A deployed site always has platform settings (seeded), so an all-empty dump of
