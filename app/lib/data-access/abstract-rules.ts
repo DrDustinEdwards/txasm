@@ -180,7 +180,7 @@ async function requireEditableAbstract(db: DB, actor: Actor, abstractId: string)
 
 /**
  * Refuses a change that would take a scored entry, or its scores, out of the results of closed judging: leaving the
- * competition, or moving between oral and poster.
+ * competition, or moving to another format, level, or topic, which the results are ranked by.
  */
 export async function assertResultStands(
   db: DB,
@@ -204,7 +204,7 @@ export async function assertResultStands(
     .limit(1);
   if (scored) {
     throw new ValidationError(
-      "Judging is closed and this presentation has scores, so it stays in the competition with the format it was judged in. A chair can open judging again to change that.",
+      "Judging is closed and this presentation has scores, so it stays in the competition with the format, level, and topic it was judged in. A chair can open judging again to change that.",
     );
   }
 }

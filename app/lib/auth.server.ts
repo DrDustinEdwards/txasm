@@ -22,6 +22,7 @@ import {
   isJudgeAnywhere,
   isOfficer,
   isReviewerAnywhere,
+  orNotFound,
   readsMeeting,
   runsRegistrations,
   type Actor,
@@ -387,7 +388,9 @@ export async function requireChair(request: Request, editionId: string): Promise
 export async function requireChairEdition(request: Request, editionId: string) {
   const { actor } = await requireChair(request, editionId);
   const da = getDataAccess(env);
-  const { id, name, status, abstractsPublicAt } = await da.editions.getById(actor, editionId);
+  const { id, name, status, abstractsPublicAt } = await orNotFound(
+    da.editions.getById(actor, editionId),
+  );
   return { actor, da, edition: { id, name, status, abstractsPublicAt } };
 }
 
@@ -395,14 +398,14 @@ export async function requireChairEdition(request: Request, editionId: string) {
 export async function requireAdminEdition(request: Request, editionId: string) {
   const { actor } = await requireAdmin(request);
   const da = getDataAccess(env);
-  return { actor, da, edition: await da.editions.getById(actor, editionId) };
+  return { actor, da, edition: await orNotFound(da.editions.getById(actor, editionId)) };
 }
 
 // requireArea for an edition page's loader: also the data access and the edition.
 export async function requireAreaEdition(request: Request, area: OfficerArea, editionId: string) {
   const { actor } = await requireArea(request, area);
   const da = getDataAccess(env);
-  return { actor, da, edition: await da.editions.getById(actor, editionId) };
+  return { actor, da, edition: await orNotFound(da.editions.getById(actor, editionId)) };
 }
 
 // Require someone who may read a meeting's own page (its overview): a chair of it, an officer given Meetings or
@@ -432,7 +435,7 @@ export async function requireRegistrations(
 export async function requireRegistrationsEdition(request: Request, editionId: string) {
   const { actor } = await requireRegistrations(request, editionId);
   const da = getDataAccess(env);
-  const { id, name } = await da.editions.getById(actor, editionId);
+  const { id, name } = await orNotFound(da.editions.getById(actor, editionId));
   return { actor, da, edition: { id, name } };
 }
 

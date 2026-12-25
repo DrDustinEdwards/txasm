@@ -1,6 +1,7 @@
 // Server-only: make a chair's generated document (the abstract book, the program) as a PDF and keep its row true. Both
 // run this: claim the document, render it with Browser Rendering, store the file, record it ready; a failure keeps the
 // previous PDF when there is one, and a replaced file is deleted so storage does not grow with every run.
+import { sha256Hex } from "@dustinedwards/site-runtime/encoding";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import type { Actor, DataAccess } from "./data-access";
 import { PDF_MIME_TYPE, type DocumentCategory } from "./document-vocab";
@@ -28,9 +29,19 @@ export type GeneratePdfInput = {
   /** The name a download is saved under, worked out once the render has started. */
   fileName: () => string | Promise<string>;
   abstractCount?: number;
+  /** The data the document is made from, kept with the file as a hash: madeFrom says whether it has changed since. */
+  source?: unknown;
   /** Browser Rendering; a test gives its own. */
   render?: Render;
 };
+
+const hashOf = (source: unknown) => sha256Hex(JSON.stringify(source));
+
+/** Whether the stored file was made from this data as it is now; a file kept before hashes were counts as not. */
+export async function madeFrom(bucket: R2Bucket, r2Key: string | null, source: unknown) {
+  const file = r2Key ? await bucket.head(r2Key) : null;
+  return file?.customMetadata?.source === (await hashOf(source));
+}
 
 /** A step after the claim that must not be the thing that fails: its own failure is logged and the run goes on. */
 async function bestEffort(what: string, run: () => Promise<unknown>): Promise<boolean> {
@@ -64,7 +75,10 @@ export async function generatePdf(
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     const r2Key = `editions/${editionId}/${input.stem}-${stamp}.pdf`;
     const fileName = await input.fileName();
-    await env.BOOKS.put(r2Key, bytes, { httpMetadata: { contentType: PDF_MIME_TYPE } });
+    await env.BOOKS.put(r2Key, bytes, {
+      httpMetadata: { contentType: PDF_MIME_TYPE },
+      ...(input.source ? { customMetadata: { source: await hashOf(input.source) } } : {}),
+    });
     await da.documents.recordReady(actor, claim.id, {
       r2Key,
       fileName,

@@ -1,4 +1,4 @@
-import { desc, eq, getTableColumns, inArray, or, sql } from "drizzle-orm";
+import { desc, eq, inArray, or, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { meetingDay } from "../format";
@@ -11,6 +11,7 @@ import {
   readsMeeting,
   ValidationError,
 } from "./core";
+import { insertUnless } from "./insert-unless";
 
 export type ListTable =
   | typeof schema.planTask
@@ -19,35 +20,20 @@ export type ListTable =
   | typeof schema.planRoom
   | typeof schema.planMeal;
 
-/**
- * Inserts these rows into a meeting's plan only while it has none of that kind, as one statement: two people pressing
- * Load at once, or a double click, leave one list and not two. The rows travel as one JSON parameter, so a long list
- * stays inside D1's limit of 100. Returns the new rows' ids: none when the plan already had rows.
- */
-export function insertIfNone(
+/** Inserts these rows into a meeting's plan only while it has none of that kind. Returns the new rows' ids: none when
+ * the plan already had rows. */
+export const insertIfNone = (
   db: DB,
   table: ListTable,
   editionId: string,
   rows: readonly Record<string, unknown>[],
-) {
-  const columns = Object.keys(getTableColumns(table));
-  const now = Date.now();
-  const full = rows.map((row) => ({
-    ...row,
-    id: crypto.randomUUID(),
-    editionId,
-    createdAt: now,
-    updatedAt: now,
-  }));
-  // The paths are this schema's own, never input, in the order Drizzle names a table's columns.
-  const values = sql.raw(columns.map((key) => `json_extract(value, '$.${key}')`).join(", "));
-  return db
-    .insert(table)
-    .select(
-      sql`select ${values} from json_each(${JSON.stringify(full)}) where not exists (select 1 from ${table} where ${table.editionId} = ${editionId})`,
-    )
-    .returning({ id: table.id });
-}
+) =>
+  insertUnless(
+    db,
+    table,
+    rows.map((row) => ({ ...row, editionId })),
+    sql`select 1 from ${table} where ${table.editionId} = ${editionId}`,
+  );
 
 // Tables are named in full: Drizzle leaves the table off a column in a one-table select, and inside this subquery a bare
 // "id" would be the plan row's own.

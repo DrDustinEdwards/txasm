@@ -222,7 +222,10 @@ export function createAbstractSave(db: DB) {
       }
       if (levelErrors.length > 0) throw new FieldErrors(levelErrors);
 
-      if (set.inCompetition === false || (set.format !== undefined && set.format !== row.format)) {
+      const moved = (["format", "level", "categoryId"] as const).some(
+        (key) => set[key] !== undefined && set[key] !== row[key],
+      );
+      if (set.inCompetition === false || moved) {
         await assertResultStands(db, row);
       }
 

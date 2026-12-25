@@ -57,7 +57,10 @@ export async function awardRecipientsOf(db: DB, editionId: string) {
     );
     const face: AwardFace = {
       name: row.award,
-      categoryLine: takes.categoryLine,
+      // A poster is placed in its own topic, which its recipient row names (award-records.ts).
+      categoryLine:
+        takes.categoryLine ??
+        ((row.format ?? takes.format) === "poster" && presents ? row.category : null),
       place: placeWords(row.placement),
       presents,
     };

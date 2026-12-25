@@ -95,6 +95,11 @@ test("the budget reads registration income from the registrations, for the peopl
   const seen = await load("planning.budget", "admin");
   assert.equal(seen.registration.actualText, "$50");
   assert.equal(seen.totals.income.actual, "$50");
+  // Before the budget is priced, what came in and is still due is expected; a waived price is neither.
+  assert.equal(seen.registration.expectedText, "$50");
+  await db.prepare("UPDATE registration SET payment_status = 'waived'").run();
+  assert.equal((await load("planning.budget", "admin")).registration.expectedText, "$0");
+  await db.prepare("UPDATE registration SET payment_status = 'paid'").run();
   await post("planning.budget", "admin", {
     intent: "save-pricing",
     people: "120",

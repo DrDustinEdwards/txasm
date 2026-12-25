@@ -22,11 +22,12 @@ export function budgetFigures(
   const fees = payments
     ? paymentTotals(payments).reduce((total, own) => total + own.feeCents, 0)
     : 0;
-  // Until the budget is priced for a number of people, what is billed so far stands in for it.
+  // Until the budget is priced for a number of people, what has come in and is still due stands in for it: not the prices
+  // billed, which count a waived one.
   const registrationExpected =
     people !== null && registrationCents !== null
       ? people * registrationCents
-      : (income?.billed ?? null);
+      : income && income.received + income.due;
   const of = (kind: "income" | "expense") => lines.filter((line) => line.kind === kind);
   const sums = (own: typeof lines) => sumLines(own, people, taxBps);
   const [incomeSums, expenseSums] = [sums(of("income")), sums(of("expense"))];

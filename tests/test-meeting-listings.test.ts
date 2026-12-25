@@ -140,7 +140,12 @@ test("nothing in a test meeting counts toward a person, a membership, an award o
   );
   const awards = await da.awards.listWithStats();
   assert.equal(awards.find((a) => a.slug === "honor-prize")?.recipientCount ?? 0, 0);
-  assert.equal((await da.awardRecipients.listForAward("aw-t")).length, 0);
+  assert.deepEqual((await da.awards.getBySlug("honor-prize")).years, []);
+  // The admin's list keeps it, marked, so it can be opened and removed.
+  assert.deepEqual(
+    (await da.awardRecipients.listForAward("aw-t")).map((r) => [r.id, r.isTest]),
+    [["ar-t", true]],
+  );
   assert.equal(
     JSON.stringify(await da.awardRecipients.search("Rehearsal")).includes("p-test"),
     false,

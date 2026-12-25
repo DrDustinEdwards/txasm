@@ -1,6 +1,8 @@
 import { and, desc, eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
+import { sessionDay } from "../session-clock";
 import type { AbstractFormat, ProgramItemKind } from "../vocab";
+import { centralMoment } from "./session-times";
 import {
   type Actor,
   AlreadyExistsError,
@@ -33,8 +35,7 @@ async function chairItem(db: DB, actor: Actor, itemId: string) {
     where: eq(schema.programItem.id, itemId),
   });
   if (!item) throw new NotFoundError();
-  await chairSession(db, actor, item.sessionId);
-  return item;
+  return { item, session: await chairSession(db, actor, item.sessionId) };
 }
 
 // A talk is an oral presentation and a poster is a poster: the kind of an abstract's item follows what was decided.
@@ -209,7 +210,6 @@ export function createProgramItems(db: DB) {
         customTitle: string;
         kind?: ProgramItemKind;
         note?: string;
-        startsAt?: Date | null;
       },
     ) {
       await chairSession(db, actor, input.sessionId);
@@ -226,7 +226,6 @@ export function createProgramItems(db: DB) {
           customTitle: title,
           kind,
           note: input.note?.trim() || null,
-          startsAt: input.startsAt ?? null,
           sortOrder: nextOrder,
         })
         .returning();
@@ -234,7 +233,7 @@ export function createProgramItems(db: DB) {
     },
 
     async update(actor: Actor, itemId: string, patch: ProgramItemPatch) {
-      const item = await chairItem(db, actor, itemId);
+      const { item, session } = await chairItem(db, actor, itemId);
 
       const set: Partial<typeof schema.programItem.$inferInsert> = {};
       if (patch.kind !== undefined) {
@@ -251,7 +250,11 @@ export function createProgramItems(db: DB) {
         set.customTitle = t;
       }
       if (patch.note !== undefined) set.note = patch.note?.trim() || null;
-      if (patch.startsAt !== undefined) set.startsAt = patch.startsAt;
+      if (patch.time !== undefined) {
+        const day = sessionDay(session);
+        if (patch.time && !day) throw new ValidationError("Set the session's date first.");
+        set.startsAt = patch.time ? centralMoment(`${day}T${patch.time}`) : null;
+      }
       if (Object.keys(set).length > 0) {
         await db.update(schema.programItem).set(set).where(eq(schema.programItem.id, itemId));
       }

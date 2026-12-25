@@ -14,7 +14,7 @@ import { DangerSection, FieldPair, FormSection } from "~/components/form-layout"
 import { SortOrderField } from "~/components/sort-order-field";
 import { requireFields } from "~/lib/admin-form.server";
 import { refuse, requireArea } from "~/lib/auth.server";
-import { NotFoundError, getDataAccess } from "~/lib/data-access";
+import { NotFoundError, getDataAccess, orNotFound } from "~/lib/data-access";
 import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import { formError, optionalId, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
 import { pageTitle } from "~/lib/site-meta";
@@ -26,7 +26,7 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, params, context }: Route.LoaderArgs) {
   const { actor } = await requireArea(request, "awards");
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const { award } = await da.awards.getBySlug(params.slug);
+  const { award } = await orNotFound(da.awards.getBySlug(params.slug));
   const editions = await da.editions.names(actor);
   const head = { award: { name: award.name, slug: award.slug }, editions };
   if (params.recipientId === "new") return { ...head, recipient: null };

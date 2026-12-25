@@ -1,20 +1,21 @@
 import { WithSubject } from "~/components/hidden-subject";
 import { Text } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
-import { MEETING_ZONE } from "~/lib/format";
+import { MEETING_ZONE, MEETING_ZONE_NAME } from "~/lib/format";
+import { clockOf } from "~/lib/session-clock";
 import { Form, useNavigation, useSubmit } from "react-router";
 import { Disclosure } from "capsomer/react/disclosure";
 import { Panel } from "capsomer/react/panel";
 import { SortableList } from "capsomer/react/sortable-list";
 import "capsomer/sortable-list.css";
 import type { ProgramAbstractOption, ProgramSessionResolved } from "~/lib/data-access";
-import { DateTimeField, Field, TextField } from "capsomer/react/field";
+import { Field, TextField } from "capsomer/react/field";
 import { NativeSelect } from "capsomer/react/select-native";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import { Pill } from "capsomer/react/status";
 import { formatDate } from "capsomer/behavior/time";
 
-// Times are Central, as the program page, the program book and the DateTimeFields here are.
+// Times are Central, as the program page, the program book, and the time fields here are.
 const clock = (at: Date) => formatDate(new Date(at), { style: "time", zone: MEETING_ZONE }) ?? "";
 import { programKindLabel, speakerRoleLabel } from "~/lib/vocab";
 import { ProgramItemTitle } from "~/components/program-item-title";
@@ -110,12 +111,12 @@ function ItemEdit({ item, busy }: { item: Item; busy: boolean }) {
         <input type="hidden" name="intent" value="item-update" />
         <input type="hidden" name="itemId" value={item.id} />
         <KindSelect id={`itemkind-${item.id}`} defaultValue={item.kind} />
-        <DateTimeField
-          timeZone={MEETING_ZONE}
+        <TextField
           id={`itemtime-${item.id}`}
-          name="startsAt"
-          label="Time"
-          defaultDate={item.startsAt}
+          name="time"
+          label={`Time (${MEETING_ZONE_NAME})`}
+          type="time"
+          defaultValue={clockOf(item.startsAt)}
         />
         {isCustom ? (
           <div className="span-2">

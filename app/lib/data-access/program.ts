@@ -1,4 +1,5 @@
-import { and, desc, eq, inArray, isNull, lte, max, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import {
   type Actor,
@@ -10,11 +11,11 @@ import {
   NotFoundError,
   ValidationError,
 } from "./core";
-import { isoDay } from "@drdustinedwards/site-helpers/xml";
 import { centralDay } from "../format";
+import { clockOf, sessionDay } from "../session-clock";
+import { centralMoment, checkSessionTimes } from "./session-times";
 import {
   type AbstractSlot,
-  announced,
   programDays,
   PROGRAM_PUBLIC_STATUSES,
   type ProgramBookData,
@@ -35,30 +36,6 @@ import { inList } from "@dustinedwards/site-runtime/d1";
 
 // Program sessions. Chair/admin, except getPublicProgram which is public by
 // design and returns data only for a meeting at a public stage.
-// What a session's times must be to make a program: it ends after it starts, and it falls on a day of the meeting (a
-// day either side is let through, since the dates are stored as moments and a late evening can cross midnight).
-const DAY_MS = 86_400_000;
-const dayOf = (date: Date) => Math.floor(date.getTime() / DAY_MS);
-
-function checkSessionTimes(
-  edition: { meetingStartsAt: Date | null; meetingEndsAt: Date | null },
-  times: { sessionDate: Date | null; startsAt: Date | null; endsAt: Date | null },
-) {
-  if (times.startsAt && times.endsAt && times.endsAt.getTime() <= times.startsAt.getTime()) {
-    throw new ValidationError("The session has to end after it starts.");
-  }
-  const first = edition.meetingStartsAt;
-  const last = edition.meetingEndsAt ?? edition.meetingStartsAt;
-  if (!first || !last) return;
-  for (const moment of [times.sessionDate, times.startsAt]) {
-    if (moment && (dayOf(moment) < dayOf(first) - 1 || dayOf(moment) > dayOf(last) + 1)) {
-      throw new ValidationError(
-        "That day is outside the meeting. Check the date, or change the meeting's dates first.",
-      );
-    }
-  }
-}
-
 export function createProgramSessions(db: DB) {
   return {
     async listForEdition(actor: Actor, editionId: string): Promise<ProgramSessionResolved[]> {
@@ -147,22 +124,40 @@ export function createProgramSessions(db: DB) {
           { name: set.moderator, invitation: moderatorInvitation },
         );
       }
-      const edition = await db.query.edition.findFirst({
-        where: eq(schema.edition.id, session.editionId),
-      });
-      if (edition) {
-        checkSessionTimes(edition, {
-          sessionDate: set.sessionDate !== undefined ? set.sessionDate : session.sessionDate,
-          startsAt: set.startsAt !== undefined ? set.startsAt : session.startsAt,
-          endsAt: set.endsAt !== undefined ? set.endsAt : session.endsAt,
+      const statements: BatchItem<"sqlite">[] = [];
+      if (set.sessionDate !== undefined || set.startsAt !== undefined || set.endsAt !== undefined) {
+        const times = { ...session, ...set };
+        const edition = await db.query.edition.findFirst({
+          where: eq(schema.edition.id, session.editionId),
         });
+        if (edition) checkSessionTimes(edition, times);
+        // A talk's own time is a clock time on its session's day, so it goes where the session goes.
+        const day = sessionDay(times);
+        const timed = await db
+          .select({ id: schema.programItem.id, startsAt: schema.programItem.startsAt })
+          .from(schema.programItem)
+          .where(
+            and(
+              eq(schema.programItem.sessionId, sessionId),
+              isNotNull(schema.programItem.startsAt),
+            ),
+          );
+        for (const { id, startsAt } of timed) {
+          if (!day || !startsAt || centralDay(startsAt) === day) continue;
+          statements.push(
+            db
+              .update(schema.programItem)
+              .set({ startsAt: centralMoment(`${day}T${clockOf(startsAt)}`) })
+              .where(eq(schema.programItem.id, id)),
+          );
+        }
       }
       if (Object.keys(set).length > 0) {
-        await db
-          .update(schema.programSession)
-          .set(set)
-          .where(eq(schema.programSession.id, sessionId));
+        statements.push(
+          db.update(schema.programSession).set(set).where(eq(schema.programSession.id, sessionId)),
+        );
       }
+      await runBatch(db, statements);
       return db.query.programSession.findFirst({
         where: eq(schema.programSession.id, sessionId),
       });
@@ -266,63 +261,13 @@ export function createProgramSessions(db: DB) {
       });
       if (!source) throw new NotFoundError("session not found");
       if (!isChair(actor, source.editionId)) throw new ForbiddenError();
-      const title = input.title.trim();
-      if (!title) throw new ValidationError("Session title is required.");
-
-      const last = await db
-        .select({ sortOrder: schema.programSession.sortOrder })
-        .from(schema.programSession)
-        .where(eq(schema.programSession.editionId, source.editionId))
-        .orderBy(desc(schema.programSession.sortOrder))
-        .limit(1);
-      const nextOrder = (last[0]?.sortOrder ?? -1) + 1;
-      const [created] = await db
-        .insert(schema.programSession)
-        .values({
-          editionId: source.editionId,
-          title,
-          sessionDate: source.sessionDate,
-          startsAt: source.startsAt,
-          endsAt: source.endsAt,
-          location: input.location?.trim() || null,
-          sortOrder: nextOrder,
-        })
-        .returning();
-      return created;
+      if (!source.startsAt || !source.endsAt) {
+        throw new ValidationError("Give the session its start and end first.");
+      }
+      const { editionId, sessionDate, startsAt, endsAt } = source;
+      return this.create(actor, { ...input, editionId, sessionDate, startsAt, endsAt });
     },
   };
-}
-
-/** When a session, an item, or a speaker of the program last changed. A speaker added since the PDF was made counts only
- * once announced: the PDF never named them. */
-export async function programChangedAt(
-  db: DB,
-  editionId: string,
-  madeAt: Date,
-): Promise<Date | null> {
-  const { invitedSpeaker: speaker, programItem: item, programSession: session } = schema;
-  const rows = await Promise.all([
-    db
-      .select({ at: max(session.updatedAt) })
-      .from(session)
-      .where(eq(session.editionId, editionId)),
-    db
-      .select({ at: max(item.updatedAt) })
-      .from(item)
-      .innerJoin(session, eq(item.sessionId, session.id))
-      .where(eq(session.editionId, editionId)),
-    db
-      .select({ at: max(speaker.updatedAt) })
-      .from(speaker)
-      .where(
-        and(
-          eq(speaker.editionId, editionId),
-          or(lte(speaker.createdAt, madeAt), announced(speaker.invitation)),
-        ),
-      ),
-  ]);
-  const times = rows.flatMap(([row]) => row?.at?.getTime() ?? []);
-  return times.length > 0 ? new Date(Math.max(...times)) : null;
 }
 
 export function createProgram(db: DB) {
@@ -371,7 +316,7 @@ export function createProgram(db: DB) {
           editionSlug: row.editionSlug,
           sessionTitle: row.sessionTitle,
           kind: row.kind,
-          day: isoDay(row.sessionDate) || (startsAt ? centralDay(startsAt) : null),
+          day: sessionDay({ sessionDate: row.sessionDate, startsAt }),
           startsAt,
           endsAt: row.endsAt,
           ownTime: row.itemStartsAt !== null,
@@ -384,21 +329,17 @@ export function createProgram(db: DB) {
 
     async getProgramData(actor: Actor, editionId: string): Promise<ProgramBookData> {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
-      const ed = await db.query.edition.findFirst({
-        where: eq(schema.edition.id, editionId),
-      });
+      const [ed, settingsRow, resolved, speakers, sponsors] = await Promise.all([
+        db.query.edition.findFirst({ where: eq(schema.edition.id, editionId) }),
+        db.query.platformSettings.findFirst({
+          where: eq(schema.platformSettings.id, PLATFORM_SETTINGS_ID),
+        }),
+        loadPublicProgram(db, editionId),
+        listEditionSpeakers(db, editionId),
+        listEditionSponsors(db, editionId),
+      ]);
       if (!ed) throw new NotFoundError("meeting not found");
-
-      const settingsRow = await db.query.platformSettings.findFirst({
-        where: eq(schema.platformSettings.id, PLATFORM_SETTINGS_ID),
-      });
       const identity = settingsRow ? resolveSettings(settingsRow) : null;
-
-      const resolved = await loadPublicProgram(db, editionId);
-
-      const speakers = await listEditionSpeakers(db, editionId);
-
-      const sponsors = await listEditionSponsors(db, editionId);
 
       return {
         meeting: {

@@ -246,9 +246,9 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
                                     confirm={{
                                       title: `Remove ${criterion.label}?`,
                                       body: [
-                                        "The criterion comes off the scoring form for every presentation. This cannot be undone.",
+                                        "The item comes off the scoring form for every presentation. This cannot be undone.",
                                       ],
-                                      action: "Remove Criterion",
+                                      action: "Remove Item",
                                     }}
                                   >
                                     Remove

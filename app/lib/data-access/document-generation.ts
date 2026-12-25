@@ -2,7 +2,6 @@ import { isUniqueViolation } from "@dustinedwards/site-runtime/d1";
 import { and, eq } from "drizzle-orm";
 import { type GeneratedRecord, mayStart } from "capsomer/behavior/generated-file";
 import * as schema from "../../db/schema";
-import { programChangedAt } from "./program";
 import { type Season } from "../vocab";
 import { DOCUMENT_CATEGORIES, type DocumentCategory } from "../document-vocab";
 import {
@@ -70,10 +69,6 @@ export function createDocumentGeneration(db: DB) {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
       const row = await findGeneratedDoc(db, editionId, category);
       if (!row) return null;
-      const changedAt =
-        category === "program" && row.generatedAt
-          ? await programChangedAt(db, editionId, row.generatedAt)
-          : null;
       return {
         id: row.id,
         status: row.status,
@@ -90,7 +85,6 @@ export function createDocumentGeneration(db: DB) {
           status: row.genStatus,
           startedAt: row.updatedAt,
           generatedAt: row.genStatus === "ready" ? row.generatedAt : null,
-          changedAt,
         } satisfies GeneratedRecord,
       };
     },

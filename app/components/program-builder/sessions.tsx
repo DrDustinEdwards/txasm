@@ -3,10 +3,10 @@ import { Stack } from "capsomer/react/stack";
 import { MEETING_ZONE, MEETING_ZONE_NAME } from "~/lib/format";
 import { Form } from "react-router";
 import { Panel } from "capsomer/react/panel";
-import { isoDay } from "@drdustinedwards/site-helpers/xml";
+import { clockOf, sessionDay } from "~/lib/session-clock";
 import { slotLabel, type ScheduleSlot } from "capsomer/behavior/schedule";
 import type { ProgramAbstractOption, ProgramSessionResolved } from "~/lib/data-access";
-import { DateTimeField, TextField } from "capsomer/react/field";
+import { TextField } from "capsomer/react/field";
 import { Disclosure } from "capsomer/react/disclosure";
 import { AddItemForms, SessionItems } from "./items";
 import { type SpeakerOption } from "./shared";
@@ -18,12 +18,9 @@ import { ConfirmForm } from "~/components/confirm-form";
 export function SessionFields({
   session,
   defaultDate,
-  timesOnDate,
 }: {
   session?: ProgramSessionResolved;
   defaultDate?: string;
-  /** A new session: the date is typed once and Starts and Ends are times on it. */
-  timesOnDate?: boolean;
 }) {
   const idBase = session ? session.id : "new";
   return (
@@ -43,7 +40,7 @@ export function SessionFields({
         label="Date"
         name="sessionDate"
         type="date"
-        defaultValue={isoDay(session?.sessionDate) || defaultDate || ""}
+        defaultValue={(session ? sessionDay(session) : defaultDate) ?? ""}
       />
       <TextField
         id={`loc-${idBase}`}
@@ -52,39 +49,21 @@ export function SessionFields({
         type="text"
         defaultValue={session?.location ?? ""}
       />
-      {timesOnDate ? (
-        <>
-          <TextField
-            id={`start-${idBase}`}
-            name="startsTime"
-            label={`Starts (${MEETING_ZONE_NAME})`}
-            type="time"
-          />
-          <TextField
-            id={`end-${idBase}`}
-            name="endsTime"
-            label={`Ends (${MEETING_ZONE_NAME})`}
-            type="time"
-          />
-        </>
-      ) : (
-        <>
-          <DateTimeField
-            timeZone={MEETING_ZONE}
-            id={`start-${idBase}`}
-            name="startsAt"
-            label="Starts"
-            defaultDate={session?.startsAt ?? null}
-          />
-          <DateTimeField
-            timeZone={MEETING_ZONE}
-            id={`end-${idBase}`}
-            name="endsAt"
-            label="Ends"
-            defaultDate={session?.endsAt ?? null}
-          />
-        </>
-      )}
+      {/* The date is typed once: Starts and Ends are times on it. */}
+      <TextField
+        id={`start-${idBase}`}
+        name="startsTime"
+        label={`Starts (${MEETING_ZONE_NAME})`}
+        type="time"
+        defaultValue={clockOf(session?.startsAt ?? null)}
+      />
+      <TextField
+        id={`end-${idBase}`}
+        name="endsTime"
+        label={`Ends (${MEETING_ZONE_NAME})`}
+        type="time"
+        defaultValue={clockOf(session?.endsAt ?? null)}
+      />
       <TextField
         id={`mod-${idBase}`}
         label="Moderator (Optional)"
@@ -106,16 +85,15 @@ export function SessionFields({
 export function SessionCard({
   session,
   level,
-  dayIndex,
-  dayCount,
+  moves,
   busy,
   unplaced,
   speakers,
 }: {
   session: ProgramSessionResolved;
   level: 3 | 4 | 5;
-  dayIndex: number;
-  dayCount: number;
+  /** Which ways it can be moved: a session with a time is listed by it. */
+  moves: { up: boolean; down: boolean };
   busy: boolean;
   unplaced: ProgramAbstractOption[];
   speakers: SpeakerOption[];
@@ -145,36 +123,30 @@ export function SessionCard({
               </p>
             ) : null}
           </div>
-          <div className="cap-cluster">
-            <Form method="post">
+          {moves.up || moves.down ? (
+            <Form method="post" className="cap-cluster">
               <input type="hidden" name="intent" value="session-move" />
               <input type="hidden" name="sessionId" value={session.id} />
-              <input type="hidden" name="direction" value="up" />
-              <button
-                type="submit"
-                disabled={busy || dayIndex === 0}
-                aria-label={moveName("Up", session.title, "earlier")}
-                className="cap-btn"
-                data-size="sm"
-              >
-                Up
-              </button>
+              {(["up", "down"] as const).map((direction) => (
+                <button
+                  key={direction}
+                  type="submit"
+                  name="direction"
+                  value={direction}
+                  disabled={busy || !moves[direction]}
+                  aria-label={
+                    direction === "up"
+                      ? moveName("Up", session.title, "earlier")
+                      : moveName("Down", session.title, "later")
+                  }
+                  className="cap-btn"
+                  data-size="sm"
+                >
+                  {direction === "up" ? "Up" : "Down"}
+                </button>
+              ))}
             </Form>
-            <Form method="post">
-              <input type="hidden" name="intent" value="session-move" />
-              <input type="hidden" name="sessionId" value={session.id} />
-              <input type="hidden" name="direction" value="down" />
-              <button
-                type="submit"
-                disabled={busy || dayIndex === dayCount - 1}
-                aria-label={moveName("Down", session.title, "later")}
-                className="cap-btn"
-                data-size="sm"
-              >
-                Down
-              </button>
-            </Form>
-          </div>
+          ) : null}
         </div>
 
         <Stack gap={3}>
@@ -233,7 +205,8 @@ export function ConcurrentSessionForm({
   busy: boolean;
 }) {
   const source = slot.items[0];
-  if (!source) return null;
+  // Sessions run side by side by their times, so one without them has nothing to run beside.
+  if (!source?.startsAt || !source.endsAt) return null;
   return (
     <Panel size="sm">
       <Form method="post" className="cap-cluster" data-align="end">

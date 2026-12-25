@@ -145,7 +145,7 @@ function CompetitionFields({
         maxLength={CATEGORY_LINE_MAX}
         defaultValue={award?.categoryLine ?? ""}
         placeholder={read.categoryLine ?? undefined}
-        help="A topic such as Medical Microbiology: it prints under the award's name, and only that topic's presentations compete for it. Leave it empty to take it from the description."
+        help="A topic such as Medical Microbiology: it prints under the award's name, and only that topic's presentations compete for it. Leave it empty to take it from the description. A poster award with none is given in each topic."
       />
     </>
   );

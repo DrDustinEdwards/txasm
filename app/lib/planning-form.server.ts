@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { requireFields } from "./admin-form.server";
 import { requireMeetingRead } from "./auth.server";
-import { FieldErrors, getDataAccess, ValidationError, type Actor } from "./data-access";
+import { FieldErrors, getDataAccess, orNotFound, ValidationError, type Actor } from "./data-access";
 import type {
   ContactInput,
   LineInput,
@@ -149,7 +149,7 @@ export const readVenueNotes = (form: FormData): VenueNotes => ({
 
 /** What the plan reads of a meeting for its head: its dates, and the place its public pages show. */
 export async function planMeeting(actor: Actor, editionId: string) {
-  const row = await getDataAccess(env).editions.getById(actor, editionId);
+  const row = await orNotFound(getDataAccess(env).editions.getById(actor, editionId));
   const { id, name, meetingStartsAt, meetingEndsAt, venueName, venueAddress, city } = row;
   return { id, name, meetingStartsAt, meetingEndsAt, venueName, venueAddress, city };
 }

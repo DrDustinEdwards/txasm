@@ -52,7 +52,8 @@ export interface ProgramItemPatch {
   kind?: ProgramItemKind;
   customTitle?: string;
   note?: string | null;
-  startsAt?: Date | null;
+  /** A time on its session's day ("09:15", Central), or null for none. */
+  time?: string | null;
 }
 
 interface ProgramItemResolved {
@@ -303,7 +304,7 @@ export async function acceptedAbstractsInBookOrder(
 // only invited, or after declining. The slot keeps its kind label ("Invited speaker") until then.
 const isAnnounced = (invitation: Invitation | null) =>
   invitation === null || invitation === "confirmed";
-export const announced = (column: typeof schema.invitedSpeaker.invitation) =>
+const announced = (column: typeof schema.invitedSpeaker.invitation) =>
   or(isNull(column), eq(column, "confirmed"));
 
 type Invited = { name: string | null; invitation: Invitation | null };
