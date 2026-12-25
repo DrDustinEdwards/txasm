@@ -51,7 +51,7 @@ test("Roles lists every grant as one row, counted by role, and filters to one", 
   assert.equal((await load(file, `${path}?role=nobody`, { editionId: EDITION })).list.total, 2);
 });
 
-test("Documents counts each category and drops a brand image that is not an image", async () => {
+test("Documents counts each category and lists every document, so none is lost", async () => {
   const insert = db.prepare(
     "INSERT INTO document (id, category, status, source, title, slug, created_at, updated_at, file_kind) VALUES (?, ?, 'published', 'uploaded', ?, ?, 1, 1, ?)",
   );
@@ -62,13 +62,13 @@ test("Documents counts each category and drops a brand image that is not an imag
   ]);
   const file = "../app/routes/admin.documents";
   const view = (await load(file, "/admin/documents")).list;
-  assert.equal(view.all, 2);
-  assert.equal(view.counts.category.brand_image, 1);
+  assert.equal(view.all, 3);
+  assert.equal(view.counts.category.brand_image, 2);
   assert.equal(view.counts.category.newsletter, 1);
   const logos = (await load(file, "/admin/documents?category=brand_image")).list;
   assert.deepEqual(
     logos.rows.map((row: { title: string }) => row.title),
-    ["Logo"],
+    ["Logo", "Stray PDF"],
   );
 });
 

@@ -11,6 +11,7 @@ import {
   isImageCategory,
   maxUploadBytesForKind,
   type DocumentCategory,
+  wrongFileType,
 } from "~/lib/document-vocab";
 import { concatBytes } from "@dustinedwards/site-runtime/encoding";
 import { optionalId, parseYear } from "~/lib/form.server";
@@ -101,8 +102,11 @@ async function storeStream(
 type DataAccess = ReturnType<typeof getDataAccess>;
 type Admin = Awaited<ReturnType<typeof requireAdmin>>["actor"];
 
-// The upload form, read part by part rather than buffered: the browser sends its fields in page order, so the text
-// fields arrive first, then the file, which is checked on its first bytes and streamed to R2, then "publish".
+const wantsPublishing = (fields: Map<string, string>) =>
+  Boolean(fields.get("publish")) && fields.get("category") !== "brand_image";
+
+// The upload form, read part by part rather than buffered: the browser sends its fields in page order, and the file is
+// the form's last field, so every text field is known when it is checked on its first bytes and streamed to R2.
 export async function createDocument(request: Request, env: Env, da: DataAccess, actor: Admin) {
   const fields = new Map<string, string>();
   let createdId: string | null = null;
@@ -121,8 +125,7 @@ export async function createDocument(request: Request, env: Env, da: DataAccess,
     throw error;
   }
   if (!createdId) throw new ValidationError("Choose a file to upload.");
-  const publish = fields.get("publish") && fields.get("category") !== "brand_image";
-  if (publish) await da.documents.publish(actor, createdId);
+  if (wantsPublishing(fields)) await da.documents.publish(actor, createdId);
   return redirect("/admin/documents");
 }
 
@@ -142,9 +145,7 @@ async function storeUpload(
   // Validate the declared MIME server-side against what the category accepts
   // (PDF for publications, images for brand_image), not the file extension.
   const mime = part.type;
-  const wrongType = isImageCategory(category)
-    ? "Brand images must be a PNG, JPEG, WebP, GIF, or SVG file."
-    : "The file must be a PDF.";
+  const wrongType = wrongFileType(category);
   if (!mime || !allowedMimeTypesForCategory(category).includes(mime)) {
     throw new ValidationError(wrongType);
   }
@@ -200,6 +201,7 @@ async function storeUpload(
     slug: optionalText(fields.get("slug") ?? null),
     fileName: part.filename,
     mimeType: mime,
+    publish: wantsPublishing(fields),
   });
   const r2Key = `documents/${created.id}.${extensionForMime(mime)}`;
   try {

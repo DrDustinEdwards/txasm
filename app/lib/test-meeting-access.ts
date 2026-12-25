@@ -46,6 +46,7 @@ export const MEETING_PARAMS = [
   "abstractId",
   "registrationId",
   "assignmentId",
+  "document",
 ] as const;
 
 export type MeetingParams = Partial<Record<(typeof MEETING_PARAMS)[number], string | undefined>>;

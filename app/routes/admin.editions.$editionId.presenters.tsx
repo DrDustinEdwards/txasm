@@ -197,7 +197,7 @@ export default function EditionPresenters({ loaderData }: Route.ComponentProps) 
         columns={columns}
         caption="Accepted abstracts and their presenters"
         noun="presenters"
-        searchLabel="Search by Presenter, Title or Code"
+        searchLabel="Search by Presenter, Title, or Code"
         rowName={(row) => row.name}
         empty={
           <Empty
@@ -282,7 +282,7 @@ export default function EditionPresenters({ loaderData }: Route.ComponentProps) 
                 confirm={{
                   title: "Email presenters their times?",
                   body: [
-                    `Each presenter on the ${edition.name} program gets their day, time and room. Sent email cannot be recalled.`,
+                    `Each presenter on the ${edition.name} program gets their day, time, and room. Sent email cannot be recalled.`,
                   ],
                   action: "Send Emails",
                 }}

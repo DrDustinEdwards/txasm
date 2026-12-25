@@ -14,6 +14,7 @@ import { PARENT_ORGANIZATION } from "./brand";
 import type { PageSearch, PlatformSettings } from "./data-access";
 import { CATEGORY_PATHS } from "./document-nav";
 import { MEETING_ZONE, centralDay, meetingDay, splitName } from "./format";
+import { isVirtualPlace } from "./meeting-display";
 
 type RootData = { settings?: PlatformSettings; origin?: string };
 type Matches = ReadonlyArray<{ id: string; loaderData?: unknown } | undefined>;
@@ -265,24 +266,28 @@ interface MeetingFacts {
 export function meetingLd(labels: SiteLabels, edition: MeetingFacts, path: string) {
   const startDate = eventDate(edition.meetingStartsAt);
   if (!startDate || !(edition.venueName || edition.city)) return null;
+  const url = `${SITE_ORIGIN}${path}`;
+  const online = isVirtualPlace(edition.city ?? edition.venueName);
   const locality = edition.city ? eventAddress(edition.city) : undefined;
   const street = edition.venueAddress?.trim();
   return thing("Event", {
     "@id": `${SITE_ORIGIN}${path}#event`,
     name: edition.name,
-    description: `The ${edition.name} of the ${labels.full}${edition.city ? `, in ${edition.city}` : ""}.`,
-    url: `${SITE_ORIGIN}${path}`,
+    description: `The ${edition.name} of the ${labels.full}${online ? ", held online" : edition.city ? `, in ${edition.city}` : ""}.`,
+    url,
     image: [`${SITE_ORIGIN}/og-card.png`],
     startDate,
     endDate: eventDate(edition.meetingEndsAt) ?? undefined,
     eventStatus: "https://schema.org/EventScheduled",
-    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-    location: thing("Place", {
-      name: edition.venueName ?? edition.city,
-      address: street
-        ? { ...(locality ?? thing("PostalAddress", {})), streetAddress: street }
-        : locality,
-    }),
+    eventAttendanceMode: `https://schema.org/${online ? "Online" : "Offline"}EventAttendanceMode`,
+    location: online
+      ? thing("VirtualLocation", { url })
+      : thing("Place", {
+          name: edition.venueName ?? edition.city,
+          address: street
+            ? { ...(locality ?? thing("PostalAddress", {})), streetAddress: street }
+            : locality,
+        }),
     organizer: { "@type": "Organization", name: labels.name, url: `${SITE_ORIGIN}/` },
   });
 }

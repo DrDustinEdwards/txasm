@@ -30,13 +30,13 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Still Not Public",
-        text: `The chair's page, Program and Decisions say what the public cannot see yet, and what an admin changes to show it: the ${stage("scheduled")} stage or the Abstracts Public date.`,
+        text: `The chair's page, Program, and Decisions say what the public cannot see yet, and what an admin changes to show it: the ${stage("scheduled")} stage or the Abstracts Public date.`,
         tag: "Officers",
         ...MEETINGS,
       },
       {
         name: "Needs Attention",
-        text: "Home counts what waits for you, such as balances due, refunds due, reviews overdue, decisions waiting, messages and names to review. Each count opens the page that clears it.",
+        text: "Home counts what waits for you, such as balances due, refunds due, reviews overdue, decisions waiting, messages, and names to review. Each count opens the page that clears it.",
         tag: "Officers",
         ...MEETINGS,
       },
@@ -96,7 +96,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Test Meetings",
-        text: "A rehearsal meeting where every feature works and nothing counts toward a real record. It is hidden from the menu, search and Google, and opens only by a private link you send. New Test Meeting makes one with example fees, topics and rubric copied from the latest real meeting.",
+        text: "A rehearsal meeting where every feature works and nothing counts toward a real record. It is hidden from the menu, search, and Google, and opens only by a private link you send. New Test Meeting makes one with example fees, topics, and rubric copied from the latest real meeting.",
         tag: "Admins",
         ...MEETINGS,
       },
@@ -108,7 +108,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Test Payments",
-        text: "In a test meeting the Pay button says Test Payment and moves no money, yet records the payment as a real one would. The Payments page can simulate a refund, a dispute and a reversal. A fee marked Charge for Real Through PayPal takes real money.",
+        text: "In a test meeting the Pay button says Test Payment and moves no money, yet records the payment as a real one would. The Payments page can simulate a refund, a dispute, and a reversal. A fee marked Charge for Real Through PayPal takes real money.",
         tag: "Admins",
         ...MEETINGS,
       },
@@ -126,7 +126,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Public Program",
-        text: `The program is public from ${stage("scheduled")}. Each placed abstract's page and its authors' My Abstracts then show its day, time and room, with Add to Calendar.`,
+        text: `The program is public from ${stage("scheduled")}. Each placed abstract's page and its authors' My Abstracts then show its day, time, and room, with Add to Calendar.`,
         tag: "Officers",
         ...MEETINGS,
       },
@@ -138,7 +138,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Venue and Dates",
-        text: "Set the venue, address, city, start and end. Every date and time is Central time.",
+        text: "Set the venue, address, city, start, and end. Every date and time is Central time.",
         tag: "Officers",
         ...MEETINGS,
       },
@@ -156,7 +156,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Abstract Categories",
-        text: "Authors must choose one to submit. Add, rename, reorder and remove them on the meeting's Abstract Categories page.",
+        text: "Authors must choose one to submit. Add, rename, reorder, and remove them on the meeting's Abstract Categories page.",
         tag: "Officers",
         ...MEETINGS,
       },
@@ -181,7 +181,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
     items: [
       {
         name: "Build the Program",
-        text: "Add days and sessions, including sessions at the same time. Place accepted abstracts, speakers or your own items in them.",
+        text: "Add days and sessions, including sessions at the same time. Place accepted abstracts, speakers, or your own items in them.",
         tag: "Chairs",
         ...MEETINGS,
       },
@@ -211,7 +211,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Invited Speakers",
-        text: "Add an affiliation, a role, a talk title and a bio. Speakers appear on the public program.",
+        text: "Add an affiliation, a role, a talk title, and a bio. Speakers appear on the public program.",
         tag: "Chairs",
         ...MEETINGS,
       },
@@ -223,7 +223,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Who Served",
-        text: "Record the organizers, local hosts, program chairs, reviewers, judges, moderators and speakers.",
+        text: "Record the organizers, local hosts, program chairs, reviewers, judges, moderators, and speakers.",
         tag: "Chairs",
         ...MEETINGS,
       },

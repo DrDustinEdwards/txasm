@@ -135,7 +135,10 @@ test("a scheduled meeting is still the next meeting, not a past one", async () =
       name: "2033 Spring Meeting",
       season: "spring",
       year: 2033,
+    });
+    await da.editions.update(admin, next.id, {
       status: "scheduled",
+      meetingStartsAt: new Date(Date.UTC(2033, 2, 1)),
     });
     const done = await da.editions.create(admin, {
       name: "2032 Spring Meeting",
@@ -161,7 +164,10 @@ test("a scheduled meeting's abstracts stay back until their own date, while its 
       name: "2034 Spring Meeting",
       season: "spring",
       year: 2034,
+    });
+    await da.editions.update(admin, next.id, {
       status: "scheduled",
+      meetingStartsAt: new Date(Date.UTC(2034, 2, 1)),
     });
     const out = async () =>
       (await da.editions.listUpcoming()).find((m) => m.slug === next.slug)?.abstractsOut;

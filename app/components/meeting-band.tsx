@@ -16,7 +16,7 @@ export type BandMeeting = {
 
 /**
  * A meeting on the branch's navy field, the way a society's meeting site opens: its name, when and where, what to do
- * now, and the deadlines with the days left. The name is the home page's h1, in the page-title pattern every page
+ * now, and the deadlines. The name is the home page's h1, in the page-title pattern every page
  * shares (Title size 2, in the same place under the header).
  */
 export function MeetingBand({

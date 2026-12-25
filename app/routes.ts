@@ -208,8 +208,8 @@ export default [
   ),
   // The media library's pictures, at their keys, with responsive sizes (app/lib/media/images.ts).
   route("media/*", "routes/media.$.ts"),
-  route("documents/:slug/inline", "routes/documents.$slug.inline.ts"),
-  route("documents/:slug/download", "routes/documents.$slug.download.ts"),
+  route("documents/:document/inline", "routes/documents.$document.inline.ts"),
+  route("documents/:document/download", "routes/documents.$document.download.ts"),
   route("api/institutions", "routes/api.institutions.ts"),
   route("api/auth/*", "routes/api.auth.$.ts"),
   // The admin API txasm Admin (mcp/) calls, behind its own bearer (app/lib/admin-api.server.ts).

@@ -86,10 +86,6 @@ test("a held meeting with no trail row is on the Trail, once", async () => {
   assert.ok(!page.cities.some((c) => c.name === "Tyler"));
 });
 
-test("the counts include them, and the admin sees only the trail's own rows", async () => {
-  const summary = await da.trail.summary();
-  // trail rows 2 + fall 2026, virtual 2024, Tyler 2021
-  assert.equal(summary?.meetings, 5);
-  assert.equal(summary?.cities, 1);
+test("the admin sees only the trail's own rows", async () => {
   assert.equal((await da.trail.getPage({ stored: true })).meetings.length, 2);
 });

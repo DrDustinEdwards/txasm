@@ -80,7 +80,7 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
         id: "paying",
         title: "Paying online",
         blocks: [
-          "When online payment is switched on, you pay through PayPal. This site sends PayPal the amount, the currency, the meeting's name, how many registrations the payment covers and a reference number. You sign in and pay on PayPal's own pages, so this site never sees your PayPal password or card number.",
+          "When online payment is switched on, you pay through PayPal. This site sends PayPal the amount, the currency, the meeting's name, how many registrations the payment covers, and a reference number. You sign in and pay on PayPal's own pages, so this site never sees your PayPal password or card number.",
           "PayPal tells this site whether the payment went through. The site keeps the payment amount, status, and dates, and the identifiers PayPal gives the payment and its payer. They stay with the meeting's payment records.",
         ],
       },

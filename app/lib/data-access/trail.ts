@@ -10,7 +10,7 @@ import {
   firstOrNotFound,
   ValidationError,
 } from "./core";
-import { heldEditionMeetings, summarizeTrail } from "../trail";
+import { heldEditionMeetings } from "../trail";
 import { SEASONS, type Season } from "../vocab";
 import { realMeeting } from "./real-only";
 
@@ -132,11 +132,6 @@ export function createTrail(db: DB) {
         .from(schema.trailMeeting)
         .where(eq(schema.trailMeeting.virtual, true));
       return new Set(rows.map((r) => `${r.season}-${r.year}`));
-    },
-
-    /** Public, read-only: meetings held, host cities and first year, for the home page's facts. */
-    async summary() {
-      return summarizeTrail(await meetings());
     },
 
     // Public: the Trail page and its map.

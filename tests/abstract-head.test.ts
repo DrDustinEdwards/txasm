@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abstractHead, errorPageTitle } from "../app/lib/site-meta";
+import { abstractHead, errorPageTitle, meetingLd } from "../app/lib/site-meta";
 
 // The head of an abstract page: Highwire citation_* tags for Google Scholar and a ScholarlyArticle, from stored fields.
 const edition = {
@@ -62,6 +62,25 @@ test("the description is the first author, the meeting, then the abstract's text
   );
   assert.ok(description.length <= 153);
   assert.ok(tags.some((t) => t.property === "og:type" && t.content === "article"));
+});
+
+test("a meeting held online is an online Event with no street or city", () => {
+  for (const place of [
+    { venueName: "Virtual Meeting", city: null },
+    { venueName: null, city: "Virtual" },
+  ]) {
+    const event = meetingLd(
+      { name: "TXASM", full: "Texas Branch" } as never,
+      { ...edition, ...place },
+      "/registration",
+    ) as unknown as Ld;
+    assert.equal(event.eventAttendanceMode, "https://schema.org/OnlineEventAttendanceMode");
+    assert.equal(event.location["@type"], "VirtualLocation");
+    assert.equal(event.location.url, "https://txasm.org/registration");
+    assert.doesNotMatch(event.description, /in Virtual/);
+  }
+  const held = meetingLd({ name: "TXASM", full: "x" } as never, edition, "/x") as unknown as Ld;
+  assert.equal(held.eventAttendanceMode, "https://schema.org/OfflineEventAttendanceMode");
 });
 
 test("a meeting with no place or no start date has no Event, which Google would read as broken", () => {

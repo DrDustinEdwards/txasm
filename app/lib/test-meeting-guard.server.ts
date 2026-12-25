@@ -29,7 +29,7 @@ export function cookieValue(header: string | null, name: string): string | null 
 
 const isAdminPath = (request: Request) => new URL(request.url).pathname.startsWith("/admin/");
 
-/** The answer a test meeting gives a visitor without its link: the one a meeting that does not exist gives. */
+/** The answer a test meeting gives a visitor without its link. */
 const hidden = () => new Response("Not found", { status: 404, headers: TEST_PAGE_HEADERS });
 
 export const testMeetingGuard: MiddlewareFunction<Response> = async (

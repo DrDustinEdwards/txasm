@@ -27,7 +27,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const { actor } = await requireArea(request, "awards");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const { award } = await da.awards.getBySlug(params.slug);
-  const editions = (await da.editions.list(actor)).map((e) => ({ id: e.id, name: e.name }));
+  const editions = await da.editions.names(actor);
   const head = { award: { name: award.name, slug: award.slug }, editions };
   if (params.recipientId === "new") return { ...head, recipient: null };
   const recipient = (await da.awardRecipients.listForAward(award.id)).find(

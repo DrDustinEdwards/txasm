@@ -12,6 +12,7 @@ import { documentListLinks } from "~/components/document-index";
 import { historyGroup } from "~/lib/history-groups";
 import { pageHead, siteLabels } from "~/lib/site-meta";
 import { PAGES } from "~/lib/page-names";
+import { SEASON_LABELS } from "~/lib/vocab";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 
 export const links = documentListLinks;
@@ -39,11 +40,11 @@ export async function loader({ context }: Route.LoaderArgs) {
     rows
       .filter((d) => historyGroup(d.slug) === name)
       .map((d) => ({ slug: d.slug, title: d.title, year: d.year }));
-  const years = new Map<number, { year: number; spring?: string; fall?: string }>();
+  const years = new Map<number, { year: number; spring: string[]; fall: string[] }>();
   for (const d of issues) {
     if (d.year === null || d.season === null) continue;
-    const row = years.get(d.year) ?? { year: d.year };
-    row[d.season] = d.slug;
+    const row = years.get(d.year) ?? { year: d.year, spring: [], fall: [] };
+    row[d.season].push(d.slug);
     years.set(d.year, row);
   }
   return {
@@ -56,16 +57,22 @@ export async function loader({ context }: Route.LoaderArgs) {
 
 type IssueRow = Route.ComponentProps["loaderData"]["newsletters"][number];
 
-const issueCell = (row: IssueRow, season: "spring" | "fall") => {
-  const slug = row[season];
-  return slug ? (
-    <Link
-      to={`/newsletters/${slug}`}
-    >{`${season === "spring" ? "Spring" : "Fall"} ${row.year}`}</Link>
+// A season with two issues lists both, the second numbered.
+const issueCell = (row: IssueRow, season: "spring" | "fall") =>
+  row[season].length > 0 ? (
+    <span className="cap-cluster">
+      {row[season].map((slug, i) => (
+        <Link key={slug} to={`/newsletters/${slug}`}>
+          {`${SEASON_LABELS[season]} ${row.year}${i > 0 ? ` (${i + 1})` : ""}`}
+        </Link>
+      ))}
+    </span>
   ) : (
-    <span aria-label="No issue">—</span>
+    <>
+      <span aria-hidden="true">—</span>
+      <span className="cap-sr-only">No issue</span>
+    </>
   );
-};
 
 const ISSUE_COLUMNS = [
   { key: "year", header: "Year", cell: (row: IssueRow) => row.year },

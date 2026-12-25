@@ -85,6 +85,12 @@ test("an officer opens the areas ticked for them and nothing else", async () => 
   assert.deepEqual(await da.registrationCategories.listForEdition(officer, "ed-a"), []);
   assert.ok(Array.isArray(await da.people.list(officer)));
 
+  // The meetings' names, for a document or an award, come with either of those areas, and nothing more of a meeting.
+  const content = { userId: "u-content", grants: [], areas: ["content"] } as never;
+  assert.deepEqual(Object.keys((await da.editions.names(content))[0]!), ["id", "name"]);
+  await assert.rejects(da.editions.list(content), ForbiddenError);
+  await assert.rejects(da.editions.names(officer), ForbiddenError);
+
   // The rest stays shut: another area, a meeting's setup, its reviews, and everything that is the admins' alone.
   await assert.rejects(da.contactMessages.list(officer), ForbiddenError);
   await assert.rejects(

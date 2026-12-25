@@ -42,8 +42,7 @@ export async function pastMeetings(
   ]);
   // A scheduled meeting has its program out but has not met yet: it is the next meeting, not a past one.
   const meetings = all.filter((m) => m.status !== "scheduled");
-  // Known only from its documents: a file linked to no meeting, of a season and year with no meeting on file at all.
-  const fromDocs = documentOnlyMeetings(all, docs).filter((m) => !only || m.slug === only.slug);
+  const fromDocs = documentOnlyMeetings(docs).filter((m) => !only || m.slug === only.slug);
   const found = meetingDocs([...meetings, ...fromDocs], new Set(withProgram), docs);
   const row = (slug: string, year: number, season: Season) => ({
     slug,

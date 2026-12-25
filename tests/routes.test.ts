@@ -490,7 +490,7 @@ test("the cron lists the minute, daily and weekly jobs, and the daily retention 
     [["suppression-sync", 7 * 24 * 60]],
   );
   const names = allCronJobs(env).map((job) => job.name);
-  for (const name of ["rerender-stale", "abstracts-public", "page-dates", "retention"]) {
+  for (const name of ["rerender-stale", "meeting-dates", "page-dates", "retention"]) {
     assert.ok(names.includes(name), `${name} is scheduled`);
   }
   assert.equal(new Set(names).size, names.length, "no job is listed twice");
@@ -721,8 +721,8 @@ test("a generated PDF replaces its file, keeps the one before when a render fail
   assert.equal((await row())?.gen_status, "failed");
 });
 
-test("the stored public pages are purged in the minute a scheduled meeting's abstracts become public", async () => {
-  const { purgeWhenAbstractsOpen } = await import("../app/lib/abstracts-open.server");
+test("the stored public pages are purged in the minute a meeting's abstracts go public or a window opens or closes", async () => {
+  const { purgeWhenDatesPass } = await import("../app/lib/meeting-dates.server");
   const env = workerEnv as unknown as Env;
   const opens = Date.UTC(2031, 2, 1, 15, 0);
   const insert = db.prepare(
@@ -738,20 +738,37 @@ test("the stored public pages are purged in the minute a scheduled meeting's abs
   const purge = async (why: string) => void purged.push(why);
   const at = (ms: number) => new Date(opens + ms);
 
-  assert.equal(await purgeWhenAbstractsOpen(env, at(-1_000), purge), 0, "before the date");
+  assert.equal(await purgeWhenDatesPass(env, at(-1_000), purge), 0, "before the date");
   assert.deepEqual(purged, []);
-  assert.equal(await purgeWhenAbstractsOpen(env, at(0), purge), 1, "at the date");
+  assert.equal(await purgeWhenDatesPass(env, at(0), purge), 1, "at the date");
   assert.equal(purged.length, 1);
-  assert.equal(await purgeWhenAbstractsOpen(env, at(30_000), purge), 1, "within the minute after");
+  assert.equal(await purgeWhenDatesPass(env, at(30_000), purge), 1, "within the minute after");
   purged.length = 0;
-  assert.equal(
-    await purgeWhenAbstractsOpen(env, at(60_000), purge),
-    0,
-    "a minute later it is done",
-  );
-  assert.equal(await purgeWhenAbstractsOpen(env, at(3_600_000), purge), 0);
+  assert.equal(await purgeWhenDatesPass(env, at(60_000), purge), 0, "a minute later it is done");
+  assert.equal(await purgeWhenDatesPass(env, at(3_600_000), purge), 0);
   assert.deepEqual(purged, []);
   await db.prepare("DELETE FROM edition WHERE id IN ('ed-open-a','ed-open-b','ed-open-c')").run();
+
+  // Each window's date, at the stage it matters in: an opening counts at its minute, a deadline once its minute is over.
+  for (const [column, status, idle, after] of [
+    ["registration_opens_at", "review", "complete", 0],
+    ["registration_closes_at", "registration_open", "draft", 60_000],
+    ["submission_opens_at", "submission_open", "registration_open", 0],
+    ["submission_deadline", "submission_open", "review", 60_000],
+  ] as const) {
+    await db
+      .prepare(
+        `INSERT INTO edition (id, slug, name, season, year, status, ${column}, created_at, updated_at) VALUES ('ed-window', 'spring-2034', 'Window', 'spring', 2034, ?, ?, 1, 1)`,
+      )
+      .bind(status, opens)
+      .run();
+    assert.equal(await purgeWhenDatesPass(env, at(after - 1), purge), 0, `${column} not yet`);
+    assert.equal(await purgeWhenDatesPass(env, at(after), purge), 1, `${column} passed`);
+    assert.equal(await purgeWhenDatesPass(env, at(after + 60_000), purge), 0, `${column} once`);
+    await db.prepare("UPDATE edition SET status = ? WHERE id = 'ed-window'").bind(idle).run();
+    assert.equal(await purgeWhenDatesPass(env, at(after), purge), 0, `${column} while ${idle}`);
+    await db.prepare("DELETE FROM edition WHERE id = 'ed-window'").run();
+  }
 });
 
 // The daily Access drift check names its own site-runtime release; a bump of the site's pin moves it too.

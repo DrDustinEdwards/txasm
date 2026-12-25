@@ -1,20 +1,14 @@
-import { and, count, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
-import type { BatchItem } from "drizzle-orm/batch";
-import { isUniqueViolation } from "@dustinedwards/site-runtime/d1";
+import { and, count, desc, eq, inArray, notInArray, or, type SQLWrapper, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import {
   EDITION_STATUSES,
-  EDITION_YEAR_MAX,
-  EDITION_YEAR_MIN,
   type EditionStatus,
-  meetingSlug,
   PAYMENT_INSTRUCTIONS_MAX,
   SEASONS,
   type Season,
 } from "../vocab";
 import {
   type Actor,
-  AlreadyExistsError,
   type DB,
   ForbiddenError,
   can,
@@ -27,7 +21,7 @@ import {
 import { PROGRAM_PUBLIC_STATUSES, abstractsArePublic } from "./program-model";
 import { registrationWindow } from "./registrations";
 import { submissionWindow } from "./abstract-rules";
-import { generatedDocMeta } from "./documents";
+import { assertStageReady, createEditionSetup, EDITION_COLUMNS } from "./edition-setup";
 import { publicEditionSummary, type PublicMeeting } from "./public-abstracts";
 import { realMeeting } from "./real-only";
 
@@ -38,13 +32,6 @@ export interface AbstractMix {
   season: Season;
   oral: number;
   poster: number;
-}
-
-export interface EditionInput {
-  name: string;
-  season: Season;
-  year: number;
-  status?: EditionStatus;
 }
 
 export interface EditionPatch {
@@ -64,53 +51,6 @@ export interface EditionPatch {
   paymentInstructions?: string | null;
 }
 
-// A new meeting's Registration Information text (lib/registration-info.server.ts) starts as a draft copy of the last edited
-// meeting's, so the standing questions carry over; organizers change its contacts and hotel in Carrel and publish it.
-async function registrationPageStatement(
-  db: DB,
-  ed: { year: number; season: Season },
-): Promise<{ statement: BatchItem<"sqlite"> } | null> {
-  const [latest] = await db
-    .select()
-    .from(schema.page)
-    .where(sql`${schema.page.slug} GLOB 'registration-[0-9][0-9][0-9][0-9]-*'`)
-    .orderBy(desc(schema.page.updatedAt))
-    .limit(1);
-  if (!latest) return null;
-  const now = new Date();
-  // Wrapped, so awaiting it hands the statement back to run in the caller's batch instead of running it here.
-  return {
-    statement: db
-      .insert(schema.page)
-      .values({
-        ...latest,
-        slug: `registration-${ed.year}-${ed.season}`,
-        publishedAt: null,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .onConflictDoNothing(),
-  };
-}
-
-// A new meeting and a renamed one are held to the same rules: one of the two seasons, a four-digit year and a name.
-// Gives back the name, trimmed.
-function checkedName(input: EditionInput): string {
-  if (input.season !== "spring" && input.season !== "fall") {
-    throw new ValidationError("Season must be spring or fall.");
-  }
-  if (
-    !Number.isInteger(input.year) ||
-    input.year < EDITION_YEAR_MIN ||
-    input.year > EDITION_YEAR_MAX
-  ) {
-    throw new ValidationError(`Year must be from ${EDITION_YEAR_MIN} to ${EDITION_YEAR_MAX}.`);
-  }
-  const name = input.name.trim();
-  if (!name) throw new ValidationError("Name is required.");
-  return name;
-}
-
 // Meetings newest first by year and season (in one year the spring meeting comes before the fall one, so fall is listed
 // first), the order every meeting list reads in. An old meeting has no start date, so the date cannot order them.
 const newestFirst = [
@@ -123,11 +63,21 @@ const newestFirst = [
 
 export function createEditions(db: DB) {
   return {
+    ...createEditionSetup(db),
     // Every meeting, for whoever picks one to work on: an admin, and an officer given Meetings or Registrations.
     async list(actor: Actor) {
       if (!can(actor, "meetings") && !can(actor, "registrations")) throw new ForbiddenError();
       return db
-        .select()
+        .select(EDITION_COLUMNS)
+        .from(schema.edition)
+        .orderBy(...newestFirst);
+    },
+
+    // The meetings to link a document or an award to, by name, for an officer given Content or Awards.
+    async names(actor: Actor) {
+      if (!can(actor, "content") && !can(actor, "awards")) throw new ForbiddenError();
+      return db
+        .select({ id: schema.edition.id, name: schema.edition.name })
         .from(schema.edition)
         .orderBy(...newestFirst);
     },
@@ -139,119 +89,20 @@ export function createEditions(db: DB) {
       );
       if (!isAdmin(actor) && ids.length === 0) throw new ForbiddenError();
       return db
-        .select()
+        .select(EDITION_COLUMNS)
         .from(schema.edition)
         .where(isAdmin(actor) ? undefined : inArray(schema.edition.id, ids))
         .orderBy(...newestFirst);
-    },
-
-    // Admin only. Season must be one of the two values and (season, year) must be
-    // unique. The slug is derived from both, e.g. "spring-2027".
-    async create(actor: Actor, input: EditionInput) {
-      if (!can(actor, "meetings")) throw new ForbiddenError();
-      const name = checkedName(input);
-
-      const existing = await db.query.edition.findFirst({
-        where: and(eq(schema.edition.season, input.season), eq(schema.edition.year, input.year)),
-      });
-      if (existing) {
-        throw new AlreadyExistsError(`A meeting for ${input.season} ${input.year} already exists.`);
-      }
-
-      try {
-        // The meeting and its Registration Information page are made together, so a failure leaves neither.
-        const page = await registrationPageStatement(db, input);
-        const insert = db
-          .insert(schema.edition)
-          .values({
-            slug: meetingSlug(input.season, input.year),
-            name,
-            season: input.season,
-            year: input.year,
-            status: input.status ?? "draft",
-          })
-          .returning();
-        const [[created]] = page
-          ? await db.batch([insert, page.statement])
-          : await db.batch([insert]);
-        return created;
-      } catch (error) {
-        // Two admins saving the same meeting at once: the unique index answers the one that checked too early.
-        if (isUniqueViolation(error)) {
-          throw new AlreadyExistsError(
-            `A meeting for ${input.season} ${input.year} already exists.`,
-          );
-        }
-        throw error;
-      }
-    },
-
-    // Admin only: fixes a meeting's name, season or year after it was made. The web address follows season and year,
-    // so changing either moves the meeting's pages; the same season and year as another meeting is refused.
-    async rename(actor: Actor, editionId: string, input: EditionInput) {
-      if (!can(actor, "meetings")) throw new ForbiddenError();
-      const row = await db.query.edition.findFirst({ where: eq(schema.edition.id, editionId) });
-      if (!row) throw new NotFoundError();
-      const name = checkedName(input);
-      const clash = await db.query.edition.findFirst({
-        where: and(eq(schema.edition.season, input.season), eq(schema.edition.year, input.year)),
-      });
-      if (clash && clash.id !== editionId) {
-        throw new AlreadyExistsError(`A meeting for ${input.season} ${input.year} already exists.`);
-      }
-      const slug = meetingSlug(input.season, input.year);
-      // What was named after the meeting follows it: its generated documents (found by their slug prefix) and its
-      // Registration Information page, each only where the new address is free.
-      const generated = await db
-        .select({ id: schema.document.id, category: schema.document.category })
-        .from(schema.document)
-        .where(
-          and(eq(schema.document.editionId, editionId), eq(schema.document.source, "generated")),
-        );
-      const renamed = generated.map((doc) => {
-        const meta = generatedDocMeta(doc.category, {
-          slug,
-          name,
-          year: input.year,
-          season: input.season,
-        });
-        return db
-          .update(schema.document)
-          .set({ slug: meta.slug, title: meta.title, year: meta.year, season: meta.season })
-          .where(
-            and(
-              eq(schema.document.id, doc.id),
-              sql`not exists (select 1 from document as d where d.slug = ${meta.slug} and d.id <> ${doc.id})`,
-            ),
-          );
-      });
-      const newPage = `registration-${input.year}-${input.season}`;
-      await db.batch([
-        db
-          .update(schema.edition)
-          .set({ name, season: input.season, year: input.year, slug })
-          .where(eq(schema.edition.id, editionId)),
-        ...renamed,
-        db
-          .update(schema.page)
-          .set({ slug: newPage })
-          .where(
-            and(
-              eq(schema.page.slug, `registration-${row.year}-${row.season}`),
-              sql`not exists (select 1 from page as p where p.slug = ${newPage})`,
-            ),
-          ),
-      ]);
-      return this.getById(actor, editionId);
     },
 
     // Chair-readable: chair-gated pages (program, speakers, book) load their
     // edition through this, and so do the pages an officer's Meetings or Registrations area opens (readsMeeting).
     async getById(actor: Actor, editionId: string) {
       if (!readsMeeting(actor, editionId)) throw new ForbiddenError();
-      const row = await db.query.edition.findFirst({
-        where: eq(schema.edition.id, editionId),
-      });
+      const [row] = await db
+        .select(EDITION_COLUMNS)
+        .from(schema.edition)
+        .where(eq(schema.edition.id, editionId));
       if (!row) throw new NotFoundError();
       return row;
     },
@@ -296,18 +147,15 @@ export function createEditions(db: DB) {
         throw new ValidationError("The meeting cannot end before it starts.");
       }
 
-      const status = patch.status ?? row.status;
-      if (status === "scheduled" && patch.status !== undefined && !meetStarts) {
-        throw new ValidationError("Set when the meeting starts before scheduling it.");
-      }
-
-      // The submission form requires a topic, so a meeting opened with none would let authors start what they cannot send.
-      if (status === "submission_open" && patch.status !== undefined && row.status !== status) {
-        const topic = await db.query.abstractCategory.findFirst({
-          columns: { id: true },
-          where: eq(schema.abstractCategory.editionId, editionId),
+      // A meeting already taking abstracts keeps its stage when its topics change.
+      if (patch.status && (patch.status === "scheduled" || patch.status !== row.status)) {
+        await assertStageReady(patch.status, meetStarts, async () => {
+          const topic = await db.query.abstractCategory.findFirst({
+            columns: { id: true },
+            where: eq(schema.abstractCategory.editionId, editionId),
+          });
+          return Boolean(topic);
         });
-        if (!topic) throw new ValidationError("Add a topic before opening abstract submission.");
       }
 
       const set: Partial<typeof schema.edition.$inferInsert> = {};
@@ -374,7 +222,7 @@ export function createEditions(db: DB) {
       // One trip: the count rides along as a subquery, so a page that reads this beside other reads waits on it once.
       const rows = await db
         .select({
-          ...getTableColumns(schema.edition),
+          ...EDITION_COLUMNS,
           accepted:
             sql<number>`(select count(*) from abstract a where a.edition_id = ${schema.edition}.id and a.status = 'accepted')`.mapWith(
               Number,
@@ -405,7 +253,7 @@ export function createEditions(db: DB) {
     async abstractMix(): Promise<AbstractMix[]> {
       const rows = await db
         .select({
-          ...getTableColumns(schema.edition),
+          ...EDITION_COLUMNS,
           oral: sql<number>`(select count(*) from abstract a where a.edition_id = ${schema.edition}.id and a.status = 'accepted' and a.format = 'oral')`.mapWith(
             Number,
           ),
@@ -459,23 +307,36 @@ export function createEditions(db: DB) {
     },
 
     /**
-     * How many scheduled meetings' abstracts became public in the span after `from` up to `to`. Nothing writes when the
-     * date arrives, so the stored public pages would still hide them until they expire: the cron asks this each minute
-     * and purges the pages when it is not none (app/lib/abstracts-open.server.ts).
+     * How many meetings passed a date in the span after `from` up to `to` that changes the public pages: the abstracts
+     * going public, or registration or submission opening or closing. Nothing writes when a date arrives, so the cron
+     * asks this each minute and purges the stored pages when it is not none (app/lib/meeting-dates.server.ts).
      */
-    async countAbstractsOpenedBetween(from: Date, to: Date): Promise<number> {
+    async countDatesPassed(from: Date, to: Date): Promise<number> {
+      const e = schema.edition;
+      const reached = (at: SQLWrapper, after = 0) =>
+        sql`(${at} > ${from.getTime() - after} and ${at} <= ${to.getTime() - after})`;
+      // A deadline holds through its own minute (deadlinePassed, lib/format.ts).
+      const passed = (at: SQLWrapper) => reached(at, 60_000);
       const [row] = await db
-        .select({ opened: count() })
-        .from(schema.edition)
+        .select({ meetings: count() })
+        .from(e)
         .where(
           and(
             realMeeting,
-            eq(schema.edition.status, "scheduled"),
-            sql`${schema.edition.abstractsPublicAt} > ${from.getTime()}`,
-            sql`${schema.edition.abstractsPublicAt} <= ${to.getTime()}`,
+            or(
+              and(eq(e.status, "scheduled"), reached(e.abstractsPublicAt)),
+              and(
+                eq(e.status, "submission_open"),
+                or(reached(e.submissionOpensAt), passed(e.submissionDeadline)),
+              ),
+              and(
+                notInArray(e.status, ["draft", "complete", "archived"]),
+                or(reached(e.registrationOpensAt), passed(e.registrationClosesAt)),
+              ),
+            ),
           ),
         );
-      return row?.opened ?? 0;
+      return row?.meetings ?? 0;
     },
 
     // A meeting for a signed-in member's page (submit, register): a Draft meeting is not open to the public, so only
@@ -489,9 +350,10 @@ export function createEditions(db: DB) {
     // Public read by slug, used by the author submission routes to resolve a
     // meeting. No actor: it exposes only meeting metadata, not abstracts.
     async get(slug: string) {
-      const row = await db.query.edition.findFirst({
-        where: eq(schema.edition.slug, slug),
-      });
+      const [row] = await db
+        .select(EDITION_COLUMNS)
+        .from(schema.edition)
+        .where(eq(schema.edition.slug, slug));
       if (!row) throw new NotFoundError();
       return row;
     },

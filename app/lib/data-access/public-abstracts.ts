@@ -273,7 +273,9 @@ async function loadAbstractDetails(
   return details;
 }
 
-export function publicEditionSummary(ed: typeof schema.edition.$inferSelect): PublicEditionSummary {
+export function publicEditionSummary(
+  ed: Omit<typeof schema.edition.$inferSelect, "testToken">,
+): PublicEditionSummary {
   return {
     slug: ed.slug,
     name: ed.name,
