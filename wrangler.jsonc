@@ -16,6 +16,8 @@
   // every log; traces are sampled to stay inside the plan's event budget.
   "observability": {
     "enabled": true,
+    // Sign-in links and a test meeting's link carry their key in the query string; the logs keep the path only.
+    "redact_query_string": true,
     "logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": true },
     "traces": { "enabled": true, "head_sampling_rate": 0.1 },
   },
