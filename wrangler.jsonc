@@ -59,6 +59,8 @@
   "r2_buckets": [
     { "binding": "UPLOADS", "bucket_name": "txasm-uploads" },
     { "binding": "BOOKS", "bucket_name": "txasm-books" },
+    // The nightly D1 dumps and the uploads copy (app/lib/backup.server.ts). Its lock rule holds backups/json/ 13 days.
+    { "binding": "BACKUPS", "bucket_name": "txasm-backups" },
   ],
   // CSP violation reports (/csp-report), per address. Loose, because a page tripping ten rules sends ten.
   // namespace_id must be unique to this site: sites in one account that share one share counters.
