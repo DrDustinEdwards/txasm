@@ -393,7 +393,7 @@ form .cap-grid {
   }
 }
 
-/* The error page in the public frame (components/public-error-page.tsx): its title, text and actions start at the
+/* The error page in the public frame (components/framed-error-page.tsx): its title, text and actions start at the
    column's edge like every other page's, not centered under a poster title. */
 .txasm-error.cap-error-page {
   padding: 0;
@@ -406,6 +406,7 @@ form .cap-grid {
   & .cap-empty-content {
     display: grid;
     justify-items: start;
+    justify-content: start;
     gap: var(--space-4);
   }
 }

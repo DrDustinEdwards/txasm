@@ -2,7 +2,7 @@ import { useRouteLoaderData } from "react-router";
 import { errorPageTitle } from "~/lib/site-meta";
 import { throwNotFound } from "~/lib/not-found.server";
 import { Link } from "capsomer/react/link";
-import { PublicErrorPage } from "~/components/public-error-page";
+import { FramedErrorPage } from "~/components/framed-error-page";
 import { PAGES } from "~/lib/page-names";
 import type { PlatformSettings } from "~/lib/data-access";
 import homeStyles from "~/styles/home-officers.css?url";
@@ -26,7 +26,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   return (
     <>
       <title>{errorPageTitle(error, settings)}</title>
-      <PublicErrorPage
+      <FramedErrorPage
         error={error}
         actions={
           <nav aria-label="Pages you may be looking for" className="page-jump">

@@ -113,3 +113,14 @@
   font-weight: 600;
   text-align: start;
 }
+
+/* What a payment needs looked at, under its status: full sentences, so they wrap in a column of their own. */
+.payment-flags {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  inline-size: 8.5rem;
+}
+.payment-covers {
+  min-inline-size: 7rem;
+}

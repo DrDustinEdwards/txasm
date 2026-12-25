@@ -25,7 +25,7 @@ import type { PlatformSettings } from "~/lib/data-access";
 import { routeHydrates } from "@dustinedwards/site-runtime/deferred-scripts";
 import { THEME_COOKIE, THEME_PREF_KEY, type Theme } from "~/lib/theme";
 import { errorPageTitle, siteLabelsOf } from "~/lib/site-meta";
-import { PublicErrorPage } from "~/components/public-error-page";
+import { FramedErrorPage } from "~/components/framed-error-page";
 import {
   MeetingsPanel,
   meetingsGroups,
@@ -300,13 +300,13 @@ export default function PublicLayout({ loaderData }: Route.ComponentProps) {
   );
 }
 
-// The error page inside the frame (components/public-error-page.tsx). React puts the title in head (WCAG 2.4.2).
+// The error page inside the frame (components/framed-error-page.tsx). React puts the title in head (WCAG 2.4.2).
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const settings = useRouteLoaderData<{ settings?: PlatformSettings }>("root")?.settings;
   return (
     <Frame>
       <title>{errorPageTitle(error, settings)}</title>
-      <PublicErrorPage error={error} />
+      <FramedErrorPage error={error} />
     </Frame>
   );
 }

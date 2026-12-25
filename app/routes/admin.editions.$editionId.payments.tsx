@@ -218,10 +218,10 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
       header: "Covered",
       drop: 2,
       cell: (row) => (
-        <>
+        <div className="payment-covers">
           {row.covers.slice(0, 3).join("; ")}
           {row.covers.length > 3 ? ` and ${row.covers.length - 3} more` : ""}
-        </>
+        </div>
       ),
     },
     {
@@ -256,7 +256,29 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
       drop: 2,
       cell: (row) => row.refunded,
     },
-    { key: "status", header: "Status", phone: "status", cell: (row) => row.status },
+    {
+      key: "status",
+      header: "Status",
+      phone: "status",
+      cell: (row) =>
+        row.flags.length === 0 ? (
+          row.status
+        ) : (
+          <div className="payment-flags">
+            {row.status}
+            {row.flags.map((line) => (
+              <Text key={line} size="small" tone="crit">
+                {line}
+              </Text>
+            ))}
+            {row.caseId ? (
+              <RowAction intent="case-handled" fields={{ caseId: row.caseId }} variant="default">
+                Mark Handled
+              </RowAction>
+            ) : null}
+          </div>
+        ),
+    },
     {
       key: "capture",
       header: "Transaction",
