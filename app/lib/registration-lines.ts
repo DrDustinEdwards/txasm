@@ -24,3 +24,36 @@ export function lineItems(row: {
   const attendance = row.totalCents - addons.reduce((sum, line) => sum + line.cents, 0);
   return [{ label: row.categoryLabel, cents: attendance }, ...addons];
 }
+
+/** One line of a registration's history, as the organizers' page and the change page both say it. */
+export function changeLine(
+  change: {
+    kind: string;
+    amountCents: number;
+    fromText: string | null;
+    toText: string | null;
+    fromTotalCents: number | null;
+    toTotalCents: number | null;
+    note?: string | null;
+    actorRole: "registrant" | "organizer" | null;
+  },
+  money: (cents: number) => string,
+): string {
+  const by = change.actorRole === "organizer" ? "an organizer" : "the registrant";
+  const cents = Math.abs(change.amountCents);
+  if (change.kind === "refund") return `Refund of ${money(cents)} recorded by ${by}.`;
+  if (change.kind === "waiver") {
+    return `${money(cents)} of the price forgiven by ${by}, because that refund was not owed back.`;
+  }
+  const names = change.fromText && change.toText ? `${change.fromText} to ${change.toText}` : "";
+  if (change.kind === "transfer") return `Handed over${names && `: ${names},`} by ${by}.`;
+  const totals =
+    change.fromTotalCents !== null && change.toTotalCents !== null
+      ? `${money(change.fromTotalCents)} to ${money(change.toTotalCents)}`
+      : "";
+  const what =
+    change.fromText === change.toText
+      ? `Total changed from ${totals}`
+      : `Changed from ${names}${totals && ` (${totals})`}`;
+  return `${what} by ${by}.${change.note ? ` Reason: ${change.note}.` : ""}`;
+}

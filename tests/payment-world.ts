@@ -246,7 +246,9 @@ export async function start(actor: Actor) {
 export const payment = (id: string) =>
   db.prepare("SELECT * FROM payment WHERE id = ?").bind(id).first<Record<string, unknown>>();
 export const registrations = async (actor: Actor) =>
-  (await da.registrations.listMine(actor, EDITION.id)).filter((row) => row.status === "active");
+  (await da.registrations.listForEdition(admin, EDITION.id)).filter(
+    (row) => row.registeredById === actor.userId && row.status === "active",
+  );
 
 /** Registers the setup for one test file. */
 export function paymentWorld() {

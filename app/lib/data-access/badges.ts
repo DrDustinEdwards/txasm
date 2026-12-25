@@ -3,7 +3,7 @@ import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { DEFAULT_BADGE_SHEET_ID, cleanOffset, isBadgeSheetId } from "../badge-sheets";
 import type { BadgeRow } from "../badge-select";
-import { ensureCheckInCode } from "./check-in";
+import { ensureCheckInCodes } from "./check-in";
 import { type Actor, type DB, ForbiddenError, runsRegistrations, ValidationError } from "./core";
 
 export interface BadgeSettings {
@@ -93,10 +93,7 @@ export function createBadges(db: DB) {
             inList(schema.registration.id, ids),
           ),
         );
-      const made = await Promise.all(
-        rows.map(async (row) => [row.id, await ensureCheckInCode(db, row)] as const),
-      );
-      return new Map(made);
+      return ensureCheckInCodes(db, rows);
     },
 
     /** Records that these registrations' badges were just printed. Registrations of another meeting are left alone. */

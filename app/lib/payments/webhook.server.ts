@@ -64,15 +64,18 @@ async function applyDispute(
   d: DisputeEvent,
   receipt: SendReceipt | undefined,
 ) {
-  const captureId = d.captureId || row.providerCaptureId || "";
+  // The payment's own capture first: a dispute found by its invoice number can name another transaction.
+  const captureId = row.providerCaptureId || d.captureId;
   const resolving = d.step === "resolved" || d.status === "RESOLVED";
-  if (resolving && d.returnedCents && captureId) {
-    await returned(events, provider, captureId, disputeMoneyKey(d.disputeId), d.returnedCents);
-  }
+  const key = disputeMoneyKey(d.disputeId);
+  const lost =
+    resolving &&
+    d.returnedCents &&
+    (await returned(events, provider, captureId, key, d.returnedCents)) === "unknown";
   const result = await events.dispute(row, d);
   if (result.outcome === "opened") await receipt?.(row.id, "dispute_opened", d.disputeId);
   if (result.outcome === "resolved") await receipt?.(row.id, "dispute_resolved", d.disputeId);
-  return result.outcome;
+  return lost ? "unknown" : result.outcome;
 }
 
 async function applyReversal(
@@ -161,9 +164,15 @@ export async function applyDelivery(
     }
   } else if (event.kind === "dispute") {
     // Found by the transaction the dispute names, else by the invoice number the checkout carried (the payment's id).
-    const row =
-      (await paymentOfCapture(events, provider, event.captureId, receipt)) ??
-      (event.invoiceId ? await events.byId(event.invoiceId) : undefined);
+    let row = await paymentOfCapture(events, provider, event.captureId, receipt);
+    if (!row && event.invoiceId) {
+      row = await events.byId(event.invoiceId);
+      // Not settled here yet: the provider says what was taken first.
+      if (row && !row.providerCaptureId && providerOf(row) === provider.id) {
+        await reconcilePayment(events, provider, row, receipt);
+        row = await events.byId(event.invoiceId);
+      }
+    }
     if (!row || providerOf(row) !== provider.id) {
       outcome = "unknown";
       unplaced = "no payment here has this transaction";
@@ -174,7 +183,8 @@ export async function applyDelivery(
       outcome = await applyDispute(events, provider, row, event, receipt);
       // Resolved for the payer with no amount to record: money may have gone back that the site cannot see, so an admin
       // is told and the payment stays flagged until an organizer marks the case handled.
-      if (
+      if (outcome === "unknown") unplaced = "money went back for a payment with no capture here";
+      else if (
         (event.step === "resolved" || event.status === "RESOLVED") &&
         event.outcome === BUYER_FAVOR &&
         !event.returnedCents

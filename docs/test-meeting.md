@@ -35,14 +35,14 @@ Every public and admin page of a test meeting shows a warning banner: "Test Meet
 
 ## Payments
 
-Which provider takes a cart is decided on the server (`channelFor`/`channelOf` in `app/lib/data-access/payments.ts`) and never from a form or a query word:
+Which provider takes a cart is decided on the server (`channelFor`/`channelOf` in `app/lib/data-access/payment-channel.ts`) and never from a form or a query word:
 
-| Meeting | Cart                                      | Provider                                       |
-| ------- | ----------------------------------------- | ---------------------------------------------- |
-| Real    | any                                       | Live PayPal, always                            |
-| Test    | every registration has a Real Payment fee | Live PayPal (real money)                       |
-| Test    | no Real Payment fee                       | Test Payment (pretend, no network)             |
-| Test    | both kinds                                | Refused (`MIXED_CART`); pay for one kind first |
+| Meeting | Cart                                       | Provider                                                              |
+| ------- | ------------------------------------------ | --------------------------------------------------------------------- |
+| Real    | any                                        | Live PayPal, always                                                   |
+| Test    | every fee that costs money is Real Payment | Live PayPal (real money)                                              |
+| Test    | no Real Payment fee                        | Test Payment (pretend, no network)                                    |
+| Test    | both kinds                                 | Refused (`MIXED_CART`); register and pay for one kind, then the other |
 
 - A fee is marked Real Payment with **Charge for Real Through PayPal** on the fee form. Admins only, test meeting only, in the data layer and in a database trigger. Real money moves.
 - `start()` checks again that the provider that answered matches the channel, so a real meeting can never open a Test Payment and a pretend cart can never open PayPal.

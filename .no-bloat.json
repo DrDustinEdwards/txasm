@@ -7,9 +7,9 @@
     "measured_at": "810dc2ba",
     "knip": {},
     "jscpd": {
-      "clones": 4,
-      "lines": 40,
-      "percentage": 0.03,
+      "clones": 5,
+      "lines": 48,
+      "percentage": 0.04,
       "unread": 1
     },
     "shared copies": {
@@ -23,12 +23,12 @@
     },
     "tests": {
       "files": 120,
-      "cases": 954
+      "cases": 964
     },
     "comments": {
-      "lines": 8653,
-      "code": 119955,
-      "percentage": 6.73
+      "lines": 8690,
+      "code": 120031,
+      "percentage": 6.75
     }
   }
 }

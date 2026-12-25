@@ -1,9 +1,10 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import type { Capture, PaymentProviderId } from "../payments/provider";
 import type { DB } from "./core";
+import { giveUp } from "./payment-attempts";
 
 type Payment = typeof schema.payment.$inferSelect;
 
@@ -56,6 +57,14 @@ export interface MoneyBehind {
 }
 
 /**
+ * True (in a query that joins payment_registration) while a payment's money is still behind the registration it covers:
+ * its share is not on the ledger, or is there and was neither reversed nor refunded.
+ */
+export const stillBehind = sql<boolean>`(NOT EXISTS (SELECT 1 FROM registration_entry e WHERE e.registration_id = ${schema.paymentRegistration.registrationId} AND e.payment_id = ${schema.paymentRegistration.paymentId} AND e.kind = 'payment')
+  OR ((SELECT sum(e.amount_cents) FROM registration_entry e WHERE e.registration_id = ${schema.paymentRegistration.registrationId} AND e.payment_id = ${schema.paymentRegistration.paymentId} AND e.kind = 'payment') < 0
+    AND (SELECT sum(e.amount_cents) FROM registration_entry e WHERE e.registration_id = ${schema.paymentRegistration.registrationId} AND e.kind IN ('payment', 'refund')) < 0))`;
+
+/**
  * The completed (or amount-mismatched) payments that cover each of these registrations, for the one place that must
  * never lose sight of money: a registration that is unpaid, canceled or being re-activated with a payment behind it.
  * A completed payment wins over a mismatch for the same registration. A registration that shows as paid is already
@@ -87,6 +96,7 @@ export async function moneyBehind(
       and(
         inList(schema.paymentRegistration.registrationId, registrationIds),
         inArray(schema.payment.status, [...kinds]),
+        stillBehind,
       ),
     );
   for (const row of rows) {
@@ -158,21 +168,16 @@ export async function markMismatch(db: DB, row: Payment, capture: Capture): Prom
 
 // A checkout started for the old total or the old person can no longer be taken: it is closed, and a late capture is caught.
 export const closeAttempts = (db: DB, registrationId: string) =>
-  db
-    .update(schema.payment)
-    .set({ status: "failed" })
-    .where(
-      and(
-        inArray(schema.payment.status, ["created", "pending"]),
-        inArray(
-          schema.payment.id,
-          db
-            .select({ id: schema.paymentRegistration.paymentId })
-            .from(schema.paymentRegistration)
-            .where(eq(schema.paymentRegistration.registrationId, registrationId)),
-        ),
-      ),
-    );
+  giveUp(
+    db,
+    inArray(
+      schema.payment.id,
+      db
+        .select({ id: schema.paymentRegistration.paymentId })
+        .from(schema.paymentRegistration)
+        .where(eq(schema.paymentRegistration.registrationId, registrationId)),
+    ),
+  );
 
 /**
  * A payment could not be recorded because the registrations it covers kept being written to by someone else, through

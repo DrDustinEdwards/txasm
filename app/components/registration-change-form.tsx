@@ -10,6 +10,7 @@ import { errorFor, type FieldError as FieldErrorData } from "~/lib/field-errors"
 import { formatDate } from "capsomer/behavior/time";
 import { DATE_MEDIUM, formatDeadline } from "~/lib/format";
 import type { ChangeQuote } from "~/lib/data-access/registration-change-types";
+import { changeLine } from "~/lib/registration-lines";
 import { ADJUST_NOTE_MAX, ATTENDEE_LIMITS } from "~/lib/vocab";
 
 export interface ChangeFee {
@@ -271,22 +272,7 @@ export function RegistrationChangeForm({
             {history.map((change) => (
               <li key={change.id} className="row-pad">
                 <Text size="small">
-                  {formatDate(change.createdAt, { ...DATE_MEDIUM })}, by{" "}
-                  {change.actorRole === "organizer" ? "an organizer" : "the registrant"}:{" "}
-                  {change.kind === "refund"
-                    ? `refund of ${money(change.amountCents)} recorded`
-                    : change.kind === "waiver"
-                      ? `${money(Math.abs(change.amountCents))} of the price forgiven, because that refund was not owed back`
-                      : `${change.fromText ?? ""} to ${change.toText ?? ""}`}
-                  {change.kind === "adjustment" &&
-                  change.fromTotalCents !== null &&
-                  change.toTotalCents !== null
-                    ? ` (${money(change.fromTotalCents)} to ${money(change.toTotalCents)})`
-                    : ""}
-                  .
-                  {canAdjust && change.kind === "adjustment" && change.note
-                    ? ` Reason: ${change.note}.`
-                    : ""}
+                  {formatDate(change.createdAt, { ...DATE_MEDIUM })}: {changeLine(change, money)}
                 </Text>
               </li>
             ))}

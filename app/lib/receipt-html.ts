@@ -9,7 +9,7 @@ import { DATE_MEDIUM, formatDeadline } from "./format";
 import { PRINT_LOGO, printPage } from "./print-page";
 import { PAPER } from "./paper";
 import { lineItems } from "./registration-lines";
-import { dueCentsOf, owedBackCentsOf } from "./registration-money";
+import { dueCentsOf } from "./registration-money";
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, type PaymentMethod } from "./vocab";
 
 export interface ReceiptData {
@@ -29,8 +29,13 @@ export interface ReceiptData {
     totalCents: number;
     /** What is owed (above zero) or owed back (below), from its ledger; null on one from before the ledger. */
     balanceCents: number | null;
-    /** Money held: payments taken less refunds made. */
+    /** Payments taken, whether or not refunded since; and money held: those less the refunds made. */
+    paymentsCents: number;
     receivedCents: number;
+    /** Money held that is to be returned. */
+    refundOwedCents: number;
+    /** What of the price was waived. */
+    waivedCents: number;
     /** Paid money kept after the refund date when a change lowered the total. */
     keptCents: number;
     currency: string;
@@ -64,28 +69,31 @@ export function receiptKind(reg: Money): ReceiptKind {
 }
 
 /** The lines at the foot of the document: what is due, what was paid, what is left, or what was paid and returned. */
-function totals(
-  kind: ReceiptKind,
-  reg: Money & { receivedCents: number; keptCents: number },
-): Array<[string, number]> {
+function totals(kind: ReceiptKind, reg: ReceiptData["registration"]): Array<[string, number]> {
   const totalCents = reg.totalCents;
+  const waived: Array<[string, number]> = reg.waivedCents > 0 ? [["Waived", reg.waivedCents]] : [];
   switch (kind) {
     case "invoice":
-      return [["Total due", totalCents]];
+      // Less than the total when part of the price was waived before it went up.
+      return dueCentsOf(reg) === totalCents
+        ? [["Total due", totalCents]]
+        : [["Total", totalCents], ...waived, ["Total due", dueCentsOf(reg)]];
     case "balance":
       return [
         ["Total", totalCents],
+        ...waived,
         ["Paid so far", reg.receivedCents],
         ["Balance due", dueCentsOf(reg)],
       ];
     case "paid": {
-      const back = owedBackCentsOf(reg);
+      const back = reg.refundOwedCents;
       if (reg.receivedCents === totalCents && back === 0 && reg.keptCents === 0) {
         return [["Total paid", totalCents]];
       }
       // A change lowered the total after payment: what was paid, and what is returned or kept.
       const lines: Array<[string, number]> = [
         ["Total", totalCents],
+        ...waived,
         ["Paid so far", reg.receivedCents],
       ];
       if (back > 0) lines.push(["Owed back to you", back]);
@@ -96,11 +104,17 @@ function totals(
       return [["No charge", 0]];
     case "refunded":
       return [
-        ["Total paid", totalCents],
-        ["Refunded", totalCents],
+        ["Total paid", reg.paymentsCents],
+        ["Refunded", reg.paymentsCents - reg.receivedCents],
       ];
     case "canceled":
-      return [["Total due", 0]];
+      // Canceled before its payment finished: the money came all the same, and goes back.
+      return reg.receivedCents > 0
+        ? [
+            ["Paid so far", reg.receivedCents],
+            ["Owed back to you", reg.refundOwedCents],
+          ]
+        : [["Total due", 0]];
   }
 }
 

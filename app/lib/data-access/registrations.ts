@@ -22,6 +22,15 @@ import { membershipWrites, personOnFile } from "./membership";
 import { moneyBehind } from "./payment-flags";
 import { controls, controlsWhere } from "./registration-attendee";
 import { createRegistrationAdmin } from "./registration-admin";
+import { summarize } from "../registration-money";
+import {
+  CHANGED_MEANWHILE,
+  type EntryInput,
+  entryWrites,
+  guardedUpdate,
+  ledgerOf,
+  paymentReversals,
+} from "./registration-ledger";
 import { saveRegistration, statusEntry } from "./registration-save";
 import {
   activeFees,
@@ -174,10 +183,8 @@ export function createRegistrations(db: DB) {
         );
       }
       if (existing) {
-        // A canceled row is only taken over by the person who made it or a chair, and never once it was paid:
-        // the payment record stays as it is.
-        // A payment that completed after the cancel counts too: its money is behind the row, so a retake would be
-        // asked to pay again.
+        // A canceled row is only taken over by the person who made it or a chair, and never while money is held for it
+        // (a payment that completed after the cancel counts too): a retake would be asked to pay again.
         if (
           existing.paymentStatus === "paid" ||
           (await moneyBehind(db, [existing.id])).has(existing.id)
@@ -238,45 +245,68 @@ export function createRegistrations(db: DB) {
         currency: fee.currency,
         // Nothing to pay is settled at once; anything else waits for a payment.
         paymentStatus: totalCents === 0 ? ("waived" as const) : ("unpaid" as const),
-        // A taken-over row was never paid (refused above), so there is no payment record to keep.
         paymentMethod: null,
         paymentRef: null,
         paidAt: null,
-        // The ledger starts with the charge, written below; the balance is the whole total until something is paid.
-        balanceCents: totalCents,
         // A taken-over row starts again: nothing of the earlier registration carries over.
         checkedInAt: null,
+        checkInCode: null,
+        badgePrintedAt: null,
         canceledAt: null,
         adminNote: null,
+        accountDeletedAt: null,
       };
       // Membership starts the day of registration; a taken-over row keeps its first date.
       const registeredAt = existing?.createdAt ?? new Date(now);
+      const by = {
+        actorId: actor.userId,
+        actorRole: runsRegistrations(actor, editionId)
+          ? ("organizer" as const)
+          : ("registrant" as const),
+      };
+      const bought = {
+        toText: boughtLine({ categoryLabel: fee.label, items: lines }),
+        toTotalCents: totalCents,
+        ...by,
+      };
+      // A taken-over row that was paid and refunded keeps that on its ledger: it is taken back out, and the price moves
+      // to the new one. Any other starts its ledger again, with the charge.
+      const before = existing ? await ledgerOf(db, existing) : [];
+      const refunded = existing && summarize(before).paymentsCents > 0;
+      const reversed = refunded ? paymentReversals(before, "Registered again", by) : [];
+      const owed = summarize([...before, ...reversed]).balanceCents;
+      const entries: EntryInput[] = refunded
+        ? [
+            ...reversed,
+            {
+              kind: "adjustment",
+              amountCents: totalCents - owed,
+              fromText: existing.categoryLabel,
+              fromTotalCents: existing.totalCents,
+              ...bought,
+            },
+          ]
+        : [{ kind: "charge", amountCents: totalCents, ...bought }];
+      const created = { id, ...values, createdAt: registeredAt };
       try {
         await runBatch(db, [
           // A canceled registration for the same address is taken over, so the address stays unique per meeting.
-          existing
-            ? db.update(schema.registration).set(values).where(eq(schema.registration.id, id))
-            : db.insert(schema.registration).values({ id, ...values, createdAt: registeredAt }),
-          // A taken-over row starts a ledger again (it was never paid, as refused above).
-          db
-            .delete(schema.registrationEntry)
-            .where(eq(schema.registrationEntry.registrationId, id)),
-          db.insert(schema.registrationEntry).values({
-            registrationId: id,
-            editionId,
-            kind: "charge",
-            amountCents: totalCents,
-            currency: fee.currency,
-            toText: boughtLine({ categoryLabel: fee.label, items: lines }),
-            toTotalCents: totalCents,
-            actorId: actor.userId,
-            actorRole: runsRegistrations(actor, editionId) ? "organizer" : "registrant",
-          }),
+          ...(existing
+            ? guardedUpdate(db, existing, values)
+            : [db.insert(schema.registration).values(created)]),
+          ...(refunded
+            ? entryWrites(db, existing, entries)
+            : [
+                db
+                  .delete(schema.registrationEntry)
+                  .where(eq(schema.registrationEntry.registrationId, id)),
+                ...entryWrites(db, { ...created, balanceCents: 0 }, entries),
+              ]),
           db.delete(schema.registrationItem).where(eq(schema.registrationItem.registrationId, id)),
           ...lines.map((line) =>
             db.insert(schema.registrationItem).values({ registrationId: id, ...line }),
           ),
-          ...(await membershipWrites(db, { id, ...values, createdAt: registeredAt })),
+          ...(await membershipWrites(db, created)),
           // Two people can pass the check above at the same moment: the batch counts again with its own row in.
           ...(limitedFees.length > 0
             ? [
@@ -291,10 +321,10 @@ export function createRegistrations(db: DB) {
       } catch (error) {
         if (!refusedByBatch(error)) throw error;
         const counts = await Promise.all(limitedFees.map((line) => taken(line.fee)));
-        const full =
-          limitedFees.find((line, i) => counts[i] + line.quantity > (line.fee.capacity ?? 0)) ??
-          limitedFees[0];
-        throw new ValidationError(`${full.fee.label} is full.`);
+        const full = limitedFees.find(
+          (line, i) => counts[i] + line.quantity > (line.fee.capacity ?? 0),
+        );
+        throw new ValidationError(full ? `${full.fee.label} is full.` : CHANGED_MEANWHILE);
       }
       return { id, totalCents };
     },
@@ -302,10 +332,23 @@ export function createRegistrations(db: DB) {
     /** How many active registrations hold a fee or add-on. */
     taken,
 
-    /** Every registration the signed-in account made, for itself or for others, newest first. */
+    /** Every registration the signed-in account controls, oldest first, with only what its page shows. */
     async listMine(actor: Actor, editionId?: string) {
       const rows = await db
-        .select()
+        .select({
+          id: schema.registration.id,
+          editionId: schema.registration.editionId,
+          firstName: schema.registration.firstName,
+          lastName: schema.registration.lastName,
+          email: schema.registration.email,
+          categoryLabel: schema.registration.categoryLabel,
+          status: schema.registration.status,
+          totalCents: schema.registration.totalCents,
+          currency: schema.registration.currency,
+          paymentStatus: schema.registration.paymentStatus,
+          balanceCents: schema.registration.balanceCents,
+          noRefundAfter: schema.registration.noRefundAfter,
+        })
         .from(schema.registration)
         .where(
           editionId
@@ -313,12 +356,6 @@ export function createRegistrations(db: DB) {
             : await controlsWhere(db, actor),
         )
         .orderBy(asc(schema.registration.createdAt));
-      const editions = rows.length
-        ? await db
-            .select({ id: schema.edition.id, name: schema.edition.name, slug: schema.edition.slug })
-            .from(schema.edition)
-            .where(inList(schema.edition.id, [...new Set(rows.map((r) => r.editionId))]))
-        : [];
       const items = rows.length
         ? await db
             .select()
@@ -332,7 +369,6 @@ export function createRegistrations(db: DB) {
         : [];
       return rows.map((row) => ({
         ...row,
-        edition: editions.find((e) => e.id === row.editionId) ?? null,
         items: items.filter((item) => item.registrationId === row.id),
       }));
     },

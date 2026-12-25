@@ -32,21 +32,24 @@ test("an answer is never read into: 'no pork' is a need, not a none", () => {
   assert.equal(c.groups.length, 2);
 });
 
-test("only active registrations count, and what they ordered adds up by label", () => {
-  const row = (status: string, dietary: string | null, items: [string, number][]) => ({
+test("only active registrations count, and their types and add-ons add up by label", () => {
+  const row = (
+    status: string,
+    dietary: string | null,
+    categoryLabel: string,
+    items: [string, number][] = [],
+  ) => ({
     status,
+    categoryLabel,
     dietary,
     accessNeeds: null,
     items: items.map(([label, quantity]) => ({ label, quantity })),
   });
   const needs = registrationNeeds(
     [
-      row("active", "Vegan", [
-        ["Presenting Student", 1],
-        ["Bunk House", 2],
-      ]),
-      row("active", null, [["Presenting Student", 1]]),
-      row("canceled", "Halal", [["Bunk House", 5]]),
+      row("active", "Vegan", "Presenting Student", [["Bunk House", 2]]),
+      row("active", null, "Presenting Student"),
+      row("canceled", "Halal", "Presenting Student", [["Bunk House", 5]]),
     ],
     true,
   );
@@ -65,7 +68,8 @@ test("someone who may not read the answers gets the counts of what was ordered a
         status: "active",
         dietary: "Vegan",
         accessNeeds: "Ramp",
-        items: [{ label: "Faculty", quantity: 1 }],
+        categoryLabel: "Faculty",
+        items: [],
       },
     ],
     false,

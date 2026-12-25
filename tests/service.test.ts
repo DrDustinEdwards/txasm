@@ -262,13 +262,17 @@ test("paying writes one membership and a person; a refund or a cancellation remo
   );
   assert.equal(reg.person_id, row.person_id);
 
-  // Paying again changes nothing: still one row and one person.
-  await da.registrations.markPaid(admin, id, { method: "invoice" });
+  // A second payment is refused, since nothing is owed: still one row and one person.
+  await assert.rejects(
+    da.registrations.markPaid(admin, id, { method: "invoice" }),
+    /Nothing is owed/,
+  );
   assert.equal(await count("membership"), 1);
   assert.equal(await count("person", "display_name = 'Zed Quillfeather'"), 1);
 
   await da.registrations.setPayment(admin, id, "refunded");
   assert.equal(await count("membership"), 0);
+  await da.registrations.setPayment(admin, id, "unpaid");
   await da.registrations.markPaid(admin, id, { method: "check" });
   assert.equal(await count("membership"), 1);
   await da.registrations.setStatus(admin, id, "canceled");

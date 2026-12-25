@@ -4,7 +4,7 @@
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireRegistrations } from "./auth.server";
-import { getDataAccess } from "./data-access";
+import { getDataAccess, ValidationError } from "./data-access";
 import { notifyRegistration } from "./notify.server";
 import type { Actor, DataAccess } from "./data-access";
 import { FORM_LIMIT, formError } from "./form.server";
@@ -51,22 +51,25 @@ async function runRegistrationAction(
   return { ok: "Saved." };
 }
 
-/** Checks in every ticked registration that can arrive (an active one not already in), and says how many that was. */
-async function checkInMany(da: DataAccess, actor: Actor, editionId: string, ids: string[]) {
-  let done = 0;
-  const left: string[] = [];
+/** Checks in every ticked registration that can arrive (an active one not already in), and says what became of each. */
+export async function checkInMany(da: DataAccess, actor: Actor, editionId: string, ids: string[]) {
+  const counts = { done: 0, already: 0, canceled: 0, failed: 0 };
   for (const id of ids.slice(0, 200)) {
     try {
-      await da.registrations.checkIn(actor, editionId, id, true);
-      done += 1;
-    } catch {
-      left.push(id);
+      const arrived = await da.registrations.checkIn(actor, editionId, id, true);
+      counts[arrived ? "done" : "already"] += 1;
+    } catch (error) {
+      counts[error instanceof ValidationError ? "canceled" : "failed"] += 1;
     }
   }
-  if (done === 0) return { error: "None of the ticked registrations could be checked in." };
-  return {
-    ok: `${done} checked in${left.length > 0 ? `; ${left.length} could not be (canceled)` : ""}.`,
-  };
+  const said = [
+    `${counts.done} checked in`,
+    counts.already > 0 ? `${counts.already} already in` : "",
+    counts.canceled > 0 ? `${counts.canceled} canceled` : "",
+    counts.failed > 0 ? `${counts.failed} not saved, so try again` : "",
+  ];
+  const text = `${said.filter(Boolean).join("; ")}.`;
+  return counts.done + counts.already === 0 ? { error: text } : { ok: text };
 }
 
 // The route action both pages export.

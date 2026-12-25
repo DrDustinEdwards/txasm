@@ -468,7 +468,7 @@ test("PayPal's order and capture states are read as taken, not taken, or gone", 
     ["COMPLETED", "completed"],
     ["PARTIALLY_REFUNDED", "completed"],
     ["PENDING", "pending"],
-    ["REFUNDED", "failed"],
+    ["REFUNDED", "completed"],
     ["DECLINED", "failed"],
     ["FAILED", "failed"],
   ] as const) {

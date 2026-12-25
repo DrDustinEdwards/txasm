@@ -1,17 +1,12 @@
 // What stands behind the webhook (docs/payments.md): the one place an open attempt is brought in line with what the
 // provider says, the scheduled check that runs it, and the moves every path makes once a payment settles.
 import { logEvent } from "@dustinedwards/site-runtime/log";
-import {
-  providerOf,
-  type Payment,
-  type SettleOutcome,
-  type getPaymentEvents,
-} from "../data-access";
+import type { Payment, SettleOutcome, getPaymentEvents } from "../data-access";
 import type { PaymentOutcome } from "./checkout.server";
 import { type PaymentProvider, PaymentProviderError } from "./provider";
 
 /**
- * What a payment's mail is about. "received" is the payer's receipt; duplicate, mismatch, orphan and denied are the payer's
+ * What a payment's mail is about. "received" is the payer's receipt; duplicate, mismatch, orphan, denied, and closed are the payer's
  * notices of what went wrong; the dispute kinds and "reversed" go to the organizers (notify.server.ts).
  */
 export type PaymentNoticeKind =
@@ -20,6 +15,7 @@ export type PaymentNoticeKind =
   | "mismatch"
   | "orphan"
   | "denied"
+  | "closed"
   | "dispute_opened"
   | "dispute_resolved"
   | "reversed";
@@ -90,26 +86,24 @@ export async function reconcilePayment(
     await events.failed(provider.id, row.providerOrderId);
     return { state: "failed" };
   }
-  // The provider refused to take the money: the payer is told, since they are not on a page that says so.
-  const denied = async () => {
-    const ended = await events.failed(provider.id, row.providerOrderId);
-    if (ended) await receipt?.(ended, "denied");
+  // An approved payment that takes nothing, refused by the provider or no longer owed: the payer is told, since they are
+  // not on a page that says so.
+  const ended = async (why: "denied" | "closed") => {
+    const id = await events.failed(provider.id, row.providerOrderId);
+    if (id) await receipt?.(id, why);
     return { state: "failed" } as const;
   };
   let result = order.state === "captured" ? order.result : null;
   if (!result) {
     // Approved and not taken. Money is taken only for what is still owed, exactly as when the payer returns.
-    if (!(await events.owed(row))) {
-      await events.failed(provider.id, row.providerOrderId);
-      return { state: "failed" };
-    }
+    if (!(await events.owed(row))) return ended("closed");
     result = await provider.capture(row.providerOrderId);
   }
   if (result.status === "pending") {
     await events.pending(provider.id, row.providerOrderId);
     return { state: "pending" };
   }
-  if (result.status === "failed") return denied();
+  if (result.status === "failed") return ended("denied");
   const { outcome } = await events.completed(provider.id, row.providerOrderId, result);
   if (outcome === "unknown") return { state: "failed" };
   const state = (await settled(outcome, row.id, receipt)) === "review" ? "review" : "paid";
@@ -131,8 +125,7 @@ export async function reconcileOpenPayments(
   const counts = { checked: 0, paid: 0, failed: 0, unreachable: 0, errors: 0 };
   const until = Date.now() + budgetMs;
   let fault: unknown;
-  for (const row of await events.unsettled(quietMs)) {
-    if (providerOf(row) !== provider.id) continue;
+  for (const row of await events.unsettled(provider.id, quietMs)) {
     // Out of time, or the provider is down: the rest wait for the next run, which starts with the longest unasked.
     if (Date.now() > until || counts.unreachable > 0) break;
     counts.checked += 1;
@@ -177,8 +170,8 @@ export async function fillMissingFees(
 ) {
   const started = now();
   let filled = 0;
-  for (const row of await events.withoutFees(limit)) {
-    if (providerOf(row) !== provider.id || !row.providerCaptureId) continue;
+  for (const row of await events.withoutFees(provider.id, limit)) {
+    if (!row.providerCaptureId) continue;
     if (now() - started >= budgetMs) return { filled, stopped: "time" as const };
     let figures;
     try {

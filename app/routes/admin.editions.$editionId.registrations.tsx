@@ -240,7 +240,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
           <PageMenu
             items={[
               { label: "Download Spreadsheet", href: `${base}/export` },
-              { label: "Download Name Badges", href: `${base}/badges` },
+              { label: "Download Name Badges", href: `/admin/editions/${edition.id}/badges` },
               { label: "Payments", href: `/admin/editions/${edition.id}/payments` },
             ]}
           />
@@ -253,7 +253,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
           {tile("Registered", summary.active, base)}
           {tile("Canceled", summary.registered - summary.active, `${base}?show=canceled`)}
           {tile("Received", summary.receivedText, base, {
-            detail: `of ${summary.billedText}`,
+            detail: `${summary.billedText} billed`,
           })}
           {tile("Balance Due", summary.owedText, `${base}?show=unpaid`, {
             detail: plural(summary.owing, "registration"),

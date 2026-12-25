@@ -12,6 +12,8 @@ import {
   ValidationError,
 } from "./core";
 import { deadlinePassed } from "../format";
+import { refundOwedCentsOf } from "../registration-money";
+import { pastRefundDeadline } from "./registration-save";
 import { summaryOf } from "./registration-ledger";
 import { controls, handedOver, isAttendee } from "./registration-attendee";
 import { registrationWindow } from "./registrations";
@@ -160,8 +162,11 @@ export function createRegistrationOwn(db: DB) {
         registration: {
           ...row,
           items,
+          paymentsCents: money.paymentsCents,
           receivedCents: money.receivedCents,
+          refundOwedCents: refundOwedCentsOf(row, money.receivedCents, pastRefundDeadline(row)),
           keptCents: money.keptCents,
+          waivedCents: money.waivedCents,
         },
         edition,
       };

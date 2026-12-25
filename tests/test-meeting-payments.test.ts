@@ -229,6 +229,29 @@ test("a cart that mixes a Real Payment fee with a pretend fee is refused and not
   );
 });
 
+test("a pretend registration type with a Real Payment add-on is a mix too, unless the type costs nothing", async () => {
+  const { edition, pretendFee } = await seed();
+  await db.prepare("UPDATE registration SET status = 'canceled'").run();
+  const addon = await da.registrationCategories.create(admin, edition.id, {
+    kind: "addon",
+    label: "Real dinner",
+    amountCents: 100,
+    realPayment: true,
+  });
+  const { id } = await da.registrations.register(mentor, edition.id, {
+    categoryId: pretendFee,
+    firstName: "Zed",
+    lastName: "Quillfeather",
+    email: "with-dinner@example.com",
+    photoOk: true,
+    addons: { [addon.id]: 1 },
+  });
+  await assert.rejects(da.payments.channelFor(mentor, edition.id), { message: MIXED_CART });
+  await db.prepare("UPDATE registration SET total_cents = 100 WHERE id = ?").bind(id).run();
+  assert.equal(await da.payments.channelFor(mentor, edition.id), "live");
+  await db.prepare("UPDATE registration SET status = 'canceled'").run();
+});
+
 test("the Test Payment's refund, dispute and reversal tools work on pretend payments only", async () => {
   const { edition } = await seed();
   const { simulatePayment } = await import("../app/lib/payments/test-events.server");

@@ -193,7 +193,7 @@ export function createAttention(db: DB) {
           // The Registrations page's rule (listForEdition): owed back after a change, paid and canceled inside the
           // refund period, a payment that landed on a canceled row, or a second capture.
           const owed =
-            (active && owedBackCentsOf(row) > 0) ||
+            ((active || row.paymentStatus === "paid") && owedBackCentsOf(row) > 0) ||
             (!active &&
               (orphaned.has(row.id) ||
                 (row.paymentStatus === "paid" && !pastRefundDeadline(row)))) ||

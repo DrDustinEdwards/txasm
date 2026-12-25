@@ -27,7 +27,8 @@ export function summarizeRegistrations(all: readonly Row[]) {
     currency: all[0]?.currency ?? DEFAULT_CURRENCY,
     registered: all.length,
     active: active.length,
-    received: sumOf(active, (row) => row.paidCents),
+    // Money kept from, or still owed to, a canceled registration was received too.
+    received: sumOf(all, (row) => row.paidCents),
     billed: sumOf(active, (row) => row.totalCents),
     owing: owing.length,
     owed: sumOf(owing, (row) => row.balanceCents),
