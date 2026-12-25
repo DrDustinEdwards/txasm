@@ -269,13 +269,13 @@ export function createRegistrations(db: DB) {
         toTotalCents: totalCents,
         ...by,
       };
-      // A taken-over row that was paid and refunded keeps that on its ledger: it is taken back out, and the price moves
-      // to the new one. Any other starts its ledger again, with the charge.
+      // A taken-over row that was ever paid keeps that on its ledger: what is left of it is taken back out, and the price
+      // moves to the new one. Any other starts its ledger again, with the charge.
       const before = existing ? await ledgerOf(db, existing) : [];
-      const refunded = existing && summarize(before).paymentsCents > 0;
-      const reversed = refunded ? paymentReversals(before, "Registered again", by) : [];
+      const paidBefore = existing && before.some((entry) => entry.kind === "payment");
+      const reversed = paidBefore ? paymentReversals(before, "Registered again", by) : [];
       const owed = summarize([...before, ...reversed]).balanceCents;
-      const entries: EntryInput[] = refunded
+      const entries: EntryInput[] = paidBefore
         ? [
             ...reversed,
             {
@@ -294,7 +294,7 @@ export function createRegistrations(db: DB) {
           ...(existing
             ? guardedUpdate(db, existing, values)
             : [db.insert(schema.registration).values(created)]),
-          ...(refunded
+          ...(paidBefore
             ? entryWrites(db, existing, entries)
             : [
                 db

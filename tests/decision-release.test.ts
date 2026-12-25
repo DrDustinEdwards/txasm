@@ -149,6 +149,25 @@ test("a failed send gives the claim back, and a failed sent-mail log does not", 
   assert.equal(outcome.sent, false);
 });
 
+test("a send that stopped part way is mailed by the next release, once it is no longer going", async () => {
+  await accept("x1");
+  let started = () => {};
+  const sending = new Promise<void>((resolve) => (started = resolve));
+  void release(() => {
+    started();
+    return new Promise(() => {});
+  });
+  await sending;
+  const [going] = (await da.decisions.listForEdition(chair, "ed")).filter((a) => a.decision);
+  assert.equal(isUntold(going), false);
+  assert.equal((await release(sent)).told, 0);
+  await db.prepare("UPDATE decision SET notified_at = notified_at - 180000").run();
+  const [stopped] = (await da.decisions.listForEdition(chair, "ed")).filter((a) => a.decision);
+  assert.equal(isUntold(stopped), true);
+  assert.equal((await release(sent)).told, 1);
+  assert.equal((await row("x1"))?.told, "emailed");
+});
+
 test("a withdrawn abstract's decision is not mailed", async () => {
   await accept("x1");
   await release(sent);
@@ -220,7 +239,7 @@ test("the Decisions page tells a failed release from a failed email, and offers 
     isUntold({
       status: "accepted",
       own: false,
-      decision: { released: true, notifyState: state },
+      decision: { released: true, notifyState: state, notifiedAt: null },
       ...more,
     });
   assert.equal(untold("none"), true);

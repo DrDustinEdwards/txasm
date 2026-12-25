@@ -30,6 +30,7 @@ import {
   SEASON_LABELS,
   type EditionStatus,
   type Season,
+  WORD_LIMIT_MAX,
 } from "~/lib/vocab";
 import { CharacterCount, Check, DateTimeField, TextField } from "capsomer/react/field";
 import { LIST_NOTE_MAX } from "~/lib/data-access/edition-options";
@@ -301,6 +302,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
               name="abstractWordLimit"
               type="number"
               min={1}
+              max={WORD_LIMIT_MAX}
               defaultValue={edition.abstractWordLimit ?? ""}
               help="Leave blank to use the limit set in Site Settings."
             />

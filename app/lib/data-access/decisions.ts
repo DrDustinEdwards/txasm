@@ -190,6 +190,7 @@ export function createDecisions(db: DB) {
                 decisionMessage: decisionRow.decisionMessage,
                 decidedAt: decisionRow.decidedAt,
                 notifyState: decisionRow.notifyState,
+                notifiedAt: decisionRow.notifiedAt,
                 released: !!found?.releasedAt,
               }
             : null,

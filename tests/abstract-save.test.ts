@@ -102,6 +102,16 @@ test("the state typed for an institution comes back when the draft is reopened",
   assert.equal((await da.abstracts.getForEdit(author, id)).affiliations[0].region, "TX");
 });
 
+test("an affiliation saved with no state is offered the one on the institution list", async () => {
+  await db
+    .prepare(
+      "INSERT INTO institution (id, name, normalized_name, region, created_at, updated_at) VALUES ('i-reg', 'Region College', 'region college', 'TX', 1, 1)",
+    )
+    .run();
+  const regions = await da.institutions.regionsOf(["Region  College", "Nowhere College"]);
+  assert.deepEqual([...regions], [["Region  College", "TX"]]);
+});
+
 test("a submitted abstract is not saved as one that could not be submitted, and nothing of it is written", async () => {
   const id = await submitted();
   const before = await authorsOf(id);

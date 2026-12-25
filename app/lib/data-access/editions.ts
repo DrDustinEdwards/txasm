@@ -6,6 +6,7 @@ import {
   PAYMENT_INSTRUCTIONS_MAX,
   SEASONS,
   type Season,
+  WORD_LIMIT_MAX,
 } from "../vocab";
 import {
   type Actor,
@@ -177,9 +178,13 @@ export function createEditions(db: DB) {
       if (patch.abstractWordLimit !== undefined) {
         if (
           patch.abstractWordLimit !== null &&
-          (!Number.isInteger(patch.abstractWordLimit) || patch.abstractWordLimit < 1)
+          (!Number.isInteger(patch.abstractWordLimit) ||
+            patch.abstractWordLimit < 1 ||
+            patch.abstractWordLimit > WORD_LIMIT_MAX)
         ) {
-          throw new ValidationError("The word limit must be a whole number of one or more.");
+          throw new ValidationError(
+            `The word limit is a whole number from 1 to ${WORD_LIMIT_MAX}.`,
+          );
         }
         set.abstractWordLimit = patch.abstractWordLimit;
       }

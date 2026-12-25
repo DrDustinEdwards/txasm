@@ -167,6 +167,22 @@ test("someone refunded out of a group payment may register again, and the earlie
   assert.equal((await listed(a)).paidCents, 9000);
 });
 
+test("a second registration after a refund and a cancel keeps the payment on record too", async () => {
+  const { a, paymentId } = await refundedOutOfGroup();
+  const { email } = await listed(a);
+  await register(fees.student, email);
+  await da.registrations.setStatus(chair, a, "canceled");
+  assert.equal((await register(fees.student, email)).id, a);
+  assert.ok((await entries(a)).includes("payment -5000"));
+  assert.equal((await listed(a)).balanceCents, 5000);
+  assert.equal((await paymentOf(paymentId)).flags.unassignedRefundCents, 0);
+  await da.registrations.markPaid(chair, a, { method: "check", ref: "CHECK-10" });
+  assert.equal((await row(a))?.payment_ref, "CHECK-10");
+  await da.registrations.setPayment(chair, a, "unpaid");
+  await payOnline();
+  assert.equal((await listed(a)).paidCents, 5000);
+});
+
 test("canceling after the refund date keeps the fee and still owes back what was paid past the price", async () => {
   const { id } = await register(fees.postdoc);
   await da.registrations.markPaid(chair, id, { method: "check", ref: "1" });

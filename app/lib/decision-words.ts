@@ -19,18 +19,25 @@ export function notifyMessage(outcome: { sent: boolean; code?: string } | null):
   return `The email to the author failed (${outcome.code}). They see the decision on My Abstracts.`;
 }
 
-/** A released decision whose author has not been told, the email having failed: the next release mails them. */
+/** How long a claimed send is taken to be still going. */
+export const SENDING_MS = 2 * 60 * 1000;
+
+/** The author has not been told: no email went, or a send that marked the decision its own stopped part way. */
+export function notTold(decision: { notifyState: string; notifiedAt: Date | null }): boolean {
+  const { notifyState, notifiedAt } = decision;
+  if (notifyState !== "in_app") return notifyState === "none";
+  return !!notifiedAt && Date.now() - notifiedAt.getTime() >= SENDING_MS;
+}
+
+/** A released decision whose author has not been told: the next release mails them. */
 export function isUntold(abstract: {
-  decision: { released: boolean; notifyState: string } | null;
+  decision: { released: boolean; notifyState: string; notifiedAt: Date | null } | null;
   status: string;
   own: boolean;
 }): boolean {
   const { decision } = abstract;
   return (
-    !!decision?.released &&
-    decision.notifyState === "none" &&
-    abstract.status !== "withdrawn" &&
-    !abstract.own
+    !!decision?.released && notTold(decision) && abstract.status !== "withdrawn" && !abstract.own
   );
 }
 

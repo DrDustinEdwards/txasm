@@ -1,7 +1,8 @@
-import { and, eq, isNull, notInArray, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, notInArray, sql } from "drizzle-orm";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import * as schema from "../../db/schema";
 import type { DecisionOutcome, PresentationType } from "../vocab";
+import { notTold, SENDING_MS } from "../decision-words";
 import { assertResultStands } from "./abstract-rules";
 import { chairsAbstract, ownAbstractIds } from "./own-abstract";
 import {
@@ -78,6 +79,8 @@ export function createDecisionRelease(db: DB) {
           .select({
             abstractId: schema.decision.abstractId,
             abstractStatus: schema.abstract.status,
+            notifyState: schema.decision.notifyState,
+            notifiedAt: schema.decision.notifiedAt,
           })
           .from(schema.decision)
           .innerJoin(
@@ -86,9 +89,14 @@ export function createDecisionRelease(db: DB) {
           )
           .innerJoin(schema.abstract, eq(schema.abstract.id, schema.decision.abstractId))
           .where(
-            and(eq(schema.decision.editionId, editionId), eq(schema.decision.notifyState, "none")),
+            and(
+              eq(schema.decision.editionId, editionId),
+              ne(schema.decision.notifyState, "emailed"),
+            ),
           )
-      ).filter((r) => r.abstractStatus !== "draft" && r.abstractStatus !== "withdrawn");
+      ).filter(
+        (r) => notTold(r) && r.abstractStatus !== "draft" && r.abstractStatus !== "withdrawn",
+      );
       // A chair's own abstract is mailed by another chair or an admin, never by its author.
       const ownMailed = await ownAbstractIds(
         db,
@@ -202,9 +210,6 @@ export function createDecisionRelease(db: DB) {
   };
 }
 
-/** How long a claimed send is taken to be still going. */
-const SENDING_MS = 2 * 60 * 1000;
-
 // Tells an abstract's author the decision. The email is sent through the injected send function, so the email helper
 // stays out of the data layer; here we load what the message needs and record the result. The decision is claimed before
 // the send, so two people sending at once mail the author once: the claim is in_app, which is already true of a released
@@ -243,7 +248,7 @@ async function mailDecision(
     throw new ValidationError("Release the decision first.");
   }
   const { notifyState, notifiedAt } = decisionRow;
-  if (firstOnly && notifyState !== "none") return null;
+  if (firstOnly && !notTold(decisionRow)) return null;
   // A claim with a time on it is a send still going, or, once it is old, one that stopped part way.
   if (notifyState === "in_app" && notifiedAt && Date.now() - notifiedAt.getTime() < SENDING_MS) {
     return null;

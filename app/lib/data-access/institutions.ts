@@ -98,6 +98,24 @@ export function createInstitutions(db: DB) {
         .slice(0, 10);
     },
 
+    // The state or province of each named institution that has one, by the name as given: an affiliation saved before
+    // abstracts kept their own has none, so the edit form offers the one on the list.
+    async regionsOf(names: string[]): Promise<Map<string, string>> {
+      const keys = [...new Set(names.map(normalizeInstitutionName))];
+      if (keys.length === 0) return new Map();
+      const rows = await db
+        .select({ key: schema.institution.normalizedName, region: schema.institution.region })
+        .from(schema.institution)
+        .where(inList(schema.institution.normalizedName, keys));
+      const byKey = new Map(rows.map((row) => [row.key, row.region]));
+      return new Map(
+        names.flatMap((name) => {
+          const region = byKey.get(normalizeInstitutionName(name));
+          return region ? [[name, region] as const] : [];
+        }),
+      );
+    },
+
     async ensure(
       actor: Actor,
       input: { name: string; city?: string; region?: string; country?: string },

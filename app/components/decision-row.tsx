@@ -6,6 +6,7 @@ import { IntentForm } from "~/components/intent-form";
 import { formatDate } from "capsomer/behavior/time";
 import { RichTextField } from "capsomer/react/rich-text-field";
 import type { createDecisions } from "~/lib/data-access/decisions";
+import { notTold } from "~/lib/decision-words";
 import { DATE_TIME } from "~/lib/format";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import { reviewSummary } from "~/lib/vocab";
@@ -105,11 +106,11 @@ export function DecisionPanel({ abstract }: { abstract: AbstractRow }) {
             Recorded {formatDate(decision.decidedAt, DATE_TIME)}.
             {decision.released
               ? ` ${
-                  decision.notifyState === "emailed"
-                    ? "Author emailed."
-                    : decision.notifyState === "in_app"
-                      ? "Author notified in the app."
-                      : "Author not told yet."
+                  notTold(decision)
+                    ? "Author not told yet."
+                    : decision.notifyState === "emailed"
+                      ? "Author emailed."
+                      : "Author notified in the app."
                 }`
               : ""}
           </Text>

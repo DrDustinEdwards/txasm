@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import { DEFAULT_ACTIVE_MONTHS, DEFAULT_WORD_LIMIT } from "../vocab";
+import { DEFAULT_ACTIVE_MONTHS, DEFAULT_WORD_LIMIT, WORD_LIMIT_MAX } from "../vocab";
 import { type Actor, type DB, FieldErrors, ForbiddenError, isAdmin } from "./core";
 import type { FieldError } from "../field-errors";
 import type { FooterLink } from "../footer-links";
@@ -173,7 +173,7 @@ export function createSettings(db: DB) {
         }
         set.footerLinks = JSON.stringify(links);
       }
-      whole("defaultAbstractWordLimit", "The default word limit", 1, 5000);
+      whole("defaultAbstractWordLimit", "The default word limit", 1, WORD_LIMIT_MAX);
       whole("activeMonths", "Active months", 1, 240);
       whole("deletedRecordYears", "Years to keep a record", 1, 100);
       if (patch.refundsEndAtEarlyDeadline !== undefined) {

@@ -452,6 +452,25 @@ test("two chairs who start a document together: one gets it", async () => {
   assert.deepEqual(results.map((r) => r.status).sort(), ["fulfilled", "rejected"]);
 });
 
+test("a published PDF whose last run failed can still be renamed, and one with no file is not published", async () => {
+  const made = await da.editions.create(admin, { name: "Fall 2047", season: "fall", year: 2047 });
+  const input = { editionId: made.id, category: "program" as const };
+  const { id } = await da.documents.recordGenerating(admin, input);
+  await da.documents.recordFailed(admin, id);
+  await assert.rejects(da.documents.publish(admin, id), /Generate the document/);
+  await da.documents.recordReady(admin, id, { r2Key: "p.pdf", fileName: "p.pdf" });
+  await da.documents.publish(admin, id);
+  await da.documents.recordFailed(admin, id);
+  assert.equal((await da.documents.update(admin, id, { title: "Program" }))?.title, "Program");
+});
+
+test("a meeting's word limit has the same ceiling as the site's", async () => {
+  const made = await da.editions.create(admin, { name: "Fall 2048", season: "fall", year: 2048 });
+  await da.editions.update(admin, made.id, { abstractWordLimit: 5000 });
+  const over = da.editions.update(admin, made.id, { abstractWordLimit: 5001 });
+  await assert.rejects(over, /from 1 to 5000/);
+});
+
 test("a generated PDF whose row cannot be saved leaves no file behind", async () => {
   const made = await da.editions.create(admin, {
     name: "Spring 2046",

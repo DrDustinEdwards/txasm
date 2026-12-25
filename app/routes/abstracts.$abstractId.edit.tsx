@@ -68,7 +68,10 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     (data.asChair || authorMayEdit(data.edition, data.abstract.status));
 
   const canSeeDecision = data.asChair || data.abstract.submitterId === actor.userId;
-  const [categories, decision] = await Promise.all([
+  const [regions, categories, decision] = await Promise.all([
+    da.institutions.regionsOf(
+      data.affiliations.filter((a) => a.region === null).map((a) => a.institution),
+    ),
     da.abstractCategories.listForSubmission(data.abstract.editionId),
     canSeeDecision ? da.decisions.getForAbstract(actor, params.abstractId) : null,
   ]);
@@ -107,7 +110,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       institution: a.institution,
       department: a.department ?? "",
       city: a.city ?? "",
-      region: a.region ?? "",
+      region: a.region ?? regions.get(a.institution) ?? "",
       country: a.country ?? "",
     })),
     editable,

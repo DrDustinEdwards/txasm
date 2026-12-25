@@ -3,6 +3,8 @@
 // arrays.
 
 export const DEFAULT_WORD_LIMIT = 250;
+/** The most words an abstract word limit may allow. */
+export const WORD_LIMIT_MAX = 5000;
 export const DEFAULT_CURRENCY = "usd";
 /** The country an institution is filed under when none is given. */
 export const DEFAULT_COUNTRY = "USA";

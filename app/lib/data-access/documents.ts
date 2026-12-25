@@ -66,11 +66,11 @@ const publicDocument = and(
   inRealMeeting(schema.document.editionId),
 );
 
-// A generated document is published once it is ready, a newsletter once its season and year say where the Archives list
+// A generated document is published once it has a file (a failed run keeps the one before it), a newsletter once its season and year say where the Archives list
 // it, and a brand image never.
 function assertPublishable(row: {
   source: string;
-  genStatus: string | null;
+  r2Key: string | null;
   category: string;
   season: Season | null;
   year: number | null;
@@ -78,7 +78,7 @@ function assertPublishable(row: {
   if (row.category === "brand_image") {
     throw new ValidationError("Brand images are internal and cannot be published.");
   }
-  if (row.source === "generated" && row.genStatus !== "ready") {
+  if (row.source === "generated" && !row.r2Key) {
     throw new ValidationError("Generate the document before publishing it.");
   }
   if (row.category === "newsletter" && (!row.season || !row.year)) {
@@ -198,7 +198,7 @@ export function createDocuments(db: DB) {
       }
       if (input.publish) {
         const { season = null, year = null } = input;
-        assertPublishable({ source: "uploaded", genStatus: null, category, season, year });
+        assertPublishable({ source: "uploaded", r2Key: null, category, season, year });
       }
       const mimeType = input.mimeType ?? PDF_MIME_TYPE;
       const [created] = await db
