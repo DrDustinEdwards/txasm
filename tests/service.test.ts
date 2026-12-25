@@ -122,7 +122,10 @@ test("an email on file links the row to its person; other rows wait for name mat
     (r) => r.id === unknown.id,
   );
   assert.ok(linked?.personId);
-  await da.people.collectEmails(admin);
+  await da.people.collectEmails(
+    admin,
+    (await da.people.collectEmails(admin)).waiting.map((w) => w.email),
+  );
   assert.equal(await count("person_email", "email = 'sam@example.com'"), 1);
 
   // The link holds while the name reads the same, and goes when the row becomes someone else.

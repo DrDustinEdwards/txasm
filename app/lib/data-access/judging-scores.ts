@@ -1,5 +1,5 @@
 // Student award judging, the judge's side (their own entries and score sheets) and the chair's results.
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { chunked, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { awardCompetition } from "../award-competition";
@@ -189,17 +189,29 @@ export function createJudgeScores(db: DB) {
         }
         return { assignmentId: assignment.id, itemId: criterion.id, score };
       });
-      await db.batch([
-        db.delete(schema.judgingScore).where(eq(schema.judgingScore.assignmentId, assignment.id)),
-        // A score row binds 3 columns: a long rubric is more than one insert (D1 binds 100 values a statement).
-        ...chunked(rows, rowsPerInsert(3)).map((part) =>
-          db.insert(schema.judgingScore).values(part),
-        ),
-        db
-          .update(schema.judgeAssignment)
-          .set({ comment: input.comment?.trim() || null, submittedAt: new Date() })
-          .where(eq(schema.judgeAssignment.id, assignment.id)),
-      ]);
+      // Judging closed since the check above stops the sheet in its own statements: the first one finds no row and
+      // sets a value the column refuses, so D1 rolls the batch back and a result the chair has read does not move.
+      const closed = sql`EXISTS (SELECT 1 FROM judging_round WHERE edition_id = ${assignment.editionId} AND closed_at IS NOT NULL)`;
+      try {
+        await db.batch([
+          db
+            .update(schema.judgeAssignment)
+            .set({ judgeId: sql`NULL` })
+            .where(and(eq(schema.judgeAssignment.id, assignment.id), closed)),
+          db.delete(schema.judgingScore).where(eq(schema.judgingScore.assignmentId, assignment.id)),
+          // A score row binds 3 columns: a long rubric is more than one insert (D1 binds 100 values a statement).
+          ...chunked(rows, rowsPerInsert(3)).map((part) =>
+            db.insert(schema.judgingScore).values(part),
+          ),
+          db
+            .update(schema.judgeAssignment)
+            .set({ comment: input.comment?.trim() || null, submittedAt: new Date() })
+            .where(eq(schema.judgeAssignment.id, assignment.id)),
+        ]);
+      } catch (error) {
+        await assertJudgingOpen(db, assignment.editionId);
+        throw error;
+      }
     },
 
     /** A judge steps away from an entry: the conflict is recorded and the assignment, with any scores, removed. */

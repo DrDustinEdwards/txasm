@@ -16,6 +16,7 @@ import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { requireChairEdition, requireChairForm } from "~/lib/auth.server";
 import { formError } from "~/lib/form.server";
 import { IntentForm } from "~/components/intent-form";
+import { awardFits } from "~/lib/award-competition";
 import { PLACEMENT_MAX } from "~/lib/data-access/award-records";
 import { hiddenOwnNote, MIN_JUDGES } from "~/lib/data-access/judging-model";
 import { competitionGroupTitle } from "~/lib/competition-group";
@@ -69,6 +70,11 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
   const base = `/admin/editions/${edition.id}/judging`;
   const status = useActionStatus(useActionData<typeof action>());
   const { open, toggle } = useOpenRows();
+  // An award is recorded once judging is closed, for a scored entry, under an award for its level and format.
+  const recordable = (group: Group, entry: Entry) =>
+    results.closedAt && entry.rank !== null
+      ? awards.filter((award) => awardFits(award, group))
+      : [];
   const conflicts = results.groups.some((group) =>
     group.entries.some((entry) => entry.judges.some((judge) => judge.conflict)),
   );
@@ -148,7 +154,9 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
       <FormStatus status={status} />
 
       {results.closedAt ? null : (
-        <Banner tone="info">Judging is still open, so these results can change.</Banner>
+        <Banner tone="info">
+          Judging is still open, so these results can change. Close judging to record awards.
+        </Banner>
       )}
       {results.hiddenOwn > 0 ? (
         <Banner tone="info">{hiddenOwnNote(results.hiddenOwn)}</Banner>
@@ -224,7 +232,7 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
                       No judge has scored this presentation.
                     </Text>
                   )}
-                  {awards.length > 0 ? (
+                  {recordable(group, entry).length > 0 ? (
                     <IntentForm
                       intent="record-award"
                       fields={{ abstractId: entry.id }}
@@ -236,11 +244,15 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
                           <NativeSelect
                             id={`award-${entry.id}`}
                             name="awardId"
-                            defaultValue={group.awardId ?? undefined}
-                            options={awards.map((award) => ({
-                              value: award.id,
-                              label: award.name,
-                            }))}
+                            required
+                            defaultValue={group.awardId ?? ""}
+                            options={[
+                              { value: "", label: "Choose an Award" },
+                              ...recordable(group, entry).map((award) => ({
+                                value: award.id,
+                                label: award.name,
+                              })),
+                            ]}
                           />
                         </Field>
                         <TextField

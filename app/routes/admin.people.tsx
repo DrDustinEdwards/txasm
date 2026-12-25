@@ -16,7 +16,7 @@ import { Form, useActionData, useNavigation } from "react-router";
 import type { Route } from "./+types/admin.people";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea } from "~/lib/auth.server";
-import { getDataAccess } from "~/lib/data-access";
+import { getDataAccess, isAdmin } from "~/lib/data-access";
 import { AdminPage } from "~/components/admin-page";
 import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { PageMenu } from "~/components/page-menu";
@@ -59,7 +59,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   // The page of people, the count, the staged addresses and their problems side by side rather than one trip after
   // another. The problems are the staged contact addresses that could not be attached, a page at a time (?problems=2):
   // one pass over the staged rows gives the total and the page, and with none staged it is a single read.
-  const [found, all, staged, problems] = await Promise.all([
+  const [found, all, staged, problems, typed] = await Promise.all([
     da.people.page(actor, {
       q: state.q,
       show: state.filters.show as "all" | "no-email",
@@ -71,6 +71,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     da.people.count(actor, ""),
     da.people.stagedCount(actor),
     da.people.importProblems(actor, parsePage(url.searchParams.get("problems")), PER_PAGE),
+    // Filing a typed address is an admin's to do, so only an admin is shown the ones that wait.
+    isAdmin(actor) ? da.people.collectEmails(actor) : null,
   ]);
   const paging = pageEnvelope(state.page, PER_PAGE, found.total);
   const problemPaging = pageEnvelope(
@@ -89,6 +91,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     },
     staged,
     problems,
+    typed: typed?.waiting ?? [],
     problemPage: problemPaging.page,
     problemPageCount: problemPaging.pageCount,
   };
@@ -105,7 +108,8 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (intent === "matchAwards") return { awards: await da.people.linkAwardsToAbstracts(actor) };
     if (intent === "attachImported")
       return { imported: await da.people.attachImportedAddresses(actor) };
-    if (intent === "collectEmails") return { emails: await da.people.collectEmails(actor) };
+    if (intent === "collectEmails")
+      return { emails: await da.people.collectEmails(actor, form.getAll("email").map(String)) };
   } catch (error) {
     return formError(error);
   }
@@ -114,7 +118,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function AdminPeople({ loaderData }: Route.ComponentProps) {
   const { list } = loaderData;
-  const { staged, problems, problemPage, problemPageCount } = loaderData;
+  const { staged, problems, typed, problemPage, problemPageCount } = loaderData;
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
@@ -266,24 +270,36 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                 >
                   Link Awards to Abstracts
                 </ConfirmButton>
-                <ConfirmButton
-                  name="intent"
-                  value="collectEmails"
-                  disabled={submitting}
-                  className="cap-btn"
-                  confirm={{
-                    title: "Collect emails for sign-in?",
-                    body: [
-                      "Emails typed on officer and meeting role lines go on file. Whoever signs in with one sees that person's record, so check new ones first.",
-                    ],
-                    action: "Collect Emails",
-                  }}
-                >
-                  Collect Emails for Sign-In
-                </ConfirmButton>
+                {typed.map((line) => (
+                  <input key={line.email} type="hidden" name="email" value={line.email} />
+                ))}
+                {typed.length > 0 ? (
+                  <ConfirmButton
+                    name="intent"
+                    value="collectEmails"
+                    disabled={submitting}
+                    className="cap-btn"
+                    confirm={{
+                      title: "Collect emails for sign-in?",
+                      body: [
+                        "These emails were typed on officer and meeting role lines. Whoever signs in with one sees that person's record, so check each one.",
+                        ...typed.map((line) => `${line.name}: ${line.email}`),
+                      ],
+                      action: "Collect Emails",
+                    }}
+                  >
+                    Collect {typed.length} {typed.length === 1 ? "Email" : "Emails"} for Sign-In
+                  </ConfirmButton>
+                ) : null}
               </div>
             </Stack>
-            {emails ? <p>{emails.onFile} addresses on file for sign-in.</p> : null}
+            {emails ? (
+              <p>
+                {emails.waiting.length}{" "}
+                {emails.waiting.length === 1 ? "address was" : "addresses were"} put on file for
+                sign-in.
+              </p>
+            ) : null}
             {awards ? (
               <p>
                 {awards.linked} awards linked to their abstract, {awards.ambiguous} matched more

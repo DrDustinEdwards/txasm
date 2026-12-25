@@ -38,6 +38,17 @@ const reviewer = { userId: "u-rev", grants: [{ role: "reviewer", editionId: "ed-
 const author = { userId: "u-author", grants: [] } as Actor;
 const stranger = { userId: "u-stranger", grants: [] } as Actor;
 
+/** A judge's scored sheet for a poster, in a meeting whose judging is closed: what a recorded award needs. */
+const judged = (editionId: string, abstractId: string) =>
+  db.batch(
+    [
+      `INSERT INTO judging_item (id, edition_id, rubric, section, label, created_at) VALUES ('ji-${editionId}', '${editionId}', 'poster', 'content', 'Clarity', 1)`,
+      `INSERT INTO judge_assignment (id, edition_id, abstract_id, judge_id, submitted_at, created_at, updated_at) VALUES ('ja-${abstractId}', '${editionId}', '${abstractId}', 'u-rev', 1, 1, 1)`,
+      `INSERT INTO judging_score (assignment_id, item_id, score) VALUES ('ja-${abstractId}', 'ji-${editionId}', 3)`,
+      `INSERT INTO judging_round (edition_id, closed_at, updated_at) VALUES ('${editionId}', 1, 1)`,
+    ].map((sql) => db.prepare(sql)),
+  );
+
 before(async () => {
   ({ mf, da } = await openTestData());
   db = await mf.getD1Database("DB");
@@ -83,6 +94,14 @@ after(async () => {
 
 test("a judging result is recorded as an award from the abstract, once, by the meeting's chair only", async () => {
   const input = { editionId: "ed-a", abstractId: "a-win", awardId: "aw-1", placement: "1st" };
+  // Not while judging is open, and not for an entry no judge scored.
+  await assert.rejects(da.awardRecords.recordFromJudging(chair, input), /Close judging/);
+  await db
+    .prepare("INSERT INTO judging_round (edition_id, closed_at, updated_at) VALUES ('ed-a', 1, 1)")
+    .run();
+  await assert.rejects(da.awardRecords.recordFromJudging(chair, input), /No judge scored/);
+  await db.prepare("DELETE FROM judging_round").run();
+  await judged("ed-a", "a-win");
   await assert.rejects(da.awardRecords.recordFromJudging(chairB, input), ForbiddenError);
   await assert.rejects(da.awardRecords.recordFromJudging(stranger, input), ForbiddenError);
   await assert.rejects(da.awardRecords.forResults(chairB, "ed-a", ["a-win"]), ForbiddenError);
@@ -149,6 +168,7 @@ test("each presenting author is recorded and linked, and the same person can win
   ]);
   // Quinn already holds this award from the spring meeting of the same year (the test before this one).
   const input = { editionId: "ed-f", abstractId: "a-two", awardId: "aw-1", placement: "1st" };
+  await judged("ed-f", "a-two");
   await da.awardRecords.recordFromJudging(admin, input);
   const recorded = async () =>
     (

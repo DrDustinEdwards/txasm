@@ -123,12 +123,20 @@ export function createCarrelPages(db: DB) {
     /**
      * The published html and share image rendered again from the live source after a library file the page shows
      * changed (render.server.ts rerenderUsing). Not a Carrel write: the sources stay, and no revision is recorded.
+     * Only over the html it was rendered in place of (`was`): a publish that landed meanwhile is left as it is. Whether
+     * it was written.
      */
     async rerendered(
       slug: string,
+      was: string,
       fields: Pick<Page, "html" | "renderVersion" | "searchFields">,
-    ): Promise<void> {
-      await db.update(schema.page).set(fields).where(eq(schema.page.slug, slug));
+    ): Promise<boolean> {
+      const written = await db
+        .update(schema.page)
+        .set(fields)
+        .where(and(eq(schema.page.slug, slug), eq(schema.page.html, was)))
+        .returning({ slug: schema.page.slug });
+      return written.length > 0;
     },
 
     /** The update and its audit row, together or not at all: false when the page changed since the caller read it. */

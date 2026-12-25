@@ -115,6 +115,19 @@ test("sending to a marked address with no other verified address sends nothing",
   assert.deepEqual(sent, []);
 });
 
+test("a marked address somebody only typed on their record is not mailed to them", async () => {
+  await db.batch([
+    db.prepare(
+      "INSERT INTO person (id, display_name, created_at, updated_at) VALUES ('p9', 'Ty Pist', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO person_email (id, person_id, email, source, verified, preferred, created_at) VALUES ('e8', 'p9', 'typist@example.org', 'account', 1, 1, 1), ('e9', 'p9', 'owner@example.org', 'account', 0, 0, 2)",
+    ),
+  ]);
+  await da.undeliverable.mark("owner@example.org", "hard_bounce");
+  assert.equal(await da.undeliverable.usable("owner@example.org"), null);
+});
+
 test("a send the service refuses as suppressed marks the address", async () => {
   refuse = new Set(["ana.work@example.org"]);
   const outcome = await sendDeliverable(env, mail("ana.work@example.org"));

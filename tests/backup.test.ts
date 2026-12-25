@@ -5,7 +5,7 @@ import { backupHealth, runRestoreDrill, type D1Like, type R2Like } from "@dustin
 import { cronCheck, runJobs } from "@dustinedwards/site-runtime/cron";
 import { recordNotFound } from "@dustinedwards/site-runtime/not-found";
 import { runNightlyBackup } from "../app/lib/backup.server";
-import { EXCLUDED_TABLES } from "../app/lib/backup-checks";
+import { EXCLUDED_TABLES, REQUIRED_TABLES } from "../app/lib/backup-checks";
 import { applyMigrations } from "./d1";
 import { storageOnly } from "./miniflare-options";
 
@@ -78,6 +78,13 @@ test("the nightly dump keeps user rows and drops every credential table", async 
     assert.ok(
       !listed.objects.some((o) => o.key.endsWith(`/${table}.json`)),
       `${table} must not be dumped`,
+    );
+  }
+  // The tables whose row counts the run checks against the live database, the money and people records among them.
+  for (const table of [...REQUIRED_TABLES, "payment", "registration_entry", "person"]) {
+    assert.ok(
+      listed.objects.some((o) => o.key.endsWith(`/${table}.json`)),
+      `${table} must be dumped`,
     );
   }
 });

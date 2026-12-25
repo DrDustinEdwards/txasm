@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
-import { topIn } from "./people-find";
+import { onFile, topIn } from "./people-find";
 import { schoolReader } from "./people-institutions";
 import { type Actor, type DB, ForbiddenError, can, runBatch } from "./core";
 import { type Coauthors, LINKABLE_STATUSES, loadCoauthors } from "./people-coauthors";
@@ -58,9 +58,11 @@ async function loadMatchContext(db: DB) {
     // Each printed line is read down to the institution it names, by its full name where the admin's list has one.
     schoolReader(db),
     // A person's addresses say where they are when their printed institution names no school on the list.
+    // One somebody only typed on their record is not evidence of their school.
     db
       .select({ personId: schema.personEmail.personId, email: schema.personEmail.email })
-      .from(schema.personEmail),
+      .from(schema.personEmail)
+      .where(onFile),
     db
       .select({ personId: schema.personName.personId, normalized: schema.personName.normalized })
       .from(schema.personName),

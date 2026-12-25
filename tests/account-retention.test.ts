@@ -83,7 +83,7 @@ test("deleting an account keeps its meeting records and refuses only an active r
   assert.deepEqual(heir, { name: "Deleted account", email: "deleted-u-author@deleted.invalid" });
 });
 
-test("deleting an account clears health-adjacent and third-party details, and the address, but keeps the attendance record", async () => {
+test("deleting an account clears its own health-adjacent details and the address, but keeps the attendance record and other people's registrations", async () => {
   const run = (sql: string) => d1.prepare(sql).run();
   await run(
     "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-gone', 'gone@example.com', 1, 1), ('u-named', 'named@example.com', 1, 1)",
@@ -124,7 +124,12 @@ test("deleting an account clears health-adjacent and third-party details, and th
       .bind(id)
       .first<Record<string, unknown>>();
   const cleared = { dietary: null, access_needs: null, emergency_contact: null, first_name: "Zed" };
-  assert.deepEqual(await personal("r-gone"), cleared);
+  // One made for another person is that person's: their answers stay, and it is handed to them to pay, change, or cancel.
+  assert.equal((await personal("r-gone"))?.emergency_contact, "Mom 555-0100");
+  const handed = await d1
+    .prepare("SELECT held_by_attendee, account_deleted_at FROM registration WHERE id = 'r-gone'")
+    .first();
+  assert.deepEqual(handed, { held_by_attendee: 1, account_deleted_at: null });
   assert.deepEqual(await personal("r-own"), cleared);
   assert.equal((await personal("r-keep"))?.dietary, "vegan");
   // The privacy page says a registration keeps the email it was made with after the account goes.

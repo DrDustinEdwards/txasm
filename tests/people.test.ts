@@ -147,6 +147,33 @@ test("an ORCID must be well formed", async () => {
   assert.equal(updated.orcid, "0000-0002-1825-0097");
 });
 
+test("an address typed on a line is on file only once an admin files that one", async () => {
+  const people = { userId: "u-people", grants: [], areas: ["people", "content"] } as never;
+  const line = await da.branchOfficers.create(people, {
+    section: "past",
+    role: "Archivist",
+    name: "Una Qtyped",
+    affiliation: "Baylor University",
+    email: "una.qtyped@example.edu",
+  });
+  await da.people.linkOfficersAndAwardees(admin);
+  await assert.rejects(da.people.collectEmails(people), ForbiddenError);
+  const { waiting } = await da.people.collectEmails(admin);
+  assert.deepEqual(
+    waiting.filter((w) => w.name === "Una Qtyped"),
+    [{ name: "Una Qtyped", email: "una.qtyped@example.edu" }],
+  );
+  // Filing another address leaves this one waiting.
+  await da.people.collectEmails(admin, ["someone.else@example.edu"]);
+  assert.equal(await da.people.recordForEmail("una.qtyped@example.edu"), null);
+  await da.people.collectEmails(admin, ["una.qtyped@example.edu"]);
+  assert.equal(
+    (await da.people.recordForEmail("una.qtyped@example.edu"))?.person.displayName,
+    "Una Qtyped",
+  );
+  await da.branchOfficers.remove(admin, line.id);
+});
+
 test("a signed-in address finds its person's record; an unknown address finds none", async () => {
   await da.branchOfficers.create(admin, {
     section: "past",
@@ -158,7 +185,10 @@ test("a signed-in address finds its person's record; an unknown address finds no
     termEnd: 2013,
   });
   await da.people.linkOfficersAndAwardees(admin);
-  await da.people.collectEmails(admin);
+  await da.people.collectEmails(
+    admin,
+    (await da.people.collectEmails(admin)).waiting.map((w) => w.email),
+  );
   const record = await da.people.recordForEmail("ivo.qsignin@EXAMPLE.edu");
   assert.equal(record?.person.displayName, "Ivo Qsignin");
   assert.equal(record?.officers.length, 1);

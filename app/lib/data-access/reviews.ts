@@ -5,6 +5,7 @@ import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
 import { sanitizeBody } from "../richtext";
 import { CONFLICT_REASONS, type ConflictReason, REVIEW_RECOMMENDATIONS } from "../vocab";
 import { abstractsTiedTo, refuseOwnAbstract, TIED_REVIEWER } from "./own-abstract";
+import { isReleased } from "./decision-release";
 import { createReviewReads } from "./reviews-read";
 import {
   type Actor,
@@ -171,6 +172,12 @@ export function createReviews(db: DB) {
       });
       if (edition?.reviewDeadline && deadlinePassed(edition.reviewDeadline)) {
         throw new DeadlinePassedError("The review deadline has passed.");
+      }
+      // The author has been sent the decision, and with it the comments it rests on.
+      if (await isReleased(db, assignment.abstractId)) {
+        throw new DeadlinePassedError(
+          "The decision on this abstract has been released, so its review can no longer change.",
+        );
       }
       // A review of a draft or withdrawn abstract is not a review of anything.
       const reviewed = await db.query.abstract.findFirst({

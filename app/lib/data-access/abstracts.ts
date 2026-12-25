@@ -246,9 +246,16 @@ export function createAbstracts(db: DB) {
         throw new ValidationError("This abstract is already withdrawn.");
       }
       await assertResultStands(db, row);
-      // The rule: an author may withdraw until the abstract is printed in a published book; after that a chair
-      // decides, because the printed record and its numbering do not change by one author's click.
+      // The rule: an author may withdraw until the abstract is printed in a published book, or the meeting is over; after
+      // that a chair decides, because the printed record and its numbering do not change by one author's click.
       if (!asChair) {
+        const edition = await db.query.edition.findFirst({
+          columns: { status: true },
+          where: eq(schema.edition.id, row.editionId),
+        });
+        if (edition?.status === "complete" || edition?.status === "archived") {
+          throw new ValidationError("This meeting is over. Ask a chair to withdraw the abstract.");
+        }
         const [printed] = await db
           .select({ id: schema.bookEntry.id })
           .from(schema.bookEntry)
