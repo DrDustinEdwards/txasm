@@ -1,5 +1,6 @@
 import { Check, TextField } from "capsomer/react/field";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
+import { joinParts } from "~/lib/format";
 import { Text } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import type { ComboboxOption } from "capsomer/react/combobox";
@@ -80,6 +81,82 @@ function emptyAffiliation(): AffiliationState {
   return { institution: "", department: "", city: "", region: "", country: "" };
 }
 
+/** One affiliation's boxes. The place shows as one line once an institution from the list fills it, and stays open while it is typed. */
+function AffiliationFields({
+  affiliation,
+  index,
+  update,
+  pick,
+}: {
+  affiliation: AffiliationState;
+  index: number;
+  update: (patch: Partial<AffiliationState>) => void;
+  pick: (suggestion: InstitutionSuggestion) => void;
+}) {
+  const place = joinParts([affiliation.city, affiliation.region, affiliation.country]);
+  const [open, setOpen] = useState(!place);
+  return (
+    <Stack gap={4} role="group" aria-label={`Affiliation ${index + 1}`}>
+      <Suspense
+        fallback={
+          <TextField
+            label="Institution"
+            type="text"
+            value={affiliation.institution}
+            onChange={(e) => update({ institution: e.target.value })}
+          />
+        }
+      >
+        <ComboboxFreeText
+          id={`institution-${index}`}
+          label="Institution"
+          value={affiliation.institution}
+          onValueChange={(name) => update({ institution: name })}
+          onPick={(option) => {
+            const suggestion = JSON.parse(option.value) as InstitutionSuggestion;
+            pick(suggestion);
+            setOpen(!(suggestion.city || suggestion.region || suggestion.country));
+          }}
+          search={findInstitutions}
+          minSearchLength={2}
+        />
+      </Suspense>
+      <TextField
+        label="Department (optional)"
+        type="text"
+        value={affiliation.department}
+        onChange={(e) => update({ department: e.target.value })}
+      />
+      <details className="member-place" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary>
+          <span>Place: {place || "not set yet"}</span>
+          <span className="member-place-edit">Edit</span>
+        </summary>
+        <div className="member-trio">
+          <TextField
+            label="City"
+            type="text"
+            value={affiliation.city}
+            onChange={(e) => update({ city: e.target.value })}
+          />
+          <TextField
+            label="State or province"
+            type="text"
+            value={affiliation.region}
+            onChange={(e) => update({ region: e.target.value })}
+          />
+          <TextField
+            label="Country"
+            type="text"
+            value={affiliation.country}
+            onChange={(e) => update({ country: e.target.value })}
+          />
+        </div>
+      </details>
+    </Stack>
+  );
+}
+
 export function AffiliationsFieldset({
   affiliations,
   onChange,
@@ -128,77 +205,20 @@ export function AffiliationsFieldset({
             rows.onRemove(id);
           }}
           onAdd={() => onChange([...affiliations, emptyAffiliation()])}
-          addLabel="Add affiliation"
+          addLabel="Add Affiliation"
           empty={
             <Text size="small" tone="muted">
               No affiliations yet.
             </Text>
           }
-          renderItem={({ value: affiliation, index }) => {
-            const place = [affiliation.city, affiliation.region, affiliation.country]
-              .map((part) => part.trim())
-              .filter(Boolean)
-              .join(", ");
-            return (
-              <Stack gap={4} role="group" aria-label={`Affiliation ${index + 1}`}>
-                <Suspense
-                  fallback={
-                    <TextField
-                      label="Institution"
-                      type="text"
-                      value={affiliation.institution}
-                      onChange={(e) => updateAffiliation(index, { institution: e.target.value })}
-                    />
-                  }
-                >
-                  <ComboboxFreeText
-                    id={`institution-${index}`}
-                    label="Institution"
-                    value={affiliation.institution}
-                    onValueChange={(name) => updateAffiliation(index, { institution: name })}
-                    onPick={(option) =>
-                      selectInstitution(index, JSON.parse(option.value) as InstitutionSuggestion)
-                    }
-                    search={findInstitutions}
-                    minSearchLength={2}
-                  />
-                </Suspense>
-                <TextField
-                  label="Department (optional)"
-                  type="text"
-                  value={affiliation.department}
-                  onChange={(e) => updateAffiliation(index, { department: e.target.value })}
-                />
-                {/* A picked institution fills the place; it shows as one line until the author opens it. */}
-                <details className="member-place" open={!place}>
-                  <summary>
-                    <span>Place: {place || "not set yet"}</span>
-                    <span className="member-place-edit">Edit</span>
-                  </summary>
-                  <div className="member-trio">
-                    <TextField
-                      label="City"
-                      type="text"
-                      value={affiliation.city}
-                      onChange={(e) => updateAffiliation(index, { city: e.target.value })}
-                    />
-                    <TextField
-                      label="State or province"
-                      type="text"
-                      value={affiliation.region}
-                      onChange={(e) => updateAffiliation(index, { region: e.target.value })}
-                    />
-                    <TextField
-                      label="Country"
-                      type="text"
-                      value={affiliation.country}
-                      onChange={(e) => updateAffiliation(index, { country: e.target.value })}
-                    />
-                  </div>
-                </details>
-              </Stack>
-            );
-          }}
+          renderItem={({ value, index }) => (
+            <AffiliationFields
+              affiliation={value}
+              index={index}
+              update={(patch) => updateAffiliation(index, patch)}
+              pick={(suggestion) => selectInstitution(index, suggestion)}
+            />
+          )}
         />
         <p className="cap-field-error" id="affiliations-error" hidden={!error}>
           {error}
@@ -248,7 +268,7 @@ export function AuthorsFieldset({
           onReorder={rows.onReorder}
           onRemove={rows.onRemove}
           onAdd={() => onChange([...authors, emptyAuthor()])}
-          addLabel="Add author"
+          addLabel="Add Author"
           renderItem={({ value: author, index }) => (
             <Stack gap={4} role="group" aria-label={`Author ${index + 1}`}>
               <div className="member-trio">

@@ -17,8 +17,9 @@ import { coverArt, printBaseStyles } from "./cover";
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { pagedContent } from "@dustinedwards/site-runtime/print-pdf";
 import { PAGED_JS_SCRIPTS } from "./paged";
-import { DATE_RANGE, joinParts, MEETING_ZONE } from "./format";
-import { dateRange, formatDate } from "capsomer/behavior/time";
+import { joinParts, MEETING_ZONE } from "./format";
+import { formatDate } from "capsomer/behavior/time";
+import { dateRange } from "./meeting-display";
 import { programKindLabel, speakerRoleLabel } from "./vocab";
 
 // The meeting's times, in Central like the rest of the site; the schedule says so once.
@@ -158,7 +159,7 @@ function sponsorsSection(sponsors: SponsorPublic[]): string {
 function titlePage(data: ProgramBookData): string {
   return coverArt({
     meetingName: data.meeting.name,
-    dates: dateRange(data.meeting.meetingStartsAt, data.meeting.meetingEndsAt, DATE_RANGE) ?? "",
+    dates: dateRange(data.meeting.meetingStartsAt, data.meeting.meetingEndsAt),
     title: "Program",
   });
 }

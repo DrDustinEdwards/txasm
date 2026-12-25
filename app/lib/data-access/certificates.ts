@@ -3,6 +3,7 @@ import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { dateRange } from "../meeting-display";
 import { placeholdersIn } from "../print-page";
+import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { newestMeetingFirst } from "../vocab";
 import {
   type Actor,
@@ -87,7 +88,7 @@ export interface Recipient {
   kind: CertificateKind;
   /** The person's name as it prints. */
   name: string;
-  /** What this certificate is for: the abstract's title, or the award and its placement. */
+  /** What this certificate is for, as HTML: the abstract's title (its own rich text), or plain words escaped. */
   detail: string;
   values: Record<string, string>;
   /** An award certificate's own parts. */
@@ -177,7 +178,9 @@ export function createCertificates(db: DB) {
       );
     }
     if (kind === "attendance") {
-      // A certificate of attendance is for a registrant the desk checked in at the meeting.
+      // A certificate of attendance is for a registrant the desk checked in at the meeting, once it has started, whose
+      // registration is not left unpaid.
+      if (!edition.meetingStartsAt || edition.meetingStartsAt.getTime() > Date.now()) return [];
       const rows = await db
         .select({
           id: schema.registration.id,
@@ -194,6 +197,7 @@ export function createCertificates(db: DB) {
           and(
             eq(schema.registration.editionId, edition.id),
             eq(schema.registration.status, "active"),
+            ne(schema.registration.paymentStatus, "unpaid"),
             isNotNull(schema.registration.checkedInAt),
           ),
         )
@@ -204,7 +208,7 @@ export function createCertificates(db: DB) {
           key: r.id,
           kind,
           name,
-          detail: r.institution ?? "",
+          detail: escapeHtml(r.institution ?? ""),
           values: { name, meeting, dates },
           // Whoever controls it: the account that made it, unless it was handed to the person it is for, whose own
           // address then claims it.
@@ -219,7 +223,7 @@ export function createCertificates(db: DB) {
       key: r.id,
       kind,
       name: r.personName,
-      detail: [r.award, r.placement].filter(Boolean).join(", "),
+      detail: escapeHtml([r.award, r.placement].filter(Boolean).join(", ")),
       values: {
         name: r.personName,
         award: r.award,

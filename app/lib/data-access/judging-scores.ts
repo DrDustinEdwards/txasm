@@ -12,6 +12,7 @@ import {
   isChair,
   isJudge,
   NotFoundError,
+  FieldErrors,
   ValidationError,
 } from "./core";
 import {
@@ -57,8 +58,18 @@ export function createJudgeScores(db: DB) {
       .orderBy(asc(schema.judgeAssignment.createdAt), asc(schema.judgeAssignment.id));
   }
 
+  /** A judge's assignments in the order of the day: by when each entry's session starts, then as they were assigned. */
+  function inDayOrder<A extends { abstractId: string }>(
+    assignments: A[],
+    entries: { id: string; session: { startsAt: Date | null } | null }[],
+  ): A[] {
+    const starts = new Map(entries.map((e) => [e.id, e.session?.startsAt?.getTime() ?? Infinity]));
+    const at = (a: A) => starts.get(a.abstractId) ?? Infinity;
+    return [...assignments].sort((a, b) => (at(a) === at(b) ? 0 : at(a) < at(b) ? -1 : 1));
+  }
+
   return {
-    /** The judge's own entries in every meeting they still judge, in the order they were assigned. */
+    /** The judge's own entries in every meeting they still judge, in the order of the day. */
     async listMine(actor: Actor) {
       const mine = (await myAssignments(actor)).filter((a) => isJudge(actor, a.editionId));
       const editionIds = [...new Set(mine.map((a) => a.editionId))];
@@ -76,23 +87,24 @@ export function createJudgeScores(db: DB) {
             editionId,
             name: edition?.name ?? "",
             closed: !!(await closedAt(db, editionId)),
-            entries: mine
-              .filter((a) => a.editionId === editionId)
-              .flatMap((a) => {
-                const entry = entries.find((e) => e.id === a.abstractId);
-                // An entry that left the competition is no longer the judge's to score.
-                if (!entry) return [];
-                return {
-                  assignmentId: a.id,
-                  code: entry.code,
-                  title: entry.title,
-                  presenter: entry.presenter,
-                  level: entry.level,
-                  format: entry.format,
-                  session: entry.session,
-                  scored: sheets.total(a.id, entry.format) !== null,
-                };
-              }),
+            entries: inDayOrder(
+              mine.filter((a) => a.editionId === editionId),
+              entries,
+            ).flatMap((a) => {
+              const entry = entries.find((e) => e.id === a.abstractId);
+              // An entry that left the competition is no longer the judge's to score.
+              if (!entry) return [];
+              return {
+                assignmentId: a.id,
+                code: entry.code,
+                title: entry.title,
+                presenter: entry.presenter,
+                level: entry.level,
+                format: entry.format,
+                session: entry.session,
+                scored: sheets.total(a.id, entry.format) !== null,
+              };
+            }),
           };
         }),
       );
@@ -111,7 +123,10 @@ export function createJudgeScores(db: DB) {
       if (!entry) throw new NotFoundError();
       // An entry that left the competition is no longer the judge's to score, so it is not in the count.
       const formats = new Map(entries.map((e) => [e.id, e.format]));
-      const all = mine.filter((a) => formats.has(a.abstractId));
+      const all = inDayOrder(
+        mine.filter((a) => formats.has(a.abstractId)),
+        entries,
+      );
       // In the order the sheet prints them: an item added later still stands with its section.
       const sections = entry.format ? RUBRICS[entry.format].sections : [];
       const criteria = (
@@ -180,15 +195,23 @@ export function createJudgeScores(db: DB) {
       if (criteria.length === 0) throw new ValidationError("This meeting has no rubric yet.");
       const allowed = scoresOf(entry.format);
       const { min, max } = RUBRICS[entry.format];
-      const rows = criteria.map((criterion) => {
-        const score = input.scores[criterion.id];
-        if (!allowed.includes(score)) {
-          throw new ValidationError(
-            `Choose a score from ${min} to ${max} for "${criterion.label}".`,
-          );
-        }
-        return { assignmentId: assignment.id, itemId: criterion.id, score };
-      });
+      const rows = criteria.map((criterion) => ({
+        assignmentId: assignment.id,
+        itemId: criterion.id,
+        score: input.scores[criterion.id],
+      }));
+      // Every item without a score at once, each by its place on the sheet.
+      const unscored = criteria.filter(
+        (criterion) => !allowed.includes(input.scores[criterion.id]),
+      );
+      if (unscored.length > 0) {
+        throw new FieldErrors(
+          unscored.map((criterion) => ({
+            id: `score-${criterion.id}`,
+            text: `Choose a score from ${min} to ${max} for "${criterion.label}".`,
+          })),
+        );
+      }
       // Judging closed since the check above stops the sheet in its own statements: the first one finds no row and
       // sets a value the column refuses, so D1 rolls the batch back and a result the chair has read does not move.
       const closed = sql`EXISTS (SELECT 1 FROM judging_round WHERE edition_id = ${assignment.editionId} AND closed_at IS NOT NULL)`;

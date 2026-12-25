@@ -212,7 +212,7 @@ test("a type or add-on with no places left refuses a change, and keeping what it
   );
   // The one who holds the last place changes something else and keeps it.
   await changeTo(a.id, small, { [seat]: 1 });
-  await assert.rejects(changeTo(b.id, student, { [seat]: 3 }), /Workshop seat is full/);
+  await assert.rejects(changeTo(b.id, student, { [seat]: 3 }), /Workshop seat has 1 place left/);
   await changeTo(b.id, student, { [seat]: 1 });
   // Nothing was written by the refused ones.
   assert.equal((await row(b.id))?.total_cents, 5500);

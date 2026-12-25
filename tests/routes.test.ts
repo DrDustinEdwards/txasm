@@ -565,12 +565,12 @@ test("the payment return page needs a sign-in, shows a canceled return, and 404s
     route.loader({ request: request(path, who), params: p, context: asRouteContext() } as never);
   const signedOut = await refusal(() => load("/meetings/csv-2027/register/payment"));
   assert.ok(signedOut, "a signed-out visitor is sent to sign in");
-  assert.deepEqual(await load("/meetings/csv-2027/register/payment", "reader"), {
-    canceled: false,
-  });
-  assert.deepEqual(await load("/meetings/csv-2027/register/payment?canceled=1", "reader"), {
-    canceled: true,
-  });
+  const at = (query: string) => load(`/meetings/csv-2027/register/payment${query}`, "reader");
+  assert.deepEqual(await at("?payment=p1"), { canceled: false });
+  assert.deepEqual(await at("?payment=p1&canceled=1"), { canceled: true });
+  // Opened with no payment to finish, it goes back to the registration page.
+  const bare = await refusal(() => at(""));
+  assert.equal(bare?.headers.get("location"), "/meetings/csv-2027/register");
   const missing = await refusal(() =>
     load("/meetings/nope/register/payment", "reader", { slug: "nope" }),
   );
@@ -674,12 +674,11 @@ test("a generated PDF replaces its file, keeps the one before when a render fail
       fileName: () => "Program.pdf",
       render,
     });
+  const ofProgram = `WHERE edition_id = '${EDITION}' AND category = 'program'`;
+  const failing = () => Promise.reject(new Error("no browser"));
   const row = () =>
     db
-      .prepare(
-        "SELECT gen_status, r2_key, generated_at FROM document WHERE edition_id = ? AND category = 'program'",
-      )
-      .bind(EDITION)
+      .prepare(`SELECT gen_status, r2_key, generated_at FROM document ${ofProgram}`)
       .first<{ gen_status: string; r2_key: string; generated_at: number }>();
 
   assert.equal(await run(async () => new Uint8Array([1])), "ready");
@@ -695,29 +694,26 @@ test("a generated PDF replaces its file, keeps the one before when a render fail
   assert.deepEqual(await keys(), [second?.r2_key]);
 
   // A render that fails keeps the PDF made before, under its own time, and stores nothing.
-  assert.equal(
-    await run(async () => {
-      throw new Error("no browser");
-    }),
-    "kept-previous",
-  );
+  assert.equal(await run(failing), "kept-previous");
   const kept = await row();
   assert.equal(kept?.gen_status, "ready");
   assert.equal(kept?.r2_key, second?.r2_key);
   assert.equal(kept?.generated_at, second?.generated_at);
   assert.deepEqual(await keys(), [second?.r2_key]);
 
-  // With no PDF before it, a failed run is marked failed and the next one can start.
+  // So does one that fails after a run that was cut off (the row left generating, past its five minutes).
   await db
-    .prepare("DELETE FROM document WHERE edition_id = ? AND category = 'program'")
-    .bind(EDITION)
+    .prepare(
+      `UPDATE document SET gen_status = 'generating', updated_at = updated_at - 600000 ${ofProgram}`,
+    )
     .run();
-  assert.equal(
-    await run(async () => {
-      throw new Error("no browser");
-    }),
-    "failed",
-  );
+  assert.equal(await run(failing), "kept-previous");
+  assert.equal((await row())?.gen_status, "ready");
+  assert.equal((await row())?.r2_key, second?.r2_key);
+
+  // With no PDF before it, a failed run is marked failed and the next one can start.
+  await db.prepare(`DELETE FROM document ${ofProgram}`).run();
+  assert.equal(await run(failing), "failed");
   assert.equal((await row())?.gen_status, "failed");
 });
 

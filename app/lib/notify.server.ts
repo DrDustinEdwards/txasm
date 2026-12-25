@@ -267,13 +267,15 @@ export function notifyRegistration(
   registrationId: string,
   event: RegistrationEvent,
   amountCents?: number,
+  /** Who managed it before a hand-over: the notice of one is theirs, not the new person's. */
+  gaveUp?: { email: string; name: string | null } | null,
 ) {
   return deliver(env, "registration", `registration_${event}`, async (origin) => {
     const row = await getNotices(env).registration(registrationId);
     if (!row) return null;
     return {
-      to: row.email,
-      name: row.name,
+      to: gaveUp?.email ?? row.email,
+      name: gaveUp ? gaveUp.name : row.name,
       meeting: row,
       content: registrationNotice(event, { ...row, amountCents, origin }),
     };

@@ -265,7 +265,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
                     className="cap-btn"
                     data-variant="primary"
                   >
-                    {sent ? "Update review" : "Submit review"}
+                    {sent ? "Update Review" : "Submit Review"}
                   </button>
                   <Link to="/review">Back to My Reviews</Link>
                 </div>
@@ -329,7 +329,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
                 variant="danger"
                 confirm={{
                   title: "Declare a conflict and remove this assignment?",
-                  action: "Declare conflict",
+                  action: "Declare Conflict",
                 }}
                 controls={
                   <>
@@ -354,7 +354,7 @@ export default function ReviewAbstract({ loaderData }: Route.ComponentProps) {
                   </>
                 }
               >
-                I have a conflict
+                I Have a Conflict
               </ConfirmForm>
             </Disclosure>
           ) : null}

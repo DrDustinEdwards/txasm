@@ -8,6 +8,7 @@ import {
   PAYMENT_CSV_HEADER,
   paymentCsvRow,
   paymentTotals,
+  statusLabel,
 } from "../app/lib/payment-list-view";
 import {
   admin,
@@ -339,4 +340,29 @@ test("totals are kept apart for each currency, and the fee and net columns say t
     "Net at capture",
     "Refunded",
   ]);
+});
+
+test("a check recorded by hand is listed as a payment, and leaves the list when it is marked not paid", async () => {
+  const registered = await register(other);
+  await da.registrations.markPaid(admin, registered.id, { method: "check", ref: "2207" });
+  const row = await listed(`hand-${registered.id}`);
+  assert.ok(row);
+  assert.equal(row.byHand, "check");
+  assert.equal(statusLabel(row), "Check");
+  assert.deepEqual(
+    [row.grossCents, row.feeCents, row.netCents, row.refundedTotalCents, row.captureId],
+    [4550, 0, 4550, 0, "2207"],
+  );
+  assert.equal(row.taken, true);
+  assert.equal(row.flagged, false);
+  assert.deepEqual(row.covers, ["Quillfeather, Zed (Student)"]);
+  // A payment taken online names no way it was recorded by hand.
+  const online = await takeWithFee();
+  assert.equal((await listed(online.paymentId))?.byHand, null);
+  await da.registrations.setPayment(admin, registered.id, "refunded");
+  assert.equal((await listed(`hand-${registered.id}`))?.refundedTotalCents, 4550);
+  const mistaken = await register(admin);
+  await da.registrations.markPaid(admin, mistaken.id, { method: "other" });
+  await da.registrations.setPayment(admin, mistaken.id, "unpaid");
+  assert.equal(await listed(`hand-${mistaken.id}`), undefined);
 });

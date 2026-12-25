@@ -22,6 +22,8 @@ interface Item {
   after?: number;
   /** One of the meeting's own dates, with days added, used instead of `before` once that date is set. */
   from?: [keyof MeetingDates, number];
+  /** The site does this itself at the `from` date, so once that date has passed the task loads as done. */
+  auto?: true;
   page?: string;
   steps?: string[];
 }
@@ -32,9 +34,16 @@ const CHECKLIST: Record<PlanArea, Item[]> = {
       title: "Open abstract submission",
       before: 120,
       from: ["submissionOpensAt", 0],
+      auto: true,
       page: "settings",
     },
-    { title: "Open registration", before: 120, from: ["registrationOpensAt", 0], page: "settings" },
+    {
+      title: "Open registration",
+      before: 120,
+      from: ["registrationOpensAt", 0],
+      auto: true,
+      page: "settings",
+    },
     { title: "Email the announcement", before: 118, from: ["registrationOpensAt", 2] },
     {
       title: "Email a reminder of the abstract deadline",
@@ -45,6 +54,7 @@ const CHECKLIST: Record<PlanArea, Item[]> = {
       title: "Close abstract submission",
       before: 45,
       from: ["submissionDeadline", 0],
+      auto: true,
       page: "settings",
     },
     {
@@ -63,6 +73,7 @@ const CHECKLIST: Record<PlanArea, Item[]> = {
       title: "Close registration",
       before: 14,
       from: ["registrationClosesAt", 0],
+      auto: true,
       page: "settings",
     },
     { title: "Post the final program", before: 14, page: "program" },
@@ -148,7 +159,7 @@ const CHECKLIST: Record<PlanArea, Item[]> = {
 };
 
 /** The checklist with each task's due day worked out from the meeting's dates; null while the meeting has no start. */
-export function checklistFor(dates: MeetingDates) {
+export function checklistFor(dates: MeetingDates, now = new Date()) {
   const start = meetingDay(dates.meetingStartsAt);
   if (!start) return null;
   const end = meetingDay(dates.meetingEndsAt) ?? start;
@@ -159,11 +170,16 @@ export function checklistFor(dates: MeetingDates) {
       ? addDays(start, -(item.before ?? 0))
       : addDays(end, item.after);
   };
+  const passed = (item: Item) => {
+    const at = item.from && dates[item.from[0]];
+    return at && at <= now ? at : null;
+  };
   return (Object.entries(CHECKLIST) as [PlanArea, Item[]][]).flatMap(([area, items]) =>
     items.map((item, i) => ({
       area,
       title: item.title,
       dueOn: dueOn(item),
+      doneAt: (item.auto && passed(item)) || null,
       page: item.page ?? null,
       steps: item.steps?.map((title) => ({ title, done: false })) ?? null,
       sortOrder: i,

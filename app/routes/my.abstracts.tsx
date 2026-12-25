@@ -156,7 +156,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
           title={`${meeting.name} is taking abstracts`}
           actions={
             <ButtonLink to={`/submit/${meeting.slug}`} variant="primary">
-              {meeting.hasOne ? "Submit another abstract" : "Submit an abstract"}
+              {meeting.hasOne ? "Submit Another Abstract" : "Submit an Abstract"}
             </ButtonLink>
           }
         >
@@ -224,7 +224,9 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
                                 : ""
                             }.`
                           : ""}{" "}
-                        Last edited {formatDate(abstract.updatedAt, DATE_TIME)}.
+                        {abstract.status === "draft" || !abstract.submittedAt
+                          ? `Last edited ${formatDate(abstract.updatedAt, DATE_TIME)}.`
+                          : `Submitted ${formatDate(abstract.submittedAt, DATE_TIME)}.`}
                       </Text>
                       {abstract.slot ? (
                         <AbstractSlotLine

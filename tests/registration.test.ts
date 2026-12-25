@@ -25,7 +25,8 @@ const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: n
 const mentor: Actor = { userId: "u-mentor", grants: [] } as Actor;
 const other: Actor = { userId: "u-other", grants: [] } as Actor;
 const DAY = 86_400_000;
-const NOW = Date.UTC(2027, 1, 1);
+// A day ahead of the real clock: some rules read the real time, so a fixed date would pass only until it came.
+const NOW = new Date().setUTCHours(0, 0, 0, 0) + DAY;
 let student = "";
 let faculty = "";
 let room = "";
@@ -293,7 +294,8 @@ test("a registration that lands between the check and the write takes the last p
       attendee("late-dinner@example.com", student, { addons: { [ticket.id]: 2 } }),
       NOW,
     ),
-    (error) => error instanceof ValidationError && /Dinner ticket is full/.test(error.message),
+    (error) =>
+      error instanceof ValidationError && /Dinner ticket has 1 place left/.test(error.message),
   );
   assert.equal(await da.registrations.taken(ticket), 2);
   // One more still fits.

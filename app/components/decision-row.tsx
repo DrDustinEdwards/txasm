@@ -13,6 +13,7 @@ import { reviewSummary } from "~/lib/vocab";
 import { BODY_TAGS } from "~/lib/richtext";
 import {
   DECISION_OUTCOME_ACTIONS,
+  PRESENTATION_PREFERENCE_LABELS,
   PRESENTATION_TYPES,
   PRESENTATION_TYPE_LABELS,
   type DecisionOutcome,
@@ -49,6 +50,7 @@ export function reviewFigure(abstract: AbstractRow): string {
  */
 export function DecisionPanel({ abstract }: { abstract: AbstractRow }) {
   const decision = abstract.decision;
+  const asked = abstract.presentationPreference;
   const [outcome, setOutcome] = useState<DecisionOutcome>(
     (decision?.outcome as DecisionOutcome) ?? "accept",
   );
@@ -79,11 +81,17 @@ export function DecisionPanel({ abstract }: { abstract: AbstractRow }) {
             </div>
           </FieldSet>
           {outcome === "accept" ? (
-            <Field label="Presentation Type" id={`presentation-${abstract.id}`}>
+            <Field
+              label="Presentation Type"
+              id={`presentation-${abstract.id}`}
+              help={`The author asked for: ${PRESENTATION_PREFERENCE_LABELS[asked]}.`}
+            >
               <NativeSelect
                 name="presentationType"
                 required
-                defaultValue={decision?.presentationType ?? "oral"}
+                defaultValue={
+                  decision?.presentationType ?? (asked === "poster" ? "poster" : "oral")
+                }
                 options={PRESENTATION_TYPES.map((t) => ({
                   value: t,
                   label: PRESENTATION_TYPE_LABELS[t],

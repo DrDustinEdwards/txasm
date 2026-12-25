@@ -102,6 +102,17 @@ test("the state typed for an institution comes back when the draft is reopened",
   assert.equal((await da.abstracts.getForEdit(author, id)).affiliations[0].region, "TX");
 });
 
+test("formatting nested past any real text is refused with a message, and nothing is saved", async () => {
+  const { id } = await da.abstracts.create(author, { editionId: "ed", title: "Kept" });
+  const deep = `${"<em>".repeat(60_000)}x`;
+  await assert.rejects(da.abstracts.update(author, id, { title: deep }), /nested too deeply/);
+  await assert.rejects(da.abstracts.update(author, id, { bodyText: deep }), /nested too deeply/);
+  assert.equal((await da.abstracts.get(author, id)).title, "Kept");
+  // Ordinary nesting, and any number of line breaks, is not the same thing.
+  const fine = `${"<em><sup>".repeat(20)}x${"<br>".repeat(500)}`;
+  await da.abstracts.update(author, id, { bodyText: fine });
+});
+
 test("an affiliation saved with no state is offered the one on the institution list", async () => {
   await db
     .prepare(

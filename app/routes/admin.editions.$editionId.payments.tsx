@@ -25,7 +25,7 @@ import { simulatePayment } from "~/lib/payments/test-events.server";
 import { getDataAccess, getPaymentEvents, isAdmin } from "~/lib/data-access";
 import { DATE_TIME } from "~/lib/format";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
-import { flagLines, paymentTotals } from "~/lib/payment-list-view";
+import { flagLines, paymentTotals, statusLabel } from "~/lib/payment-list-view";
 import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
 import { pageTitle } from "~/lib/site-meta";
 import { PAYMENT_ATTEMPT_LABELS } from "~/lib/vocab";
@@ -105,7 +105,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     fee: cash(row.feeCents, row.currency),
     net: cash(row.netCents, row.currency),
     refunded: cash(row.taken ? row.refundedTotalCents : null, row.currency),
-    status: PAYMENT_ATTEMPT_LABELS[row.status],
+    status: statusLabel(row),
     captureId: row.captureId,
     pretend: row.pretend,
     isTest: row.isTest,
@@ -252,7 +252,7 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
     { key: "status", header: "Status", phone: "status", cell: (row) => row.status },
     {
       key: "capture",
-      header: "PayPal Transaction",
+      header: "Transaction",
       drop: 2,
       cell: (row) => (
         <span className="cap-cluster">

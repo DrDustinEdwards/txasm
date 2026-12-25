@@ -92,7 +92,7 @@ export function createChairTools(db: DB) {
           presenting: people.filter((a) => a.isPresenting).map(personName),
           authors: people.map(personName),
           affiliations: (affiliationsBy.get(r.id) ?? []).map((a) =>
-            [a.department, a.institution, a.city, a.country].filter(Boolean).join(", "),
+            [a.department, a.institution, a.city, a.region, a.country].filter(Boolean).join(", "),
           ),
           submitterEmail: email.get(r.submitterId) ?? null,
           outcome: own.has(r.id) && !released.has(r.id) ? null : (outcome.get(r.id) ?? null),

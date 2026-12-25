@@ -75,8 +75,8 @@ export function RegistrationRow({
             fields={{ registrationId: row.id }}
             confirm={{
               title: `Cancel the registration of ${row.firstName} ${row.lastName}?`,
-              action: "Cancel registration",
-              cancelLabel: "Keep registration",
+              action: "Cancel Registration",
+              cancelLabel: "Keep Registration",
             }}
             label={`Cancel the registration of ${row.firstName} ${row.lastName}`}
           >

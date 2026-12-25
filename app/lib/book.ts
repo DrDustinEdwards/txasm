@@ -14,9 +14,9 @@ import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { pagedContent } from "@dustinedwards/site-runtime/print-pdf";
 import { PAGED_JS_SCRIPTS } from "./paged";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
-import { DATE_RANGE, joinParts } from "./format";
+import { joinParts } from "./format";
 import { PRESENTATION_TYPE_LABELS } from "./vocab";
-import { dateRange } from "capsomer/behavior/time";
+import { dateRange } from "./meeting-display";
 
 function authorLine(authors: BookAuthor[]): string {
   return authors
@@ -39,7 +39,7 @@ function affiliationsBlock(affiliations: BookAffiliation[]): string {
     .map(
       (a) =>
         `<p class="affiliation"><sup>${a.ordinal}</sup> ${escapeHtml(
-          joinParts([a.department, a.institution, a.city, a.country]),
+          joinParts([a.department, a.institution, a.city, a.region, a.country]),
         )}</p>`,
     )
     .join("");
@@ -79,7 +79,7 @@ function bodyBlock(abstract: BookBodyFields): string {
 function arrangedCover(data: BookRenderData): string {
   return coverArt({
     meetingName: data.edition.name,
-    dates: dateRange(data.edition.meetingStartsAt, data.edition.meetingEndsAt, DATE_RANGE) ?? "",
+    dates: dateRange(data.edition.meetingStartsAt, data.edition.meetingEndsAt),
     title: "Abstract Book",
   });
 }
