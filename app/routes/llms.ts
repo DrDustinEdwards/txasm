@@ -166,7 +166,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
           )
           .concat(
             // A meeting known only from its printed program or abstract book (meeting-archive.server.ts).
-            documentOnlyMeetings(meetings, meetingDocs).map((m) => ({
+            documentOnlyMeetings(meetingDocs).map((m) => ({
               title: meetingName(m.season, m.year),
               url: `${SITE_ORIGIN}/meetings/${m.slug}`,
             })),

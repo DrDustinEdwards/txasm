@@ -26,6 +26,7 @@ import {
   iconOverview,
   iconPeople,
   iconQueue,
+  iconReceipt,
   iconRoles,
   iconScanSearch,
   iconGraduation,
@@ -59,7 +60,6 @@ import { AdminShell, type AdminEntry, type AdminShellLabels } from "capsomer/rea
 import { readFolded, writeFolded, withFolded } from "capsomer/admin-shell-fold";
 import { LazyCommandMenu, useCommandHost } from "capsomer/react/command-host";
 import { navCommands, type Command } from "capsomer/react/command-menu";
-// compact cards, and the settings page's schema form and repeater.
 import "capsomer/admin-shell.css";
 import "capsomer/command-menu.css";
 import "capsomer/dialog.css";
@@ -77,7 +77,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { LazyTestBanner } from "~/components/test-banner-lazy";
 import { BrandMark } from "~/components/brand-mark";
 import { initials } from "capsomer/behavior/avatar";
-import { getDataAccess, can } from "~/lib/data-access";
+import { getDataAccess, can, isChairAnywhere } from "~/lib/data-access";
 import {
   NAV_FOLD_COOKIE,
   currentLinkId,
@@ -107,13 +107,13 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     const rows =
       can(actor, "meetings") || can(actor, "registrations")
         ? await editions.list(actor)
-        : held.isChair
+        : isChairAnywhere(actor)
           ? await editions.listForChair(actor)
           : [];
     meetings = rows.map((e) => ({ id: e.id, name: e.name }));
   }
   // The test meetings, named only to a person already in the admin area, so each of their pages carries the banner.
-  const inArea = held.isAdmin || held.isChair || held.areas.length > 0;
+  const inArea = actor && (isChairAnywhere(actor) || held.areas.length > 0);
   const testMeetings = inArea
     ? await getDataAccess(context.get(cloudflareContext).env).testMeetings.ids()
     : [];
@@ -155,7 +155,7 @@ const ICONS: Record<NavIcon, string> = {
   overview: iconOverview,
   planning: iconList,
   "meeting-settings": iconSliders,
-  fees: iconBanknote,
+  fees: iconReceipt,
   categories: iconTag,
   roles: iconRoles,
   registrations: iconTicket,

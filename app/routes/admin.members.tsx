@@ -89,6 +89,7 @@ export async function action({ request, context }: Route.ActionArgs) {
         ].join(" "),
       };
     }
+    if (intent !== "rebuild") return { error: "Unknown action." };
     const { written, peopleCreated } = await da.memberships.rebuild(actor);
     return { ok: `${written} memberships written, ${peopleCreated} people added.` };
   } catch (error) {
@@ -213,6 +214,7 @@ export default function AdminMembers({ loaderData }: Route.ComponentProps) {
         help="Every registration's membership is written again from the registration, for every meeting. It is safe to run more than once."
       >
         <Form method="post">
+          <input type="hidden" name="intent" value="rebuild" />
           <ConfirmButton
             disabled={submitting}
             className="cap-btn"

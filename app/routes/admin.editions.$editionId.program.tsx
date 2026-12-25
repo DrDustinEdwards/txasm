@@ -9,16 +9,16 @@ import { AdminAction } from "~/components/admin-action";
 import { AdminPage } from "~/components/admin-page";
 import { AdminForm } from "~/components/admin-form";
 import { AddPanel, FormSection, PanelButton, useAddPanel } from "~/components/form-layout";
+import { env } from "cloudflare:workers";
 import type { Route } from "./+types/admin.editions.$editionId.program";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
-import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireChair, requireChairEdition } from "~/lib/auth.server";
 import { PublicWaits } from "~/components/public-waits";
-import { publicWaits } from "~/lib/data-access/program-model";
+import { programDays, publicWaits } from "~/lib/data-access/program-model";
 import { can, getDataAccess, type ProgramItemKind } from "~/lib/data-access";
 import { renderProgramBook } from "~/lib/program-book";
-import { generatePdf } from "~/lib/generated-pdf.server";
+import { generatePdf, madeFrom } from "~/lib/generated-pdf.server";
 import {
   ConcurrentSessionForm,
   SessionCard,
@@ -32,11 +32,12 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import {
   formError,
   FORM_LIMIT,
-  parseDateTime,
+  optionalId,
   parseInvitation,
   parseTimeOnDay,
 } from "~/lib/form.server";
 import { MEETING_ZONE } from "~/lib/format";
+import { orderedByHand } from "~/lib/session-clock";
 import schedule from "capsomer/schedule.css?url";
 import generatedFile from "~/styles/generated-file.css?url";
 
@@ -52,12 +53,23 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
   // Four independent reads, side by side: one after another, each was a trip to the database the page waited on.
-  const [schedule, unplaced, speakerRows, document] = await Promise.all([
+  const [schedule, unplaced, speakerRows, made, source] = await Promise.all([
     da.programSessions.getScheduleForEdition(actor, params.editionId),
     da.programItems.listUnplacedAbstracts(actor, params.editionId),
     da.invitedSpeakers.listForEdition(actor, params.editionId),
     da.documents.getGeneratedForEdition(actor, params.editionId, "program"),
+    da.program.getProgramData(actor, params.editionId),
   ]);
+  // Anything the printed program shows that is not as it was when the file was made puts the file out of date.
+  const stale =
+    made?.record.generatedAt && !(await madeFrom(env.BOOKS, made.r2Key, source))
+      ? { changedAt: new Date() }
+      : {};
+  const document = made && {
+    id: made.id,
+    status: made.status,
+    record: { ...made.record, ...stale },
+  };
   const speakers = speakerRows.map((s) => ({
     id: s.id,
     name: s.name,
@@ -87,9 +99,19 @@ function parseDay(value: FormDataEntryValue | null): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-export async function action({ request, context, params }: Route.ActionArgs) {
+/** A session's fields, the same to add one and to edit one: one date, and Starts and Ends as times on it, in Central. */
+const readSession = (form: FormData) => ({
+  title: String(form.get("title") ?? ""),
+  sessionDate: parseDay(form.get("sessionDate")),
+  startsAt: parseTimeOnDay(form.get("sessionDate"), form.get("startsTime")),
+  endsAt: parseTimeOnDay(form.get("sessionDate"), form.get("endsTime")),
+  location: String(form.get("location") ?? ""),
+  moderator: String(form.get("moderator") ?? ""),
+  moderatorInvitation: parseInvitation(form.get("moderatorInvitation")),
+});
+
+export async function action({ request, params }: Route.ActionArgs) {
   const { actor } = await requireChair(request, params.editionId);
-  const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
   const editionId = params.editionId;
   const form = await readForm(request, FORM_LIMIT);
@@ -117,6 +139,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         html: renderProgramBook(data),
         origin: new URL(request.url).origin,
         what: "the program",
+        source: data,
         fileName: () => `${data.meeting.name} Program.pdf`,
       });
       if (result === "ready") return { ok: "The program PDF is ready." };
@@ -132,17 +155,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
   try {
     if (intent === "session-create") {
-      await da.programSessions.create(actor, {
-        editionId,
-        title: String(form.get("title") ?? ""),
-        sessionDate: parseDay(form.get("sessionDate")),
-        // The date is typed once; Starts and Ends are times on it, in Central.
-        startsAt: parseTimeOnDay(form.get("sessionDate"), form.get("startsTime")),
-        endsAt: parseTimeOnDay(form.get("sessionDate"), form.get("endsTime")),
-        location: String(form.get("location") ?? ""),
-        moderator: String(form.get("moderator") ?? ""),
-        moderatorInvitation: parseInvitation(form.get("moderatorInvitation")),
-      });
+      await da.programSessions.create(actor, { editionId, ...readSession(form) });
       return { ok: "Session added." };
     }
 
@@ -156,15 +169,11 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     }
 
     if (intent === "session-update") {
-      await da.programSessions.update(actor, String(form.get("sessionId") ?? ""), {
-        title: String(form.get("title") ?? ""),
-        sessionDate: parseDay(form.get("sessionDate")),
-        startsAt: parseDateTime(form.get("startsAt")),
-        endsAt: parseDateTime(form.get("endsAt")),
-        location: String(form.get("location") ?? ""),
-        moderator: String(form.get("moderator") ?? ""),
-        moderatorInvitation: parseInvitation(form.get("moderatorInvitation")),
-      });
+      await da.programSessions.update(
+        actor,
+        String(form.get("sessionId") ?? ""),
+        readSession(form),
+      );
       return { ok: "Session saved." };
     }
 
@@ -174,28 +183,22 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     }
 
     if (intent === "session-move") {
-      // Reorder within the day: swap this session with its day neighbor in the
-      // display order, then persist through the edition-wide sort order.
+      // Swap this session with its neighbor on the day, where the order is the chair's own (orderedByHand).
       const sessionId = String(form.get("sessionId") ?? "");
-      const direction = String(form.get("direction") ?? "");
-      const schedule = await da.programSessions.getScheduleForEdition(actor, editionId);
-      const day = schedule.days.find((d) =>
-        d.slots.some((slot) => slot.items.some((s) => s.id === sessionId)),
-      );
-      const dayOrder = day ? day.slots.flatMap((slot) => slot.items).map((s) => s.id) : [];
-      const idx = dayOrder.indexOf(sessionId);
-      const swap = direction === "up" ? idx - 1 : idx + 1;
-      if (idx !== -1 && swap >= 0 && swap < dayOrder.length) {
-        const neighborId = dayOrder[swap];
-        const all = await da.programSessions.listForEdition(actor, editionId);
-        const ids = all.map((s) => s.id);
-        const i = ids.indexOf(sessionId);
-        const j = ids.indexOf(neighborId);
-        if (i !== -1 && j !== -1) {
-          [ids[i], ids[j]] = [ids[j], ids[i]];
-          await da.programSessions.reorder(actor, editionId, ids);
-        }
+      const step = form.get("direction") === "up" ? -1 : 1;
+      const sessions = await da.programSessions.listForEdition(actor, editionId);
+      const day = programDays(sessions)
+        .map((d) => d.slots.flatMap((slot) => slot.items))
+        .find((own) => own.some((s) => s.id === sessionId));
+      const at = day?.findIndex((s) => s.id === sessionId) ?? -1;
+      const [moved, neighbor] = [day?.[at], day?.[at + step]];
+      if (!moved || !neighbor || !orderedByHand(moved, neighbor)) {
+        return { error: "Sessions are listed by their time. Change the time to move this one." };
       }
+      const ids = sessions.map((s) =>
+        s === moved ? neighbor.id : s === neighbor ? moved.id : s.id,
+      );
+      await da.programSessions.reorder(actor, editionId, ids);
       return { ok: true };
     }
 
@@ -227,7 +230,6 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         customTitle: String(form.get("customTitle") ?? ""),
         kind: parseKind(form.get("kind")),
         note: String(form.get("note") ?? ""),
-        startsAt: parseDateTime(form.get("startsAt")),
       });
       return { ok: "Item added to the session." };
     }
@@ -237,7 +239,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         kind: parseKind(form.get("kind")),
         customTitle: String(form.get("customTitle") ?? ""),
         note: String(form.get("note") ?? ""),
-        startsAt: parseDateTime(form.get("startsAt")),
+        time: optionalId(form.get("time")),
       });
       return { ok: "Item saved." };
     }
@@ -280,8 +282,15 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
   );
   const selectedDay = pickDay(keys, dayParam);
   const day = schedule.days.find((d) => d.key === selectedDay) ?? null;
-  const flatOrder = day ? day.slots.flatMap((slot) => slot.items).map((s) => s.id) : [];
-  const flatIndexOf = (id: string) => flatOrder.indexOf(id);
+  const inOrder = day ? day.slots.flatMap((slot) => slot.items) : [];
+  // Which ways a session can be moved by hand.
+  const movesOf = (session: (typeof inOrder)[number]) => {
+    const at = inOrder.indexOf(session);
+    return {
+      up: orderedByHand(session, inOrder[at - 1]),
+      down: orderedByHand(session, inOrder[at + 1]),
+    };
+  };
 
   function selectDay(key: string) {
     const next = new URLSearchParams(searchParams);
@@ -364,14 +373,13 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
                 an unkeyed defaultValue would keep the previous day's date. */}
               <FormSection>
                 <SessionFields
-                  timesOnDate
                   key={selectedDay}
                   defaultDate={selectedDay === NO_DATE ? "" : (selectedDay ?? "")}
                 />
               </FormSection>
             </AdminForm>
           </AddPanel>
-          {flatOrder.length === 0 ? (
+          {inOrder.length === 0 ? (
             <Empty
               kind="nothing-yet"
               title="Nothing is scheduled on this day yet."
@@ -396,8 +404,7 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
                 <SessionCard
                   session={session}
                   level={level as 4 | 5}
-                  dayIndex={flatIndexOf(session.id)}
-                  dayCount={flatOrder.length}
+                  moves={movesOf(session)}
                   busy={busy}
                   unplaced={unplaced}
                   speakers={speakers}

@@ -69,7 +69,7 @@ export const JUDGING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Search Recipients",
-        text: "Visitors search past recipients by name, institution, mentor, award or year.",
+        text: "Visitors search past recipients by name, institution, mentor, award, or year.",
         tag: "Everyone",
         to: PUBLIC_PAGES.awardees.path,
         label: PUBLIC_PAGES.awardees.name,

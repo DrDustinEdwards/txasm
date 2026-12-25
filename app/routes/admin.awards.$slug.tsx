@@ -17,7 +17,7 @@ import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
 import type { Route } from "./+types/admin.awards.$slug";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea } from "~/lib/auth.server";
-import { getDataAccess, type AwardRecipientView } from "~/lib/data-access";
+import { getDataAccess, orNotFound, type DataAccess } from "~/lib/data-access";
 import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -26,12 +26,14 @@ import { formError, parseSortOrder, FORM_LIMIT } from "~/lib/form.server";
 import { ConfirmForm } from "~/components/confirm-form";
 import { ABSTRACT_FORMATS, STUDENT_LEVELS } from "~/lib/vocab";
 
+type RecipientRow = Awaited<ReturnType<DataAccess["awardRecipients"]["listForAward"]>>[number];
+
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Manage Award"));
 }
 
 /** The recipients table's address: ?q=&year=&sort=&dir=&page=. The years are the ones this award has. */
-function specFor(years: readonly string[]): ListSpec<AwardRecipientView> {
+function specFor(years: readonly string[]): ListSpec<RecipientRow> {
   return {
     search: (row) =>
       `${row.personName} ${row.institution ?? ""} ${row.mentor ?? ""} ${row.category ?? ""} ${row.placement ?? ""}`,
@@ -44,7 +46,7 @@ function specFor(years: readonly string[]): ListSpec<AwardRecipientView> {
           ...years.map((year) => ({
             value: year,
             label: year,
-            test: (row: AwardRecipientView) => row.year === year,
+            test: (row: RecipientRow) => row.year === year,
           })),
         ],
       },
@@ -63,7 +65,7 @@ function specFor(years: readonly string[]): ListSpec<AwardRecipientView> {
 export async function loader({ request, context, params }: Route.LoaderArgs) {
   await requireArea(request, "awards");
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const { award } = await da.awards.getBySlug(params.slug);
+  const { award } = await orNotFound(da.awards.getBySlug(params.slug));
   const recipients = await da.awardRecipients.listForAward(award.id);
   const years = [...new Set(recipients.map((recipient) => recipient.year))].sort().reverse();
   const { matching: _matching, ...list } = queryList(
@@ -119,11 +121,6 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       await da.awards.remove(actor, award.id);
       return redirect("/admin/awards");
     }
-
-    if (intent === "recipient-remove") {
-      await da.awardRecipients.remove(actor, String(form.get("recipientId") ?? ""));
-      return { ok: "Recipient removed." };
-    }
   } catch (error) {
     return formError(error);
   }
@@ -139,14 +136,14 @@ export default function AdminAwardDetail({ loaderData }: Route.ComponentProps) {
   const errors = fieldErrorsOf(actionData);
   const base = `/admin/awards/${award.slug}`;
 
-  const columns: AdminListColumn<AwardRecipientView>[] = [
+  const columns: AdminListColumn<RecipientRow>[] = [
     {
       key: "name",
       header: "Recipient",
       sortable: true,
       cell: (recipient) => (
         <>
-          {recipient.personName}
+          {recipient.personName} {recipient.isTest ? <Pill tone="info">Test Meeting</Pill> : null}
           <span className="sub phone-sub">
             {joinMeta([recipient.placement, recipient.institution])}
           </span>

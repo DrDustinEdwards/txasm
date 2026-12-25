@@ -122,9 +122,7 @@ describe("meetingDocs", () => {
       // Linked to a meeting not in the list (a draft one): no meeting is made up for it.
       doc("draft-book", "abstract_book", { editionSlug: "fall-2030", season: "fall", year: 2030 }),
     ];
-    assert.deepEqual(documentOnlyMeetings([meeting("spring", 2010)], docs), [
-      meeting("fall", 1967),
-    ]);
+    assert.deepEqual(documentOnlyMeetings(docs), [meeting("fall", 1967), meeting("spring", 2010)]);
     assert.ok(belongsTo(docs[1]!, meeting("spring", 2010)));
     assert.ok(!belongsTo(docs[2]!, meeting("fall", 2030 + 1)));
   });

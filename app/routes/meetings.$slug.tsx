@@ -16,7 +16,8 @@ import {
   groupByTopic,
   untopicedLabelOf,
 } from "~/lib/meeting-display";
-import { pageHead, siteNameOf } from "~/lib/site-meta";
+import { jsonLd } from "@drdustinedwards/site-helpers/schema";
+import { meetingLd, pageHead, siteLabels, siteNameOf } from "~/lib/site-meta";
 import { AbstractContents } from "~/components/abstract-contents";
 import { RegistrationInfo } from "~/components/registration-info";
 import { registrationInfo } from "~/lib/registration-info.server";
@@ -25,7 +26,20 @@ import { testMeetingContext } from "~/lib/test-meeting-guard.server";
 export const headers = () => publicPageHeaders();
 
 export function meta({ matches, location, loaderData }: Route.MetaArgs) {
-  const m = loaderData && "meeting" in loaderData ? loaderData.meeting : null;
+  const info = loaderData?.info;
+  if (info && !info.isTest) {
+    const event = meetingLd(siteLabels(matches), info.meeting, location.pathname);
+    const head = pageHead(matches, {
+      path: location.pathname,
+      name: info.meeting.name,
+      description:
+        info.page?.description ||
+        `Registration fees, deadlines, and abstract submission for the ${info.meeting.name}.`,
+      search: info.page?.searchFields,
+    });
+    return event ? [...head, jsonLd(event)] : head;
+  }
+  const m = loaderData?.meeting;
   return pageHead(matches, {
     path: location.pathname,
     name: m?.label ?? "Meeting",
@@ -36,19 +50,23 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
 }
 
 // One meeting's page: its dates and place, and everything there is to read from it. The Meetings page lists them all;
-// the next meeting's page is Registration Information.
+// the next meeting's page is Registration Information, and a meeting after the next one shows its own here.
 export async function loader({ context, params }: Route.LoaderArgs) {
   const da = getDataAccess(context.get(cloudflareContext).env);
   // A test meeting the guard let this visitor into has no archive entry: its page is its registration information, which
   // leads to registering, submitting, its program and its abstracts.
-  if (context.get(testMeetingContext)?.slug === params.slug) {
-    return { test: await registrationInfo(da, await da.editions.get(params.slug), null) };
-  }
+  const information = async (isTest: boolean) => ({
+    info: { isTest, ...(await registrationInfo(da, await da.editions.get(params.slug), null)) },
+    meeting: null,
+    contents: null,
+  });
+  if (context.get(testMeetingContext)?.slug === params.slug) return information(true);
   const [meetings, upcoming] = await Promise.all([
     pastMeetings(da, { slug: params.slug }),
     da.editions.listUpcoming(),
   ]);
   if (upcoming[0]?.slug === params.slug) throw redirect("/registration");
+  if (upcoming.some((m) => m.slug === params.slug)) return information(false);
   const [meeting] = meetings;
   if (!meeting) throw new Response("Not found", { status: 404 });
   const listing =
@@ -56,11 +74,11 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   const contents = listing
     ? abstractContents(groupByTopic(listing.abstracts), untopicedLabelOf(listing.abstracts))
     : null;
-  return { test: null, meeting, contents };
+  return { info: null, meeting, contents };
 }
 
 export default function Meeting({ loaderData }: Route.ComponentProps) {
-  if (loaderData.test) return <RegistrationInfo {...loaderData.test} />;
+  if (loaderData.info) return <RegistrationInfo {...loaderData.info} />;
   const { meeting: m, contents } = loaderData;
   const abstracts = `/meetings/${m.slug}/abstracts`;
   const reading = [

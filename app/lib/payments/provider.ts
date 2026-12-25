@@ -29,6 +29,8 @@ export interface Capture {
   /** What the provider kept and what the society received, when it says (PayPal's seller_receivable_breakdown). */
   feeCents?: number | null;
   netCents?: number | null;
+  /** What the provider says it has already given back of it, when it is read after a refund. */
+  refundedCents?: number;
 }
 
 export type CaptureResult =

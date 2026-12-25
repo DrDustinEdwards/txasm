@@ -1,4 +1,5 @@
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, eq, ne, or, sql } from "drizzle-orm";
+import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import type { PersonEmailSource } from "../../db/schema";
 import type { DB } from "./core";
@@ -28,6 +29,16 @@ export async function topPersonId(db: DB, id: string): Promise<string> {
   return current;
 }
 
+/** A person's id and the id of every record merged into them, however deep: what is on any of those is the person's. */
+export async function mergedGroup(db: DB, id: string): Promise<string[]> {
+  const rows = await db.all<{ id: string }>(sql`
+    WITH RECURSIVE family(id) AS (
+      SELECT ${id} UNION SELECT person.id FROM person JOIN family ON person.merged_into_id = family.id
+    )
+    SELECT id FROM family`);
+  return rows.map((row) => row.id);
+}
+
 /**
  * An address that may prove who someone is: one the system filed itself from a registration or record ("record"), or
  * one somebody confirmed (verified). An address an outside list supplied, or one a signed-in person typed on /account,
@@ -43,6 +54,29 @@ export const provesIdentity = or(
 /** The same rule as provesIdentity, for a row already read. */
 export const provedRow = (row: { source: string; verified: boolean }): boolean =>
   row.source === "record" || row.verified;
+
+/**
+ * Not an address somebody only typed on /account. Anyone can type any address there, so until its link is used it is on
+ * file for nobody: a list that names the address goes by the name beside it.
+ */
+export const onFile = or(ne(schema.personEmail.source, "account"), provesIdentity);
+
+/** Files an address an outside list gives for a person as a contact, in place of a claim somebody typed; any other row stays. */
+export const fileContact = (
+  db: DB,
+  row: { personId: string; email: string; lastUsedAt?: Date | null },
+) =>
+  db
+    .insert(schema.personEmail)
+    .values({ ...row, source: "imported", verified: false })
+    .onConflictDoUpdate({
+      target: schema.personEmail.email,
+      set: { personId: row.personId, source: "imported", lastUsedAt: row.lastUsedAt ?? null },
+      setWhere: and(
+        eq(schema.personEmail.source, "account"),
+        eq(schema.personEmail.verified, false),
+      ),
+    });
 
 /**
  * Whoever holds an address, proved or not. person_email.email is unique, so a row here means no second person can be
@@ -91,17 +125,6 @@ export async function provedAddressesOf(db: DB, accountEmail: string): Promise<s
   const own = accountEmail.trim().toLowerCase();
   const personId = await personIdForEmail(db, own);
   if (!personId) return [own];
-  // The person and everyone merged into them: each merged record's addresses are the person's.
-  const people = new Set([personId]);
-  for (let hop = 0; hop < MERGE_HOPS; hop += 1) {
-    const merged = await db
-      .select({ id: schema.person.id })
-      .from(schema.person)
-      .where(inArray(schema.person.mergedIntoId, [...people]));
-    const before = people.size;
-    for (const row of merged) people.add(row.id);
-    if (people.size === before) break;
-  }
   const rows = await db
     .select({
       email: schema.personEmail.email,
@@ -109,6 +132,6 @@ export async function provedAddressesOf(db: DB, accountEmail: string): Promise<s
       verified: schema.personEmail.verified,
     })
     .from(schema.personEmail)
-    .where(inArray(schema.personEmail.personId, [...people]));
+    .where(inList(schema.personEmail.personId, await mergedGroup(db, personId)));
   return [...new Set([own, ...rows.filter(provedRow).map((row) => row.email)])];
 }

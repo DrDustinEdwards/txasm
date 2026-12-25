@@ -69,7 +69,9 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 
   const canSeeDecision = data.asChair || data.abstract.submitterId === actor.userId;
   const [regions, categories, decision] = await Promise.all([
-    da.institutions.regionsOf(data.affiliations.map((a) => a.institution)),
+    da.institutions.regionsOf(
+      data.affiliations.filter((a) => a.region === null).map((a) => a.institution),
+    ),
     da.abstractCategories.listForSubmission(data.abstract.editionId),
     canSeeDecision ? da.decisions.getForAbstract(actor, params.abstractId) : null,
   ]);
@@ -77,6 +79,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   return {
     abstract: {
       id: data.abstract.id,
+      editionId: data.abstract.editionId,
       title: data.abstract.title,
       bodyText: data.abstract.bodyText ?? "",
       level: data.abstract.level ?? "",
@@ -107,11 +110,12 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       institution: a.institution,
       department: a.department ?? "",
       city: a.city ?? "",
-      region: regions.get(a.institution) ?? "",
+      region: a.region ?? regions.get(a.institution) ?? "",
       country: a.country ?? "",
     })),
     editable,
     decision,
+    own: data.abstract.submitterId === actor.userId,
     // A first draft starts with its submitter as the first author, to correct.
     me:
       data.authors.length === 0 && data.abstract.submitterId === actor.userId
@@ -128,51 +132,51 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   const intent = String(form.get("intent") ?? "save");
 
   try {
+    const before = await da.abstracts.get(actor, params.abstractId);
+    const own = before.submitterId === actor.userId;
+    // The author goes back to My Abstracts, and a chair to the chairs' page of the abstract.
+    const back = (done: "sent" | "saved" | "withdrawn") =>
+      redirect(
+        own
+          ? `/my/abstracts?${done}=${before.id}`
+          : `/admin/editions/${before.editionId}/review/${before.id}?done=${done}`,
+      );
+
     if (intent === "withdraw") {
       await da.abstracts.withdraw(actor, params.abstractId);
       await notifyAbstract(env, params.abstractId, "withdrawn");
-      return redirect(`/my/abstracts?withdrawn=${params.abstractId}`);
+      return back("withdrawn");
     }
 
     const parsed = parseAbstractForm(form);
     if ("error" in parsed) return parsed;
     const { patch, affiliations, authors } = parsed;
 
-    await da.abstracts.update(actor, params.abstractId, patch);
-    await da.abstracts.setContributors(actor, params.abstractId, {
-      affiliations,
-      authors,
-    });
+    await da.abstracts.update(actor, params.abstractId, patch, { affiliations, authors });
+    if (intent !== "submit") return { ok: "Saved." };
 
-    if (intent === "submit") {
-      // "sent" for the first time, "saved" for an abstract that was already submitted: My abstracts says which.
-      const before = (await da.abstracts.getForEdit(actor, params.abstractId)).abstract.status;
-      await da.abstracts.submit(actor, params.abstractId);
-      // The shared institution list grows only from an abstract that was submitted, never from a draft or a refused submit.
-      for (const aff of affiliations) {
-        const name = (aff.institution ?? "").trim();
-        if (!name) continue;
-        try {
-          await da.institutions.ensure(actor, {
-            name,
-            city: aff.city,
-            region: aff.region,
-            country: aff.country,
-          });
-        } catch (error) {
-          // A name the list refuses stays on the abstract as typed; it is not a reason to undo the submission.
-          if (!(error instanceof ValidationError)) throw error;
-        }
+    // Its author sends a draft, or a revision; anything else is a change to an abstract already sent, saved above.
+    const sends = own && (before.status === "draft" || before.status === "revise");
+    if (sends) await da.abstracts.submit(actor, params.abstractId);
+    // The shared institution list grows only from an abstract that was submitted, never from a draft or a refused submit.
+    for (const aff of sends || before.status !== "draft" ? affiliations : []) {
+      const name = (aff.institution ?? "").trim();
+      if (!name) continue;
+      try {
+        await da.institutions.ensure(actor, {
+          name,
+          city: aff.city,
+          region: aff.region,
+          country: aff.country,
+        });
+      } catch (error) {
+        // A name the list refuses stays on the abstract as typed; it is not a reason to undo the submission.
+        if (!(error instanceof ValidationError)) throw error;
       }
-      // The first send, and a revision sent back, are told to the author; saving a submitted abstract again is not.
-      if (before === "draft" || before === "revise") {
-        await notifyAbstract(env, params.abstractId, "submitted");
-      }
-      return redirect(
-        `/my/abstracts?${before === "draft" ? "sent" : "saved"}=${params.abstractId}`,
-      );
     }
-    return { ok: "Saved." };
+    // The first send, and a revision sent back, are told to the author; saving a submitted abstract again is not.
+    if (sends) await notifyAbstract(env, params.abstractId, "submitted");
+    return back(sends && before.status === "draft" ? "sent" : "saved");
   } catch (error) {
     // Every field in error at once, for the summary; any other refusal is one message.
     if (error instanceof FieldErrors) return { fieldErrors: error.fields };
@@ -184,7 +188,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function EditAbstract({ loaderData }: Route.ComponentProps) {
-  const { abstract, edition, categories, editable, decision } = loaderData;
+  const { abstract, edition, categories, editable, decision, own } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const errors = fieldErrorsOf(actionData);
@@ -264,7 +268,13 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
       {ABSTRACT_STATUS_LABELS[abstract.status]}
     </Pill>
   );
-  const crumbs = [{ label: "My Abstracts", href: "/my/abstracts" }, { label: "Abstract" }];
+  const back = own
+    ? { label: "My Abstracts", href: "/my/abstracts" }
+    : {
+        label: "Reviews",
+        href: `/admin/editions/${abstract.editionId}/review/${abstract.id}`,
+      };
+  const crumbs = [back, { label: "Abstract" }];
 
   if (!editable) {
     return (
@@ -279,8 +289,9 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
     );
   }
 
-  const isDraft = abstract.status === "draft";
-  const isRevise = abstract.status === "revise";
+  // Only its author submits an abstract or answers a decision; a chair saves changes to it.
+  const isDraft = own && abstract.status === "draft";
+  const isRevise = own && abstract.status === "revise";
   const sentAuthors = tickOnlyAffiliation(authors, affiliations.length);
 
   return (
@@ -288,7 +299,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
       <div className="member-head">
         <Breadcrumb items={crumbs} renderLink={routerRenderLink} />
         <Title as="h1" size={2}>
-          {isDraft ? "Write Your Abstract" : "Your Abstract"}
+          {isDraft ? "Write Your Abstract" : own ? "Your Abstract" : "Edit Abstract"}
         </Title>
         <p className="member-facts">
           <span>{edition.name}</span>
@@ -390,7 +401,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
               {isRevise ? "Resubmit abstract" : "Save changes"}
             </button>
           )}
-          <Link to="/my/abstracts">Back to my abstracts</Link>
+          <Link to={back.href}>{own ? "Back to my abstracts" : "Back to reviews"}</Link>
         </div>
 
         <div className="member-actions">
@@ -405,7 +416,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
                 title: isDraft ? "Withdraw this draft?" : "Withdraw this abstract?",
                 lead: isDraft
                   ? "It stays on My Abstracts as Withdrawn and cannot be submitted. You cannot undo this."
-                  : "It leaves the meeting, its reviewers and the program. You cannot undo this.",
+                  : "It leaves the meeting, its reviewers, and the program. You cannot undo this.",
                 action: isDraft ? "Withdraw draft" : "Withdraw abstract",
               })
             }

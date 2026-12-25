@@ -5,15 +5,17 @@ import { StatTile, StatTiles } from "capsomer/react/stat-tile";
 import { ButtonLink, Link, routerRenderLink } from "capsomer/react/link";
 import "capsomer/stat-tile.css";
 import { dateRange } from "~/lib/meeting-display";
-import { Form, redirect } from "react-router";
+import { redirect, useActionData } from "react-router";
 import { Pill } from "capsomer/react/status";
+import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { formError } from "~/lib/form.server";
 import type { Route } from "./+types/admin";
 import { AdminPage } from "~/components/admin-page";
+import { IntentForm } from "~/components/intent-form";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { asAdmin, requireActor, requireAdmin } from "~/lib/auth.server";
+import { asAdmin, requireAdmin, requireRoster } from "~/lib/auth.server";
 import {
   can,
   getDataAccess,
@@ -23,7 +25,8 @@ import {
   runsRegistrations,
 } from "~/lib/data-access";
 import { attentionTiles } from "~/lib/admin-attention";
-import { formatDeadline } from "~/lib/format";
+import { centralDay, formatDeadline } from "~/lib/format";
+import { daysBetween } from "~/lib/planning";
 import { nextDeadline } from "~/lib/meeting-timeline";
 import { FINISHED_STAGES } from "~/lib/data-access/attention";
 import { EditionStatusPill } from "~/components/edition-status-pill";
@@ -33,11 +36,9 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Home"));
 }
 
-const DAY = 86_400_000;
-
 export async function loader({ request, context }: Route.LoaderArgs) {
   // An officer lands here with the pages an admin gave them; a chair who is neither has their own front door, not a 403.
-  const asked = await requireActor(request);
+  const asked = await requireRoster(request);
   if (!isAdmin(asked.actor) && !isOfficer(asked.actor) && isChairAnywhere(asked.actor)) {
     throw redirect("/chair");
   }
@@ -76,7 +77,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       ? {
           label: deadline.next.label,
           when: formatDeadline(deadline.next.at) ?? "",
-          days: Math.max(0, Math.ceil((deadline.next.at.getTime() - now.getTime()) / DAY)),
+          days: Math.max(0, daysBetween(centralDay(now), centralDay(deadline.next.at))),
           editionName: deadline.edition.name,
           to: canMeetings
             ? `/admin/editions/${deadline.edition.id}/settings`
@@ -142,6 +143,7 @@ function MeetingList({ label, rows }: { label: string; rows: EditionRow[] }) {
 
 export default function AdminHome({ loaderData }: Route.ComponentProps) {
   const { editions, canMeetings, seesMeetings, admin, tiles, deadline } = loaderData;
+  const status = useActionStatus(useActionData<typeof action>());
   const past = editions.filter((e) => e.status === "complete" || e.status === "archived");
   // The meeting nearest in time first; the finished ones stay newest first, as the data access lists them.
   const current = editions
@@ -158,11 +160,13 @@ export default function AdminHome({ loaderData }: Route.ComponentProps) {
         canMeetings ? (
           <span className="cap-cluster">
             {admin ? (
-              <Form method="post">
-                <button type="submit" className="cap-btn">
-                  New Test Meeting
-                </button>
-              </Form>
+              <IntentForm
+                intent="create-test"
+                submit="New Test Meeting"
+                busy="Creating..."
+                inline
+                quiet
+              />
             ) : null}
             <ButtonLink to="/admin/editions/new" variant="primary">
               New Meeting
@@ -171,6 +175,7 @@ export default function AdminHome({ loaderData }: Route.ComponentProps) {
         ) : undefined
       }
     >
+      <FormStatus status={status} />
       <Stack as="section" gap={4} aria-labelledby="needs-heading">
         <Title as="h2" size={4} id="needs-heading">
           Needs Attention

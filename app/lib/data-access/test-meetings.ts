@@ -29,6 +29,7 @@ export interface MeetingRef {
   abstractId?: string;
   registrationId?: string;
   assignmentId?: string;
+  document?: string;
 }
 
 /** 128 random bits as 22 URL-safe characters. */
@@ -121,6 +122,14 @@ export function createTestMeetings(db: DB) {
           .then((rows) => rows[0] ?? null);
       if (ref.abstractId) return of(schema.abstract, ref.abstractId);
       if (ref.registrationId) return of(schema.registration, ref.registrationId);
+      if (ref.document) {
+        const [row] = await db
+          .select(columns)
+          .from(schema.edition)
+          .innerJoin(schema.document, eq(schema.document.editionId, schema.edition.id))
+          .where(eq(schema.document.slug, ref.document));
+        return row ?? null;
+      }
       if (ref.assignmentId) {
         return (
           (await of(schema.reviewAssignment, ref.assignmentId)) ??
@@ -196,7 +205,7 @@ export function createTestMeetings(db: DB) {
       }
       if (row.status !== "completed" || !row.providerCaptureId) {
         throw new ValidationError(
-          "Only a completed payment can be refunded, disputed or reversed.",
+          "Only a completed payment can be refunded, disputed, or reversed.",
         );
       }
       return row;
@@ -213,7 +222,7 @@ export function createTestMeetings(db: DB) {
       const held = await counts(editionId);
       if (held.registrations + held.payments + held.abstracts > 0) {
         throw new ValidationError(
-          "This meeting has registrations, payments or abstracts, so it cannot become a test meeting.",
+          "This meeting has registrations, payments, or abstracts, so it cannot become a test meeting.",
         );
       }
       const token = newTestToken();
@@ -237,8 +246,8 @@ export function createTestMeetings(db: DB) {
     },
 
     /**
-     * Admin only: a new test meeting with example settings copied from the latest real meeting (fees, topics, rubric,
-     * word limit, place), a Real Payment fee, dates ahead, and a name taken from the platform settings.
+     * Admin only: a new test meeting with example settings copied from the latest real meeting that has fees (fees,
+     * topics, rubric, word limit, place), a Real Payment fee, dates ahead, and a name taken from the platform settings.
      */
     async create(actor: Actor, now = new Date()) {
       adminOnly(actor);
@@ -251,7 +260,12 @@ export function createTestMeetings(db: DB) {
         .select()
         .from(schema.edition)
         .where(realMeeting)
-        .orderBy(desc(schema.edition.year), desc(schema.edition.createdAt))
+        .orderBy(
+          // A meeting still being set up has nothing to copy yet.
+          sql`not exists (select 1 from registration_category c where c.edition_id = ${schema.edition.id})`,
+          desc(schema.edition.year),
+          desc(schema.edition.createdAt),
+        )
         .limit(1);
       const id = crypto.randomUUID();
       const at = (days: number) => new Date(now.getTime() + days * dayMs);
@@ -315,6 +329,8 @@ export function createTestMeetings(db: DB) {
             label: fee.label,
             description: fee.description,
             amountCents: fee.amountCents,
+            earlyAmountCents: fee.earlyAmountCents,
+            earlyUntil: fee.earlyUntil && at(30),
             capacity: fee.capacity,
             currency: fee.currency,
             sortOrder: fee.sortOrder,

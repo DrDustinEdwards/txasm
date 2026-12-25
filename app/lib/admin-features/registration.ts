@@ -141,19 +141,19 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Hand Over a Registration",
-        text: "Give a registration to another person. The name and email change, their private answers are cleared and no money moves. If they registered themself, the new person takes control of it once signed in with that email; the earlier person keeps only their receipt, with no answers, ticket or check-in code.",
+        text: "Give a registration to another person. The name and email change, their private answers are cleared, and no money moves. If they registered themself, the new person takes control of it once signed in with that email; the earlier person keeps only their receipt, with no answers, ticket, or check-in code.",
         tag: "Signed In",
         ...MY_REGISTRATIONS,
       },
       {
         name: "Registered For You",
-        text: "A person registered by someone else sees it with their own check-in code once their email is confirmed. They can add their own details, but cannot pay for, change or cancel it.",
+        text: "A person registered by someone else sees it with their own check-in code once their email is confirmed. They can add their own details, but cannot pay for, change, or cancel it.",
         tag: "Signed In",
         ...MY_REGISTRATIONS,
       },
       {
         name: "Refund Deadline",
-        text: "A rule can stop refunds after a meeting's early registration deadline. The form, invoice and email then state the date.",
+        text: "A rule can stop refunds after a meeting's early registration deadline. The form, invoice, and email then state the date.",
         tag: "Admins",
         ...SETTINGS,
       },
@@ -179,7 +179,7 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Name Badges",
-        text: "Print name badges on Avery 5390 inserts at true size: choose who, start on a partly used sheet, adjust for your printer, and print a test sheet first.",
+        text: "Print name badges on Avery 5390 or 5392 inserts at true size: choose who, start on a partly used sheet, adjust for your printer, and print a test sheet first.",
         tag: "Officers",
         ...MEETINGS,
       },

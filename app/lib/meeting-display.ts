@@ -10,6 +10,9 @@ export function venueLine(venueName: string | null, city: string | null): string
     .join(", ");
 }
 
+/** Whether a meeting's place says it was held online ("Virtual", "Virtual Meeting"). */
+export const isVirtualPlace = (place: string | null): boolean => /\bvirtual\b/i.test(place ?? "");
+
 // The calendar day of an instant in the meeting's zone (Central), so a range reads as the organizers typed it.
 const DAY = new Intl.DateTimeFormat("en-US", {
   timeZone: MEETING_ZONE,
@@ -41,7 +44,6 @@ export function dateRange(start: Date | null, end: Date | null, long = true): st
   return `${s.month} ${s.day} – ${e.month} ${e.day}, ${s.year}`;
 }
 
-/** A meeting's abstract count as its link says it: "1 abstract", "161 abstracts". */
 /** A meeting's name in the Meetings list, which already says "meetings": "2026 Fall". */
 export const listMeetingName = (year: number, season: Season): string =>
   `${year} ${SEASON_LABELS[season]}`;
@@ -50,6 +52,7 @@ export const listMeetingName = (year: number, season: Season): string =>
 export const listAbstractsLink = (count: number): string =>
   `${count} ${count === 1 ? "Abstract" : "Abstracts"}`;
 
+/** A meeting's abstract count as its link says it: "1 abstract", "161 abstracts". */
 export const abstractsLabel = (count: number): string => plural(count, "abstract");
 
 /** A link to one of a meeting's documents. */
@@ -61,7 +64,7 @@ export type MeetingDocs = { program?: ProgramLink; book?: ProgramLink };
 /** A meeting a program or an abstract book can belong to: one on file, or one known only from its documents. */
 export type MeetingRef = { slug: string; year: number; season: Season };
 
-/** A published program or abstract book, with the meeting the admin linked it to (its slug), if any. */
+/** A published program or abstract book, with the slug of its meeting; null when no meeting on file is its own. */
 export type MeetingDocument = {
   slug: string;
   category: string;
@@ -71,8 +74,8 @@ export type MeetingDocument = {
 };
 
 /**
- * Whether a program or abstract book is this meeting's: the meeting the admin linked it to on the Documents page, else,
- * for an archive file linked to none, the meeting of its season and year. Never the file's own slug: an admin may name
+ * Whether a program or abstract book is this meeting's: its meeting on file (documents.listMeetingDocuments), else, for
+ * an archive file with none, the meeting of its season and year. Never the file's own slug: an admin may name
  * a file anything.
  */
 export function belongsTo(doc: MeetingDocument, meeting: MeetingRef): boolean {
@@ -82,17 +85,13 @@ export function belongsTo(doc: MeetingDocument, meeting: MeetingRef): boolean {
 }
 
 /**
- * The meetings known only from a printed program or abstract book: an archive file linked to no meeting, whose season
- * and year match no meeting given. Each once, named as a meeting of that season and year is.
+ * The meetings known only from a printed program or abstract book: an archive file whose season and year have no meeting
+ * on file, at any stage. Each once, named as a meeting of that season and year is.
  */
-export function documentOnlyMeetings(
-  meetings: readonly MeetingRef[],
-  docs: readonly MeetingDocument[],
-): MeetingRef[] {
+export function documentOnlyMeetings(docs: readonly MeetingDocument[]): MeetingRef[] {
   const found = new Map<string, MeetingRef>();
   for (const d of docs) {
     if (d.editionSlug !== null || d.year === null || d.season === null) continue;
-    if (meetings.some((m) => belongsTo(d, m))) continue;
     const slug = meetingSlug(d.season, d.year);
     if (!found.has(slug)) found.set(slug, { slug, year: d.year, season: d.season });
   }

@@ -186,49 +186,42 @@ test("the access button goes through the roles layer, and only for an admin", as
   assert.equal((await state(reviewer.id))?.state, "off");
 });
 
-test("access off revokes the account that was granted it, whatever the row's email says now", async () => {
+test("changing a row's address or role ends the access it gave, and only an admin may", async () => {
   await db
     .prepare(
       "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-rev2', 'rev2@example.com', 1, 1), ('u-rev3', 'rev3@example.com', 1, 1)",
     )
     .run();
-  const row = await da.meetingRoles.create(chair, "ed-a", {
-    role: "reviewer",
-    name: "Q Moving",
-    email: "rev2@example.com",
-  });
+  const input = { role: "reviewer", name: "Q Moving", email: "rev2@example.com" } as const;
+  const row = await da.meetingRoles.create(chair, "ed-a", input);
+  const held = async () =>
+    (await da.roles.listForEdition(admin, "ed-a")).map((g) => `${g.userId} ${g.role}`);
   await da.meetingRoles.setAccess(admin, row.id, true);
-  // A chair cannot move the address of a row whose access is on; changing other fields is fine.
-  await assert.rejects(
-    da.meetingRoles.update(chair, row.id, {
-      role: "reviewer",
-      name: "Q Moving",
-      email: "rev3@example.com",
-    }),
-    ForbiddenError,
-  );
-  await da.meetingRoles.update(chair, row.id, {
-    role: "reviewer",
-    name: "Q Moving",
-    email: "rev2@example.com",
-    note: "kept",
-  });
-  // An admin may; turning access off then takes the grant from the account it went to, not the new address's.
-  await da.meetingRoles.update(admin, row.id, {
-    role: "reviewer",
-    name: "Q Moving",
-    email: "rev3@example.com",
-  });
-  await db
-    .prepare(
-      "INSERT INTO role_grant (id, user_id, role, edition_id, status, created_at) VALUES ('g-rev3', 'u-rev3', 'reviewer', 'ed-a', 'active', 1)",
-    )
-    .run();
-  await da.meetingRoles.setAccess(admin, row.id, false);
-  const left = (await da.roles.listForEdition(admin, "ed-a")).map((g) => g.userId);
-  assert.ok(!left.includes("u-rev2"));
-  assert.ok(left.includes("u-rev3"));
-  await db.prepare("DELETE FROM role_grant WHERE id = 'g-rev3'").run();
+  for (const change of [{ email: "rev3@example.com" }, { role: "judge" as const }]) {
+    await assert.rejects(
+      da.meetingRoles.update(chair, row.id, { ...input, ...change }),
+      ValidationError,
+    );
+  }
+  // Other fields are the chair's, and leave the access on.
+  await da.meetingRoles.update(chair, row.id, { ...input, note: "kept" });
+  assert.deepEqual(await held(), ["u-rev2 reviewer"]);
+
+  // A new address: the first account loses it, and the row can give it to the second.
+  await da.meetingRoles.update(admin, row.id, { ...input, email: "rev3@example.com" });
+  assert.deepEqual(await held(), []);
+  await da.meetingRoles.setAccess(admin, row.id, true);
+  assert.deepEqual(await held(), ["u-rev3 reviewer"]);
+
+  // Another role: reviewing ends, and judging is given only when switched on.
+  const judge = { ...input, role: "judge" as const, email: "rev3@example.com" };
+  await da.meetingRoles.update(admin, row.id, judge);
+  assert.deepEqual(await held(), []);
+  await da.meetingRoles.setAccess(admin, row.id, true);
+  assert.deepEqual(await held(), ["u-rev3 judge"]);
+  await assert.rejects(da.meetingRoles.remove(chair, row.id), ValidationError);
+  await da.meetingRoles.remove(admin, row.id);
+  assert.deepEqual(await held(), []);
 });
 
 test("paying writes one membership and a person; a refund or a cancellation removes it", async () => {
@@ -262,13 +255,17 @@ test("paying writes one membership and a person; a refund or a cancellation remo
   );
   assert.equal(reg.person_id, row.person_id);
 
-  // Paying again changes nothing: still one row and one person.
-  await da.registrations.markPaid(admin, id, { method: "invoice" });
+  // A second payment is refused, since nothing is owed: still one row and one person.
+  await assert.rejects(
+    da.registrations.markPaid(admin, id, { method: "invoice" }),
+    /Nothing is owed/,
+  );
   assert.equal(await count("membership"), 1);
   assert.equal(await count("person", "display_name = 'Zed Quillfeather'"), 1);
 
   await da.registrations.setPayment(admin, id, "refunded");
   assert.equal(await count("membership"), 0);
+  await da.registrations.setPayment(admin, id, "unpaid");
   await da.registrations.markPaid(admin, id, { method: "check" });
   assert.equal(await count("membership"), 1);
   await da.registrations.setStatus(admin, id, "canceled");

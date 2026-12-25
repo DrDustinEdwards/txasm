@@ -1,18 +1,20 @@
 import { data, redirect } from "react-router";
 // The form body ceiling (read with site-runtime's readForm), and the field parsers the admin actions share. Each
 // parser throws ValidationError, in words for the admin, when a field does not parse.
-import { fromDateTimeLocal, toDateTimeLocal } from "capsomer/behavior/field";
+import { logEvent, OWASP_EVENTS } from "@dustinedwards/site-runtime/log";
 import {
   AlreadyExistsError,
   DeadlinePassedError,
   FieldErrors,
+  ForbiddenError,
   NotFoundError,
   ValidationError,
 } from "./data-access";
-import { MEETING_ZONE } from "./format";
+import { centralMoment } from "./data-access/session-times";
 import { type Invitation, INVITATIONS } from "./vocab";
 
-// An action's catch: an error the admin can act on becomes the page's message, any other error is rethrown.
+// An action's catch: an error the admin can act on becomes the page's message, a refusal is the 403 a page guard gives
+// (logged alike), and any other error is rethrown.
 // A refused form with a field in error comes back as `fieldErrors`, every one at once, for the page's summary.
 export function formError(error: unknown, extra?: { abstractId: string }) {
   if (error instanceof FieldErrors) return { fieldErrors: error.fields, ...extra };
@@ -23,6 +25,10 @@ export function formError(error: unknown, extra?: { abstractId: string }) {
     error instanceof DeadlinePassedError
   ) {
     return { error: error.message, ...extra };
+  }
+  if (error instanceof ForbiddenError) {
+    logEvent(OWASP_EVENTS.authorizationFailure, { status: 403, need: "form" }, { level: "warn" });
+    throw new Response("Forbidden", { status: 403 });
   }
   throw error;
 }
@@ -63,19 +69,6 @@ export function parseYear(value: FormDataEntryValue | null, label = "Year"): num
     throw new ValidationError(`${label} must be a whole number.`);
   }
   return n;
-}
-
-// A typed Central wall-clock time as the instant it names. The hour daylight saving skips in March (2:30 AM on the
-// second Sunday) reads back as another, so it is refused, in words, rather than quietly moved an hour.
-function centralMoment(typed: string): Date | null {
-  const moment = fromDateTimeLocal(typed, MEETING_ZONE);
-  if (!moment) throw new ValidationError("Enter a valid date and time.");
-  if (toDateTimeLocal(moment, MEETING_ZONE) !== typed.slice(0, 16)) {
-    throw new ValidationError(
-      "That time does not exist in Texas: the clocks skip from 2:00 AM to 3:00 AM that day. Choose another time.",
-    );
-  }
-  return moment;
 }
 
 // A time typed on a day typed once ("2027-10-14" and "09:30", Central) as the moment it names. Both empty is no time;

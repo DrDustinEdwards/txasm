@@ -1,19 +1,14 @@
 import { eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import { DEFAULT_ACTIVE_MONTHS, DEFAULT_WORD_LIMIT } from "../vocab";
-import { type Actor, type DB, ForbiddenError, isAdmin, ValidationError } from "./core";
+import { DEFAULT_ACTIVE_MONTHS, DEFAULT_WORD_LIMIT, WORD_LIMIT_MAX } from "../vocab";
+import { type Actor, type DB, FieldErrors, ForbiddenError, isAdmin } from "./core";
+import type { FieldError } from "../field-errors";
+import type { FooterLink } from "../footer-links";
 import { DEFAULT_DELETED_RECORD_YEARS } from "../retention-periods";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import { isHttpUrl } from "@dustinedwards/site-runtime/url";
 
 export const PLATFORM_SETTINGS_ID = "default";
-
-/** The longest code of conduct agreement the settings take. */
-
-export interface FooterLink {
-  label: string;
-  url: string;
-}
 
 export interface PlatformSettings {
   orgName: string;
@@ -76,21 +71,13 @@ function parseFooterLinks(raw: string | null): FooterLink[] {
 const currentUrl = (label: string, url: string) =>
   label.toLowerCase() === "awards" && url === "/awardees" ? "/awards" : url;
 
-// A footer link is an http(s) address or a path on this site, never a javascript: or data: URL.
-const isSafeLink = (url: string) => /^(https?:\/\/|\/(?![\\/]))/i.test(url);
+// A footer link is a whole http(s) address or a path on this site, never a javascript: or data: URL.
+const isSafeLink = (url: string) => /^\/(?![\\/])/.test(url) || isHttpUrl(url);
 
-function cleanFooterLinks(links: FooterLink[]): FooterLink[] {
-  const cleaned: FooterLink[] = [];
-  for (const link of links) {
-    const label = (link?.label ?? "").trim();
-    const url = (link?.url ?? "").trim();
-    if (!label || !url) continue;
-    if (!isSafeLink(url))
-      throw new ValidationError("A footer link must start with http, https or /.");
-    cleaned.push({ label, url });
-  }
-  return cleaned;
-}
+const cleanFooterLinks = (links: FooterLink[]): FooterLink[] =>
+  links
+    .map((link) => ({ label: link.label.trim(), url: link.url.trim() }))
+    .filter((link) => link.label && link.url);
 
 export function resolveSettings(
   row: Omit<typeof schema.platformSettings.$inferSelect, "id" | "createdAt" | "updatedAt">,
@@ -145,72 +132,55 @@ export function createSettings(db: DB) {
       if (!isAdmin(actor)) throw new ForbiddenError();
 
       const set: Partial<typeof schema.platformSettings.$inferInsert> = {};
-      if (patch.orgName !== undefined) set.orgName = patch.orgName.trim() || null;
-      if (patch.shortName !== undefined) {
-        set.shortName = patch.shortName.trim() || null;
-      }
-      if (patch.orgFullName !== undefined) {
-        set.orgFullName = patch.orgFullName.trim() || null;
-      }
-      if (patch.tagline !== undefined) set.tagline = patch.tagline.trim() || null;
-      if (patch.foundingYear !== undefined) {
-        if (patch.foundingYear !== null) {
-          if (
-            !Number.isInteger(patch.foundingYear) ||
-            patch.foundingYear < 1800 ||
-            patch.foundingYear > 2200
-          ) {
-            throw new ValidationError("Enter a valid founding year.");
-          }
+      const errors: FieldError[] = [];
+      const text = (
+        key: "orgName" | "shortName" | "orgFullName" | "tagline" | "contactEmail" | "facebookUrl",
+        valid?: (value: string) => boolean,
+        refusal = "",
+      ) => {
+        if (patch[key] === undefined) return;
+        const value = patch[key]?.trim() || null;
+        if (value && valid && !valid(value)) errors.push({ id: key, text: refusal });
+        set[key] = value;
+      };
+      const whole = (
+        key: "foundingYear" | "defaultAbstractWordLimit" | "activeMonths" | "deletedRecordYears",
+        name: string,
+        min: number,
+        max: number,
+      ) => {
+        const value = patch[key];
+        if (value === undefined) return;
+        if (value !== null && !(Number.isInteger(value) && value >= min && value <= max)) {
+          errors.push({ id: key, text: `${name} must be a whole number from ${min} to ${max}.` });
         }
-        set.foundingYear = patch.foundingYear;
-      }
-      if (patch.contactEmail !== undefined) {
-        const email = patch.contactEmail?.trim() ?? "";
-        if (email && !isEmail(email)) {
-          throw new ValidationError("Enter a valid contact email.");
-        }
-        set.contactEmail = email || null;
-      }
-      if (patch.facebookUrl !== undefined) {
-        const url = patch.facebookUrl?.trim() ?? "";
-        if (url && !isHttpUrl(url)) {
-          throw new ValidationError("The Facebook URL must start with http.");
-        }
-        set.facebookUrl = url || null;
-      }
+        Object.assign(set, { [key]: value });
+      };
+      text("orgName");
+      text("shortName");
+      text("orgFullName");
+      text("tagline");
+      whole("foundingYear", "Founding year", 1800, 2200);
+      text("contactEmail", isEmail, "Enter a valid contact email.");
+      text("facebookUrl", isHttpUrl, "Enter the whole Facebook address, starting with https://.");
       if (patch.footerLinks !== undefined) {
-        set.footerLinks = JSON.stringify(cleanFooterLinks(patch.footerLinks));
-      }
-      if (patch.defaultAbstractWordLimit !== undefined) {
-        if (
-          !Number.isInteger(patch.defaultAbstractWordLimit) ||
-          patch.defaultAbstractWordLimit < 1
-        ) {
-          throw new ValidationError(
-            "The default word limit must be a whole number of one or more.",
-          );
+        const links = cleanFooterLinks(patch.footerLinks);
+        for (const link of links.filter(({ url }) => !isSafeLink(url))) {
+          errors.push({
+            id: "footer",
+            text: `The ${link.label} link needs a whole web address, or a path that starts with /.`,
+          });
         }
-        set.defaultAbstractWordLimit = patch.defaultAbstractWordLimit;
+        set.footerLinks = JSON.stringify(links);
       }
-      if (patch.activeMonths !== undefined) {
-        if (!Number.isInteger(patch.activeMonths) || patch.activeMonths < 1) {
-          throw new ValidationError("Active months must be a whole number of one or more.");
-        }
-        set.activeMonths = patch.activeMonths;
-      }
-      if (patch.deletedRecordYears !== undefined) {
-        if (!Number.isInteger(patch.deletedRecordYears) || patch.deletedRecordYears < 1) {
-          throw new ValidationError(
-            "Years to keep a record must be a whole number of one or more.",
-          );
-        }
-        set.deletedRecordYears = patch.deletedRecordYears;
-      }
+      whole("defaultAbstractWordLimit", "The default word limit", 1, WORD_LIMIT_MAX);
+      whole("activeMonths", "Active months", 1, 240);
+      whole("deletedRecordYears", "Years to keep a record", 1, 100);
       if (patch.refundsEndAtEarlyDeadline !== undefined) {
         set.refundsEndAtEarlyDeadline = patch.refundsEndAtEarlyDeadline;
       }
       if (patch.showArchiveCharts !== undefined) set.showArchiveCharts = patch.showArchiveCharts;
+      if (errors.length > 0) throw new FieldErrors(errors);
 
       if (Object.keys(set).length > 0) {
         await db

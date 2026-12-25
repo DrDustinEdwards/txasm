@@ -15,6 +15,9 @@ export type EntryKind =
 export interface Money {
   kind: EntryKind;
   amountCents: number;
+  /** The online payment it belongs to, and what was written beside it, on an entry that has them. */
+  paymentId?: string | null;
+  note?: string | null;
 }
 
 type Facts = {
@@ -37,6 +40,19 @@ export const dueCentsOf = (row: Facts): number => Math.max(0, balanceOf(row));
 
 /** Paid money past what the registration costs, to be returned. */
 export const owedBackCentsOf = (row: Facts): number => Math.max(0, -balanceOf(row));
+
+/**
+ * Money held that is to be returned. An active registration, and one canceled after its refund date, is owed only what
+ * was paid past its price; one canceled in time, or before its payment finished (still unpaid), is owed all of it.
+ */
+export const refundOwedCentsOf = (
+  row: Facts & { status: string },
+  receivedCents: number,
+  pastRefundDate: boolean,
+): number =>
+  row.status === "active" || (pastRefundDate && row.paymentStatus !== "unpaid")
+    ? Math.min(owedBackCentsOf(row), receivedCents)
+    : receivedCents;
 
 export interface Summary {
   /** The sum of every entry: owed above zero, owed back below. */
@@ -67,6 +83,13 @@ export function summarize(entries: Money[]): Summary {
     paymentsCents: negate(sum(entries, "payment")),
     waivedCents: negate(sum(entries, "waiver")),
   };
+}
+
+/** What a ledger holds of one online payment: its share less what was reversed or refunded of it; null when it is not on it. */
+export function heldOfPayment(ledger: Money[], paymentId: string): number | null {
+  const own = ledger.filter((e) => e.paymentId === paymentId);
+  if (!own.some((e) => e.kind === "payment")) return null;
+  return Math.max(0, summarize(own).receivedCents);
 }
 
 /** The entries a registration from before the ledger implies: its charge, and what its payment status says happened. */

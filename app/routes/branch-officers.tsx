@@ -31,10 +31,9 @@ export function meta({ matches }: Route.MetaArgs) {
   });
 }
 
-// A past term is shown as the record has it ("2023-2025"), newest first; a row with no readable year goes last.
+// Past terms are listed by their first year ("2023–2025", "From 2019"), newest first; a row with no year goes last.
 function startYear(entry: PastOfficer): number {
-  const match = /^(\d{4})/.exec(entry.term ?? "");
-  return match ? Number(match[1]) : -1;
+  return Number(/\d{4}/.exec(entry.term ?? "")?.[0] ?? -1);
 }
 
 function OfficeTable({ tab }: { tab: PastOfficerTab }) {

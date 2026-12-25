@@ -233,7 +233,7 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
               kind="no-match"
               title={
                 q.length < 2
-                  ? "Type at least two characters of a name, email or badge name."
+                  ? "Type at least two characters of a name, email, or badge name."
                   : "No registration matches. Check the spelling, or try the email."
               }
               action={<ButtonLink to={`${base}/registrations`}>See Every Registration</ButtonLink>}

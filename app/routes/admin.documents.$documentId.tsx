@@ -34,7 +34,7 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, params, context }: Route.LoaderArgs) {
   const { actor } = await requireArea(request, "content");
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const editions = (await da.editions.list(actor)).map((e) => ({ id: e.id, name: e.name }));
+  const editions = await da.editions.names(actor);
   if (params.documentId === "new") return { doc: null, editions };
   const found = (await da.documents.listAll(actor)).find((d) => d.id === params.documentId);
   if (!found) refuse(new NotFoundError("Not found"), request, "document");
@@ -152,27 +152,6 @@ export default function AdminDocument({ loaderData }: Route.ComponentProps) {
           </Field>
         </FormSection>
 
-        {doc ? null : (
-          <FormSection title="File">
-            <Field
-              label="File"
-              id="file"
-              required
-              error={errorFor(errors, "file")}
-              help="PDF for newsletters, abstract books and programs; PNG, JPEG, WebP, GIF or SVG for brand images. Up to 50 MB for PDFs, 5 MB for images."
-            >
-              <input
-                id="file"
-                name="file"
-                type="file"
-                accept={UPLOAD_ACCEPT}
-                required
-                className="cap-input"
-              />
-            </Field>
-          </FormSection>
-        )}
-
         <FormSection title="Web Address and Publishing">
           <TextField
             id="slug"
@@ -187,6 +166,28 @@ export default function AdminDocument({ loaderData }: Route.ComponentProps) {
             label={doc ? "Published" : "Publish Immediately"}
           />
         </FormSection>
+
+        {/* Last, so the upload reader has every other field before the file (document-upload.server.ts). */}
+        {doc ? null : (
+          <FormSection title="File">
+            <Field
+              label="File"
+              id="file"
+              required
+              error={errorFor(errors, "file")}
+              help="PDF for newsletters, abstract books, and programs; PNG, JPEG, WebP, GIF, or SVG for brand images. Up to 50 MB for PDFs, 5 MB for images."
+            >
+              <input
+                id="file"
+                name="file"
+                type="file"
+                accept={UPLOAD_ACCEPT}
+                required
+                className="cap-input"
+              />
+            </Field>
+          </FormSection>
+        )}
       </AdminForm>
 
       {doc ? (

@@ -4,7 +4,7 @@
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireRegistrations } from "./auth.server";
-import { getDataAccess } from "./data-access";
+import { getDataAccess, ValidationError } from "./data-access";
 import { notifyRegistration } from "./notify.server";
 import type { Actor, DataAccess } from "./data-access";
 import { FORM_LIMIT, formError } from "./form.server";
@@ -24,20 +24,27 @@ async function runRegistrationAction(
   const intent = String(form.get("intent") ?? "");
   try {
     if (intent === "paid") {
-      await registrations.markPaid(actor, id, {
+      const cents = await registrations.markPaid(actor, id, {
         method: String(form.get("method") ?? "") as PaymentMethod,
         ref: String(form.get("ref") ?? ""),
       });
-      await notifyRegistration(env, id, "paid");
+      if (cents > 0) await notifyRegistration(env, id, "paid", cents);
     } else if (intent === "unpaid" || intent === "refunded" || intent === "waived") {
-      await registrations.setPayment(actor, id, intent);
+      const cents = await registrations.setPayment(actor, id, intent);
+      if (cents > 0) await notifyRegistration(env, id, "refunded", cents);
     } else if (intent === "cancel" || intent === "restore") {
-      await registrations.setStatus(actor, id, intent === "cancel" ? "canceled" : "active");
-      if (intent === "cancel") await notifyRegistration(env, id, "canceled");
+      const changed = await registrations.setStatus(
+        actor,
+        id,
+        intent === "cancel" ? "canceled" : "active",
+      );
+      if (changed) await notifyRegistration(env, id, intent === "cancel" ? "canceled" : "restored");
     } else if (intent === "refundReturned") {
       if (await overLimit(env, `register:${actor.userId}`, RATES.register))
         return { error: TOO_MANY };
-      await registrations.recordRefund(actor, id, parseRefundAmount(form));
+      const cents = parseRefundAmount(form);
+      await registrations.recordRefund(actor, id, cents);
+      await notifyRegistration(env, id, "refunded", cents);
     } else if (intent === "checkin" || intent === "checkout") {
       await registrations.checkIn(actor, editionId, id, intent === "checkin");
     } else if (intent === "bulkCheckin") {
@@ -51,22 +58,25 @@ async function runRegistrationAction(
   return { ok: "Saved." };
 }
 
-/** Checks in every ticked registration that can arrive (an active one not already in), and says how many that was. */
-async function checkInMany(da: DataAccess, actor: Actor, editionId: string, ids: string[]) {
-  let done = 0;
-  const left: string[] = [];
+/** Checks in every ticked registration that can arrive (an active one not already in), and says what became of each. */
+export async function checkInMany(da: DataAccess, actor: Actor, editionId: string, ids: string[]) {
+  const counts = { done: 0, already: 0, canceled: 0, failed: 0 };
   for (const id of ids.slice(0, 200)) {
     try {
-      await da.registrations.checkIn(actor, editionId, id, true);
-      done += 1;
-    } catch {
-      left.push(id);
+      const arrived = await da.registrations.checkIn(actor, editionId, id, true);
+      counts[arrived ? "done" : "already"] += 1;
+    } catch (error) {
+      counts[error instanceof ValidationError ? "canceled" : "failed"] += 1;
     }
   }
-  if (done === 0) return { error: "None of the ticked registrations could be checked in." };
-  return {
-    ok: `${done} checked in${left.length > 0 ? `; ${left.length} could not be (canceled)` : ""}.`,
-  };
+  const said = [
+    `${counts.done} checked in`,
+    counts.already > 0 ? `${counts.already} already in` : "",
+    counts.canceled > 0 ? `${counts.canceled} canceled` : "",
+    counts.failed > 0 ? `${counts.failed} not saved, so try again` : "",
+  ];
+  const text = `${said.filter(Boolean).join("; ")}.`;
+  return counts.done + counts.already === 0 ? { error: text } : { ok: text };
 }
 
 // The route action both pages export.

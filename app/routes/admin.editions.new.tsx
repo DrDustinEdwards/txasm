@@ -142,7 +142,10 @@ export default function NewEdition() {
               name="status"
               value={stage}
               onChange={(e) => setStage(e.target.value as EditionStatus)}
-              options={EDITION_STATUSES.map((value) => ({
+              options={EDITION_STATUSES.filter(
+                // These need a topic or a start date, which are set once the meeting is made.
+                (value) => value !== "submission_open" && value !== "scheduled",
+              ).map((value) => ({
                 value,
                 label: EDITION_STATUS_LABELS[value],
               }))}

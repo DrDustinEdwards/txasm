@@ -30,6 +30,7 @@ import {
   SEASON_LABELS,
   type EditionStatus,
   type Season,
+  WORD_LIMIT_MAX,
 } from "~/lib/vocab";
 import { CharacterCount, Check, DateTimeField, TextField } from "capsomer/react/field";
 import { LIST_NOTE_MAX } from "~/lib/data-access/edition-options";
@@ -114,8 +115,8 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     return formError(error);
   }
 
-  // The name, season and year are saved by the same button. A new name alone changes nothing public; a new season or
-  // year moves the meeting's web address, which is why the page says so beside them. The rest is saved first: a
+  // The name, season and year are saved by the same button. A new season or year also moves the meeting's web address,
+  // which is why the page says so beside them. The rest is saved first: a
   // clash with another meeting then costs only the name, and the message says so.
   try {
     const current = await da.editions.getById(actor, params.editionId);
@@ -176,6 +177,10 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
       <SectionedPage sections={SECTIONS}>
         <AdminForm
           intent="save"
+          // A test meeting keeps its season and year (data-access/editions.ts rename).
+          fields={
+            edition.isTest ? { season: edition.season, year: String(edition.year) } : undefined
+          }
           submit="Save Settings"
           busy="Saving..."
           cancelTo={`/admin/editions/${edition.id}`}
@@ -192,31 +197,35 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
               required
               defaultValue={edition.name}
             />
-            <FieldPair>
-              <Field label="Season" id="season">
-                <NativeSelect
-                  id="season"
-                  name="season"
-                  defaultValue={edition.season}
-                  options={SEASONS.map((value) => ({ value, label: SEASON_LABELS[value] }))}
-                />
-              </Field>
-              <TextField
-                id="year"
-                name="year"
-                label="Year"
-                type="number"
-                inputMode="numeric"
-                min={EDITION_YEAR_MIN}
-                max={EDITION_YEAR_MAX}
-                required
-                defaultValue={edition.year}
-              />
-            </FieldPair>
-            <Text size="small" tone="muted">
-              Changing the season or year changes the web address /meetings/{edition.slug}; old
-              links stop working.
-            </Text>
+            {edition.isTest ? null : (
+              <>
+                <FieldPair>
+                  <Field label="Season" id="season">
+                    <NativeSelect
+                      id="season"
+                      name="season"
+                      defaultValue={edition.season}
+                      options={SEASONS.map((value) => ({ value, label: SEASON_LABELS[value] }))}
+                    />
+                  </Field>
+                  <TextField
+                    id="year"
+                    name="year"
+                    label="Year"
+                    type="number"
+                    inputMode="numeric"
+                    min={EDITION_YEAR_MIN}
+                    max={EDITION_YEAR_MAX}
+                    required
+                    defaultValue={edition.year}
+                  />
+                </FieldPair>
+                <Text size="small" tone="muted">
+                  Changing the season or year changes the web address /meetings/{edition.slug}; old
+                  links stop working.
+                </Text>
+              </>
+            )}
             <Field label="Stage" id="status" help={EDITION_STATUS_HELP[stage]}>
               <NativeSelect
                 id="status"
@@ -293,6 +302,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
               name="abstractWordLimit"
               type="number"
               min={1}
+              max={WORD_LIMIT_MAX}
               defaultValue={edition.abstractWordLimit ?? ""}
               help="Leave blank to use the limit set in Site Settings."
             />

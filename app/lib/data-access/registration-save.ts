@@ -4,6 +4,7 @@ import { type DB } from "./core";
 import { deadlinePassed } from "../format";
 import { membershipWrites } from "./membership";
 import { statusOf, summarize } from "../registration-money";
+import { refuseOverLimit } from "./registration-pricing";
 import {
   type EntryInput,
   entryWrites,
@@ -15,12 +16,14 @@ import {
 type Registration = typeof schema.registration.$inferSelect;
 
 // A change to a registration and what it does to the person's membership, as one batch. With ledger entries, they are
-// written with it, the cached balance follows, and the payment status is what the ledger then says (unless the change names one).
+// written with it, the cached balance follows, and the payment status is what the ledger then says (unless the change names
+// one). A change that takes places of `limited` fees is refused when that passes a limit.
 export async function saveRegistration(
   db: DB,
   row: Registration,
   changes: Partial<typeof schema.registration.$inferInsert>,
   entries: EntryInput[] = [],
+  limited: Parameters<typeof refuseOverLimit>[2] = [],
 ) {
   // A cancellation keeps its time, which decides whether the fee is refunded; bringing it back clears it, and any
   // check-in from before: the person has to arrive again.
@@ -44,6 +47,7 @@ export async function saveRegistration(
     ...guardedUpdate(db, row, patch),
     ...(entries.length > 0 ? entryWrites(db, row, entries) : []),
     ...(await membershipWrites(db, next)),
+    ...(limited.length > 0 ? [refuseOverLimit(db, row.id, limited)] : []),
   ]);
 }
 

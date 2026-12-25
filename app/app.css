@@ -156,9 +156,6 @@
     color: var(--accent-text);
     overflow-wrap: anywhere;
   }
-  & a:hover {
-    text-decoration: underline;
-  }
   & a:focus-visible {
     outline: var(--focus-width) solid var(--ring);
     outline-offset: var(--focus-offset);
@@ -185,9 +182,6 @@
 }
 
 /* Field widths on the admin screens. */
-.short-field {
-  max-width: 10rem;
-}
 .time-col {
   width: 3.5rem;
 }
@@ -375,13 +369,6 @@
 }
 .method {
   inline-size: auto;
-}
-/* A row of filter links: the one in force is plain text with a rule under it, the others are links. */
-.filter-links a[aria-current="page"] {
-  color: var(--text);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.3em;
 }
 /* A message as its writer typed it: line breaks kept, long words wrapped. */
 .pre-wrap {

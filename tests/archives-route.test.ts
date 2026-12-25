@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { asRouteContext, db, request, setUpRouteHarness } from "./route-harness";
+import { asRouteContext, db, refusal, request, setUpRouteHarness } from "./route-harness";
 
 // The Archives page's loader and its document pages. The other route handlers are in routes.test.ts.
 setUpRouteHarness();
@@ -15,6 +15,7 @@ test("the Archives page sorts documents into histories, letterheads and other br
     ["newsletter", "published", "old-issue-history", 1950, "fall"],
     ["newsletter", "published", "new-fall-history", 1990, "fall"],
     ["newsletter", "published", "new-spring-history", 1990, "spring"],
+    ["newsletter", "published", "second-spring-history", 1990, "spring"],
   ];
   await db.batch(
     docs.map(([category, status, slug, year, season], i) =>
@@ -42,7 +43,7 @@ test("the Archives page sorts documents into histories, letterheads and other br
     context: asRouteContext(),
   } as never)) as unknown as Record<
     string,
-    { slug?: string; year?: number; spring?: string; fall?: string }[]
+    { slug?: string; year?: number; spring?: string[]; fall?: string[] }[]
   >;
   assert.deepEqual(
     data.histories!.map((d) => d.slug).filter((s) => s?.endsWith("-history")),
@@ -59,8 +60,12 @@ test("the Archives page sorts documents into histories, letterheads and other br
   assert.deepEqual(
     data.newsletters!.filter((r) => r.year === 1990 || r.year === 1950),
     [
-      { year: 1990, fall: "new-fall-history", spring: "new-spring-history" },
-      { year: 1950, fall: "old-issue-history" },
+      {
+        year: 1990,
+        fall: ["new-fall-history"],
+        spring: ["new-spring-history", "second-spring-history"],
+      },
+      { year: 1950, fall: ["old-issue-history"], spring: [] },
     ],
   );
   const { loader: page } = await import("../app/routes/archives.$slug");
@@ -96,13 +101,13 @@ test("the old Newsletters list address moves to the newsletters table in the Arc
 
 test("an old History document address moves to the same document in the Archives", async () => {
   const { loader } = await import("../app/routes/history.$slug");
-  try {
-    loader({ params: { slug: "a-brief-history" } } as never);
-    assert.fail("the loader should redirect");
-  } catch (thrown) {
-    const res = thrown as Response;
-    assert.equal(res.status, 301);
-    assert.equal(res.headers.get("location"), "/archives/a-brief-history");
+  for (const [slug, moved] of [
+    ["a-brief-history", "/archives/a-brief-history"],
+    ["a\nb", "/archives/a%0Ab"],
+  ]) {
+    const res = await refusal(() => loader({ params: { slug } } as never));
+    assert.equal(res?.status, 301);
+    assert.equal(res?.headers.get("location"), moved);
   }
 });
 

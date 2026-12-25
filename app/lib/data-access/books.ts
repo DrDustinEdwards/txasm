@@ -293,37 +293,31 @@ export function createBooks(db: DB) {
     // What the book renders from, for the chair's preview and the publish (books-render.ts).
     ...createBookRender(db),
 
-    // Freeze the book: store the rendered HTML (the caller renders it from
-    // renderData through the pure ./book renderer, which stays out of this data
-    // boundary) and flip status to published. The prior publishedHtml is kept
-    // until this succeeds, so a book is never left without a render.
-    async publish(
-      actor: Actor,
-      editionId: string,
-      publishedHtml: string,
-    ): Promise<{ status: "published"; publishedAt: Date }> {
+    // Freeze the book's arrangement and codes. Its text stays live (renderData); the PDF made from it is what is kept.
+    async publish(actor: Actor, editionId: string): Promise<void> {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
       const book = await findBook(db, editionId);
       if (!book) throw new NotFoundError("no book for this meeting");
+      if (book.status === "published") throw new ValidationError("This book is already published.");
       const view = await loadBookView(db, editionId);
       if (view && view.missingCount > 0) {
         throw new ValidationError(
           `${view.missingCount} accepted abstract${view.missingCount === 1 ? " is" : "s are"} not in this book. Regenerate the book (it resets the arrangement) before publishing.`,
         );
       }
+      // The codes follow the abstracts still accepted, so a withdrawn one leaves no gap in the numbers.
+      await recomputeBookCodes(db, book.id);
       const now = new Date();
       await db
         .update(schema.abstractBook)
         .set({
           status: "published",
-          publishedHtml,
           publishedAt: now,
           generatedById: actor.userId,
           updatedAt: now,
         })
         .where(eq(schema.abstractBook.id, book.id));
       await syncAbstractCodes(db, book.id, true);
-      return { status: "published", publishedAt: now };
     },
 
     async reopen(actor: Actor, editionId: string): Promise<BookView> {

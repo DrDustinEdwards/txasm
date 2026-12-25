@@ -34,10 +34,11 @@ export function TestMeetingPanel({
         {empty ? (
           <Stack>
             <Text tone="muted">
-              A test meeting is hidden from the menu, search and Google, and opens only by a private
-              link you send. It counts toward no real record. This can be set only while the meeting
-              has no registrations, payments or abstracts, and it can never be turned off: a test
-              meeting never becomes a real one, and a real meeting with data never becomes a test.
+              A test meeting is hidden from the menu, search, and Google, and opens only by a
+              private link you send. It counts toward no real record. This can be set only while the
+              meeting has no registrations, payments, or abstracts, and it can never be turned off:
+              a test meeting never becomes a real one, and a real meeting with data never becomes a
+              test.
             </Text>
             <div>
               <ConfirmForm
@@ -57,7 +58,7 @@ export function TestMeetingPanel({
         ) : (
           <Text tone="muted">
             This meeting has {plural(counts.registrations, "registration")},{" "}
-            {plural(counts.payments, "payment")} and {plural(counts.abstracts, "abstract")}, so it
+            {plural(counts.payments, "payment")}, and {plural(counts.abstracts, "abstract")}, so it
             cannot be a test meeting. A real meeting with data never becomes a test.
           </Text>
         )}
@@ -117,7 +118,7 @@ export function TestMeetingPanel({
             confirm={{
               title: "Delete this test meeting?",
               body: [
-                `This removes the meeting and everything in it: ${plural(counts.registrations, "registration")}, ${plural(counts.payments, "payment")}, ${plural(counts.abstracts, "abstract")} and ${plural(counts.fees, "fee")}. It cannot be undone.`,
+                `This removes the meeting and everything in it: ${plural(counts.registrations, "registration")}, ${plural(counts.payments, "payment")}, ${plural(counts.abstracts, "abstract")}, and ${plural(counts.fees, "fee")}. It cannot be undone.`,
               ],
               action: "Delete Test Meeting",
             }}

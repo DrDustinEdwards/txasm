@@ -10,7 +10,6 @@ import {
   meetingHrefs,
   meetingLabel,
   projectCity,
-  summarizeTrail,
 } from "../app/lib/trail";
 import geo from "../app/lib/trail-geo.json";
 
@@ -120,19 +119,6 @@ test("a draft meeting with a session is not listed as having a built program", a
   } finally {
     await (mf as Miniflare).dispose();
   }
-});
-
-test("the trail summary counts meetings held, host cities and the first year, and skips years with no meeting", () => {
-  assert.equal(summarizeTrail([]), null);
-  assert.deepEqual(
-    summarizeTrail([
-      { year: 1941, cityId: "a", noMeeting: false },
-      { year: 1942, cityId: "a", noMeeting: false },
-      { year: 1943, cityId: null, noMeeting: true },
-      { year: 2024, cityId: "b", noMeeting: false },
-    ]),
-    { meetings: 3, cities: 2, firstYear: 1941 },
-  );
 });
 
 test("dots whose 24 px buttons would overlap share the button of the city with the most meetings", () => {

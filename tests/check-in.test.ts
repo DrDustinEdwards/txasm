@@ -107,6 +107,13 @@ test("search finds by name, address or badge, needs two letters, and is the chai
     (await da.checkIn.search(chair, "ed-c", "ann@")).map((r) => r.id),
     ["r-1"],
   );
+  for (const fullName of ["Bea Bell", "bell, bea", " be  bel "])
+    assert.deepEqual(
+      (await da.checkIn.search(chair, "ed-c", fullName)).map((r) => r.id),
+      ["r-2"],
+      fullName,
+    );
+  assert.deepEqual(await da.checkIn.search(chair, "ed-c", "ann bell"), []);
   const canceled = await da.checkIn.search(chair, "ed-c", "cole");
   assert.equal(canceled[0].status, "canceled");
   assert.deepEqual(await da.checkIn.search(chair, "ed-c", "a"), []);

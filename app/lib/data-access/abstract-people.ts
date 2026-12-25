@@ -1,6 +1,5 @@
 import { eq } from "drizzle-orm";
 import { isEmail } from "@dustinedwards/site-runtime/email";
-import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import * as schema from "../../db/schema";
 import type { FieldError } from "../field-errors";
 import type { DB } from "./core";
@@ -9,35 +8,49 @@ import type { DB } from "./core";
 // author, the reviewers' conflict check and the People page read the author emails, and the contact is the corresponding
 // author, so a submitted abstract needs each of them to be real.
 
-const MAX_TITLE_CHARACTERS = 300;
 const MAX_AUTHORS = 30;
 
-/** Everything wrong with the people and the title of an abstract about to be submitted, each with the id of its part of the form. */
-export async function peopleErrors(
-  db: DB,
-  abstractId: string,
-  title: string,
-): Promise<FieldError[]> {
-  const errors: FieldError[] = [];
-  if (htmlToText(title).length > MAX_TITLE_CHARACTERS) {
-    errors.push({
-      id: "title",
-      text: `The title is too long. Keep it under ${MAX_TITLE_CHARACTERS} characters.`,
-    });
-  }
+export interface AbstractPeople {
+  authors: {
+    firstName: string;
+    lastName: string;
+    email: string | null;
+    isPresenting: boolean;
+    isCorresponding: boolean;
+    /** Whether an institution on the abstract is ticked for them. */
+    affiliated: boolean;
+  }[];
+  affiliationCount: number;
+}
+
+/** The people saved on an abstract. */
+export async function loadPeople(db: DB, abstractId: string): Promise<AbstractPeople> {
   const [authors, affiliations, links] = await Promise.all([
     db.select().from(schema.author).where(eq(schema.author.abstractId, abstractId)),
-    db.select().from(schema.affiliation).where(eq(schema.affiliation.abstractId, abstractId)),
     db
-      .select({
-        authorId: schema.authorAffiliation.authorId,
-        affiliationId: schema.authorAffiliation.affiliationId,
-      })
+      .select({ id: schema.affiliation.id })
+      .from(schema.affiliation)
+      .where(eq(schema.affiliation.abstractId, abstractId)),
+    db
+      .select({ authorId: schema.authorAffiliation.authorId })
       .from(schema.authorAffiliation)
       .innerJoin(schema.author, eq(schema.author.id, schema.authorAffiliation.authorId))
       .where(eq(schema.author.abstractId, abstractId)),
   ]);
+  const affiliated = new Set(links.map((l) => l.authorId));
+  return {
+    authors: authors.map((a) => ({ ...a, affiliated: affiliated.has(a.id) })),
+    affiliationCount: affiliations.length,
+  };
+}
+
+/** Everything wrong with the people of an abstract about to be submitted, each with the id of its part of the form. */
+export function peopleErrors({ authors, affiliationCount }: AbstractPeople): FieldError[] {
+  const errors: FieldError[] = [];
   const authorsId = "authors";
+  if (authors.length === 0) {
+    errors.push({ id: authorsId, text: "Add at least one author before submitting." });
+  }
   if (authors.length > MAX_AUTHORS) {
     errors.push({ id: authorsId, text: `An abstract can have up to ${MAX_AUTHORS} authors.` });
   }
@@ -50,12 +63,11 @@ export async function peopleErrors(
   } else if (!contact.some((a) => a.email && isEmail(a.email))) {
     errors.push({ id: authorsId, text: "The corresponding author needs an email address." });
   }
-  if (affiliations.length === 0) {
+  if (affiliationCount === 0) {
     errors.push({ id: "affiliations", text: "Add at least one institution before submitting." });
   }
-  const withInstitution = new Set(links.map((l) => l.authorId));
-  const missing = authors.find((a) => !withInstitution.has(a.id));
-  if (missing && affiliations.length > 0) {
+  const missing = authors.find((a) => !a.affiliated);
+  if (missing && affiliationCount > 0) {
     const who = `${missing.firstName} ${missing.lastName}`.trim() || "An author";
     errors.push({ id: authorsId, text: `${who} needs an institution. Tick one under their name.` });
   }

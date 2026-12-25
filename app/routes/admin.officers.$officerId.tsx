@@ -162,7 +162,7 @@ export default function AdminOfficer({ loaderData }: Route.ComponentProps) {
             id="term"
             name="term"
             label="Term, as Printed"
-            help="Shown instead of the years when it is filled in."
+            help="Shown only when no start year is set."
             defaultValue={row?.term ?? ""}
           />
         </FormSection>

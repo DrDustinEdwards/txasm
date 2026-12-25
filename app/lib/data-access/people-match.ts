@@ -80,15 +80,13 @@ async function loadMatchContext(db: DB) {
   );
   // Every school a person is known at, the current one first. A merged person's schools belong to whoever it was merged into.
   const institutionsOf = new Map<string, string[]>();
-  for (const p of people) {
-    const own = institutionOf.get(p.id);
-    if (own) institutionsOf.set(p.id, [...(institutionsOf.get(p.id) ?? []), own]);
-  }
-  for (const school of schools) {
-    const key = read(school.institution, []).key;
-    const top = topIn(parent, school.personId);
+  const addSchool = (personId: string, key: string | undefined) => {
+    const top = topIn(parent, personId);
     if (key) institutionsOf.set(top, [...new Set([...(institutionsOf.get(top) ?? []), key])]);
-  }
+  };
+  for (const p of people) if (!p.mergedIntoId) addSchool(p.id, institutionOf.get(p.id));
+  for (const p of people) if (p.mergedIntoId) addSchool(p.id, institutionOf.get(p.id));
+  for (const school of schools) addSchool(school.personId, read(school.institution, []).key);
   const byKey = new Map<string, Set<string>>();
   for (const r of existing) {
     byKey.set(r.normalized, (byKey.get(r.normalized) ?? new Set()).add(topIn(parent, r.personId)));
@@ -336,21 +334,37 @@ export function createPeopleMatching(db: DB) {
         db
           .selectDistinct({ name: schema.meetingRole.name })
           .from(schema.meetingRole)
-          .where(isNull(schema.meetingRole.personId)),
+          .where(
+            and(inRealMeeting(schema.meetingRole.editionId), isNull(schema.meetingRole.personId)),
+          ),
         db
           .selectDistinct({ name: schema.awardRecipient.personName })
           .from(schema.awardRecipient)
-          .where(isNull(schema.awardRecipient.personId)),
+          .where(
+            and(
+              inRealMeeting(schema.awardRecipient.editionId),
+              isNull(schema.awardRecipient.personId),
+            ),
+          ),
         db
           .selectDistinct({ name: schema.awardRecipient.mentor })
           .from(schema.awardRecipient)
-          .where(isNull(schema.awardRecipient.mentorPersonId)),
+          .where(
+            and(
+              inRealMeeting(schema.awardRecipient.editionId),
+              isNull(schema.awardRecipient.mentorPersonId),
+            ),
+          ),
         db
           .selectDistinct({ first: schema.author.firstName, last: schema.author.lastName })
           .from(schema.author)
           .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
           .where(
-            and(isNull(schema.author.personId), inArray(schema.abstract.status, LINKABLE_STATUSES)),
+            and(
+              inRealMeeting(schema.abstract.editionId),
+              isNull(schema.author.personId),
+              inArray(schema.abstract.status, LINKABLE_STATUSES),
+            ),
           ),
       ]);
       for (const r of [...officers, ...roles, ...recipients, ...mentors]) add(r.name);

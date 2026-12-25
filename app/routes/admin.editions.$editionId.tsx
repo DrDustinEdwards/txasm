@@ -290,8 +290,8 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
               href={`${base}/registrations`}
               renderLink={routerRenderLink}
               figure={registrations.receivedText}
-              unit={`of ${registrations.billedText}`}
               label="Received"
+              detail={`${registrations.billedText} billed`}
             />
             <StatTile
               href={`${base}/registrations?show=unpaid`}

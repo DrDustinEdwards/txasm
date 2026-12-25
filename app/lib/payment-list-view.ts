@@ -1,5 +1,6 @@
 // What the treasurer's payments list says about a payment, in one place for the page and the spreadsheet.
 import { formatMoney, moneyInputValue } from "@dustinedwards/site-runtime/money";
+import { centralDay } from "./format";
 import { PAYMENT_ATTEMPT_LABELS, outcomeWords } from "./vocab";
 import type { createPaymentList } from "./data-access/payment-list";
 
@@ -46,7 +47,7 @@ const money = (cents: number | null, currency: string) =>
 
 export function paymentCsvRow(row: Row): unknown[] {
   return [
-    (row.completedAt ?? row.createdAt).toISOString().slice(0, 10),
+    centralDay(row.completedAt ?? row.createdAt),
     row.payerName,
     row.payerEmail,
     row.covers.join("; "),

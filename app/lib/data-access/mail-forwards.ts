@@ -1,6 +1,7 @@
 import { and, asc, eq, isNotNull, ne } from "drizzle-orm";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import * as schema from "../../db/schema";
+import { SITE_HOST } from "../site-meta";
 import {
   type Actor,
   type DB,
@@ -11,18 +12,25 @@ import {
   ValidationError,
 } from "./core";
 
-/** The part of an address before the @, as the table keeps it; null when it is not a usable one. */
+const OWN_DOMAIN = `@${SITE_HOST}`;
+
+/** The part of an address before the @, as the table keeps it, typed alone or with the site's domain; null when it is not
+ * a usable one. */
 function localPart(address: string): string | null {
-  const local = address.trim().toLowerCase().split("@")[0] ?? "";
+  const typed = address.trim().toLowerCase();
+  const local = typed.endsWith(OWN_DOMAIN) ? typed.slice(0, -OWN_DOMAIN.length) : typed;
   return /^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$/.test(local) ? local : null;
 }
 
-/** Every inbox once, whatever case it was typed in. */
+const atOwnDomain = (inbox: string) => inbox.toLowerCase().endsWith(OWN_DOMAIN);
+
+/** Every inbox once, whatever case it was typed in. One at the site's own domain is left out: its mail would come back here. */
 function distinct(inboxes: (string | null)[]): string[] {
   const seen = new Map<string, string>();
   for (const inbox of inboxes) {
     const clean = inbox?.trim();
-    if (clean && !seen.has(clean.toLowerCase())) seen.set(clean.toLowerCase(), clean);
+    if (clean && !atOwnDomain(clean) && !seen.has(clean.toLowerCase()))
+      seen.set(clean.toLowerCase(), clean);
   }
   return [...seen.values()];
 }
@@ -47,7 +55,7 @@ export function createMailForwards(db: DB) {
   return {
     /** The inboxes a message to `address` goes to; none when the address is not on the list. */
     async inboxesFor(address: string): Promise<string[]> {
-      const local = localPart(address);
+      const local = localPart(address.split("@")[0]!);
       if (!local) return [];
       const rows = await db
         .select()
@@ -74,12 +82,15 @@ export function createMailForwards(db: DB) {
       const address = localPart(input.address);
       if (!address) {
         throw new ValidationError(
-          "Enter the part before the @: letters, numbers, dots, hyphens and underscores.",
+          "Enter the part before the @: letters, numbers, dots, hyphens, and underscores.",
         );
       }
       const destination = input.destination?.trim() || null;
       if (destination && !isEmail(destination)) {
         throw new ValidationError("Enter a valid email address to forward to.");
+      }
+      if (destination && atOwnDomain(destination)) {
+        throw new ValidationError(`Forward to an inbox outside ${SITE_HOST}.`);
       }
       const same = await db
         .select({ destination: schema.mailForward.destination })
@@ -87,7 +98,11 @@ export function createMailForwards(db: DB) {
         .where(eq(schema.mailForward.address, address));
       const key = (inbox: string | null) => inbox?.toLowerCase() ?? null;
       if (same.some((row) => key(row.destination) === key(destination))) {
-        throw new AlreadyExistsError();
+        throw new AlreadyExistsError(
+          destination
+            ? "This address already forwards to that inbox."
+            : "This address already reaches every current officer.",
+        );
       }
       const [row] = await db
         .insert(schema.mailForward)

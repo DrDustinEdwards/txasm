@@ -17,8 +17,7 @@ async function about(): Promise<string | null> {
   return (data as { about: string | null }).about;
 }
 
-test("the home page's About text is the stored page's body, once it is no longer the seeded welcome", async () => {
-  assert.equal(await about(), null, "the seeded welcome was never shown");
+test("the home page's About text is the stored page's body", async () => {
   await db.prepare("UPDATE page SET html = '<p>About the branch.</p>' WHERE slug = 'home'").run();
   assert.match((await about()) ?? "", /<p>About the branch\.<\/p>/);
 });

@@ -21,11 +21,9 @@ import { controlsWhere } from "./registration-attendee";
 import { entryWrites, guardedUpdate, ledgerOf } from "./registration-ledger";
 import { refusedByBatch } from "./registration-pricing";
 import { isTestMeeting } from "./real-only";
-import { channelOf as channelIn, MIXED_CART, type PaymentChannel } from "./payment-channel";
-
-export { MIXED_CART, type PaymentChannel };
-export { covered, endAttempt, giveUp };
-import { covered, endAttempt, giveUp } from "./payment-attempts";
+import { channelOf as channelIn, type PaymentChannel } from "./payment-channel";
+import { covered, endAttempt, followMemberships, giveUp } from "./payment-attempts";
+import { refundCapture } from "./payment-refunds";
 
 export type Payment = typeof schema.payment.$inferSelect;
 
@@ -42,7 +40,13 @@ export interface CheckoutQuote {
   count: number;
 }
 
-export type SettleOutcome = "completed" | "already" | "mismatch" | "orphan" | "duplicate";
+export type SettleOutcome =
+  | "completed"
+  | "already"
+  | "mismatch"
+  | "orphan"
+  | "duplicate"
+  | "refunded";
 
 // How many of a payer's open attempts a new checkout asks the provider about first.
 const CHECKED_PER_RUN = 10;
@@ -57,15 +61,6 @@ async function linesOf(db: DB, paymentId: string) {
     .from(schema.paymentRegistration)
     .where(eq(schema.paymentRegistration.paymentId, paymentId));
   return new Map(rows.map((line) => [line.id, line.cents]));
-}
-
-// Brings each covered registration's membership in line with what the payment just did to it. Safe to repeat.
-export async function followMemberships(db: DB, paymentId: string) {
-  const rows = await db
-    .select()
-    .from(schema.registration)
-    .where(inArray(schema.registration.id, covered(db, paymentId)));
-  for (const row of rows) await runBatch(db, await membershipWrites(db, row));
 }
 
 // True when a registration this payment covers is active and already settled by something else: another capture, or an
@@ -112,8 +107,17 @@ async function paidByAnother(db: DB, paymentId: string, captureId: string) {
 
 // Marks a payment completed and its registrations paid; the second time it changes nothing: the return from the
 // provider and its webhook both end here, in either order. A capture that finds every registration it covered already
-// paid by something else is a duplicate: the payment is marked so and the admin list shows a refund due.
+// paid by something else is a duplicate: the payment is marked so and the admin list shows a refund due. What the provider
+// already gave back of the capture is then recorded as any refund is.
 export async function settle(db: DB, row: Payment, capture: Capture): Promise<SettleOutcome> {
+  const outcome = await settleCapture(db, row, capture);
+  if (!capture.refundedCents) return outcome;
+  const { captureId, refundedCents } = capture;
+  const refund = await refundCapture(db, providerOf(row), captureId, refundedCents);
+  return refund === "refunded" ? refund : outcome;
+}
+
+async function settleCapture(db: DB, row: Payment, capture: Capture): Promise<SettleOutcome> {
   // A registration written to between reading it and the batch refuses the batch (guardedUpdate), so a status worked out
   // from a stale ledger is never saved; the next pass reads again.
   let current = row;

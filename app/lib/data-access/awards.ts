@@ -99,7 +99,7 @@ export function createAwards(db: DB) {
         where: eq(schema.award.slug, slug),
       });
       if (!awardRow) throw new NotFoundError("award not found");
-      const rows = await recipientsForAward(db, awardRow.id);
+      const rows = (await recipientsForAward(db, awardRow.id)).filter((row) => !row.isTest);
       return { award: awardRow, years: groupRecipientsByYear(rows) };
     },
 
@@ -140,7 +140,8 @@ export function createAwards(db: DB) {
 
       const set: Partial<typeof schema.award.$inferInsert> = {};
       if (patch.slug !== undefined) {
-        const slug = slugify(patch.slug);
+        // Blank is made from the name, as for a new award.
+        const slug = slugify(patch.slug || (patch.name ?? row.name));
         if (!slug) throw new ValidationError("Award slug is required.");
         if (slug !== row.slug) {
           const clash = await db.query.award.findFirst({

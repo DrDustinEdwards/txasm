@@ -354,7 +354,9 @@ export function createRegistrationChanges(db: DB) {
           db.query.registration.findFirst({ where: eq(schema.registration.id, row.id) }),
           ...wanted.map((line) => taken(line.fee)),
         ]);
-        const full = wanted.find((line, i) => counts[i] > (line.fee.capacity ?? 0));
+        const full = wanted.find(
+          ({ fee, quantity }, i) => counts[i] + quantity > (fee.capacity ?? 0),
+        );
         if (full && again?.revision === row.revision) {
           throw new ValidationError(`${full.fee.label} is full.`);
         }
@@ -408,6 +410,8 @@ export function createRegistrationChanges(db: DB) {
         photoOk: false,
         // The code on the first person's ticket stops working; a new one is made when the new person's is shown.
         checkInCode: null,
+        // The badge printed for the first person is not theirs.
+        badgePrintedAt: null,
         // The organizers' note was about the first person, and so is a pending removal of their account's records.
         adminNote: null,
         accountDeletedAt: null,
@@ -441,34 +445,55 @@ export function createRegistrationChanges(db: DB) {
       }
     },
 
-    /** The changes made to a registration, oldest first: for the registrant who made it and the organizers of its meeting. */
+    /**
+     * The changes made to a registration, oldest first: for whoever controls it and the organizers of its meeting. Only
+     * organizers get a change's reason, and only they and whoever handed it over get the names of a hand-over.
+     */
     async history(actor: Actor, registrationId: string) {
       const row = await db.query.registration.findFirst({
         where: eq(schema.registration.id, registrationId),
       });
-      if (!row || (!runsRegistrations(actor, row.editionId) && !(await controls(db, actor, row)))) {
-        throw new NotFoundError();
-      }
+      const organizer = row ? runsRegistrations(actor, row.editionId) : false;
+      if (!row || (!organizer && !(await controls(db, actor, row)))) throw new NotFoundError();
+      const entry = schema.registrationEntry;
       const rows = await db
-        .select()
-        .from(schema.registrationEntry)
+        .select({
+          id: entry.id,
+          kind: entry.kind,
+          amountCents: entry.amountCents,
+          fromText: entry.fromText,
+          toText: entry.toText,
+          fromTotalCents: entry.fromTotalCents,
+          toTotalCents: entry.toTotalCents,
+          note: entry.note,
+          actorId: entry.actorId,
+          actorRole: entry.actorRole,
+          createdAt: entry.createdAt,
+        })
+        .from(entry)
         .where(
           and(
-            eq(schema.registrationEntry.registrationId, registrationId),
+            eq(entry.registrationId, registrationId),
             or(
-              inArray(schema.registrationEntry.kind, ["adjustment", "transfer", "refund"]),
+              inArray(entry.kind, ["adjustment", "transfer", "refund"]),
               // A refund recorded for money that was not owed back forgives the price by that much: shown with the rest.
-              and(
-                eq(schema.registrationEntry.kind, "waiver"),
-                eq(schema.registrationEntry.note, REFUND_WAIVER_NOTE),
-              ),
+              and(eq(entry.kind, "waiver"), eq(entry.note, REFUND_WAIVER_NOTE)),
             ),
           ),
         );
-      // A payment reversed by hand takes its refund back out of the ledger (a negative refund): money bookkeeping, not
-      // a refund anyone made, so the history leaves it out.
+      // A payment reversed by hand takes its refund, and the price forgiven by it, back out of the ledger: money
+      // bookkeeping, not a refund anyone made, so the history leaves both out.
+      const undone = (e: (typeof rows)[number]) =>
+        (e.kind === "refund" && e.amountCents < 0) || (e.kind === "waiver" && e.amountCents > 0);
       return rows
-        .filter((entry) => entry.kind !== "refund" || entry.amountCents > 0)
+        .filter((e) => !undone(e))
+        .map(({ actorId, ...e }) => ({
+          ...e,
+          note: organizer ? e.note : null,
+          ...(e.kind === "transfer" && !organizer && actorId !== actor.userId
+            ? { fromText: null, toText: null }
+            : {}),
+        }))
         .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
     },
   };

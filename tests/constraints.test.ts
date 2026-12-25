@@ -1,9 +1,10 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import type { Miniflare } from "miniflare";
 import {
   constraintRules,
+  LATER_STEPS,
   laterMigrationSql,
   widenedAbstractLevelsSql,
   migrationSql,
@@ -38,49 +39,28 @@ after(() => mf.dispose());
 
 const refused = (sql: string, message: RegExp) => assert.rejects(db.prepare(sql).run(), message);
 
-test("the migration files are exactly what the generator prints", () => {
-  assert.equal(readFileSync("drizzle/0061_check_triggers.sql", "utf8"), migrationSql());
-  assert.equal(readFileSync("drizzle/0067_people_check_triggers.sql", "utf8"), laterMigrationSql());
-  assert.equal(readFileSync("drizzle/0073_flows_check_triggers.sql", "utf8"), laterMigrationSql(1));
-  assert.equal(readFileSync("drizzle/0080_entry_check_triggers.sql", "utf8"), laterMigrationSql(2));
-  assert.equal(
-    readFileSync("drizzle/0082_refund_check_triggers.sql", "utf8"),
-    laterMigrationSql(3),
-  );
-  assert.equal(
-    readFileSync("drizzle/0087_dispute_check_triggers.sql", "utf8"),
-    laterMigrationSql(5),
-  );
-  // 0090 also holds drizzle's ALTERs and a hand-written trigger, so it must contain the generator's triggers whole.
-  assert.ok(
-    readFileSync("drizzle/0090_test_meeting.sql", "utf8").includes(laterMigrationSql(6).trim()),
-    "0090 holds the generated triggers",
-  );
-  assert.ok(
-    readFileSync("drizzle/0092_member_list.sql", "utf8").includes(laterMigrationSql(7).trim()),
-    "0092 holds the generated triggers",
-  );
-  assert.ok(
-    readFileSync("drizzle/0094_member_list_spelling_added.sql", "utf8").includes(
-      laterMigrationSql(8).trim(),
-    ),
-    "0094 holds the generated triggers",
-  );
-  assert.equal(
-    readFileSync("drizzle/0098_abstract_post_baccalaureate.sql", "utf8")
-      .split("\n")
-      .slice(1)
-      .join("\n"),
-    widenedAbstractLevelsSql(),
-  );
-  assert.ok(
-    readFileSync("drizzle/0099_judging_rubrics.sql", "utf8").includes(laterMigrationSql(11).trim()),
-    "0099 holds the generated triggers",
-  );
-  assert.ok(
-    readFileSync("drizzle/0100_meeting_plan.sql", "utf8").includes(laterMigrationSql(12).trim()),
-    "0100 holds the generated triggers",
-  );
+// The generated triggers in a piece of SQL: a migration may hold other statements, and hand-written triggers, beside them.
+const checkTriggers = (sql: string) =>
+  sql
+    .split("--> statement-breakpoint")
+    .map((statement) => statement.trim())
+    .filter((statement) => /CREATE TRIGGER `ck_\w+_(ins|upd)`/.test(statement));
+
+test("every migration's check triggers are exactly what the generator prints", () => {
+  const generated = new Map([
+    ["0061_check_triggers.sql", migrationSql()],
+    ["0098_abstract_post_baccalaureate.sql", widenedAbstractLevelsSql()],
+    ...LATER_STEPS.map((step) => [step.file, laterMigrationSql(step)] as const),
+  ]);
+  const files = readdirSync("drizzle").filter((file) => file.endsWith(".sql"));
+  for (const file of files) {
+    assert.deepEqual(
+      checkTriggers(readFileSync(`drizzle/${file}`, "utf8")),
+      checkTriggers(generated.get(file) ?? ""),
+      file,
+    );
+  }
+  for (const file of generated.keys()) assert.ok(files.includes(file), `${file} exists`);
   assert.ok(constraintRules().length > rulesAt0061().length, "0067 holds the rules 0061 lacks");
   assert.ok(constraintRules().length > 40, "the schema's word lists are all covered");
 });

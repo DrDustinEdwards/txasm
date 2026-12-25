@@ -72,23 +72,20 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireArea(request, "content");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const rows = await da.documents.listAll(actor);
-  const documents: DocRow[] = rows
-    .map((d) => ({
-      id: d.id,
-      slug: d.slug,
-      title: d.title,
-      category: d.category,
-      status: d.status,
-      source: d.source,
-      year: d.year,
-      season: d.season,
-      editor: d.editor,
-      editionId: d.editionId,
-      fileKind: d.fileKind,
-      hasFile: Boolean(d.r2Key),
-    }))
-    // Defensive: a brand image is an image file, even if a stray PDF were ever filed under that category.
-    .filter((d) => d.category !== "brand_image" || d.fileKind === "image");
+  const documents: DocRow[] = rows.map((d) => ({
+    id: d.id,
+    slug: d.slug,
+    title: d.title,
+    category: d.category,
+    status: d.status,
+    source: d.source,
+    year: d.year,
+    season: d.season,
+    editor: d.editor,
+    editionId: d.editionId,
+    fileKind: d.fileKind,
+    hasFile: Boolean(d.r2Key),
+  }));
   const { matching: _matching, ...list } = queryList(documents, new URL(request.url), spec);
   return { list };
 }

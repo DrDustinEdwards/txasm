@@ -107,7 +107,7 @@ test("a judging result is recorded as an award from the abstract, once, by the m
   assert.equal(row?.edition_id, "ed-a");
   assert.equal(row?.year, "2027");
   assert.equal(row?.placement, "1st");
-  assert.equal(row?.category, "Undergraduate poster");
+  assert.equal(row?.category, "Sample topic");
 
   await assert.rejects(
     da.awardRecords.recordFromJudging(chair, { ...input, placement: "2nd" }),

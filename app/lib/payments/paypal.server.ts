@@ -113,14 +113,22 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
 
   // An order's first capture, as PayPal reports it on the capture call and on a later read of the order.
   function captureOf(order: Json): CaptureResult {
-    const capture = list(obj(list(order.purchase_units)[0]?.payments).captures)[0];
+    const payments = obj(list(order.purchase_units)[0]?.payments);
+    const capture = list(payments.captures)[0];
     const status = str(capture?.status);
     if (!capture || !status) return { status: "failed", reason: "no capture" };
     if (status === "PENDING") return { status: "pending" };
-    // A capture refunded in part since was still taken; the refund is its own record.
-    if (status !== "COMPLETED" && status !== "PARTIALLY_REFUNDED")
-      return { status: "failed", reason: status.toLowerCase() };
-    return { status: "completed", ...taken(capture) };
+    const money = ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(status);
+    if (!money) return { status: "failed", reason: status.toLowerCase() };
+    const read = taken(capture);
+    // A capture refunded since was still taken: the order lists its refunds, and a whole one is the capture's amount.
+    const refundedCents =
+      status === "REFUNDED"
+        ? read.amountCents
+        : list(payments.refunds)
+            .filter((refund) => refund.status === "COMPLETED")
+            .reduce((sum, refund) => sum + (orNull(cents(refund.amount)) ?? 0), 0);
+    return { status: "completed", ...read, refundedCents };
   }
 
   // The provider's record of one capture, or null for one it does not know.

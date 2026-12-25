@@ -4,7 +4,8 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { DB } from "./core";
 import { LINKABLE_STATUSES } from "./people-coauthors";
-import { institutionKey, namedInstitution, normalizeName } from "./people-names";
+import { normalizeName } from "./people-names";
+import { onFile } from "./people-find";
 import { inRealMeeting } from "./real-only";
 
 export type Source = "officer" | "award" | "mentor" | "author" | "served" | "member";
@@ -14,7 +15,7 @@ export interface Entry {
   id: string;
   name: string;
   key: string;
-  institution: string; // institutionKey, for comparing
+  institution: string; // the school it reads as, for comparing: the matcher fills it in
   printedInstitution: string; // as printed, for the person's institution
   /** A mentor field that names several people ("A/B", "A and B"): never matched, only reported. */
   several?: boolean;
@@ -39,7 +40,7 @@ function entry(
     id,
     name: trimmed,
     key,
-    institution: institutionKey(namedInstitution(institution)),
+    institution: "",
     printedInstitution: (institution ?? "").trim(),
     ...(source === "mentor" && SEVERAL_PEOPLE.test(trimmed) ? { several: true } : {}),
   };
@@ -124,23 +125,31 @@ export async function authorEntries(db: DB): Promise<Entry[]> {
     .filter((e): e is Entry => e !== null);
 }
 
-// The lines of the branch's membership list (member_list_entry) not yet loaded and whose address no person has: an
-// address on file decides the person by itself (member-list.ts), so only the rest are matched by name and school.
-export async function memberEntries(db: DB): Promise<Entry[]> {
-  const rows = await db
+/**
+ * The lines of the branch's membership list (member_list_entry) not yet loaded and whose address no person has: an
+ * address on file decides the person by itself (member-list.ts), so only the rest are matched by name and school.
+ */
+export function waitingLines(db: DB) {
+  return db
     .select({
       id: schema.memberListEntry.id,
       given: schema.memberListEntry.givenName,
       family: schema.memberListEntry.familyName,
-      institution: schema.memberListEntry.affiliation,
+      affiliation: schema.memberListEntry.affiliation,
       email: schema.memberListEntry.email,
     })
     .from(schema.memberListEntry)
-    .leftJoin(schema.personEmail, eq(schema.personEmail.email, schema.memberListEntry.email))
+    .leftJoin(
+      schema.personEmail,
+      and(eq(schema.personEmail.email, schema.memberListEntry.email), onFile),
+    )
     .where(and(isNull(schema.memberListEntry.personId), isNull(schema.personEmail.id)));
-  return rows
+}
+
+export async function memberEntries(db: DB): Promise<Entry[]> {
+  return (await waitingLines(db))
     .map((r): Entry | null => {
-      const e = entry("member", r.id, `${r.given} ${r.family}`, r.institution);
+      const e = entry("member", r.id, `${r.given} ${r.family}`, r.affiliation);
       return e ? { ...e, email: r.email } : null;
     })
     .filter((e): e is Entry => e !== null);

@@ -91,7 +91,7 @@ export const paymentRefund = sqliteTable(
 // A dispute the provider opened on a captured payment (PayPal CUSTOMER.DISPUTE.*), or a capture it reversed
 // (PAYMENT.CAPTURE.REVERSED, kind "reversal"). One row per dispute id, kept up to date by each event. returned_cents is
 // the money the provider gave back to the payer under it; the same amount is written to the payment's refunds
-// (payment_refund, key "chargeback:<capture id>") so balances come out the same as for any refund.
+// (payment_refund, key "dispute:<dispute id>" or "reversal:<reversal id>") so balances come out the same as for any refund.
 export const paymentDispute = sqliteTable(
   "payment_dispute",
   {

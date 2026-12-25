@@ -241,13 +241,21 @@ async function main() {
             affiliationOrdinals: ordinals,
           };
         });
-        const counts = await da.abstracts.setContributors(actor, created.id, {
-          affiliations: affiliations.map((aff) => ({ institution: aff.text })),
-          authors: authorInputs,
-        });
-        summary.affiliationsCreated += counts.affiliations;
-        summary.authorsCreated += counts.authors;
-        summary.linksCreated += counts.links;
+        await da.abstracts.update(
+          actor,
+          created.id,
+          {},
+          {
+            affiliations: affiliations.map((aff) => ({ institution: aff.text })),
+            authors: authorInputs,
+          },
+        );
+        summary.affiliationsCreated += affiliations.length;
+        summary.authorsCreated += authorInputs.length;
+        summary.linksCreated += authorInputs.reduce(
+          (n, a) => n + new Set(a.affiliationOrdinals).size,
+          0,
+        );
         summary.abstractsCreated += 1;
       } catch (error) {
         const message =

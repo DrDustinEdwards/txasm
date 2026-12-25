@@ -1,7 +1,9 @@
-import { and, count, eq, getTableColumns, isNotNull, notInArray, or, sql } from "drizzle-orm";
+import { and, count, eq, getTableColumns, isNotNull, or, sql } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import * as schema from "../../db/schema";
+import { inList } from "@dustinedwards/site-runtime/d1";
 import type { DB } from "./core";
+import { mergedGroup, personIdForEmail, provedRow } from "./people-find";
 
 // What deleting a person does. The sign-in side goes: sessions, passkeys, linked
 // accounts and the user row itself, with the email and name. What the person put
@@ -47,6 +49,33 @@ function publicPeople(db: DB) {
 }
 
 export function createAccount(db: DB) {
+  /**
+   * What deleting the account does with each address on its person's record: `proved` are the person's own, `removed`
+   * leave the record, and `listed` are the removed ones no list files again. A person named on a public page keeps the
+   * addresses the branch filed; the ones they added go. An address typed and never confirmed may be somebody else's, so
+   * only the claim itself goes.
+   */
+  async function addressesOf(signIn: string | null) {
+    if (!signIn) return { proved: [], removed: [], listed: [] };
+    const own = signIn.trim().toLowerCase();
+    const personId = await personIdForEmail(db, own);
+    const group = personId ? await mergedGroup(db, personId) : [];
+    const [rows, named] = await Promise.all([
+      db.select().from(schema.personEmail).where(inList(schema.personEmail.personId, group)),
+      publicPeople(db),
+    ]);
+    const isNamed = named.some((row) => group.includes(row.id as string));
+    const leaving = rows.filter((row) => row.source === "account" || !isNamed);
+    const claim = (row: (typeof rows)[number]) => row.source === "account" && !row.verified;
+    const kept = rows.some((row) => row.email === own && !leaving.includes(row));
+    const signInToo = kept ? [] : [own];
+    return {
+      proved: [own, ...rows.filter(provedRow).map((row) => row.email)],
+      removed: [...signInToo, ...leaving.map((row) => row.email)],
+      listed: [...signInToo, ...leaving.filter((row) => !claim(row)).map((row) => row.email)],
+    };
+  }
+
   return {
     // Whether the user holds an active role grant of any kind, which they hand over before deleting: empty when the
     // account can be deleted.
@@ -64,6 +93,7 @@ export function createAccount(db: DB) {
         .select({ email: schema.user.email })
         .from(schema.user)
         .where(eq(schema.user.id, userId));
+      const { proved, removed, listed } = await addressesOf(account?.email ?? null);
       const repoint = ACCOUNT_REFERENCES.map(([table, column]) => {
         const key = Object.entries(getTableColumns(table)).find(([, c]) => c === column)?.[0];
         if (!key) throw new Error(`no column ${column.name} in its table`);
@@ -83,9 +113,10 @@ export function createAccount(db: DB) {
           .update(schema.author)
           .set({ email: null })
           .where(
-            account
-              ? sql`${schema.author.userId} = ${userId} or lower(${schema.author.email}) = ${account.email.toLowerCase()}`
-              : eq(schema.author.userId, userId),
+            or(
+              eq(schema.author.userId, userId),
+              inList(sql`lower(${schema.author.email})`, proved),
+            ),
           ),
         // Health-adjacent and third-party details go now. The name and email stay with the payment record until the
         // meeting is deleted_record_years old; the date written here is what the daily prune goes by (retention.ts).
@@ -99,42 +130,37 @@ export function createAccount(db: DB) {
           })
           .where(
             // One handed to the person it is for is theirs, not the one who registered it: it goes with their own account.
-            account
-              ? or(
-                  and(
-                    eq(schema.registration.registeredById, userId),
-                    eq(schema.registration.heldByAttendee, false),
-                  ),
-                  eq(schema.registration.email, account.email.toLowerCase()),
-                )
-              : and(
-                  eq(schema.registration.registeredById, userId),
-                  eq(schema.registration.heldByAttendee, false),
-                ),
+            or(
+              and(
+                eq(schema.registration.registeredById, userId),
+                eq(schema.registration.heldByAttendee, false),
+              ),
+              inList(schema.registration.email, proved),
+            ),
           ),
-        ...(account
-          ? [
-              // A faculty mentor's own address, typed on a student's abstract, goes with the mentor's account.
-              db
-                .update(schema.abstract)
-                .set({ mentorEmail: null, mentorName: null })
-                .where(sql`lower(${schema.abstract.mentorEmail}) = ${account.email.toLowerCase()}`),
-              // A meeting plan's contact with this address keeps the name the organizers typed, and loses how to reach them.
-              db
-                .update(schema.planContact)
-                .set({ email: null, phone: null })
-                .where(eq(schema.planContact.email, account.email.toLowerCase())),
-              // The address no longer finds the person, unless the person is named on a public page.
-              db
-                .delete(schema.personEmail)
-                .where(
-                  and(
-                    eq(schema.personEmail.email, account.email.toLowerCase()),
-                    notInArray(schema.personEmail.personId, publicPeople(db)),
-                  ),
-                ),
-            ]
-          : []),
+        // A faculty mentor's own address, typed on a student's abstract, goes with the mentor's account.
+        db
+          .update(schema.abstract)
+          .set({ mentorEmail: null, mentorName: null })
+          .where(inList(sql`lower(${schema.abstract.mentorEmail})`, proved)),
+        // A meeting plan's contact with this address keeps the name the organizers typed, and loses how to reach them.
+        db
+          .update(schema.planContact)
+          .set({ email: null, phone: null })
+          .where(inList(schema.planContact.email, proved)),
+        // The addresses no longer find the person, and the nightly job has no list left to file them from again.
+        db.delete(schema.personEmail).where(inList(schema.personEmail.email, removed)),
+        db
+          .delete(schema.contactImport)
+          .where(inList(sql`lower(trim(${schema.contactImport.email}))`, listed)),
+        // The branch's membership list keeps its line; loading it does not file the address again.
+        db
+          .update(schema.memberListEntry)
+          .set({ emailAdded: true })
+          .where(inList(schema.memberListEntry.email, listed)),
+        db
+          .delete(schema.undeliverableAddress)
+          .where(inList(schema.undeliverableAddress.email, listed)),
         ...repoint,
       ]);
     },

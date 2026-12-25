@@ -37,6 +37,12 @@ ADMIN_IDLE_SECRET=
 # Unset or shorter: both are refused.
 CARREL_SITE_KEY=
 OPERATOR_TOKEN=
+# The bearer for the admin API (/api/admin, docs/admin-mcp.md), 32 characters or more, and never OPERATOR_TOKEN's value.
+ADMIN_OPERATOR_TOKEN=
+
+# Cloudflare's email suppression list (docs/mail.md): the weekly read and Clear Bounce. Unset: neither reaches Cloudflare.
+CLOUDFLARE_ACCOUNT_ID=
+EMAIL_SUPPRESSIONS_TOKEN=
 
 # "1" or "true" shows the maintenance page instead of the site.
 MAINTENANCE=

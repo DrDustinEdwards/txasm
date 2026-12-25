@@ -76,6 +76,42 @@ test("the tools act as the main admin and say a bad argument plainly", async () 
     meeting: "CSV meeting",
     abstractsOnProgram: 0,
     presenters: 0,
+    wouldEmail: 0,
+    emailedInLast12Hours: 0,
+    leftForAnotherRun: 0,
+  });
+  assert.equal(
+    (await call("add_school", { person_id: "p", institution: "Rice", current: "true" })).body.error,
+    "current is true or false.",
+  );
+});
+
+test("the presenter-times preview counts who one run would mail", async () => {
+  workerEnv.RATE_LIMITER = countingLimiter().limiter;
+  const run = (sql: string) => db.prepare(sql).run();
+  await run("UPDATE edition SET status = 'scheduled' WHERE id = 'ed-csv'");
+  await run(
+    "INSERT INTO program_session (id, edition_id, title, starts_at, ends_at, created_at, updated_at) VALUES ('ps', 'ed-csv', 'Talks', 1900000000000, 1900003600000, 1, 1)",
+  );
+  await run(
+    "INSERT INTO program_item (id, session_id, kind, abstract_id, created_at, updated_at) VALUES ('pi', 'ps', 'talk', 'a-f', 1, 1)",
+  );
+  for (let i = 0; i < 43; i += 1) {
+    await run(
+      `INSERT INTO author (id, abstract_id, first_name, last_name, email, is_presenting, ordinal, created_at) VALUES ('au-${i}', 'a-f', 'P', 'N${i}', 'p${i}@example.com', 1, ${i}, 1)`,
+    );
+  }
+  await run(
+    `INSERT INTO sent_email (id, edition_id, kind, to_email, subject, outcome, created_at) VALUES ('se', 'ed-csv', 'presenter_times', 'p0@example.com', 'S', 'sent', ${Date.now()})`,
+  );
+  const preview = await call("email_presenter_times", { meeting: "csv-2027", dry_run: true });
+  assert.deepEqual(preview.body.data, {
+    meeting: "CSV meeting",
+    abstractsOnProgram: 1,
+    presenters: 43,
+    wouldEmail: 40,
+    emailedInLast12Hours: 1,
+    leftForAnotherRun: 2,
   });
 });
 

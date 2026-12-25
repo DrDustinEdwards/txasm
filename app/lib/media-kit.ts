@@ -35,7 +35,7 @@ export const TYPEFACES: readonly Typeface[] = [
   { name: "Inter", use: "All text and headings on the site" },
   {
     name: "Source Serif 4",
-    use: "Printed documents: the abstract book, program covers, receipts, certificates and badges",
+    use: "Printed documents: the abstract book, program covers, receipts, certificates, and badges",
   },
 ];
 

@@ -44,6 +44,11 @@ async function seed() {
         "INSERT INTO meeting_role (id, edition_id, role, name, person_id, created_at, updated_at) VALUES ('mr-t', ?, 'organizer', 'Rehearsal Person', 'p-test', 1, 1)",
       )
       .bind(id),
+    db
+      .prepare(
+        "INSERT INTO document (id, category, status, source, gen_status, title, year, season, edition_id, slug, r2_key, created_at, updated_at) VALUES ('doc-t', 'program', 'published', 'generated', 'ready', 'Rehearsal Program', 2200, 'fall', ?, 'test-fall-2200-program', 'generated/t.pdf', 1, 1)",
+      )
+      .bind(id),
   ]);
   const fee = (await db
     .prepare("SELECT id FROM registration_category WHERE edition_id = ? LIMIT 1")
@@ -83,8 +88,11 @@ test("a test meeting is in no public listing", async () => {
   assert.equal(shows(await da.editions.listUpcoming()), false);
   assert.equal(shows(await da.programSessions.listSlugsWithProgram()), false);
   assert.equal(shows(await da.documents.listMeetingDocuments()), false);
+  assert.equal(shows(await da.documents.listByCategory("program")), false);
+  assert.equal(shows(await da.documents.listRecent(["program"], 50)), false);
+  assert.equal(await da.documents.getBySlug("test-fall-2200-program"), null);
   assert.equal(shows(await da.publicAbstracts.search("Rehearsal")), false);
-  assert.equal(await da.editions.countAbstractsOpenedBetween(new Date(0), new Date()), 0);
+  assert.equal(await da.editions.countDatesPassed(new Date(0), new Date()), 0);
   // The real meeting is still listed: the rule hides the test meeting and nothing else.
   assert.ok(
     (await da.editions.listPublic()).length + (await da.editions.listUpcoming()).length > 0,
@@ -132,7 +140,12 @@ test("nothing in a test meeting counts toward a person, a membership, an award o
   );
   const awards = await da.awards.listWithStats();
   assert.equal(awards.find((a) => a.slug === "honor-prize")?.recipientCount ?? 0, 0);
-  assert.equal((await da.awardRecipients.listForAward("aw-t")).length, 0);
+  assert.deepEqual((await da.awards.getBySlug("honor-prize")).years, []);
+  // The admin's list keeps it, marked, so it can be opened and removed.
+  assert.deepEqual(
+    (await da.awardRecipients.listForAward("aw-t")).map((r) => [r.id, r.isTest]),
+    [["ar-t", true]],
+  );
   assert.equal(
     JSON.stringify(await da.awardRecipients.search("Rehearsal")).includes("p-test"),
     false,

@@ -7,6 +7,7 @@ import { Empty } from "capsomer/react/empty";
 import { Pill } from "capsomer/react/status";
 import type { Route } from "./+types/admin.editions.$editionId.review.$abstractId";
 import { AdminPage } from "~/components/admin-page";
+import { ConfirmForm } from "~/components/confirm-form";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { refuse, requireChairEdition } from "~/lib/auth.server";
@@ -27,6 +28,12 @@ import { RichText } from "capsomer/react/trusted-html";
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Reviews"));
 }
+
+// What the edit page did, when it sent the chair back here.
+const DONE: Record<string, string> = {
+  saved: "Changes saved.",
+  withdrawn: "Abstract withdrawn.",
+};
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, da, edition } = await requireChairEdition(request, params.editionId);
@@ -95,7 +102,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   ];
   return {
     edition,
-    abstract: { id: abstract.id, title: abstract.title },
+    abstract: { id: abstract.id, title: abstract.title, status: abstract.status },
+    done: DONE[new URL(request.url).searchParams.get("done") ?? ""] ?? null,
     facts,
     reviews,
     withheld,
@@ -111,7 +119,8 @@ function recommendationLabel(value: string | null) {
 const REC_TONES = { accept: "ok", revise: "warn", reject: "muted" } as const;
 
 export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
-  const { edition, abstract, facts, reviews, withheld } = loaderData;
+  const { edition, abstract, facts, reviews, withheld, done } = loaderData;
+  const editPage = `/abstracts/${abstract.id}/edit`;
   return (
     <AdminPage
       title={<RichText as="span" html={abstract.title} fallback="an untitled abstract" />}
@@ -120,11 +129,32 @@ export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
       parent={{ label: "Reviewers", href: `/admin/editions/${edition.id}/review` }}
       badges={withheld ? null : <Pill tone="muted">{plural(reviews.length, "review")}</Pill>}
       actions={
-        <ButtonLink to={`/admin/editions/${edition.id}/decisions`} variant="primary">
-          Open Decisions
-        </ButtonLink>
+        <>
+          <ButtonLink to={`/admin/editions/${edition.id}/decisions`} variant="primary">
+            Open Decisions
+          </ButtonLink>
+          {withheld || abstract.status === "withdrawn" ? null : (
+            <>
+              <ButtonLink to={editPage}>Edit Abstract</ButtonLink>
+              <ConfirmForm
+                intent="withdraw"
+                fields={{}}
+                action={editPage}
+                variant="danger"
+                confirm={{
+                  title: "Withdraw this abstract?",
+                  lead: "It leaves the meeting, and its author is emailed. You cannot undo this.",
+                  action: "Withdraw Abstract",
+                }}
+              >
+                Withdraw Abstract
+              </ConfirmForm>
+            </>
+          )}
+        </>
       }
     >
+      {done ? <Banner tone="ok">{done}</Banner> : null}
       <FactList facts={facts} />
       {withheld ? (
         <Banner tone="info">
@@ -163,7 +193,7 @@ export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
                   {review.overallComment ? (
                     <Stack gap={1}>
                       <Text as="h2" size="small" weight="strong">
-                        Comment to the Author
+                        Comment to the Chairs and Reviewers
                       </Text>
                       <RichText
                         className="cap-text"

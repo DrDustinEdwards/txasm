@@ -3,7 +3,7 @@
 // fires warns as "never ran".
 //
 // Every minute: site-api's upkeep (Carrel's failed hooks tried again), with 50 seconds so a hung run never runs into the
-// next minute's, the purge of the stored pages when a meeting's abstracts go public, and the re-render of stale pages.
+// next minute's, the purge of the stored pages when a meeting's window opens or closes or its abstracts go public, and the re-render of stale pages.
 // Daily at 03:00 UTC: the nightly D1 backup, the uploads copy, the page dates, the retention prune, the people links
 // and the 404 and auth-event pruning, each stopped at its own timeout below. Weekly, Sundays at 03:00 UTC: the read of
 // Cloudflare's email suppression list. The dump must land before capsid-backups' 11:23 UTC Amazon copy, or the copy
@@ -21,7 +21,7 @@ import { runCarrelMaintenance } from "~/lib/carrel/handler.server";
 import { rerenderStalePages } from "~/lib/carrel/render.server";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { getDataAccess, getRetention } from "~/lib/data-access";
-import { purgeWhenAbstractsOpen } from "~/lib/abstracts-open.server";
+import { purgeWhenDatesPass } from "~/lib/meeting-dates.server";
 import { runPageDates } from "~/lib/page-dates.server";
 import { syncSuppressions } from "~/lib/suppression-sync.server";
 import { getPaymentEvents } from "~/lib/data-access";
@@ -45,14 +45,15 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
   return {
     [MINUTE_CRON]: [
       siteApiMaintenanceJob(() => runCarrelMaintenance(env)),
-      // A scheduled meeting's abstracts go public on their own date: the stored pages are purged at that minute.
+      // Registration and submission open and close, and abstracts go public, on their own dates: the stored pages are
+      // purged at that minute.
       {
-        name: "abstracts-public",
+        name: "meeting-dates",
         everyMinutes: 1,
         timeoutMs: 20_000,
         run: async () => {
-          const opened = await purgeWhenAbstractsOpen(env);
-          if (opened) logEvent("abstracts_public", { meetings: opened });
+          const passed = await purgeWhenDatesPass(env);
+          if (passed) logEvent("meeting_dates_passed", { meetings: passed });
         },
       },
       // A page a Prelum upgrade left on an older render is stored again within a minute of the deploy.

@@ -255,8 +255,8 @@ export const TOOLS: ToolDefinition<ToolEnv>[] = [
       title: "Email presenters their times",
       description:
         "Emails each presenter on a meeting's published program their day, time, session and room, one mail per " +
-        "person, with an optional note at the top; anyone mailed in the last 12 hours is skipped. The first call " +
-        "counts who would get it and sends nothing. Sent email cannot be recalled.",
+        "person, with an optional note at the top; anyone mailed in the last 12 hours is skipped, and one run " +
+        "mails at most 40. The first call counts who would get it and sends nothing. Sent email cannot be recalled.",
       inputSchema: z.strictObject({
         meeting: meetingSchema,
         note: z

@@ -10,7 +10,7 @@ import {
   firstOrNotFound,
   ValidationError,
 } from "./core";
-import { heldEditionMeetings, summarizeTrail } from "../trail";
+import { heldEditionMeetings } from "../trail";
 import { SEASONS, type Season } from "../vocab";
 import { realMeeting } from "./real-only";
 
@@ -74,6 +74,9 @@ function validateMeeting(input: TrailMeetingInput) {
 const cityLabel = (city: { name: string; region: string | null }) =>
   city.region ? `${city.name}, ${city.region}` : city.name;
 
+const CITY_TAKEN = "A city with this name is already on the Trail.";
+const MEETING_TAKEN = "The Trail already has a meeting for this season and year.";
+
 export function createTrail(db: DB) {
   async function storedMeetings() {
     return (
@@ -134,11 +137,6 @@ export function createTrail(db: DB) {
       return new Set(rows.map((r) => `${r.season}-${r.year}`));
     },
 
-    /** Public, read-only: meetings held, host cities and first year, for the home page's facts. */
-    async summary() {
-      return summarizeTrail(await meetings());
-    },
-
     // Public: the Trail page and its map.
     // `stored` leaves out the meetings read from editions: the admin edits only the trail's own rows.
     async getPage({ stored = false }: { stored?: boolean } = {}) {
@@ -172,7 +170,7 @@ export function createTrail(db: DB) {
         .select({ id: schema.trailCity.id })
         .from(schema.trailCity)
         .where(eq(schema.trailCity.name, values.name));
-      if (existing) throw new AlreadyExistsError();
+      if (existing) throw new AlreadyExistsError(CITY_TAKEN);
       const [created] = await db.insert(schema.trailCity).values(values).returning();
       return created;
     },
@@ -184,7 +182,7 @@ export function createTrail(db: DB) {
         .select({ id: schema.trailCity.id })
         .from(schema.trailCity)
         .where(and(eq(schema.trailCity.name, values.name), ne(schema.trailCity.id, id)));
-      if (taken) throw new AlreadyExistsError();
+      if (taken) throw new AlreadyExistsError(CITY_TAKEN);
       return firstOrNotFound(
         db.update(schema.trailCity).set(values).where(eq(schema.trailCity.id, id)).returning(),
       );
@@ -216,7 +214,7 @@ export function createTrail(db: DB) {
             eq(schema.trailMeeting.season, values.season),
           ),
         );
-      if (existing) throw new AlreadyExistsError();
+      if (existing) throw new AlreadyExistsError(MEETING_TAKEN);
       const [created] = await db.insert(schema.trailMeeting).values(values).returning();
       return created;
     },
@@ -234,7 +232,7 @@ export function createTrail(db: DB) {
             ne(schema.trailMeeting.id, id),
           ),
         );
-      if (taken) throw new AlreadyExistsError();
+      if (taken) throw new AlreadyExistsError(MEETING_TAKEN);
       return firstOrNotFound(
         db
           .update(schema.trailMeeting)

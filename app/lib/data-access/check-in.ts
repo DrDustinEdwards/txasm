@@ -1,5 +1,5 @@
-import { and, asc, eq, isNull, or } from "drizzle-orm";
-import { inList, isUniqueViolation, likeContains } from "@dustinedwards/site-runtime/d1";
+import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
+import { inList, likeContains } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { dueCentsOf } from "../registration-money";
 import { controlsWhere, registeredForMe } from "./registration-attendee";
@@ -40,30 +40,32 @@ export function codeFrom(input: string): string | null {
 
 type Registration = typeof schema.registration.$inferSelect;
 
-/** The code a registration's QR holds, made now if it has none: only while it has none, so two first looks at once leave one. */
-export async function ensureCheckInCode(
+/**
+ * The code each registration's QR holds, by registration. Those with none get one now, in two statements however many
+ * there are, and only while they have none, so two first looks at once leave one.
+ */
+export async function ensureCheckInCodes(
   db: DB,
-  row: Pick<Registration, "id" | "checkInCode">,
-): Promise<string> {
-  if (row.checkInCode) return row.checkInCode;
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const code = newCheckInCode();
-    try {
-      await db
-        .update(schema.registration)
-        .set({ checkInCode: code })
-        .where(and(eq(schema.registration.id, row.id), isNull(schema.registration.checkInCode)));
-    } catch (error) {
-      if (isUniqueViolation(error)) continue;
-      throw error;
-    }
-    const current = await db.query.registration.findFirst({
-      columns: { checkInCode: true },
-      where: eq(schema.registration.id, row.id),
-    });
-    if (current?.checkInCode) return current.checkInCode;
-  }
-  throw new Error("could not make a check-in code");
+  rows: Pick<Registration, "id" | "checkInCode">[],
+): Promise<Map<string, string>> {
+  const codes = new Map(
+    rows.flatMap((row) => (row.checkInCode ? [[row.id, row.checkInCode]] : [])),
+  );
+  const without = rows.filter((row) => !row.checkInCode).map((row) => row.id);
+  if (without.length === 0) return codes;
+  const made = JSON.stringify(Object.fromEntries(without.map((id) => [id, newCheckInCode()])));
+  await db
+    .update(schema.registration)
+    .set({
+      checkInCode: sql`(SELECT value FROM json_each(${made}) WHERE key = registration.id)`,
+    })
+    .where(and(inList(schema.registration.id, without), isNull(schema.registration.checkInCode)));
+  const now = await db
+    .select({ id: schema.registration.id, checkInCode: schema.registration.checkInCode })
+    .from(schema.registration)
+    .where(inList(schema.registration.id, without));
+  for (const row of now) if (row.checkInCode) codes.set(row.id, row.checkInCode);
+  return codes;
 }
 
 // The desk side of a registration: the code its QR holds, and finding a person to check in. Checking in is the
@@ -111,13 +113,12 @@ export function createCheckIn(db: DB) {
           .from(schema.edition)
           .where(inList(schema.edition.id, [...new Set(rows.map((row) => row.editionId))]))
       : [];
-    return Promise.all(
-      rows.map(async (row) => ({
-        ...row,
-        checkInCode: await ensureCheckInCode(db, row),
-        edition: editions.find((e) => e.id === row.editionId) ?? null,
-      })),
-    );
+    const codes = await ensureCheckInCodes(db, rows);
+    return rows.map((row) => ({
+      ...row,
+      checkInCode: codes.get(row.id) ?? "",
+      edition: editions.find((e) => e.id === row.editionId) ?? null,
+    }));
   };
 
   return {
@@ -181,22 +182,28 @@ export function createCheckIn(db: DB) {
       return view(row, (await itemsOf([row]))(row));
     },
 
-    /** People whose name, address or institution holds the typed text, active registrations first. */
+    /** People whose name, badge name, or address holds every word typed, active registrations first. */
     async search(actor: Actor, editionId: string, query: string) {
       if (!runsRegistrations(actor, editionId)) throw new ForbiddenError();
-      const term = clampSearchTerm(query);
-      if (term.length < 2) return [];
+      const words = query
+        .split(/[\s,]+/)
+        .map(clampSearchTerm)
+        .filter(Boolean)
+        .slice(0, 6);
+      if (!words.some((word) => word.length > 1)) return [];
       const rows = await db
         .select()
         .from(schema.registration)
         .where(
           and(
             eq(schema.registration.editionId, editionId),
-            or(
-              likeContains(schema.registration.lastName, term),
-              likeContains(schema.registration.firstName, term),
-              likeContains(schema.registration.email, term),
-              likeContains(schema.registration.badgeName, term),
+            ...words.map((word) =>
+              or(
+                likeContains(schema.registration.lastName, word),
+                likeContains(schema.registration.firstName, word),
+                likeContains(schema.registration.email, word),
+                likeContains(schema.registration.badgeName, word),
+              ),
             ),
           ),
         )

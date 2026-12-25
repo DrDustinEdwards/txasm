@@ -197,7 +197,7 @@ export default function EditionPresenters({ loaderData }: Route.ComponentProps) 
         columns={columns}
         caption="Accepted abstracts and their presenters"
         noun="presenters"
-        searchLabel="Search by Presenter, Title or Code"
+        searchLabel="Search by Presenter, Title, or Code"
         rowName={(row) => row.name}
         empty={
           <Empty
@@ -266,8 +266,9 @@ export default function EditionPresenters({ loaderData }: Route.ComponentProps) 
             <input type="hidden" name="intent" value="times" />
             <Text size="small" tone="muted">
               Each presenter of the {scheduled === 1 ? "abstract" : `${scheduled} abstracts`} on the
-              published program gets its day, time, session and room, and a link to its page, which
-              has an Add to Calendar button. Anyone emailed in the last 12 hours is skipped.
+              published program gets its day, time, session, and room, and a link to its page, which
+              has an Add to Calendar button. Anyone emailed in the last 12 hours is skipped, and one
+              click emails at most 40 people.
             </Text>
             <Field label="Note at the Top (Optional)">
               <textarea id="note" name="note" rows={3} maxLength={2000} className="cap-input" />
@@ -281,7 +282,7 @@ export default function EditionPresenters({ loaderData }: Route.ComponentProps) 
                 confirm={{
                   title: "Email presenters their times?",
                   body: [
-                    `Each presenter on the ${edition.name} program gets their day, time and room. Sent email cannot be recalled.`,
+                    `Each presenter on the ${edition.name} program gets their day, time, and room. Sent email cannot be recalled.`,
                   ],
                   action: "Send Emails",
                 }}

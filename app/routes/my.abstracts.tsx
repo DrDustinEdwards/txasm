@@ -247,9 +247,9 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
                       <Link to={`/abstracts/${abstract.id}/edit`}>
                         {abstract.status === "draft"
                           ? "Continue"
-                          : abstract.status === "withdrawn"
-                            ? "View"
-                            : "View or edit"}
+                          : abstract.editable
+                            ? "View or edit"
+                            : "View"}
                         <span className="cap-sr-only">
                           {" "}
                           {plainTitle(abstract.title, "untitled draft")}

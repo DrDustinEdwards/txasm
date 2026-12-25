@@ -14,6 +14,7 @@ import { PARENT_ORGANIZATION } from "./brand";
 import type { PageSearch, PlatformSettings } from "./data-access";
 import { CATEGORY_PATHS } from "./document-nav";
 import { MEETING_ZONE, centralDay, meetingDay, splitName } from "./format";
+import { isVirtualPlace } from "./meeting-display";
 
 type RootData = { settings?: PlatformSettings; origin?: string };
 type Matches = ReadonlyArray<{ id: string; loaderData?: unknown } | undefined>;
@@ -214,23 +215,20 @@ function organizationLd(labels: SiteLabels) {
 
 /**
  * A meeting date as schema.org wants it. A date with no time of day is a calendar day ("2026-10-15", no zone): one stored
- * at midnight UTC (the archive's) or at midnight Central (what the edition form saves when only the day is typed). Taking
- * the Central day of the second keeps the last day of a meeting in its range: "Ends 16 Oct, 00:00" means the 16th. Any
+ * at midnight Central (what the edition form and the importer save when only the day is given). Taking its Central day keeps the last day of a meeting in its range: "Ends 16 Oct, 00:00" means the 16th. Any
  * other value is an instant.
  */
 export function eventDate(value: Date | string | null): string | undefined {
   if (!value) return undefined;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return undefined;
-  const iso = date.toISOString();
-  if (iso.endsWith("T00:00:00.000Z")) return iso.slice(0, 10);
   const clock = new Intl.DateTimeFormat("en-GB", {
     timeZone: MEETING_ZONE,
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
   }).format(date);
-  return clock === "00:00" ? centralDay(date) : iso;
+  return clock === "00:00" ? centralDay(date) : date.toISOString();
 }
 
 /** "Houston, TX" as a PostalAddress; a city with no state is the locality alone. */
@@ -265,24 +263,28 @@ interface MeetingFacts {
 export function meetingLd(labels: SiteLabels, edition: MeetingFacts, path: string) {
   const startDate = eventDate(edition.meetingStartsAt);
   if (!startDate || !(edition.venueName || edition.city)) return null;
+  const url = `${SITE_ORIGIN}${path}`;
+  const online = isVirtualPlace(edition.city ?? edition.venueName);
   const locality = edition.city ? eventAddress(edition.city) : undefined;
   const street = edition.venueAddress?.trim();
   return thing("Event", {
     "@id": `${SITE_ORIGIN}${path}#event`,
     name: edition.name,
-    description: `The ${edition.name} of the ${labels.full}${edition.city ? `, in ${edition.city}` : ""}.`,
-    url: `${SITE_ORIGIN}${path}`,
+    description: `The ${edition.name} of the ${labels.full}${online ? ", held online" : edition.city ? `, in ${edition.city}` : ""}.`,
+    url,
     image: [`${SITE_ORIGIN}/og-card.png`],
     startDate,
     endDate: eventDate(edition.meetingEndsAt) ?? undefined,
     eventStatus: "https://schema.org/EventScheduled",
-    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-    location: thing("Place", {
-      name: edition.venueName ?? edition.city,
-      address: street
-        ? { ...(locality ?? thing("PostalAddress", {})), streetAddress: street }
-        : locality,
-    }),
+    eventAttendanceMode: `https://schema.org/${online ? "Online" : "Offline"}EventAttendanceMode`,
+    location: online
+      ? thing("VirtualLocation", { url })
+      : thing("Place", {
+          name: edition.venueName ?? edition.city,
+          address: street
+            ? { ...(locality ?? thing("PostalAddress", {})), streetAddress: street }
+            : locality,
+        }),
     organizer: { "@type": "Organization", name: labels.name, url: `${SITE_ORIGIN}/` },
   });
 }

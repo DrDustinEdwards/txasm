@@ -202,10 +202,28 @@ test("a refunded, canceled or waived registration gets a receipt that never asks
     /Registration fees are not refunded after March 6, 2027/,
   );
 
-  const refunded = page({ paymentStatus: "refunded", status: "canceled" });
+  // What was paid and returned, not the total as it stands now.
+  const refunded = page({
+    paymentStatus: "refunded",
+    status: "canceled",
+    totalCents: 6000,
+    paymentsCents: 15000,
+    receivedCents: 0,
+  });
   assert.match(refunded, /<h1>Receipt<\/h1>/);
   assert.match(refunded, /<td>Refunded<\/td><td class="amount">\$150\.00<\/td>/);
+  assert.match(refunded, /<td>Total paid<\/td><td class="amount">\$150\.00<\/td>/);
   assert.doesNotMatch(refunded, /Total due|Mail a check/);
+
+  // An invoice asks for what is still owed, and a canceled registration's payment is owed back.
+  const partly = page({ paymentStatus: "unpaid", balanceCents: 9000, waivedCents: 6000 });
+  assert.match(partly, /<td>Waived<\/td><td class="amount">\$60\.00<\/td>/);
+  assert.match(partly, /<td>Total due<\/td><td class="amount">\$90\.00<\/td>/);
+  const late = { paymentStatus: "unpaid", status: "canceled", receivedCents: 15000 } as const;
+  assert.match(
+    page({ ...late, refundOwedCents: 15000 }),
+    /<td>Owed back to you<\/td><td class="amount">\$150\.00<\/td>/,
+  );
 
   const canceled = page({ paymentStatus: "unpaid", status: "canceled" });
   assert.match(canceled, /<h1>Receipt<\/h1>/);

@@ -27,7 +27,6 @@ export const TEST_MAIL_PREFIX = "[Test]";
 
 /** The label the Test Payment button and the receipts carry. */
 export const TEST_PAYMENT_LABEL = "Test Payment";
-export const REAL_PAYMENT_LABEL = "Real Payment";
 
 /** Headers on every page of a test meeting: kept out of caches, referrers and search. */
 export const TEST_PAGE_HEADERS = {
@@ -46,6 +45,7 @@ export const MEETING_PARAMS = [
   "abstractId",
   "registrationId",
   "assignmentId",
+  "document",
 ] as const;
 
 export type MeetingParams = Partial<Record<(typeof MEETING_PARAMS)[number], string | undefined>>;

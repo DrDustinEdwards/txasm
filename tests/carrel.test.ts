@@ -6,6 +6,7 @@ import { runConformance } from "@dustinedwards/site-api/conformance";
 import { d1SiteApiStore } from "@dustinedwards/site-api/store";
 import { memoryLimiter } from "@dustinedwards/site-api/testing";
 import { createCarrelAdapter } from "../app/lib/carrel/adapter.server";
+import { getCarrelPages } from "../app/lib/data-access";
 import { applyMigrations } from "./d1";
 import { MIGRATED_NOMINATION_DEADLINE } from "./migrated-content";
 import { storageOnly } from "./miniflare-options";
@@ -300,6 +301,60 @@ test("a draft stays off the live page, a publish puts it there, and each write i
   });
   assert.equal(back.status, 200);
   assert.notEqual((await live2())!.published_at, null);
+});
+
+test("of two saves made from one version, the second is refused and leaves no revision", async () => {
+  const pages = getCarrelPages({ DB: db } as unknown as Env);
+  const current = (await pages.get("award-nominations"))!;
+  const save = (changeId: string) =>
+    pages.write("award-nominations", {
+      event: "save",
+      changeId,
+      version: changeId,
+      source: changeId,
+      current,
+      fields: { source: changeId },
+    });
+  assert.equal(await save("chg_first"), true);
+  assert.equal(await save("chg_second"), false);
+  assert.equal((await pages.get("award-nominations"))!.source, "chg_first");
+  const kept = (await pages.revisions("award-nominations")).map((r) => r.changeId);
+  assert.ok(kept.includes("chg_first") && !kept.includes("chg_second"));
+
+  // Through the adapter, a page changed between its read and its write answers as a version conflict.
+  const down = (await pages.get("award-nominations"))!;
+  const racing = createCarrelAdapter({
+    DB: new Proxy(db, {
+      get(target, key) {
+        const value = Reflect.get(target, key) as (...args: unknown[]) => unknown;
+        if (key !== "batch") return value.bind(target);
+        return async (...args: unknown[]) => {
+          await target
+            .prepare("UPDATE page SET source = 'theirs' WHERE slug = 'award-nominations'")
+            .run();
+          return value.apply(target, args);
+        };
+      },
+    }),
+  } as unknown as Env);
+  const read = (await racing.content.get("award-nominations"))!;
+  await assert.rejects(
+    async () =>
+      racing.content.unpublish!("award-nominations", {
+        changeId: "chg_late",
+        expectedVersion: read.version,
+      }),
+    { name: "VersionConflictError" },
+  );
+  assert.equal((await pages.get("award-nominations"))!.source, "theirs");
+  await pages.write("award-nominations", {
+    event: "save",
+    changeId: "chg_restore",
+    version: "restored",
+    source: current.source,
+    current: { ...down, source: "theirs" },
+    fields: { source: current.source },
+  });
 });
 
 test("a schedule is refused: Carrel holds it, so the page never stores an update waiting", async () => {

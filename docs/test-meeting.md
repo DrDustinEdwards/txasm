@@ -4,9 +4,9 @@ A test meeting is a meeting nobody can find, reachable only by a private link an
 
 ## Making one
 
-- Admins only. On the Meetings page, **New Test Meeting** makes one named from the platform settings (short name, else organization name, then "Test Meeting"), dated ahead, with the fees, abstract topics and review criteria of the most recent real meeting, plus one fee, **Real Payment Test** ($1.00, "For testing online payment. Not a real registration.") marked Real Payment.
+- Admins only. On the Meetings page, **New Test Meeting** makes one named from the platform settings (short name, else organization name, then "Test Meeting"), dated ahead, with the fees, abstract topics, and review criteria of the most recent real meeting that has fees, plus one fee, **Real Payment Test** ($1.00, "For testing online payment. Not a real registration.") marked Real Payment.
 - A test meeting takes a seat (season and year) from the far end of the calendar (year 2200 downward), because a season and year are unique and a real meeting must never lose one. Its address is `test-<season>-<year>`.
-- On a meeting's settings page an admin can also **Make This a Test Meeting**, but only while it has no registrations, payments or abstracts. The switch is checked again in the same statement that sets it. A test meeting never becomes a real one: a database trigger (`ck_edition_stays_test`) refuses it.
+- On a meeting's settings page an admin can also **Make This a Test Meeting**, but only while it has no registrations, payments or abstracts. The switch is checked again in the same statement that sets it. It keeps its season and year, so it never takes a real meeting's address. A test meeting never becomes a real one: a database trigger (`ck_edition_stays_test`) refuses it.
 - **Delete Test Meeting** (admins only, confirmed with the counts) deletes the meeting and everything under it. The data layer refuses to delete a meeting that is not a test meeting (`da.testMeetings.remove`, tested).
 
 ## The private link
@@ -19,7 +19,7 @@ A test meeting is a meeting nobody can find, reachable only by a private link an
 
 ## The one guard
 
-`app/lib/test-meeting-guard.server.ts` is the root middleware (`app/root.tsx`). For every request whose route names a meeting (`slug`, `editionId`, `abstractId`, `registrationId`, `assignmentId`; `MEETING_PARAMS` in `app/lib/test-meeting-access.ts`) it resolves the meeting and, if it is a test meeting, lets the request through only with its cookie or when the signed-in person runs it (an admin, its chair, or an officer with Meetings or Registrations). Everyone else gets a 404 identical to a missing page. Pages it lets through carry `Referrer-Policy: no-referrer`, `Cache-Control: private, no-store` and `X-Robots-Tag: noindex, nofollow`, and `/test-meeting/` is disallowed in robots.txt.
+`app/lib/test-meeting-guard.server.ts` is the root middleware (`app/root.tsx`). For every request whose route names a meeting (`slug`, `editionId`, `abstractId`, `registrationId`, `assignmentId`, or `document`, the slug of one of its documents; `MEETING_PARAMS` in `app/lib/test-meeting-access.ts`) it resolves the meeting and, if it is a test meeting, lets the request through only with its cookie or when the signed-in person runs it (an admin, its chair, or an officer with Meetings or Registrations). Everyone else gets a 404. It is drawn without the site's header, unlike a missing page's, because the guard answers before any page is read. Pages it lets through carry `Referrer-Policy: no-referrer`, `Cache-Control: private, no-store` and `X-Robots-Tag: noindex, nofollow`, and `/test-meeting/` is disallowed in robots.txt.
 
 A new route that names a meeting by a new parameter must add it to `MEETING_PARAMS`; `tests/test-meeting-access.test.ts` fails for any route parameter that is neither a meeting parameter nor listed as naming no meeting.
 
@@ -35,14 +35,14 @@ Every public and admin page of a test meeting shows a warning banner: "Test Meet
 
 ## Payments
 
-Which provider takes a cart is decided on the server (`channelFor`/`channelOf` in `app/lib/data-access/payments.ts`) and never from a form or a query word:
+Which provider takes a cart is decided on the server (`channelFor`/`channelOf` in `app/lib/data-access/payment-channel.ts`) and never from a form or a query word:
 
-| Meeting | Cart                                      | Provider                                       |
-| ------- | ----------------------------------------- | ---------------------------------------------- |
-| Real    | any                                       | Live PayPal, always                            |
-| Test    | every registration has a Real Payment fee | Live PayPal (real money)                       |
-| Test    | no Real Payment fee                       | Test Payment (pretend, no network)             |
-| Test    | both kinds                                | Refused (`MIXED_CART`); pay for one kind first |
+| Meeting | Cart                                       | Provider                                                              |
+| ------- | ------------------------------------------ | --------------------------------------------------------------------- |
+| Real    | any                                        | Live PayPal, always                                                   |
+| Test    | every fee that costs money is Real Payment | Live PayPal (real money)                                              |
+| Test    | no Real Payment fee                        | Test Payment (pretend, no network)                                    |
+| Test    | both kinds                                 | Refused (`MIXED_CART`); register and pay for one kind, then the other |
 
 - A fee is marked Real Payment with **Charge for Real Through PayPal** on the fee form. Admins only, test meeting only, in the data layer and in a database trigger. Real money moves.
 - `start()` checks again that the provider that answered matches the channel, so a real meeting can never open a Test Payment and a pretend cart can never open PayPal.

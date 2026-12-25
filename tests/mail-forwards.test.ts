@@ -32,6 +32,7 @@ before(async () => {
   await officer("Ada", "ada@school.test", 1);
   await officer("Ben", "ben@school.test", 2);
   await officer("Cy", undefined, 3);
+  await officer("Eve", "officers@txasm.org", 4);
   await da.branchOfficers.create(admin, {
     section: "board",
     name: "Dee",
@@ -55,14 +56,26 @@ test("only an admin keeps the list, and a bad address or inbox is refused", asyn
     da.mailForwards.add(admin, { address: "admin", destination: "not an email" }),
     ValidationError,
   );
+  // An address is a bare name or a name at this site, and forwards somewhere else.
+  for (const address of ["a@b@c", "info@other.com", "info@txasm.org@other.com"]) {
+    await assert.rejects(
+      da.mailForwards.add(admin, { address, destination: "a@b.test" }),
+      ValidationError,
+      address,
+    );
+  }
+  await assert.rejects(
+    da.mailForwards.add(admin, { address: "admin", destination: "loop@TXASM.org" }),
+    ValidationError,
+  );
 });
 
 test("an address reaches each of its inboxes once, whatever case the message used", async () => {
-  await da.mailForwards.add(admin, { address: "Admin@txasm.test", destination: "one@inbox.test" });
+  await da.mailForwards.add(admin, { address: "Admin@txasm.org", destination: "one@inbox.test" });
   await da.mailForwards.add(admin, { address: "admin", destination: "two@inbox.test" });
   await assert.rejects(
     da.mailForwards.add(admin, { address: "admin", destination: "ONE@inbox.test" }),
-    AlreadyExistsError,
+    { name: "AlreadyExistsError", message: "This address already forwards to that inbox." },
   );
   assert.deepEqual((await da.mailForwards.inboxesFor("ADMIN@txasm.test")).sort(), [
     "one@inbox.test",
@@ -80,6 +93,7 @@ test("the officers' address follows the Branch Officers page and leaves the boar
   assert.equal(reached.filter((inbox) => inbox === "ada@school.test").length, 1);
   assert.ok(reached.includes("ben@school.test"));
   assert.ok(!reached.includes("dee@school.test"));
+  assert.ok(!reached.includes("officers@txasm.org"), "the address would forward to itself");
   const { rows, officers } = await da.mailForwards.list(admin);
   assert.deepEqual([...officers].sort(), [...reached].sort());
   const row = rows.find((r) => r.address === "officers" && r.destination === "ada@school.test");

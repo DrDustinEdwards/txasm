@@ -47,17 +47,13 @@ const spec: ListSpec<AwardRow> = {
 export async function loader({ request, context }: Route.LoaderArgs) {
   await requireArea(request, "awards");
   const da = getDataAccess(context.get(cloudflareContext).env);
-  const list = await da.awards.listAll();
-  const counts = await Promise.all(
-    list.map((a) => da.awardRecipients.listForAward(a.id).then((r) => r.length)),
-  );
-  const awards: AwardRow[] = list.map((a, i) => ({
+  const awards: AwardRow[] = (await da.awards.listWithStats()).map((a) => ({
     id: a.id,
     slug: a.slug,
     name: a.name,
     description: a.description,
     sortOrder: a.sortOrder,
-    recipientCount: counts[i],
+    recipientCount: a.recipientCount,
   }));
   const { matching: _matching, ...view } = queryList(awards, new URL(request.url), spec);
   return { list: view };

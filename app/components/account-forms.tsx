@@ -61,7 +61,7 @@ export function DeletePanel({
       <Stack gap={4}>
         {blocked ? (
           <p>
-            Your account holds a role in a meeting (admin, chair, reviewer or judge).{" "}
+            Your account holds a role in a meeting (admin, chair, reviewer, or judge).{" "}
             <Link to="/contact">Contact the branch</Link> to hand it over, then you can delete your
             account here.
           </p>
@@ -74,10 +74,11 @@ export function DeletePanel({
             <Text size="small">
               What stays, because it belongs to the meetings and their archive: your abstracts and
               their author names as you typed them, your reviews and scores, and your registrations
-              (name, email, institution, the type and what was paid). A registration loses its
-              dietary needs, access needs and emergency contact. Your membership record and your
-              entry on the People list stay too, and keep your name; the email address on them is
-              removed unless you are named on a public page.
+              (name, email, institution, the type, and what was paid). A registration loses its
+              dietary needs, access needs, and emergency contact. Your membership record and your
+              entry on the People list stay too, and keep your name. Every email address you added
+              is removed; one the branch filed for you stays if you are named on a public page. The
+              branch's own membership list may still hold your line.
             </Text>
             <Text size="small">
               To have any of that erased as well, <Link to="/contact">contact the branch</Link>{" "}
