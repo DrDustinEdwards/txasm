@@ -2,7 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
-import { sanitizeBody } from "./rich-input";
+import { sanitizeBody } from "../richtext";
 import { DECISION_OUTCOMES, type DecisionOutcome, type PresentationType } from "../vocab";
 import { submittedAbstracts } from "./abstracts-chair";
 import { createDecisionRelease, isReleased } from "./decision-release";

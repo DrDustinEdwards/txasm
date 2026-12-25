@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { inList, chunked, rowsPerInsert, isUniqueViolation } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
-import { sanitizeBody } from "./rich-input";
+import { sanitizeBody } from "../richtext";
 import { CONFLICT_REASONS, type ConflictReason, REVIEW_RECOMMENDATIONS } from "../vocab";
 import { abstractsTiedTo, refuseOwnAbstract, TIED_REVIEWER } from "./own-abstract";
 import { isReleased } from "./decision-release";

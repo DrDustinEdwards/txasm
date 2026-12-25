@@ -1,7 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
-import { sanitizeBody, sanitizeTitle } from "./rich-input";
+import { sanitizeBody, sanitizeTitle } from "../richtext";
 import {
   ABSTRACT_FORMATS,
   ABSTRACT_LEVELS,
