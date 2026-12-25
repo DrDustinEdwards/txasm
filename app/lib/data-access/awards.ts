@@ -2,7 +2,7 @@ import { slugify } from "@drdustinedwards/site-helpers/slug";
 import { and, count, eq, max, min } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
-import { sanitizeBody } from "./rich-input";
+import { sanitizeBody } from "../richtext";
 import {
   type Actor,
   AlreadyExistsError,

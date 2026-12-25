@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
-import { sanitizeBody } from "./rich-input";
+import { sanitizeBody } from "../richtext";
 import { type Invitation, SPEAKER_ROLES, type SpeakerRole } from "../vocab";
 import {
   type Actor,
