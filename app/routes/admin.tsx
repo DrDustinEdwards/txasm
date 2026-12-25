@@ -13,7 +13,7 @@ import { AdminPage } from "~/components/admin-page";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { asAdmin, requireActor, requireAdmin } from "~/lib/auth.server";
+import { asAdmin, requireAdmin, requireRoster } from "~/lib/auth.server";
 import {
   can,
   getDataAccess,
@@ -37,7 +37,7 @@ const DAY = 86_400_000;
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   // An officer lands here with the pages an admin gave them; a chair who is neither has their own front door, not a 403.
-  const asked = await requireActor(request);
+  const asked = await requireRoster(request);
   if (!isAdmin(asked.actor) && !isOfficer(asked.actor) && isChairAnywhere(asked.actor)) {
     throw redirect("/chair");
   }

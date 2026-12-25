@@ -77,7 +77,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { LazyTestBanner } from "~/components/test-banner-lazy";
 import { BrandMark } from "~/components/brand-mark";
 import { initials } from "capsomer/behavior/avatar";
-import { getDataAccess, can } from "~/lib/data-access";
+import { getDataAccess, can, isChairAnywhere } from "~/lib/data-access";
 import {
   NAV_FOLD_COOKIE,
   currentLinkId,
@@ -107,13 +107,13 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     const rows =
       can(actor, "meetings") || can(actor, "registrations")
         ? await editions.list(actor)
-        : held.isChair
+        : isChairAnywhere(actor)
           ? await editions.listForChair(actor)
           : [];
     meetings = rows.map((e) => ({ id: e.id, name: e.name }));
   }
   // The test meetings, named only to a person already in the admin area, so each of their pages carries the banner.
-  const inArea = held.isAdmin || held.isChair || held.areas.length > 0;
+  const inArea = actor && (isChairAnywhere(actor) || held.areas.length > 0);
   const testMeetings = inArea
     ? await getDataAccess(context.get(cloudflareContext).env).testMeetings.ids()
     : [];

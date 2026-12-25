@@ -4,6 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { redirect } from "react-router";
 import { readForm } from "@dustinedwards/site-runtime/body";
+import { fromBase64urlText } from "@dustinedwards/site-runtime/encoding";
 import { env, waitUntil } from "cloudflare:workers";
 import { OWASP_EVENTS, logEvent, requestFields } from "@dustinedwards/site-runtime/log";
 import { emailConfirmURL, sessionLookup, signInOptions } from "@dustinedwards/site-runtime/sign-in";
@@ -83,6 +84,12 @@ async function buildAuth(env: Env) {
     },
   });
 
+  // A sign-in or an email change stands even when the person's record could not follow it.
+  const filed = (work: Promise<void>) =>
+    work.catch((error: unknown) =>
+      logEvent("person_address_prove_failed", { error }, { level: "error" }),
+    );
+
   // Better Auth's /verify-email link acts on a GET, so a mail scanner would confirm for the
   // person. Both mails carry the site's own page instead (EMAIL_CONFIRM_PATH), whose button posts.
   const emailConfirmUrl = (url: string) => emailConfirmURL(url, EMAIL_CONFIRM_PATH);
@@ -99,13 +106,8 @@ async function buildAuth(env: Env) {
             databaseHooks: {
               session: {
                 create: {
-                  after: async (session: { userId: string }) => {
-                    try {
-                      await getDataAccess(env).people.proveSignInAddress(session.userId);
-                    } catch (error) {
-                      logEvent("person_address_prove_failed", { error }, { level: "error" });
-                    }
-                  },
+                  after: (session: { userId: string }) =>
+                    filed(getDataAccess(env).people.proveSignInAddress(session.userId)),
                 },
               },
             },
@@ -115,8 +117,9 @@ async function buildAuth(env: Env) {
     ],
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
-    // Only the email change mails a verification link; nothing mails one on request.
-    disabledPaths: [...signIn.disabledPaths, "/send-verification-email"],
+    // Only the email change mails a verification link; nothing mails one on request. The name is changed on /account,
+    // which holds it to its length (account-actions.server.ts).
+    disabledPaths: [...signIn.disabledPaths, "/send-verification-email", "/update-user"],
     user: {
       // An email change is confirmed from the current address first, then from the new one;
       // the change is made on the second, and site-runtime's notice goes to both addresses.
@@ -163,6 +166,14 @@ async function buildAuth(env: Env) {
     },
     emailVerification: {
       expiresIn: EMAIL_CHANGE_EXPIRES_IN_SECONDS,
+      // The change is made: the person's record follows. The link's token, which Better Auth has just verified, names
+      // the address the account had.
+      afterEmailVerification: async (user, request) => {
+        const claims = request && new URL(request.url).searchParams.get("token")?.split(".")[1];
+        if (!claims) return;
+        const { email } = JSON.parse(fromBase64urlText(claims)) as { email: string };
+        await filed(getDataAccess(env).people.moveSignInAddress(email, user.email));
+      },
       // The second step of an email change: the link to the new address (user.email is it here).
       sendVerificationEmail: async ({ user, url, token }) => {
         const link = emailConfirmUrl(url);
@@ -230,8 +241,9 @@ export interface AdminContext {
 
 export interface UserContext {
   user: SessionUser | null;
-  /** The signed-in user's grants, for a loader that reads more (the admin menu's meeting list). Never returned to the browser. */
+  /** What the user may do on this request (withAccess), for a loader that reads more. Never returned to the browser. */
   actor: Actor | null;
+  /** On the admin roster, before Access or after: which links to show, never what to read. */
   isAdmin: boolean;
   isReviewer: boolean;
   isJudge: boolean;
@@ -298,8 +310,24 @@ function signInUrl(request: Request): string {
   return next ? `${SIGN_IN_PATH}?next=${encodeURIComponent(next)}` : SIGN_IN_PATH;
 }
 
-// A signed-in user and their grants, read fresh on every request.
+/**
+ * The one rule for an admin's power: it counts only on a request Cloudflare Access let through, whatever the page. On any
+ * other, an admin is a member like anyone else, with the chair, reviewer, and judge roles they were granted, so a
+ * sign-in alone never opens another person's record. The admin area's guards (below) send an admin through Access instead.
+ */
+export async function withAccess(request: Request, actor: Actor): Promise<Actor> {
+  if (!isAdmin(actor) || (await adminAccessOk(env, request))) return actor;
+  return { ...actor, grants: actor.grants.filter((grant) => grant.role !== "admin") };
+}
+
+/** A signed-in user and what they may do on this request (withAccess), read fresh every time. */
 export async function requireActor(request: Request) {
+  const { user, actor } = await requireRoster(request);
+  return { user, actor: await withAccess(request, actor) };
+}
+
+/** A signed-in user as the rosters name them, an admin before Access included: only for a guard that then asks for Access. */
+export async function requireRoster(request: Request) {
   const user = await requireUser(request);
   return { user, actor: await getActor(env, user) };
 }
@@ -309,7 +337,7 @@ export async function requireActor(request: Request) {
 // users go to sign-in; signed-in non-admins get a 403; an admin without
 // Cloudflare Access's cookie goes through Access first (access.server.ts).
 export async function requireAdmin(request: Request): Promise<AdminContext> {
-  return asAdmin(request, await requireActor(request));
+  return asAdmin(request, await requireRoster(request));
 }
 
 // requireAdmin for a loader that already read the actor this request: the same checks, without reading it again.
@@ -324,7 +352,7 @@ export async function asAdmin(request: Request, signedIn: AdminContext): Promise
 // Require one part of the admin area: an admin, or a current officer an admin gave that area to (the Branch Officers
 // admin page). An officer signs in like anyone else; an admin still comes through Access.
 export async function requireArea(request: Request, area: OfficerArea): Promise<AdminContext> {
-  const { user, actor } = await requireActor(request);
+  const { user, actor } = await requireRoster(request);
   if (!can(actor, area)) throw forbidden(request, "admin");
   if (isAdmin(actor)) await requireAdminAccess(request);
   return { user, actor };
@@ -333,20 +361,20 @@ export async function requireArea(request: Request, area: OfficerArea): Promise<
 // Require anyone who may enter the admin area at all: an admin, a current officer with at least one area, or a chair of
 // some meeting. For the pages every one of them may read (Features); a page that changes something needs the narrower guard.
 export async function requireAdminEntry(request: Request): Promise<AdminContext> {
-  const { user, actor } = await requireActor(request);
+  const { user, actor } = await requireRoster(request);
   if (!isOfficer(actor) && !isChairAnywhere(actor)) throw forbidden(request, "admin");
   if (isAdmin(actor)) await requireAdminAccess(request);
   return { user, actor };
 }
 
-async function requireAdminAccess(request: Request) {
+export async function requireAdminAccess(request: Request) {
   if (!(await adminAccessOk(env, request))) throw accessSignIn(request);
 }
 
 // Require a chair of the meeting (or an admin, who chairs every meeting). Signed-out users go to sign-in;
 // others without the grant get a 403.
 export async function requireChair(request: Request, editionId: string): Promise<ChairContext> {
-  const { user, actor } = await requireActor(request);
+  const { user, actor } = await requireRoster(request);
   if (!isChair(actor, editionId)) {
     throw forbidden(request, "chair");
   }
@@ -383,7 +411,7 @@ export async function requireMeetingRead(
   request: Request,
   editionId: string,
 ): Promise<AdminContext> {
-  const { user, actor } = await requireActor(request);
+  const { user, actor } = await requireRoster(request);
   if (!readsMeeting(actor, editionId)) throw forbidden(request, "chair");
   if (isAdmin(actor)) await requireAdminAccess(request);
   return { user, actor };
@@ -394,7 +422,7 @@ export async function requireRegistrations(
   request: Request,
   editionId: string,
 ): Promise<AdminContext> {
-  const { user, actor } = await requireActor(request);
+  const { user, actor } = await requireRoster(request);
   if (!runsRegistrations(actor, editionId)) throw forbidden(request, "chair");
   if (isAdmin(actor)) await requireAdminAccess(request);
   return { user, actor };
@@ -432,7 +460,7 @@ export async function getUserContext(request: Request): Promise<UserContext> {
   const actor = await getActor(env, user);
   return {
     user,
-    actor,
+    actor: await withAccess(request, actor),
     isAdmin: isAdmin(actor),
     isReviewer: isReviewerAnywhere(actor),
     isJudge: isJudgeAnywhere(actor),

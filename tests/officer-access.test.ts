@@ -108,7 +108,7 @@ test("access ends when the line is renamed, moved to the past officers, or remov
   const officer = () => actorOf("u-tre", "tre@school.test");
   const line = { role: "Treasurer", sortOrder: 1 };
 
-  // Moved to the past officers: the row stays, and counts again only if the line is current again.
+  // Moved to the past officers: the access is gone for good, so moving the line back does not return it.
   await da.branchOfficers.update(admin, treasurerLine, {
     ...line,
     section: "past",
@@ -120,7 +120,9 @@ test("access ends when the line is renamed, moved to the past officers, or remov
     section: "officer",
     name: "Tre Asurer",
   });
-  assert.equal(isOfficer(await officer()), true);
+  assert.equal(isOfficer(await officer()), false);
+  assert.equal((await da.officerAccess.list(admin)).size, 0);
+  await da.officerAccess.set(admin, treasurerLine, { email: "tre@school.test", areas: ["people"] });
 
   // A new name on the line is a new person: the old account's access goes.
   await da.branchOfficers.update(admin, treasurerLine, {

@@ -44,7 +44,7 @@ import type { Route } from "./+types/account";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { getAuth } from "~/lib/auth.server";
+import { getAuth, requireUser } from "~/lib/auth.server";
 import { emailEnabled } from "~/lib/email.server";
 import { deleteThroughAuth, saveName } from "~/lib/account-actions.server";
 import { getDataAccess } from "~/lib/data-access";
@@ -115,22 +115,15 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export async function action({ request, context }: Route.ActionArgs) {
   const { env } = context.get(cloudflareContext);
+  // A sign-in that ended while the page was open goes to sign-in and back, whatever was asked.
+  const user = await requireUser(request);
   const auth = await getAuth(env);
   const form = await readForm(request, 4 * 1024);
   if (form.get("intent") === "delete") return deleteThroughAuth(auth, request);
   if (form.get("intent") === "name") return saveName(auth, request, String(form.get("name") ?? ""));
-  if (String(form.get("intent")).startsWith("address-")) {
-    const current = await auth.api.getSession(sessionLookup(request));
-    if (!current) throw redirect(SIGN_IN_PATH);
-    return addressAction(
-      env,
-      { id: current.user.id, email: current.user.email, name: current.user.name ?? null },
-      form,
-    );
-  }
+  if (String(form.get("intent")).startsWith("address-")) return addressAction(env, user, form);
   if (form.get("intent") === "not-now") {
-    const current = await auth.api.getSession(sessionLookup(request));
-    if (current) await dismissPasskeyOffer(env.DB, current.user.id, { request });
+    await dismissPasskeyOffer(env.DB, user.id, { request });
     throw redirect("/");
   }
   if (form.get("intent") !== "revoke") return data({ error: "Unknown action." }, { status: 400 });

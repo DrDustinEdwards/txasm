@@ -15,7 +15,7 @@ export type GrantableRole = (typeof GRANTABLE_ROLES)[number];
 
 function assertGrantable(role: string): asserts role is GrantableRole {
   if (!(GRANTABLE_ROLES as readonly string[]).includes(role)) {
-    throw new ValidationError("Role must be chair, reviewer or judge.");
+    throw new ValidationError("Role must be chair, reviewer, or judge.");
   }
 }
 

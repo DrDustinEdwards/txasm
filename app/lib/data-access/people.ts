@@ -1,6 +1,7 @@
-import { likeContains } from "@dustinedwards/site-runtime/d1";
+import { inList, likeContains } from "@dustinedwards/site-runtime/d1";
 import { and, asc, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
+import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import * as schema from "../../db/schema";
 import {
   firstOrNotFound,
@@ -14,7 +15,7 @@ import {
 } from "./core";
 import { createPersonSchools, withOtherSchools } from "./people-schools";
 import { normalizeName, splitPersonName } from "./people-names";
-import { MERGE_HOPS } from "./people-find";
+import { MERGE_HOPS, mergedGroup, topPersonId } from "./people-find";
 import { createPeopleMatching, type LinkReport } from "./people-match";
 import { createPeopleAccount } from "./people-account";
 import { createPersonAddresses } from "./people-addresses";
@@ -132,7 +133,11 @@ export function createPeople(db: DB) {
       },
     ) {
       if (!can(actor, "people")) throw new ForbiddenError();
-      const emails = sql<number>`(select count(*) from person_email where person_email.person_id = ${schema.person.id})`;
+      // The addresses on the person and on every record merged into them.
+      const emails = sql<number>`(select count(*) from person_email where person_email.person_id in (
+        with recursive family(id) as (
+          select ${schema.person.id} union select p.id from person p join family on p.merged_into_id = family.id
+        ) select id from family))`;
       const filters = {
         all: undefined,
         "no-email": sql`${emails} = 0`,
@@ -190,6 +195,7 @@ export function createPeople(db: DB) {
       const person = await firstOrNotFound(
         db.select().from(schema.person).where(eq(schema.person.id, id)),
       );
+      const group = await mergedGroup(db, id);
       const [
         names,
         emails,
@@ -203,7 +209,7 @@ export function createPeople(db: DB) {
         schools,
       ] = await Promise.all([
         db.select().from(schema.personName).where(eq(schema.personName.personId, id)),
-        db.select().from(schema.personEmail).where(eq(schema.personEmail.personId, id)),
+        db.select().from(schema.personEmail).where(inList(schema.personEmail.personId, group)),
         db.select().from(schema.branchOfficer).where(eq(schema.branchOfficer.personId, id)),
         db.select().from(schema.awardRecipient).where(eq(schema.awardRecipient.personId, id)),
         db.select().from(schema.awardRecipient).where(eq(schema.awardRecipient.mentorPersonId, id)),
@@ -325,67 +331,59 @@ export function createPeople(db: DB) {
       );
       if (loser.mergedIntoId) throw new ValidationError("That person is already merged.");
       if (target === loserId) throw new ValidationError("That would merge a person into itself.");
-      const results = await db.batch([
-        db
-          .update(schema.branchOfficer)
-          .set({ personId: target })
-          .where(eq(schema.branchOfficer.personId, loserId)),
-        db
-          .update(schema.awardRecipient)
-          .set({ personId: target })
-          .where(eq(schema.awardRecipient.personId, loserId)),
-        db
-          .update(schema.awardRecipient)
-          .set({ mentorPersonId: target })
-          .where(eq(schema.awardRecipient.mentorPersonId, loserId)),
-        db
-          .update(schema.meetingRole)
-          .set({ personId: target })
-          .where(eq(schema.meetingRole.personId, loserId)),
-        db
-          .update(schema.membership)
-          .set({ personId: target })
-          .where(eq(schema.membership.personId, loserId)),
-        db
-          .update(schema.memberListEntry)
-          .set({ personId: target })
-          .where(eq(schema.memberListEntry.personId, loserId)),
-        db
-          .update(schema.author)
-          .set({ personId: target })
-          .where(eq(schema.author.personId, loserId)),
-        db
-          .update(schema.registration)
-          .set({ personId: target })
-          .where(eq(schema.registration.personId, loserId)),
-        // The merge is recorded only if the loser is still unmerged, so two merges of one person that ran together
-        // cannot both take effect. Every move above is keyed by the loser's id, so the later one finds nothing to move.
+      // The merge is recorded first, and only while both records are unmerged, so of two merges that ran together (one
+      // person into two others, or two people into each other) one takes effect. Each move asks for that record.
+      const losers = (column: SQLiteColumn) =>
+        sql`${column} = ${loserId} and exists (select 1 from person where id = ${loserId} and merged_into_id = ${target})`;
+      const moved = { personId: target };
+      const [recorded] = await db.batch([
         db
           .update(schema.person)
           .set({ mergedIntoId: target })
-          .where(and(eq(schema.person.id, loserId), isNull(schema.person.mergedIntoId)))
+          .where(
+            and(
+              eq(schema.person.id, loserId),
+              isNull(schema.person.mergedIntoId),
+              sql`exists (select 1 from person where id = ${target} and merged_into_id is null)`,
+            ),
+          )
           .returning({ id: schema.person.id }),
+        db.update(schema.branchOfficer).set(moved).where(losers(schema.branchOfficer.personId)),
+        db.update(schema.awardRecipient).set(moved).where(losers(schema.awardRecipient.personId)),
+        db
+          .update(schema.awardRecipient)
+          .set({ mentorPersonId: target })
+          .where(losers(schema.awardRecipient.mentorPersonId)),
+        db.update(schema.meetingRole).set(moved).where(losers(schema.meetingRole.personId)),
+        db.update(schema.membership).set(moved).where(losers(schema.membership.personId)),
+        db.update(schema.memberListEntry).set(moved).where(losers(schema.memberListEntry.personId)),
+        db.update(schema.author).set(moved).where(losers(schema.author.personId)),
+        db.update(schema.registration).set(moved).where(losers(schema.registration.personId)),
       ] as const);
-      if (results[8].length === 0) {
-        throw new ValidationError("That person is already merged.");
+      if (recorded.length === 0) {
+        throw new ValidationError("One of these records was just merged. Reload the page.");
       }
     },
 
     /**
      * Undoes a merge: the loser is a person again and takes back the printed rows whose names are its own. A row
-     * whose printed name both people used stays with the winner for an admin to move.
+     * whose printed name both people used stays with the winner for an admin to move. After a chain of merges the rows are
+     * on the person at its end.
      */
     async split(actor: Actor, loserId: string) {
       if (!can(actor, "people")) throw new ForbiddenError();
       const loser = await firstOrNotFound(
         db.select().from(schema.person).where(eq(schema.person.id, loserId)),
       );
-      const winnerId = loser.mergedIntoId;
-      if (!winnerId) throw new ValidationError("That person is not merged into anyone.");
-      const [own, theirs] = await Promise.all([
-        db.select().from(schema.personName).where(eq(schema.personName.personId, loserId)),
-        db.select().from(schema.personName).where(eq(schema.personName.personId, winnerId)),
-      ]);
+      if (!loser.mergedIntoId) throw new ValidationError("That person is not merged into anyone.");
+      const winnerId = await topPersonId(db, loserId);
+      const leaving = new Set(await mergedGroup(db, loserId));
+      const names = await db
+        .select()
+        .from(schema.personName)
+        .where(inList(schema.personName.personId, await mergedGroup(db, winnerId)));
+      const own = names.filter((n) => leaving.has(n.personId));
+      const theirs = names.filter((n) => !leaving.has(n.personId));
       const winnerKeys = new Set(theirs.map((n) => n.normalized));
       // Only a spelling the winner never used is the loser's alone; a printed row both used stays put.
       const keys = own.map((n) => n.normalized).filter((k) => !winnerKeys.has(k));

@@ -194,17 +194,15 @@ export async function remindPresenters(
 }
 
 /**
- * Emails each presenter of an abstract on the published program their day, time, session and room, one mail per person
- * listing all of theirs, and logs each send. A person emailed in the last 12 hours is skipped; one click mails at most
- * MAIL_BATCH people.
+ * The presenters of the abstracts on the published program, each with all of theirs: everyone, those not emailed their
+ * times in the last 12 hours, and the ones a click emails now. The preview and the send both read this.
  */
-export async function emailPresenterTimes(
+export async function presenterTimes(
   env: Env,
   da: DataAccess,
   actor: Actor,
-  edition: { id: string; name: string; slug: string },
-  note: string | null,
-): Promise<{ summary: string }> {
+  edition: { id: string; slug: string },
+) {
   const [rows, recent] = await Promise.all([
     da.presenters.listForEdition(actor, edition.id),
     da.emailLog.lastSent(actor, edition.id, "presenter_times", new Date(Date.now() - RECENT_MS)),
@@ -231,7 +229,18 @@ export async function emailPresenterTimes(
     }
   }
   const fresh = [...people].filter(([email]) => recent.get(email)?.outcome !== "sent");
-  const batch = fresh.slice(0, MAIL_BATCH);
+  return { scheduled: slots.size, people, fresh, batch: fresh.slice(0, MAIL_BATCH) };
+}
+
+/** Emails presenterTimes' batch their day, time, session, and room, one mail per person, and logs each send. */
+export async function emailPresenterTimes(
+  env: Env,
+  da: DataAccess,
+  actor: Actor,
+  edition: { id: string; name: string; slug: string },
+  note: string | null,
+): Promise<{ summary: string }> {
+  const { people, fresh, batch } = await presenterTimes(env, da, actor, edition);
   const programUrl = `${env.BETTER_AUTH_URL}/meetings/${edition.slug}/program`;
   const result = await sendLogged(
     env,

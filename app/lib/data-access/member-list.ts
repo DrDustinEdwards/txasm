@@ -2,8 +2,10 @@ import { and, count, eq, isNotNull, isNull } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, ValidationError, can, runBatch } from "./core";
-import { topIn } from "./people-find";
+import { fileContact, mergedGroup, onFile, topIn } from "./people-find";
+import { inList } from "@dustinedwards/site-runtime/d1";
 import { schoolReader } from "./people-institutions";
+import { waitingLines } from "./people-entries";
 import { createPeopleMatching } from "./people-match";
 import { normalizeName, sameButMiddle, splitPersonName } from "./people-names";
 
@@ -47,7 +49,10 @@ export function createMemberList(db: DB) {
         email: schema.memberListEntry.email,
       })
       .from(schema.memberListEntry)
-      .leftJoin(schema.personEmail, eq(schema.personEmail.email, schema.memberListEntry.email))
+      .leftJoin(
+        schema.personEmail,
+        and(eq(schema.personEmail.email, schema.memberListEntry.email), onFile),
+      )
       .where(
         and(
           isNotNull(schema.memberListEntry.personId),
@@ -59,10 +64,7 @@ export function createMemberList(db: DB) {
     for (const row of rows) {
       if (!row.personId) continue;
       statements.push(
-        db
-          .insert(schema.personEmail)
-          .values({ personId: row.personId, email: row.email, source: "imported", verified: false })
-          .onConflictDoNothing(),
+        fileContact(db, { personId: row.personId, email: row.email }),
         db
           .update(schema.memberListEntry)
           .set({ emailAdded: true })
@@ -102,7 +104,8 @@ export function createMemberList(db: DB) {
           .where(isNull(schema.memberListEntry.personId)),
         db
           .select({ email: schema.personEmail.email, personId: schema.personEmail.personId })
-          .from(schema.personEmail),
+          .from(schema.personEmail)
+          .where(onFile),
         db
           .select({ id: schema.person.id, mergedIntoId: schema.person.mergedIntoId })
           .from(schema.person),
@@ -210,22 +213,14 @@ export function createMemberList(db: DB) {
       const named = await db
         .select({ normalized: schema.personName.normalized })
         .from(schema.personName)
-        .where(eq(schema.personName.personId, target));
+        .where(inList(schema.personName.personId, await mergedGroup(db, target)));
       if (!key || !named.some((n) => sameButMiddle(n.normalized, key))) {
         throw new ValidationError("That person is not on file under this name.");
       }
       const newSpelling = !named.some((n) => n.normalized === key);
-      const rows = (
-        await db
-          .select({
-            id: schema.memberListEntry.id,
-            given: schema.memberListEntry.givenName,
-            family: schema.memberListEntry.familyName,
-          })
-          .from(schema.memberListEntry)
-          .leftJoin(schema.personEmail, eq(schema.personEmail.email, schema.memberListEntry.email))
-          .where(and(isNull(schema.memberListEntry.personId), isNull(schema.personEmail.id)))
-      ).filter((r) => normalizeName(`${r.given} ${r.family}`) === key);
+      const rows = (await waitingLines(db)).filter(
+        (r) => normalizeName(`${r.given} ${r.family}`) === key,
+      );
       if (rows.length === 0)
         throw new ValidationError("No waiting line of the list has that name.");
       const statements: BatchItem<"sqlite">[] = rows.map((row) =>
@@ -360,19 +355,9 @@ export function createMemberList(db: DB) {
     async addMemberListPeople(actor: Actor, name: string): Promise<number> {
       if (!can(actor, "people")) throw new ForbiddenError();
       const key = normalizeName(name);
-      const rows = (
-        await db
-          .select({
-            id: schema.memberListEntry.id,
-            given: schema.memberListEntry.givenName,
-            family: schema.memberListEntry.familyName,
-            affiliation: schema.memberListEntry.affiliation,
-            email: schema.memberListEntry.email,
-          })
-          .from(schema.memberListEntry)
-          .leftJoin(schema.personEmail, eq(schema.personEmail.email, schema.memberListEntry.email))
-          .where(and(isNull(schema.memberListEntry.personId), isNull(schema.personEmail.id)))
-      ).filter((r) => key && normalizeName(`${r.given} ${r.family}`) === key);
+      const rows = (await waitingLines(db)).filter(
+        (r) => key && normalizeName(`${r.given} ${r.family}`) === key,
+      );
       if (rows.length === 0)
         throw new ValidationError("No waiting line of the list has that name.");
       const read = await schoolReader(db);

@@ -225,7 +225,7 @@ test("the add forms on Fees, Abstract Categories and Roles say what they added, 
         userId: "u-reader",
         role: "admin",
       }),
-      { error: "Role must be chair, reviewer or judge." },
+      { error: "Role must be chair, reviewer, or judge." },
       intent,
     );
   }

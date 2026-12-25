@@ -127,8 +127,7 @@ export async function loadActor(
     );
   const grants = rows as Grant[];
   if (admin) return { userId, grants: [{ role: "admin", editionId: null }, ...grants] };
-  // An officer's areas count only while their line is a current officer's: a line moved to the past officers, or
-  // deleted, ends them with no one switching anything off.
+  // An officer's areas count only while their line is a current officer's; moving or deleting the line ends them.
   const access = await db
     .select({ areas: schema.officerAccess.areas })
     .from(schema.officerAccess)

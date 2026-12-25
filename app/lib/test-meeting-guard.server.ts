@@ -4,8 +4,8 @@
 // that each route that names a meeting is one the guard can resolve.
 import { createContext, type MiddlewareFunction } from "react-router";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { getActor, getDataAccess } from "./data-access";
-import { getSessionUser } from "./auth.server";
+import { getActor, getDataAccess, isAdmin } from "./data-access";
+import { getSessionUser, requireAdminAccess, withAccess } from "./auth.server";
 import {
   isTestLinkPath,
   meetingRefOf,
@@ -27,6 +27,8 @@ export function cookieValue(header: string | null, name: string): string | null 
   return null;
 }
 
+const isAdminPath = (request: Request) => new URL(request.url).pathname.startsWith("/admin/");
+
 /** The answer a test meeting gives a visitor without its link: the one a meeting that does not exist gives. */
 const hidden = () => new Response("Not found", { status: 404, headers: TEST_PAGE_HEADERS });
 
@@ -47,7 +49,12 @@ export const testMeetingGuard: MiddlewareFunction<Response> = async (
   );
   if (!open) {
     const user = await getSessionUser(request);
-    open = user ? da.testMeetings.mayRun(await getActor(env, user), meeting.id) : false;
+    if (user) {
+      const actor = await getActor(env, user);
+      // An admin page's own guard sends an admin through Access; this one stands before it, so it does the same.
+      if (isAdmin(actor) && isAdminPath(request)) await requireAdminAccess(request);
+      open = da.testMeetings.mayRun(await withAccess(request, actor), meeting.id);
+    }
   }
   if (!open) throw hidden();
   context.set(testMeetingContext, { id: meeting.id, slug: meeting.slug, name: meeting.name });

@@ -1,4 +1,4 @@
-import { type AnyColumn, and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { type AnyColumn, and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { chunked } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import type { UndeliverableReason } from "../../db/mail-schema";
@@ -31,7 +31,13 @@ export function createUndeliverable(db: DB) {
         db
           .select({ email: schema.registration.email })
           .from(schema.registration)
-          .where(inArray(lowered(schema.registration.email), part)),
+          .where(
+            and(
+              inArray(lowered(schema.registration.email), part),
+              // Its owner deleted their account: nothing is mailed there, so the mark is not made again.
+              isNull(schema.registration.accountDeletedAt),
+            ),
+          ),
       ]);
       for (const row of [...people, ...accounts, ...registrations]) found.add(lower(row.email));
     }

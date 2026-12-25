@@ -3,7 +3,7 @@
 //
 // The official conformance suite cannot complete an OAuth sign-in through Access, so this mounts the REAL protocol
 // layer and the REAL tools (src/mcp-handler.ts) with the door's token check replaced by a fixed read-only caller. There
-// is no TXASM binding, so a tool call answers "not configured" and never reaches txasm.app. What gets certified is the
+// is no TXASM binding, so a tool call answers "not configured" and never reaches txasm.org. What gets certified is the
 // code that ships. The door (src/index.ts) is certified separately, as the config's main.
 
 import { handleMcp } from "../../src/mcp-handler";

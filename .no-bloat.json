@@ -23,12 +23,12 @@
     },
     "tests": {
       "files": 120,
-      "cases": 947
+      "cases": 955
     },
     "comments": {
-      "lines": 8646,
-      "code": 119650,
-      "percentage": 6.74
+      "lines": 8681,
+      "code": 119805,
+      "percentage": 6.76
     }
   }
 }

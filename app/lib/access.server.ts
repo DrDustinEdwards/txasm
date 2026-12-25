@@ -7,7 +7,7 @@ import { accessAdmin, accessSignInUrl } from "@dustinedwards/site-runtime/access
 // covers one path, /admin/access (site-runtime's default), which sets Access's
 // domain-wide cookie and comes back (accessSignInUrl and safeAdminNext from
 // site-runtime ./access); requireAdmin (auth.server.ts) then checks that cookie on
-// every admin request. With ACCESS_TEAM_DOMAIN or ACCESS_AUD unset nobody passes
+// every admin request, and withAccess gives an admin their power on any other page only with it. With ACCESS_TEAM_DOMAIN or ACCESS_AUD unset nobody passes
 // (fails closed); ACCESS_DEV_BYPASS="1" lets localhost in.
 
 /**

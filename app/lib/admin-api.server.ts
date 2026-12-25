@@ -11,7 +11,7 @@ import { purgeViaRenderer } from "@dustinedwards/site-runtime/edge-cache";
 import { OperatorError, operatorResponse } from "@dustinedwards/site-runtime/operator";
 import { getDataAccess, getMainAdminActor, type Actor, type DataAccess } from "./data-access";
 import { ForbiddenError, NotFoundError, ValidationError } from "./data-access/core";
-import { emailPresenterTimes } from "./outreach.server";
+import { emailPresenterTimes, presenterTimes } from "./outreach.server";
 
 type Args = Record<string, unknown>;
 type Tool = { description: string; run: (args: Args) => Promise<unknown> };
@@ -177,7 +177,7 @@ function adminTools(env: Env, purge: Purge): Record<string, Tool> {
         };
         const fromYear = year("first_year");
         const toYear = year("last_year");
-        const current = args.current === true;
+        const current = flag(args, "current");
         if (flag(args, "dry_run")) {
           const person = await da.people.get(actor, personId);
           return {
@@ -250,22 +250,19 @@ function adminTools(env: Env, purge: Purge): Record<string, Tool> {
     },
     email_presenter_times: {
       description:
-        "Emails each presenter on a meeting's published program their day, time, session and room, one mail per person; anyone mailed in the last 12 hours is skipped. dry_run counts who would be mailed and sends nothing.",
+        "Emails each presenter on a meeting's published program their day, time, session and room, one mail per person; anyone mailed in the last 12 hours is skipped, and one run mails at most 40. dry_run counts who would be mailed and sends nothing.",
       run: tool(async (actor, args) => {
         const meeting = await meetingOf(da, actor, text(args, "meeting", 80));
         const note = typeof args.note === "string" ? args.note.trim().slice(0, 2000) : "";
         if (flag(args, "dry_run")) {
-          const rows = await da.presenters.listForEdition(actor, meeting.id);
-          const slots = await da.program.slotsFor(rows.map((row) => row.abstractId));
-          const people = new Set(
-            rows
-              .filter((row) => slots.has(row.abstractId))
-              .flatMap((row) => row.presenters.flatMap((p) => (p.email ? [p.email] : []))),
-          );
+          const { scheduled, people, fresh, batch } = await presenterTimes(env, da, actor, meeting);
           return {
             meeting: meeting.name,
-            abstractsOnProgram: slots.size,
+            abstractsOnProgram: scheduled,
             presenters: people.size,
+            wouldEmail: batch.length,
+            emailedInLast12Hours: people.size - fresh.length,
+            leftForAnotherRun: fresh.length - batch.length,
           };
         }
         return emailPresenterTimes(env, da, actor, meeting, note || null);

@@ -30,7 +30,7 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
       },
       {
         name: "People Records",
-        text: "One record per person, searched by name or institution. Edit the name, institution and ORCID, and add other spellings.",
+        text: "One record per person, searched by name or institution. Edit the name, institution, and ORCID, and add other spellings.",
         tag: "Officers",
         to: "/admin/people",
         label: "People",

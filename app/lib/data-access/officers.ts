@@ -205,14 +205,16 @@ export function createBranchOfficers(db: DB) {
       const values = validate(input);
       const row = await firstOrNotFound(
         db
-          .select({ name: schema.branchOfficer.name })
+          .select({ name: schema.branchOfficer.name, section: schema.branchOfficer.section })
           .from(schema.branchOfficer)
           .where(eq(schema.branchOfficer.id, id)),
       );
       // A different name in this row is a different human: it does not inherit the old person's record, emails and
-      // sign-in access, nor their way into the admin area. Matching links the person again; an admin gives access again.
+      // sign-in access. Matching links the person again.
       const renamed = normalizeName(row.name ?? "") !== normalizeName(values.name ?? "");
-      if (renamed) {
+      // Access is for one person's time as a current officer. It ends for good when either does: whoever edits this page
+      // may put the line back, but only an admin gives access.
+      if (renamed || row.section !== "officer" || values.section !== "officer") {
         await db.delete(schema.officerAccess).where(eq(schema.officerAccess.officerId, id));
       }
       return firstOrNotFound(
