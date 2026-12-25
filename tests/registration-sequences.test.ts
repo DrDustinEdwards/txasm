@@ -294,6 +294,71 @@ test("a refund recorded before PayPal reports it is not left unassigned when the
   assert.equal((await paymentOf(paymentId)).flags.unassignedRefundCents, 0);
 });
 
+// Two online payments, $90 returned in one entry that names neither, taken back out by a restore or by Mark Not Paid.
+const reversedByHand = async (how: "restored" | "marked not paid") => {
+  const { id } = await register(fees.student);
+  await payOnline();
+  await da.registrationChanges.change(prof, id, { categoryId: fees.postdoc });
+  await payOnline();
+  if (how === "restored") await da.registrations.setStatus(chair, id, "canceled");
+  await da.registrations.recordRefund(chair, id, 9000);
+  if (how === "restored") await da.registrations.setStatus(chair, id, "active");
+  else await da.registrations.setPayment(chair, id, "unpaid");
+  assert.equal((await listed(id)).balanceCents, 9000);
+  return id;
+};
+
+test("a recorded refund that was reversed is not taken for the whole refund of a later payment", async () => {
+  for (const how of ["restored", "marked not paid"] as const) {
+    const id = await reversedByHand(how);
+    const third = await payOnline();
+    assert.equal(await events.refunded("paypal", third.captureId, 9000), "refunded");
+    assert.equal((await row(id))?.payment_status, "refunded");
+    assert.equal((await listed(id)).paidCents, 0);
+  }
+});
+
+test("a recorded refund that was reversed is not taken for a part refund of a later payment", async () => {
+  // Dearer by $30, so a part refund can be as large as the reversed entry.
+  for (const sameTime of [false, true]) {
+    const id = await reversedByHand("restored");
+    await da.registrationAdjust.adjustTotal(chair, id, { totalCents: 12000, note: "Agreed" });
+    const third = await payOnline();
+    if (sameTime)
+      await db
+        .prepare("UPDATE registration_entry SET created_at = 1 WHERE registration_id = ?")
+        .bind(id)
+        .run();
+    await events.refunded("paypal", third.captureId, 9000);
+    assert.equal((await paymentOf(third.paymentId)).flags.unassignedRefundCents, 9000);
+    await da.registrations.recordRefund(chair, id, 9000);
+    assert.equal((await paymentOf(third.paymentId)).flags.unassignedRefundCents, 0);
+    assert.equal((await listed(id)).paidCents, 3000);
+    assert.equal(await events.refunded("paypal", third.captureId, 12000), "refunded");
+    assert.equal((await row(id))?.payment_status, "refunded");
+  }
+});
+
+test("a refund recorded after a reversal is the later payment's, and one before it still the earlier payment's", async () => {
+  const { id } = await register(fees.student);
+  const first = await payOnline();
+  await da.registrationChanges.change(prof, id, { categoryId: fees.postdoc });
+  await payOnline();
+  await da.registrations.setStatus(chair, id, "canceled");
+  await da.registrations.recordRefund(chair, id, 3000);
+  await da.registrations.recordRefund(chair, id, 6000);
+  await da.registrations.setStatus(chair, id, "active");
+  const third = await payOnline();
+  await da.registrationAdjust.adjustTotal(chair, id, { totalCents: 10000, note: "Agreed" });
+  await payOnline();
+  await da.registrations.recordRefund(chair, id, 2000);
+  await events.refunded("paypal", third.captureId, 3000);
+  assert.equal((await paymentOf(third.paymentId)).flags.unassignedRefundCents, 1000);
+  await events.refunded("paypal", first.captureId, 3000);
+  assert.equal((await paymentOf(first.paymentId)).flags.unassignedRefundCents, 0);
+  assert.equal((await listed(id)).paidCents, 8000);
+});
+
 test("money returned of a payment for another amount is on the payment, in part and in whole", async () => {
   await register(fees.student);
   const orderId = `S-${++serial}`;

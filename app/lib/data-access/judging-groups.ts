@@ -24,7 +24,7 @@ export function resultGroups<T extends Ranked>(
       // Every oral and poster group is listed; an undecided one only when it has entries.
       if (format === null && own.length === 0) return [];
       // `awardId` is the award a group's winners are recorded under, when only one can be meant: two awards for the same
-      // level and format with no topic to tell them apart leave the choice to the chair.
+      // level and format with no topic to tell them apart leave the choice to the chair, as does one for another topic.
       const matching = awards.filter((a) => a.level === level && a.format === format);
       const only = (list: typeof matching) => (list.length === 1 ? list[0].id : null);
       const general = only(matching.filter((a) => !a.categoryLine));
@@ -44,7 +44,7 @@ export function resultGroups<T extends Ranked>(
         }
       }
       const split = groups.filter((group) => group.entries.length > 0);
-      if (split.length === 0) return [take(null, general ?? only(matching), () => true)];
+      if (split.length === 0) return [take(null, general, () => true)];
       const rest = take("Other Topics", general, () => true);
       return rest.entries.length > 0 ? [...split, rest] : split;
     }),
