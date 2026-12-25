@@ -1,9 +1,9 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
-import { heldOfPayment, type Money, summarize } from "../registration-money";
+import { heldByPayment, type Money } from "../registration-money";
 import type { DB } from "./core";
-import { stillBehind } from "./payment-flags";
+import { PROVIDER_METHOD, providerOf, stillBehind } from "./payment-flags";
 
 /**
  * Registrations owed money back for a payment reason the row itself does not show, across the given meetings:
@@ -47,30 +47,43 @@ export async function refundFlags(
   };
 }
 
-/**
- * The payment a refund recorded by hand answers: the newest whose reported refund no registration has taken up in full;
- * else, when all the money held came from one online payment, that one, so its report arriving later is already assigned.
- */
-export async function refundedPayment(db: DB, registrationId: string, ledger: Money[]) {
-  const payments = await db
-    .select({
-      id: schema.payment.id,
-      provider: schema.payment.provider,
-      pretend: schema.payment.pretend,
-      unassigned: sql<number>`${schema.payment.refundedCents} - (SELECT coalesce(sum(e.amount_cents), 0) FROM registration_entry e WHERE e.payment_id = ${schema.payment.id} AND e.kind = 'refund')`,
-    })
-    .from(schema.paymentRegistration)
-    .innerJoin(schema.payment, eq(schema.payment.id, schema.paymentRegistration.paymentId))
-    .where(
-      and(
-        eq(schema.paymentRegistration.registrationId, registrationId),
-        eq(schema.payment.status, "completed"),
-      ),
-    )
-    .orderBy(desc(schema.payment.completedAt), asc(schema.payment.id));
-  const held = summarize(ledger).receivedCents;
-  return (
-    payments.find((payment) => payment.unassigned > 0) ??
-    payments.find((payment) => heldOfPayment(ledger, payment.id) === held)
-  );
+/** One payment a registration still holds money of, for the treasurer to say which one a refund returns. */
+export interface HeldPayment {
+  /** The online payment; null for what was recorded by hand. */
+  paymentId: string | null;
+  heldCents: number;
+  /** How a refund of it is recorded; none for one recorded by hand. */
+  method: (typeof PROVIDER_METHOD)[keyof typeof PROVIDER_METHOD] | null;
+  paidAt: Date | null;
+  /** What the provider already reports refunded of it that no registration has recorded. */
+  reportedCents: number;
+}
+
+/** The payments a registration's money is held from, oldest first (heldByPayment). */
+export async function heldPayments(db: DB, ledger: Money[]): Promise<HeldPayment[]> {
+  const held = heldByPayment(ledger);
+  const ids = [...held.keys()].filter((id) => id !== null);
+  const online =
+    ids.length === 0
+      ? []
+      : await db
+          .select({
+            id: schema.payment.id,
+            provider: schema.payment.provider,
+            pretend: schema.payment.pretend,
+            paidAt: schema.payment.completedAt,
+            reportedCents: sql<number>`max(0, ${schema.payment.refundedCents} - (SELECT coalesce(sum(e.amount_cents), 0) FROM registration_entry e WHERE e.payment_id = ${schema.payment.id} AND e.kind = 'refund'))`,
+          })
+          .from(schema.payment)
+          .where(inList(schema.payment.id, ids));
+  return [...held].map(([paymentId, heldCents]) => {
+    const payment = online.find((one) => one.id === paymentId);
+    return {
+      paymentId,
+      heldCents,
+      method: payment ? PROVIDER_METHOD[providerOf(payment)] : null,
+      paidAt: payment?.paidAt ?? null,
+      reportedCents: payment?.reportedCents ?? 0,
+    };
+  });
 }

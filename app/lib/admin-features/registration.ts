@@ -93,7 +93,7 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Record a Refund",
-        text: "Record a refund of any amount once it is sent, also for a canceled paid registration. A part refund PayPal reports shows Refund received, not assigned until you say whose it was.",
+        text: "Record a refund of any amount once it is sent, also for a canceled paid registration. A part refund PayPal reports shows Refund received, not assigned until you say whose it was. When someone paid more than once, choose which payment the refund returns.",
         tag: "Officers",
         page: "registrations",
       },
