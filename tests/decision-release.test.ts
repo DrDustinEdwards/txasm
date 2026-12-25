@@ -1,6 +1,7 @@
 import { after, beforeEach, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
+import { resetDb } from "@dustinedwards/devkit/d1";
 import type { Actor } from "../app/lib/data-access";
 import type { SendDecision } from "../app/lib/data-access/decision-release";
 import { isUntold, releaseMessage } from "../app/lib/decision-words";
@@ -34,6 +35,10 @@ const sent = async () => ({ sent: true as const });
 before(async () => {
   ({ mf, da } = await openTestData());
   db = await mf.getD1Database("DB");
+});
+
+beforeEach(async () => {
+  await resetDb(db);
   await db.batch([
     insertUser(db, "u-sub"),
     insertUser(db, "u-chair"),
@@ -43,14 +48,6 @@ before(async () => {
     db.prepare(
       "INSERT INTO program_session (id, edition_id, title, sort_order, created_at, updated_at) VALUES ('s1', 'ed', 'Talks', 0, 1, 1)",
     ),
-  ]);
-});
-
-beforeEach(async () => {
-  await db.batch([
-    db.prepare("DELETE FROM program_item"),
-    db.prepare("DELETE FROM abstract"),
-    db.prepare("DELETE FROM abstract_book"),
     db.prepare(
       "INSERT INTO abstract (id, edition_id, submitter_id, title, status, level, submitted_at, created_at, updated_at) VALUES ('x1', 'ed', 'u-sub', 'One', 'submitted', 'graduate', 2, 1, 1), ('x2', 'ed', 'u-sub', 'Two', 'submitted', 'graduate', 1, 1, 1)",
     ),
