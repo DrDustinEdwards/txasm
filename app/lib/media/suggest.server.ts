@@ -4,7 +4,7 @@
 // visitor's data, and only when an editor asks.
 
 import { mediaSuggester } from "@dustinedwards/site-api";
-import { outcomeStore } from "~/lib/outcome-store";
+import { outcomeStore } from "../outcome-store";
 import { siteNames } from "../site-names.server";
 
 /**
