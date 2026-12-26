@@ -24,6 +24,7 @@ import { FONT_PRELOADS } from "../app/lib/preloads";
 import { BRAND_NAVY } from "../app/lib/brand";
 import { cacheLlmsFull, withProgramCopies } from "../app/lib/program-copies";
 import { getDataAccess } from "../app/lib/data-access";
+import { outcomeStore } from "../app/lib/outcome-store";
 import {
   INDEXNOW_KEY,
   ROBOTS_DISALLOW,
@@ -112,6 +113,8 @@ const site = defineSite<Env>({
   steps: [carrel],
   // Writes that change what the public pages show: the admin's, an author's edit or withdrawal, an account's removal, and a person hiding or showing their own page (/my/record).
   purgeAfter: ["/admin", "/abstracts", "/account", "/my"],
+  // The last purge that failed, kept until one goes through, for /health's cache-purge warning.
+  purgeKv: (env) => outcomeStore(env.DB),
   // Never stored: private paths (robots.txt's Disallow list), the media library, documents, and any path with a file
   // extension but .data (robots.txt, sitemap.xml, the feed: their own hour of Cache-Control, which the Workers cache
   // would honor without a purge). A cookie (a session or the chosen theme) already means a live render.

@@ -4,7 +4,7 @@
 // visitor's data, and only when an editor asks.
 
 import { mediaSuggester } from "@dustinedwards/site-api";
-import { d1FireStore } from "@dustinedwards/site-runtime/routine";
+import { outcomeStore } from "~/lib/outcome-store";
 import { siteNames } from "../site-names.server";
 
 /**
@@ -22,6 +22,6 @@ export async function suggestFor(
     app: "txasm",
     describe: `on the website of a scientific society${society ? `, the ${society}` : ""}`,
     // The last failed call, shown as /health's ai-alt-text warning (table ai_outcomes).
-    outcomeKv: (e) => d1FireStore(e.DB, "ai_outcomes"),
+    outcomeKv: (e) => outcomeStore(e.DB),
   })(env, picture, id);
 }
