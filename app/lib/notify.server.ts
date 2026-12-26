@@ -24,15 +24,23 @@ type Meeting = { editionId: string; meetingName: string; meetingSlug: string; is
 
 const titleOf = (title: string) => richTextPlain(title).trim() || "Untitled abstract";
 
-/** An abstract was submitted or withdrawn: what happened, and where the author reads it. */
+type AbstractEvent = "submitted" | "submittedForYou" | "withdrawn";
+
+/** An abstract was submitted (by its author, or by an organizer for them) or withdrawn, and where the author reads it. */
 function abstractNotice(
-  event: "submitted" | "withdrawn",
+  event: AbstractEvent,
   input: { title: string; meetingName: string; origin: string },
 ): EmailContent {
   const title = titleOf(input.title);
+  const happened = event === "withdrawn" ? "withdrawn" : "submitted";
   return plainMail(
-    `Your abstract for ${input.meetingName} was ${event}`,
-    [`Your abstract "${title}" for ${input.meetingName} was ${event}.`],
+    `Your abstract for ${input.meetingName} was ${happened}`,
+    event === "submittedForYou"
+      ? [
+          `An organizer submitted your abstract "${title}" for ${input.meetingName}.`,
+          "Sign in with this email address to read it and see the decision.",
+        ]
+      : [`Your abstract "${title}" for ${input.meetingName} was ${happened}.`],
     { label: "Open My Abstracts", url: `${input.origin}/my/abstracts` },
   );
 }
@@ -249,7 +257,7 @@ async function deliver(
   }
 }
 
-export function notifyAbstract(env: Env, abstractId: string, event: "submitted" | "withdrawn") {
+export function notifyAbstract(env: Env, abstractId: string, event: AbstractEvent) {
   return deliver(env, "abstract", `abstract_${event}`, async (origin) => {
     const row = await getNotices(env).abstract(abstractId);
     if (!row) return null;

@@ -55,6 +55,7 @@ export default [
       route("submit/:slug", "routes/submit.$slug.tsx"),
       route("meetings/:slug/register", "routes/meetings.$slug.register.tsx"),
       route("meetings/:slug/register/payment", "routes/meetings.$slug.register.payment.tsx"),
+      route("abstracts/:abstractId", "routes/abstracts.$abstractId.tsx"),
       route("abstracts/:abstractId/edit", "routes/abstracts.$abstractId.edit.tsx"),
       route("review", "routes/review.tsx"),
       route("review/:assignmentId", "routes/review.$assignmentId.tsx"),
@@ -138,6 +139,14 @@ export default [
     route(
       "admin/editions/:editionId/registrations/:registrationId/change",
       "routes/admin.editions.$editionId.registrations.$registrationId.change.tsx",
+    ),
+    route(
+      "admin/editions/:editionId/registrations/email",
+      "routes/admin.editions.$editionId.registrations.email.tsx",
+    ),
+    route(
+      "admin/editions/:editionId/review/new",
+      "routes/admin.editions.$editionId.review.new.tsx",
     ),
     route("admin/editions/:editionId/review", "routes/admin.editions.$editionId.review.tsx"),
     route(

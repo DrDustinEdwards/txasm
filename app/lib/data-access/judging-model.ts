@@ -88,9 +88,11 @@ export function conflictLabel(judge: JudgeFacts | undefined, entry: EntryFacts):
 export const pairKey = (abstractId: string, judgeId: string) => `${abstractId} ${judgeId}`;
 
 /**
- * The assignments that bring each entry up to `perEntry` judges. The entry with the fewest judges free to take it is
- * filled first, and each seat goes to the free judge with the lightest load, so the work stays even. An entry with
- * too few free judges gets as many as there are.
+ * The assignments that bring each entry up to `perEntry` judges, and leave the ones that exist alone. Every entry gets
+ * its first judge before any gets a second. A new seat goes to the judge with the lightest load who can be reached: one
+ * free to take the entry, or one who can take over another planned entry from a judge who is. So the work is as even as
+ * the conflicts allow, and an entry is short only when no arrangement fills it. `most` caps what one judge holds, those
+ * they already have included. Reviewers are spread over the submitted abstracts by the same plan (review-assign.ts).
  */
 export function planAssignments(input: {
   entries: EntryFacts[];
@@ -98,6 +100,7 @@ export function planAssignments(input: {
   existing: { abstractId: string; judgeId: string }[];
   declared: Set<string>;
   perEntry: number;
+  most?: number;
 }): { abstractId: string; judgeId: string }[] {
   const load = new Map(input.judges.map((j) => [j.userId, 0]));
   const seated = new Map(input.entries.map((e) => [e.id, new Set<string>()]));
@@ -108,28 +111,56 @@ export function planAssignments(input: {
   const free = new Map(
     input.entries.map((entry) => [
       entry.id,
-      input.judges.filter(
-        (judge) =>
-          !seated.get(entry.id)?.has(judge.userId) &&
-          !input.declared.has(pairKey(entry.id, judge.userId)) &&
-          conflictOf(judge, entry) === null,
-      ),
+      input.judges
+        .filter(
+          (judge) =>
+            !seated.get(entry.id)?.has(judge.userId) &&
+            !input.declared.has(pairKey(entry.id, judge.userId)) &&
+            conflictOf(judge, entry) === null,
+        )
+        .map((judge) => judge.userId),
     ]),
   );
-  const spare = (id: string) =>
-    (free.get(id)?.length ?? 0) - (input.perEntry - (seated.get(id)?.size ?? 0));
-  const plan: { abstractId: string; judgeId: string }[] = [];
-  for (const entry of [...input.entries].sort((a, b) => spare(a.id) - spare(b.id))) {
-    const need = input.perEntry - (seated.get(entry.id)?.size ?? 0);
-    const pool = [...(free.get(entry.id) ?? [])];
-    for (let seat = 0; seat < need && pool.length > 0; seat += 1) {
-      pool.sort((a, b) => (load.get(a.userId) ?? 0) - (load.get(b.userId) ?? 0));
-      const judge = pool.shift()!;
-      load.set(judge.userId, (load.get(judge.userId) ?? 0) + 1);
-      plan.push({ abstractId: entry.id, judgeId: judge.userId });
+  /** The entries planned for each judge: only these can move to another judge. */
+  const planned = new Map(input.judges.map((j) => [j.userId, new Set<string>()]));
+
+  const loadOf = (judge: string) => load.get(judge) ?? 0;
+
+  /** Gives an entry one more judge, moving planned entries between judges where that is what it takes. */
+  const seat = (entryId: string): boolean => {
+    // Breadth first: each judge reached and the entry they would take, each entry reached and the judge it would leave.
+    const takes = new Map<string, string>();
+    const leaves = new Map<string, string | null>([[entryId, null]]);
+    for (const id of leaves.keys()) {
+      for (const judge of free.get(id) ?? []) {
+        if (takes.has(judge) || planned.get(judge)!.has(id)) continue;
+        takes.set(judge, id);
+        for (const other of planned.get(judge)!) if (!leaves.has(other)) leaves.set(other, judge);
+      }
+    }
+    let judge: string | null = null;
+    for (const id of takes.keys()) if (judge === null || loadOf(id) < loadOf(judge)) judge = id;
+    if (judge === null || loadOf(judge) >= (input.most ?? Infinity)) return false;
+    load.set(judge, loadOf(judge) + 1);
+    while (judge !== null) {
+      const id: string = takes.get(judge)!;
+      const from: string | null = leaves.get(id)!;
+      planned.get(judge)!.add(id);
+      if (from !== null) planned.get(from)!.delete(id);
+      judge = from;
+    }
+    return true;
+  };
+
+  const seats = new Map(input.entries.map((e) => [e.id, seated.get(e.id)!.size]));
+  for (let round = 1; round <= input.perEntry; round += 1) {
+    for (const { id } of input.entries) {
+      if (seats.get(id)! < round && seat(id)) seats.set(id, round);
     }
   }
-  return plan;
+  return input.judges.flatMap(({ userId }) =>
+    [...planned.get(userId)!].map((abstractId) => ({ abstractId, judgeId: userId })),
+  );
 }
 
 /** The mean of the judges' totals, to two decimals; null with no totals. */

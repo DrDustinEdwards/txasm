@@ -3,7 +3,8 @@ import { Text } from "capsomer/react/text";
 import { Empty } from "capsomer/react/empty";
 import { Banner } from "capsomer/react/banner";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
-import { Link } from "capsomer/react/link";
+import { ButtonLink, Link } from "capsomer/react/link";
+import { Check, TextField } from "capsomer/react/field";
 import { Pill } from "capsomer/react/status";
 import { NativeSelect } from "capsomer/react/select-native";
 import { RichText } from "capsomer/react/trusted-html";
@@ -15,12 +16,19 @@ import { reviewProgress } from "~/lib/review-progress";
 import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { PageMenu } from "~/components/page-menu";
 import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
-import { ABSTRACT_STATUS_LABELS, type AbstractStatus } from "~/lib/vocab";
+import {
+  ABSTRACT_STATUS_LABELS,
+  type AbstractStatus,
+  DEFAULT_REVIEWERS_PER_ABSTRACT,
+  MAX_REVIEWERS,
+} from "~/lib/vocab";
 import { AdminAction } from "~/components/admin-action";
 import { ReminderPanel } from "~/components/reminder-panel";
 import { remindOpenWork } from "~/lib/outreach.server";
 import { env } from "cloudflare:workers";
+import { AdminForm } from "~/components/admin-form";
 import { AdminPage } from "~/components/admin-page";
+import { AddPanel, FormSection, PanelButton, useAddPanel } from "~/components/form-layout";
 import type { Route } from "./+types/admin.editions.$editionId.review";
 import { pageTitle } from "~/lib/site-meta";
 import { htmlToText, plural } from "@drdustinedwards/site-helpers/text";
@@ -125,6 +133,27 @@ export async function action({ request, params }: Route.ActionArgs) {
       );
       return { ok: sent.summary };
     }
+    if (intent === "auto") {
+      const most = String(form.get("most") ?? "").trim();
+      const result = await da.reviewAssign.auto(actor, params.editionId, {
+        perAbstract: Number(form.get("perAbstract")),
+        most: most ? Number(most) : undefined,
+        sameSchool: form.has("sameSchool"),
+      });
+      return {
+        ok: [
+          `${plural(result.assigned, "assignment")} made.`,
+          result.short > 0
+            ? `${plural(result.short, "abstract")} still short: not enough reviewers are free.`
+            : "",
+          result.own > 0
+            ? `${plural(result.own, "abstract")} of yours or your students left for another chair.`
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      };
+    }
     if (intent === "unassign") {
       const assignmentId = String(form.get("assignmentId") ?? "");
       if (assignmentId) await da.reviews.unassign(actor, { assignmentId });
@@ -192,6 +221,7 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
     ),
   );
   const base = `/admin/editions/${edition.id}/review`;
+  const assign = useAddPanel(actionData, "auto");
   const titleOf = (id: string) =>
     htmlToText(list.rows.find((a) => a.id === id)?.title ?? "") || "Untitled";
   // A withdrawn abstract has no reviewers to assign; a chair's own abstract is assigned by another chair or an admin.
@@ -264,14 +294,20 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
       title="Reviewers"
       edition={edition}
       actions={
-        <PageMenu
-          items={[
-            {
-              label: "Download Spreadsheet",
-              href: `/admin/editions/${edition.id}/abstracts/export`,
-            },
-          ]}
-        />
+        <>
+          <PanelButton panel={assign} primary disabled={reviewers.length === 0}>
+            Assign Automatically
+          </PanelButton>
+          <ButtonLink to={`/admin/editions/${edition.id}/review/new`}>Add Abstract</ButtonLink>
+          <PageMenu
+            items={[
+              {
+                label: "Download Spreadsheet",
+                href: `/admin/editions/${edition.id}/abstracts/export`,
+              },
+            ]}
+          />
+        </>
       }
     >
       <FormStatus status={status} />
@@ -282,6 +318,40 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
           <AdminAction to={`/admin/editions/${edition.id}/roles`}>Add Reviewers First</AdminAction>
         </Banner>
       ) : null}
+
+      <AddPanel open={assign.open} title="Assign Automatically" id="assign-automatically">
+        <AdminForm
+          intent="auto"
+          submit="Assign Automatically"
+          busy="Assigning..."
+          onCancel={assign.hide}
+          post={actionData}
+        >
+          <FormSection help="Brings each abstract without a decision up to this many reviewers and spreads the work evenly. Authors, mentors, and reviewers who declared a conflict are left out. Reviewers already assigned stay.">
+            <TextField
+              id="perAbstract"
+              name="perAbstract"
+              label="Reviewers for Each Abstract"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX_REVIEWERS}
+              defaultValue={DEFAULT_REVIEWERS_PER_ABSTRACT}
+              size={4}
+            />
+            <TextField
+              id="most"
+              name="most"
+              label="Most Abstracts for One Reviewer (Optional)"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              size={4}
+            />
+            <Check name="sameSchool" label="Allow Reviewers From the Presenter's Institution" />
+          </FormSection>
+        </AdminForm>
+      </AddPanel>
 
       {loaderData.progress ? <ReviewProgress progress={loaderData.progress} /> : null}
 

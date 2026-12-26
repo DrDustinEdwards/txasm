@@ -1,11 +1,12 @@
 import { and, desc, eq, ne } from "drizzle-orm";
-import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { sanitizeTitle } from "../richtext";
-import { loadPeople } from "./abstract-people";
+import { loadPeople, printedPeople } from "./abstract-people";
 import { createAbstractSave } from "./abstract-save";
 import { createAbstractsChair } from "./abstracts-chair";
-import { chairsAbstract } from "./own-abstract";
+import { createAbstractsShared } from "./abstracts-shared";
+import { assertTakesEntries, createAbstractsEntered } from "./abstracts-entered";
+import { chairsAbstract, finishesDraft } from "./own-abstract";
 import {
   assertBeforeDeadline,
   assertResultStands,
@@ -61,47 +62,14 @@ export function createAbstracts(db: DB) {
         where: eq(schema.edition.id, abstract.editionId),
       });
       if (!edition) throw new NotFoundError("meeting not found");
-      const authors = await db
-        .select()
-        .from(schema.author)
-        .where(eq(schema.author.abstractId, abstractId))
-        .orderBy(schema.author.ordinal);
-      const affiliations = await db
-        .select()
-        .from(schema.affiliation)
-        .where(eq(schema.affiliation.abstractId, abstractId))
-        .orderBy(schema.affiliation.ordinal);
-
-      const ordinalById = new Map(affiliations.map((a) => [a.id, a.ordinal]));
-      const ordinalsByAuthor = new Map<string, number[]>();
-      if (authors.length > 0) {
-        const links = await db
-          .select()
-          .from(schema.authorAffiliation)
-          .where(
-            inList(
-              schema.authorAffiliation.authorId,
-              authors.map((a) => a.id),
-            ),
-          );
-        for (const link of links) {
-          const ord = ordinalById.get(link.affiliationId);
-          if (ord === undefined) continue;
-          const list = ordinalsByAuthor.get(link.authorId) ?? [];
-          list.push(ord);
-          ordinalsByAuthor.set(link.authorId, list);
-        }
-      }
+      const { authors, affiliations } = await printedPeople(db, abstractId);
 
       return {
         abstract,
         edition,
         asChair,
         wordLimit: await wordLimitFor(db, edition),
-        authors: authors.map((a) => ({
-          ...a,
-          affiliationOrdinals: (ordinalsByAuthor.get(a.id) ?? []).sort((x, y) => x - y),
-        })),
+        authors,
         affiliations,
       };
     },
@@ -183,7 +151,8 @@ export function createAbstracts(db: DB) {
         where: eq(schema.abstract.id, abstractId),
       });
       if (!row) throw new NotFoundError();
-      if (row.submitterId !== actor.userId) throw new ForbiddenError();
+      const finishing = finishesDraft(actor, row);
+      if (!finishing && row.submitterId !== actor.userId) throw new ForbiddenError();
       // A decided or withdrawn abstract stays as it is. A draft is submitted, and one sent back for revision is
       // submitted again.
       if (row.status === "accepted" || row.status === "rejected" || row.status === "withdrawn") {
@@ -196,6 +165,9 @@ export function createAbstracts(db: DB) {
         if (!ed) throw new NotFoundError("meeting not found");
         if (!revisionOpen(ed))
           throw new DeadlinePassedError("Revisions are closed for this meeting.");
+      } else if (finishing) {
+        // An organizer may enter an abstract that came in late or on paper.
+        ed = await assertTakesEntries(db, row.editionId);
       } else {
         ed = await assertBeforeDeadline(db, row.editionId);
       }
@@ -231,7 +203,8 @@ export function createAbstracts(db: DB) {
         .set({ status: "submitted", submittedAt: new Date() })
         // Still the draft that was read: a withdrawal that landed meanwhile is not overwritten.
         .where(and(eq(schema.abstract.id, abstractId), eq(schema.abstract.status, "draft")));
-      return this.get(actor, abstractId);
+      // Read as it stands, not through get: a chair who mentors the student no longer reads it once it is submitted.
+      return (await db.query.abstract.findFirst({ where: eq(schema.abstract.id, abstractId) }))!;
     },
 
     async withdraw(actor: Actor, abstractId: string) {
@@ -285,14 +258,15 @@ export function createAbstracts(db: DB) {
 
     // The author deletes their own draft: it never reached reviewers, so nothing of it is kept (its authors and
     // affiliations go with it). Anything submitted is withdrawn instead, and a draft is its submitter's alone to delete,
-    // a chair's included. The status is checked in the statement too, so a submit that lands first is not deleted.
+    // a chair's included; one an organizer started is also the organizers'. The status is checked in the statement too, so a submit that lands first is not deleted.
     async deleteOwnDraft(actor: Actor, abstractId: string) {
       const row = await db.query.abstract.findFirst({
-        columns: { id: true, submitterId: true, status: true },
         where: eq(schema.abstract.id, abstractId),
       });
       if (!row) throw new NotFoundError();
-      if (row.submitterId !== actor.userId) throw new ForbiddenError();
+      if (!finishesDraft(actor, row) && row.submitterId !== actor.userId) {
+        throw new ForbiddenError();
+      }
       const notDraft = () =>
         new ValidationError("Only a draft can be deleted. Withdraw a submitted abstract instead.");
       if (row.status !== "draft") throw notDraft();
@@ -301,7 +275,7 @@ export function createAbstracts(db: DB) {
         .where(
           and(
             eq(schema.abstract.id, abstractId),
-            eq(schema.abstract.submitterId, actor.userId),
+            eq(schema.abstract.submitterId, row.submitterId),
             eq(schema.abstract.status, "draft"),
           ),
         )
@@ -311,5 +285,9 @@ export function createAbstracts(db: DB) {
 
     // The chair's list of submitted abstracts (abstracts-chair.ts).
     ...createAbstractsChair(db),
+
+    // What an organizer starts for an author (abstracts-entered.ts), and what a co-author reads (abstracts-shared.ts).
+    ...createAbstractsEntered(db),
+    ...createAbstractsShared(db),
   };
 }

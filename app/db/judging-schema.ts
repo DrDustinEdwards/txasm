@@ -14,6 +14,9 @@ export const abstract = sqliteTable(
     submitterId: text("submitter_id") // owner / corresponding submitter account
       .notNull()
       .references(() => user.id),
+    // The organizer who started it for its submitter; null when the submitter did. Plain text, not a foreign key, so
+    // the record outlives the organizer's account.
+    enteredById: text("entered_by_id"),
     categoryId: text("category_id").references(() => abstractCategory.id),
     title: text("title").notNull(),
     level: text("level", {

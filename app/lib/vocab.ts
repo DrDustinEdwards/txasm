@@ -144,6 +144,9 @@ export function competitionGroupLabel(level: StudentLevel, format: "oral" | "pos
 }
 
 export const DEFAULT_JUDGES_PER_ENTRY = 3;
+export const DEFAULT_REVIEWERS_PER_ABSTRACT = 2;
+/** The most reviewers one abstract is given automatically. */
+export const MAX_REVIEWERS = 10;
 
 export const ABSTRACT_FORMATS = ["oral", "poster"] as const;
 export type AbstractFormat = (typeof ABSTRACT_FORMATS)[number];
@@ -386,6 +389,7 @@ export const SENT_EMAIL_KINDS = [
   "reviewer_reminder",
   "judge_reminder",
   "decision",
+  "announcement",
   "registration",
   "payment",
   "abstract",
@@ -400,6 +404,7 @@ export const SENT_EMAIL_KIND_LABELS: Record<SentEmailKind, string> = {
   reviewer_reminder: "Reviewer Reminders",
   judge_reminder: "Judge Reminders",
   decision: "Decisions",
+  announcement: "Announcements",
   registration: "Registration",
   payment: "Payments",
   abstract: "Abstracts",

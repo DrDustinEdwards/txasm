@@ -134,6 +134,7 @@ export function AbstractReadOnlyPage({
   decision,
   authors,
   affiliations,
+  submittedBy,
 }: {
   abstract: {
     title: string;
@@ -152,6 +153,8 @@ export function AbstractReadOnlyPage({
     affiliationOrdinals: number[];
   }>;
   affiliations: Array<{ institution: string }>;
+  /** For a co-author, who did not submit it: the person who did. */
+  submittedBy?: string;
 }) {
   return (
     <div className="member-page">
@@ -176,12 +179,18 @@ export function AbstractReadOnlyPage({
       />
       <DecisionPanel decision={decision} />
       <Banner tone="neutral">
-        {abstractLockedLine({
-          abstractStatus: abstract.status,
-          edition: { ...edition, submissionOpensAt: null },
-          when: (date) => formatDeadline(date) ?? "",
-        })}{" "}
-        To ask for a change, <Link to="/contact">contact the branch</Link>.
+        {submittedBy === undefined ? (
+          <>
+            {abstractLockedLine({
+              abstractStatus: abstract.status,
+              edition: { ...edition, submissionOpensAt: null },
+              when: (date) => formatDeadline(date) ?? "",
+            })}{" "}
+            To ask for a change, <Link to="/contact">contact the branch</Link>.
+          </>
+        ) : (
+          `${submittedBy || "Another author"} submitted this abstract and makes any changes to it.`
+        )}
       </Banner>
       <div className="member-reading">
         <ReadOnlyAbstract
@@ -192,7 +201,7 @@ export function AbstractReadOnlyPage({
       </div>
       <div>
         <ButtonLink to="/my/abstracts" variant="secondary">
-          Back to my abstracts
+          Back to My Abstracts
         </ButtonLink>
       </div>
     </div>

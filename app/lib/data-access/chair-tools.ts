@@ -190,23 +190,12 @@ export function createChairTools(db: DB) {
         }
       }
 
-      const inserts = chunked(toAssign, rowsPerInsert(10)).map((part) =>
-        db.insert(schema.reviewAssignment).values(
-          part.map((abstractId) => ({
-            editionId: input.editionId,
-            abstractId,
-            reviewerId: input.reviewerId,
-            assignedById: actor.userId,
-          })),
-        ),
+      await assignReviews(
+        db,
+        actor,
+        input.editionId,
+        toAssign.map((abstractId) => ({ abstractId, reviewerId: input.reviewerId })),
       );
-      const moves = chunked(toAssign, 90).map((part) =>
-        db
-          .update(schema.abstract)
-          .set({ status: "under_review" })
-          .where(and(inList(schema.abstract.id, part), eq(schema.abstract.status, "submitted"))),
-      );
-      await runBatches(db, [...inserts, ...moves]);
       return { assigned: toAssign.length, skipped };
     },
 
@@ -280,6 +269,30 @@ export function createChairTools(db: DB) {
       return { decided: toDecide.length, skipped };
     },
   };
+}
+
+/** Writes review assignments already checked; a submitted abstract that gets one is under review. */
+export async function assignReviews(
+  db: DB,
+  actor: Actor,
+  editionId: string,
+  pairs: { abstractId: string; reviewerId: string }[],
+) {
+  const inserts = chunked(pairs, rowsPerInsert(10)).map((part) =>
+    db
+      .insert(schema.reviewAssignment)
+      .values(part.map((pair) => ({ editionId, ...pair, assignedById: actor.userId })))
+      // Another chair assigned the same pair meanwhile: theirs stands.
+      .onConflictDoNothing(),
+  );
+  const ids = [...new Set(pairs.map((pair) => pair.abstractId))];
+  const moves = chunked(ids, 90).map((part) =>
+    db
+      .update(schema.abstract)
+      .set({ status: "under_review" })
+      .where(and(inList(schema.abstract.id, part), eq(schema.abstract.status, "submitted"))),
+  );
+  await runBatches(db, [...inserts, ...moves]);
 }
 
 // The statements go to D1 in batches of at most 50: one call each, run as a transaction, so a large set is a few

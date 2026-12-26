@@ -19,6 +19,7 @@ import {
   authorMayEdit,
   DeadlinePassedError,
   FieldErrors,
+  finishesDraft,
   getDataAccess,
   ValidationError,
 } from "~/lib/data-access";
@@ -116,6 +117,8 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     editable,
     decision,
     own: data.abstract.submitterId === actor.userId,
+    // An organizer finishing a draft they started for its author.
+    finishing: finishesDraft(actor, data.abstract) && data.abstract.submitterId !== actor.userId,
     // A first draft starts with its submitter as the first author, to correct.
     me:
       data.authors.length === 0 && data.abstract.submitterId === actor.userId
@@ -134,12 +137,15 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   try {
     const before = await da.abstracts.get(actor, params.abstractId);
     const own = before.submitterId === actor.userId;
+    const finishing = !own && finishesDraft(actor, before);
     // The author goes back to My Abstracts, and a chair to the chairs' page of the abstract.
     const back = (done: "sent" | "saved" | "withdrawn") =>
       redirect(
         own
           ? `/my/abstracts?${done}=${before.id}`
-          : `/admin/editions/${before.editionId}/review/${before.id}?done=${done}`,
+          : finishing
+            ? `/admin/editions/${before.editionId}/review/new?done=${done}`
+            : `/admin/editions/${before.editionId}/review/${before.id}?done=${done}`,
       );
 
     if (intent === "withdraw") {
@@ -156,7 +162,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     if (intent !== "submit") return { ok: "Saved." };
 
     // Its author sends a draft, or a revision; anything else is a change to an abstract already sent, saved above.
-    const sends = own && (before.status === "draft" || before.status === "revise");
+    const sends = finishing || (own && (before.status === "draft" || before.status === "revise"));
     if (sends) await da.abstracts.submit(actor, params.abstractId);
     // The shared institution list grows only from an abstract that was submitted, never from a draft or a refused submit.
     for (const aff of sends || before.status !== "draft" ? affiliations : []) {
@@ -175,7 +181,8 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       }
     }
     // The first send, and a revision sent back, are told to the author; saving a submitted abstract again is not.
-    if (sends) await notifyAbstract(env, params.abstractId, "submitted");
+    if (sends)
+      await notifyAbstract(env, params.abstractId, finishing ? "submittedForYou" : "submitted");
     return back(sends && before.status === "draft" ? "sent" : "saved");
   } catch (error) {
     // Every field in error at once, for the summary; any other refusal is one message.
@@ -188,7 +195,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 }
 
 export default function EditAbstract({ loaderData }: Route.ComponentProps) {
-  const { abstract, edition, categories, editable, decision, own } = loaderData;
+  const { abstract, edition, categories, editable, decision, own, finishing } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const errors = fieldErrorsOf(actionData);
@@ -270,10 +277,12 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
   );
   const back = own
     ? { label: "My Abstracts", href: "/my/abstracts" }
-    : {
-        label: "Reviews",
-        href: `/admin/editions/${abstract.editionId}/review/${abstract.id}`,
-      };
+    : finishing
+      ? { label: "Add Abstract", href: `/admin/editions/${abstract.editionId}/review/new` }
+      : {
+          label: "Reviews",
+          href: `/admin/editions/${abstract.editionId}/review/${abstract.id}`,
+        };
   const crumbs = [back, { label: "Abstract" }];
 
   if (!editable) {
@@ -289,8 +298,9 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
     );
   }
 
-  // Only its author submits an abstract or answers a decision; a chair saves changes to it.
-  const isDraft = own && abstract.status === "draft";
+  // Only its author submits an abstract or answers a decision, or an organizer who started it for them; a chair saves
+  // changes to it.
+  const isDraft = (own || finishing) && abstract.status === "draft";
   const isRevise = own && abstract.status === "revise";
   const sentAuthors = tickOnlyAffiliation(authors, affiliations.length);
 
@@ -299,7 +309,13 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
       <div className="member-head">
         <Breadcrumb items={crumbs} renderLink={routerRenderLink} />
         <Title as="h1" size={2}>
-          {isDraft ? "Write Your Abstract" : own ? "Your Abstract" : "Edit Abstract"}
+          {finishing
+            ? "Add Abstract"
+            : isDraft
+              ? "Write Your Abstract"
+              : own
+                ? "Your Abstract"
+                : "Edit Abstract"}
         </Title>
         <p className="member-facts">
           <span>{edition.name}</span>
@@ -401,10 +417,13 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
               {isRevise ? "Resubmit Abstract" : "Save Changes"}
             </button>
           )}
-          <Link to={back.href}>{own ? "Back to my abstracts" : "Back to reviews"}</Link>
+          <Link to={back.href}>
+            {own ? "Back to My Abstracts" : finishing ? "Finish Later" : "Back to Reviews"}
+          </Link>
         </div>
 
-        <div className="member-actions">
+        {/* A draft an organizer started is deleted from their list, not withdrawn. */}
+        <div className="member-actions" hidden={finishing}>
           <button
             type="submit"
             name="intent"

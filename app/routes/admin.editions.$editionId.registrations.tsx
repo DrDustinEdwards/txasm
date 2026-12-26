@@ -243,6 +243,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
           <ButtonLink to={`/admin/editions/${edition.id}/check-in`}>Open Check-In Desk</ButtonLink>
           <PageMenu
             items={[
+              { label: "Email Everyone Registered", href: `${base}/email` },
               { label: "Download Spreadsheet", href: `${base}/export` },
               { label: "Download Name Badges", href: `/admin/editions/${edition.id}/badges` },
               { label: "Payments", href: `/admin/editions/${edition.id}/payments` },

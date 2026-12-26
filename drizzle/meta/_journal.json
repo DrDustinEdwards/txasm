@@ -715,6 +715,13 @@
       "when": 1798158946662,
       "tag": "0101_affiliation_region",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "6",
+      "when": 1798244431305,
+      "tag": "0102_abstract_entered_by",
+      "breakpoints": true
     }
   ]
 }
