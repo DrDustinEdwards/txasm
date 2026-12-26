@@ -418,7 +418,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
             </button>
           )}
           <Link to={back.href}>
-            {own ? "Back to My Abstracts" : finishing ? "Finish later" : "Back to reviews"}
+            {own ? "Back to My Abstracts" : finishing ? "Finish Later" : "Back to Reviews"}
           </Link>
         </div>
 
