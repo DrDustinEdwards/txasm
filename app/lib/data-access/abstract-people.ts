@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { inList } from "@dustinedwards/site-runtime/d1";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import * as schema from "../../db/schema";
 import type { FieldError } from "../field-errors";
@@ -41,6 +42,48 @@ export async function loadPeople(db: DB, abstractId: string): Promise<AbstractPe
   return {
     authors: authors.map((a) => ({ ...a, affiliated: affiliated.has(a.id) })),
     affiliationCount: affiliations.length,
+  };
+}
+
+/** The authors and affiliations saved on an abstract, in printed order, each author with the numbers of theirs. */
+export async function printedPeople(db: DB, abstractId: string) {
+  const authors = await db
+    .select()
+    .from(schema.author)
+    .where(eq(schema.author.abstractId, abstractId))
+    .orderBy(schema.author.ordinal);
+  const affiliations = await db
+    .select()
+    .from(schema.affiliation)
+    .where(eq(schema.affiliation.abstractId, abstractId))
+    .orderBy(schema.affiliation.ordinal);
+
+  const ordinalById = new Map(affiliations.map((a) => [a.id, a.ordinal]));
+  const ordinalsByAuthor = new Map<string, number[]>();
+  if (authors.length > 0) {
+    const links = await db
+      .select()
+      .from(schema.authorAffiliation)
+      .where(
+        inList(
+          schema.authorAffiliation.authorId,
+          authors.map((a) => a.id),
+        ),
+      );
+    for (const link of links) {
+      const ord = ordinalById.get(link.affiliationId);
+      if (ord === undefined) continue;
+      const list = ordinalsByAuthor.get(link.authorId) ?? [];
+      list.push(ord);
+      ordinalsByAuthor.set(link.authorId, list);
+    }
+  }
+  return {
+    authors: authors.map((a) => ({
+      ...a,
+      affiliationOrdinals: (ordinalsByAuthor.get(a.id) ?? []).sort((x, y) => x - y),
+    })),
+    affiliations,
   };
 }
 

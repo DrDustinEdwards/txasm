@@ -2,6 +2,7 @@ import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, isAdmin, isChair, ValidationError } from "./core";
+import type { AbstractStatus } from "../vocab";
 import { type Identity, isAuthorLine } from "./people-names";
 import { provesIdentity } from "./people-find";
 
@@ -130,6 +131,17 @@ export async function refuseOwnAbstract(db: DB, actor: Actor, abstractId: string
   }
 }
 
+type EnteredDraft = { editionId: string; status: AbstractStatus; enteredById: string | null };
+
+/**
+ * Whether the actor finishes this draft for its author: an organizer started it, and the actor chairs its meeting. A
+ * draft has no reviews and no decision, so a chair who mentors the student or is an author on it may finish it too.
+ */
+export const finishesDraft = (actor: Actor, abstract: EnteredDraft): boolean =>
+  abstract.status === "draft" &&
+  abstract.enteredById !== null &&
+  isChair(actor, abstract.editionId);
+
 /**
  * Whether the actor acts as a chair on this abstract: a chair of its meeting who is neither its author nor its
  * submitter (an admin always does). A chair who is one gets the author's view and the author's rules.
@@ -137,9 +149,9 @@ export async function refuseOwnAbstract(db: DB, actor: Actor, abstractId: string
 export async function chairsAbstract(
   db: DB,
   actor: Actor,
-  abstract: { id: string; editionId: string },
+  abstract: { id: string } & EnteredDraft,
 ): Promise<boolean> {
   if (!isChair(actor, abstract.editionId)) return false;
-  if (isAdmin(actor)) return true;
+  if (isAdmin(actor) || finishesDraft(actor, abstract)) return true;
   return !(await ownAbstractIds(db, actor, [abstract.id])).has(abstract.id);
 }

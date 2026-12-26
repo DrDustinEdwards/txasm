@@ -6,6 +6,7 @@ import { logEvent } from "@dustinedwards/site-runtime/log";
 import type { Actor, DataAccess } from "./data-access";
 import type { SentEmailKind } from "./vocab";
 import {
+  announcementEmail,
   type EmailContent,
   decisionEmail,
   presenterReminderEmail,
@@ -15,21 +16,12 @@ import {
 import { ALREADY_SENT, logged, sendDeliverable } from "./deliverability.server";
 import { formatDeadline } from "./format";
 import { slotWhen } from "./meeting-display";
+import { type OutreachResult, outreachSummary } from "./outreach-summary";
 import type { ReminderRole } from "./data-access/reminders";
 
 interface Outgoing extends EmailContent {
   to: string;
   name?: string | null;
-}
-
-interface OutreachResult {
-  sent: number;
-  /** Sends made while email is off: the log has them, nobody received them. */
-  notSent: number;
-  failed: number;
-  /** Mailed by another click since the batch was chosen. */
-  skipped: number;
-  firstError?: string;
 }
 
 /** The most one click mails, so a batch stays inside the Worker's subrequest budget; a chair sends the rest again. */
@@ -78,23 +70,6 @@ async function sendLogged(
     }
   }
   return result;
-}
-
-/** What a batch came to, in the words of the status line. */
-function outreachSummary(result: OutreachResult, skipped = 0): string {
-  const parts: string[] = [];
-  if (result.sent > 0) parts.push(`Emailed ${result.sent}.`);
-  if (result.notSent > 0) {
-    parts.push(
-      `${result.notSent} not sent: email is switched off, so each is in the sent log only.`,
-    );
-  }
-  if (result.failed > 0) {
-    parts.push(`${result.failed} could not be sent (${result.firstError ?? "unknown"}).`);
-  }
-  skipped += result.skipped;
-  if (skipped > 0) parts.push(`${skipped} skipped, already emailed in the last 12 hours.`);
-  return parts.join(" ") || "Nobody to email.";
 }
 
 /**
@@ -260,6 +235,54 @@ export async function emailPresenterTimes(
       outreachSummary(result, people.size - fresh.length) +
       (later > 0 ? ` ${later} more are left: send again.` : ""),
   };
+}
+
+/** The addresses of the people registered for a meeting now, one each: everyone, or those with a balance due. */
+export async function registeredAddresses(da: DataAccess, actor: Actor, editionId: string) {
+  // A deleted account's registration is kept for the payment record only.
+  const rows = (await da.registrations.listForEdition(actor, editionId)).filter(
+    (row) => row.status === "active" && !row.accountDeletedAt,
+  );
+  const unique = (list: typeof rows) =>
+    [
+      ...new Map(
+        list.map((row) => [row.email, `${row.firstName} ${row.lastName}`.trim()] as const),
+      ),
+    ].sort(([a], [b]) => (a < b ? -1 : 1));
+  return { all: unique(rows), owing: unique(rows.filter((row) => row.balanceCents > 0)) };
+}
+
+/**
+ * Emails the people registered in the organizer's words, MAIL_BATCH of them starting past `after`. `next` is where the
+ * following batch starts, null at the end. Someone sent the same subject in the last 12 hours is skipped.
+ */
+export async function emailRegistered(
+  env: Env,
+  da: DataAccess,
+  actor: Actor,
+  editionId: string,
+  input: { subject: string; message: string; to: "all" | "owing"; after: string },
+): Promise<{ batch: OutreachResult; next: string | null }> {
+  const [edition, addresses] = await Promise.all([
+    da.editions.getById(actor, editionId),
+    registeredAddresses(da, actor, editionId),
+  ]);
+  const left = addresses[input.to].filter(([email]) => email > input.after);
+  const people = left.slice(0, MAIL_BATCH);
+  const mail = announcementEmail({
+    ...input,
+    meetingName: edition.name,
+    meetingUrl: `${env.BETTER_AUTH_URL}/meetings/${edition.slug}`,
+  });
+  const batch = await sendLogged(
+    env,
+    da,
+    actor,
+    editionId,
+    "announcement",
+    people.map(([email, name]) => ({ to: email, name, ...mail })),
+  );
+  return { batch, next: left.length > people.length ? people[people.length - 1][0] : null };
 }
 
 /** The decision mailer data-access takes, with each send written to the meeting's sent log as well. */

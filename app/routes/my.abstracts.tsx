@@ -39,9 +39,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
-  // Three reads for any number of abstracts; the data layer limits the first two to the actor's own.
-  const [abstracts, decisions, upcoming, certificates, registered] = await Promise.all([
+  // The same reads for any number of abstracts; the data layer limits each to the actor's own.
+  const [abstracts, coAuthored, decisions, upcoming, certificates, registered] = await Promise.all([
     da.abstracts.listMineAll(actor),
+    da.abstracts.listCoAuthored(actor),
     da.decisions.listForMine(actor),
     da.editions.listUpcoming(),
     da.certificates.mine(actor),
@@ -49,12 +50,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   ]);
   // Each accepted abstract's slot on its meeting's program, once the program is published.
   const slots = await da.program.slotsFor(
-    abstracts.filter((a) => a.status === "accepted").map((a) => a.id),
+    [...abstracts, ...coAuthored].filter((a) => a.status === "accepted").map((a) => a.id),
   );
   const registeredIn = new Set(registered);
   // The next step after an acceptance: registering for the meeting, while registration is open and the author has not.
   const accepted = new Set(
-    abstracts
+    [...abstracts, ...coAuthored]
       .filter((a) => a.status === "accepted" && !registeredIn.has(a.editionId))
       .map((a) => a.editionSlug),
   );
@@ -70,6 +71,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     abstracts: abstracts.map((abstract) => ({
       ...abstract,
       decision: decisions.get(abstract.id) ?? null,
+      slot: slots.get(abstract.id) ?? null,
+    })),
+    coAuthored: coAuthored.map((abstract) => ({
+      ...abstract,
       slot: slots.get(abstract.id) ?? null,
     })),
     // What the author just did: the edit page redirects here with ?sent=, ?saved= or ?withdrawn=<id>.
@@ -126,7 +131,7 @@ const DECISION_TONE: Record<DecisionOutcome, "ok" | "warn" | "crit"> = {
 };
 
 export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
-  const { abstracts, open, register, notice, certificates } = loaderData;
+  const { abstracts, coAuthored, open, register, notice, certificates } = loaderData;
   const status = useActionStatus(useActionData<typeof action>());
 
   // Newest meeting first; the data layer already orders by last edit.
@@ -188,7 +193,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
         </Banner>
       ))}
 
-      {abstracts.length === 0 ? (
+      {abstracts.length === 0 && coAuthored.length === 0 ? (
         <Empty kind="nothing-yet" title="You have not started an abstract yet." />
       ) : (
         [...meetings.entries()].map(([editionId, group]) => (
@@ -281,6 +286,53 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
           </section>
         ))
       )}
+      {coAuthored.length > 0 ? (
+        <section aria-labelledby="co-authored" className="member-section">
+          <header>
+            <Title as="h2" size={4} id="co-authored">
+              Co-Authored
+            </Title>
+          </header>
+          <ul className="member-rows">
+            {coAuthored.map((abstract) => (
+              <li key={abstract.id}>
+                <div className="member-row-main">
+                  <RowTitle
+                    to={`/abstracts/${abstract.id}`}
+                    html={abstract.title}
+                    fallback="Untitled abstract"
+                  />
+                  <Text size="small" tone="muted">
+                    {abstract.editionName}
+                    {abstract.submitter ? `. Submitted by ${abstract.submitter}` : ""}
+                    {abstract.submittedAt
+                      ? ` ${formatDate(abstract.submittedAt, DATE_TIME)}.`
+                      : "."}
+                  </Text>
+                  {abstract.slot ? (
+                    <AbstractSlotLine
+                      slot={abstract.slot}
+                      calendarHref={`/meetings/${abstract.slot.editionSlug}/abstracts/${abstract.id}/calendar.ics`}
+                    />
+                  ) : null}
+                </div>
+                <div className="member-row-side">
+                  <Pill tone={ABSTRACT_STATUS_TONE[abstract.status]}>
+                    {ABSTRACT_STATUS_LABELS[abstract.status]}
+                  </Pill>
+                  <Link to={`/abstracts/${abstract.id}`}>
+                    View
+                    <span className="cap-sr-only">
+                      {" "}
+                      {plainTitle(abstract.title, "untitled abstract")}
+                    </span>
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <MyCertificates certificates={certificates} />
     </div>
   );

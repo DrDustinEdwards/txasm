@@ -29,7 +29,7 @@ import {
 // A fixed system account that owns imported abstracts (abstract.submitterId is
 // notnull). It is not a real sign-in account; the id is stable so re-imports do
 // not multiply system users.
-const SYSTEM_IMPORT_USER_ID = "system-import";
+export const SYSTEM_IMPORT_USER_ID = "system-import";
 
 const SYSTEM_IMPORT_USER_EMAIL = "import@system.txasm.invalid";
 

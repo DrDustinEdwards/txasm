@@ -14,6 +14,7 @@ import { createRoles } from "./data-access/roles";
 import { createJudging } from "./data-access/judging";
 import { createJudgeScores } from "./data-access/judging-scores";
 import { createChairTools } from "./data-access/chair-tools";
+import { createReviewAssign } from "./data-access/review-assign";
 import { createContactMessages } from "./data-access/contact";
 import { createMailForwards } from "./data-access/mail-forwards";
 import { createUndeliverable } from "./data-access/undeliverable";
@@ -87,6 +88,7 @@ export {
 } from "./data-access/core";
 export type { Actor, OfficerArea } from "./data-access/core";
 export { authorMayEdit, submissionWindow } from "./data-access/abstract-rules";
+export { finishesDraft } from "./data-access/own-abstract";
 export { refundsEndAt, registrationWindow } from "./data-access/registrations";
 export type { Payment, SettleOutcome } from "./data-access/payments";
 export { MIXED_CART } from "./data-access/payment-channel";
@@ -129,6 +131,7 @@ function createDataAccess(db: DB) {
     judgeScores: createJudgeScores(db),
     decisions: createDecisions(db),
     chairTools: createChairTools(db),
+    reviewAssign: createReviewAssign(db),
     contactMessages: createContactMessages(db),
     mailForwards: createMailForwards(db),
     undeliverable: createUndeliverable(db),

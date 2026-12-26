@@ -103,6 +103,7 @@
     "0098_abstract_post_baccalaureate.sql": "7b7d0858702d69e5ce9dc85032e92251ebcbd75a62a7fd418d1da0bc2197bf38",
     "0099_judging_rubrics.sql": "119610f7d7f3d3584f7e3d923c5dc48802b7197bc2b223606bccfd3401408dc7",
     "0100_meeting_plan.sql": "ba40f9f90420c98951d12b5a0a03de4b3807923252f3b0f4a741fcb3af120590",
-    "0101_affiliation_region.sql": "c1670bcdce5babc77606171f9f11c7e8d310951b1b9bbd998cf6e7e468c516d4"
+    "0101_affiliation_region.sql": "c1670bcdce5babc77606171f9f11c7e8d310951b1b9bbd998cf6e7e468c516d4",
+    "0102_abstract_entered_by.sql": "e6781cf6306affe1a7c7519521e58916d812e3f9293274dac01e8ce66518d66f"
   }
 }

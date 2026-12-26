@@ -57,6 +57,12 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
         page: "registrations",
       },
       {
+        name: "Email Everyone Registered",
+        text: "Write to everyone registered for a meeting, or only those with a balance due, with parking, the schedule, or anything else. The page lists what was sent before.",
+        tag: "Officers",
+        page: "registrations",
+      },
+      {
         name: "What to Plan For",
         text: "Registrations counts what was ordered, fees and add-ons, for the venue and the caterer. An admin also sees the dietary and access answers counted as typed.",
         tag: "Officers",

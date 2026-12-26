@@ -201,6 +201,8 @@ test("every admin route is either in the menu or a page reached from one that is
     ["admin/editions/new", "the New Meeting button on Home"],
     ["admin/editions/:editionId/categories/:categoryId", "a fee, from Fees"],
     ["admin/editions/:editionId/registrations/new", "Add Registration, from Registrations"],
+    ["admin/editions/:editionId/registrations/email", "Email Everyone Registered, from its menu"],
+    ["admin/editions/:editionId/review/new", "Add Abstract, from Reviewers"],
     [
       "admin/editions/:editionId/registrations/:registrationId",
       "a registration, from Registrations",

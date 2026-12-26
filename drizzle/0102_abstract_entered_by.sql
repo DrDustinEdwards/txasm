@@ -1,0 +1,1 @@
+ALTER TABLE `abstract` ADD `entered_by_id` text;

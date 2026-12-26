@@ -289,6 +289,19 @@ export function presenterReminderEmail(input: {
   });
 }
 
+// An organizer's own words to the people registered: each line they typed is a paragraph, with the meeting's page under them.
+export function announcementEmail(input: {
+  meetingName: string;
+  subject: string;
+  message: string;
+  meetingUrl: string;
+}): EmailContent {
+  return plainMail(input.subject.trim(), input.message.split(/[\r\n]+/), {
+    label: input.meetingName,
+    url: input.meetingUrl,
+  });
+}
+
 // A presenter's day, time and room for each of their abstracts, from the published program, with the page that adds
 // it to a calendar. One mail for a person with several abstracts.
 export function presenterTimesEmail(input: {

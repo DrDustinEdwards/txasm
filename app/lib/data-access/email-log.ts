@@ -1,7 +1,7 @@
 import { and, count, desc, eq, gte, inArray, notExists, or, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { chunked, likeContains, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
-import { type Actor, type DB, ForbiddenError, isChair, runBatch } from "./core";
+import { type Actor, type DB, ForbiddenError, isChair, runBatch, runsRegistrations } from "./core";
 
 import { SENT_EMAIL_FIND_MAX, SENT_EMAIL_KINDS, type SentEmailKind } from "../vocab";
 import type { SentEmailOutcome } from "../../db/outreach-schema";
@@ -35,14 +35,16 @@ function matching(editionId: string, kinds?: SentEmailKind[], text?: string) {
   );
 }
 
+// A meeting's mail is its chairs' to send; what goes to everyone registered, also an officer's who runs registrations.
+const sends = (actor: Actor, editionId: string, kind: SentEmailKind) =>
+  isChair(actor, editionId) || (kind === "announcement" && runsRegistrations(actor, editionId));
+
 // The record of mail sent for a meeting: who was told what and when, so a chair can see who has had a reminder and a
 // refused send is not lost. A chair reads their meeting's log; a row is written only by the server flow that sent.
 export function createEmailLog(db: DB) {
   return {
     async record(actor: Actor, rows: SentEmailInput[]) {
-      for (const editionId of new Set(rows.map((row) => row.editionId))) {
-        if (!isChair(actor, editionId)) throw new ForbiddenError();
-      }
+      if (!rows.every((row) => sends(actor, row.editionId, row.kind))) throw new ForbiddenError();
       if (rows.length === 0) return;
       const values = rows.map((row) => ({
         editionId: row.editionId,
@@ -63,6 +65,7 @@ export function createEmailLog(db: DB) {
 
     /**
      * Writes the row of a mail about to go, unless the same kind went to that address since `since` or is on its way.
+     * An announcement is the same only with the same subject: parking and the schedule can go out on one day.
      * One statement checks and writes, so of two clicks at once only one gets the row's id; the other gets null.
      */
     async claim(
@@ -70,7 +73,7 @@ export function createEmailLog(db: DB) {
       row: Omit<SentEmailInput, "outcome" | "detail">,
       since: Date,
     ): Promise<string | null> {
-      if (!isChair(actor, row.editionId)) throw new ForbiddenError();
+      if (!sends(actor, row.editionId, row.kind)) throw new ForbiddenError();
       const log = schema.sentEmail;
       const toEmail = row.toEmail.trim().toLowerCase();
       const [claimed] = await db
@@ -102,6 +105,7 @@ export function createEmailLog(db: DB) {
                         eq(log.editionId, row.editionId),
                         eq(log.kind, row.kind),
                         eq(log.toEmail, toEmail),
+                        row.kind === "announcement" ? eq(log.subject, row.subject) : undefined,
                         inArray(log.outcome, ["sent", "sending"]),
                         gte(log.createdAt, since),
                       ),
@@ -121,11 +125,35 @@ export function createEmailLog(db: DB) {
       id: string,
       result: Pick<SentEmailInput, "outcome" | "detail">,
     ) {
-      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      if (!runsRegistrations(actor, editionId)) throw new ForbiddenError();
       await db
         .update(schema.sentEmail)
         .set({ outcome: result.outcome, detail: result.detail ?? null })
-        .where(and(eq(schema.sentEmail.id, id), eq(schema.sentEmail.editionId, editionId)));
+        .where(
+          and(
+            eq(schema.sentEmail.id, id),
+            eq(schema.sentEmail.editionId, editionId),
+            isChair(actor, editionId) ? undefined : eq(schema.sentEmail.kind, "announcement"),
+          ),
+        );
+    },
+
+    /** The announcements sent to the people registered, newest first: each subject with how many got it and when. */
+    async announcements(actor: Actor, editionId: string) {
+      if (!runsRegistrations(actor, editionId)) throw new ForbiddenError();
+      const log = schema.sentEmail;
+      const last = sql<number>`max(${log.createdAt})`;
+      return db
+        .select({
+          subject: log.subject,
+          sent: sql<number>`sum(${log.outcome} = 'sent')`,
+          at: last,
+        })
+        .from(log)
+        .where(and(eq(log.editionId, editionId), eq(log.kind, "announcement")))
+        .groupBy(log.subject)
+        .orderBy(desc(last))
+        .limit(20);
     },
 
     /**

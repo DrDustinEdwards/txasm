@@ -3,6 +3,7 @@
 import { and, asc, eq, inArray, isNotNull, or, sql, sum } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import { identitiesOf } from "./own-abstract";
+import type { Identity } from "./people-names";
 import * as schema from "../../db/schema";
 import { STUDENT_LEVELS, type AbstractFormat, type StudentLevel } from "../vocab";
 import { type DB, DeadlinePassedError } from "./core";
@@ -17,6 +18,51 @@ export interface CompetitionEntry extends EntryFacts {
   category: string | null;
   presenter: string;
   session: { title: string; startsAt: Date | null; location: string | null } | null;
+}
+
+/** Who is on each abstract and where its presenter is, in the order given: what a conflict of interest is read from. */
+export async function entryFacts(
+  db: DB,
+  rows: { id: string; submitterId: string; mentorEmail: string | null }[],
+): Promise<(EntryFacts & { presenter: string })[]> {
+  const ids = rows.map((r) => r.id);
+  const authors = await db
+    .select()
+    .from(schema.author)
+    .where(inList(schema.author.abstractId, ids))
+    .orderBy(asc(schema.author.ordinal));
+  const places = await db
+    .select({
+      abstractId: schema.affiliation.abstractId,
+      institution: schema.affiliation.institution,
+      authorId: schema.authorAffiliation.authorId,
+    })
+    .from(schema.affiliation)
+    .leftJoin(
+      schema.authorAffiliation,
+      eq(schema.authorAffiliation.affiliationId, schema.affiliation.id),
+    )
+    .where(inList(schema.affiliation.abstractId, ids));
+
+  return rows.map((row): EntryFacts & { presenter: string } => {
+    const mine = authors.filter((a) => a.abstractId === row.id);
+    const presenting = mine.filter((a) => a.isPresenting);
+    const presenters = presenting.length > 0 ? presenting : mine.slice(0, 1);
+    const printed = places.filter((p) => p.abstractId === row.id);
+    // A presenter with no affiliation ticked is taken to be at every institution on the abstract.
+    const institutions = presenters.flatMap((presenter) => {
+      const linked = printed.filter((p) => p.authorId === presenter.id);
+      return (linked.length > 0 ? linked : printed).map((p) => p.institution);
+    });
+    return {
+      id: row.id,
+      submitterId: row.submitterId,
+      mentorEmail: row.mentorEmail,
+      authors: mine,
+      presenter: presenters.map((a) => `${a.firstName} ${a.lastName}`.trim()).join(", "),
+      presenterInstitutions: [...new Set(institutions)],
+    };
+  });
 }
 
 /** The competition entries of a meeting: accepted student abstracts entered for the award. One id narrows to it. */
@@ -59,56 +105,22 @@ export async function loadEntries(
       ),
     )
     .orderBy(asc(schema.abstract.title));
-  const ids = rows.map((r) => r.id);
-  const authors = await db
-    .select()
-    .from(schema.author)
-    .where(inList(schema.author.abstractId, ids))
-    .orderBy(asc(schema.author.ordinal));
-  const places = await db
-    .select({
-      abstractId: schema.affiliation.abstractId,
-      institution: schema.affiliation.institution,
-      authorId: schema.authorAffiliation.authorId,
-    })
-    .from(schema.affiliation)
-    .leftJoin(
-      schema.authorAffiliation,
-      eq(schema.authorAffiliation.affiliationId, schema.affiliation.id),
-    )
-    .where(inList(schema.affiliation.abstractId, ids));
-
-  return rows.map((row) => {
-    const mine = authors.filter((a) => a.abstractId === row.id);
-    const presenting = mine.filter((a) => a.isPresenting);
-    const presenters = presenting.length > 0 ? presenting : mine.slice(0, 1);
-    const printed = places.filter((p) => p.abstractId === row.id);
-    // A presenter with no affiliation ticked is taken to be at every institution on the abstract.
-    const institutions = presenters.flatMap((presenter) => {
-      const linked = printed.filter((p) => p.authorId === presenter.id);
-      return (linked.length > 0 ? linked : printed).map((p) => p.institution);
-    });
-    return {
-      id: row.id,
-      title: row.title,
-      code: row.code,
-      level: row.level as StudentLevel,
-      format: row.format,
-      category: row.category,
-      submitterId: row.submitterId,
-      mentorEmail: row.mentorEmail,
-      authors: mine,
-      presenter: presenters.map((a) => `${a.firstName} ${a.lastName}`.trim()).join(", "),
-      presenterInstitutions: [...new Set(institutions)],
-      session: row.sessionTitle
-        ? {
-            title: row.sessionTitle,
-            startsAt: row.sessionStartsAt === null ? null : new Date(row.sessionStartsAt),
-            location: row.sessionLocation,
-          }
-        : null,
-    };
-  });
+  const facts = await entryFacts(db, rows);
+  return rows.map((row, i) => ({
+    ...facts[i],
+    title: row.title,
+    code: row.code,
+    level: row.level as StudentLevel,
+    format: row.format,
+    category: row.category,
+    session: row.sessionTitle
+      ? {
+          title: row.sessionTitle,
+          startsAt: row.sessionStartsAt === null ? null : new Date(row.sessionStartsAt),
+          location: row.sessionLocation,
+        }
+      : null,
+  }));
 }
 
 export interface JudgeRow extends JudgeFacts {
@@ -118,6 +130,21 @@ export interface JudgeRow extends JudgeFacts {
   active: boolean;
   /** The institution the chair typed for this judge, if any. */
   institution: string;
+}
+
+/** The schools on the person record of each of these people, and on every record merged with it: each keeps its own. */
+export async function recordedInstitutions(db: DB, identities: Map<string, Identity>) {
+  const records = await db
+    .select({ id: schema.person.id, institution: schema.person.institution })
+    .from(schema.person)
+    .where(
+      inList(
+        schema.person.id,
+        [...identities.values()].flatMap((who) => [...who.personIds]),
+      ),
+    );
+  return (who: Identity) =>
+    records.flatMap((r) => (r.institution && who.personIds.has(r.id) ? [r.institution] : []));
 }
 
 /**
@@ -171,19 +198,9 @@ export async function loadJudgesAndFormer(db: DB, editionId: string): Promise<Ju
     db,
     rows.map((row) => row.email),
   );
-  // A merge leaves each record its own school, so every record that is the judge is read.
-  const records = await db
-    .select({ id: schema.person.id, institution: schema.person.institution })
-    .from(schema.person)
-    .where(
-      inList(
-        schema.person.id,
-        [...identities.values()].flatMap((who) => [...who.personIds]),
-      ),
-    );
+  const recorded = await recordedInstitutions(db, identities);
   return rows.map((row) => {
     const identity = identities.get(row.email.trim().toLowerCase())!;
-    const onRecord = records.filter((r) => identity.personIds.has(r.id)).map((r) => r.institution);
     return {
       userId: row.userId,
       active: row.grantId !== null,
@@ -191,7 +208,9 @@ export async function loadJudgesAndFormer(db: DB, editionId: string): Promise<Ju
       name: row.name,
       email: row.email,
       institution: row.typed ?? "",
-      institutions: [row.typed, row.registered, ...onRecord].filter((v): v is string => !!v),
+      institutions: [row.typed, row.registered, ...recorded(identity)].filter(
+        (v): v is string => !!v,
+      ),
     };
   });
 }

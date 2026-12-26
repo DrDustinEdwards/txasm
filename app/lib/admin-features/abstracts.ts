@@ -19,6 +19,19 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
         tag: "Signed In",
       },
       {
+        name: "Co-Authored Abstracts",
+        text: "A co-author who signs in with the email on the abstract can read it and see its status and time. Only the person who submitted it can change it.",
+        tag: "Signed In",
+        to: "/my/abstracts",
+        label: "My Abstracts",
+      },
+      {
+        name: "Submit for Someone Else",
+        text: "Enter an abstract for an author, also after the deadline. It belongs to the author, who is emailed when it is submitted.",
+        tag: "Chairs",
+        page: "reviewers",
+      },
+      {
         name: "Student Awards Entry",
         text: "Undergraduate and graduate students can enter the student award competition when they submit.",
         tag: "Signed In",
@@ -37,6 +50,12 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
       {
         name: "Assign Reviewers",
         text: "Give one abstract to a reviewer, or tick several for one reviewer. An author, the mentor, or a reviewer who declared a conflict cannot be assigned.",
+        tag: "Chairs",
+        page: "reviewers",
+      },
+      {
+        name: "Assign Reviewers Automatically",
+        text: "Choose how many reviewers each abstract gets and the work is spread evenly around every conflict of interest. You can also limit how many one reviewer gets.",
         tag: "Chairs",
         page: "reviewers",
       },
