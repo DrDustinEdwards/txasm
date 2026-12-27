@@ -10,7 +10,7 @@ const screenReaderClaim = (site: string) =>
 const tested = (site: string) =>
   `Pages on ${site} are checked with automated tools and by keyboard, but no one has yet tested them with a screen reader.`;
 const LIVE_CHECK_CLAIM =
-  "A live accessibility check loads this site's public pages in a real browser and reports what it finds.";
+  "A live accessibility check loads this site’s public pages in a real browser and reports what it finds.";
 
 const DATE = "2026-12-24";
 
