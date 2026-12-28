@@ -16,7 +16,7 @@
     "@drdustinedwards/site-helpers": "github:DrDustinEdwards/prelum#v1.2.1",
     "@dustinedwards/site-runtime": "github:DrDustinEdwards/site-runtime#v1.5.0",
     "@modelcontextprotocol/server": "2.4.0",
-    "agents": "0.37.1",
+    "agents": "0.38.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
