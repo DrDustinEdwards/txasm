@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { chunked, inList, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
+import { chunked, inList, rowsPerInsert, runBatch } from "@dustinedwards/site-runtime/d1";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import type { PresentationType } from "../vocab";
@@ -8,7 +8,6 @@ import { abstractsTiedTo, ownAbstractIds, TIED_REVIEWER } from "./own-abstract";
 import {
   type Actor,
   type DB,
-  runBatch,
   ForbiddenError,
   isChair,
   NotFoundError,

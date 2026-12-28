@@ -1,5 +1,6 @@
 // A meeting's plan: the words, the dates and the sums its pages share. No data or server imports, so it runs on both
 // sides of the boundary.
+import { addDays } from "@dustinedwards/site-runtime/time";
 import { MEETING } from "./admin-nav-meeting";
 
 /** The areas tasks are grouped by. The timeline is the dates everyone works to; the rest is the work itself. */
@@ -60,9 +61,6 @@ export function isDay(value: string): boolean {
   const at = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === value;
 }
-
-export const addDays = (day: string, days: number): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
 
 /** The days a meeting runs, first to last, at most a week of them. */
 export function daysFrom(start: string, end: string): string[] {

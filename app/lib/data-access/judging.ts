@@ -1,7 +1,7 @@
 // Student award judging, the chair's side: opening and closing, the judges and who judges what (the rubrics are in
 // judging-rubric.ts).
 import { and, eq } from "drizzle-orm";
-import { chunked, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
+import { chunked, rowsPerInsert, runBatch } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { DEFAULT_JUDGES_PER_ENTRY } from "../vocab";
 import {
@@ -11,7 +11,6 @@ import {
   ForbiddenError,
   isChair,
   NotFoundError,
-  runBatch,
   ValidationError,
 } from "./core";
 import {

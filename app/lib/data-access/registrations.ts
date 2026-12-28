@@ -1,5 +1,5 @@
 import { and, asc, count, eq, sql } from "drizzle-orm";
-import { inList } from "@dustinedwards/site-runtime/d1";
+import { inList, runBatch } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { ATTENDEE_LIMITS, EDITION_STATUSES } from "../vocab";
 import {
@@ -12,7 +12,6 @@ import {
   ForbiddenError,
   runsRegistrations,
   NotFoundError,
-  runBatch,
   ValidationError,
 } from "./core";
 import { deadlinePassed } from "../format";

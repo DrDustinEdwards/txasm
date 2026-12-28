@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fromDateTimeLocal } from "capsomer/behavior/field";
 import { centralDay, MEETING_ZONE } from "../app/lib/format";
-import { addDays } from "../app/lib/planning";
+import { addDays } from "@dustinedwards/site-runtime/time";
 import { EDITION, asRouteContext, db, refusal, request, setUpRouteHarness } from "./route-harness";
 
 // The actions the 2026-12-09 flow fixes added refuse the wrong person: a reader is not the meeting's chair or an admin,

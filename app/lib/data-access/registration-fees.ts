@@ -9,9 +9,9 @@ import {
   firstOrNotFound,
   isAdmin,
   NotFoundError,
-  runBatch,
   ValidationError,
 } from "./core";
+import { runBatch } from "@dustinedwards/site-runtime/d1";
 import { placesTaken } from "./registrations";
 import { priceNow } from "./registration-pricing";
 import { isTestMeeting } from "./real-only";

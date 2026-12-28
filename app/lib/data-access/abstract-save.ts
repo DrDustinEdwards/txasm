@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { chunked, inList, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
+import { chunked, inList, rowsPerInsert, runBatch } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { sanitizeBody, sanitizeTitle } from "../richtext";
 import {
@@ -26,7 +26,7 @@ import {
 } from "./abstract-rules";
 import { chairsAbstract } from "./own-abstract";
 import { sameName } from "./people-names";
-import { type Actor, type DB, FieldErrors, NotFoundError, runBatch, ValidationError } from "./core";
+import { type Actor, type DB, FieldErrors, NotFoundError, ValidationError } from "./core";
 
 // Topic (categoryId), level and format organize an abstract; bodyText is its body, the four sections optional.
 export interface AbstractInput extends CompetitionInput {

@@ -10,9 +10,9 @@ import {
   ForbiddenError,
   isChair,
   NotFoundError,
-  runBatch,
   ValidationError,
 } from "./core";
+import { runBatch } from "@dustinedwards/site-runtime/d1";
 
 const NAME_MAX = 100;
 

@@ -9,10 +9,10 @@ import {
   type DB,
   DeadlinePassedError,
   NotFoundError,
-  runBatch,
   runsRegistrations,
   ValidationError,
 } from "./core";
+import { runBatch } from "@dustinedwards/site-runtime/d1";
 import { membershipWrites } from "./membership";
 import { closeAttempts, moneyBehind, pendingPayment } from "./payment-flags";
 import { assertCents } from "./registration-fees";

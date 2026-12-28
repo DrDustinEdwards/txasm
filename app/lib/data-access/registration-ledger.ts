@@ -1,7 +1,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
-import { type DB, runBatch, ValidationError } from "./core";
+import { type DB, ValidationError } from "./core";
+import { runBatch } from "@dustinedwards/site-runtime/d1";
 import { refusedByBatch } from "./registration-pricing";
 import {
   impliedEntries,

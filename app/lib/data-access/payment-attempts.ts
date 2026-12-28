@@ -1,6 +1,7 @@
 import { and, eq, inArray, type SQL } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import { type DB, runBatch } from "./core";
+import { type DB } from "./core";
+import { runBatch } from "@dustinedwards/site-runtime/d1";
 import { membershipWrites } from "./membership";
 
 export const covered = (db: DB, paymentId: string) =>

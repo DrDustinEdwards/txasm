@@ -1,6 +1,6 @@
 import { and, eq, inArray, or } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
-import { isUniqueViolation } from "@dustinedwards/site-runtime/d1";
+import { isUniqueViolation, runBatch } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { ATTENDEE_LIMITS, EDITION_STATUSES } from "../vocab";
 import {
@@ -11,7 +11,6 @@ import {
   DeadlinePassedError,
   FieldErrors,
   NotFoundError,
-  runBatch,
   runsRegistrations,
   ValidationError,
 } from "./core";
