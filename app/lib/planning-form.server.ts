@@ -75,7 +75,7 @@ function amount(form: FormData, name: string): number | null {
   }
 }
 
-export function readLine(form: FormData): LineInput {
+export function readBudgetLine(form: FormData): LineInput {
   requireFields(form, { label: "what the line is for" });
   return {
     kind: text(form, "kind"),

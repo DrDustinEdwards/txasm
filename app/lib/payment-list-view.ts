@@ -7,7 +7,7 @@ import type { createPaymentList } from "./data-access/payment-list";
 type Row = Awaited<ReturnType<ReturnType<typeof createPaymentList>["list"]>>[number];
 
 /** A payment's status: how far an online one got, or how one recorded by hand was paid. */
-export const statusLabel = (row: Row): string =>
+export const paymentStatusLabel = (row: Row): string =>
   row.byHand ? PAYMENT_METHOD_LABELS[row.byHand] : PAYMENT_ATTEMPT_LABELS[row.status];
 
 /** The flags on a payment, each as the sentence the list shows. */
@@ -60,7 +60,7 @@ export function paymentCsvRow(row: Row): unknown[] {
     money(row.feeCents, row.currency),
     money(row.netCents, row.currency),
     money(row.refundedTotalCents, row.currency),
-    statusLabel(row),
+    paymentStatusLabel(row),
     row.captureId,
     flagLines(row).join("; "),
   ];

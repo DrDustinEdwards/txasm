@@ -8,7 +8,7 @@ import {
   PAYMENT_CSV_HEADER,
   paymentCsvRow,
   paymentTotals,
-  statusLabel,
+  paymentStatusLabel,
 } from "../app/lib/payment-list-view";
 import {
   admin,
@@ -348,7 +348,7 @@ test("a check recorded by hand is listed as a payment, and leaves the list when 
   const row = await listed(`hand-${registered.id}`);
   assert.ok(row);
   assert.equal(row.byHand, "check");
-  assert.equal(statusLabel(row), "Check");
+  assert.equal(paymentStatusLabel(row), "Check");
   assert.deepEqual(
     [row.grossCents, row.feeCents, row.netCents, row.refundedTotalCents, row.captureId],
     [4550, 0, 4550, 0, "2207"],

@@ -37,7 +37,7 @@ export function awardSentence(presents: boolean, student: string): string {
 const PLACES = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth"];
 
 /** A recorded placement as the certificate prints it: "1st" is "First Place". "Certificate" or nothing prints none. */
-export function placeWords(placement: string | null): string | null {
+export function awardPlaceWords(placement: string | null): string | null {
   const typed = placement?.trim() ?? "";
   if (!typed || /^certificate$/i.test(typed)) return null;
   const n = Number(/^(\d+)(?:st|nd|rd|th)?(?: place)?$/i.exec(typed)?.[1]);
