@@ -90,7 +90,12 @@ test("the public CSS reads only tokens that exist, wins without !important, and 
     const css = readFileSync(file, "utf8");
     assert.doesNotMatch(css, /var\(--bg\b/, `${file} reads --bg, which no theme defines`);
     assert.doesNotMatch(css, /var\(--radius-2\b/, `${file} reads --radius-2, which is not a token`);
-    assert.doesNotMatch(css, /!important/, `${file} uses !important`);
+    // The one override: the PDF's unseen text layer keeps its spacing over a reader's own, or it slides off its words.
+    const own = css.replace(
+      /\n\.pdf-stage \.textLayer :is\(span, br\) \{\n {2}letter-spacing[^}]*\}/,
+      "",
+    );
+    assert.doesNotMatch(own, /!important/, `${file} uses !important`);
     assert.doesNotMatch(css, /@media \((min|max)-width/, `${file} uses min-width or max-width`);
     for (const [, query] of css.matchAll(/@media \((width[^)]*)\)/g)) {
       assert.match(query, /^width (<|>=) (30|48|60)rem$/, `${file}: @media (${query})`);
