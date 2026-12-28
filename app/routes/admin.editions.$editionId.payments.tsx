@@ -25,7 +25,7 @@ import { simulatePayment } from "~/lib/payments/test-events.server";
 import { getDataAccess, getPaymentEvents, isAdmin } from "~/lib/data-access";
 import { DATE_MEDIUM, DATE_TIME, TIME_OF_DAY } from "~/lib/format";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
-import { flagLines, paymentTotals, statusLabel } from "~/lib/payment-list-view";
+import { flagLines, paymentTotals, paymentStatusLabel } from "~/lib/payment-list-view";
 import { overLimit, RATES, TOO_MANY } from "~/lib/rate-limits.server";
 import { pageTitle } from "~/lib/site-meta";
 import { PAYMENT_ATTEMPT_LABELS } from "~/lib/vocab";
@@ -106,7 +106,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     fee: cash(row.feeCents, row.currency),
     net: cash(row.netCents, row.currency),
     refunded: cash(row.taken ? row.refundedTotalCents : null, row.currency),
-    status: statusLabel(row),
+    status: paymentStatusLabel(row),
     captureId: row.captureId,
     pretend: row.pretend,
     isTest: row.isTest,

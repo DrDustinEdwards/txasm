@@ -27,7 +27,7 @@ import { requireMeetingRead } from "~/lib/auth.server";
 import { getDataAccess, runsRegistrations } from "~/lib/data-access";
 import { errorFor, fieldErrorsOf } from "~/lib/field-errors";
 import { budgetFigures } from "~/lib/planning-budget.server";
-import { planForm, planMeeting, readLine, readPricing } from "~/lib/planning-form.server";
+import { planForm, planMeeting, readBudgetLine, readPricing } from "~/lib/planning-form.server";
 import { pageTitle } from "~/lib/site-meta";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -55,7 +55,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   const { editionId } = params;
   const { actor, planning, form, id, run } = await planForm(request, editionId);
   return run({
-    "save-line": () => planning.saveLine(actor, editionId, id, readLine(form)),
+    "save-line": () => planning.saveLine(actor, editionId, id, readBudgetLine(form)),
     "remove-line": () => planning.removeLine(actor, editionId, id ?? ""),
     load: () => planning.loadLines(actor, editionId),
     "save-pricing": () => planning.savePricing(actor, editionId, readPricing(form)),

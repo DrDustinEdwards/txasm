@@ -14,7 +14,7 @@ import { renderCertificates } from "../app/lib/certificate-html";
 import { printBaseStyles } from "../app/lib/cover";
 import { printPage } from "../app/lib/print-page";
 import { footerLinks, sectionLinks } from "../app/lib/footer-links";
-import { yearRange, yearText } from "../app/lib/year-range";
+import { yearRange, formatYears } from "../app/lib/year-range";
 import { openTestData } from "./d1";
 
 // The 2026-12-09 audit's flow fixes: a judging result recorded as an award (FLO-6), copied certificate wording and the
@@ -483,6 +483,6 @@ test("a span of years reads one way everywhere", () => {
   assert.equal(yearRange(2024, 2024), "2024");
   assert.equal(yearRange("2011-2012", "2026-2027"), "2011–2012 to 2026–2027");
   assert.equal(yearRange(null, "2020"), "");
-  assert.equal(yearText("2023-24"), "2023–24");
-  assert.equal(yearText("1971"), "1971");
+  assert.equal(formatYears("2023-24"), "2023–24");
+  assert.equal(formatYears("1971"), "1971");
 });

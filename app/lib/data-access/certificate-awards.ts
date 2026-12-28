@@ -4,7 +4,7 @@ import { and, asc, desc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-o
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import * as schema from "../../db/schema";
 import { awardCompetition } from "../award-competition";
-import { placeWords, presentationWords } from "../certificate-wording";
+import { awardPlaceWords, presentationWords } from "../certificate-wording";
 import { meetingDay } from "../format";
 import type { DB } from "./core";
 
@@ -61,7 +61,7 @@ export async function awardRecipientsOf(db: DB, editionId: string) {
       categoryLine:
         takes.categoryLine ??
         ((row.format ?? takes.format) === "poster" && presents ? row.category : null),
-      place: placeWords(row.placement),
+      place: awardPlaceWords(row.placement),
       presents,
     };
     return { row, face, words };

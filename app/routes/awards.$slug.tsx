@@ -1,6 +1,6 @@
 import { spaceSlashes } from "~/lib/format";
 import "../styles/awards.css";
-import { yearText } from "~/lib/year-range";
+import { formatYears } from "~/lib/year-range";
 import { Title } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import { routerRenderLink } from "capsomer/react/link";
@@ -103,7 +103,7 @@ export default function AwardPage({ loaderData }: Route.ComponentProps) {
             {years.map((group) => (
               <div key={group.year} className="aw-year">
                 <Title as="h2" size={4}>
-                  {yearText(group.year)}
+                  {formatYears(group.year)}
                 </Title>
                 <div>
                   {group.categories.map((bucket, index) => (

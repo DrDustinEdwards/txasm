@@ -12,7 +12,7 @@ import { fromDescription } from "../app/lib/award-competition";
 import { renderCertificates } from "../app/lib/certificate-html";
 import { fillWording } from "../app/lib/print-page";
 import { fitBlock, fitSize } from "../app/lib/award-certificate-html";
-import { awardNameParts, placeWords } from "../app/lib/certificate-wording";
+import { awardNameParts, awardPlaceWords } from "../app/lib/certificate-wording";
 import { openTestData } from "./d1";
 
 // Certificates: the chair writes the wording and prints any; a person prints only their own, once the chair released them.
@@ -332,11 +332,11 @@ test("an award certificate is signed by the president whose term covers the meet
 });
 
 test("placements and award names read as the certificate prints them", () => {
-  assert.equal(placeWords("1st"), "First Place");
-  assert.equal(placeWords("2nd"), "Second Place");
-  assert.equal(placeWords("Certificate"), null);
-  assert.equal(placeWords(null), null);
-  assert.equal(placeWords("Honorable Mention"), "Honorable Mention");
+  assert.equal(awardPlaceWords("1st"), "First Place");
+  assert.equal(awardPlaceWords("2nd"), "Second Place");
+  assert.equal(awardPlaceWords("Certificate"), null);
+  assert.equal(awardPlaceWords(null), null);
+  assert.equal(awardPlaceWords("Honorable Mention"), "Honorable Mention");
   assert.deepEqual(awardNameParts("Sample Person Award"), { title: "Sample Person", award: true });
   // A very long name is set smaller, never wider than its space.
   assert.equal(fitSize("Al Lee", 40, 440), 40);
