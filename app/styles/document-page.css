@@ -60,6 +60,12 @@
   transform-origin: 0 0;
   user-select: text;
 }
+/* Each span lies over the word it names in the canvas's picture, which a reader's text spacing does not move. Spacing
+   the unseen spans would slide them off their words and past the layer's edge, so they keep the PDF's. */
+.pdf-stage .textLayer :is(span, br) {
+  letter-spacing: normal !important;
+  word-spacing: normal !important;
+}
 .pdf-stage .textLayer > :not(.markedContent),
 .pdf-stage .textLayer .markedContent span:not(.markedContent) {
   --font-height: 0;
