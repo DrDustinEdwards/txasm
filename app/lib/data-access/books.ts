@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { chunked, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
+import { chunked, rowsPerInsert, runBatch } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import { ABSTRACT_LEVELS, type AbstractFormat, type AbstractLevel } from "../vocab";
@@ -17,7 +17,6 @@ import { createBookRender } from "./books-render";
 import {
   type Actor,
   type DB,
-  runBatch,
   ForbiddenError,
   isChair,
   NotFoundError,

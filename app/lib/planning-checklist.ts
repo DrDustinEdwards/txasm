@@ -1,6 +1,7 @@
 // The checklist and the budget lines a new plan can start from: the jobs and the budget sheet the branch has planned its
 // meetings with, plus the pages this site has for them. Lead times fit a branch that meets every six months.
-import { addDays, daysFrom, type PlanArea } from "./planning";
+import { daysFrom, type PlanArea } from "./planning";
+import { addDays } from "@dustinedwards/site-runtime/time";
 import { meetingDay } from "./format";
 
 /** The dates a meeting has of its own: a task about one of them is due by it, not by a guess. */

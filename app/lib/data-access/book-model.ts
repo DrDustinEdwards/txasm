@@ -1,5 +1,5 @@
 import { and, eq, isNull, or } from "drizzle-orm";
-import { inList } from "@dustinedwards/site-runtime/d1";
+import { inList, runBatch } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { computeBookCodes, type NumberingEntry } from "../book-numbering";
 import {
@@ -11,7 +11,7 @@ import {
   type Season,
 } from "../vocab";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
-import { type DB, runBatch } from "./core";
+import { type DB } from "./core";
 
 // Book author and affiliation shapes shared by the arranged renderer. Title and
 // body fields hold the stored sanitized HTML (em/sup/sub only) and are rendered

@@ -3,16 +3,9 @@ import type { FieldError } from "../field-errors";
 import { OFFICER_AREAS, OFFICER_AREA_NAMES, type OfficerArea } from "../officer-areas";
 import { and, eq, inArray } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import type { BatchItem } from "drizzle-orm/batch";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
 export type DB = DrizzleD1Database<typeof schema>;
-
-// Statements run as one D1 batch, a transaction: all land or none do, and the lot counts as one subrequest.
-export async function runBatch(db: DB, statements: BatchItem<"sqlite">[]) {
-  if (statements.length > 0)
-    await db.batch(statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
-}
 
 const errorClass = (name: string, fallback: string) =>
   class extends Error {

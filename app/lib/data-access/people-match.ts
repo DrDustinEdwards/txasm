@@ -3,7 +3,8 @@ import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { onFile, topIn } from "./people-find";
 import { schoolReader } from "./people-institutions";
-import { type Actor, type DB, ForbiddenError, can, runBatch } from "./core";
+import { type Actor, type DB, ForbiddenError, can } from "./core";
+import { runBatch } from "@dustinedwards/site-runtime/d1";
 import { type Coauthors, LINKABLE_STATUSES, loadCoauthors } from "./people-coauthors";
 import {
   type Entry,

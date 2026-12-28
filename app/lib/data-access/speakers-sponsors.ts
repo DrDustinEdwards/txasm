@@ -9,9 +9,9 @@ import {
   ForbiddenError,
   isChair,
   NotFoundError,
-  runBatch,
   ValidationError,
 } from "./core";
+import { runBatch } from "@dustinedwards/site-runtime/d1";
 import { invitationAfter } from "./program-model";
 import { isHttpUrl } from "@dustinedwards/site-runtime/url";
 

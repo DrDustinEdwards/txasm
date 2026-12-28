@@ -2,7 +2,8 @@ import { eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
-import { type Actor, type DB, ForbiddenError, can, runBatch } from "./core";
+import { type Actor, type DB, ForbiddenError, can } from "./core";
+import { runBatch } from "@dustinedwards/site-runtime/d1";
 import { fileContact, onFile, topIn } from "./people-find";
 import { normalizeName } from "./people-names";
 

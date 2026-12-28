@@ -11,7 +11,7 @@ import {
   getPaymentEvents,
   PaymentBusyError,
 } from "../app/lib/data-access";
-import { runBatch } from "../app/lib/data-access/core";
+import { runBatch } from "@dustinedwards/site-runtime/d1";
 import { entryWrites, guardedUpdate } from "../app/lib/data-access/registration-ledger";
 import { finishCheckout } from "../app/lib/payments/checkout.server";
 import { insertUser, openTestData, registrationRow, stubCheckout } from "./d1";

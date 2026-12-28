@@ -1,10 +1,10 @@
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { and, desc, eq, inArray, or } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
-import { chunked, inList, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
+import { chunked, inList, rowsPerInsert, runBatch } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import type { Capture, Checkout, PaymentProviderId } from "../payments/provider";
-import { type Actor, type DB, NotFoundError, runBatch, ValidationError } from "./core";
+import { type Actor, type DB, NotFoundError, ValidationError } from "./core";
 import { membershipWrites } from "./membership";
 import {
   feeOf,

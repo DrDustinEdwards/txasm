@@ -7,12 +7,12 @@ import {
   type Actor,
   AlreadyExistsError,
   type DB,
-  runBatch,
   ForbiddenError,
   isChair,
   NotFoundError,
   ValidationError,
 } from "./core";
+import { runBatch } from "@dustinedwards/site-runtime/d1";
 import {
   acceptedAbstractsInBookOrder,
   assertKind,

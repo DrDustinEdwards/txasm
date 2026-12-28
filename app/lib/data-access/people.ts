@@ -1,4 +1,4 @@
-import { inList, likeContains } from "@dustinedwards/site-runtime/d1";
+import { inList, likeContains, runBatch } from "@dustinedwards/site-runtime/d1";
 import { and, asc, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
@@ -10,7 +10,6 @@ import {
   type DB,
   ForbiddenError,
   can,
-  runBatch,
   ValidationError,
 } from "./core";
 import { createPersonSchools, withOtherSchools } from "./people-schools";

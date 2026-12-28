@@ -1,7 +1,8 @@
 import { and, desc, eq, isNotNull, ne } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
-import { type Actor, type DB, ForbiddenError, can, runBatch } from "./core";
+import { type Actor, type DB, ForbiddenError, can } from "./core";
+import { runBatch } from "@dustinedwards/site-runtime/d1";
 import { holderOfEmail, provedRow, provesIdentity, topIn, topPersonId } from "./people-find";
 import { lastActive } from "./people-activity";
 import { normalizeName, splitPersonName } from "./people-names";
