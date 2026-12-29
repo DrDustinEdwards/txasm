@@ -103,7 +103,7 @@ async function main() {
     `Importing "${data.meeting.slug}" into local D1: ${topics.length} topics, ${data.abstracts.length} abstracts in the file.`,
   );
 
-  const proxy = await getPlatformProxy<Env>();
+  const proxy = await getPlatformProxy<Env>({ persist: { path: ".cloudflare/state/v3" } });
   const env = proxy.env;
 
   const summary = {

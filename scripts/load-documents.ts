@@ -87,7 +87,7 @@ async function main() {
     `Loading ${category} PDFs from ${dir} into local D1 and R2 (${files.length} candidate files).`,
   );
 
-  const proxy = await getPlatformProxy<Env>({});
+  const proxy = await getPlatformProxy<Env>({ persist: { path: ".cloudflare/state/v3" } });
   const env = proxy.env;
 
   const summary = {

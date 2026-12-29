@@ -22,7 +22,7 @@
     "preview": "npm run build && vite preview",
     "cf-typegen": "devkit-bootstrap --types-only",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "wrangler d1 migrations apply txasm --local",
+    "db:migrate": "cf d1 migrations apply 278762e5-7319-4786-946b-4dff49b46d32 --local --dir drizzle",
     "seed:abstract-book": "tsx scripts/seed-abstract-book.ts",
     "import:meeting": "tsx scripts/import-meeting.ts",
     "import:awards": "tsx scripts/import-awards.ts",
