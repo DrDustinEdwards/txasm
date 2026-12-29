@@ -377,10 +377,13 @@ export function createMemberships(db: DB) {
         registrations.filter((r) => r.personId).map((r) => `${r.email} ${r.registeredById}`),
       );
       const endsAt = new Map(meetings.map((m) => [m.id, m.meetingEndsAt]));
-      const statements: BatchItem<"sqlite">[] = [];
+      // One registration's statements (its person, their name and address, its membership) stay in one batch: a batch
+      // that fails then never leaves a person half made.
+      const batches: BatchItem<"sqlite">[][] = [[]];
       let written = 0;
       let peopleCreated = 0;
       for (const reg of registrations) {
+        const statements: BatchItem<"sqlite">[] = [];
         const address = reg.email.trim().toLowerCase();
         const to = attachTo(
           reg,
@@ -400,6 +403,8 @@ export function createMemberships(db: DB) {
         if (to.proves && earns(reg)) statements.push(proveAddress(db, address));
         if (to.release && earns(reg)) statements.push(releaseClaim(db, address));
         statements.push(...made.statements);
+        if (batches.at(-1)!.length + statements.length > 60) batches.push([]);
+        batches.at(-1)!.push(...statements);
         if (to.withhold || !earns(reg) || !made.personId) continue;
         written += 1;
         if (!to.personId) peopleCreated += 1;
@@ -407,9 +412,7 @@ export function createMemberships(db: DB) {
         byEmail.set(address, { personId: made.personId, proved: true, source: "record" });
         filed.add(`${reg.email} ${reg.registeredById}`);
       }
-      for (let i = 0; i < statements.length; i += 60) {
-        await runBatch(db, statements.slice(i, i + 60));
-      }
+      for (const batch of batches) await runBatch(db, batch);
       return { written, peopleCreated };
     },
   };
