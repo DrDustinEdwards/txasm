@@ -40,7 +40,7 @@
     "@dustinedwards/d1-dump": "github:DrDustinEdwards/d1-dump#v1.1.0",
     "@dustinedwards/site-api": "github:DrDustinEdwards/site-api#v1.1.1",
     "@dustinedwards/site-runtime": "github:DrDustinEdwards/site-runtime#v1.6.1",
-    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/inter": "6.0.0",
     "better-auth": "1.7.32",
     "capsomer": "github:DrDustinEdwards/capsomer#v2.2.2",
     "drizzle-orm": "0.45.4",
