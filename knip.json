@@ -5,12 +5,11 @@
     "workers/*.ts",
     // run by hand or by an npm script
     "scripts/*.ts",
-    // run by node --test
+    // the test files, which the npm test script hands to node and nothing imports
     "tests/*.test.ts",
-    // app/site.ts and app/islands/*.ts are devkit siteScript's entries (/site.js and the islands it starts,
-    // vite.config.ts), loaded by convention, not imported by anything.
+    // devkit siteScript loads this entry by convention (it builds /site.js), so nothing imports it
     "app/site.ts",
-    // devkit siteScript's islands, as above
+    // the islands /site.js starts, loaded by devkit siteScript by convention
     "app/islands/*.ts",
     // read by the cf CLI and the Vite plugin 2 (vite.config.ts), never imported
     "cloudflare.config.ts"
