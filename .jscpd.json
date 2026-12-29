@@ -1,16 +1,5 @@
 {
-  "path": [
-    "app",
-    "workers",
-    "scripts",
-    "tests",
-    "drizzle.config.ts",
-    "oxfmt.config.ts",
-    "oxlint.config.ts",
-    "react-router.config.ts",
-    "vite.config.ts",
-    "mcp"
-  ],
+  "path": ["."],
   "format": ["typescript", "tsx", "css"],
   "ignore": [
     "**/node_modules/**",
