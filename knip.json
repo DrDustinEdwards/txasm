@@ -3,7 +3,14 @@
   // cloudflare.config.ts is read by the cf CLI and the Vite plugin 2 (vite.config.ts), never imported.
   // app/site.ts and app/islands/*.ts are devkit siteScript's entries (/site.js and the islands it starts,
   // vite.config.ts), loaded by convention, not imported by anything.
-  "entry": ["workers/*.ts", "scripts/*.ts", "tests/*.test.ts", "app/site.ts", "app/islands/*.ts", "cloudflare.config.ts"],
+  "entry": [
+    "workers/*.ts",
+    "scripts/*.ts",
+    "tests/*.test.ts",
+    "app/site.ts",
+    "app/islands/*.ts",
+    "cloudflare.config.ts"
+  ],
   "project": ["app/**/*.{ts,tsx,css}", "workers/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts"],
   // mcp/ is its own package (package.json, lockfile, CI in ci-mcp.yml); its imports are listed there, not here.
   "ignore": ["mcp/**"],
