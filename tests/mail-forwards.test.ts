@@ -72,7 +72,7 @@ test("only an admin keeps the list, and a bad address or inbox is refused", asyn
 
 test("an address reaches each of its inboxes once, whatever case the message used", async () => {
   await da.mailForwards.add(admin, { address: "Admin@txasm.org", destination: "one@inbox.test" });
-  await da.mailForwards.add(admin, { address: "admin", destination: "two@inbox.test" });
+  await da.mailForwards.add(admin, { address: "admin", destination: "Two@Inbox.test" });
   await assert.rejects(
     da.mailForwards.add(admin, { address: "admin", destination: "ONE@inbox.test" }),
     { name: "AlreadyExistsError", message: "This address already forwards to that inbox." },

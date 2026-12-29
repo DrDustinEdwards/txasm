@@ -116,7 +116,9 @@ export function readEvent(event: Json): WebhookDelivery {
     const total = obj(obj(resource.seller_payable_breakdown).total_refunded_amount).value;
     const refundAmountCents = decimalToCents(obj(resource.amount).value);
     const refundedCents = total === undefined ? refundAmountCents : decimalToCents(total);
-    if (captureId && Number.isFinite(refundedCents)) {
+    // With no id of its own and no running total, each delivery of it would add its amount again: it is not counted.
+    const tellable = !!str(resource.id) || total !== undefined;
+    if (captureId && Number.isFinite(refundedCents) && tellable) {
       return done({
         kind: "refunded",
         captureId,

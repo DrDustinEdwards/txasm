@@ -61,12 +61,16 @@ export function createPeopleAccount(db: DB) {
           ),
       ]);
       const seen = new Map<string, TypedAddress & { personId: string }>();
+      // An address typed on the lines of two people is neither's to file: it is left for a person to sort out.
+      const shared = new Set<string>();
       for (const r of [...officers, ...served]) {
         const email = lower(r.email ?? "");
-        if (email.includes("@") && r.personId && !seen.has(email)) {
-          seen.set(email, { email, name: r.name ?? "", personId: r.personId });
-        }
+        if (!email.includes("@") || !r.personId) continue;
+        const first = seen.get(email);
+        if (first && first.personId !== r.personId) shared.add(email);
+        if (!first) seen.set(email, { email, name: r.name ?? "", personId: r.personId });
       }
+      for (const email of shared) seen.delete(email);
       const held = await db
         .select({ email: schema.personEmail.email })
         .from(schema.personEmail)
