@@ -1,3 +1,4 @@
+import { rateLimiterOf } from "./bindings.server";
 import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
 import { betterAuth } from "better-auth/minimal";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -58,7 +59,7 @@ async function buildAuth(env: Env) {
       );
     },
     // Five sign-in mails an hour and ten typed codes a day per address.
-    emailLimiter: env.RATE_LIMITER,
+    emailLimiter: rateLimiterOf(env),
     // Each auth event is also a row in auth_events (migration 0030): the person's history on /account,
     // /health's spike check, pruned daily (workers/app.ts).
     eventsDb: env.DB,

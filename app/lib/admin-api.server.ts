@@ -7,6 +7,7 @@
 // data layer's own checks run as they do for the admin pages: nothing here decides who may do what. A tool that
 // changes something takes dry_run and says what it would do; the MCP server asks for a confirmation in between.
 
+import { rateLimiterOf } from "./bindings.server";
 import { purgeViaRenderer } from "@dustinedwards/site-runtime/edge-cache";
 import { OperatorError, operatorResponse } from "@dustinedwards/site-runtime/operator";
 import { getDataAccess, getMainAdminActor, type Actor, type DataAccess } from "./data-access";
@@ -279,7 +280,7 @@ export function adminApiResponse(
 ): Promise<Response> {
   return operatorResponse(request, {
     token: env.ADMIN_OPERATOR_TOKEN,
-    limiter: env.RATE_LIMITER,
+    limiter: rateLimiterOf(env),
     limitKey: "admin-api",
     tools: adminTools(env, purge),
   });

@@ -1,4 +1,4 @@
-// The scheduled jobs, keyed by the cron that fires them (wrangler.jsonc triggers.crons). workers/app.ts runs the list
+// The scheduled jobs, keyed by the cron that fires them (cloudflare.config.ts triggers). workers/app.ts runs the list
 // for the cron it receives through runJobs, and /health's cronCheck reads every list, so a job whose trigger never
 // fires warns as "never ran".
 //

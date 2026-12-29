@@ -480,9 +480,9 @@ test("the cron lists the minute, daily and weekly jobs, and the daily retention 
   const jobs = cronJobs(env);
   assert.deepEqual(Object.keys(jobs).sort(), ["* * * * *", "0 3 * * *", "0 3 * * 1"]);
   // Each list's cron is a trigger the Worker really has, or its jobs never run.
-  const crons = /"crons":\s*\[([^\]]*)\]/.exec(readFileSync("wrangler.jsonc", "utf8"))?.[1] ?? "";
+  const config = readFileSync("cloudflare.config.ts", "utf8");
   assert.deepEqual(
-    [...crons.matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort(),
+    [...config.matchAll(/triggers\.scheduled\(\{ schedule: "([^"]+)"/g)].map((m) => m[1]).sort(),
     Object.keys(jobs).sort(),
   );
   assert.deepEqual(

@@ -1,3 +1,4 @@
+import { cronLockOf } from "../app/lib/bindings.server";
 import { standardFiles } from "@drdustinedwards/site-helpers/files";
 import { markdownCopies } from "@drdustinedwards/site-helpers/markdown-copy";
 import { operatorJobTools } from "@dustinedwards/site-runtime/cron";
@@ -106,7 +107,7 @@ const site = defineSite<Env>({
     operatorJobTools({
       db: env.DB,
       jobs: () => allCronJobs(env),
-      lock: env.CRON_LOCK,
+      lock: cronLockOf(env),
       backupStatus: () => backupStatus(env),
       files: ["uploads"],
     }),

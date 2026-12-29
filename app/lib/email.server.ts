@@ -2,7 +2,7 @@
 // binding (env.SEND_EMAIL). Server-only; it reads env but not the schema or the Drizzle client, so it stays outside the
 // data boundary.
 //
-// Mail goes out when EMAIL_ENABLED is on and the binding exists (both set in wrangler.jsonc). Without them, as in a local
+// Mail goes out when EMAIL_ENABLED is on and the binding exists (both set in cloudflare.config.ts). Without them, as in a local
 // run, sendEmail hands ./email no binding and the send comes back not_configured, logged without its body.
 
 import { TEST_MAIL_LINE, TEST_MAIL_PREFIX } from "./test-meeting-access";
