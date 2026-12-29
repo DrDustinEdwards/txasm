@@ -107,9 +107,8 @@ export async function membershipWrites(
   const to = attachTo(
     reg,
     held,
-    held !== null &&
-      ((await registrantOwnsEmail(db, reg.registeredById, reg.email)) ||
-        (await registrantFiledEmail(db, reg))),
+    held !== null && (await registrantOwnsEmail(db, reg.registeredById, reg.email)),
+    held !== null && (await registrantFiledEmail(db, reg)),
   );
   if (to.withhold) return plan(db, reg, { personId: null, meetingEndsAt: null }, true).statements;
   const [meeting] = await db
@@ -137,15 +136,17 @@ function attachTo(
   reg: Pick<Registration, "personId">,
   held: { personId: string; proved: boolean; source: string } | null,
   ownsEmail: boolean,
+  filedEmail: boolean,
 ): { personId: string | null; withhold: boolean; proves: boolean; release: boolean } {
   const none = { personId: null, withhold: false, proves: false, release: false };
   if (reg.personId) return { ...none, personId: reg.personId };
   if (!held) return none;
-  if (!ownsEmail) return { ...none, withhold: true };
+  if (!ownsEmail && !filedEmail) return { ...none, withhold: true };
   if (held.proved) return { ...none, personId: held.personId };
   // An imported contact is the owner's own, and signing in proves it. An address somebody typed on their own record
   // and never confirmed is only a claim: the owner's sign-in outranks it, so it is dropped and the owner gets a record.
-  if (held.source === "imported") return { ...none, personId: held.personId, proves: true };
+  // Only the sign-in proves it: an account that filed the person before joins their record and proves nothing.
+  if (held.source === "imported") return { ...none, personId: held.personId, proves: ownsEmail };
   return { ...none, release: true };
 }
 
@@ -388,8 +389,8 @@ export function createMemberships(db: DB) {
         const to = attachTo(
           reg,
           byEmail.get(address) ?? null,
-          accountEmail.get(reg.registeredById) === address ||
-            filed.has(`${reg.email} ${reg.registeredById}`),
+          accountEmail.get(reg.registeredById) === address,
+          filed.has(`${reg.email} ${reg.registeredById}`),
         );
         const made = plan(
           db,
