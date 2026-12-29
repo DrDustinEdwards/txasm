@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, ne, not } from "drizzle-orm";
+import { and, asc, eq, isNull, ne, not, sql } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import { base64url, sha256Hex } from "@dustinedwards/site-runtime/encoding";
 import { isEmail } from "@dustinedwards/site-runtime/email";
@@ -254,11 +254,19 @@ export function createPersonAddresses(db: DB) {
         db
           .update(schema.personEmail)
           .set({ verified: true, source: "account" })
-          .where(eq(schema.personEmail.id, found.addressId)),
+          .where(
+            and(
+              eq(schema.personEmail.id, found.addressId),
+              // The link is used once: a second use in the same moment writes nothing.
+              sql`exists (select 1 from person_email_token where id = ${found.id} and used_at is null)`,
+            ),
+          ),
         db
           .update(schema.personEmailToken)
           .set({ usedAt: new Date() })
-          .where(eq(schema.personEmailToken.id, found.id)),
+          .where(
+            and(eq(schema.personEmailToken.id, found.id), isNull(schema.personEmailToken.usedAt)),
+          ),
       ]);
       return "confirmed";
     },

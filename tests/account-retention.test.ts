@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getTableName } from "drizzle-orm";
 import { ACCOUNT_REFERENCES } from "../app/lib/data-access/account";
+import { REFUND_WAIVER_NOTE } from "../app/lib/registration-money";
 import { d1, dataAccess, setUpTwoMeetings } from "./two-meetings";
 
 // Deleting an account (what it keeps, what it clears, what refuses it) and the daily prune of personal details and
@@ -355,7 +356,7 @@ test("a deleted account's registration keeps its name and email for the set year
 
   await d1
     .prepare(
-      "INSERT INTO registration_entry (id, registration_id, edition_id, kind, amount_cents, currency, from_text, to_text, note, created_at) VALUES ('re-gone', 'rg-gone', 'ed-gone', 'transfer', 0, 'usd', 'Gone Person', 'New Person', 'asked by phone', 1)",
+      "INSERT INTO registration_entry (id, registration_id, edition_id, kind, amount_cents, currency, from_text, to_text, note, created_at) VALUES ('re-gone', 'rg-gone', 'ed-gone', 'transfer', 0, 'usd', 'Gone Person', 'New Person', 'asked by phone', 1), ('re-waived', 'rg-gone', 'ed-gone', 'waiver', 0, 'usd', NULL, NULL, 'Refunded without a change of price', 1)",
     )
     .run();
   const words = () =>
@@ -380,6 +381,11 @@ test("a deleted account's registration keeps its name and email for the set year
   await d1.prepare("DROP TRIGGER fault").run();
   assert.equal((await retention.prune(yearsOn(6))).blanked, 1);
   assert.deepEqual(await words(), { from_text: null, to_text: null, note: null });
+  // The note the refund figures are counted by names no one, so it stays.
+  const waived = await d1
+    .prepare("SELECT note FROM registration_entry WHERE id = 're-waived'")
+    .first<{ note: string | null }>();
+  assert.equal(waived?.note, REFUND_WAIVER_NOTE);
   assert.deepEqual(await row(), {
     first_name: "Deleted",
     last_name: "account",

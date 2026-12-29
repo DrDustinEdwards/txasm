@@ -204,7 +204,8 @@ async function matchEntries(
     }
   }
 
-  // One update per person and kind of row, in chunks that stay under D1's bound-parameter limit.
+  // One update per person and kind of row, in chunks that stay under D1's bound-parameter limit. Each row is linked only
+  // while it is still unlinked, so a link an admin made while this ran is not written over.
   for (const { source, personId, ids } of toLink.values()) {
     for (let i = 0; i < ids.length; i += 80) {
       const chunk = ids.slice(i, i + 80);
@@ -213,39 +214,56 @@ async function matchEntries(
           db
             .update(schema.branchOfficer)
             .set({ personId })
-            .where(inArray(schema.branchOfficer.id, chunk)),
+            .where(
+              and(inArray(schema.branchOfficer.id, chunk), isNull(schema.branchOfficer.personId)),
+            ),
         );
       } else if (source === "award") {
         statements.push(
           db
             .update(schema.awardRecipient)
             .set({ personId })
-            .where(inArray(schema.awardRecipient.id, chunk)),
+            .where(
+              and(inArray(schema.awardRecipient.id, chunk), isNull(schema.awardRecipient.personId)),
+            ),
         );
       } else if (source === "mentor") {
         statements.push(
           db
             .update(schema.awardRecipient)
             .set({ mentorPersonId: personId })
-            .where(inArray(schema.awardRecipient.id, chunk)),
+            .where(
+              and(
+                inArray(schema.awardRecipient.id, chunk),
+                isNull(schema.awardRecipient.mentorPersonId),
+              ),
+            ),
         );
       } else if (source === "member") {
         statements.push(
           db
             .update(schema.memberListEntry)
             .set({ personId, personCreated: made.has(personId) })
-            .where(inArray(schema.memberListEntry.id, chunk)),
+            .where(
+              and(
+                inArray(schema.memberListEntry.id, chunk),
+                isNull(schema.memberListEntry.personId),
+              ),
+            ),
         );
       } else if (source === "served") {
         statements.push(
           db
             .update(schema.meetingRole)
             .set({ personId })
-            .where(inArray(schema.meetingRole.id, chunk)),
+            .where(and(inArray(schema.meetingRole.id, chunk), isNull(schema.meetingRole.personId))),
         );
       } else {
         statements.push(
-          db.update(schema.author).set({ personId }).where(inArray(schema.author.id, chunk)),
+          db
+            .update(schema.author)
+            .set({ personId })
+            .where(and(inArray(schema.author.id, chunk), isNull(schema.author.personId))),
         );
       }
     }

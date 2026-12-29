@@ -124,7 +124,12 @@ async function contributorRows(db: DB, abstractId: string, input: ContributorsIn
       id,
       abstractId,
       ordinal: i + 1,
-      userId: (a.email && userByEmail.get(a.email.toLowerCase())) || (same?.userId ?? null),
+      // The account follows the address: one cleared from the line ends that account's reading of the abstract.
+      userId: a.email
+        ? userByEmail.get(a.email.toLowerCase()) || (same?.userId ?? null)
+        : was?.email
+          ? null
+          : (same?.userId ?? null),
       personId: same?.personId ?? null,
       createdAt: was?.createdAt ?? new Date(),
     };
