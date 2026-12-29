@@ -320,7 +320,19 @@ test("a deleted account's registration keeps its name and email for the set year
       "INSERT INTO registration (id, edition_id, registered_by_id, category_id, category_label, first_name, last_name, email, institution, badge_name, admin_note, check_in_code, total_cents, payment_status, created_at, updated_at) VALUES ('rg-gone', 'ed-gone', 'u-departed', 'rc-gone', 'Faculty', 'Gone', 'Person', 'departed@example.com', 'A School', 'Gone', 'paid by check', 'code-gone', 13000, 'paid', 1, 1), ('rg-stays', 'ed-gone', 'u-stranger', 'rc-gone', 'Faculty', 'Stays', 'Person', 'stays@example.com', 'A School', NULL, NULL, NULL, 13000, 'paid', 1, 1)",
     ),
   ]);
+  // A registration they handed to someone else names them only in the hand-over's ledger line.
+  await d1
+    .prepare(
+      "INSERT INTO registration_entry (id, registration_id, edition_id, kind, amount_cents, from_text, to_text, created_at) VALUES ('re-moved', 'rg-stays', 'ed-gone', 'transfer', 0, 'Gone Person (Departed@Example.com)', 'Stays Person (stays@example.com)', 1)",
+    )
+    .run();
   await dataAccess.account.handOverRecords("u-departed");
+  assert.deepEqual(
+    await d1
+      .prepare("SELECT from_text, to_text FROM registration_entry WHERE id = 're-moved'")
+      .first(),
+    { from_text: "Deleted account", to_text: "Stays Person (stays@example.com)" },
+  );
   const marked = await d1
     .prepare(
       "SELECT id FROM registration WHERE edition_id = 'ed-gone' AND account_deleted_at IS NOT NULL",

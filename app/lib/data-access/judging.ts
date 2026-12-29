@@ -219,7 +219,15 @@ export function createJudging(db: DB) {
         throw new ValidationError("Judges for each presentation must be a number from 1 to 10.");
       }
       await assertJudgingOpen(db, editionId);
-      const { entries, judges, declared, assignments } = await loadSeating(db, editionId);
+      const seating = await loadSeating(db, editionId);
+      const { judges, declared, assignments } = seating;
+      // A chair's own entries are left for another chair or an admin, as giving them a judge by hand is refused.
+      const own = await ownAbstractIds(
+        db,
+        actor,
+        seating.entries.map((e) => e.id),
+      );
+      const entries = seating.entries.filter((e) => !own.has(e.id));
       const existing = assignments.filter((a) => a.fills);
       const plan = planAssignments({
         entries,

@@ -87,8 +87,16 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
       .where(inArray(schema.abstract.editionId, inMeetings)),
   ]);
   const namesTaken = new Set(names.map((r) => r.n));
-  // New people made in this run, by name, so two addresses of one name make one person.
-  const fresh = new Map<string, string>();
+  // New people made in this run, by name, so two addresses of one name make one person: but only when the rows share
+  // a school or the same meeting's abstract. A name alone is not proof, since a person's address lets them see and
+  // change that person's registrations, and two people can share a name.
+  const fresh = new Map<string, { id: string; rows: Staged[] }>();
+  const school = (row: Staged) => normalizeName(row.institution ?? "");
+  const titleOf = (row: Staged) => normalizeTitle(row.abstractTitle);
+  const sameWork = (a: Staged, b: Staged) =>
+    !!a.editionId && a.editionId === b.editionId && titleOf(a) === titleOf(b);
+  const samePerson = (a: Staged, b: Staged) =>
+    (school(a) !== "" && school(a) === school(b)) || sameWork(a, b);
 
   const startOf = new Map(editions.map((e) => [e.id, e.startsAt]));
   const byTitle = new Map<string, string[]>(); // edition + title -> abstract ids
@@ -143,13 +151,27 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
     // (b) an address already on file
     const held = filed.get(email);
     if (!personId && held) personId = top(held.personId);
-    if (!personId && fresh.has(name)) personId = fresh.get(name)!;
-    else if (!personId) {
+    const namesake = personId ? undefined : fresh.get(name);
+    if (namesake && !namesake.rows.some((other) => samePerson(other, row))) {
+      planned.push({
+        row,
+        outcome: {
+          kind: "unmatched",
+          reason:
+            "Another address in this list has this name, with a different school and abstract: link it on the review page.",
+        },
+      });
+      continue;
+    }
+    if (namesake) {
+      personId = namesake.id;
+      namesake.rows.push(row);
+    } else if (!personId) {
       const named =
         row.givenName.replace(/[^\p{L}]/gu, "") && row.familyName.replace(/[^\p{L}]/gu, "");
       if (row.editionId && named && name && !namesTaken.has(name)) {
         const id = crypto.randomUUID();
-        fresh.set(name, id);
+        fresh.set(name, { id, rows: [row] });
         filed.set(email, { personId: id, at });
         planned.push({ row, outcome: { kind: "create", personId: id, at } });
         continue;
