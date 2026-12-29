@@ -83,7 +83,7 @@ async function main() {
       cwd: ROOT,
     });
   } catch {
-    console.error("Parser failed. Ensure PyMuPDF is installed: pip install pymupdf");
+    console.error("Parser failed. Ensure PyMuPDF is installed: pip install --no-deps -r scripts/parsers/requirements.txt");
     exit(1);
   }
 

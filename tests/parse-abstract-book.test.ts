@@ -8,13 +8,13 @@ import { join } from "node:path";
 // The abstract-book PDF parser (scripts/parsers/parse-abstract-book.py) on a small PDF made here. It needs python3 with
 // PyMuPDF; a machine without them skips the test, as the app itself does not use them. CI installs PyMuPDF
 // (.github/workflows/ci.yml), so there a missing import fails: the parser's one test never skips on the gate.
-const python = spawnSync("python3", ["-W", "ignore", "-c", "import fitz"], { encoding: "utf8" });
+const python = spawnSync("python3", ["-W", "ignore", "-c", "import pymupdf"], { encoding: "utf8" });
 const available = python.status === 0;
 if (!available && process.env.CI) throw new Error(`PyMuPDF is missing in CI: ${python.stderr}`);
 
 const MAKE_PDF = `
-import sys, fitz
-d = fitz.open(); p = d.new_page()
+import sys, pymupdf
+d = pymupdf.open(); p = d.new_page()
 y = 80
 def line(text, font="helv", size=11):
     global y
@@ -23,7 +23,7 @@ line("Medical Microbiology", "hebo", 14)
 # the code, the title and an italic organism name are separate bold spans (own size or font) on one line
 x = 72
 for text, font, size in (("UO1", "hebo", 10), (" A study of ", "hebo", 12), ("Vibrio", "hebi", 12), (" ", "hebi", 12), ("cholerae", "hebi", 12)):
-    p.insert_text((x, y), text, fontname=font, fontsize=size); x += fitz.get_text_length(text, font, size)
+    p.insert_text((x, y), text, fontname=font, fontsize=size); x += pymupdf.get_text_length(text, font, size)
 y += 16
 line("Ana Lopez, John Smith, Jr., Wei Chen")
 line("1Rice University")
