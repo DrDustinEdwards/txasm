@@ -33,7 +33,7 @@ Fill these in before seeding to production.
 
 ## Dependencies
 
-- `fitz` (PyMuPDF): `pip install -r scripts/parsers/requirements.txt`
+- `pymupdf`: `pip install --no-deps -r scripts/parsers/requirements.txt`
 - `pytesseract`, `Pillow` (optional, for title-italic drop check): `pip install pytesseract pillow`
 - `tesseract` (system binary, optional): `brew install tesseract` / `apt install tesseract-ocr`
 

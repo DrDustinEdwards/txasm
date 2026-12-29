@@ -18,9 +18,9 @@ import sys
 from pathlib import Path
 
 try:
-    import fitz  # PyMuPDF
+    import pymupdf
 except ImportError:
-    sys.exit("PyMuPDF required: pip install pymupdf")
+    sys.exit("PyMuPDF required: pip install --no-deps -r scripts/parsers/requirements.txt")
 
 try:
     import pytesseract
@@ -533,8 +533,8 @@ def ocr_title_region(doc, page_num, bbox):
     if not HAS_OCR:
         return None
     try:
-        mat = fitz.Matrix(2, 2)
-        clip = fitz.Rect(bbox)
+        mat = pymupdf.Matrix(2, 2)
+        clip = pymupdf.Rect(bbox)
         pix = doc[page_num].get_pixmap(matrix=mat, clip=clip)
         img = Image.frombytes('RGB', [pix.width, pix.height], pix.samples)
         return pytesseract.image_to_string(img, config='--psm 6').strip()
@@ -548,7 +548,7 @@ def ocr_title_region(doc, page_num, bbox):
 
 class AbstractBookParser:
     def __init__(self, pdf_path):
-        self.doc = fitz.open(pdf_path)
+        self.doc = pymupdf.open(pdf_path)
         self.parse_flags = []
 
     def _flag(self, flag, context=''):
@@ -560,7 +560,7 @@ class AbstractBookParser:
     def _extract_lines(self):
         lines = []
         for page_num, page in enumerate(self.doc):
-            blocks = page.get_text('dict', flags=fitz.TEXT_PRESERVE_WHITESPACE)['blocks']
+            blocks = page.get_text('dict', flags=pymupdf.TEXT_PRESERVE_WHITESPACE)['blocks']
             for block in blocks:
                 if block.get('type') != 0:
                     continue
