@@ -156,9 +156,27 @@ test("an address typed on a line is on file only once an admin files that one", 
     affiliation: "Baylor University",
     email: "una.qtyped@example.edu",
   });
+  // One address typed on two people's lines is neither's to file.
+  const sharing = [];
+  for (const name of ["Vera Qshared", "Wim Qshared"]) {
+    sharing.push(
+      await da.branchOfficers.create(people, {
+        section: "past",
+        role: "Archivist",
+        name,
+        affiliation: "Baylor University",
+        email: "office.qshared@example.edu",
+      }),
+    );
+  }
   await da.people.linkOfficersAndAwardees(admin);
   await assert.rejects(da.people.collectEmails(people), ForbiddenError);
   const { waiting } = await da.people.collectEmails(admin);
+  assert.equal(
+    waiting.some((w) => w.email === "office.qshared@example.edu"),
+    false,
+  );
+  for (const row of sharing) await da.branchOfficers.remove(admin, row.id);
   assert.deepEqual(
     waiting.filter((w) => w.name === "Una Qtyped"),
     [{ name: "Una Qtyped", email: "una.qtyped@example.edu" }],

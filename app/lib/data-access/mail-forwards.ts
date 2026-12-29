@@ -85,7 +85,8 @@ export function createMailForwards(db: DB) {
           "Enter the part before the @: letters, numbers, dots, hyphens, and underscores.",
         );
       }
-      const destination = input.destination?.trim() || null;
+      // Kept in lower case, so one inbox is one row however it was typed.
+      const destination = input.destination?.trim().toLowerCase() || null;
       if (destination && !isEmail(destination)) {
         throw new ValidationError("Enter a valid email address to forward to.");
       }

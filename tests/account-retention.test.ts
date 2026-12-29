@@ -58,7 +58,17 @@ test("deleting an account keeps its meeting records and refuses only an active r
       "INSERT INTO author (id, abstract_id, user_id, first_name, last_name, email, ordinal, created_at) SELECT 'au-co', a.id, NULL, 'Co', 'Author', upper(u.email), 9, 1 FROM abstract a, user u WHERE a.submitter_id = 'u-author' AND u.id = 'u-author' LIMIT 1",
     )
     .run();
+  // An id kept as plain text (who handled a payment matter) is handed over like the rest.
+  await d1
+    .prepare(
+      "INSERT INTO unmatched_payment_event (id, provider, provider_event_id, event_type, resource_id, summary, received_at, handled_by_id) VALUES ('ue-1', 'paypal', 'WH-ue-1', 'X', 'R-1', 'x', 1, 'u-author')",
+    )
+    .run();
   await dataAccess.account.handOverRecords("u-author");
+  const handler = await d1
+    .prepare("SELECT handled_by_id FROM unmatched_payment_event WHERE id = 'ue-1'")
+    .first();
+  assert.deepEqual(handler, { handled_by_id: "deleted-u-author" });
   const coLine = await d1
     .prepare("SELECT email FROM author WHERE id = 'au-co'")
     .first<{ email: string | null }>();

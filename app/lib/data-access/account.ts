@@ -39,6 +39,15 @@ export const ACCOUNT_REFERENCES: ReadonlyArray<[SQLiteTable, SQLiteColumn]> = [
   [schema.contactMessage, schema.contactMessage.handledById],
 ];
 
+// Columns that hold a user's id as plain text, with no foreign key: who sent a mail, handled a payment matter or wrote
+// a ledger line. They go to the "Deleted account" user too, so no id of a deleted account is left behind.
+const ACTOR_COLUMNS: ReadonlyArray<[SQLiteTable, SQLiteColumn]> = [
+  [schema.sentEmail, schema.sentEmail.sentById],
+  [schema.paymentDispute, schema.paymentDispute.handledById],
+  [schema.unmatchedPaymentEvent, schema.unmatchedPaymentEvent.handledById],
+  [schema.registrationEntry, schema.registrationEntry.actorId],
+];
+
 // The people the public pages name: an officer, an award recipient or someone who served a meeting.
 function publicPeople(db: DB) {
   const ids = (table: SQLiteTable, column: SQLiteColumn) =>
@@ -94,7 +103,7 @@ export function createAccount(db: DB) {
         .from(schema.user)
         .where(eq(schema.user.id, userId));
       const { proved, removed, listed } = await addressesOf(account?.email ?? null);
-      const repoint = ACCOUNT_REFERENCES.map(([table, column]) => {
+      const repoint = [...ACCOUNT_REFERENCES, ...ACTOR_COLUMNS].map(([table, column]) => {
         const key = Object.entries(getTableColumns(table)).find(([, c]) => c === column)?.[0];
         if (!key) throw new Error(`no column ${column.name} in its table`);
         return db

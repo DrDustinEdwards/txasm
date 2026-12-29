@@ -2,6 +2,7 @@ import { BUYER_FAVOR } from "../app/lib/vocab";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getPaymentEvents } from "../app/lib/data-access";
+import { readEvent } from "../app/lib/payments/paypal-events";
 import { dispute, hook, mails, paid, reversal } from "./dispute-events";
 import { admin, da, db, EDITION, paymentWorld, payment } from "./payment-world";
 
@@ -113,6 +114,13 @@ test("refunded money never exceeds the capture, even when PayPal's running total
   );
   assert.equal(await held(taken.paymentId), 4550);
   assert.equal((await payment(taken.paymentId))?.status, "refunded");
+  // A refund with no id of its own and no running total cannot be told from its own repeat, so it is not counted.
+  const bare = refund(taken.captureId, "5.00");
+  assert.equal(
+    readEvent({ ...bare, resource: { ...bare.resource, id: undefined } }).event.kind,
+    "unreadable",
+  );
+  assert.equal(readEvent(bare).event.kind, "refunded");
 });
 
 test("a refund's running total from PayPal and a chargeback add up: the chargeback is not part of that total", async () => {

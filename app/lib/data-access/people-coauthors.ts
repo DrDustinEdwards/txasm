@@ -1,10 +1,11 @@
 // Who is printed beside whom. The same name at two institutions that do not fit is usually two people, unless the
 // two share a co-author: someone who moved keeps publishing with the people they worked with. The matching
 // (people-match.ts) asks this only after the institutions themselves have failed to fit.
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { AbstractStatus } from "../vocab";
 import type { DB } from "./core";
+import { inRealMeeting } from "./real-only";
 import { compatible, initialOnly, normalizeName } from "./people-names";
 
 // Only an abstract that is in play makes a person: a draft, a withdrawn or a rejected abstract does not.
@@ -69,7 +70,13 @@ export async function loadCoauthors(db: DB): Promise<Coauthors> {
     })
     .from(schema.author)
     .innerJoin(schema.abstract, eq(schema.abstract.id, schema.author.abstractId))
-    .where(inArray(schema.abstract.status, LINKABLE_STATUSES));
+    // A test meeting's authors are nobody's co-authors (docs/test-meeting.md).
+    .where(
+      and(
+        inArray(schema.abstract.status, LINKABLE_STATUSES),
+        inRealMeeting(schema.abstract.editionId),
+      ),
+    );
   const affiliations = await db
     .select({
       authorId: schema.authorAffiliation.authorId,
