@@ -7,6 +7,7 @@ import {
   assembleBookAbstracts,
   type BookArrangementInput,
   bookSectionLabel,
+  bookStillDraft,
   findBook,
   type BookView,
   loadBookView,
@@ -251,7 +252,8 @@ export function createBooks(db: DB) {
           db
             .update(schema.bookEntry)
             .set({ sectionId: p.sectionId, sortOrder: p.sortOrder, updatedAt: new Date() })
-            .where(eq(schema.bookEntry.id, p.entryId)),
+            // Asked again in each write: a publish that landed after the check above keeps its arrangement.
+            .where(and(eq(schema.bookEntry.id, p.entryId), bookStillDraft(book.id))),
         ),
       );
       await recomputeBookCodes(db, book.id);
@@ -285,7 +287,7 @@ export function createBooks(db: DB) {
       await db
         .update(schema.bookEntry)
         .set({ included, updatedAt: new Date() })
-        .where(eq(schema.bookEntry.id, entryId));
+        .where(and(eq(schema.bookEntry.id, entryId), bookStillDraft(book.id)));
       await recomputeBookCodes(db, book.id);
 
       const view = await loadBookView(db, editionId);

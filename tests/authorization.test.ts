@@ -567,6 +567,9 @@ test("the same work on a meeting's program twice names both slots and has one ca
         ["t-other", "GP35", "poster", "Biofilms on catheters", "<p>Catheters.</p>"],
         // Another lab's poster with the same title but its own text is a work of its own.
         ["t-namesake", "GP36", "poster", "Quorum sensing in Vibrio", "<p>A different study.</p>"],
+        // Two with one title and no text are not known to be one work.
+        ["t-bare-1", "GP37", "poster", "To be announced", ""],
+        ["t-bare-2", "GP38", "poster", "To be announced", ""],
       ] as const
     ).map(([id, code, format, title, body]) =>
       d1
@@ -584,7 +587,10 @@ test("the same work on a meeting's program twice names both slots and has one ca
     .map((a) => a.id)
     .filter((id) => id === "t-talk" || id === "t-poster");
   const [first, second] = order;
-  assert.deepEqual([...ids!].sort(), [first, "t-namesake", "t-other"].sort());
+  assert.deepEqual(
+    [...ids!].sort(),
+    [first, "t-bare-1", "t-bare-2", "t-namesake", "t-other"].sort(),
+  );
   const [a, b, other, namesake] = await Promise.all(
     [first, second, "t-other", "t-namesake"].map((id) =>
       dataAccess.publicAbstracts.getOne("twins-2031", id),

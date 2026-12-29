@@ -164,14 +164,16 @@ interface NumberedAbstract {
  * One work's key: its title and the opening of its text, folded so the same work entered twice compares equal
  * (tags and spacing dropped, case ignored) and two works that only share a title do not.
  */
-function workKey(title: string, bodyStart: string | null): string {
+function workKey(id: string, title: string, bodyStart: string | null): string {
   const fold = (text: string) =>
     text
       .replace(/<[^>]*>/g, " ")
       .replace(/\s+/g, " ")
       .trim()
       .toLowerCase();
-  return `${fold(title)}\u0000${fold(bodyStart ?? "")}`;
+  const body = fold(bodyStart ?? "");
+  // With no text to compare, a shared title alone does not make two abstracts one work.
+  return body ? `${fold(title)}\u0000${body}` : `\u0000${id}`;
 }
 
 /** The abstracts that repeat an earlier one's work in book order: the ones whose page is not the canonical one. */
@@ -214,7 +216,7 @@ async function numberAcceptedAbstracts(
       id: row.id,
       number: i + 1,
       categoryId: row.categoryId,
-      work: workKey(row.title, row.bodyStart),
+      work: workKey(row.id, row.title, row.bodyStart),
     })),
     categoryNameById: new Map(categoryRows.map((c) => [c.id, c.name])),
   };
