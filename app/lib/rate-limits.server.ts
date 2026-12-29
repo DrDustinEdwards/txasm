@@ -1,3 +1,4 @@
+import { rateLimiterOf } from "./bindings.server";
 import { ipKey, limit } from "@dustinedwards/site-runtime/rate-limit";
 
 // Caps on what a signed-in account (or, for the payment provider's webhook, an address) can start, on RATE_LIMITER
@@ -42,7 +43,7 @@ export async function overLimit(
   rules: Array<{ limit: number; windowSeconds: number }>,
 ): Promise<boolean> {
   return (
-    (await limit(env.RATE_LIMITER, key, rules, { onUnavailable: "allow" })).status === "limited"
+    (await limit(rateLimiterOf(env), key, rules, { onUnavailable: "allow" })).status === "limited"
   );
 }
 

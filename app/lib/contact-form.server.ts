@@ -1,3 +1,4 @@
+import { rateLimiterOf } from "./bindings.server";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { sha256Hex } from "@dustinedwards/site-runtime/encoding";
 import { ipKey, limit } from "@dustinedwards/site-runtime/rate-limit";
@@ -76,7 +77,7 @@ export async function submitContactForm(
     }
   }
 
-  const verdict = await limit(env.RATE_LIMITER, ipKey("contact", request).key, NETWORK_RULES, {
+  const verdict = await limit(rateLimiterOf(env), ipKey("contact", request).key, NETWORK_RULES, {
     onUnavailable: "allow",
   });
   if (verdict.status === "limited") {
@@ -85,7 +86,7 @@ export async function submitContactForm(
       body: { error: "Too many messages from this connection. Try again later.", values },
     };
   }
-  const sender = await limit(env.RATE_LIMITER, await addressKey(fields.email), ADDRESS_RULES, {
+  const sender = await limit(rateLimiterOf(env), await addressKey(fields.email), ADDRESS_RULES, {
     onUnavailable: "allow",
   });
   if (sender.status === "limited") {

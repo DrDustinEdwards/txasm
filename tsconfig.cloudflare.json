@@ -8,7 +8,8 @@
     "workers/**/*",
     "scripts/**/*.ts",
     "tests/**/*.ts",
-    "worker-configuration.d.ts"
+    "cloudflare.config.ts",
+    ".cloudflare/types"
   ],
   "compilerOptions": {
     "composite": true,

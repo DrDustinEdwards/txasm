@@ -11,7 +11,8 @@
 .mf
 .wrangler
 .dev.vars*
-worker-configuration.d.ts
+# The build output and the generated types.
+.cloudflare/
 
 !.dev.vars.example
 !.env.example

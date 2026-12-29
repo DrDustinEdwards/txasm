@@ -33,7 +33,7 @@ export function pageTitle(matches: Matches, pageName: string): string {
  * served on another host (a preview) is never indexed as a site of its own.
  */
 export const SITE_ORIGIN = "https://txasm.org";
-// Where the site is served now is site-runtime's publicOrigin(env, SITE_ORIGIN) (wrangler.jsonc vars.PUBLIC_ORIGIN):
+// Where the site is served now is site-runtime's publicOrigin(env, SITE_ORIGIN) (cloudflare.config.ts PUBLIC_ORIGIN):
 // IndexNow, webmentions, Carrel's links and its preview name it. Since the cutover (2026-12-10) the var is SITE_ORIGIN.
 
 /** The site's IndexNow key, public by the protocol's design: served as /<key>.txt and sent with each changed page. */

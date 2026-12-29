@@ -1,5 +1,5 @@
-// Secrets and vars are set with `wrangler secret`, not in wrangler.jsonc, so they are not generated into
-// worker-configuration.d.ts. The ones every site reads through site-runtime (maintenance, the admin roster and Access,
+// Secrets and vars are set with `cf workers secrets`, never in cloudflare.config.ts, so they are not generated into
+// the types. The ones every site reads through site-runtime (maintenance, the admin roster and Access,
 // the admin idle secret, the operator token, Carrel's key, the Anthropic key, Turnstile) are its SiteSecrets; txasm's
 // own are below. Declared on both the global Env (what loaders, actions, and the data/auth functions take) and
 // Cloudflare.Env (what `cloudflare:workers` exports as `env`), so the ambient env the auth helpers read stays

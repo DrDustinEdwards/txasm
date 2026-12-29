@@ -1,5 +1,6 @@
 // Carrel's site API, mounted by workers/app.ts at /api/carrel/v1, with its preview links at /preview/<token>. One key
 // (CARREL_SITE_KEY, a Worker secret) reaches only that prefix and nothing else on the site.
+import { rateLimiterOf } from "../bindings.server";
 import { submitIndexNow } from "@drdustinedwards/site-helpers/indexnow";
 import {
   createSiteApi,
@@ -36,7 +37,7 @@ function carrelApi(
   return createSiteApi({
     adapter: createCarrelAdapter(env, options),
     key: env.CARREL_SITE_KEY,
-    limiter: env.RATE_LIMITER,
+    limiter: rateLimiterOf(env),
     store,
     // A changed live page tells IndexNow and the pages it links to, under ctx.waitUntil (workers/app.ts passes ctx);
     // IndexNow sends nothing for a request from another origin (workers.dev, a preview).

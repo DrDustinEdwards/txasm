@@ -36,4 +36,4 @@ jobs:
 
       - name: Route weight
         # devkit-route-weight writes its table to the summary and fails against .route-weight.json (enforce: true).
-        run: npm run build && npx devkit-route-weight
+        run: npm run build && npx devkit-route-weight --client .cloudflare/output/v1/workers/default/assets

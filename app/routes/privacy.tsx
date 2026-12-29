@@ -41,7 +41,7 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
     host: SITE_HOST,
     contactPath: PAGES.contact.path,
     updated: UPDATED,
-    // wrangler.jsonc: logs on, one request in ten traced.
+    // cloudflare.config.ts: logs on, one request in ten traced.
     traces: 0.1,
     analytics: { except: "the sign-in, account, submission, and review pages" },
     features: [
