@@ -1,6 +1,6 @@
 // A meeting's two judging rubrics (rubrics.ts): the chair loads the branch's standard items and edits them; judges
 // score with them.
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { RUBRIC_KINDS, RUBRICS, type RubricSection, STANDARD_RUBRICS } from "../rubrics";
 import type { AbstractFormat } from "../vocab";
@@ -13,7 +13,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "./core";
-import { assertJudgingOpen, closedAt, listItems } from "./judging-facts";
+import { assertJudgingOpen, closedAt, judgingStillOpen, listItems } from "./judging-facts";
 
 export interface ItemInput {
   /** The rubric and the group inside it, as "poster:content". */
@@ -147,7 +147,9 @@ export function rubricMethods(db: DB) {
     async removeCriterion(actor: Actor, itemId: string) {
       const row = await itemFor(actor, itemId);
       await assertNoScores(row.editionId, row.rubric);
-      await db.delete(schema.judgingItem).where(eq(schema.judgingItem.id, itemId));
+      await db
+        .delete(schema.judgingItem)
+        .where(and(eq(schema.judgingItem.id, itemId), judgingStillOpen(row.editionId)));
     },
 
     /** The branch's standard items, into whichever rubric is still empty. */

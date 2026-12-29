@@ -78,6 +78,9 @@ test("a complete abstract submits", async () => {
   const id = await draft();
   const done = await da.abstracts.submit(author, id);
   assert.equal(done.status, "submitted");
+  // Only the call that sent it says so: a second click sends nothing, so nothing is announced for it.
+  assert.equal(done.sent, true);
+  assert.equal((await da.abstracts.submit(author, id)).sent, false);
 });
 
 test("submit needs a presenting author, a corresponding author with an email, and an institution for everyone", async () => {

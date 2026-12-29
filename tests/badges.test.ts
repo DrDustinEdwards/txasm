@@ -133,7 +133,13 @@ test("codes are made once, only for the meeting's active registrations asked abo
 });
 
 test("printing marks only the named registrations, and Not Yet Printed then leaves them out", async () => {
-  await da.badges.markPrinted(chair, "ed-b", ["r-1", "r-x"]);
+  await da.badges.markPrinted(chair, "ed-b", ["r-1", "r-3", "r-x"]);
+  // A canceled registration has no badge to count as printed.
+  const db = await mf.getD1Database("DB");
+  const canceled = await db
+    .prepare("SELECT badge_printed_at AS at FROM registration WHERE id = 'r-3'")
+    .first<{ at: number | null }>();
+  assert.equal(canceled?.at, null);
   const rows = await da.badges.list(chair, "ed-b");
   assert.deepEqual(
     rows.map((row) => [row.id, row.printedAt !== null]),

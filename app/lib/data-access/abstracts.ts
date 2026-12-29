@@ -1,4 +1,4 @@
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { sanitizeTitle } from "../richtext";
 import { loadPeople, printedPeople } from "./abstract-people";
@@ -176,7 +176,9 @@ export function createAbstracts(db: DB) {
       await assertSubmittable(db, ed, row, await loadPeople(db, abstractId));
 
       // Submitting an abstract that is already submitted or under review changes nothing: its status and date stay.
-      if (readByReviewers(row.status)) return this.get(actor, abstractId);
+      // `sent` says whether this call is the one that sent it, so the other of two clicks announces nothing.
+      if (readByReviewers(row.status))
+        return { ...(await this.get(actor, abstractId)), sent: false };
 
       if (row.status === "revise") {
         // The revision answers the decision: the old decision and its release go, and the chair decides again.
@@ -184,27 +186,37 @@ export function createAbstracts(db: DB) {
           columns: { id: true },
           where: eq(schema.reviewAssignment.abstractId, abstractId),
         });
-        await db.batch([
-          db.delete(schema.decision).where(eq(schema.decision.abstractId, abstractId)),
+        // Each statement asks again that it is still the revision that was read, so a decision a chair replaced in
+        // the same moment is not the one deleted.
+        const stillRevise = sql`exists (select 1 from abstract where id = ${abstractId} and status = 'revise')`;
+        const [, , sent] = await db.batch([
+          db
+            .delete(schema.decision)
+            .where(and(eq(schema.decision.abstractId, abstractId), stillRevise)),
           db
             .delete(schema.decisionRelease)
-            .where(eq(schema.decisionRelease.abstractId, abstractId)),
+            .where(and(eq(schema.decisionRelease.abstractId, abstractId), stillRevise)),
           db
             .update(schema.abstract)
             .set({ status: assigned ? "under_review" : "submitted", submittedAt: new Date() })
             // Still the revision that was read: a withdrawal that landed meanwhile is not overwritten.
-            .where(and(eq(schema.abstract.id, abstractId), eq(schema.abstract.status, "revise"))),
+            .where(and(eq(schema.abstract.id, abstractId), eq(schema.abstract.status, "revise")))
+            .returning({ id: schema.abstract.id }),
         ]);
-        return this.get(actor, abstractId);
+        return { ...(await this.get(actor, abstractId)), sent: sent.length > 0 };
       }
 
-      await db
+      const sent = await db
         .update(schema.abstract)
         .set({ status: "submitted", submittedAt: new Date() })
         // Still the draft that was read: a withdrawal that landed meanwhile is not overwritten.
-        .where(and(eq(schema.abstract.id, abstractId), eq(schema.abstract.status, "draft")));
+        .where(and(eq(schema.abstract.id, abstractId), eq(schema.abstract.status, "draft")))
+        .returning({ id: schema.abstract.id });
       // Read as it stands, not through get: a chair who mentors the student no longer reads it once it is submitted.
-      return (await db.query.abstract.findFirst({ where: eq(schema.abstract.id, abstractId) }))!;
+      const now = (await db.query.abstract.findFirst({
+        where: eq(schema.abstract.id, abstractId),
+      }))!;
+      return { ...now, sent: sent.length > 0 };
     },
 
     async withdraw(actor: Actor, abstractId: string) {
@@ -249,10 +261,13 @@ export function createAbstracts(db: DB) {
       }
       // The status is checked in the statement too, so two withdrawals cannot both write. A talk already on the program
       // keeps its place there, hidden from the public, so a chair sees the freed slot (attention.ts, the builder).
-      await db
+      const [withdrawn] = await db
         .update(schema.abstract)
         .set({ status: "withdrawn", withdrawnAt: new Date() })
-        .where(and(eq(schema.abstract.id, abstractId), ne(schema.abstract.status, "withdrawn")));
+        .where(and(eq(schema.abstract.id, abstractId), ne(schema.abstract.status, "withdrawn")))
+        .returning({ id: schema.abstract.id });
+      // The other of two clicks: it withdrew nothing, so nothing is announced for it.
+      if (!withdrawn) throw new ValidationError("This abstract is already withdrawn.");
       return this.get(actor, abstractId);
     },
 

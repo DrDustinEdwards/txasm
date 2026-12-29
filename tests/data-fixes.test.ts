@@ -177,6 +177,7 @@ test("revise and resubmit: the author edits after the deadline, resubmits, and t
   );
   const again = await da.abstracts.submit(author, "r1");
   assert.equal(again.status, "submitted");
+  assert.equal(again.sent, true);
   assert.equal((await field("SELECT count(*) n FROM decision WHERE abstract_id = 'r1'")).n, 0);
   assert.equal(
     (await field("SELECT count(*) n FROM decision_release WHERE abstract_id = 'r1'")).n,

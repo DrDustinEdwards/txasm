@@ -141,6 +141,7 @@ test("an unlinked document belongs to the meeting on file for its season and yea
     title: "Spring 2071 Program",
     season: "spring",
     year: 2071,
+    r2Key: "documents/spring-2071.pdf",
   });
   await da.documents.publish(admin, doc.id);
   const listed = (await pastMeetings(da)).map((m) => m.slug);
@@ -208,6 +209,7 @@ test("a draft document is in no public list until it is published", async () => 
     title: "Draft Issue",
     season: "fall",
     year: 1998,
+    r2Key: "documents/draft-issue.pdf",
   });
   const listed = async () => [
     (await da.documents.listByCategory("newsletter")).some((d) => d.slug === doc.slug),
@@ -222,6 +224,10 @@ test("a newsletter is published only with its season and year", async () => {
   const da = await data();
   const doc = await da.documents.create(admin, { category: "newsletter", title: "No Issue" });
   await refused(da.documents.publish(admin, doc.id), /season and year/);
+  // An upload cut off before its file was stored has a row and no file: publishing it would link to nothing.
+  const cutOff = await da.documents.create(admin, { category: "other", title: "Cut Off" });
+  await refused(da.documents.publish(admin, cutOff.id), /Upload the file again/);
+  await da.documents.update(admin, doc.id, { r2Key: "documents/no-issue.pdf" });
   await refused(da.documents.update(admin, doc.id, { status: "published" }), /season and year/);
   const issue = { season: "fall", year: 1999 } as const;
   await da.documents.update(admin, doc.id, { status: "published", ...issue });

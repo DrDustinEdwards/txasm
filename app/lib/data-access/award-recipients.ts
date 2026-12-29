@@ -214,7 +214,11 @@ export function createAwardRecipients(db: DB) {
       }
 
       const set: Partial<typeof schema.awardRecipient.$inferInsert> = {};
-      if (patch.editionId !== undefined) set.editionId = patch.editionId ?? null;
+      if (patch.editionId !== undefined) {
+        set.editionId = patch.editionId ?? null;
+        // An abstract belongs to one meeting: moved to another, the record no longer points at it.
+        if ((patch.editionId ?? null) !== row.editionId) set.abstractId = null;
+      }
       if (patch.year !== undefined) {
         set.year = cleanYear(patch.year);
       }

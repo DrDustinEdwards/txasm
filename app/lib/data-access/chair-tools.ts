@@ -159,10 +159,11 @@ export function createChairTools(db: DB) {
       const toAssign: string[] = [];
       for (const abstractId of ids) {
         const abs = abstractById.get(abstractId);
-        if (already.has(abstractId)) {
-          skipped.push({ abstractId, reason: "Already assigned to this reviewer." });
-        } else if (!abs) {
+        // Not in this meeting comes first: what another meeting holds is not this chair's to learn.
+        if (!abs) {
           skipped.push({ abstractId, reason: new NotFoundError().message });
+        } else if (already.has(abstractId)) {
+          skipped.push({ abstractId, reason: "Already assigned to this reviewer." });
         } else if (abs.status === "withdrawn" || abs.status === "draft") {
           skipped.push({
             abstractId,

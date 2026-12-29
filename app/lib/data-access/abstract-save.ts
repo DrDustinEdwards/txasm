@@ -246,7 +246,15 @@ export function createAbstractSave(db: DB) {
 
       await runBatch(db, [
         ...(Object.keys(set).length > 0
-          ? [db.update(schema.abstract).set(set).where(eq(schema.abstract.id, abstractId))]
+          ? [
+              db
+                .update(schema.abstract)
+                .set(set)
+                // Still in the status it was allowed in: a withdrawal or a decision that landed meanwhile is not written over.
+                .where(
+                  and(eq(schema.abstract.id, abstractId), eq(schema.abstract.status, row.status)),
+                ),
+            ]
           : []),
         ...(lists ? replaceContributors(db, abstractId, lists) : []),
       ]);

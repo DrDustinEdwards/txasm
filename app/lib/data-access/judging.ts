@@ -15,6 +15,7 @@ import {
 } from "./core";
 import {
   assertJudgingOpen,
+  judgingStillOpen,
   closedAt,
   loadDeclared,
   loadEntries,
@@ -209,7 +210,10 @@ export function createJudging(db: DB) {
       await refuseOwnAbstract(db, actor, row.abstractId, "take judges off");
       // Closed judging keeps the scores that were saved: taking a judge off would delete them.
       await assertJudgingOpen(db, row.editionId);
-      await db.delete(schema.judgeAssignment).where(eq(schema.judgeAssignment.id, assignmentId));
+      // Asked again in the delete, so a close that lands after the check keeps its scores.
+      await db
+        .delete(schema.judgeAssignment)
+        .where(and(eq(schema.judgeAssignment.id, assignmentId), judgingStillOpen(row.editionId)));
     },
 
     /** Bring every entry up to `perEntry` judges, spreading the work evenly and never across a conflict. */

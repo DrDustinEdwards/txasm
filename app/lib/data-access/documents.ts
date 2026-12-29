@@ -68,21 +68,30 @@ const publicDocument = and(
 
 // A generated document is published once it has a file (a failed run keeps the one before it), a newsletter once its season and year say where the Archives list
 // it, and a brand image never.
-function assertPublishable(row: {
-  source: string;
-  r2Key: string | null;
-  category: string;
-  season: Season | null;
-  year: number | null;
-}) {
+function assertPublishable(
+  row: {
+    source: string;
+    r2Key: string | null;
+    category: string;
+    season: Season | null;
+    year: number | null;
+  },
+  /** Asked before an upload starts, to refuse what could never be published: the file is checked when it is. */
+  fileToCome = false,
+) {
   if (row.category === "brand_image") {
     throw new ValidationError("Brand images are internal and cannot be published.");
   }
-  if (row.source === "generated" && !row.r2Key) {
-    throw new ValidationError("Generate the document before publishing it.");
-  }
   if (row.category === "newsletter" && (!row.season || !row.year)) {
     throw new ValidationError("Choose the newsletter's season and year before publishing it.");
+  }
+  if (!row.r2Key && !fileToCome) {
+    // An upload that was cut off leaves a row with no file: its public link would be a 404.
+    throw new ValidationError(
+      row.source === "generated"
+        ? "Generate the document before publishing it."
+        : "Upload the file again before publishing it.",
+    );
   }
 }
 
@@ -198,7 +207,7 @@ export function createDocuments(db: DB) {
       }
       if (input.publish) {
         const { season = null, year = null } = input;
-        assertPublishable({ source: "uploaded", r2Key: null, category, season, year });
+        assertPublishable({ source: "uploaded", r2Key: null, category, season, year }, true);
       }
       const mimeType = input.mimeType ?? PDF_MIME_TYPE;
       const [created] = await db

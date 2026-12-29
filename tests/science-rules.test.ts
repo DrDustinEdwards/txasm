@@ -251,6 +251,12 @@ test("a talk's own time is inside its session", async () => {
   }
   const saved = await da.programItems.update(chair, "i", { time: "09:45" });
   assert.equal(saved?.startsAt?.getTime(), at(9) + 45 * 60_000);
+  // And stays inside it: new session hours that would leave the talk outside are refused.
+  await assert.rejects(
+    da.programSessions.update(chair, "s", { endsAt: new Date(at(9) + 30 * 60_000) }),
+    /timed outside those hours/,
+  );
+  await da.programSessions.update(chair, "s", { endsAt: new Date(at(11)) });
 });
 
 test("a book and the codes on its abstracts are published together, or not at all", async () => {
