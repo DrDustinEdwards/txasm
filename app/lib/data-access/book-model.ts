@@ -1,4 +1,4 @@
-import { and, eq, isNull, or } from "drizzle-orm";
+import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { inList, runBatch } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { computeBookCodes, type NumberingEntry } from "../book-numbering";
@@ -287,6 +287,11 @@ export async function assembleBookAbstracts(
   return out;
 }
 
+/** A condition for a write to a book's arrangement: it lands only while the book is still a draft, never on a published one. */
+export function bookStillDraft(bookId: string) {
+  return sql`exists (select 1 from abstract_book where id = ${bookId} and status = 'draft')`;
+}
+
 export async function recomputeBookCodes(db: DB, bookId: string): Promise<void> {
   const sections = await db
     .select()
@@ -326,7 +331,7 @@ export async function recomputeBookCodes(db: DB, bookId: string): Promise<void> 
         db
           .update(schema.bookEntry)
           .set({ code: codes.get(e.id) ?? null, updatedAt: new Date() })
-          .where(eq(schema.bookEntry.id, e.id)),
+          .where(and(eq(schema.bookEntry.id, e.id), bookStillDraft(bookId))),
       ),
   );
 }

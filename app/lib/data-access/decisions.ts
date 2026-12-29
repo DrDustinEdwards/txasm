@@ -212,13 +212,18 @@ export function createDecisions(db: DB) {
       if (!asChair && abs.submitterId !== actor.userId) {
         throw new ForbiddenError();
       }
-      const row = await db.query.decision.findFirst({
-        where: eq(schema.decision.abstractId, abstractId),
-      });
-      if (!row) return null;
-      if (!asChair) {
-        if (!(await isReleased(db, abstractId))) return null;
-      }
+      // The decision and whether it is released, read together: an author never gets one that was changed and not yet
+      // released again.
+      const [found] = await db
+        .select({ row: schema.decision, released: schema.decisionRelease.abstractId })
+        .from(schema.decision)
+        .leftJoin(
+          schema.decisionRelease,
+          eq(schema.decisionRelease.abstractId, schema.decision.abstractId),
+        )
+        .where(eq(schema.decision.abstractId, abstractId));
+      if (!found || (!asChair && !found.released)) return null;
+      const { row } = found;
       return {
         outcome: row.outcome,
         presentationType: row.presentationType,

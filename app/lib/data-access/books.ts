@@ -7,6 +7,7 @@ import {
   assembleBookAbstracts,
   type BookArrangementInput,
   bookSectionLabel,
+  bookStillDraft,
   findBook,
   type BookView,
   loadBookView,
@@ -160,7 +161,9 @@ export function createBooks(db: DB) {
       await runBatch(db, [
         ...(existing
           ? [
-              db.delete(schema.bookSection).where(eq(schema.bookSection.bookId, bookId)),
+              db
+                .delete(schema.bookSection)
+                .where(and(eq(schema.bookSection.bookId, bookId), bookStillDraft(bookId))),
               db
                 .update(schema.abstractBook)
                 .set({ status: "draft", generatedById: actor.userId, updatedAt: new Date() })
@@ -251,7 +254,8 @@ export function createBooks(db: DB) {
           db
             .update(schema.bookEntry)
             .set({ sectionId: p.sectionId, sortOrder: p.sortOrder, updatedAt: new Date() })
-            .where(eq(schema.bookEntry.id, p.entryId)),
+            // Asked again in each write: a publish that landed after the check above keeps its arrangement.
+            .where(and(eq(schema.bookEntry.id, p.entryId), bookStillDraft(book.id))),
         ),
       );
       await recomputeBookCodes(db, book.id);
@@ -285,7 +289,7 @@ export function createBooks(db: DB) {
       await db
         .update(schema.bookEntry)
         .set({ included, updatedAt: new Date() })
-        .where(eq(schema.bookEntry.id, entryId));
+        .where(and(eq(schema.bookEntry.id, entryId), bookStillDraft(book.id)));
       await recomputeBookCodes(db, book.id);
 
       const view = await loadBookView(db, editionId);
