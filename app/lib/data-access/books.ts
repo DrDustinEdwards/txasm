@@ -161,9 +161,7 @@ export function createBooks(db: DB) {
       await runBatch(db, [
         ...(existing
           ? [
-              db
-                .delete(schema.bookSection)
-                .where(and(eq(schema.bookSection.bookId, bookId), bookStillDraft(bookId))),
+              db.delete(schema.bookSection).where(eq(schema.bookSection.bookId, bookId)),
               db
                 .update(schema.abstractBook)
                 .set({ status: "draft", generatedById: actor.userId, updatedAt: new Date() })
