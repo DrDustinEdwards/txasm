@@ -115,6 +115,11 @@ test("a judging result is recorded as an award from the abstract, once, by the m
     ValidationError,
   );
 
+  // With no author marked as presenting, the first author is not taken for the winner.
+  await db.prepare("UPDATE author SET is_presenting = 0 WHERE id = 'au-1'").run();
+  await assert.rejects(da.awardRecords.recordFromJudging(chair, input), /no presenting author/);
+  await db.prepare("UPDATE author SET is_presenting = 1 WHERE id = 'au-1'").run();
+
   const made = await da.awardRecords.recordFromJudging(chair, input);
   assert.equal(made.awardSlug, "best-poster");
   const row = await db
@@ -223,6 +228,25 @@ test("a recipient typed in by hand is a repeat at one meeting, or where a meetin
     da.awardRecipients.update(admin, fall.id, { editionId: "ed-a" }),
     AlreadyExistsError,
   );
+  // A record moved to another meeting no longer points at the first meeting's abstract.
+  const moved = await da.awardRecipients.create(admin, {
+    ...typed,
+    personName: "Mo Moved",
+    editionId: "ed-a",
+  });
+  await db
+    .prepare("UPDATE award_recipient SET abstract_id = 'a-win' WHERE id = ?")
+    .bind(moved.id)
+    .run();
+  await da.awardRecipients.update(admin, moved.id, { institution: "UT" });
+  const at = () =>
+    db
+      .prepare("SELECT abstract_id FROM award_recipient WHERE id = ?")
+      .bind(moved.id)
+      .first<{ abstract_id: string | null }>();
+  assert.equal((await at())?.abstract_id, "a-win");
+  await da.awardRecipients.update(admin, moved.id, { editionId: "ed-f" });
+  assert.equal((await at())?.abstract_id, null);
 });
 
 test("certificate wording is copied from another meeting the chair also chairs, only into one with none", async () => {

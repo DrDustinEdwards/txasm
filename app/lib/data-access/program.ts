@@ -142,11 +142,21 @@ export function createProgramSessions(db: DB) {
             ),
           );
         for (const { id, startsAt } of timed) {
-          if (!day || !startsAt || centralDay(startsAt) === day) continue;
+          if (!startsAt) continue;
+          const moved = day && centralDay(startsAt) !== day;
+          const at = moved ? centralMoment(`${day}T${clockOf(startsAt)}`) : startsAt;
+          // The rule a talk's own time is saved under (program-items): inside its session's hours.
+          const [from, to] = [times.startsAt?.getTime(), times.endsAt?.getTime()];
+          if ((from && at.getTime() < from) || (to && at.getTime() >= to)) {
+            throw new ValidationError(
+              "A talk in this session is timed outside those hours. Clear or change the talk's time first.",
+            );
+          }
+          if (!moved) continue;
           statements.push(
             db
               .update(schema.programItem)
-              .set({ startsAt: centralMoment(`${day}T${clockOf(startsAt)}`) })
+              .set({ startsAt: at })
               .where(eq(schema.programItem.id, id)),
           );
         }

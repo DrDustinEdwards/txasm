@@ -104,7 +104,12 @@ export function createBadges(db: DB) {
         .update(schema.registration)
         .set({ badgePrintedAt: new Date() })
         .where(
-          and(eq(schema.registration.editionId, editionId), inList(schema.registration.id, ids)),
+          and(
+            eq(schema.registration.editionId, editionId),
+            // A registration canceled since the sheet was made has no badge to count as printed.
+            eq(schema.registration.status, "active"),
+            inList(schema.registration.id, ids),
+          ),
         );
     },
   };

@@ -85,6 +85,26 @@ test("bulk assign goes through the conflict rules and reports what it skipped", 
     reviewerId: "u-rev",
   });
   assert.equal(again.assigned, 0);
+  // An abstract of another meeting is not found, whatever that meeting holds for this reviewer.
+  const db = await mf.getD1Database("DB");
+  await db.batch([
+    db.prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-b', 'fall-2027', 'Other meeting', 'fall', 2027, 'registration_open', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO abstract (id, edition_id, submitter_id, title, status, submitted_at, created_at, updated_at) VALUES ('b1', 'ed-b', 'u-sub', 'Elsewhere', 'submitted', 1, 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('ra-b', 'ed-b', 'b1', 'u-rev', 1, 1)",
+    ),
+  ]);
+  const elsewhere = await da.chairTools.assignMany(chair, {
+    editionId: "ed",
+    abstractIds: ["b1", "missing"],
+    reviewerId: "u-rev",
+  });
+  const [theirs, none] = elsewhere.skipped.map((s) => s.reason);
+  assert.equal(theirs, none);
   await assert.rejects(
     da.chairTools.assignMany(stranger, {
       editionId: "ed",

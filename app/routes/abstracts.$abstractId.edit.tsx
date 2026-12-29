@@ -163,7 +163,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
     // Its author sends a draft, or a revision; anything else is a change to an abstract already sent, saved above.
     const sends = finishing || (own && (before.status === "draft" || before.status === "revise"));
-    if (sends) await da.abstracts.submit(actor, params.abstractId);
+    const sent = sends && (await da.abstracts.submit(actor, params.abstractId)).sent;
     // The shared institution list grows only from an abstract that was submitted, never from a draft or a refused submit.
     for (const aff of sends || before.status !== "draft" ? affiliations : []) {
       const name = (aff.institution ?? "").trim();
@@ -181,7 +181,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       }
     }
     // The first send, and a revision sent back, are told to the author; saving a submitted abstract again is not.
-    if (sends)
+    if (sent)
       await notifyAbstract(env, params.abstractId, finishing ? "submittedForYou" : "submitted");
     return back(sends && before.status === "draft" ? "sent" : "saved");
   } catch (error) {

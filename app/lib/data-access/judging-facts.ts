@@ -239,6 +239,11 @@ export async function closedAt(db: DB, editionId: string): Promise<Date | null> 
   return round?.closedAt ?? null;
 }
 
+/** A condition for a write that must not land once judging has closed: the check before it can be a moment old. */
+export function judgingStillOpen(editionId: string) {
+  return sql`not exists (select 1 from judging_round where edition_id = ${editionId} and closed_at is not null)`;
+}
+
 export async function assertJudgingOpen(db: DB, editionId: string) {
   if (await closedAt(db, editionId)) {
     throw new DeadlinePassedError("Judging is closed for this meeting.");

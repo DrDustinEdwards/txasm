@@ -46,16 +46,18 @@ async function presentersOf(db: DB, abstractId: string) {
       .orderBy(asc(schema.affiliation.ordinal)),
   ]);
   const named = authors.filter((a) => a.firstName.trim() || a.lastName.trim());
-  const presenting = named.filter((a) => a.isPresenting);
-  return (presenting.length > 0 ? presenting : named.slice(0, 1)).map((a) => {
-    const own = printed.filter((p) => p.authorId === a.id);
-    // With no affiliation ticked, a presenter is taken to be at every institution on the abstract.
-    const institutions = (own.length > 0 ? own : printed).map((p) => p.institution);
-    return {
-      name: `${a.firstName} ${a.lastName}`.trim(),
-      institutions: [...new Set(institutions)],
-    };
-  });
+  // Only an author marked as presenting: the first author is not taken for the winner when no one is marked.
+  return named
+    .filter((a) => a.isPresenting)
+    .map((a) => {
+      const own = printed.filter((p) => p.authorId === a.id);
+      // With no affiliation ticked, a presenter is taken to be at every institution on the abstract.
+      const institutions = (own.length > 0 ? own : printed).map((p) => p.institution);
+      return {
+        name: `${a.firstName} ${a.lastName}`.trim(),
+        institutions: [...new Set(institutions)],
+      };
+    });
 }
 
 const alreadyRecorded = () =>
@@ -197,10 +199,15 @@ export function createAwardRecords(db: DB) {
           mentor: spaceSlashes(abstract?.mentorName?.trim() || null),
           sortOrder: 0,
         })),
-        sql`select 1 from ${awardRecipient} where ${awardRecipient.awardId} = ${award.id} and ${awardRecipient.abstractId} = ${entry.id} and ${awardRecipient.personName} = json_extract(value, '$.personName')`,
+        sql`select 1 from ${awardRecipient} where ${awardRecipient.awardId} = ${award.id} and ${awardRecipient.abstractId} = ${entry.id} and ${awardRecipient.personName} = json_extract(value, '$.personName') union all select 1 where not exists (select 1 from judging_round where edition_id = ${edition.id} and closed_at is not null)`,
       );
-      // Someone else recorded it while this was being read.
-      if (added.length === 0) throw alreadyRecorded();
+      // Judging was reopened, or someone else recorded it, while this was being read.
+      if (added.length === 0) {
+        if (!(await closedAt(db, input.editionId))) {
+          throw new ValidationError("Close judging before recording an award.");
+        }
+        throw alreadyRecorded();
+      }
       return { awardSlug: award.slug, awardName: award.name };
     },
   };
