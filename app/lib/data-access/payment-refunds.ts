@@ -78,7 +78,11 @@ async function refundedOnce(
   const refundedNow = addsOne
     ? sql`min(${cap}, ${schema.payment.refundedCents} + ${refund?.amountCents ?? 0})`
     : sql`min(${cap}, max(${schema.payment.refundedCents}, ${total}))`;
-  if (!["completed", "duplicate", "mismatch"].includes(row.status)) return "already" as const;
+  if (!["completed", "duplicate", "mismatch"].includes(row.status)) {
+    // A delivery cut off after the money was written and before the memberships followed is finished by its repeat.
+    if (row.status === "refunded") await followMemberships(db, row.id);
+    return "already" as const;
+  }
   const whole = total >= cap;
   const write = db
     .update(schema.payment)

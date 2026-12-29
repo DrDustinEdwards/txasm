@@ -426,6 +426,12 @@ test("the scheduled check reaches every open attempt in turn, stops at its time,
     .run();
   await assert.rejects(reconcileOpenPayments(faulty, provider(), 0), /database unavailable/);
   assert.equal((await payment(good.paymentId))?.status, "completed");
+  // The bad one went to the back of the line, still open.
+  const bad = await db
+    .prepare("SELECT status, updated_at > 5000 AS back FROM payment WHERE id = ?")
+    .bind(ids[0])
+    .first();
+  assert.deepEqual(bad, { status: "created", back: 1 });
 
   // PayPal down: the first unanswered call ends the run.
   await db.prepare("UPDATE registration SET status = 'canceled'").run();

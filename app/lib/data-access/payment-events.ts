@@ -68,6 +68,19 @@ export function createPaymentEvents(db: DB) {
         );
     },
 
+    /** The check of this attempt failed: it goes to the back of the line as it is, so the ones behind it are asked next. */
+    async checkFailed(row: Payment) {
+      await db
+        .update(schema.payment)
+        .set({ updatedAt: new Date() })
+        .where(
+          and(
+            eq(schema.payment.id, row.id),
+            inArray(schema.payment.status, ["created", "pending"]),
+          ),
+        );
+    },
+
     /** Whether the attempt still matches what is owed, so its money may be taken. */
     owed: (row: Payment) => stillOwed(db, row),
 

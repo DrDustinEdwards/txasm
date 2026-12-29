@@ -2,6 +2,7 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isChair } from "./core";
+import { provesIdentity } from "./people-find";
 
 interface PresenterRegistration {
   id: string;
@@ -84,7 +85,9 @@ export async function loadPresenters(db: DB, editionId: string) {
     ? await db
         .select({ personId: schema.personEmail.personId, email: schema.personEmail.email })
         .from(schema.personEmail)
-        .where(inList(schema.personEmail.personId, people))
+        // Only an address the person proved or the branch's own records hold: one somebody merely typed for them is
+        // not theirs to be mailed at or matched by.
+        .where(and(inList(schema.personEmail.personId, people), provesIdentity))
         .orderBy(
           desc(schema.personEmail.preferred),
           desc(schema.personEmail.verified),
