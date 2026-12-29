@@ -1,53 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
+  // Only the local D1 and R2 the hand-run load scripts (scripts/import-*.ts, load-documents.ts) open through
+  // getPlatformProxy. The Worker is configured in cloudflare.config.ts, and nothing deploys from this file.
   "name": "txasm",
-  "main": "./workers/app.ts",
-  // No newer than the workerd that @cloudflare/vite-plugin bundles supports, or `npm run dev` refuses to start.
   "compatibility_date": "2026-12-22",
   "compatibility_flags": ["nodejs_compat"],
-  // Keep plain variables set in the dashboard when a deploy does not name them. (A deploy never removes a secret.)
-  "keep_vars": true,
-  // The site's own addresses. www answers too, so an old link to it lands on the site.
-  "routes": [
-    { "pattern": "txasm.org", "custom_domain": true },
-    { "pattern": "www.txasm.org", "custom_domain": true },
-  ],
-  // Logs and traces, with the sampling rate stated. A low-traffic site can keep
-  // every log; traces are sampled to stay inside the plan's event budget.
-  "observability": {
-    "enabled": true,
-    // Sign-in links and a test meeting's link carry their key in the query string; the logs keep the path only.
-    "redact_query_string": true,
-    "logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": true },
-    "traces": { "enabled": true, "head_sampling_rate": 0.1 },
-  },
-  "upload_source_maps": true,
-  // The deployed version's id and time: /health's cron check holds a job's "never ran" warning until its first window
-  // since the deploy has passed.
-  "version_metadata": { "binding": "CF_VERSION_METADATA" },
-  // Run the Worker next to D1. The primary is in Chicago (ENAM, D1 `served_by_colo` ORD), so the hint is Azure's
-  // Chicago region: with aws:us-east-1 (Virginia) each D1 trip took about 48 ms (Workers traces, 2026-12-12), where
-  // germomics, whose primary is in Virginia, takes about 12. Static assets are still served from the visitor's colo.
-  "placement": { "region": "azure:northcentralus" },
-  // The public pages' edge cache (workers/app.ts, site-runtime ./edge-cache). The default export is the GATEWAY,
-  // cache disabled, so it runs on every request: writes, Carrel's API, signed-in and private pages and any request
-  // with a cookie answer there. It calls the Renderer through ctx.exports with the path as the cache key, and the
-  // Renderer's responses are stored when a route marks them shared. Admin and Carrel writes purge the "pages" tag.
-  // No `cross_version_cache`, so the Worker version stays in the key and every deploy starts cold.
-  "cache": { "enabled": true },
-  "exports": {
-    "default": { "type": "worker", "cache": { "enabled": false } },
-    "Renderer": { "type": "worker", "cache": { "enabled": true } },
-  },
-  // Non-secret email config. EMAIL_ENABLED and the SEND_EMAIL binding below together make the site's email live.
-  "vars": {
-    "EMAIL_ENABLED": "true",
-    "EMAIL_FROM": "no-reply@txasm.org",
-    "EMAIL_FROM_NAME": "TXASM",
-    // The site's public address: IndexNow, webmentions and Carrel name it (app/lib/site-meta.ts publicOrigin).
-    "PUBLIC_ORIGIN": "https://txasm.org",
-  },
-  // Native bindings, reached only via context.cloudflare.env in loaders/actions.
   "d1_databases": [
     {
       "binding": "DB",
@@ -59,45 +16,5 @@
   "r2_buckets": [
     { "binding": "UPLOADS", "bucket_name": "txasm-uploads" },
     { "binding": "BOOKS", "bucket_name": "txasm-books" },
-    // The nightly D1 dumps and the uploads copy (app/lib/backup.server.ts). Its lock rule holds backups/json/ 13 days.
-    { "binding": "BACKUPS", "bucket_name": "txasm-backups" },
   ],
-  // CSP violation reports (/csp-report), per address. Loose, because a page tripping ten rules sends ten.
-  // namespace_id must be unique to this site: sites in one account that share one share counters.
-  "ratelimits": [
-    {
-      "name": "CSP_REPORT_RATE_LIMIT",
-      "namespace_id": "7402",
-      "simple": { "limit": 60, "period": 60 },
-    },
-  ],
-  // site-runtime's exact rate limiter (./rate-limit), exported from workers/app.ts: the sign-in's per-address
-  // limits (app/lib/auth.server.ts, emailLimiter) and Carrel's site API (app/lib/carrel). One SQLite-backed
-  // instance per key. CronLock leases each job so one never runs twice at once; CronTicker reruns a sub-hourly
-  // job whose minute trigger was missed (./cron-lock).
-  "durable_objects": {
-    "bindings": [
-      { "name": "RATE_LIMITER", "class_name": "RateLimiter" },
-      { "name": "CRON_LOCK", "class_name": "CronLock" },
-      { "name": "CRON_TICKER", "class_name": "CronTicker" },
-    ],
-  },
-  "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["RateLimiter"] },
-    { "tag": "v2", "new_sqlite_classes": ["CronLock", "CronTicker"] },
-  ],
-  // Browser Rendering for the abstract book PDF. Generate in a batch job, not a
-  // user request, to stay inside the quota. May want the paid Workers plan for headroom.
-  "browser": { "binding": "BROWSER" },
-  // The media library (app/lib/carrel/media-adapter.server.ts), whose files are in UPLOADS under media/.
-  // Images serves each page picture's sizes from its one original (/media/<key>?w=, site-runtime ./image)
-  // and makes the edits an editor asks for (a turn, a mirror, the shrink at upload). Without it the route
-  // serves the original and says so in x-image. Account-scoped, no id.
-  "images": { "binding": "IMAGES" },
-  // Cloudflare Email Service (Email Sending). txasm.org is on Cloudflare DNS and onboarded for Email Sending (SPF,
-  // DKIM and bounce records), so no-reply@txasm.org is a verified sender.
-  "send_email": [{ "name": "SEND_EMAIL" }],
-  // Every minute, daily at 03:00 UTC, and Sundays at 03:00 UTC (Cloudflare's 1 is Sunday): the jobs are in
-  // app/lib/cron.server.ts.
-  "triggers": { "crons": ["* * * * *", "0 3 * * *", "0 3 * * 1"] },
 }
