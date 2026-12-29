@@ -17,6 +17,10 @@ import {
 // The program and abstract book PDFs a meeting's chair generates: who may write one, what it is named, and the record of
 // each run (documents.ts holds the rest of a document).
 
+/** The claim a run made still holds the row: nothing has written it since (every write moves updatedAt). */
+const stillClaimed = (claimedAt?: Date) =>
+  claimedAt ? eq(schema.document.updatedAt, claimedAt) : undefined;
+
 export function assertDocumentCategory(value: string): DocumentCategory {
   if (!DOCUMENT_CATEGORIES.includes(value as DocumentCategory)) {
     throw new ValidationError("Choose a valid document category.");
@@ -125,9 +129,9 @@ export function createDocumentGeneration(db: DB) {
               eq(schema.document.updatedAt, existing.updatedAt),
             ),
           )
-          .returning({ id: schema.document.id });
+          .returning({ id: schema.document.id, claimedAt: schema.document.updatedAt });
         if (claimed.length === 0) throw alreadyGenerating();
-        return { id: existing.id };
+        return claimed[0];
       }
       const meta = generatedDocMeta(category, ed);
       try {
@@ -146,7 +150,7 @@ export function createDocumentGeneration(db: DB) {
             generatedById: actor.userId,
           })
           .returning();
-        return { id: created.id };
+        return { id: created.id, claimedAt: created.updatedAt };
       } catch (error) {
         if (!isUniqueViolation(error)) throw error;
         // The slug is taken: by the other of two first runs together, or by another document, which is named.
@@ -162,18 +166,20 @@ export function createDocumentGeneration(db: DB) {
 
     // Mark a generated document ready after its PDF is stored in R2. Keeps the
     // draft/published status untouched, so a regenerate of a published document
-    // stays published.
+    // stays published. With `claimedAt` (the time recordGenerating gave), it writes only while that claim still holds
+    // the row: a run that outlived its five minutes and was started again does not write over the newer run.
     async recordReady(
       actor: Actor,
       id: string,
       input: { r2Key: string; fileName: string; abstractCount?: number },
+      claimedAt?: Date,
     ) {
       const row = await db.query.document.findFirst({
         where: eq(schema.document.id, id),
       });
       if (!row) throw new NotFoundError();
       assertDocumentWrite(actor, row.editionId);
-      await db
+      const written = await db
         .update(schema.document)
         .set({
           genStatus: "ready",
@@ -184,11 +190,13 @@ export function createDocumentGeneration(db: DB) {
           // The file kept from an earlier run is not new: its time stays.
           ...(input.r2Key === row.r2Key && row.generatedAt ? {} : { generatedAt: new Date() }),
         })
-        .where(eq(schema.document.id, id));
+        .where(and(eq(schema.document.id, id), stillClaimed(claimedAt)))
+        .returning({ id: schema.document.id });
+      if (written.length === 0) throw new ValidationError("A newer run replaced this one.");
       return { id };
     },
 
-    async recordFailed(actor: Actor, id: string) {
+    async recordFailed(actor: Actor, id: string, claimedAt?: Date) {
       const row = await db.query.document.findFirst({
         where: eq(schema.document.id, id),
       });
@@ -197,7 +205,7 @@ export function createDocumentGeneration(db: DB) {
       await db
         .update(schema.document)
         .set({ genStatus: "failed" })
-        .where(eq(schema.document.id, id));
+        .where(and(eq(schema.document.id, id), stillClaimed(claimedAt)));
       return { id };
     },
   };

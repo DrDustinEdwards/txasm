@@ -220,6 +220,10 @@ test("an abstract is added as the kind of presentation it was accepted as, and a
     da.programItems.update(admin, added.id, { kind: "talk" }),
     refused(/accepted as a poster/),
   );
+  await assert.rejects(
+    da.programItems.update(admin, added.id, { kind: "break" }),
+    refused(/a Talk or a Poster/),
+  );
   const noted = await da.programItems.update(admin, added.id, { kind: "poster", note: "Board 4" });
   assert.equal(noted?.note, "Board 4");
 

@@ -83,16 +83,33 @@ export function createDecisions(db: DB) {
         decidedById: actor.userId,
         decidedAt: new Date(),
       };
-      await db
-        .insert(schema.decision)
-        .values({ editionId: abs.editionId, abstractId: input.abstractId, ...fields })
-        // The update applies only while the decision is not released: a release between the check above and this write
-        // leaves the released decision as it was.
-        .onConflictDoUpdate({
-          target: schema.decision.abstractId,
-          set: fields,
-          setWhere: sql`NOT EXISTS (SELECT 1 FROM decision_release WHERE abstract_id = ${input.abstractId})`,
-        });
+      // Written only while the abstract can still be decided: one withdrawn between the check above and this write gets
+      // no decision.
+      const notReleased = sql`NOT EXISTS (SELECT 1 FROM decision_release WHERE abstract_id = ${input.abstractId})`;
+      const decidable = sql`EXISTS (SELECT 1 FROM abstract WHERE id = ${input.abstractId} AND status NOT IN ('draft', 'withdrawn'))`;
+      const [, wrote] = await db.batch([
+        db
+          .insert(schema.decision)
+          .values({ editionId: abs.editionId, abstractId: input.abstractId, ...fields })
+          // The update applies only while the decision is not released: a release between the check above and this
+          // write leaves the released decision as it was.
+          .onConflictDoUpdate({
+            target: schema.decision.abstractId,
+            set: fields,
+            setWhere: notReleased,
+          }),
+        db
+          .delete(schema.decision)
+          .where(
+            and(
+              eq(schema.decision.abstractId, input.abstractId),
+              sql`NOT ${decidable}`,
+              notReleased,
+            ),
+          )
+          .returning({ id: schema.decision.id }),
+      ]);
+      if (wrote.length > 0) throw new ValidationError("Only a submitted abstract can be decided.");
 
       return this.getForAbstract(actor, input.abstractId);
     },
