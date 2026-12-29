@@ -138,12 +138,18 @@ export function createContactMessages(db: DB) {
 
     async markHandled(actor: Actor, id: string) {
       if (!can(actor, "messages")) throw new ForbiddenError();
+      // Whoever handled it first stays on the record: a second press changes nothing.
+      const [handled] = await db
+        .update(schema.contactMessage)
+        .set({ handledAt: new Date(), handledById: actor.userId })
+        .where(and(eq(schema.contactMessage.id, id), isNull(schema.contactMessage.handledAt)))
+        .returning({ id: schema.contactMessage.id });
+      if (handled) return;
       await firstOrNotFound(
         db
-          .update(schema.contactMessage)
-          .set({ handledAt: new Date(), handledById: actor.userId })
-          .where(eq(schema.contactMessage.id, id))
-          .returning({ id: schema.contactMessage.id }),
+          .select({ id: schema.contactMessage.id })
+          .from(schema.contactMessage)
+          .where(eq(schema.contactMessage.id, id)),
       );
     },
   };

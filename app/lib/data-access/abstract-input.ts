@@ -76,6 +76,16 @@ function textField(value: unknown, what: string): string {
   return value.trim();
 }
 
+// A tick from the form's JSON: true, false or nothing. A word ("false") is refused, not read as a tick.
+function tickField(value: unknown, what: string): boolean {
+  if (value === undefined || value === null) return false;
+  if (typeof value !== "boolean") throw new ValidationError(`Could not read ${what}.`);
+  return value;
+}
+
+// More than a draft keeps: a submitted abstract is held to its own, lower limit (abstract-people.ts).
+const DRAFT_AUTHORS_MAX = 100;
+
 function listOf(value: unknown, what: string): Record<string, unknown>[] {
   if (!Array.isArray(value) || !value.every((v) => v !== null && typeof v === "object")) {
     throw new ValidationError(`Could not read the ${what}.`);
@@ -102,11 +112,15 @@ export function cleanAffiliations(input: unknown) {
 
 export function cleanAuthors(input: unknown) {
   const errors: FieldError[] = [];
-  const cleaned = listOf(input, "authors")
+  const listed = listOf(input, "authors");
+  if (listed.length > DRAFT_AUTHORS_MAX) {
+    throw new ValidationError(`List up to ${DRAFT_AUTHORS_MAX} authors.`);
+  }
+  const cleaned = listed
     .map((a, i) => {
       const what = `author ${i + 1}`;
       const ordinals = a.affiliationOrdinals ?? [];
-      if (!Array.isArray(ordinals) || !ordinals.every((n) => Number.isInteger(n))) {
+      if (!Array.isArray(ordinals) || !ordinals.every((n) => Number.isInteger(n) && n > 0)) {
         throw new ValidationError(`Could not read ${what}'s affiliations.`);
       }
       const email = textField(a.email, what);
@@ -121,8 +135,8 @@ export function cleanAuthors(input: unknown) {
         firstName: textField(a.firstName, what),
         lastName: textField(a.lastName, what),
         email: email || null,
-        isPresenting: !!a.isPresenting,
-        isCorresponding: !!a.isCorresponding,
+        isPresenting: tickField(a.isPresenting, what),
+        isCorresponding: tickField(a.isCorresponding, what),
         affiliationOrdinals: ordinals as number[],
       };
     })

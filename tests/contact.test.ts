@@ -238,6 +238,10 @@ test("only an admin lists messages or marks one handled", async () => {
   const [after] = (await da.contactMessages.list(admin)).rows;
   assert.ok(after.handledAt);
   assert.equal(after.handledById, "u-admin");
+  // A second admin pressing it later does not take the first one's place.
+  await da.contactMessages.markHandled({ ...admin, userId: "u-visitor" }, row.id);
+  const [still] = (await da.contactMessages.list(admin)).rows;
+  assert.deepEqual([still.handledById, still.handledAt], [after.handledById, after.handledAt]);
   await assert.rejects(da.contactMessages.markHandled(admin, "missing"), NotFoundError);
 });
 

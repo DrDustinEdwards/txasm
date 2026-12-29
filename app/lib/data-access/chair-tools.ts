@@ -263,10 +263,16 @@ export function createChairTools(db: DB) {
               decidedAt,
             })),
           )
-          .onConflictDoNothing({ target: schema.decision.abstractId }),
+          .onConflictDoNothing({ target: schema.decision.abstractId })
+          .returning({ abstractId: schema.decision.abstractId }),
       );
-      await runBatches(db, inserts);
-      return { decided: toDecide.length, skipped };
+      // Counted from what was written: one another chair decided in the same moment is not this click's.
+      let made = 0;
+      for (const part of chunked(inserts, 50)) {
+        const [first, ...rest] = part;
+        for (const rows of await db.batch([first, ...rest])) made += rows.length;
+      }
+      return { decided: made, skipped };
     },
   };
 }

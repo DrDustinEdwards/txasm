@@ -226,6 +226,10 @@ export function createBooks(db: DB) {
         if (!validSections.has(section.sectionId)) {
           throw new ValidationError("unknown section in arrangement");
         }
+        // A section named twice would number its two halves over each other.
+        if (arrangement.sections.filter((s) => s.sectionId === section.sectionId).length > 1) {
+          throw new ValidationError("duplicate section in arrangement");
+        }
         section.entryIds.forEach((entryId, i) => {
           if (!validEntries.has(entryId)) {
             throw new ValidationError("unknown entry in arrangement");
