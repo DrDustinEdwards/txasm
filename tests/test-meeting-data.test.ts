@@ -203,7 +203,7 @@ test("a real meeting cannot be deleted through the test-meeting delete, even by 
   ).readFile(new URL("../app/lib/data-access/test-meetings.ts", import.meta.url), "utf8");
   assert.match(
     source,
-    /delete\(schema\.edition\)\s*\.where\(and\(eq\(schema\.edition\.id, editionId\), eq\(schema\.edition\.isTest, true\)\)\)/,
+    /delete\(schema\.edition\)\s*\.where\(\s*and\(\s*eq\(schema\.edition\.id, editionId\),\s*eq\(schema\.edition\.isTest, true\),\s*notExists\(tookMoney\),\s*\),\s*\)/,
   );
 });
 
@@ -233,6 +233,16 @@ test("deleting a test meeting removes everything in it and says how much", async
     )
     .bind(made.id)
     .run();
+  // A real payment taken in it keeps the meeting, and everything in it, until that record is gone.
+  await db
+    .prepare(
+      "INSERT INTO payment (id, edition_id, payer_id, provider, is_test, provider_order_id, amount_cents, status, created_at, updated_at) VALUES ('pay-real', ?, 'u-reader', 'paypal', 1, 'o-real', 100, 'completed', 1, 1)",
+    )
+    .bind(made.id)
+    .run();
+  await assert.rejects(da.testMeetings.remove(admin, made.id), /took a real payment/);
+  assert.notEqual(await one("SELECT id FROM document WHERE id = 'doc-del'"), null);
+  await db.prepare("DELETE FROM payment WHERE id = 'pay-real'").run();
   const held = await da.testMeetings.remove(admin, made.id);
   assert.deepEqual(held.files, [{ r2Key: "k/doc-del.pdf", source: "uploaded" }]);
   assert.equal(await one("SELECT id FROM document WHERE id = 'doc-del'"), null);

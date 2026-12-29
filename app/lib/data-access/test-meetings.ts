@@ -1,4 +1,4 @@
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, notExists, notInArray, sql } from "drizzle-orm";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import { safeEqual } from "@dustinedwards/site-runtime/compare";
 import { base64url } from "@dustinedwards/site-runtime/encoding";
@@ -363,6 +363,22 @@ export function createTestMeetings(db: DB) {
       adminOnly(actor);
       const row = await edition(editionId);
       if (!row.isTest) throw new ValidationError("Only a test meeting can be deleted.");
+      // A test meeting's Real Payment fee takes real money. Its payment, refund and dispute rows are the society's
+      // record of that money and would go with the meeting, so such a meeting stays.
+      const tookMoney = db
+        .select({ id: schema.payment.id })
+        .from(schema.payment)
+        .where(
+          and(
+            eq(schema.payment.editionId, editionId),
+            eq(schema.payment.pretend, false),
+            notInArray(schema.payment.status, ["created", "failed"]),
+          ),
+        );
+      if ((await tookMoney.limit(1)).length > 0)
+        throw new ValidationError(
+          "This test meeting took a real payment, so it is kept with its payment records.",
+        );
       const held = await counts(editionId);
       // Most rows go with the meeting by the database's own cascade. Three tables keep a row when its meeting is deleted
       // (a real meeting's book or award outlives it), which would turn a test row into a real-looking one, so a test
@@ -377,6 +393,7 @@ export function createTestMeetings(db: DB) {
         and(
           eq(column, editionId),
           sql`exists (select 1 from edition where id = ${editionId} and is_test = 1)`,
+          notExists(tookMoney),
         );
       const [, , , gone] = await db.batch([
         db.delete(schema.document).where(ofThis(schema.document.editionId)),
@@ -384,7 +401,13 @@ export function createTestMeetings(db: DB) {
         db.delete(schema.membership).where(ofThis(schema.membership.editionId)),
         db
           .delete(schema.edition)
-          .where(and(eq(schema.edition.id, editionId), eq(schema.edition.isTest, true)))
+          .where(
+            and(
+              eq(schema.edition.id, editionId),
+              eq(schema.edition.isTest, true),
+              notExists(tookMoney),
+            ),
+          )
           .returning({ id: schema.edition.id }),
       ]);
       if (gone.length === 0) throw new NotFoundError();

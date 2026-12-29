@@ -270,3 +270,17 @@ test("an address attaches to the one author of that name at that meeting when th
   assert.equal(row?.verified, 0);
   assert.equal(await emailRow("cy2@example.org"), null);
 });
+
+test("two addresses under one new name make one person only when they share an abstract or a school", async () => {
+  const here = await meeting("spring-2041", 2041, Date.UTC(2041, 3, 1));
+  const there = await meeting("spring-2042", 2042, Date.UTC(2042, 3, 1));
+  // The same meeting's abstract under both addresses: one person.
+  await stage(here.edition.id, "presenting", "Wren", "Abernathy", "wren@a.example", "Phage hunt");
+  await stage(here.edition.id, "presenting", "Wren", "Abernathy", "wren@b.example", "Phage hunt");
+  // The name alone, at another meeting with another abstract: a namesake, left for the review page.
+  await stage(there.edition.id, "presenting", "Wren", "Abernathy", "other@c.example", "Soil fungi");
+  await da.people.attachImportedAddresses(admin);
+  const [a, b] = [await emailRow("wren@a.example"), await emailRow("wren@b.example")];
+  assert.ok(a?.person_id && a.person_id === b?.person_id);
+  assert.equal(await emailRow("other@c.example"), null);
+});

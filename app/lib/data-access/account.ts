@@ -103,6 +103,22 @@ export function createAccount(db: DB) {
           .where(eq(column, userId));
       });
       const theirOwn = inList(sql`lower(${schema.registration.email})`, proved);
+      // A registration they handed to someone else is no longer theirs, so nothing above or in the daily prune reaches
+      // the hand-over's ledger line, which names them as "First Last (address)". That side of the line goes now.
+      const namedInTransfers = (["fromText", "toText"] as const).flatMap((side) =>
+        proved.map((address) => {
+          const ending = `(${address})`;
+          return db
+            .update(schema.registrationEntry)
+            .set({ [side]: "Deleted account" })
+            .where(
+              and(
+                eq(schema.registrationEntry.kind, "transfer"),
+                sql`substr(lower(${schema.registrationEntry[side]}), ${-ending.length}) = ${ending}`,
+              ),
+            );
+        }),
+      );
       await db.batch([
         db
           .insert(schema.user)
@@ -159,6 +175,7 @@ export function createAccount(db: DB) {
         db
           .delete(schema.undeliverableAddress)
           .where(inList(schema.undeliverableAddress.email, listed)),
+        ...namedInTransfers,
         ...repoint,
       ]);
     },

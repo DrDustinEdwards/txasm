@@ -412,6 +412,22 @@ test("a scored entry stays in its place in closed results, by every way out", as
   );
 });
 
+test("seating judges automatically leaves the chair's own entries for someone else", async () => {
+  await run("UPDATE abstract SET mentor_email = 'chair@example.com' WHERE id = 'e1'");
+  await da.judging.autoAssign(chair, ED);
+  const { results: seated } = await d1
+    .prepare("SELECT DISTINCT abstract_id FROM judge_assignment")
+    .all<{ abstract_id: string }>();
+  assert.ok(!seated.some((row) => row.abstract_id === "e1"), "the chair seated judges on e1");
+  assert.ok(seated.some((row) => row.abstract_id === "e2"));
+  // An admin seats it.
+  await da.judging.autoAssign(admin, ED);
+  const mine = await d1
+    .prepare("SELECT COUNT(*) AS n FROM judge_assignment WHERE abstract_id = 'e1'")
+    .first<{ n: number }>();
+  assert.ok((mine?.n ?? 0) > 0, "an admin could not seat judges on e1");
+});
+
 test("a former judge fills a seat only with a sheet they scored", async () => {
   await score(1, "e1", 5);
   await seat(2, "e1");
