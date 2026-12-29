@@ -92,10 +92,9 @@ async function plan(db: DB): Promise<Array<{ row: Staged; outcome: ImportOutcome
   // change that person's registrations, and two people can share a name.
   const fresh = new Map<string, { id: string; rows: Staged[] }>();
   const school = (row: Staged) => normalizeName(row.institution ?? "");
+  const titleOf = (row: Staged) => normalizeTitle(row.abstractTitle);
   const sameWork = (a: Staged, b: Staged) =>
-    !!a.editionId &&
-    a.editionId === b.editionId &&
-    normalizeTitle(a.abstractTitle) === normalizeTitle(b.abstractTitle);
+    !!a.editionId && a.editionId === b.editionId && titleOf(a) === titleOf(b);
   const samePerson = (a: Staged, b: Staged) =>
     (school(a) !== "" && school(a) === school(b)) || sameWork(a, b);
 
