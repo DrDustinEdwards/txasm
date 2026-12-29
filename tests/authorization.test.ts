@@ -155,6 +155,18 @@ test("an abstract's authors and affiliations are replaced together or not at all
     ),
     ValidationError,
   );
+  // A tick is true or false, an affiliation's place counts from one, and a draft lists up to 100 authors.
+  const ada = { firstName: "Ada", lastName: "Lovelace" };
+  for (const authors of [
+    [{ ...ada, isPresenting: "false" as unknown as boolean }],
+    [{ ...ada, affiliationOrdinals: [0] }],
+    Array.from({ length: 101 }, () => ada),
+  ]) {
+    await assert.rejects(
+      dataAccess.abstracts.update(chairOfB, "b-0", {}, { affiliations: [], authors }),
+      ValidationError,
+    );
+  }
   assert.deepEqual(await lines(), before);
 
   await dataAccess.abstracts.update(

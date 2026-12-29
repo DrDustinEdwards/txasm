@@ -33,8 +33,9 @@ export interface RoleRevokeInput {
 }
 
 // Roles: admins grant and revoke chair, reviewer and judge per meeting. admin itself
-// is not grantable here; it is the ADMIN_EMAIL and CO_OWNER_EMAILS roster (getActor). Accounts are created
-// on first sign-in, so a grant needs the person to have signed in once.
+// is not grantable here; it is the ADMIN_EMAIL and CO_OWNER_EMAILS roster (getActor). An account is made on first
+// sign-in, or by an organizer who enters an abstract for someone (abstracts-entered.ts), so a grant can reach an
+// account nobody has signed in to yet: it is used only by whoever signs in with that address.
 export function createRoles(db: DB) {
   return {
     async listForEdition(actor: Actor, editionId: string) {

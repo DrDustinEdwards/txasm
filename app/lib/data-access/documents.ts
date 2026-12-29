@@ -320,7 +320,16 @@ export function createDocuments(db: DB) {
           );
         }
       }
-      await db.delete(schema.document).where(eq(schema.document.id, id));
+      // Only the row whose file was just deleted: one given a new file meanwhile keeps its row, so that file is not left
+      // in storage with nothing to find it by.
+      await db
+        .delete(schema.document)
+        .where(
+          and(
+            eq(schema.document.id, id),
+            row.r2Key ? eq(schema.document.r2Key, row.r2Key) : isNull(schema.document.r2Key),
+          ),
+        );
       return { id, r2Key: row.r2Key, source: row.source };
     },
 

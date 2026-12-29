@@ -275,6 +275,17 @@ test("a book generates again and reorders in one batch each", async () => {
     ],
   });
   assert.equal(view.sections.flatMap((s) => s.entries).length, entryIds.length);
+  // A section is named once.
+  const { sectionId } = again.sections[0];
+  await assert.rejects(
+    dataAccess.books.reorder(chair, "ed-a", {
+      sections: [
+        { sectionId, entryIds: reversed },
+        { sectionId, entryIds: [] },
+      ],
+    }),
+    /duplicate section/,
+  );
 });
 
 test("the public program leaves out an abstract that is no longer accepted, the builder keeps it", async () => {

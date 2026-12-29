@@ -264,9 +264,10 @@ async function mailDecision(
     where: eq(schema.edition.id, abs.editionId),
   });
 
+  const claimedAt = new Date();
   const claimed = await db
     .update(schema.decision)
-    .set({ notifyState: "in_app", notifiedAt: new Date() })
+    .set({ notifyState: "in_app", notifiedAt: claimedAt })
     .where(
       and(
         eq(schema.decision.id, decisionRow.id),
@@ -279,8 +280,18 @@ async function mailDecision(
     )
     .returning({ id: schema.decision.id });
   if (claimed.length === 0) return null;
+  // Only over this send's own claim: a decision changed, or claimed again, since then keeps what it says.
   const record = (state: Partial<typeof schema.decision.$inferInsert>) =>
-    db.update(schema.decision).set(state).where(eq(schema.decision.id, decisionRow.id));
+    db
+      .update(schema.decision)
+      .set(state)
+      .where(
+        and(
+          eq(schema.decision.id, decisionRow.id),
+          eq(schema.decision.notifyState, "in_app"),
+          eq(schema.decision.notifiedAt, claimedAt),
+        ),
+      );
 
   let result: Awaited<ReturnType<SendDecision>>;
   try {

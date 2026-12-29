@@ -182,7 +182,7 @@ export function createEmailLog(db: DB) {
         .leftJoin(schema.user, eq(schema.user.id, schema.sentEmail.sentById))
         .where(matching(editionId, options.kinds, options.text))
         .orderBy(desc(schema.sentEmail.createdAt), desc(schema.sentEmail.id))
-        .limit(options.limit ?? SENT_EMAIL_PAGE_MAX)
+        .limit(Math.min(options.limit ?? SENT_EMAIL_PAGE_MAX, SENT_EMAIL_PAGE_MAX))
         .offset(options.offset ?? 0);
     },
 

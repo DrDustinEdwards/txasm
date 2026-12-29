@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
 import { sanitizeBody, sanitizeTitle } from "../richtext";
@@ -184,21 +184,30 @@ export function createMeetingImporter(db: DB) {
     if (registered) throw new ValidationError("This meeting has registrations and is not cleared.");
     // award_recipient.abstract_id was added by ALTER TABLE (migration 0048) with no ON DELETE action, though
     // schema.ts says SET NULL: unlink the awards first or the delete fails once awards point at these abstracts.
-    await db.batch([
+    // Both statements ask again what was checked above, so a meeting reopened or registered for in the same moment stays.
+    const stillClear = sql`exists (select 1 from edition where id = ${ed.id} and status = 'archived') and not exists (select 1 from registration where edition_id = ${ed.id})`;
+    const [, gone] = await db.batch([
       db
         .update(schema.awardRecipient)
         .set({ abstractId: null })
         .where(
-          inArray(
-            schema.awardRecipient.abstractId,
-            db
-              .select({ id: schema.abstract.id })
-              .from(schema.abstract)
-              .where(eq(schema.abstract.editionId, ed.id)),
+          and(
+            inArray(
+              schema.awardRecipient.abstractId,
+              db
+                .select({ id: schema.abstract.id })
+                .from(schema.abstract)
+                .where(eq(schema.abstract.editionId, ed.id)),
+            ),
+            stillClear,
           ),
         ),
-      db.delete(schema.edition).where(eq(schema.edition.id, ed.id)),
+      db
+        .delete(schema.edition)
+        .where(and(eq(schema.edition.id, ed.id), stillClear))
+        .returning({ id: schema.edition.id }),
     ]);
+    if (gone.length === 0) throw new ValidationError("Only an archived meeting can be cleared.");
     return { deleted: true, editionId: ed.id };
   }
 
