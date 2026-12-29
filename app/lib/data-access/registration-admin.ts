@@ -472,6 +472,8 @@ export function createRegistrationAdmin(
           and(
             eq(schema.registration.id, registrationId),
             here ? isNull(schema.registration.checkedInAt) : undefined,
+            // Still active: a cancellation that landed after the check above is not checked in.
+            here ? eq(schema.registration.status, "active") : undefined,
           ),
         )
         .returning({ id: schema.registration.id });

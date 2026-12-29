@@ -8,6 +8,7 @@ import {
   ForbiddenError,
   can,
   firstOrNotFound,
+  NotFoundError,
   isAdmin,
   ValidationError,
 } from "./core";
@@ -264,17 +265,21 @@ export function createBranchOfficers(db: DB) {
       // sign-in access. Matching links the person again.
       const renamed = normalizeName(row.name ?? "") !== normalizeName(values.name ?? "");
       // Access is for one person's time as a current officer. It ends for good when either does: whoever edits this page
-      // may put the line back, but only an admin gives access.
-      if (renamed || row.section !== "officer" || values.section !== "officer") {
-        await db.delete(schema.officerAccess).where(eq(schema.officerAccess.officerId, id));
-      }
-      return firstOrNotFound(
+      // may put the line back, but only an admin gives access. The two land together, so the line never changes hands
+      // while the old access still stands.
+      const ends = renamed || row.section !== "officer" || values.section !== "officer";
+      const [saved] = await db.batch([
         db
           .update(schema.branchOfficer)
           .set(renamed ? { ...values, personId: null } : values)
           .where(eq(schema.branchOfficer.id, id))
           .returning(),
-      );
+        ...(ends
+          ? [db.delete(schema.officerAccess).where(eq(schema.officerAccess.officerId, id))]
+          : []),
+      ]);
+      if (!saved[0]) throw new NotFoundError();
+      return saved[0];
     },
 
     // The lines of a printed name that carry no school yet (an old officer list that printed only names). Rows that

@@ -327,7 +327,16 @@ export function createMemberList(db: DB) {
       const dropSpelling = line.spellingAdded && others.length === 0;
       await runBatch(db, [
         ...(filedByJoin && address
-          ? [db.delete(schema.personEmail).where(eq(schema.personEmail.id, address.id))]
+          ? [
+              db.delete(schema.personEmail).where(
+                and(
+                  eq(schema.personEmail.id, address.id),
+                  // Still the unproved address the join filed: one its owner proved meanwhile stays.
+                  eq(schema.personEmail.verified, false),
+                  eq(schema.personEmail.source, "imported"),
+                ),
+              ),
+            ]
           : []),
         ...(dropSpelling
           ? [
@@ -376,7 +385,10 @@ export function createMemberList(db: DB) {
           db
             .update(schema.memberListEntry)
             .set({ personId, personCreated: true })
-            .where(eq(schema.memberListEntry.id, row.id)),
+            // Still waiting: a line someone joined to a person meanwhile keeps that person.
+            .where(
+              and(eq(schema.memberListEntry.id, row.id), isNull(schema.memberListEntry.personId)),
+            ),
         );
       }
       await runBatch(db, statements);

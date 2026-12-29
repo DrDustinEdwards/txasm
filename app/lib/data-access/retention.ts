@@ -1,5 +1,6 @@
 import { and, eq, exists, inArray, isNotNull, lt, notLike, or, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
+import { REFUND_WAIVER_NOTE } from "../registration-money";
 import type { DB } from "./core";
 import {
   CONTACT_MESSAGE_MONTHS,
@@ -68,7 +69,12 @@ export function createRetention(db: DB) {
       const [, blanked] = await db.batch([
         db
           .update(schema.registrationEntry)
-          .set({ fromText: null, toText: null, note: null })
+          // The one note the money is counted by stays: it names no one (registration-ledger.ts).
+          .set({
+            fromText: null,
+            toText: null,
+            note: sql`case when ${schema.registrationEntry.note} = ${REFUND_WAIVER_NOTE} then ${schema.registrationEntry.note} end`,
+          })
           .where(
             exists(
               db

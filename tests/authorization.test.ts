@@ -187,6 +187,24 @@ test("an abstract's authors and affiliations are replaced together or not at all
     { name: "Lovelace", institution: "Sample University" },
     { name: "Sample", institution: "Sample University" },
   ]);
+
+  // Clearing a co-author's address ends their account's link to the abstract; the line itself stays.
+  await dataAccess.abstracts.update(
+    chairOfB,
+    "b-0",
+    {},
+    {
+      affiliations: [{ institution: "Example College" }, { institution: "Sample University" }],
+      authors: [
+        { firstName: "Ada", lastName: "Lovelace", affiliationOrdinals: [1] },
+        { firstName: "Sam", lastName: "Sample", affiliationOrdinals: [2] },
+      ],
+    },
+  );
+  const cleared = await d1
+    .prepare("SELECT user_id FROM author WHERE abstract_id = 'b-0' AND last_name = 'Sample'")
+    .first();
+  assert.deepEqual(cleared, { user_id: null });
 });
 
 // Deleting an account (/account): the person goes, what they put into a Meeting stays, handed to a
