@@ -1,14 +1,19 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
-    "workers/*.ts", // the Worker's main module and what it serves
-    "scripts/*.ts", // run by hand or by an npm script
-    "tests/*.test.ts", // run by node --test
+    // the Worker's main module and what it serves
+    "workers/*.ts",
+    // run by hand or by an npm script
+    "scripts/*.ts",
+    // run by node --test
+    "tests/*.test.ts",
     // app/site.ts and app/islands/*.ts are devkit siteScript's entries (/site.js and the islands it starts,
     // vite.config.ts), loaded by convention, not imported by anything.
     "app/site.ts",
-    "app/islands/*.ts", // as above
-    "cloudflare.config.ts" // read by the cf CLI and the Vite plugin 2 (vite.config.ts), never imported
+    // devkit siteScript's islands, as above
+    "app/islands/*.ts",
+    // read by the cf CLI and the Vite plugin 2 (vite.config.ts), never imported
+    "cloudflare.config.ts"
   ],
   "project": ["app/**/*.{ts,tsx,css}", "workers/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts"],
   // mcp/ is its own package (package.json, lockfile, CI in ci-mcp.yml); its imports are listed there, not here.
