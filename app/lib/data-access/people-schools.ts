@@ -1,5 +1,5 @@
 import { and, asc, eq } from "drizzle-orm";
-import { inList } from "@dustinedwards/site-runtime/d1";
+import { inList, runBatch } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { type Actor, can, type DB, ForbiddenError, ValidationError } from "./core";
 
@@ -78,21 +78,32 @@ export function createPersonSchools(db: DB, refuseIfMerged: (id: string) => Prom
         const was = person?.institution?.trim();
         if (was === institution)
           throw new ValidationError("That is already the school on their record.");
-        await db
-          .delete(schema.personInstitution)
-          .where(
-            and(
-              eq(schema.personInstitution.personId, id),
-              eq(schema.personInstitution.institution, institution),
+        // One write, so a failure leaves neither school lost. A row the old school already had takes the year it ended.
+        await runBatch(db, [
+          db
+            .delete(schema.personInstitution)
+            .where(
+              and(
+                eq(schema.personInstitution.personId, id),
+                eq(schema.personInstitution.institution, institution),
+              ),
             ),
-          );
-        await db.update(schema.person).set({ institution }).where(eq(schema.person.id, id));
-        if (was) {
-          await db
-            .insert(schema.personInstitution)
-            .values({ personId: id, institution: was, toYear: fromYear })
-            .onConflictDoNothing();
-        }
+          db.update(schema.person).set({ institution }).where(eq(schema.person.id, id)),
+          ...(was
+            ? [
+                db
+                  .insert(schema.personInstitution)
+                  .values({ personId: id, institution: was, toYear: fromYear })
+                  .onConflictDoUpdate({
+                    target: [
+                      schema.personInstitution.personId,
+                      schema.personInstitution.institution,
+                    ],
+                    set: { toYear: fromYear },
+                  }),
+              ]
+            : []),
+        ]);
         return;
       }
       const [added] = await db

@@ -432,3 +432,28 @@ test("authors link across a school's abbreviation and its full name", async () =
   assert.ok(!left.some((a) => a.alias === "Example Tech"));
   assert.ok(left.some((a) => a.alias === "UTSA"));
 });
+
+test("a school made current again ends the one before it, though that one was already listed with older years", async () => {
+  const d1 = await mf.getD1Database("DB");
+  await d1
+    .prepare(
+      "INSERT INTO person (id, display_name, institution, created_at, updated_at) VALUES ('p-move', 'Mo Ver', 'Old College', 1, 1)",
+    )
+    .run();
+  await da.people.addSchool(admin, "p-move", {
+    institution: "Old College",
+    fromYear: 2001,
+    toYear: 2004,
+  });
+  await da.people.addSchool(admin, "p-move", {
+    institution: "New College",
+    fromYear: 2020,
+    current: true,
+  });
+  const row = await d1
+    .prepare(
+      "SELECT to_year AS t FROM person_institution WHERE person_id = 'p-move' AND institution = 'Old College'",
+    )
+    .first<{ t: number }>();
+  assert.equal(row?.t, 2020);
+});

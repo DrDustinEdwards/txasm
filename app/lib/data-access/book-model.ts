@@ -170,9 +170,15 @@ export async function presentingAuthorNames(
     .from(schema.author)
     .where(inList(schema.author.abstractId, abstractIds))
     .orderBy(schema.author.ordinal);
+  const byAbstract = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const list = byAbstract.get(row.abstractId);
+    if (list) list.push(row);
+    else byAbstract.set(row.abstractId, [row]);
+  }
   return new Map(
     abstractIds.map((id) => {
-      const authors = rows.filter((a) => a.abstractId === id);
+      const authors = byAbstract.get(id) ?? [];
       const p = authors.find((a) => a.isPresenting) ?? authors[0];
       return [id, p ? `${p.firstName} ${p.lastName}`.trim() || null : null];
     }),

@@ -13,6 +13,7 @@ import {
 } from "../app/lib/data-access";
 import { AWARD_SEARCH_LIMIT } from "../app/lib/data-access/award-recipients";
 import { groupByTopic } from "../app/lib/meeting-display";
+import { actingBefore } from "./racing-db";
 import { IN_A, author, chairOfA, d1, dataAccess, stranger, setUpTwoMeetings } from "./two-meetings";
 
 // The data-access layer is the security boundary; the meetings it is tested against are two-meetings.ts. Account
@@ -598,6 +599,12 @@ test("the same work on a meeting's program twice names both slots and has one ca
   );
   // The canonical one is the first in book order: the lower book number.
   assert.ok(a!.abstract.number < b!.abstract.number);
+  // Withdrawn between the reads: its twin does not answer at its address.
+  const racing = actingBefore(d1, /"body_text" from/, () =>
+    d1.prepare("UPDATE abstract SET status = 'withdrawn' WHERE id = ?").bind(first).run(),
+  );
+  assert.equal(await racing.publicAbstracts.getOne("twins-2031", first), null);
+  await d1.prepare("UPDATE abstract SET status = 'accepted' WHERE id = ?").bind(first).run();
   assert.deepEqual(namesake!.alsoPresented, []);
   assert.equal(namesake!.canonicalId, "t-namesake");
   assert.deepEqual(
