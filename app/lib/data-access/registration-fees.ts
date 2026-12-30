@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { DEFAULT_CURRENCY, REGISTRATION_KINDS, type RegistrationKind } from "../vocab";
 import {
@@ -150,7 +150,13 @@ export function createRegistrationCategories(db: DB) {
             ...cleanFee(input),
             ...(input.realPayment === undefined ? {} : { realPayment: input.realPayment }),
           })
-          .where(eq(schema.registrationCategory.id, id))
+          .where(
+            and(
+              eq(schema.registrationCategory.id, id),
+              // A fee an admin made a Real Payment meanwhile is not saved over by someone who may not.
+              ...(isAdmin(actor) ? [] : [eq(schema.registrationCategory.realPayment, false)]),
+            ),
+          )
           .returning(),
       );
     },

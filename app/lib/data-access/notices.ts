@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { SentEmailOutcome } from "../../db/outreach-schema";
 import type { SentEmailKind } from "../vocab";
@@ -95,7 +95,11 @@ export function createNotices(db: DB) {
       const [row] = await db
         .select({
           ...meetingColumns,
-          amountCents: schema.payment.amountCents,
+          // A pretend payment is the test: real money taken in a test meeting is told plainly, for what was taken.
+          isTest: sql<boolean>`${schema.edition.isTest} and ${schema.payment.pretend}`.mapWith(
+            Boolean,
+          ),
+          amountCents: sql<number>`coalesce(${schema.payment.capturedCents}, ${schema.payment.amountCents})`,
           currency: schema.payment.currency,
           captureId: schema.payment.providerCaptureId,
           email: schema.user.email,

@@ -116,10 +116,13 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
     const payments = obj(list(order.purchase_units)[0]?.payments);
     const capture = list(payments.captures)[0];
     const status = str(capture?.status);
-    if (!capture || !status) return { status: "failed", reason: "no capture" };
+    // An answer that names no capture, or a state not known here, is not a refusal: the money may have moved.
+    if (!capture || !status) throw new PaymentProviderError("PayPal answered with no capture");
     if (status === "PENDING") return { status: "pending" };
-    const money = ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(status);
-    if (!money) return { status: "failed", reason: status.toLowerCase() };
+    if (status === "DECLINED" || status === "FAILED")
+      return { status: "failed", reason: status.toLowerCase() };
+    if (!["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(status))
+      throw new PaymentProviderError(`PayPal capture is ${status.toLowerCase()}`);
     const read = taken(capture);
     // A capture refunded since was still taken: the order lists its refunds, and a whole one is the capture's amount.
     const refundedCents =
@@ -207,8 +210,10 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
       if (ok) return captureOf(body);
       const found = issues(body);
       if (found.includes("ORDER_ALREADY_CAPTURED")) {
+        // Taken already: a read that fails leaves it unknown, never "nothing was charged".
         const order = await call("GET", path);
         if (order.ok) return captureOf(order.body);
+        throw new PaymentProviderError(`PayPal read of a captured order failed (${order.status})`);
       }
       // 422 is PayPal's refusal of this order (not approved, the card or balance declined); anything else is a fault.
       if (status === 422)

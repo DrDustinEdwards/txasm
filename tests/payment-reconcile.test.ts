@@ -436,7 +436,8 @@ test("the scheduled check reaches every open attempt in turn, stops at its time,
   // PayPal down: the first unanswered call ends the run.
   await db.prepare("UPDATE registration SET status = 'canceled'").run();
   await register(mentor);
-  await start(mentor);
+  const stuck = await start(mentor);
+  await db.prepare("UPDATE payment SET updated_at = 1 WHERE id = ?").bind(stuck.paymentId).run();
   const down = await reconcileOpenPayments(
     events,
     providerWith(() => timeout()),
@@ -444,6 +445,25 @@ test("the scheduled check reaches every open attempt in turn, stops at its time,
   );
   assert.equal(down.unreachable, 1);
   assert.equal(down.checked, 1);
+  // It goes to the back of the line, so an order PayPal never answers for does not stop every run at itself.
+  assert.ok(Number((await payment(stuck.paymentId))?.updated_at) > 1);
+
+  // Read as open, then made pending by a capture: the late "still open" does not open it again.
+  await db
+    .prepare("UPDATE payment SET status = 'pending' WHERE id = ?")
+    .bind(stuck.paymentId)
+    .run();
+  await events.stillOpen({ id: stuck.paymentId, status: "created" } as never);
+  assert.equal((await payment(stuck.paymentId))?.status, "pending");
+
+  // A capture in a state not known here is not read as refused: the money may have moved.
+  const held = paypal.orders.get(stuck.orderId);
+  assert.ok(held);
+  held.captureStatus = "SUSPENDED";
+  await assert.rejects(provider().capture(stuck.orderId), { name: "PaymentProviderError" });
+  held.captureStatus = "DECLINED";
+  held.captured = false;
+  assert.equal((await provider().capture(stuck.orderId)).status, "failed");
 });
 
 test("a capture for another amount found by the check is recorded for an organizer, not marked paid", async () => {

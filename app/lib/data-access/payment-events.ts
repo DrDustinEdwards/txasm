@@ -60,9 +60,11 @@ export function createPaymentEvents(db: DB) {
       await db
         .update(schema.payment)
         .set({ status: "created", updatedAt: new Date() })
+        // As it was read: one a capture made pending since is not opened again.
         .where(
           and(
             eq(schema.payment.id, row.id),
+            eq(schema.payment.status, row.status),
             inArray(schema.payment.status, ["created", "pending"]),
           ),
         );
