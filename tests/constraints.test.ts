@@ -198,3 +198,39 @@ test("a ledger entry's amount is whole cents and its words are on their lists, a
     /registration_entry: actor_role is one of registrant, organizer/,
   );
 });
+
+test("a second topic, session speaker, capture, or officers' forward is refused (0103)", async () => {
+  const add = (table: string, columns: string, values: string) =>
+    db.prepare(`INSERT INTO ${table} (${columns}) VALUES (${values})`).run();
+  const topic = "id, edition_id, name, sort_order, created_at";
+  await add("abstract_category", topic, "'t1', 'ed', 'Virology', 0, 1");
+  await assert.rejects(add("abstract_category", topic, "'t2', 'ed', 'VIROLOGY', 0, 1"), /UNIQUE/);
+
+  const speaker = "id, edition_id, name, sort_order, created_at, updated_at";
+  await add("invited_speaker", speaker, "'sp', 'ed', 'Dr. Speaker', 0, 1, 1");
+  const session = "id, edition_id, title, sort_order, created_at, updated_at";
+  await add("program_session", session, "'s1', 'ed', 'Morning', 0, 1, 1");
+  await add("program_session", session, "'s2', 'ed', 'Evening', 1, 1, 1");
+  const item = "id, session_id, speaker_id, kind, sort_order, created_at, updated_at";
+  await add("program_item", item, "'i1', 's1', 'sp', 'keynote', 0, 1, 1");
+  await assert.rejects(add("program_item", item, "'i2', 's1', 'sp', 'panel', 1, 1, 1"), /UNIQUE/);
+  // The same speaker in another session, and any number of items with none, are fine.
+  await add("program_item", item, "'i3', 's2', 'sp', 'panel', 0, 1, 1");
+  await add("program_item", item, "'i4', 's1', NULL, 'break', 2, 1, 1");
+  await add("program_item", item, "'i5', 's1', NULL, 'break', 3, 1, 1");
+
+  const paid =
+    "id, edition_id, payer_id, provider, provider_order_id, provider_capture_id, amount_cents, created_at, updated_at";
+  await add("payment", paid, "'p1', 'ed', 'u', 'paypal', 'O1', 'CAP', 100, 1, 1");
+  await assert.rejects(
+    add("payment", paid, "'p2', 'ed', 'u', 'paypal', 'O2', 'CAP', 100, 1, 1"),
+    /UNIQUE/,
+  );
+  await add("payment", paid, "'p3', 'ed', 'u', 'paypal', 'O3', NULL, 100, 1, 1");
+  await add("payment", paid, "'p4', 'ed', 'u', 'paypal', 'O4', NULL, 100, 1, 1");
+
+  const forward = "id, address, destination, created_at";
+  await add("mail_forward", forward, "'f1', 'chairs', NULL, 1");
+  await assert.rejects(add("mail_forward", forward, "'f2', 'chairs', NULL, 1"), /UNIQUE/);
+  await add("mail_forward", forward, "'f3', 'chairs', 'a@inbox.test', 1");
+});

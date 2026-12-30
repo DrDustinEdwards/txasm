@@ -1,4 +1,5 @@
-import { index, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import { index, sqliteTable, text, unique, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { createdAt, pk } from "./schema";
 
 // Where mail to an address at the site's domain goes (workers/mail.ts). One row is one inbox an address forwards to, so
@@ -16,6 +17,10 @@ export const mailForward = sqliteTable(
   (t) => [
     index("ix_mail_forward_address").on(t.address),
     unique("uq_mail_forward").on(t.address, t.destination),
+    // SQLite counts two nulls as different, so the officers' row of an address has its own rule.
+    uniqueIndex("uq_mail_forward_officers")
+      .on(t.address)
+      .where(sql`destination is null`),
   ],
 );
 
