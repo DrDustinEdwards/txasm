@@ -343,7 +343,7 @@ export function createPublicAbstracts(db: DB) {
       // The same work's other slots, in book order, so the first of all of them is the canonical page.
       const twins = numbered.filter((n) => n.work === self.work && n.id !== self.id);
       const firstOfWork = numbered.find((n) => n.work === self.work)!;
-      const [[detail, ...twinDetails], neighbors] = await Promise.all([
+      const [loaded, neighbors] = await Promise.all([
         loadAbstractDetails(db, [self, ...twins], categoryNameById, true),
         around.length
           ? db
@@ -354,13 +354,18 @@ export function createPublicAbstracts(db: DB) {
               })
               .from(schema.abstract)
               .where(
-                inList(
-                  schema.abstract.id,
-                  around.map((n) => n.id),
+                and(
+                  inList(
+                    schema.abstract.id,
+                    around.map((n) => n.id),
+                  ),
+                  eq(schema.abstract.status, "accepted"),
                 ),
               )
           : [],
       ]);
+      // By id: one that left "accepted" between the reads is missing, and no other stands in for it.
+      const detail = loaded.find((d) => d.id === self.id);
       if (!detail) return null;
       const neighbor = (n: NumberedAbstract | undefined): PublicAbstractNeighbor | null => {
         const row = n ? neighbors.find((r) => r.id === n.id) : undefined;
@@ -371,8 +376,8 @@ export function createPublicAbstracts(db: DB) {
       return {
         edition: publicEditionSummary(ed),
         abstract: detail,
-        alsoPresented: twinDetails
-          .filter((t) => t !== undefined)
+        alsoPresented: loaded
+          .filter((t) => t.id !== self.id)
           .map(({ id, number, code, level, format, topic }) => ({
             id,
             number,

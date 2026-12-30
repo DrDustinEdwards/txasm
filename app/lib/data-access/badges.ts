@@ -49,7 +49,17 @@ export function createBadges(db: DB) {
     async list(actor: Actor, editionId: string): Promise<BadgeRow[]> {
       if (!runsRegistrations(actor, editionId)) throw new ForbiddenError();
       const rows = await db
-        .select()
+        .select({
+          id: schema.registration.id,
+          firstName: schema.registration.firstName,
+          lastName: schema.registration.lastName,
+          badgeName: schema.registration.badgeName,
+          institution: schema.registration.institution,
+          categoryLabel: schema.registration.categoryLabel,
+          categoryId: schema.registration.categoryId,
+          createdAt: schema.registration.createdAt,
+          badgePrintedAt: schema.registration.badgePrintedAt,
+        })
         .from(schema.registration)
         .where(
           and(

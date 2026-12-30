@@ -95,6 +95,19 @@ test("a former name reads as the school's current name, and its records keep the
   );
 });
 
+test("a long chain of renames reads through to its end, and a circle stops", () => {
+  const chain = Array.from({ length: 8 }, (_, i) => ({
+    alias: `School ${i}`,
+    name: `School ${i + 1}`,
+  }));
+  assert.equal(currentNames(chain).get(institutionKey("School 0")), "School 8");
+  const circle = [
+    { alias: "North", name: "South" },
+    { alias: "South", name: "North" },
+  ];
+  assert.equal(currentNames(circle).size, 2);
+});
+
 test("the autocomplete offers current names only, found by any of a school's names", async () => {
   const names = async (q: string) =>
     (await schools.da.institutions.search(chair, q)).map((r) => r.name);

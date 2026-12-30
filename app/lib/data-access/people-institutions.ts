@@ -36,9 +36,11 @@ export function currentNames(aliases: ReadonlyArray<InstitutionAlias>): Map<stri
   const out = new Map<string, string>();
   for (const [key, first] of next) {
     let name = first;
-    // A short walk: the list is one step deep for anything an admin adds, two for a renamed school.
-    for (let step = 0; step < 5 && next.has(institutionKey(name)); step += 1) {
-      name = next.get(institutionKey(name))!;
+    // One step for anything an admin adds, one more for each later rename. A name met twice ends it.
+    const seen = new Set([key]);
+    for (let at = institutionKey(name); next.has(at) && !seen.has(at); at = institutionKey(name)) {
+      seen.add(at);
+      name = next.get(at)!;
     }
     out.set(key, name);
   }
