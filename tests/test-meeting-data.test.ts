@@ -320,7 +320,7 @@ test("a mail from a test meeting says so in its subject and its first line, and 
   assert.equal(sent[0].subject, "[Test] Registered for the meeting");
   assert.equal(
     sent[0].text.split("\n")[0],
-    "This message is from a test meeting. Nothing in it is real.",
+    "This message is from a test meeting. Nothing in it is real except a Real Payment Test charge.",
   );
   assert.equal(sent[1].subject, "Registered for the meeting");
   assert.doesNotMatch(sent[1].text, /test meeting/);

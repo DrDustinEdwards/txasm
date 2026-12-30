@@ -181,7 +181,12 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     }
 
     if (intent === "release") {
-      const r = await da.decisions.releaseDecisions(actor, params.editionId, sendDecision);
+      const r = await da.decisions.releaseDecisions(
+        actor,
+        params.editionId,
+        sendDecision,
+        form.has("shown") ? Number(form.get("shown")) : undefined,
+      );
       return { ok: releaseMessage(r, emailEnabled(env)) };
     }
 
@@ -369,7 +374,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
           actions={
             <ConfirmForm
               intent="release"
-              fields={{}}
+              fields={{ shown: String(unreleased) }}
               confirm={{
                 title: `${release.label}?`,
                 body: [

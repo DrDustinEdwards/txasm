@@ -25,6 +25,7 @@ import {
 import { wantedUnits } from "./registration-change-types";
 import { heldPayments, refundFlags } from "./registration-refund-flags";
 import {
+  CHANGED_MEANWHILE,
   type EntryInput,
   ledgerOf,
   paymentReversals,
@@ -64,16 +65,25 @@ export function createRegistrationAdmin(
     }));
   };
 
-  const mustManage = async (actor: Actor, registrationId: string) => {
+  // `seen` is the revision the organizer's page showed: a form sent twice, or from an old page, is refused.
+  const mustManage = async (actor: Actor, registrationId: string, seen?: string) => {
     const row = await db.query.registration.findFirst({
       where: eq(schema.registration.id, registrationId),
     });
     if (!row) throw new NotFoundError();
     if (!runsRegistrations(actor, row.editionId)) throw new ForbiddenError();
+    if (seen !== undefined && row.revision !== seen) throw new ValidationError(CHANGED_MEANWHILE);
     return row;
   };
 
   return {
+    /** Refuses a registration posted from another meeting's page. */
+    async requireInEdition(actor: Actor, editionId: string, registrationId: string) {
+      if ((await mustManage(actor, registrationId)).editionId !== editionId) {
+        throw new NotFoundError();
+      }
+    },
+
     /** When each of a meeting's active registrations was made, oldest first: what the overview's sign-up chart adds up. */
     async signupTimes(actor: Actor, editionId: string): Promise<number[]> {
       if (!runsRegistrations(actor, editionId)) throw new ForbiddenError();
@@ -194,9 +204,9 @@ export function createRegistrationAdmin(
     async markPaid(
       actor: Actor,
       registrationId: string,
-      input: { method: PaymentMethod; ref?: string | null },
+      input: { method: PaymentMethod; ref?: string | null; revision?: string },
     ): Promise<number> {
-      const row = await mustManage(actor, registrationId);
+      const row = await mustManage(actor, registrationId, input.revision);
       if (!PAYMENT_METHODS.includes(input.method)) {
         throw new ValidationError("Choose how it was paid.");
       }
@@ -340,8 +350,9 @@ export function createRegistrationAdmin(
       registrationId: string,
       amountCents: number,
       paymentId?: string | null,
+      revision?: string,
     ) {
-      const row = await mustManage(actor, registrationId);
+      const row = await mustManage(actor, registrationId, revision);
       const held = await ledgerOf(db, row);
       const ledger = summarize(held);
       if (!Number.isInteger(amountCents) || amountCents <= 0) {

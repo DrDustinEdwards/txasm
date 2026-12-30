@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import { type Actor, ForbiddenError, NotFoundError, ValidationError } from "../app/lib/data-access";
 import { openTestData } from "./d1";
+import { actingBefore } from "./racing-db";
 
 // What a chair may and may not do: a withdrawn abstract is closed to everyone, a chair does not run the review of an
 // abstract they wrote, and the chair landing lists only the meetings a chair has.
@@ -170,4 +171,65 @@ test("a draft meeting is not open to a member, only to its chair or an admin", a
   await assert.rejects(da.editions.getForMember(author, "fall-2027"), NotFoundError);
   assert.equal((await da.editions.getForMember(admin, "fall-2027")).id, "ed-other");
   assert.equal((await da.editions.getForMember(author, "spring-2027")).id, "ed");
+});
+
+test("removing a reviewer whose review was sent that moment says so and keeps the review", async () => {
+  const db = await mf.getD1Database("DB");
+  const made = await da.reviews.assignReviewer(admin, {
+    abstractId: "a-coauthored",
+    reviewerId: "u-rev",
+  });
+  const racing = actingBefore(db, /delete from "review_assignment"/i, () =>
+    db
+      .prepare(
+        `INSERT INTO review (id, assignment_id, edition_id, abstract_id, reviewer_id, recommendation, status, submitted_at, created_at, updated_at) VALUES ('rv-late', '${made.id}', 'ed', 'a-coauthored', 'u-rev', 'accept', 'submitted', 1, 1, 1)`,
+      )
+      .run(),
+  );
+  await assert.rejects(racing.reviews.unassign(admin, { assignmentId: made.id }), /just now/);
+});
+
+test("a review sent from one window does not write over one sent that moment from another", async () => {
+  const db = await mf.getD1Database("DB");
+  const made = await da.reviews
+    .assignReviewer(admin, { abstractId: "a-mine", reviewerId: "u-rev" })
+    .catch(() =>
+      db
+        .prepare("SELECT id FROM review_assignment WHERE abstract_id = 'a-mine'")
+        .first<{ id: string }>(),
+    );
+  assert.ok(made);
+  await db.batch([
+    db.prepare("DELETE FROM decision_release WHERE abstract_id = 'a-mine'"),
+    db.prepare("DELETE FROM decision WHERE abstract_id = 'a-mine'"),
+  ]);
+  const send = { assignmentId: made.id, recommendation: "accept" as const };
+  await da.reviews.submit(reviewer, send);
+  const racing = actingBefore(db, /^$/, () =>
+    db.prepare("UPDATE review SET submitted_at = 5 WHERE assignment_id = ?").bind(made.id).run(),
+  );
+  await assert.rejects(racing.reviews.submit(reviewer, send), /while you were sending/);
+});
+
+test("a release refuses a count of decisions the page did not show", async () => {
+  await assert.rejects(
+    da.decisions.releaseDecisions(chair2, "ed", async () => ({ sent: true }), 99),
+    /have changed/,
+  );
+});
+
+test("a reminder leaves out an abstract its reviewer turns out to have written", async () => {
+  const db = await mf.getD1Database("DB");
+  const titles = async () =>
+    (await da.reminders.openWork(admin, "ed", "reviewer")).flatMap((person) =>
+      person.open.map((o) => o.abstractId),
+    );
+  await db.prepare("DELETE FROM review WHERE abstract_id = 'a-open'").run();
+  assert.equal((await titles()).includes("a-open"), true);
+  await db
+    .prepare(
+      "INSERT INTO author (id, abstract_id, first_name, last_name, email, ordinal, created_at) VALUES ('au-late', 'a-open', 'Re', 'View', 'rev@example.com', 0, 1)",
+    )
+    .run();
+  assert.equal((await titles()).includes("a-open"), false);
 });

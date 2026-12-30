@@ -39,7 +39,7 @@ export function createDecisionRelease(db: DB) {
     // status (accept -> accepted, with abstract.format set from the decision, reject -> rejected, revise -> revise, which
     // lets the author edit and resubmit) in the same batch as its release row, then each author is notified through the
     // injected send. A failed send leaves that decision released and not notified, and the next release sends it again.
-    async releaseDecisions(actor: Actor, editionId: string, send: SendDecision) {
+    async releaseDecisions(actor: Actor, editionId: string, send: SendDecision, shown?: number) {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
       const staged = await db
         .select({
@@ -60,6 +60,15 @@ export function createDecisionRelease(db: DB) {
         .where(
           and(eq(schema.decision.editionId, editionId), isNull(schema.decisionRelease.abstractId)),
         );
+      // The page named a number of decisions; one staged since would go out unread.
+      if (
+        shown !== undefined &&
+        staged.filter((r) => r.abstractStatus !== "draft").length !== shown
+      ) {
+        throw new ValidationError(
+          "The decisions have changed since this page opened. Reload the page, then release.",
+        );
+      }
       // A chair does not release the decision on their own abstract; it waits for another chair or an admin.
       const own = await ownAbstractIds(
         db,

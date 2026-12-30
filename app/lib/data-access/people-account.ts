@@ -19,6 +19,7 @@ const lower = (email: string) => email.trim().toLowerCase();
 export interface TypedAddress {
   name: string;
   email: string;
+  personId: string;
 }
 
 /** How many typed addresses one press files: as many as the page names before it. */
@@ -28,7 +29,7 @@ export function createPeopleAccount(db: DB) {
   return {
     /**
      * The addresses typed on linked officer and meeting-role rows that are on file for no one yet, a few at a time; the
-     * ones named in `file` are then filed on those people. Whoever signs in with one gets that person's record, and the
+     * ones named in `file` (as `personId:email`) are then filed on those people. Whoever signs in with one gets that person's record, and the
      * lines are typed by officers and chairs, so only an administrator files them, and only the ones the page showed.
      * An author line, which any submitter types, is not read.
      */
@@ -76,7 +77,10 @@ export function createPeopleAccount(db: DB) {
         .from(schema.personEmail)
         .where(inList(schema.personEmail.email, [...seen.keys()]));
       for (const row of held) seen.delete(row.email);
-      const filed = [...seen.values()].filter((row) => file.includes(row.email));
+      // Asked for as person and address, so one typed for someone else since the page was read is not filed.
+      const filed = [...seen.values()].filter((row) =>
+        file.includes(`${row.personId}:${row.email}`),
+      );
       if (filed.length > 0) {
         await runBatch(
           db,
@@ -84,12 +88,12 @@ export function createPeopleAccount(db: DB) {
             db.insert(schema.personEmail).values({ personId, email }).onConflictDoNothing(),
           ),
         );
-        return { waiting: filed.map(({ name, email }) => ({ name, email })) };
+        return { waiting: filed.map(({ name, email, personId }) => ({ name, email, personId })) };
       }
       const rows = [...seen.values()]
         .sort((a, b) => a.email.localeCompare(b.email))
         .slice(0, COLLECT_AT_ONCE);
-      return { waiting: rows.map(({ name, email }) => ({ name, email })) };
+      return { waiting: rows.map(({ name, email, personId }) => ({ name, email, personId })) };
     },
 
     /** The record behind a signed-in address: who they are, what they served, won, mentored and presented. */

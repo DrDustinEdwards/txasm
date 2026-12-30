@@ -346,9 +346,11 @@ export default function Account({ loaderData }: Route.ComponentProps) {
             <>
               <DeviceRows
                 sessions={sessions}
-                signOut={(id) =>
-                  void signOut.submit({ intent: "revoke", session: id }, { method: "post" })
-                }
+                signOut={(id) => {
+                  // An earlier "signed out of all" would otherwise stand over this one's failure.
+                  setDeviceStatus(null);
+                  void signOut.submit({ intent: "revoke", session: id }, { method: "post" });
+                }}
                 when={when}
               />
               {sessions.length > 1 ? (

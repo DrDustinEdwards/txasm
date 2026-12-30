@@ -29,8 +29,9 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, context }: Route.LoaderArgs) {
   await requireAdmin(request);
   const { env } = context.get(cloudflareContext);
-  const settings = await getDataAccess(env).settings.get();
-  return { settings };
+  const { settings: store } = getDataAccess(env);
+  const [settings, savedAt] = await Promise.all([store.get(), store.savedAt()]);
+  return { settings, savedAt };
 }
 
 /** A typed number for the data layer to check: empty is null, and words are not a number. */
@@ -143,6 +144,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       refundsEndAtEarlyDeadline: form.get("refundsEndAtEarlyDeadline") !== null,
       deletedRecordYears: numberOf(form, "deletedRecordYears") ?? 0,
       showArchiveCharts: form.get("showArchiveCharts") !== null,
+      basedOn: form.has("basedOn") ? Number(form.get("basedOn")) : undefined,
     };
     await getDataAccess(env).settings.update(actor, patch);
   } catch (error) {
@@ -162,7 +164,7 @@ const SECTIONS = [
 ] as const;
 
 export default function PlatformSettingsScreen({ loaderData }: Route.ComponentProps) {
-  const { settings } = loaderData;
+  const { settings, savedAt } = loaderData;
   const actionData = useActionData<typeof action>();
   const status = useActionStatus(actionData);
   const errors = fieldErrorsOf(actionData);
@@ -183,6 +185,7 @@ export default function PlatformSettingsScreen({ loaderData }: Route.ComponentPr
       <SectionedPage sections={SECTIONS}>
         <AdminForm
           intent="save"
+          fields={{ basedOn: String(savedAt) }}
           submit="Save Settings"
           busy="Saving..."
           cancelTo="/admin"

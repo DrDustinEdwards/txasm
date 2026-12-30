@@ -22,11 +22,15 @@ async function runRegistrationAction(
   const { registrations } = da;
   const id = String(form.get("registrationId") ?? "");
   const intent = String(form.get("intent") ?? "");
+  const revision = form.has("revision") ? String(form.get("revision")) : undefined;
   try {
+    // Ticked rows are checked against the meeting one by one as they are checked in.
+    if (id) await registrations.requireInEdition(actor, editionId, id);
     if (intent === "paid") {
       const cents = await registrations.markPaid(actor, id, {
         method: String(form.get("method") ?? "") as PaymentMethod,
         ref: String(form.get("ref") ?? ""),
+        revision,
       });
       if (cents > 0) await notifyRegistration(env, id, "paid", cents);
     } else if (intent === "unpaid" || intent === "refunded" || intent === "waived") {
@@ -49,6 +53,7 @@ async function runRegistrationAction(
         id,
         cents,
         payment === null ? undefined : String(payment) || null,
+        revision,
       );
       await notifyRegistration(env, id, "refunded", cents);
     } else if (intent === "checkin" || intent === "checkout") {

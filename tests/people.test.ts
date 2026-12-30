@@ -179,12 +179,20 @@ test("an address typed on a line is on file only once an admin files that one", 
   for (const row of sharing) await da.branchOfficers.remove(admin, row.id);
   assert.deepEqual(
     waiting.filter((w) => w.name === "Una Qtyped"),
-    [{ name: "Una Qtyped", email: "una.qtyped@example.edu" }],
+    [
+      {
+        name: "Una Qtyped",
+        email: "una.qtyped@example.edu",
+        personId: waiting.find((w) => w.name === "Una Qtyped")?.personId,
+      },
+    ],
   );
+  const una = waiting.find((w) => w.name === "Una Qtyped");
+  assert.ok(una);
   // Filing another address leaves this one waiting.
-  await da.people.collectEmails(admin, ["someone.else@example.edu"]);
+  await da.people.collectEmails(admin, ["someone-else:una.qtyped@example.edu"]);
   assert.equal(await da.people.recordForEmail("una.qtyped@example.edu"), null);
-  await da.people.collectEmails(admin, ["una.qtyped@example.edu"]);
+  await da.people.collectEmails(admin, [`${una.personId}:${una.email}`]);
   assert.equal(
     (await da.people.recordForEmail("una.qtyped@example.edu"))?.person.displayName,
     "Una Qtyped",
@@ -205,7 +213,7 @@ test("a signed-in address finds its person's record; an unknown address finds no
   await da.people.linkOfficersAndAwardees(admin);
   await da.people.collectEmails(
     admin,
-    (await da.people.collectEmails(admin)).waiting.map((w) => w.email),
+    (await da.people.collectEmails(admin)).waiting.map((w) => `${w.personId}:${w.email}`),
   );
   const record = await da.people.recordForEmail("ivo.qsignin@EXAMPLE.edu");
   assert.equal(record?.person.displayName, "Ivo Qsignin");

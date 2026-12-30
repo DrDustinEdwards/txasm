@@ -194,9 +194,13 @@ export function createMeetingRoles(db: DB) {
      * Gives or takes away the access a row's role carries, for the account under the row's email. The grant itself
      * is ./roles' to make and to refuse: this only says which one.
      */
-    async setAccess(actor: Actor, id: string, on: boolean) {
+    async setAccess(actor: Actor, id: string, on: boolean, seen?: { email: string; role: string }) {
       if (!isAdmin(actor)) throw new ForbiddenError();
       const row = await mustManage(actor, id);
+      // The button named an account and an access: the row may have been changed since the page showed it.
+      if (seen && (seen.email !== (row.email ?? "") || seen.role !== row.role)) {
+        throw new ValidationError("This entry has changed since the page opened. Reload the page.");
+      }
       const role = ROLE_GRANTS[row.role];
       if (!role) throw new ValidationError("That role carries no access on this site.");
       if (!row.email) throw new ValidationError("Add this person's email first.");

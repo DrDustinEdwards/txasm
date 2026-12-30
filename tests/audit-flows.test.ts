@@ -400,6 +400,18 @@ test("a meeting's abstracts list note is set on its page and shown with the list
   assert.equal(publicEditionSummary(await da.editions.getById(admin, "ed-a")).listNote, null);
 });
 
+test("a settings form opened before another save is refused", async () => {
+  await da.settings.update(admin, { tagline: "First" });
+  const seen = await da.settings.savedAt();
+  await new Promise((done) => setTimeout(done, 5));
+  await da.settings.update(admin, { tagline: "Second", basedOn: seen });
+  await assert.rejects(
+    da.settings.update(admin, { tagline: "Stale", basedOn: seen }),
+    /saved by someone else/,
+  );
+  assert.equal((await da.settings.get()).tagline, "Second");
+});
+
 test("the refund rule is a setting, and registration asks for no ticked agreement", async () => {
   await assert.rejects(
     da.settings.update(chair, { refundsEndAtEarlyDeadline: false }),

@@ -170,7 +170,8 @@ export default function AbstractBookBuilder({ loaderData }: Route.ComponentProps
   // A move on the board: every section's new order, shown at once and saved. The action answers with the
   // reflowed codes, which the book adopts above.
   function submitReorder(lists: Record<string, string[]>) {
-    if (!book) return;
+    // A second move while one saves could reach the server first: it waits for the answer.
+    if (!book || fetcher.state !== "idle") return;
     const byId = new Map(book.sections.flatMap((s) => s.entries).map((e) => [e.entryId, e]));
     const sections = book.sections.map((s) => ({
       ...s,

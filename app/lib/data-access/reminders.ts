@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, isChair } from "./core";
 import { loadEntries, loadSheetTotals } from "./judging-facts";
-import { ownAbstractIds } from "./own-abstract";
+import { abstractsTiedTo, ownAbstractIds } from "./own-abstract";
 
 export type ReminderRole = "reviewer" | "judge";
 
@@ -106,10 +106,22 @@ export function createReminders(db: DB) {
                 .where(eq(schema.judgeAssignment.editionId, editionId))
                 .orderBy(asc(schema.user.email), asc(schema.abstract.title)),
             );
-      return group(
+      const work = group(
         rows,
         await ownAbstractIds(db, actor, [...new Set(rows.map((r) => r.abstractId))]),
       );
+      // Nobody is chased for an abstract they have since turned out to have written or mentored: they cannot send it.
+      const left = await Promise.all(
+        work.map(async (person) => {
+          const tied = await abstractsTiedTo(
+            db,
+            person.userId,
+            person.open.map((o) => o.abstractId),
+          );
+          return { ...person, open: person.open.filter((o) => !tied.has(o.abstractId)) };
+        }),
+      );
+      return left.filter((person) => person.open.length > 0);
     },
   };
 }

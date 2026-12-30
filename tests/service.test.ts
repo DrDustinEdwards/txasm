@@ -137,7 +137,7 @@ test("an email on file links the row to its person; other rows wait for name mat
   assert.deepEqual([mine?.grantedUserId, admins?.grantedUserId], [null, "u-x"]);
   await da.people.collectEmails(
     admin,
-    (await da.people.collectEmails(admin)).waiting.map((w) => w.email),
+    (await da.people.collectEmails(admin)).waiting.map((w) => `${w.personId}:${w.email}`),
   );
   assert.equal(await count("person_email", "email = 'sam@example.com'"), 1);
 
@@ -188,6 +188,13 @@ test("the access button goes through the roles layer, and only for an admin", as
     name: "NotFoundError",
   });
 
+  await assert.rejects(
+    da.meetingRoles.setAccess(admin, reviewer.id, true, {
+      email: "old@example.com",
+      role: "reviewer",
+    }),
+    /changed since the page opened/,
+  );
   await da.meetingRoles.setAccess(admin, reviewer.id, true);
   const grants = await da.roles.listForEdition(admin, "ed-a");
   assert.deepEqual(
