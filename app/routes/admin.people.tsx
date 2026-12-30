@@ -78,7 +78,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   ]);
   const paging = pageEnvelope(state.page, PER_PAGE, first.total);
   // The last row of the last page was just removed: the page before it is shown, not an empty table.
-  const found = first.rows.length === 0 && first.total > 0 ? await readPage(paging.pageCount) : first;
+  const found =
+    first.rows.length === 0 && first.total > 0 ? await readPage(paging.pageCount) : first;
   const problemPaging = pageEnvelope(
     parsePage(url.searchParams.get("problems")),
     PER_PAGE,
