@@ -372,6 +372,9 @@ test("a limit set on a fee while someone is registering for it is still held", a
       email: "late@example.com",
       photoOk: true,
     }),
+    // The write is refused; sending again reads the limit and says the fee is full.
+    (error) =>
+      error instanceof ValidationError && /changed while you were saving/.test(error.message),
   );
   await db.prepare("UPDATE registration_category SET capacity = NULL WHERE id = ?").bind(fee).run();
 });
