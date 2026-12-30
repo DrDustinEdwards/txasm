@@ -113,19 +113,26 @@ export function readEvent(event: Json): WebhookDelivery {
   if (type === "PAYMENT.CAPTURE.REFUNDED") {
     // The resource is the refund; its "up" link is the capture it came out of.
     const captureId = captureIdOf(resource);
-    const total = obj(obj(resource.seller_payable_breakdown).total_refunded_amount).value;
+    const running = obj(obj(resource.seller_payable_breakdown).total_refunded_amount);
+    const total = running.value;
     const refundAmountCents = decimalToCents(obj(resource.amount).value);
     const refundedCents = total === undefined ? refundAmountCents : decimalToCents(total);
+    const currency = str(obj(resource.amount).currency_code).toLowerCase();
     // With no id of its own and no running total, each delivery of it would add its amount again: it is not counted.
-    const tellable = !!str(resource.id) || total !== undefined;
+    // Nor is one whose own amount cannot be read (the running total is not this refund's amount), or whose running
+    // total is in another currency than the refund.
+    const tellable =
+      (!!str(resource.id) || total !== undefined) &&
+      Number.isFinite(refundAmountCents) &&
+      (!str(running.currency_code) || str(running.currency_code).toLowerCase() === currency);
     if (captureId && Number.isFinite(refundedCents) && tellable) {
       return done({
         kind: "refunded",
         captureId,
         refundedCents,
         refundId: str(resource.id),
-        refundAmountCents: Number.isFinite(refundAmountCents) ? refundAmountCents : refundedCents,
-        currency: str(obj(resource.amount).currency_code).toLowerCase(),
+        refundAmountCents,
+        currency,
         cumulative: total !== undefined,
       });
     }

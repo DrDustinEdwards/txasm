@@ -29,6 +29,8 @@ export interface PaymentFlags {
   unassignedRefundCents: number;
   /** A case was decided for the payer and PayPal gave no amount returned, and no organizer has handled it: check PayPal. */
   unreported: boolean;
+  /** A resolved case of the payment no organizer has handled yet: the one "mark handled" is posted for. */
+  waitingCaseId: string | null;
   /** The dispute or reversal on it that needs an organizer (else the newest one): see pickCase. */
   dispute: {
     id: string;
@@ -50,6 +52,7 @@ const NO_FLAGS: PaymentFlags = {
   orphan: false,
   unassignedRefundCents: 0,
   unreported: false,
+  waitingCaseId: null,
   dispute: null,
 };
 
@@ -222,6 +225,9 @@ export function createPaymentList(db: DB) {
               d.resolvedAt !== null &&
               d.handledAt === null,
           ),
+          waitingCaseId:
+            (cases.get(p.id) ?? []).find((d) => d.resolvedAt !== null && d.handledAt === null)
+              ?.id ?? null,
           dispute: disputes.get(p.id) ?? null,
         };
         return {

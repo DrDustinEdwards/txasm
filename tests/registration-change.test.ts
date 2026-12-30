@@ -735,3 +735,27 @@ test("the receipt shows the true state: total, paid so far, balance due or amoun
   assert.match(plain, /<td>Total paid<\/td><td class="amount">\$50\.00<\/td>/);
   assert.equal(receiptKind({ ...reg, totalCents: 5000, balanceCents: null }), "paid");
 });
+
+test("a refund date that passes between the review and the confirmation asks again", async () => {
+  const { id } = await register(postdoc);
+  await payOnline();
+  const quote = await quoteOf(id, student);
+  assert.equal(quote.keptCents, 0);
+  await db
+    .prepare("UPDATE registration SET no_refund_after = ? WHERE id = ?")
+    .bind(Date.now() - 2 * DAY, id)
+    .run();
+  const confirm = (kept: number) =>
+    da.registrationChanges.change(
+      prof,
+      id,
+      { categoryId: student },
+      Date.now(),
+      quote.toTotalCents,
+      kept,
+    );
+  await assert.rejects(confirm(0), /price changed/);
+  assert.equal((await row(id))?.total_cents, 9000);
+  await confirm(4000);
+  assert.equal((await row(id))?.total_cents, 5000);
+});

@@ -16,7 +16,7 @@ import { priceNow } from "../app/lib/data-access/registration-pricing";
 import { parseFee, parseRegistration } from "../app/lib/registration-form.server";
 import { getDataAccess } from "../app/lib/data-access";
 import { registrationInfo } from "../app/lib/registration-info.server";
-import { openTestData } from "./d1";
+import { openTestData, stubCheckout } from "./d1";
 
 // Registration (migrations 0049 and 0050): a meeting defines its own fees, a signed-in person registers themselves or
 // others, the price is worked out on the server, and organizers record payments.
@@ -326,14 +326,27 @@ test("a canceled registration is taken over only by its own registrant or a chai
     attendee("takeover@example.com", student),
     NOW,
   );
+  await da.payments.start(mentor, "ed-open", stubCheckout("O-take"));
   await da.registrations.setStatus(admin, first.id, "canceled");
+  const db = await mf.getD1Database("DB");
+  const attempt = (status: string) =>
+    db
+      .prepare("UPDATE payment SET status = ? WHERE provider_order_id = 'O-take'")
+      .bind(status)
+      .run();
+  // A payment tried for it whose answer is not known holds the retake back; a checkout only opened is closed by it.
+  await attempt("pending");
+  await assert.rejects(
+    da.registrations.register(mentor, "ed-open", attendee("takeover@example.com", student), NOW),
+    /still being confirmed/,
+  );
+  await attempt("created");
 
   // Someone else cannot take the address over, and is not told whose it was.
   await assert.rejects(
     da.registrations.register(other, "ed-open", attendee("takeover@example.com", student), NOW),
     (error) => error instanceof AlreadyExistsError && !/takeover@example\.com/.test(error.message),
   );
-  const db = await mf.getD1Database("DB");
   const row = await db
     .prepare("SELECT registered_by_id FROM registration WHERE id = ?")
     .bind(first.id)
@@ -348,6 +361,10 @@ test("a canceled registration is taken over only by its own registrant or a chai
     NOW,
   );
   assert.equal(again.id, first.id);
+  const closed = await db
+    .prepare("SELECT status FROM payment WHERE provider_order_id = 'O-take'")
+    .first<{ status: string }>();
+  assert.equal(closed?.status, "failed");
 
   // Active rows give the same plain answer, without the address.
   await assert.rejects(

@@ -331,7 +331,13 @@ test("a registrant cannot cancel once registration has closed, and a fee list is
       "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-new', 'fall-2027', 'Fall meeting', 'fall', 2027, 'draft', 1, 1)",
     )
     .run();
-  assert.equal((await da.registrationCategories.copyFrom(admin, "ed-new", ED)).copied > 0, true);
+  // Two presses at once copy the list once: the second is undone and told why.
+  const presses = await Promise.allSettled([
+    da.registrationCategories.copyFrom(admin, "ed-new", ED),
+    da.registrationCategories.copyFrom(admin, "ed-new", ED),
+  ]);
+  assert.deepEqual(presses.map((press) => press.status).sort(), ["fulfilled", "rejected"]);
+  assert.match(String(presses.find((p) => p.status === "rejected")?.reason), /already has fees/);
   await assert.rejects(da.registrationCategories.copyFrom(admin, "ed-new", ED), /already has fees/);
   await assert.rejects(da.registrationCategories.copyFrom(admin, ED, ED), /another meeting/);
 });

@@ -18,7 +18,7 @@ import { deadlinePassed } from "../format";
 import { boughtLine } from "../registration-lines";
 import type { FieldError } from "../field-errors";
 import { membershipWrites, personOnFile } from "./membership";
-import { moneyBehind } from "./payment-flags";
+import { closeAttempts, moneyBehind, pendingPayment } from "./payment-flags";
 import { controls, controlsWhere } from "./registration-attendee";
 import { createRegistrationAdmin } from "./registration-admin";
 import { summarize } from "../registration-money";
@@ -193,6 +193,12 @@ export function createRegistrations(db: DB) {
             "That registration was paid and then canceled. Ask an organizer to help.",
           );
         }
+        // A payment tried for it whose answer is not known may still land: the retake waits, so it is not paid twice.
+        if (await pendingPayment(db, [existing.id])) {
+          throw new AlreadyExistsError(
+            "A payment for that registration is still being confirmed. Try again in a few minutes.",
+          );
+        }
         // Whoever controls it (the maker, or the person it was handed to) or a chair; once handed over the one who made
         // it no longer does, so cannot overwrite it.
         if (!runsRegistrations(actor, editionId) && !(await controls(db, actor, existing))) {
@@ -290,8 +296,9 @@ export function createRegistrations(db: DB) {
       try {
         await runBatch(db, [
           // A canceled registration for the same address is taken over, so the address stays unique per meeting.
+          // A checkout opened for the row before it was canceled was for the old price and person: it is closed.
           ...(existing
-            ? guardedUpdate(db, existing, values)
+            ? [...guardedUpdate(db, existing, values), closeAttempts(db, existing.id)]
             : [db.insert(schema.registration).values(created)]),
           ...(paidBefore
             ? entryWrites(db, existing, entries)

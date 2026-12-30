@@ -36,6 +36,7 @@ export async function runChange(
       const input = parseChange(form);
       // The total the person was shown: a price that moved since asks again, with the new one, instead of charging it.
       const reviewed = Number(form.get("reviewedTotal"));
+      const kept = String(form.get("reviewedKept") ?? "");
       try {
         await da.registrationChanges.change(
           actor,
@@ -45,6 +46,8 @@ export async function runChange(
           Number.isInteger(reviewed) && String(form.get("reviewedTotal") ?? "") !== ""
             ? reviewed
             : -1,
+          // What the review said would be kept past the refund date: a date that passed since asks again too.
+          /^\d+$/.test(kept) ? Number(kept) : undefined,
         );
       } catch (error) {
         if (!(error instanceof PriceMovedError)) throw error;

@@ -44,6 +44,7 @@ export const PAYMENT_CSV_HEADER = [
   "Status",
   "PayPal capture or reference",
   "Flags",
+  "Test Payment",
 ];
 
 const money = (cents: number | null, currency: string) =>
@@ -63,20 +64,25 @@ export function paymentCsvRow(row: Row): unknown[] {
     paymentStatusLabel(row),
     row.captureId,
     flagLines(row).join("; "),
+    row.pretend ? "Yes" : "",
   ];
 }
 
 /**
- * The sums of the rows shown, one set for each currency (money of two currencies is never added). Fee and net are the
- * figures at capture: a payment refunded since keeps them, and a payment with none on file is left out and counted.
+ * The sums of the rows shown, one set for each currency (money of two currencies is never added), and a test meeting's
+ * pretend payments apart from its real ones. Fee and net are the figures at capture: a payment refunded since keeps
+ * them, and a payment with none on file is left out and counted.
  */
 export function paymentTotals(rows: Row[]) {
   const sum = (own: Row[], pick: (row: Row) => number | null) =>
     own.reduce((total, row) => total + (pick(row) ?? 0), 0);
-  return [...new Set(rows.map((row) => row.currency))].sort().map((currency) => {
-    const own = rows.filter((row) => row.currency === currency);
+  const keyOf = (row: Row) => `${row.currency}${row.pretend ? " pretend" : ""}`;
+  return [...new Set(rows.map(keyOf))].sort().map((key) => {
+    const own = rows.filter((row) => keyOf(row) === key);
+    const [{ currency, pretend }] = own;
     return {
       currency,
+      pretend,
       payments: own.length,
       grossCents: sum(own, (row) => row.grossCents),
       feeCents: sum(own, (row) => row.feeCents),

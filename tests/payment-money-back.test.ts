@@ -121,6 +121,23 @@ test("refunded money never exceeds the capture, even when PayPal's running total
     "unreadable",
   );
   assert.equal(readEvent(bare).event.kind, "refunded");
+  // A running total with no amount of this refund's own, or in another currency, is not taken for the refund.
+  const total = (currency_code: string) => ({
+    seller_payable_breakdown: { total_refunded_amount: { currency_code, value: "5.00" } },
+  });
+  assert.equal(
+    readEvent({ ...bare, resource: { ...bare.resource, ...total("USD"), amount: undefined } }).event
+      .kind,
+    "unreadable",
+  );
+  assert.equal(
+    readEvent({ ...bare, resource: { ...bare.resource, ...total("EUR") } }).event.kind,
+    "unreadable",
+  );
+  assert.equal(
+    readEvent({ ...bare, resource: { ...bare.resource, ...total("USD") } }).event.kind,
+    "refunded",
+  );
 });
 
 test("a refund's running total from PayPal and a chargeback add up: the chargeback is not part of that total", async () => {

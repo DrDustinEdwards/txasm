@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { DEFAULT_CURRENCY, REGISTRATION_KINDS, type RegistrationKind } from "../vocab";
 import {
@@ -15,6 +15,9 @@ import { runBatch } from "@dustinedwards/site-runtime/d1";
 import { placesTaken } from "./registrations";
 import { priceNow } from "./registration-pricing";
 import { isTestMeeting } from "./real-only";
+
+const ALREADY_HAS_FEES =
+  "This meeting already has fees. Copying would list each one twice; change them here instead.";
 
 // The fee list of a meeting: registration types and add-ons, each with a price, an optional early price and a limit.
 export interface FeeInput {
@@ -169,28 +172,41 @@ export function createRegistrationCategories(db: DB) {
       }
       // A second copy would double every fee, so one is made only into a meeting that has none yet.
       if ((await byEdition(editionId)).length > 0) {
-        throw new ValidationError(
-          "This meeting already has fees. Copying would list each one twice; change them here instead.",
-        );
+        throw new ValidationError(ALREADY_HAS_FEES);
       }
       const rows = await byEdition(fromEditionId);
       // The early price and its end date are left out on purpose: that date belongs to the meeting being copied from.
-      await runBatch(
-        db,
-        rows.map((row) =>
-          db.insert(schema.registrationCategory).values({
-            editionId,
-            kind: row.kind,
-            label: row.label,
-            description: row.description,
-            amountCents: row.amountCents,
-            capacity: row.capacity,
-            currency: row.currency,
-            sortOrder: row.sortOrder,
-            active: row.active,
-          }),
-        ),
-      );
+      try {
+        await runBatch(db, [
+          ...rows.map((row) =>
+            db.insert(schema.registrationCategory).values({
+              editionId,
+              kind: row.kind,
+              label: row.label,
+              description: row.description,
+              amountCents: row.amountCents,
+              capacity: row.capacity,
+              currency: row.currency,
+              sortOrder: row.sortOrder,
+              active: row.active,
+            }),
+          ),
+          // Two presses can pass the check above together: the batch counts again and the second one is undone.
+          db
+            .update(schema.registrationCategory)
+            .set({ label: sql`NULL` })
+            .where(
+              and(
+                eq(schema.registrationCategory.editionId, editionId),
+                sql`(SELECT count(*) FROM registration_category c WHERE c.edition_id = ${editionId}) > ${rows.length}`,
+              ),
+            ),
+        ]);
+      } catch (error) {
+        const said = `${String(error)} ${String((error as { cause?: unknown }).cause)}`;
+        if (!/NOT NULL constraint failed: registration_category\.label/i.test(said)) throw error;
+        throw new ValidationError(ALREADY_HAS_FEES);
+      }
       return { copied: rows.length };
     },
   };

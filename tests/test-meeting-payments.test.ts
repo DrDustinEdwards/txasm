@@ -120,16 +120,17 @@ test("a real meeting is always paid through the live PayPal and never reaches th
 });
 
 test("a test meeting's pretend fee is paid with the Test Payment, with no call to PayPal, and settles like a payment", async () => {
-  const { edition, pretendFee } = await seed();
+  const { edition, pretendFee, realFee } = await seed();
   const before = paypal.calls.length;
   const fetched: string[] = [];
+  let registrationId = "";
   const realFetch = globalThis.fetch;
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     fetched.push(String(input));
     throw new Error("no network in a pretend payment");
   }) as typeof fetch;
   try {
-    await register(mentor, edition.id, pretendFee);
+    registrationId = (await register(mentor, edition.id, pretendFee)).id;
     assert.equal(await da.payments.channelFor(mentor, edition.id), "test");
     // Even with PayPal fully set up, this cart goes to the Test Payment.
     const started = await startCheckout(da, events, provider(), mentor, edition, ORIGIN);
@@ -158,6 +159,11 @@ test("a test meeting's pretend fee is paid with the Test Payment, with no call t
     .bind(edition.id)
     .first<{ payment_status: string }>();
   assert.equal(paid?.payment_status, "paid");
+  // Paid with pretend money, it cannot move to the Real Payment fee and read as paid for it.
+  await assert.rejects(
+    da.registrationChanges.change(mentor, registrationId, { categoryId: realFee }),
+    /another way/,
+  );
 });
 
 test("a test meeting reaches PayPal only for a cart of Real Payment fees", async () => {
