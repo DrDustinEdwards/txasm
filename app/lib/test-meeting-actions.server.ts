@@ -34,7 +34,11 @@ export async function testMeetingAction(
         } catch (error) {
           logEvent(
             "test_meeting_file_not_deleted",
-            { editionId, reason: error instanceof Error ? error.message : String(error) },
+            {
+              editionId,
+              r2Key: file.r2Key,
+              reason: error instanceof Error ? error.message : String(error),
+            },
             { level: "error" },
           );
         }

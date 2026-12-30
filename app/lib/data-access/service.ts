@@ -118,7 +118,8 @@ export function createMeetingRoles(db: DB) {
       );
       const none: Access = { grant: null, state: null };
       // Accounts and grants are the admins' to see (./roles), so a chair gets the rows alone.
-      if (!isAdmin(actor)) return rows.map((row) => ({ ...row, access: none }));
+      if (!isAdmin(actor))
+        return rows.map((row) => ({ ...row, grantedUserId: null, access: none }));
 
       const emails = [
         ...new Set(rows.filter((row) => ROLE_GRANTS[row.role]).flatMap((row) => row.email ?? [])),

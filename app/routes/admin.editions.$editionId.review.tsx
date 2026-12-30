@@ -205,7 +205,8 @@ export async function action({ request, params }: Route.ActionArgs) {
         abstractId,
       };
     }
-    return formError(error, { abstractId });
+    // A refusal of a whole-list action has no row to show under, so it is the page's message.
+    return formError(error, abstractId ? { abstractId } : undefined);
   }
 
   return { error: "Unknown action." };
@@ -215,7 +216,9 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
   const { edition, list, reviewers, assignments, owing, lastRun } = loaderData;
   const actionData = useActionData<typeof action>();
   const rowError = actionData && "error" in actionData ? actionData : null;
-  const status = useActionStatus(rowError && "abstractId" in rowError ? null : actionData);
+  const status = useActionStatus(
+    rowError && "abstractId" in rowError && rowError.abstractId ? null : actionData,
+  );
   const bulk = actionData && "bulk" in actionData ? actionData.bulk : null;
   const [open, setOpen] = useState<ReadonlySet<string>>(
     new Set(

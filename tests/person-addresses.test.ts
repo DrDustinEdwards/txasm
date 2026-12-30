@@ -175,7 +175,7 @@ test("adding an address says apart that email is off and that a send failed", as
 
   const off = await add({}, "cy.one@example.org");
   assert.equal(off?.ok, true);
-  assert.match(off?.message ?? "", /waits for its link/);
+  assert.match(off?.message ?? "", /add it again once email is on/);
   assert.doesNotMatch(off?.message ?? "", /cutover/i);
 
   const failed = await add(

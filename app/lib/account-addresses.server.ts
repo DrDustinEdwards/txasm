@@ -71,7 +71,7 @@ export async function addressAction(
       true,
       emailEnabled(env)
         ? `${email} is saved, but its link could not be sent. Remove it and add it again to try once more.`
-        : `${email} is saved and waits for its link, which goes out once email is on.`,
+        : `${email} is saved, but email is off. Remove it and add it again once email is on.`,
     );
   } catch (error) {
     if (error instanceof ValidationError) return done(false, error.message);
