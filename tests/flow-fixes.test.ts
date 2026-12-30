@@ -250,6 +250,33 @@ test("the payment instructions are saved with the meeting and cleared when empti
   assert.equal(cleared.paymentInstructions, null);
 });
 
+test("a membership's end follows its meeting's end date when that date changes", async () => {
+  const db = await mf.getD1Database("DB");
+  const starts = Date.UTC(2026, 9, 1, 12, 0, 0, 250);
+  await db.batch([
+    db.prepare(
+      "INSERT INTO person (id, display_name, given_name, family_name, created_at, updated_at) VALUES ('p-ends', 'End Date', 'End', 'Date', 1, 1)",
+    ),
+    db
+      .prepare(
+        "INSERT INTO membership (id, person_id, kind, edition_id, starts_at, ends_at, created_at) VALUES ('m-ends', 'p-ends', 'registration', 'ed', ?, 1, 1)",
+      )
+      .bind(starts),
+  ]);
+  const endsAt = async () =>
+    (
+      await db
+        .prepare("SELECT ends_at FROM membership WHERE id = 'm-ends'")
+        .first<{ ends_at: number }>()
+    )?.ends_at;
+  const before = (await da.editions.getById(admin, "ed")).meetingEndsAt;
+  await da.editions.update(admin, "ed", { meetingEndsAt: new Date(Date.UTC(2027, 3, 10)) });
+  assert.equal(await endsAt(), Date.UTC(2028, 3, 10));
+  await da.editions.update(admin, "ed", { meetingEndsAt: null });
+  assert.equal(await endsAt(), Date.UTC(2027, 9, 1, 12, 0, 0, 250));
+  await da.editions.update(admin, "ed", { meetingEndsAt: before });
+});
+
 test("merging two people can be undone, shows the merged spellings, and the review list changes nothing", async () => {
   const db = await mf.getD1Database("DB");
   const make = async (id: string, name: string, institution: string) => {

@@ -127,7 +127,7 @@ export function createAttention(db: DB) {
           ? db
               .select({
                 editionId: schema.abstract.editionId,
-                noReviewer: sql<number>`sum(case when not exists (select 1 from review_assignment ra where ra.abstract_id = abstract.id) then 1 else 0 end)`,
+                noReviewer: sql<number>`sum(case when abstract.status not in ('accepted', 'rejected') and not exists (select 1 from review_assignment ra where ra.abstract_id = abstract.id) then 1 else 0 end)`,
                 undecided: sql<number>`sum(case when not exists (select 1 from decision d where d.abstract_id = abstract.id) then 1 else 0 end)`,
               })
               .from(schema.abstract)

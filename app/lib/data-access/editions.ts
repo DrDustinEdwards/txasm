@@ -25,6 +25,8 @@ import { submissionWindow } from "./abstract-rules";
 import { assertStageReady, createEditionSetup, EDITION_COLUMNS } from "./edition-setup";
 import { publicEditionSummary, type PublicMeeting } from "./public-abstracts";
 import { realMeeting } from "./real-only";
+import { membershipEnd } from "./membership";
+import { runBatch } from "@dustinedwards/site-runtime/d1";
 
 /** One public meeting's accepted abstracts by how they were presented: what the Meetings page chart draws. */
 export interface AbstractMix {
@@ -214,7 +216,29 @@ export function createEditions(db: DB) {
       }
 
       if (Object.keys(set).length > 0) {
-        await db.update(schema.edition).set(set).where(eq(schema.edition.id, editionId));
+        const save = db.update(schema.edition).set(set).where(eq(schema.edition.id, editionId));
+        const ends = patch.meetingEndsAt;
+        if (ends === undefined || ends?.getTime() === row.meetingEndsAt?.getTime()) await save;
+        else {
+          // A membership runs a year past its meeting's end (membershipEnd), so it moves with that date; with no end
+          // date it runs a year from the registration.
+          await runBatch(db, [
+            save,
+            db
+              .update(schema.membership)
+              .set({
+                endsAt: ends
+                  ? membershipEnd(ends, ends)
+                  : sql`cast(strftime('%s', starts_at / 1000, 'unixepoch', '+1 year') as integer) * 1000 + starts_at % 1000`,
+              })
+              .where(
+                and(
+                  eq(schema.membership.editionId, editionId),
+                  eq(schema.membership.kind, "registration"),
+                ),
+              ),
+          ]);
+        }
       }
       return this.getById(actor, editionId);
     },

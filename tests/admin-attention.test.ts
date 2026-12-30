@@ -137,7 +137,7 @@ before(async () => {
   // Meeting B owes one registration; the archived meeting's unpaid one is not counted.
   await registration("b-unpaid", "ed-b", "cat-b", "active", "unpaid", 9500, null, null, null);
   await registration("o-unpaid", "ed-old", "cat-o", "active", "unpaid", 9500, null, null, null);
-  // Abstracts of A: two with no reviewer (one withdrawn, one draft left out), one decided, one reviewed and overdue.
+  // Abstracts of A: two with no reviewer (one withdrawn, one draft and one decided left out), one reviewed and overdue.
   const abstract = (id: string, status: string) =>
     run(
       "INSERT INTO abstract (id, edition_id, submitter_id, title, status, submitted_at, created_at, updated_at) VALUES (?, 'ed-a', 'u-auth', ?, ?, 1, 1, 1)",
@@ -176,7 +176,7 @@ test("an admin's counts are the meetings' own, and a finished meeting counts for
   assert.equal(a.refundsDue, 4);
   // Nobody assigned, as the Reviewers page lists them: two submitted and the accepted one; the withdrawn and the
   // draft are not waiting for a reviewer.
-  assert.equal(a.noReviewer, 3);
+  assert.equal(a.noReviewer, 2);
   // One assignment unsent past the meeting's review deadline; the sent one is not overdue.
   assert.equal(a.reviewsOverdue, 1);
   // Not a draft or withdrawn and no decision recorded: the two without a reviewer and the two in review.
@@ -205,7 +205,7 @@ test("each count shows only to a person who may act on it", async () => {
   assert.equal(chair.meetings.length, 1);
   // A chair of A runs its registrations and its reviews, and reads no contact messages.
   assert.equal(chair.meetings[0]!.balanceDue, 2);
-  assert.equal(chair.meetings[0]!.noReviewer, 3);
+  assert.equal(chair.meetings[0]!.noReviewer, 2);
   assert.equal(chair.messagesWaiting, null);
 
   // A treasurer with Registrations and Messages sees money for every meeting and none of the abstracts' work.
@@ -268,7 +268,7 @@ test("the home's tiles name the page that resolves each count, worst first", asy
       ["Refunds Due", 4, "/admin/editions/ed-a/registrations?show=refund"],
       ["Balance Due", 2, "/admin/editions/ed-a/registrations?show=unpaid"],
       ["Balance Due", 1, "/admin/editions/ed-b/registrations?show=unpaid"],
-      ["No Reviewer", 3, "/admin/editions/ed-a/review?show=none"],
+      ["No Reviewer", 2, "/admin/editions/ed-a/review?show=none"],
       ["Decisions Waiting", 4, "/admin/editions/ed-a/decisions?show=undecided"],
       ["Messages Waiting", 2, "/admin/messages?show=waiting"],
       ["Unlinked Names", 3, "/admin/people/review"],

@@ -62,7 +62,9 @@ const spec: ListSpec<Abstract> = {
         {
           value: "none",
           label: "No Reviewer Yet",
-          test: (a) => a.assignmentCount === 0 && a.status !== "withdrawn",
+          // A decided abstract no longer waits for a reviewer; the home's count leaves it out the same way.
+          test: (a) =>
+            a.assignmentCount === 0 && !["withdrawn", "accepted", "rejected"].includes(a.status),
         },
         {
           value: "waiting",
