@@ -130,7 +130,8 @@ export function createReviewAssign(db: DB) {
         perEntry: perAbstract,
         most,
       });
-      await assignReviews(
+      // How many were written, not how many were planned: a pair another chair assigned meanwhile is theirs.
+      const written = await assignReviews(
         db,
         actor,
         editionId,
@@ -141,7 +142,7 @@ export function createReviewAssign(db: DB) {
         seats.set(abstractId, (seats.get(abstractId) ?? 0) + 1);
       }
       return {
-        assigned: plan.length,
+        assigned: written,
         short: entries.filter((entry) => (seats.get(entry.id) ?? 0) < perAbstract).length,
         own: own.size,
       };

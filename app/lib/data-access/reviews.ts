@@ -107,23 +107,29 @@ export function createReviews(db: DB) {
       if (!grant) throw new ValidationError("That person is not a reviewer for this meeting.");
 
       try {
-        const [created] = await db
-          .insert(schema.reviewAssignment)
-          .values({
-            editionId: abs.editionId,
-            abstractId: input.abstractId,
-            reviewerId: input.reviewerId,
-            assignedById: actor.userId,
-            dueAt: input.dueAt,
-          })
-          .returning();
-        // A submitted abstract with a reviewer is under review, the same as when the author submits one that has a reviewer.
-        await db
-          .update(schema.abstract)
-          .set({ status: "under_review" })
-          .where(
-            and(eq(schema.abstract.id, input.abstractId), eq(schema.abstract.status, "submitted")),
-          );
+        // One batch, so an assignment is never left on an abstract that did not move with it. A submitted abstract with
+        // a reviewer is under review, the same as when the author submits one that has a reviewer.
+        const [[created]] = await db.batch([
+          db
+            .insert(schema.reviewAssignment)
+            .values({
+              editionId: abs.editionId,
+              abstractId: input.abstractId,
+              reviewerId: input.reviewerId,
+              assignedById: actor.userId,
+              dueAt: input.dueAt,
+            })
+            .returning(),
+          db
+            .update(schema.abstract)
+            .set({ status: "under_review" })
+            .where(
+              and(
+                eq(schema.abstract.id, input.abstractId),
+                eq(schema.abstract.status, "submitted"),
+              ),
+            ),
+        ]);
         return created;
       } catch (error) {
         if (isUniqueViolation(error)) {
