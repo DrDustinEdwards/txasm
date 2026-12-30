@@ -88,6 +88,8 @@ export type PaymentEvent =
       /** Money the provider says went back to the payer under it, when it says. */
       returnedCents: number | null;
       respondBy: Date | null;
+      /** When the provider last changed the case, when it says: an event older than what is on file is late. */
+      changedAt: Date | null;
     }
   // The provider reversed a capture: the money left the account.
   | {

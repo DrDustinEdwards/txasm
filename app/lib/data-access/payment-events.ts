@@ -4,9 +4,9 @@ import type { Capture, PaymentProviderId } from "../payments/provider";
 import type { DB } from "./core";
 import { providerIs } from "./payment-flags";
 import { createPaymentRecords } from "./payment-records";
-import { endAttempt, giveUp } from "./payment-attempts";
+import { claimAttempt, endAttempt, giveUp, stillOwed } from "./payment-attempts";
 import { refundCapture, type ReportedRefund } from "./payment-refunds";
-import { type Payment, settle, stillOwed } from "./payments";
+import { type Payment, settle } from "./payments";
 
 // A checkout never approved is closed after this long without asking the provider: PayPal keeps an unapproved order for
 // 6 hours. A capture that still lands on it afterwards counts all the same (payments.ts's OPEN).
@@ -89,16 +89,10 @@ export function createPaymentEvents(db: DB) {
     /** The provider says the capture is waiting: no second checkout starts for these registrations. */
     async pending(provider: PaymentProviderId, orderId: string) {
       // Written for one already pending too, which sends it to the back of the scheduled check's line.
-      await db
-        .update(schema.payment)
-        .set({ status: "pending", updatedAt: new Date() })
-        .where(
-          and(
-            providerIs(provider),
-            eq(schema.payment.providerOrderId, orderId),
-            inArray(schema.payment.status, ["created", "pending"]),
-          ),
-        );
+      await claimAttempt(
+        db,
+        and(providerIs(provider), eq(schema.payment.providerOrderId, orderId)),
+      );
     },
 
     async completed(provider: PaymentProviderId, orderId: string, capture: Capture) {

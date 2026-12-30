@@ -7,6 +7,7 @@ import {
   paymentProvider,
   startCheckout,
 } from "../app/lib/payments/checkout.server";
+import { reconcilePayment } from "../app/lib/payments/reconcile.server";
 import { countingLimiter } from "./rate-limiter";
 import {
   admin,
@@ -521,4 +522,45 @@ test("a link that says payment=paid shows the notice only when one of the payer'
   assert.equal(paymentNoticeFor("stale", []), "stale");
   assert.equal(paymentNoticeFor("nonsense", [{ paymentStatus: "paid" }]), null);
   assert.equal(paymentNoticeFor(null, [{ paymentStatus: "paid" }]), null);
+});
+
+test("a capture that stops halfway leaves the attempt pending, on the payer's return and in the scheduled check", async () => {
+  await register(mentor);
+  const { paymentId, orderId } = await start(mentor);
+  const stops = {
+    ...provider(),
+    capture: async () => {
+      throw new Error("the request ended");
+    },
+  };
+  await assert.rejects(finishCheckout(da, stops, mentor, paymentId, false), /request ended/);
+  assert.equal((await payment(paymentId))?.status, "pending");
+
+  await db.prepare("UPDATE payment SET status = 'created' WHERE id = ?").bind(paymentId).run();
+  const held = paypal.orders.get(orderId);
+  assert.ok(held);
+  held.approved = true;
+  const row = await events.byId(paymentId);
+  assert.ok(row);
+  await assert.rejects(reconcilePayment(events, stops, row), /request ended/);
+  assert.equal((await payment(paymentId))?.status, "pending");
+});
+
+test("an attempt closed between the read and the capture is not captured", async () => {
+  await register(mentor);
+  const { paymentId } = await start(mentor);
+  const closing = {
+    ...da,
+    payments: {
+      ...da.payments,
+      forCapture: async (actor: typeof mentor, id: string) => {
+        const read = await da.payments.forCapture(actor, id);
+        await db.prepare("UPDATE payment SET status = 'failed' WHERE id = ?").bind(id).run();
+        return read;
+      },
+    },
+  };
+  const asked = paypal.to(/\/capture$/).length;
+  assert.equal(await finishCheckout(closing, provider(), mentor, paymentId, false), "stale");
+  assert.equal(paypal.to(/\/capture$/).length, asked);
 });
