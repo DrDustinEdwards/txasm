@@ -193,17 +193,17 @@ export function createRegistrations(db: DB) {
             "That registration was paid and then canceled. Ask an organizer to help.",
           );
         }
-        // A payment tried for it whose answer is not known may still land: the retake waits, so it is not paid twice.
-        if (await pendingPayment(db, [existing.id])) {
-          throw new AlreadyExistsError(
-            "A payment for that registration is still being confirmed. Try again in a few minutes.",
-          );
-        }
         // Whoever controls it (the maker, or the person it was handed to) or a chair; once handed over the one who made
         // it no longer does, so cannot overwrite it.
         if (!runsRegistrations(actor, editionId) && !(await controls(db, actor, existing))) {
           throw new AlreadyExistsError(
             "Someone is already registered with that email. Ask an organizer if you need to change it.",
+          );
+        }
+        // A payment tried for it whose answer is not known may still land: the retake waits, so it is not paid twice.
+        if (await pendingPayment(db, [existing.id])) {
+          throw new AlreadyExistsError(
+            "A payment for that registration is still being confirmed. Try again in a few minutes.",
           );
         }
       }
