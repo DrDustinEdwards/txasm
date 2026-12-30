@@ -257,7 +257,7 @@ export default function AdminOfficer({ loaderData }: Route.ComponentProps) {
                 confirm={{
                   title: `Remove ${name}'s access?`,
                   body: [
-                    `${name} can no longer open the admin area. Their entry on the Branch Officers page stays.`,
+                    `${name} loses the areas opened here. A meeting role they hold stays, and so does their entry on the Branch Officers page.`,
                   ],
                   action: "Remove Access",
                 }}

@@ -10,6 +10,7 @@ import {
   AlreadyExistsError,
   authorMayEdit,
   ForbiddenError,
+  NotFoundError,
   ValidationError,
 } from "../app/lib/data-access";
 import {
@@ -486,7 +487,9 @@ test("a published PDF whose last run failed can still be renamed, and one with n
   await da.documents.recordFailed(admin, id);
   await assert.rejects(da.documents.publish(admin, id), /Generate the document/);
   await da.documents.recordReady(admin, id, { r2Key: "p.pdf", fileName: "p.pdf" });
-  await da.documents.publish(admin, id);
+  // A meeting's page publishes its own document only: another meeting's id posted to it is not found.
+  await assert.rejects(da.documents.publish(admin, id, "another-meeting"), NotFoundError);
+  await da.documents.publish(admin, id, made.id);
   await da.documents.recordFailed(admin, id);
   assert.equal((await da.documents.update(admin, id, { title: "Program" }))?.title, "Program");
 

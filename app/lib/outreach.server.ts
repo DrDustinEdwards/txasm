@@ -30,6 +30,11 @@ const MAIL_BATCH = 40;
 /** A person who was actually mailed this recently (a send made while email is off does not count) is not mailed again. */
 const RECENT_MS = 12 * 60 * 60 * 1000;
 
+// An address whose mail failed in the last 12 hours goes behind the ones not tried yet, so a batch of failures does not
+// hold the same first places on every send.
+const untriedFirst = <T>(fresh: Array<[string, T]>, recent: Map<string, unknown>) =>
+  [...fresh].sort(([a], [b]) => Number(recent.has(a)) - Number(recent.has(b)));
+
 // Each mail is claimed in the log before it goes and settled after, so a run that stops part way, or a second click at
 // the same moment, mails no one twice.
 async function sendLogged(
@@ -140,7 +145,10 @@ export async function remindPresenters(
       if (!person.registrationId && person.email) unregistered.set(person.email, person.name);
     }
   }
-  const fresh = [...unregistered].filter(([email]) => recent.get(email)?.outcome !== "sent");
+  const fresh = untriedFirst(
+    [...unregistered].filter(([email]) => recent.get(email)?.outcome !== "sent"),
+    recent,
+  );
   const batch = fresh.slice(0, MAIL_BATCH);
   const registerUrl = `${env.BETTER_AUTH_URL}/meetings/${edition.slug}/register`;
   const result = await sendLogged(
@@ -203,7 +211,10 @@ export async function presenterTimes(
       people.set(person.email, entry);
     }
   }
-  const fresh = [...people].filter(([email]) => recent.get(email)?.outcome !== "sent");
+  const fresh = untriedFirst(
+    [...people].filter(([email]) => recent.get(email)?.outcome !== "sent"),
+    recent,
+  );
   return { scheduled: slots.size, people, fresh, batch: fresh.slice(0, MAIL_BATCH) };
 }
 

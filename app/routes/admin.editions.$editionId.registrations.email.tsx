@@ -136,7 +136,10 @@ export default function EmailRegistered({ loaderData }: Route.ComponentProps) {
                 id="to"
                 name="to"
                 value={to}
-                onChange={(e) => setTo(e.currentTarget.value === "owing" ? "owing" : "all")}
+                // Not while a send is under way: its later batches go to the people it started with.
+                onChange={(e) => {
+                  if (!sending) setTo(e.currentTarget.value === "owing" ? "owing" : "all");
+                }}
                 options={[
                   { value: "all", label: `Everyone Registered (${counts.all})` },
                   { value: "owing", label: `Balance Due (${counts.owing})` },
@@ -183,7 +186,7 @@ export default function EmailRegistered({ loaderData }: Route.ComponentProps) {
             </ConfirmButton>
             {sending ? (
               <Text as="span" size="small" role="status">
-                {reached} of {people} sent. Keep this page open.
+                {reached} of {people} done. Keep this page open.
               </Text>
             ) : null}
           </div>

@@ -333,11 +333,13 @@ export function createDocuments(db: DB) {
       return { id, r2Key: row.r2Key, source: row.source };
     },
 
-    async publish(actor: Actor, id: string) {
+    /** Publishes a document. From a meeting's page the meeting is named, and another meeting's document is not found. */
+    async publish(actor: Actor, id: string, editionId?: string) {
       const row = await db.query.document.findFirst({
         where: eq(schema.document.id, id),
       });
-      if (!row) throw new NotFoundError();
+      if (!row || (editionId !== undefined && row.editionId !== editionId))
+        throw new NotFoundError();
       assertDocumentWrite(actor, row.editionId);
       assertPublishable(row);
       await db

@@ -68,12 +68,13 @@ function adminTools(env: Env, purge: Purge): Record<string, Tool> {
     async (args: Args): Promise<unknown> =>
       plainly(async () => run(await adminActor(env), args));
   // A tool that changes what the public pages show: once it has really run (not a dry_run), the stored pages are
-  // purged, as an admin page's write does (the gateway purges only paths under /admin, never /api/admin).
-  const writes = (name: string, run: (actor: Actor, args: Args) => Promise<unknown>) =>
+  // purged, as an admin page's write does (the gateway purges only paths under /admin, never /api/admin). The answer
+  // says whether the purge went through, so a caller knows when the public pages may still show the old text.
+  const writes = (name: string, run: (actor: Actor, args: Args) => Promise<object>) =>
     tool(async (actor, args) => {
       const result = await run(actor, args);
-      if (!flag(args, "dry_run")) await purge(`admin api ${name}`);
-      return result;
+      if (flag(args, "dry_run")) return result;
+      return { ...result, purged: (await purge(`admin api ${name}`)) === true };
     });
   return {
     whats_next: {

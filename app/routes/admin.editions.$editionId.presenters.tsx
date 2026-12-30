@@ -37,6 +37,7 @@ type PresenterRow = {
   code: string | null;
   title: string;
   registered: boolean;
+  registrationId: string | null;
   hasEmail: boolean;
   emailed: { at: Date | number | string; outcome: string } | null;
 };
@@ -80,18 +81,24 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       code: abs.code,
       title: abs.title,
       registered: Boolean(p.registrationId),
+      registrationId: p.registrationId,
       hasEmail: p.email !== null,
       emailed: p.email ? (emailed.get(p.email) ?? null) : null,
     })),
   );
   const { matching: _matching, ...list } = queryList(rows, new URL(request.url), spec);
-  const unregistered = rows.filter((row) => !row.registered).length;
+  // Who the reminder reaches: each unregistered presenter with an address once, however many abstracts they present.
+  const unregistered = new Set(
+    abstracts.flatMap((abs) =>
+      abs.presenters.flatMap((p) => (!p.registrationId && p.email ? [p.email] : [])),
+    ),
+  ).size;
   // The abstracts with a slot on the published program: the ones whose presenters can be sent their times.
   const slots = await da.program.slotsFor(abstracts.map((abs) => abs.abstractId));
   return {
     edition,
     list,
-    registered: rows.length - unregistered,
+    registered: rows.filter((row) => row.registered).length,
     unregistered,
     scheduled: slots.size,
   };
@@ -163,7 +170,7 @@ export default function EditionPresenters({ loaderData }: Route.ComponentProps) 
       cell: (row) =>
         row.registered ? (
           <Pill tone="ok">
-            <Link to={`${base}/registrations?q=${encodeURIComponent(row.name)}`}>Registered</Link>
+            <Link to={`${base}/registrations/${row.registrationId}`}>Registered</Link>
           </Pill>
         ) : (
           <Pill tone="warn">Not Registered</Pill>

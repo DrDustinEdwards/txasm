@@ -121,7 +121,10 @@ export function createMemberList(db: DB) {
           db
             .update(schema.memberListEntry)
             .set({ personId: topIn(parent, personId) })
-            .where(eq(schema.memberListEntry.id, row.id)),
+            // Only a line still waiting: one another officer joined to someone meanwhile is left with them.
+            .where(
+              and(eq(schema.memberListEntry.id, row.id), isNull(schema.memberListEntry.personId)),
+            ),
         );
       }
       if (!dryRun) {
@@ -227,7 +230,9 @@ export function createMemberList(db: DB) {
         db
           .update(schema.memberListEntry)
           .set({ personId: target, spellingAdded: newSpelling })
-          .where(eq(schema.memberListEntry.id, row.id)),
+          .where(
+            and(eq(schema.memberListEntry.id, row.id), isNull(schema.memberListEntry.personId)),
+          ),
       );
       if (newSpelling) {
         const printed = `${rows[0].given.trim()} ${rows[0].family.trim()}`;
