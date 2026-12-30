@@ -47,7 +47,7 @@ export async function runChange(
             ? reviewed
             : -1,
           // What the review said would be kept past the refund date: a date that passed since asks again too.
-          /^\d+$/.test(kept) ? Number(kept) : undefined,
+          /^\d+$/.test(kept) ? Number(kept) : -1,
         );
       } catch (error) {
         if (!(error instanceof PriceMovedError)) throw error;
