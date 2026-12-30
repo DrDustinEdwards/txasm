@@ -1,3 +1,4 @@
+import { OFFICER_AREA_NAMES } from "../officer-areas";
 import { PAGES } from "../page-names";
 
 // Who a card is for: the one tag it shows, and the values the filter row offers.
@@ -25,15 +26,7 @@ export type FeatureSection = {
 };
 
 // The names of the parts of the admin area an admin can open to an officer (Branch Officers page).
-// tests/admin-features checks these against OFFICER_AREA_NAMES in the data access.
-export const AREA_NAMES = {
-  meetings: "Meetings",
-  registrations: "Registrations and Payments",
-  people: "Members and People",
-  awards: "Awards",
-  content: "Site Content",
-  messages: "Messages",
-} as const;
+export const AREA_NAMES = OFFICER_AREA_NAMES;
 
 export const HOME = { to: "/admin", label: "Home" } as const;
 export const SETTINGS = { to: "/admin/settings", label: "Settings" } as const;

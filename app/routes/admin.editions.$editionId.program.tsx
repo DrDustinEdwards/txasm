@@ -63,7 +63,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   ]);
   // Anything the printed program shows that is not as it was when the file was made puts the file out of date.
   const stale =
-    made?.record.generatedAt && !(await madeFrom(env.BOOKS, made.r2Key, source))
+    // A file store that cannot be read leaves the file's freshness unknown: the page opens and says it may be out of date.
+    made?.record.generatedAt && !(await madeFrom(env.BOOKS, made.r2Key, source).catch(() => false))
       ? { changedAt: new Date() }
       : {};
   const document = made && {
@@ -121,7 +122,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   // Publish the generated program document to public.
   if (intent === "document-publish") {
     try {
-      await da.documents.publish(actor, String(form.get("documentId") ?? ""));
+      await da.documents.publish(actor, String(form.get("documentId") ?? ""), editionId);
       return { ok: "The program is published." };
     } catch (error) {
       return formError(error);

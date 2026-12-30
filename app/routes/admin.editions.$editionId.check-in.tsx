@@ -71,13 +71,20 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   try {
     if (intent === "scan") {
       // The desk scanned a code: the person is checked in at once, and an earlier arrival is told, not repeated.
-      const row = await da.checkIn.byCode(actor, params.editionId, String(form.get("code") ?? ""));
+      const code = String(form.get("code") ?? "");
+      let row = await da.checkIn.byCode(actor, params.editionId, code);
+      if (row.status !== "canceled" && !row.checkedInAt) {
+        if (await da.registrations.checkIn(actor, params.editionId, row.id, true)) {
+          return { scan: { name: row.name, result: "in" as const, owing: row.balanceCents > 0 } };
+        }
+        // Another desk's scan, or a cancellation, landed first: the answer is what is true now.
+        row = await da.checkIn.byCode(actor, params.editionId, code);
+      }
       if (row.status === "canceled")
         return { scan: { name: row.name, result: "canceled" as const } };
       if (row.checkedInAt) {
         return { scan: { name: row.name, result: "already" as const, at: row.checkedInAt } };
       }
-      await da.registrations.checkIn(actor, params.editionId, row.id, true);
       return {
         scan: { name: row.name, result: "in" as const, owing: row.balanceCents > 0 },
       };

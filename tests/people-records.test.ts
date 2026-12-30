@@ -2,7 +2,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Miniflare } from "miniflare";
 import type { Actor } from "../app/lib/data-access";
-import { meetingsAttended } from "../app/lib/data-access/people-activity";
+import { isActive, meetingsAttended } from "../app/lib/data-access/people-activity";
 import { personIdForEmail } from "../app/lib/data-access/people-find";
 import { getDb } from "../app/db/index.server";
 import { insertUser, openTestData } from "./d1";
@@ -295,4 +295,13 @@ test("the unlinked-names count leaves out a test meeting", async () => {
     "INSERT INTO meeting_role (id, edition_id, role, name, created_at, updated_at) VALUES ('mr-t', 'ed-t', 'judge', 'Only Testing', 1, 1)",
   );
   assert.equal(await da.people.countUnlinkedNames(admin), before);
+});
+
+test("the active window counts whole months back, to the month's last day when the day does not exist", () => {
+  const may31 = Date.UTC(2027, 4, 31);
+  // Three months before May 31 is February 28: March 1 and 2 are inside the window, February 27 is not.
+  assert.equal(isActive(Date.UTC(2027, 2, 1), 3, may31), true);
+  assert.equal(isActive(Date.UTC(2027, 1, 28), 3, may31), true);
+  assert.equal(isActive(Date.UTC(2027, 1, 27), 3, may31), false);
+  assert.equal(isActive(Date.UTC(2026, 4, 15), 12, Date.UTC(2027, 4, 15)), true);
 });

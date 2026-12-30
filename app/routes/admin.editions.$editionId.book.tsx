@@ -115,7 +115,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       return { ok: "Reopened for editing.", book };
     }
     if (intent === "pdf-publish") {
-      await da.documents.publish(actor, String(form.get("documentId") ?? ""));
+      await da.documents.publish(actor, String(form.get("documentId") ?? ""), editionId);
       return { ok: "The abstract book PDF is published." };
     }
     return { error: "Unknown action." };

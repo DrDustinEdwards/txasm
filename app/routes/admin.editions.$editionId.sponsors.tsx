@@ -49,8 +49,9 @@ function specFor(tiers: readonly string[]): ListSpec<SponsorRow> {
         label: "Tier",
         options: [
           { value: "all", label: "All Tiers", test: () => true },
+          // Prefixed, so a tier an organizer named "all" or "none" is not taken for the two choices around it.
           ...tiers.map((tier) => ({
-            value: tier,
+            value: `t:${tier}`,
             label: tier,
             test: (row: SponsorRow) => row.tier === tier,
           })),

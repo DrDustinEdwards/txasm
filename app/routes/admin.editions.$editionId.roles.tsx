@@ -213,7 +213,7 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
               confirm={{
                 title: `Remove ${who} as ${role?.one ?? grant.role}?`,
                 body: [
-                  `${who} can no longer use this meeting's ${(role?.one ?? grant.role).toLowerCase()} pages. Their account is not deleted.`,
+                  `${who} loses the ${(role?.one ?? grant.role).toLowerCase()} role for this meeting. Any other role they hold stays, and their account is not deleted.`,
                 ],
                 action: "Remove Role",
               }}

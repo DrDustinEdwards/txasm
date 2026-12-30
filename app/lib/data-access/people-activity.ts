@@ -72,7 +72,12 @@ export async function lastActive(db: DB, only?: string): Promise<Map<string, num
 export function isActive(at: number | null | undefined, months: number, now = Date.now()): boolean {
   if (!at) return false;
   const since = new Date(now);
+  // From the 1st, then back to the day or the month's last: May 31 less three months is February 28, not March 3.
+  const day = since.getUTCDate();
+  since.setUTCDate(1);
   since.setUTCMonth(since.getUTCMonth() - months);
+  const last = new Date(Date.UTC(since.getUTCFullYear(), since.getUTCMonth() + 1, 0)).getUTCDate();
+  since.setUTCDate(Math.min(day, last));
   return at >= since.getTime();
 }
 

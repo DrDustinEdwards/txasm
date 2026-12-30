@@ -319,7 +319,8 @@ test("a tool that really changes something purges the stored pages, and a previe
     dry_run: false,
   });
   assert.deepEqual(reasons, [], "a preview or a refused write drops nothing");
-  await run("load_member_list", { dry_run: false });
+  // A write's answer says the purge went through.
+  assert.equal((await run("load_member_list", { dry_run: false })).data?.purged, true);
   const purged = await run("refresh_cache", { dry_run: false });
   assert.deepEqual(reasons, ["admin api load_member_list", "admin api refresh_cache"]);
   assert.equal(purged.data?.purged, true);
