@@ -37,12 +37,12 @@ function requireRecipientWriter(actor: Actor, editionId: string | null): void {
 // The award pages print a school year with an en dash, so a year copied from one is read as typed with a hyphen.
 const hyphened = (year: string) => year.replace(/[\u2012-\u2015]/g, "-");
 
-/** The rows of a year: "2025", or a school year however it is stored ("2025-26" and "2025-2026" are one). */
+/** The rows of a year: "2025", or a school year however it is stored ("2025-26" and "2025-2026" are one, as are "1999-00" and "1999-2000"). */
 function inYear(typed: string): SQL {
   const { year } = schema.awardRecipient;
   const [, from, to] = /^(\d{4})-(?:\d{2})?(\d{2})$/.exec(hyphened(typed)) ?? [];
   return from
-    ? sql`${year} in (${`${from}-${to}`}, ${`${from}-${from.slice(0, 2)}${to}`})`
+    ? sql`${year} in (${`${from}-${to}`}, ${`${from}-${String(Number(from) + 1).slice(0, 2)}${to}`})`
     : eq(year, typed);
 }
 

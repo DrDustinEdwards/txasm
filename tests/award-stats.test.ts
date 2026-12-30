@@ -60,6 +60,8 @@ test("a year's winners are listed by place, and a school year is found however i
     ["1st", "Zed First", "2025-26"],
     ["1st", "Long Form", "2025-2026"],
     ["1st", "Other Year", "2025"],
+    ["1st", "Century Short", "1999-00"],
+    ["1st", "Century Long", "1999-2000"],
   ])
     await da.awardRecipients.create(admin, { awardId: award.id, year, personName, placement });
   const { years } = await da.awards.getBySlug("places");
@@ -75,6 +77,8 @@ test("a year's winners are listed by place, and a school year is found however i
   for (const typed of ["2025-26", "2025–26", "2025-2026", "2025–2026"])
     assert.deepEqual(await found(typed), season, typed);
   assert.deepEqual(await found("2025"), ["Other Year"]);
+  for (const typed of ["1999-00", "1999-2000"])
+    assert.deepEqual(await found(typed), ["Century Long", "Century Short"], typed);
   assert.deepEqual(await found("", "2025–26"), ["Amy Second", "Zed First"]);
 });
 
