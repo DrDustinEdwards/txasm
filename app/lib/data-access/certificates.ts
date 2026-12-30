@@ -1,5 +1,5 @@
 import { normalizeName } from "./people-names";
-import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { dateRange } from "../meeting-display";
 import { placeholdersIn } from "../print-page";
@@ -394,7 +394,16 @@ export function createCertificates(db: DB) {
       await db
         .insert(schema.editionCertificate)
         .values({ editionId, ...set })
-        .onConflictDoUpdate({ target: schema.editionCertificate.editionId, set });
+        // Only over wording that is still empty: what another chair typed since the check above stays.
+        .onConflictDoUpdate({
+          target: schema.editionCertificate.editionId,
+          set,
+          setWhere: and(
+            ...WORDING_FIELDS.map(
+              (f) => sql`trim(coalesce(${schema.editionCertificate[f]}, '')) = ''`,
+            ),
+          ),
+        });
     },
 
     /**
