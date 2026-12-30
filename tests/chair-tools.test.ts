@@ -70,12 +70,18 @@ test("a spreadsheet cell is quoted and a formula is disarmed", async () => {
 });
 
 test("bulk assign goes through the conflict rules and reports what it skipped", async () => {
+  // A pair another chair assigns in the same moment (a trigger stands in for them) is not counted as this click's.
+  const d1 = await mf.getD1Database("DB");
+  await d1.exec(
+    "CREATE TRIGGER assigned_meanwhile BEFORE INSERT ON review_assignment WHEN NEW.abstract_id = 'a1' BEGIN INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('raced', NEW.edition_id, NEW.abstract_id, NEW.reviewer_id, 1, 1); END",
+  );
   const result = await da.chairTools.assignMany(chair, {
     editionId: "ed",
     abstractIds: ["a1", "a2", "a3", "missing"],
     reviewerId: "u-rev",
   });
-  assert.equal(result.assigned, 2);
+  await d1.exec("DROP TRIGGER assigned_meanwhile");
+  assert.equal(result.assigned, 1);
   assert.deepEqual(result.skipped.map((s) => s.abstractId).sort(), ["a3", "missing"]);
   assert.match(result.skipped.find((s) => s.abstractId === "a3")?.reason ?? "", /Conflict/);
 
