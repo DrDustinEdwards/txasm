@@ -442,3 +442,25 @@ test("a cell garbled by a Windows-1252 round trip is put back, and nothing else 
   assert.equal(line?.family, "Cañelas");
   assert.equal(line?.affiliation, "Texas Woman’s University");
 });
+
+test("two waiting lines of one name are joined one at a time", async () => {
+  await person("p-ode", "Ode Marsh", "Texas Tech University");
+  const csv = `Email,First,Last,Membership,Affiliation
+ode1@example.org,Ode,Marsh,Student,Rice University
+ode2@example.org,Ode,Marsh,Student,Baylor University
+`;
+  await run(stagingSql(readMemberListCsv(csv), "2026-12-12"));
+  await da.memberList.loadMemberList(admin);
+  await assert.rejects(da.memberList.waitingNamed(nobody, ["Ode Marsh"]), ForbiddenError);
+  const lines = (await da.memberList.waitingNamed(admin, ["Ode Marsh"])).get("ode marsh") ?? [];
+  assert.deepEqual(lines.map((l) => l.email).sort(), ["ode1@example.org", "ode2@example.org"]);
+  const one = lines.find((l) => l.email === "ode1@example.org")?.id;
+  assert.equal(await da.memberList.linkMemberListPeople(admin, "Ode Marsh", "p-ode", one), 1);
+  assert.equal(await personOf("ode1@example.org"), "p-ode");
+  assert.equal(await personOf("ode2@example.org"), null);
+  // A line that is gone, or a form with none, joins nobody.
+  await assert.rejects(
+    da.memberList.linkMemberListPeople(admin, "Ode Marsh", "p-ode", ""),
+    /No waiting line/,
+  );
+});

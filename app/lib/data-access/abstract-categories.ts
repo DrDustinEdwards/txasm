@@ -45,9 +45,9 @@ export function createAbstractCategories(db: DB) {
           sql`lower(${schema.abstractCategory.name}) = ${name.toLowerCase()}`,
         ),
       });
-      if (existing) {
-        throw new AlreadyExistsError(`A category named "${name}" already exists for this meeting.`);
-      }
+      const taken = () =>
+        new AlreadyExistsError(`A category named "${name}" already exists for this meeting.`);
+      if (existing) throw taken();
 
       const edition = await db.query.edition.findFirst({
         columns: { id: true },
@@ -62,7 +62,10 @@ export function createAbstractCategories(db: DB) {
           name,
           sortOrder: input.sortOrder ?? 0,
         })
+        // The database settles two adds at once: the second writes nothing.
+        .onConflictDoNothing()
         .returning();
+      if (!created) throw taken();
       return created;
     },
 

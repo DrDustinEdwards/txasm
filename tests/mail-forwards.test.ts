@@ -136,3 +136,11 @@ test("the mail handler forwards to every inbox, refuses an unknown address and f
   const none = message("admin@txasm.test", ["one@inbox.test", "two@inbox.test"]);
   await assert.rejects(handleMail(none, env), /could not be forwarded to any inbox/);
 });
+
+test("the same inbox added twice at once is one row, and the second is told so", async () => {
+  const add = () => da.mailForwards.add(admin, { address: "twice", destination: "t@inbox.test" });
+  const done = await Promise.allSettled([add(), add()]);
+  const refused = done.filter((r) => r.status === "rejected");
+  assert.equal(refused.length, 1);
+  assert.ok(refused[0].reason instanceof AlreadyExistsError, String(refused[0].reason));
+});

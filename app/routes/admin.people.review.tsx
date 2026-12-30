@@ -35,6 +35,8 @@ type Suggestion = {
   source: string;
   /** For a membership list name: the people on file under it, any of whom the admin can say it is. */
   onFile?: { id: string; name: string; institution: string | null }[];
+  /** The list's waiting lines under that name: each is said to be that person on its own. */
+  lines?: { id: string; email: string }[];
 };
 
 /** The table's address: ?q=&source=&sort=&dir=&page=. */
@@ -66,10 +68,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireArea(request, "people");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const { officers, authors, members } = await da.people.listToReview(actor);
-  const onFile = await da.memberList.peopleNamed(
-    actor,
-    members.suggestions.map((s) => s.names[0] ?? ""),
-  );
+  const named = members.suggestions.map((s) => s.names[0] ?? "");
+  const [onFile, lines] = await Promise.all([
+    da.memberList.peopleNamed(actor, named),
+    da.memberList.waitingNamed(actor, named),
+  ]);
   const all: Suggestion[] = [
     ...officers.suggestions.map((s, i) => ({ ...s, id: `o${i}`, source: OFFICERS })),
     ...authors.suggestions.map((s, i) => ({ ...s, id: `a${i}`, source: AUTHORS })),
@@ -78,6 +81,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       id: `m${i}`,
       source: MEMBERS,
       onFile: onFile.get(normalizeName(s.names[0] ?? "")) ?? [],
+      lines: lines.get(normalizeName(s.names[0] ?? "")) ?? [],
     })),
   ];
   const { matching: _matching, ...list } = queryList(all, new URL(request.url), spec);
@@ -97,6 +101,7 @@ export async function action({ request, context }: Route.ActionArgs) {
         actor,
         name,
         String(form.get("personId") ?? ""),
+        String(form.get("lineId") ?? ""),
       );
       return {
         ok: `${name}: ${linked} ${linked === 1 ? "line" : "lines"} of the membership list filed.`,
@@ -162,16 +167,20 @@ export default function NamesToReview({ loaderData }: Route.ComponentProps) {
             <ButtonLink to={`/admin/people?q=${encodeURIComponent(row.names[0] ?? "")}`} size="sm">
               Find<span className="cap-sr-only"> {row.names[0]} in People</span>
             </ButtonLink>
-            {row.onFile?.length === 1 ? (
-              <Form method="post">
-                <input type="hidden" name="intent" value="same" />
-                <input type="hidden" name="name" value={row.names[0] ?? ""} />
-                <input type="hidden" name="personId" value={row.onFile[0].id} />
-                <button type="submit" className="cap-btn" data-size="sm" disabled={submitting}>
-                  Same Person<span className="cap-sr-only"> as {row.onFile[0].name} on file</span>
-                </button>
-              </Form>
-            ) : null}
+            {row.onFile?.length === 1
+              ? row.lines?.map((line, _i, lines) => (
+                  <Form key={line.id} method="post">
+                    <input type="hidden" name="intent" value="same" />
+                    <input type="hidden" name="name" value={row.names[0] ?? ""} />
+                    <input type="hidden" name="personId" value={row.onFile?.[0]?.id} />
+                    <input type="hidden" name="lineId" value={line.id} />
+                    <button type="submit" className="cap-btn" data-size="sm" disabled={submitting}>
+                      Same Person{lines.length > 1 ? `: ${line.email}` : null}
+                      <span className="cap-sr-only"> as {row.onFile?.[0]?.name} on file</span>
+                    </button>
+                  </Form>
+                ))
+              : null}
             {row.source === MEMBERS ? (
               <Form method="post">
                 <input type="hidden" name="intent" value="add" />

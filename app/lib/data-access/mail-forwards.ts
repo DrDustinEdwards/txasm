@@ -98,17 +98,20 @@ export function createMailForwards(db: DB) {
         .from(schema.mailForward)
         .where(eq(schema.mailForward.address, address));
       const key = (inbox: string | null) => inbox?.toLowerCase() ?? null;
-      if (same.some((row) => key(row.destination) === key(destination))) {
-        throw new AlreadyExistsError(
+      const taken = () =>
+        new AlreadyExistsError(
           destination
             ? "This address already forwards to that inbox."
             : "This address already reaches every current officer.",
         );
-      }
+      if (same.some((row) => key(row.destination) === key(destination))) throw taken();
       const [row] = await db
         .insert(schema.mailForward)
         .values({ address, destination })
+        // The database settles two adds at once: the second writes nothing.
+        .onConflictDoNothing()
         .returning();
+      if (!row) throw taken();
       return row;
     },
 
