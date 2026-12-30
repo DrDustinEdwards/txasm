@@ -59,7 +59,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   // The page of people, the count, the staged addresses and their problems side by side rather than one trip after
   // another. The problems are the staged contact addresses that could not be attached, a page at a time (?problems=2):
   // one pass over the staged rows gives the total and the page, and with none staged it is a single read.
-  const pageOf = (page: number) =>
+  const readPage = (page: number) =>
     da.people.page(actor, {
       q: state.q,
       show: state.filters.show as "all" | "no-email",
@@ -69,7 +69,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       offset: (page - 1) * PER_PAGE,
     });
   const [first, all, staged, problems, typed] = await Promise.all([
-    pageOf(state.page),
+    readPage(state.page),
     da.people.count(actor, ""),
     da.people.stagedCount(actor),
     da.people.importProblems(actor, parsePage(url.searchParams.get("problems")), PER_PAGE),
@@ -78,7 +78,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   ]);
   const paging = pageEnvelope(state.page, PER_PAGE, first.total);
   // The last row of the last page was just removed: the page before it is shown, not an empty table.
-  const found = first.rows.length === 0 && first.total > 0 ? await pageOf(paging.pageCount) : first;
+  const found = first.rows.length === 0 && first.total > 0 ? await readPage(paging.pageCount) : first;
   const problemPaging = pageEnvelope(
     parsePage(url.searchParams.get("problems")),
     PER_PAGE,

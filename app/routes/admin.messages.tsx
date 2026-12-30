@@ -52,7 +52,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { actor } = await requireArea(request, "messages");
   const da = getDataAccess(context.get(cloudflareContext).env);
   const state = readListState(new URL(request.url), spec);
-  const pageOf = (page: number) =>
+  const readPage = (page: number) =>
     da.contactMessages.page(actor, {
       q: state.q,
       show: state.filters.show as "all" | "waiting" | "handled",
@@ -61,10 +61,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       limit: PER_PAGE,
       offset: (page - 1) * PER_PAGE,
     });
-  let found = await pageOf(state.page);
+  let found = await readPage(state.page);
   const pageCount = Math.max(1, Math.ceil(found.total / PER_PAGE));
   // The last row of the last page was just handled: the page before it is shown, not an empty table.
-  if (found.rows.length === 0 && found.total > 0) found = await pageOf(pageCount);
+  if (found.rows.length === 0 && found.total > 0) found = await readPage(pageCount);
   const everyMessage = state.q
     ? (
         await da.contactMessages.page(actor, {
