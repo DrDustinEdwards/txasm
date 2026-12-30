@@ -125,13 +125,14 @@ export function createPayPal(config: PayPalConfig, fetcher: Fetch = fetch): Paym
       throw new PaymentProviderError(`PayPal capture is ${status.toLowerCase()}`);
     const read = taken(capture);
     // A capture refunded since was still taken: the order lists its refunds, and a whole one is the capture's amount.
+    const refunds = list(payments.refunds)
+      .filter((refund) => refund.status === "COMPLETED")
+      .map((refund) => ({ id: str(refund.id), amountCents: orNull(cents(refund.amount)) ?? 0 }));
     const refundedCents =
       status === "REFUNDED"
         ? read.amountCents
-        : list(payments.refunds)
-            .filter((refund) => refund.status === "COMPLETED")
-            .reduce((sum, refund) => sum + (orNull(cents(refund.amount)) ?? 0), 0);
-    return { status: "completed", ...read, refundedCents };
+        : refunds.reduce((sum, refund) => sum + refund.amountCents, 0);
+    return { status: "completed", ...read, refundedCents, refunds };
   }
 
   // The provider's record of one capture, or null for one it does not know.

@@ -208,13 +208,14 @@ export function createRegistrations(db: DB) {
         }
       }
 
-      const limitedFees = [
+      const chosen = [
         { fee, quantity: 1 },
         ...priced.lines.flatMap((line) => {
           const addon = fees.find((f) => f.id === line.categoryId);
           return addon ? [{ fee: addon, quantity: line.quantity }] : [];
         }),
-      ].filter((line) => line.fee.capacity !== null);
+      ];
+      const limitedFees = chosen.filter((line) => line.fee.capacity !== null);
       for (const { fee: limited, quantity } of limitedFees) {
         const refusal = noPlaces(limited, await taken(limited), quantity);
         if (refusal) throw new ValidationError(refusal);
@@ -314,15 +315,12 @@ export function createRegistrations(db: DB) {
           ),
           ...(await membershipWrites(db, created)),
           // Two people can pass the check above at the same moment: the batch counts again with its own row in.
-          ...(limitedFees.length > 0
-            ? [
-                refuseOverLimit(
-                  db,
-                  id,
-                  limitedFees.map((line) => line.fee),
-                ),
-              ]
-            : []),
+          // Every fee chosen, not only those limited when read: a limit set since is held too.
+          refuseOverLimit(
+            db,
+            id,
+            chosen.map((line) => line.fee),
+          ),
         ]);
       } catch (error) {
         if (!refusedByBatch(error)) throw error;

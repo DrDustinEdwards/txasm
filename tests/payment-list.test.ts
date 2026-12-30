@@ -386,3 +386,23 @@ test("a check recorded by hand is listed as a payment, and leaves the list when 
   await da.registrations.setPayment(admin, mistaken.id, "unpaid");
   assert.equal(await listed(`hand-${mistaken.id}`), undefined);
 });
+
+test("two payments recorded by hand on one registration are two rows, each with its own way and number", async () => {
+  const registered = await register(admin);
+  await da.registrations.markPaid(admin, registered.id, { method: "check", ref: "301" });
+  const more = await da.registrationCategories.create(admin, EDITION.id, {
+    kind: "attendance",
+    label: "Dearer",
+    amountCents: 6000,
+  });
+  await da.registrationChanges.change(admin, registered.id, { categoryId: more.id, addons: {} });
+  await da.registrations.markPaid(admin, registered.id, { method: "invoice", ref: "302" });
+  const rows = [await listed(`hand-${registered.id}`), await listed(`hand-${registered.id}-2`)];
+  assert.deepEqual(
+    rows.map((row) => [row?.byHand, row?.captureId, row?.grossCents]),
+    [
+      ["check", "301", 4550],
+      ["invoice", "302", 1450],
+    ],
+  );
+});

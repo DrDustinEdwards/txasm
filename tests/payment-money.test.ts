@@ -9,6 +9,7 @@ import {
   ValidationError,
 } from "../app/lib/data-access";
 import { openTestData } from "./d1";
+import { actingBefore } from "./racing-db";
 
 // Money is never invisible: a payment taken behind an unpaid, canceled or re-activated registration marks it paid or
 // flags it for the organizer, a new checkout waits while one stands, an amount that differs is recorded and shown, and a
@@ -356,4 +357,50 @@ test("a payment or refund posted from an old page, or from another meeting's pag
     /changed while you were saving/,
   );
   await assert.rejects(da.registrations.requireInEdition(admin, "ed-elsewhere", id), NotFoundError);
+});
+
+test("a limit set on a fee while someone is registering for it is still held", async () => {
+  await register(mentor, "first-in@example.com");
+  const racing = actingBefore(db, /^$/, () =>
+    db.prepare("UPDATE registration_category SET capacity = 1 WHERE id = ?").bind(fee).run(),
+  );
+  await assert.rejects(
+    racing.registrations.register(mentor, ED, {
+      categoryId: fee,
+      firstName: "Late",
+      lastName: "Comer",
+      email: "late@example.com",
+      photoOk: true,
+    }),
+    // The write is refused; sending again reads the limit and says the fee is full.
+    (error) =>
+      error instanceof ValidationError && /changed while you were saving/.test(error.message),
+  );
+  await db.prepare("UPDATE registration_category SET capacity = NULL WHERE id = ?").bind(fee).run();
+});
+
+test("a refund PayPal reports with a capture is remembered, so a later part refund adds to it", async () => {
+  await register(mentor, "part@example.com");
+  const started = await da.payments.start(mentor, ED, open("O-PART"));
+  await events.completed("paypal", "O-PART", {
+    captureId: "CAP-O-PART",
+    amountCents: started.amountCents,
+    currency: "usd",
+    refundedCents: 1000,
+    refunds: [{ id: "R-1", amountCents: 1000 }],
+  });
+  const one = { id: "R-1", amountCents: 1000, cumulative: false };
+  const two = { id: "R-2", amountCents: 500, cumulative: false };
+  const held = async () =>
+    (
+      await db
+        .prepare("SELECT refunded_cents AS n FROM payment WHERE id = ?")
+        .bind(started.id)
+        .first<{ n: number }>()
+    )?.n;
+  await events.refunded("paypal", "CAP-O-PART", 500, two);
+  assert.equal(await held(), 1500);
+  // PayPal's own report of the first one, arriving late, is not counted twice.
+  await events.refunded("paypal", "CAP-O-PART", 1000, one);
+  assert.equal(await held(), 1500);
 });

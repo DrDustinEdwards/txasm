@@ -116,7 +116,21 @@ export function createPaymentRecords(db: DB) {
           ),
         )
         .returning({ id: schema.paymentDispute.id });
-      if (!changed) return { outcome: "already" as const };
+      if (!changed) {
+        // Resolved with no amount given, and a later delivery gives one: the case takes it.
+        if (!resolved || !d.returnedCents) return { outcome: "already" as const };
+        const [filled] = await db
+          .update(schema.paymentDispute)
+          .set({ returnedCents: d.returnedCents, updatedAt: new Date() })
+          .where(
+            and(
+              eq(schema.paymentDispute.providerDisputeId, d.disputeId),
+              eq(schema.paymentDispute.returnedCents, 0),
+            ),
+          )
+          .returning({ id: schema.paymentDispute.id });
+        return { outcome: filled ? ("updated" as const) : ("already" as const) };
+      }
       return { outcome: resolved ? ("resolved" as const) : ("updated" as const) };
     },
 
