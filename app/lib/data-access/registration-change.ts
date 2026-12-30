@@ -45,7 +45,7 @@ import {
   type ChangeQuote,
   heldOf,
   MESSAGES,
-  PriceMovedError,
+  refuseMovedPrice,
   type PersonInput,
   wantedUnits,
 } from "./registration-change-types";
@@ -132,6 +132,11 @@ export function createRegistrationChanges(db: DB) {
     const totalCents = priced.totalCents;
     const ledger = await ledgerOf(db, row);
     const before = summarize(ledger);
+    // A paid registration does not cross between a test meeting's pretend fee and its Real Payment fee.
+    const held = fees.find((f) => f.id === row.categoryId);
+    if (before.receivedCents > 0 && held && held.realPayment !== fee.realPayment) {
+      throw new ValidationError(MESSAGES.realPayment);
+    }
     // The difference moves the balance, and nothing else does: paid money stays paid, so a dearer registration owes
     // the difference and a cheaper one is owed it back. After the refund date the difference is kept instead, not
     // returned and not owed.
@@ -305,15 +310,12 @@ export function createRegistrationChanges(db: DB) {
       input: ChangeInput,
       now = Date.now(),
       reviewedTotalCents?: number,
+      reviewedKeptCents?: number,
     ) {
       const { row, items, by } = await load(actor, registrationId, now);
       await guardMoney(db, row);
       const { fees, priced, next, quote, entries } = await plan(row, items, input, now);
-      // The person confirms the price they were shown: when it has moved since (an early price ended, a fee changed), the
-      // fresh quote goes back to them and nothing is written.
-      if (reviewedTotalCents !== undefined && reviewedTotalCents !== quote.toTotalCents) {
-        throw new PriceMovedError(quote);
-      }
+      refuseMovedPrice(quote, reviewedTotalCents, reviewedKeptCents);
       // Places: only what the registration newly takes, so keeping a full type or add-on is never refused.
       const wanted = [
         ...(priced.fee && priced.fee.id !== row.categoryId

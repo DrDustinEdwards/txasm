@@ -44,6 +44,19 @@ export class PriceMovedError extends ValidationError {
   }
 }
 
+/**
+ * The person confirms the price they were shown: when the total, or what is kept past the refund date, has moved since
+ * (an early price ended, a fee changed, the refund date passed), the fresh quote goes back to them and nothing is written.
+ */
+export function refuseMovedPrice(quote: ChangeQuote, totalCents?: number, keptCents?: number) {
+  if (
+    (totalCents !== undefined && totalCents !== quote.toTotalCents) ||
+    (keptCents !== undefined && keptCents !== quote.keptCents)
+  ) {
+    throw new PriceMovedError(quote);
+  }
+}
+
 export const MESSAGES = {
   canceled: "A canceled registration cannot be changed.",
   refunded:
@@ -58,6 +71,8 @@ export const MESSAGES = {
     "That email cannot be used for this registration. Ask an organizer if you need help.",
   moved: "This registration changed while you were making the change. Open it again and retry.",
   currency: "That type is priced in another currency, so an organizer has to make this change.",
+  realPayment:
+    "This registration is paid, and that type takes its payment another way. Ask an organizer to make this change.",
 };
 
 // Units by fee: a fee bought at two prices is two lines.

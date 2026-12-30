@@ -163,6 +163,7 @@ export function RegistrationChangeForm({
           fields={{
             categoryId: review.input.categoryId,
             reviewedTotal: String(review.quote.toTotalCents),
+            reviewedKept: String(review.quote.keptCents),
             ...Object.fromEntries(
               Object.entries(review.input.addons ?? {}).map(([id, quantity]) => [
                 `addon:${id}`,

@@ -111,12 +111,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     pretend: row.pretend,
     isTest: row.isTest,
     flags: flagLines(row),
-    // A case that can be marked handled: a dispute that is unreported, or one resolved that still needs a look.
-    caseId:
-      row.flags.dispute &&
-      (row.flags.unreported || (!row.flags.dispute.open && row.flags.dispute.attention))
-        ? row.flags.dispute.id
-        : null,
+    // A case that can be marked handled: a resolved one that still needs a look, whichever case the row shows.
+    caseId: row.flags.waitingCaseId,
   }));
   const sums = paymentTotals(matching);
   return {
@@ -125,7 +121,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     testMeeting: testMeeting?.isTest === true,
     list: { ...list, rows: shown },
     totals: sums.map((own) => ({
-      label: `Totals${sums.length > 1 ? ` (${own.currency.toUpperCase()})` : ""}`,
+      label: `Totals${[
+        own.pretend ? " (Test Payments)" : "",
+        new Set(sums.map((sum) => sum.currency)).size > 1 ? ` (${own.currency.toUpperCase()})` : "",
+      ].join("")}`,
       payments: own.payments,
       gross: cash(own.grossCents, own.currency),
       fee: cash(own.feeCents, own.currency),

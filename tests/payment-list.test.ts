@@ -152,6 +152,7 @@ test("the list shows payer, what each payment covered, gross, fee, net and refun
   assert.deepEqual(totals, [
     {
       currency: "usd",
+      pretend: false,
       payments: 2,
       grossCents: 9100,
       feeCents: 376,
@@ -162,6 +163,20 @@ test("the list shows payer, what each payment covered, gross, fee, net and refun
   ]);
   // The spreadsheet row is the same columns.
   assert.deepEqual(paymentCsvRow(a).slice(4, 9), ["USD", "45.50", "1.88", "43.62", "0.00"]);
+  assert.equal(paymentCsvRow(a).length, PAYMENT_CSV_HEADER.length);
+  // A test meeting's pretend payment is summed apart from real money, and the spreadsheet says which it is.
+  const apart = paymentTotals([a, { ...b, pretend: true }]);
+  assert.deepEqual(
+    apart.map((own) => [own.pretend, own.grossCents]),
+    [
+      [false, 4550],
+      [true, 4550],
+    ],
+  );
+  assert.deepEqual(
+    [paymentCsvRow(a).at(-1), paymentCsvRow({ ...b, pretend: true }).at(-1)],
+    ["", "Yes"],
+  );
 });
 
 test("a payment with no fee on file is counted in the totals note, not summed as zero silently", async () => {
@@ -307,11 +322,16 @@ test("a resolved dispute leaves Needs Attention once an organizer of the meeting
   await assert.rejects(da.paymentList.handleDispute(otherChair, caseId), ForbiddenError);
   await open.run();
   await assert.rejects(da.paymentList.handleDispute(chair, "dh-open"), /answered in PayPal/);
+  // With an open case shown on the row, the button still posts a resolved one that waits.
+  const both = await listed(taken.paymentId);
+  assert.equal(both?.flags.dispute?.id, "dh-open");
+  assert.match(both?.flags.waitingCaseId ?? "", /^dh-[12]$/);
   await db.prepare("DELETE FROM payment_dispute WHERE id = 'dh-open'").run();
   await da.paymentList.handleDispute(chair, caseId);
   const after = await listed(taken.paymentId);
   assert.equal(after?.flagged, false);
   assert.equal(after?.flags.dispute?.handled, true);
+  assert.equal(after?.flags.waitingCaseId, null);
   assert.deepEqual(flagLines(after as never), []);
   // The registrations list shows no dispute pill for it either.
   const regs = await da.registrations.listForEdition(admin, EDITION.id);
