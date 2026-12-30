@@ -46,6 +46,9 @@ test("without all three PayPal values there is no provider, and PAYPAL_ENV picks
     null,
   );
 
+  // A value that is neither is refused, not taken for sandbox.
+  assert.equal(paymentProvider({ ...KEYS, PAYPAL_ENV: "prod" } as Env, fakeFetch), null);
+
   await register(mentor);
   await start(mentor);
   assert.ok(paypal.calls.every((call) => call.host === "api-m.sandbox.paypal.com"));

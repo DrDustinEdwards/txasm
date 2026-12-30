@@ -378,6 +378,8 @@ export function createRegistrations(db: DB) {
         where: eq(schema.registration.id, registrationId),
       });
       if (!row || !(await controls(db, actor, row))) throw new NotFoundError();
+      // A second press writes no second line.
+      if (row.status === "canceled") return;
       if (row.paymentStatus === "paid") {
         throw new ValidationError("This registration is paid. Ask an organizer to cancel it.");
       }

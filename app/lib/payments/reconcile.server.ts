@@ -140,6 +140,8 @@ export async function reconcileOpenPayments(
       if (error instanceof PaymentProviderError) {
         counts.unreachable += 1;
         logEvent("payment_provider_error", { reason: error.message }, { level: "error" });
+        // To the back of the line: an order the provider always refuses to read does not stop every later run at it.
+        await events.checkFailed(row).catch(() => undefined);
         continue;
       }
       // One attempt that cannot be settled does not hold up the others; the run still fails, so it is seen.
@@ -179,6 +181,8 @@ export async function fillMissingFees(
     try {
       figures = await provider.feesOfCapture(row.providerCaptureId);
     } catch {
+      // Asked, so a capture whose lookup always fails does not stay first in line.
+      await events.askedFees(row.id).catch(() => undefined);
       return { filled, stopped: "provider" as const };
     }
     if (figures && figures.feeCents !== null) {

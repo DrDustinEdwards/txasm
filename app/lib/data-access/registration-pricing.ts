@@ -87,18 +87,26 @@ export function priceSelection(
       f.kind === "attendance" &&
       (f.active || held?.categoryId === f.id),
   );
-  const wanted = Object.entries(input.addons ?? {}).filter(([, quantity]) => quantity > 0);
+  // A negative quantity is refused below, not read as none.
+  const wanted = Object.entries(input.addons ?? {}).filter(([, quantity]) => quantity !== 0);
   const addonFee = (id: string) =>
     fees.find((f) => f.id === id && f.kind === "addon" && (f.active || held?.addons.has(id)));
+  const unitsHeld = (id: string) =>
+    (held?.addons.get(id) ?? []).reduce((sum, bought) => sum + bought.quantity, 0);
   const badAddon = wanted.find(
     ([id, quantity]) =>
-      !addonFee(id) || !Number.isInteger(quantity) || quantity > MAX_ADDON_QUANTITY,
+      !addonFee(id) ||
+      !Number.isInteger(quantity) ||
+      quantity < 0 ||
+      quantity > MAX_ADDON_QUANTITY ||
+      // One no longer offered is kept, never bought more of.
+      (!addonFee(id)?.active && quantity > unitsHeld(id)),
   );
   // The units already bought keep the price they were bought at (the cheapest first, when there are several); only units
   // added now pay today's price, so an early price is never given to a unit bought after its date.
   const lines: PricedLine[] = wanted.flatMap(([id, quantity]) => {
     const addon = addonFee(id);
-    if (!addon) return [];
+    if (!addon || quantity < 0) return [];
     const own: PricedLine[] = [];
     let left = quantity;
     for (const bought of [...(held?.addons.get(id) ?? [])].sort(

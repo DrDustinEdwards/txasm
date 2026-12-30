@@ -32,7 +32,13 @@ export function paymentProvider(env: Env, fetcher: typeof fetch = fetch): Paymen
     env.PAYPAL_WEBHOOK_ID,
   ].map((value) => value?.trim() ?? "");
   if (!clientId || !clientSecret || !webhookId) return null;
-  const live = env.PAYPAL_ENV?.trim().toLowerCase() === "live";
+  const mode = env.PAYPAL_ENV?.trim().toLowerCase() || "sandbox";
+  // A misspelled "live" must not quietly take sandbox payments for real registrations.
+  if (mode !== "live" && mode !== "sandbox") {
+    logEvent("payment_env_unknown", {}, { level: "error" });
+    return null;
+  }
+  const live = mode === "live";
   return createPayPal({ clientId, clientSecret, webhookId, live }, fetcher);
 }
 

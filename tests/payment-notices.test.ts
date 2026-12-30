@@ -135,6 +135,9 @@ test("a second payment, one for another amount and one for a canceled registrati
   await hook(captureCompleted(differs.orderId, "10.00", "CAP-DIFF", "WH-DIFF"));
   await hook(captureCompleted(differs.orderId, "10.00", "CAP-DIFF", "WH-DIFF"));
   assert.deepEqual(mails, [[differs.paymentId, "mismatch"]]);
+  // The mail names what was taken.
+  const told = () => getNotices({ DB: db } as unknown as Env).payment(differs.paymentId);
+  assert.equal((await told())?.amountCents, 1000);
 
   // A registration canceled while the payment was in flight.
   mails.length = 0;
@@ -261,4 +264,17 @@ test("no PayPal call is made to send a notice", async () => {
   paypal.calls.length = 0;
   await webhook({ id: "WH-NOTHING", event_type: "BILLING.PLAN.CREATED", resource: { id: "P" } });
   assert.equal(paypal.to(/^\/v2\//).length, 0);
+});
+
+test("mail about real money taken in a test meeting is not marked as a test; a pretend payment's is", async () => {
+  const notices = getNotices({ DB: db } as unknown as Env);
+  const row = await db
+    .prepare("SELECT id FROM payment WHERE pretend = 0 AND edition_id = ? LIMIT 1")
+    .bind(EDITION.id)
+    .first<{ id: string }>();
+  assert.ok(row);
+  await db.prepare("UPDATE edition SET is_test = 1 WHERE id = ?").bind(EDITION.id).run();
+  assert.equal((await notices.payment(row.id))?.isTest, false);
+  await db.prepare("UPDATE payment SET pretend = 1 WHERE id = ?").bind(row.id).run();
+  assert.equal((await notices.payment(row.id))?.isTest, true);
 });

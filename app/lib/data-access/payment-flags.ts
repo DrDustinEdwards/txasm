@@ -141,8 +141,12 @@ export async function pendingPayment(
 
 // The money moved but not for the amount owed. The payment is marked so, with what was taken, and the registrations
 // stay as they were: the organizer's list shows it, and no new checkout starts while it stands.
-export async function markMismatch(db: DB, row: Payment, capture: Capture): Promise<"mismatch"> {
-  await db
+export async function markMismatch(
+  db: DB,
+  row: Payment,
+  capture: Capture,
+): Promise<"mismatch" | "already"> {
+  const [marked] = await db
     .update(schema.payment)
     .set({
       status: "mismatch",
@@ -151,7 +155,10 @@ export async function markMismatch(db: DB, row: Payment, capture: Capture): Prom
       completedAt: new Date(),
       ...feeOf(capture),
     })
-    .where(and(eq(schema.payment.id, row.id), inArray(schema.payment.status, OPEN)));
+    .where(and(eq(schema.payment.id, row.id), inArray(schema.payment.status, OPEN)))
+    .returning({ id: schema.payment.id });
+  // Another delivery of the same capture marked it first, and told the payer.
+  if (!marked) return "already";
   logEvent(
     "payment_mismatch",
     {

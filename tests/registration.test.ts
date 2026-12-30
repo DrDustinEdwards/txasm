@@ -1,5 +1,6 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
+import { priceSelection } from "../app/lib/data-access/registration-pricing";
 import type { Miniflare } from "miniflare";
 import {
   type Actor,
@@ -184,6 +185,16 @@ test("organizers see the list and record payments; a canceled place opens up aga
   const prof = rows.find((row) => row.email === "prof@example.com");
   assert.ok(prof);
   await reg.cancelMine(other, prof.id);
+  // A second press writes no second line.
+  const entries = await mf.getD1Database("DB");
+  const lines = () =>
+    entries
+      .prepare("SELECT count(*) AS n FROM registration_entry WHERE registration_id = ?")
+      .bind(prof.id)
+      .first<{ n: number }>();
+  const before = (await lines())?.n;
+  await reg.cancelMine(other, prof.id);
+  assert.equal((await lines())?.n, before);
   // Someone else cannot take the canceled row over; the person who made it can register again.
   await assert.rejects(
     reg.register(mentor, "ed-open", attendee("prof@example.com", faculty), NOW),
@@ -652,4 +663,31 @@ test("an organizer adds a walk-in after registration has closed, and it is the w
   const row = (await da.registrations.listForEdition(admin, "ed-open")).find((r) => r.id === id);
   assert.equal(row?.paymentStatus, "paid");
   assert.equal(row?.heldByAttendee, true);
+});
+
+test("an add-on is never bought in a negative quantity, and one no longer offered is kept, not bought more of", () => {
+  const fee = (id: string, kind: string, active: boolean) =>
+    ({ id, kind, label: id, active, amountCents: 1000 }) as never;
+  const fees = [
+    fee("type", "attendance", true),
+    fee("meal", "addon", true),
+    fee("old", "addon", false),
+  ];
+  const ask = (addons: Record<string, number>, held?: number) =>
+    priceSelection(
+      fees,
+      { categoryId: "type", addons },
+      0,
+      held === undefined
+        ? undefined
+        : ({
+            categoryId: "type",
+            attendanceCents: 1000,
+            addons: new Map([["old", [{ quantity: held, amountCents: 1000 }]]]),
+          } as never),
+    ).addonError;
+  assert.ok(ask({ meal: -1 }));
+  assert.equal(ask({ meal: 2 }), null);
+  assert.equal(ask({ old: 1 }, 1), null);
+  assert.ok(ask({ old: 2 }, 1));
 });
