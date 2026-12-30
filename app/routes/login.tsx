@@ -104,15 +104,19 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
     return true;
   }
 
+  // With mail off there is no link to offer.
+  const passkeyFailed = emailOn
+    ? "That passkey did not sign you in. Try again, or get a link by email."
+    : "That passkey did not sign you in. Try again.";
   async function signInWithPasskeyButton() {
     setPasskeyBusy(true);
     setPasskeyError(null);
     try {
       if (!(await signInWithPasskey(false))) {
-        setPasskeyError("That passkey did not sign you in. Try again, or get a link by email.");
+        setPasskeyError(passkeyFailed);
       }
     } catch {
-      setPasskeyError("That passkey did not sign you in. Try again, or get a link by email.");
+      setPasskeyError(passkeyFailed);
     } finally {
       setPasskeyBusy(false);
     }
