@@ -146,6 +146,8 @@ export async function reconcileOpenPayments(
       counts.errors += 1;
       fault ??= error;
       logEvent("payment_check_failed", { payment: row.id }, { level: "error" });
+      // To the back of the line, so the same few failing attempts are not all a run ever asks about.
+      await events.checkFailed(row).catch(() => undefined);
     }
   }
   if (fault) throw fault;

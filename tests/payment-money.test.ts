@@ -226,6 +226,13 @@ test("a registration paid online is not undone by hand while its payment stands;
   const same = await row(id);
   assert.equal(same?.payment_status, "paid");
   assert.equal(same?.payment_ref, "CAP-O-PAID");
+  // The ledger's payment is what counts, whatever status the row shows.
+  await db.prepare("UPDATE registration SET payment_status = 'unpaid' WHERE id = ?").bind(id).run();
+  await assert.rejects(
+    da.registrations.setPayment(admin, id, "unpaid"),
+    /Refund it in PayPal first/,
+  );
+  await db.prepare("UPDATE registration SET payment_status = 'paid' WHERE id = ?").bind(id).run();
   assert.equal(await events.refunded("paypal", "CAP-O-PAID", 4550), "refunded");
   await da.registrations.setPayment(admin, id, "unpaid");
   assert.equal((await row(id))?.payment_status, "unpaid");

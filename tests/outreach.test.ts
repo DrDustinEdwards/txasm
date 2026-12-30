@@ -154,6 +154,12 @@ test("a presenter with no printed address is written to at the preferred one, th
   assert.equal(await reached(), "ann@home.example");
   await mark("pe2", 0, 0);
   assert.equal(await reached(), "ann@work.example");
+  // An address somebody only typed for her, never proved, is not one she is written to at.
+  await db.prepare("UPDATE person_email SET source = 'imported' WHERE id = 'pe1'").run();
+  assert.equal(await reached(), "ann@home.example");
+  await db.prepare("UPDATE person_email SET source = 'imported' WHERE id = 'pe2'").run();
+  assert.equal(await reached(), null);
+  await db.prepare("UPDATE person_email SET source = 'record'").run();
   await db.prepare("UPDATE author SET email = 'ann@work.example' WHERE id = 'au2'").run();
 });
 

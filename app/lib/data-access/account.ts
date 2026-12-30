@@ -181,9 +181,14 @@ export function createAccount(db: DB) {
           .update(schema.memberListEntry)
           .set({ emailAdded: true })
           .where(inList(schema.memberListEntry.email, listed)),
-        db
-          .delete(schema.undeliverableAddress)
-          .where(inList(schema.undeliverableAddress.email, listed)),
+        // Whether mail reaches an address is forgotten only for the ones proved theirs: an unproved one may be somebody
+        // else's, and mail to it would bounce again.
+        db.delete(schema.undeliverableAddress).where(
+          inList(
+            schema.undeliverableAddress.email,
+            listed.filter((email) => proved.includes(email)),
+          ),
+        ),
         ...namedInTransfers,
         ...repoint,
       ]);

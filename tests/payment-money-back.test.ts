@@ -251,3 +251,22 @@ test("an event in another currency than its payment is kept for an admin and app
     0,
   );
 });
+
+test("a whole refund cut off before the memberships followed is finished by its repeat", async () => {
+  const taken = await paid();
+  const members = async () =>
+    (await db.prepare("SELECT count(*) AS n FROM membership").first<{ n: number }>())?.n;
+  const before = await members();
+  assert.ok(before && before > 0);
+  await db.prepare("CREATE TABLE membership_kept AS SELECT * FROM membership").run();
+  const event = refund(taken.captureId, "45.50");
+  await hook(event);
+  assert.equal((await payment(taken.paymentId))?.status, "refunded");
+  assert.equal(await members(), before - 1);
+  // As the first delivery would have left it, had it stopped after the money was written.
+  await db.prepare("DELETE FROM membership").run();
+  await db.prepare("INSERT INTO membership SELECT * FROM membership_kept").run();
+  await hook(event);
+  assert.equal(await members(), before - 1);
+  await db.prepare("DROP TABLE membership_kept").run();
+});

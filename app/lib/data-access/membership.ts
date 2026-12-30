@@ -107,9 +107,8 @@ export async function membershipWrites(
   const to = attachTo(
     reg,
     held,
-    held !== null &&
-      ((await registrantOwnsEmail(db, reg.registeredById, reg.email)) ||
-        (await registrantFiledEmail(db, reg))),
+    held !== null && (await registrantOwnsEmail(db, reg.registeredById, reg.email)),
+    held !== null && (await registrantFiledEmail(db, reg)),
   );
   if (to.withhold) return plan(db, reg, { personId: null, meetingEndsAt: null }, true).statements;
   const [meeting] = await db
@@ -137,15 +136,17 @@ function attachTo(
   reg: Pick<Registration, "personId">,
   held: { personId: string; proved: boolean; source: string } | null,
   ownsEmail: boolean,
+  filedEmail: boolean,
 ): { personId: string | null; withhold: boolean; proves: boolean; release: boolean } {
   const none = { personId: null, withhold: false, proves: false, release: false };
   if (reg.personId) return { ...none, personId: reg.personId };
   if (!held) return none;
-  if (!ownsEmail) return { ...none, withhold: true };
+  if (!ownsEmail && !filedEmail) return { ...none, withhold: true };
   if (held.proved) return { ...none, personId: held.personId };
   // An imported contact is the owner's own, and signing in proves it. An address somebody typed on their own record
   // and never confirmed is only a claim: the owner's sign-in outranks it, so it is dropped and the owner gets a record.
-  if (held.source === "imported") return { ...none, personId: held.personId, proves: true };
+  // Only the sign-in proves it: an account that filed the person before joins their record and proves nothing.
+  if (held.source === "imported") return { ...none, personId: held.personId, proves: ownsEmail };
   return { ...none, release: true };
 }
 
@@ -377,16 +378,19 @@ export function createMemberships(db: DB) {
         registrations.filter((r) => r.personId).map((r) => `${r.email} ${r.registeredById}`),
       );
       const endsAt = new Map(meetings.map((m) => [m.id, m.meetingEndsAt]));
-      const statements: BatchItem<"sqlite">[] = [];
+      // One registration's statements (its person, their name and address, its membership) stay in one batch: a batch
+      // that fails then never leaves a person half made.
+      const batches: BatchItem<"sqlite">[][] = [[]];
       let written = 0;
       let peopleCreated = 0;
       for (const reg of registrations) {
+        const statements: BatchItem<"sqlite">[] = [];
         const address = reg.email.trim().toLowerCase();
         const to = attachTo(
           reg,
           byEmail.get(address) ?? null,
-          accountEmail.get(reg.registeredById) === address ||
-            filed.has(`${reg.email} ${reg.registeredById}`),
+          accountEmail.get(reg.registeredById) === address,
+          filed.has(`${reg.email} ${reg.registeredById}`),
         );
         const made = plan(
           db,
@@ -400,6 +404,8 @@ export function createMemberships(db: DB) {
         if (to.proves && earns(reg)) statements.push(proveAddress(db, address));
         if (to.release && earns(reg)) statements.push(releaseClaim(db, address));
         statements.push(...made.statements);
+        if (batches.at(-1)!.length + statements.length > 60) batches.push([]);
+        batches.at(-1)!.push(...statements);
         if (to.withhold || !earns(reg) || !made.personId) continue;
         written += 1;
         if (!to.personId) peopleCreated += 1;
@@ -407,9 +413,7 @@ export function createMemberships(db: DB) {
         byEmail.set(address, { personId: made.personId, proved: true, source: "record" });
         filed.add(`${reg.email} ${reg.registeredById}`);
       }
-      for (let i = 0; i < statements.length; i += 60) {
-        await runBatch(db, statements.slice(i, i + 60));
-      }
+      for (const batch of batches) await runBatch(db, batch);
       return { written, peopleCreated };
     },
   };

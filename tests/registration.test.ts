@@ -521,6 +521,30 @@ test("an address held as an unverified imported contact never breaks a paid regi
   await da.memberships.rebuild(admin);
   assert.equal(await membersOf("p-imp"), 0);
   assert.equal(await membersOf("p-own"), 1);
+
+  // An account that filed the person before (an earlier registration of theirs under the address, on that person's
+  // record) joins the record again, and proves nothing: only the owner's sign-in does.
+  const columns = (
+    await db.prepare("SELECT name FROM pragma_table_info('registration')").all<{ name: string }>()
+  ).results.map((column) => column.name);
+  const earlier: Record<string, string> = {
+    id: "'r-filed'",
+    edition_id: "'ed-done'",
+    person_id: "'p-imp'",
+    check_in_code: "NULL",
+  };
+  await db
+    .prepare(
+      `INSERT INTO registration (${columns.join(", ")}) SELECT ${columns.map((name) => earlier[name] ?? name).join(", ")} FROM registration WHERE id = ?`,
+    )
+    .bind(typed.id)
+    .run();
+  await da.memberships.rebuild(admin);
+  assert.ok(((await membersOf("p-imp")) ?? 0) > 0);
+  const unproved = await db
+    .prepare("SELECT source, verified FROM person_email WHERE id = 'pe-imp'")
+    .first<{ source: string; verified: number }>();
+  assert.deepEqual(unproved, { source: "imported", verified: 0 });
 });
 
 test("an address someone typed on their own record and never confirmed gives that person no membership", async () => {

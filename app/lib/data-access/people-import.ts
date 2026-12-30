@@ -213,7 +213,9 @@ export function createPeopleImport(db: DB) {
     async attachImportedAddresses(actor: Actor): Promise<ImportReport> {
       if (!can(actor, "people")) throw new ForbiddenError();
       const planned = await plan(db);
-      const statements: BatchItem<"sqlite">[] = [];
+      // One row's statements (a new person, their name and their address) stay in one batch: a batch that fails then
+      // never leaves a person made with no address.
+      const batches: BatchItem<"sqlite">[][] = [[]];
       const report: ImportReport = {
         created: 0,
         attached: 0,
@@ -224,6 +226,7 @@ export function createPeopleImport(db: DB) {
       };
       for (const { row, outcome } of planned) {
         const email = address(row.email);
+        const statements: BatchItem<"sqlite">[] = [];
         if (outcome.kind === "create") {
           const display = `${row.givenName.trim()} ${row.familyName.trim()}`;
           report.created += 1;
@@ -261,9 +264,10 @@ export function createPeopleImport(db: DB) {
         } else if (outcome.kind === "unchanged") report.unchanged += 1;
         else if (outcome.kind === "unmatched") report.unmatched += 1;
         else report.conflicts += 1;
+        if (batches.at(-1)!.length + statements.length > 60) batches.push([]);
+        batches.at(-1)!.push(...statements);
       }
-      for (let i = 0; i < statements.length; i += 60)
-        await runBatch(db, statements.slice(i, i + 60));
+      for (const batch of batches) await runBatch(db, batch);
       return report;
     },
 
