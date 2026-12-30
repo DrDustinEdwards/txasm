@@ -17,6 +17,7 @@ import type { Route } from "./+types/admin.people";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea } from "~/lib/auth.server";
 import { getDataAccess, isAdmin } from "~/lib/data-access";
+import type { LinkReport } from "~/lib/data-access/people-match";
 import { AdminPage } from "~/components/admin-page";
 import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { PageMenu } from "~/components/page-menu";
@@ -109,7 +110,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   try {
     const intent = String(form.get("intent") ?? "");
     if (intent === "match") return { report: await da.people.linkOfficersAndAwardees(actor) };
-    if (intent === "matchAuthors") return { report: await da.people.linkAuthors(actor) };
+    if (intent === "matchAuthors") return { authors: await da.people.linkAuthors(actor) };
     if (intent === "matchAwards") return { awards: await da.people.linkAwardsToAbstracts(actor) };
     if (intent === "attachImported")
       return { imported: await da.people.attachImportedAddresses(actor) };
@@ -121,6 +122,27 @@ export async function action({ request, context }: Route.ActionArgs) {
   return { error: "Unknown action." };
 }
 
+/** What one matching run did, with the names it left to review. */
+function LinkResult({ report }: { report: LinkReport }) {
+  return (
+    <Stack gap={3}>
+      <p>
+        {report.created} people created, {report.linked} names linked, {report.skipped} left alone
+        for an initial-only first name, {report.toReview} to review.{" "}
+        {report.toReview > 0 ? <Link to="/admin/people/review">See Them All</Link> : null}
+      </p>
+      <ul className="cap-stack" data-gap="2">
+        {report.suggestions.map((s, i) => (
+          <li key={i} className="small">
+            <strong>{s.names.join(" and ")}</strong> ({s.reason}
+            {s.institutions.length > 0 ? `: ${s.institutions.join("; ")}` : ""})
+          </li>
+        ))}
+      </ul>
+    </Stack>
+  );
+}
+
 export default function AdminPeople({ loaderData }: Route.ComponentProps) {
   const { list } = loaderData;
   const { staged, problems, typed, problemPage, problemPageCount } = loaderData;
@@ -129,6 +151,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
   const submitting = navigation.state === "submitting";
   const status = useActionStatus(actionData);
   const report = actionData && "report" in actionData ? actionData.report : null;
+  const authors = actionData && "authors" in actionData ? actionData.authors : null;
   const awards = actionData && "awards" in actionData ? actionData.awards : null;
   const emails = actionData && "emails" in actionData ? actionData.emails : null;
   const imported = actionData && "imported" in actionData ? actionData.imported : null;
@@ -196,7 +219,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
         summary="Match Names and Link Records"
         size="sm"
         marker="triangle"
-        defaultOpen={Boolean(report || awards || emails || imported || problems.total)}
+        defaultOpen={Boolean(report || authors || awards || emails || imported || problems.total)}
       >
         <Stack gap={6}>
           <Stack as="section" gap={3} aria-labelledby="match-heading">
@@ -220,23 +243,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                 {submitting ? "Matching..." : "Match Names"}
               </ConfirmButton>
             </Stack>
-            {report ? (
-              <Stack gap={3}>
-                <p>
-                  {report.created} people created, {report.linked} names linked, {report.skipped}{" "}
-                  left alone for an initial-only first name, {report.toReview} to review.{" "}
-                  {report.toReview > 0 ? <Link to="/admin/people/review">See Them All</Link> : null}
-                </p>
-                <ul className="cap-stack" data-gap="2">
-                  {report.suggestions.map((s, i) => (
-                    <li key={i} className="small">
-                      <strong>{s.names.join(" and ")}</strong> ({s.reason}
-                      {s.institutions.length > 0 ? `: ${s.institutions.join("; ")}` : ""})
-                    </li>
-                  ))}
-                </ul>
-              </Stack>
-            ) : null}
+            {report ? <LinkResult report={report} /> : null}
           </Stack>
 
           <Stack as="section" gap={3} aria-labelledby="authors-heading">
@@ -303,6 +310,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                 ) : null}
               </div>
             </Stack>
+            {authors ? <LinkResult report={authors} /> : null}
             {emails ? (
               <p>
                 {emails.waiting.length}{" "}

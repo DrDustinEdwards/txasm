@@ -364,3 +364,39 @@ test("My Record shows released certificates to someone with no linked record", a
   assert.match(page, /Your record appears when/);
   assert.match(page, /href="\/certificates\/ed-1\/presentation\?key=k1"/);
 });
+
+test("Match Authors shows its result under its own heading, not the officers'", async () => {
+  const React = await import("react");
+  Object.assign(globalThis, { React });
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { createRoutesStub } = await import("react-router");
+  const route = await import("../app/routes/admin.people");
+  const path = "/admin/people";
+  const context = asRouteContext();
+  const post = request(path, "admin", {
+    method: "POST",
+    body: new URLSearchParams({ intent: "matchAuthors" }),
+  });
+  const actionData = await route.action({ request: post, params: {}, context } as never);
+  const loaderData = await route.loader({
+    request: request(path, "admin"),
+    params: {},
+    context,
+  } as never);
+  const Stub = createRoutesStub([
+    {
+      id: "people",
+      path,
+      Component: () => React.createElement(route.default as never, { loaderData } as never),
+    },
+  ]);
+  const page = renderToStaticMarkup(
+    React.createElement(Stub, {
+      initialEntries: [path],
+      hydrationData: { actionData: { people: actionData } },
+    }),
+  );
+  const [officers, authors] = page.split('id="authors-heading"');
+  assert.doesNotMatch(officers, /people created/);
+  assert.match(authors, /0 people created/);
+});
