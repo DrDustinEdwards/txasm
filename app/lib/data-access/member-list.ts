@@ -198,13 +198,30 @@ export function createMemberList(db: DB) {
       return out;
     },
 
+    /** The waiting lines under each of these names: what the review page's Same Person answers one at a time. */
+    async waitingNamed(actor: Actor, names: string[]) {
+      if (!can(actor, "people")) throw new ForbiddenError();
+      const keys = new Set(names.map(normalizeName).filter(Boolean));
+      const out = new Map<string, { id: string; email: string }[]>();
+      for (const { id, email, given, family } of keys.size > 0 ? await waitingLines(db) : []) {
+        const key = normalizeName(`${given} ${family}`);
+        if (keys.has(key)) out.set(key, [...(out.get(key) ?? []), { id, email }]);
+      }
+      return out;
+    },
+
     /**
      * The review page's answer for a name on the membership list that is a person on file after all (someone who moved
      * schools, or whose record names none): each waiting line of that name goes to that person, with its address. The
      * person must be on file under that name, or under it with a middle name or initial more or less; the list's spelling
-     * is then added to the person's spellings.
+     * is then added to the person's spellings. With `lineId` only that line goes: two people can share a name.
      */
-    async linkMemberListPeople(actor: Actor, name: string, personId: string): Promise<number> {
+    async linkMemberListPeople(
+      actor: Actor,
+      name: string,
+      personId: string,
+      lineId?: string,
+    ): Promise<number> {
       if (!can(actor, "people")) throw new ForbiddenError();
       const key = normalizeName(name);
       const people = await db
@@ -222,7 +239,7 @@ export function createMemberList(db: DB) {
       }
       const newSpelling = !named.some((n) => n.normalized === key);
       const rows = (await waitingLines(db)).filter(
-        (r) => normalizeName(`${r.given} ${r.family}`) === key,
+        (r) => normalizeName(`${r.given} ${r.family}`) === key && (lineId ?? r.id) === r.id,
       );
       if (rows.length === 0)
         throw new ValidationError("No waiting line of the list has that name.");

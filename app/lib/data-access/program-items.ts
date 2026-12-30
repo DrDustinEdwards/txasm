@@ -192,7 +192,8 @@ export function createProgramItems(db: DB) {
           eq(schema.programItem.speakerId, input.speakerId),
         ),
       });
-      if (already) throw new AlreadyExistsError("That speaker is already in this session.");
+      const taken = () => new AlreadyExistsError("That speaker is already in this session.");
+      if (already) throw taken();
 
       const nextOrder = await nextSortOrder(db, input.sessionId);
       const [created] = await db
@@ -203,7 +204,9 @@ export function createProgramItems(db: DB) {
           kind,
           sortOrder: nextOrder,
         })
+        .onConflictDoNothing()
         .returning();
+      if (!created) throw taken();
       return created;
     },
 
