@@ -114,10 +114,15 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     if (intent === "notify") {
       // The send's own outcome, kept as it passes, says whether mail is off or the send failed.
       let outcome: Awaited<ReturnType<typeof sendDecision>> | null = null;
-      await da.decisions.notifyAuthor(actor, abstractId, async (payload) => {
-        outcome = await sendDecision(payload);
-        return outcome;
-      });
+      await da.decisions.notifyAuthor(
+        actor,
+        abstractId,
+        async (payload) => {
+          outcome = await sendDecision(payload);
+          return outcome;
+        },
+        params.editionId,
+      );
       return { ok: notifyMessage(outcome), abstractId };
     }
 

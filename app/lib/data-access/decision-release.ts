@@ -202,8 +202,9 @@ export function createDecisionRelease(db: DB) {
     },
 
     // Chair/admin mails a released decision to its author, again if it was mailed before.
-    async notifyAuthor(actor: Actor, abstractId: string, send: SendDecision) {
-      const told = await mailDecision(db, actor, abstractId, send, false);
+    /** From a meeting's page the meeting is named: another meeting's abstract is not found, so its mail is never logged here. */
+    async notifyAuthor(actor: Actor, abstractId: string, send: SendDecision, editionId?: string) {
+      const told = await mailDecision(db, actor, abstractId, send, false, editionId);
       if (!told) throw new ValidationError("The author is being notified now. Reload the page.");
       return told;
     },
@@ -221,11 +222,12 @@ async function mailDecision(
   abstractId: string,
   send: SendDecision,
   firstOnly: boolean,
+  editionId?: string,
 ): Promise<{ notifyState: "emailed" | "in_app"; sent: boolean } | null> {
   const abs = await db.query.abstract.findFirst({
     where: eq(schema.abstract.id, abstractId),
   });
-  if (!abs) throw new NotFoundError();
+  if (!abs || (editionId !== undefined && abs.editionId !== editionId)) throw new NotFoundError();
   if (!isChair(actor, abs.editionId)) throw new ForbiddenError();
   if (!(await chairsAbstract(db, actor, abs))) {
     throw new ValidationError(

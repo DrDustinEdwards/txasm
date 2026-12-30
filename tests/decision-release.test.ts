@@ -124,6 +124,11 @@ test("releases and notices that overlap mail each author once", async () => {
   // Pressed later, it is sent again.
   await da.decisions.notifyAuthor(chair, "x1", send);
   assert.equal(mailed.length, 3);
+  // Posted to another meeting's page, the abstract is not found and nothing is sent.
+  await assert.rejects(da.decisions.notifyAuthor(chair, "x1", send, "another-meeting"), {
+    name: "NotFoundError",
+  });
+  assert.equal(mailed.length, 3);
 });
 
 test("an author another run has just mailed is skipped, not mailed again", async () => {

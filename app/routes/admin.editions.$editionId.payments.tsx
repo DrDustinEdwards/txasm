@@ -203,7 +203,7 @@ export default function EditionPayments({ loaderData }: Route.ComponentProps) {
     },
     {
       key: "paid",
-      header: "Paid On",
+      header: "Date",
       sortable: true,
       cell: (row) => (
         <>

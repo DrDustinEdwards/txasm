@@ -150,9 +150,12 @@ function PersonRow({ person, lead = false }: { person: Person; lead?: boolean })
 
 export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
   const { edition, q, code, opened, results, counts } = loaderData;
-  const status = useActionStatus(useActionData<typeof action>());
+  const posted = useActionData<typeof action>();
   const scanner = useFetcher<typeof action>();
   const typed = useFetcher<typeof action>();
+  // A scan that was refused (a canceled registration, a form too long) answers with a message, not a result: shown too.
+  const refused = [typed.data, scanner.data].find((data) => data && !("scan" in data));
+  const status = useActionStatus(refused ?? posted);
   const scan = scanner.data && "scan" in scanner.data ? scanner.data.scan : null;
   const typedScan = typed.data && "scan" in typed.data ? typed.data.scan : null;
   const shown = typedScan ?? scan;
