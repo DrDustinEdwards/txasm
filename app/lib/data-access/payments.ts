@@ -23,7 +23,7 @@ import { refusedByBatch } from "./registration-pricing";
 import { isTestMeeting } from "./real-only";
 import { channelOf as channelIn, type PaymentChannel } from "./payment-channel";
 import { covered, endAttempt, followMemberships, giveUp } from "./payment-attempts";
-import { refundCapture } from "./payment-refunds";
+import { fileRefunds, refundCapture } from "./payment-refunds";
 
 export type Payment = typeof schema.payment.$inferSelect;
 
@@ -105,14 +105,14 @@ async function paidByAnother(db: DB, paymentId: string, captureId: string) {
   return !mine;
 }
 
-// Marks a payment completed and its registrations paid; the second time it changes nothing: the return from the
-// provider and its webhook both end here, in either order. A capture that finds every registration it covered already
-// paid by something else is a duplicate: the payment is marked so and the admin list shows a refund due. What the provider
-// already gave back of the capture is then recorded as any refund is.
+// Marks a payment completed and its registrations paid; the return from the provider and its webhook both end here, in
+// either order, and the second changes nothing. A capture that finds every registration already paid by something else is
+// a duplicate, shown to the admin as a refund due. What the provider already gave back is then recorded as a refund.
 export async function settle(db: DB, row: Payment, capture: Capture): Promise<SettleOutcome> {
   const outcome = await settleCapture(db, row, capture);
   if (!capture.refundedCents) return outcome;
   const { captureId, refundedCents } = capture;
+  await fileRefunds(db, row.id, capture.refunds);
   const refund = await refundCapture(db, providerOf(row), captureId, refundedCents);
   return refund === "refunded" ? refund : outcome;
 }

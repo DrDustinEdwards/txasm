@@ -287,3 +287,12 @@ test("a whole refund cut off before the memberships followed is finished by its 
   assert.equal(await members(), before - 1);
   await db.prepare("DROP TABLE membership_kept").run();
 });
+
+test("a case first resolved with no amount takes the amount a later delivery gives", async () => {
+  const taken = await paid();
+  await hook(lost(taken.captureId, null));
+  await hook(lost(taken.captureId, "10.00"));
+  const row = (await da.paymentList.list(admin, EDITION.id)).find((r) => r.id === taken.paymentId);
+  assert.equal(row?.flags.unreported, false);
+  assert.equal(row?.flags.dispute?.returnedCents, 1000);
+});

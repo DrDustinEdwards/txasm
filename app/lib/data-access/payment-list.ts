@@ -56,9 +56,12 @@ const NO_FLAGS: PaymentFlags = {
   dispute: null,
 };
 
+// How markPaid notes the number typed with a payment.
+const REF_NOTE = "Check or invoice number ";
+
 /**
- * The money organizers recorded by hand, one row for each registration that holds any: its payment entries that name no
- * online payment, less the ones that took them back, and what was returned of it by hand.
+ * The money organizers recorded by hand, one row for each payment entry that names no online payment and still stands.
+ * A reversal takes back the newest first, and what was returned by hand is shown on the newest that can hold it.
  */
 async function byHand(db: DB, editionId: string) {
   const entries = await db
@@ -68,6 +71,7 @@ async function byHand(db: DB, editionId: string) {
       amountCents: schema.registrationEntry.amountCents,
       currency: schema.registrationEntry.currency,
       method: schema.registrationEntry.method,
+      note: schema.registrationEntry.note,
       createdAt: schema.registrationEntry.createdAt,
       firstName: schema.registration.firstName,
       lastName: schema.registration.lastName,
@@ -90,40 +94,55 @@ async function byHand(db: DB, editionId: string) {
     .orderBy(schema.registrationEntry.createdAt);
   const ids = [...new Set(entries.map((entry) => entry.registrationId))];
   return ids.flatMap((id) => {
-    const own = entries.filter((entry) => entry.registrationId === id);
-    const sum = (kind: "payment" | "refund") =>
-      own.filter((e) => e.kind === kind).reduce((total, e) => total + e.amountCents, 0);
-    const paid = own.filter((e) => e.kind === "payment" && e.amountCents < 0).at(-1);
-    const gross = -sum("payment");
-    if (!paid || gross <= 0) return [];
-    const refunded = Math.min(gross, Math.max(0, sum("refund")));
-    return [
-      {
-        id: `hand-${id}`,
-        status: "completed" as PaymentAttemptStatus,
-        byHand: paid.method ?? ("other" as PaymentMethod),
-        provider: null,
-        pretend: false,
-        isTest: false,
-        captureId: paid.paymentRef,
-        currency: paid.currency,
-        amountCents: gross,
-        capturedCents: gross,
-        feeCents: 0,
-        netCents: gross,
-        refundedCents: refunded,
-        completedAt: paid.createdAt,
-        createdAt: paid.createdAt,
-        payerName: `${paid.firstName} ${paid.lastName}`.trim(),
-        payerEmail: paid.email,
-        covers: [`${paid.lastName}, ${paid.firstName} (${paid.categoryLabel})`],
-        grossCents: gross,
-        refundedTotalCents: refunded,
-        taken: true,
-        flags: NO_FLAGS,
-        flagged: false,
-      },
-    ];
+    const paid: Array<{ entry: (typeof entries)[number]; gross: number; refunded: number }> = [];
+    for (const entry of entries.filter((e) => e.registrationId === id)) {
+      if (entry.kind === "payment" && entry.amountCents < 0) {
+        paid.push({ entry, gross: -entry.amountCents, refunded: 0 });
+        continue;
+      }
+      let left = entry.amountCents;
+      for (const lot of [...paid].reverse()) {
+        if (entry.kind === "payment") {
+          const back = Math.min(left, lot.gross);
+          lot.gross -= back;
+          left -= back;
+        } else {
+          const back = Math.max(0, Math.min(left, lot.gross - lot.refunded));
+          lot.refunded += back;
+          left -= back;
+        }
+      }
+    }
+    const standing = paid.filter((lot) => lot.gross > 0);
+    return standing.map(({ entry, gross, refunded }, i) => ({
+      id: i === 0 ? `hand-${id}` : `hand-${id}-${i + 1}`,
+      status: "completed" as PaymentAttemptStatus,
+      byHand: entry.method ?? ("other" as PaymentMethod),
+      provider: null,
+      pretend: false,
+      isTest: false,
+      captureId: entry.note?.startsWith(REF_NOTE)
+        ? entry.note.slice(REF_NOTE.length)
+        : standing.length === 1
+          ? entry.paymentRef
+          : null,
+      currency: entry.currency,
+      amountCents: gross,
+      capturedCents: gross,
+      feeCents: 0,
+      netCents: gross,
+      refundedCents: Math.min(gross, refunded),
+      completedAt: entry.createdAt,
+      createdAt: entry.createdAt,
+      payerName: `${entry.firstName} ${entry.lastName}`.trim(),
+      payerEmail: entry.email,
+      covers: [`${entry.lastName}, ${entry.firstName} (${entry.categoryLabel})`],
+      grossCents: gross,
+      refundedTotalCents: Math.min(gross, refunded),
+      taken: true,
+      flags: NO_FLAGS,
+      flagged: false,
+    }));
   });
 }
 

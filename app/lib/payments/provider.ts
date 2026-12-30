@@ -31,6 +31,8 @@ export interface Capture {
   netCents?: number | null;
   /** What the provider says it has already given back of it, when it is read after a refund. */
   refundedCents?: number;
+  /** Those refunds one by one, so a later report of one of them is known and not counted again. */
+  refunds?: Array<{ id: string; amountCents: number }>;
 }
 
 export type CaptureResult =

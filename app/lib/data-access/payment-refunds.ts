@@ -22,6 +22,24 @@ export interface ReportedRefund {
   chargeback?: boolean;
 }
 
+/**
+ * The refunds read with a capture, each filed under the provider's id for it: a later refund then adds to these, and a
+ * report of one of these adds nothing.
+ */
+export async function fileRefunds(
+  db: DB,
+  paymentId: string,
+  refunds: Array<{ id: string; amountCents: number }> = [],
+) {
+  for (const { id, amountCents } of refunds) {
+    if (!id || amountCents <= 0) continue;
+    await db
+      .insert(schema.paymentRefund)
+      .values({ paymentId, providerRefundId: id, amountCents })
+      .onConflictDoNothing();
+  }
+}
+
 async function refundedOnce(
   db: DB,
   provider: PaymentProviderId,
