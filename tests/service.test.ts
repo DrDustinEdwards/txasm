@@ -124,6 +124,17 @@ test("an email on file links the row to its person; other rows wait for name mat
     (r) => r.id === unknown.id,
   );
   assert.ok(linked?.personId);
+  // A chair's rows carry no account id, whatever is stored.
+  await db
+    .prepare("UPDATE meeting_role SET granted_user_id = 'u-x' WHERE id = ?")
+    .bind(unknown.id)
+    .run();
+  const [mine, admins] = await Promise.all(
+    [chair, admin].map(async (who) =>
+      (await da.meetingRoles.listForEdition(who, "ed-a")).find((r) => r.id === unknown.id),
+    ),
+  );
+  assert.deepEqual([mine?.grantedUserId, admins?.grantedUserId], [null, "u-x"]);
   await da.people.collectEmails(
     admin,
     (await da.people.collectEmails(admin)).waiting.map((w) => w.email),

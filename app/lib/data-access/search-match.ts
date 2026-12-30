@@ -15,7 +15,10 @@ const MIN_TAIL = 4;
 const prefix = (text: string) => `"${text}"*`;
 
 function wordMatch(compound: string): string {
-  const parts = compound.split(/[-\u2010\u2011\u2013]/).map((p) => p.slice(0, MAX_WORD_LENGTH));
+  const parts = compound
+    .split(/[-\u2010\u2011\u2013]/)
+    .slice(0, MAX_SEARCH_WORDS)
+    .map((p) => p.slice(0, MAX_WORD_LENGTH));
   const forms = [prefix(parts.join(" "))];
   const [word = ""] = parts;
   if (parts.length > 1) forms.push(prefix(parts.join("")));

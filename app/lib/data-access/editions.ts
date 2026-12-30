@@ -150,6 +150,10 @@ export function createEditions(db: DB) {
         throw new ValidationError("The meeting cannot end before it starts.");
       }
 
+      // A scheduled meeting keeps its start date when the stage is not part of the change.
+      if (!patch.status && patch.meetingStartsAt !== undefined) {
+        await assertStageReady(row.status, meetStarts, async () => true);
+      }
       // A meeting already taking abstracts keeps its stage when its topics change.
       if (patch.status && (patch.status === "scheduled" || patch.status !== row.status)) {
         await assertStageReady(patch.status, meetStarts, async () => {

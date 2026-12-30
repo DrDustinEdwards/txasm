@@ -129,7 +129,12 @@ test("a new meeting cannot start at a stage its settings would refuse", async ()
   const input = { name: "New", season: "fall", year: 2061 } as const;
   await refused(da.editions.create(admin, { ...input, status: "submission_open" }), /topic/);
   await refused(da.editions.create(admin, { ...input, status: "scheduled" }), /starts/);
-  assert.equal((await da.editions.create(admin, input)).status, "draft");
+  const made = await da.editions.create(admin, input);
+  assert.equal(made.status, "draft");
+  // A scheduled meeting's start date is not cleared by a change that leaves the stage out.
+  const starts = new Date(Date.UTC(2061, 9, 1));
+  await da.editions.update(admin, made.id, { status: "scheduled", meetingStartsAt: starts });
+  await refused(da.editions.update(admin, made.id, { meetingStartsAt: null }), /starts/);
 });
 
 test("an unlinked document belongs to the meeting on file for its season and year, at any stage", async () => {

@@ -116,7 +116,7 @@ export async function loadPresenters(db: DB, editionId: string) {
             {
               key: `submitter-${abs.id}`,
               userId: abs.submitterId,
-              name: submitter?.name || submitter?.email || "Submitter",
+              name: submitter?.name || "Submitter",
               email: submitter?.email.trim().toLowerCase() ?? null,
               personId: null,
             },

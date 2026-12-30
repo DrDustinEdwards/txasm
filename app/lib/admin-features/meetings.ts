@@ -102,7 +102,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Test Meeting Link",
-        text: "On a test meeting's settings page, copy its private link or make a new one, which stops the old link and every browser that used it. A test meeting can be deleted whole; a real meeting never can, and a test meeting never becomes real.",
+        text: "On a test meeting's settings page, copy its private link or make a new one, which stops the old link and every browser that used it. A test meeting that took no real payment can be deleted whole; a real meeting never can, and a test meeting never becomes real.",
         tag: "Admins",
         page: "settings",
       },

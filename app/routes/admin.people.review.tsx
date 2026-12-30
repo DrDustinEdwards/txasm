@@ -102,6 +102,7 @@ export async function action({ request, context }: Route.ActionArgs) {
         ok: `${name}: ${linked} ${linked === 1 ? "line" : "lines"} of the membership list filed.`,
       };
     }
+    if (form.get("intent") !== "add") return { error: "Unknown action." };
     const added = await da.memberList.addMemberListPeople(actor, name);
     return { ok: `${added} ${added === 1 ? "person" : "people"} added from the membership list.` };
   } catch (error) {
@@ -173,6 +174,7 @@ export default function NamesToReview({ loaderData }: Route.ComponentProps) {
             ) : null}
             {row.source === MEMBERS ? (
               <Form method="post">
+                <input type="hidden" name="intent" value="add" />
                 <input type="hidden" name="name" value={row.names[0] ?? ""} />
                 <button type="submit" className="cap-btn" data-size="sm" disabled={submitting}>
                   Add as New Person<span className="cap-sr-only"> {row.names[0]}</span>
