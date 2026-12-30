@@ -206,7 +206,7 @@ export const webhook = (event: unknown, headers: Record<string, string> = SIGNED
 export const captureCompleted = (
   orderId: string,
   value: string,
-  captureId = "CAP-HOOK",
+  captureId = `CAP-HOOK-${orderId}`,
   eventId = "WH-EVENT",
 ) => ({
   id: eventId,

@@ -141,7 +141,7 @@ test("a webhook that arrives first completes the payment, and the return then ca
   assert.equal((await webhook(captureCompleted(orderId, "45.50"))).status, 204);
   const [row] = await registrations(mentor);
   assert.equal(row.paymentStatus, "paid");
-  assert.equal(row.paymentRef, "CAP-HOOK");
+  assert.equal(row.paymentRef, `CAP-HOOK-${orderId}`);
 
   // PayPal is sent the delivery's headers, the webhook id and the event as it arrived.
   const verify = JSON.parse(paypal.to(/verify-webhook-signature$/)[0].body);
@@ -152,7 +152,7 @@ test("a webhook that arrives first completes the payment, and the return then ca
   assert.equal(await finishCheckout(da, provider(), mentor, paymentId, false), "paid");
   assert.equal(paypal.to(/\/capture$/).length, 0);
   assert.equal((await webhook(captureCompleted(orderId, "45.50", "CAP-AGAIN"))).status, 204);
-  assert.equal((await registrations(mentor))[0].paymentRef, "CAP-HOOK");
+  assert.equal((await registrations(mentor))[0].paymentRef, `CAP-HOOK-${orderId}`);
 });
 
 test("a webhook is refused unless PayPal verifies its signature", async () => {

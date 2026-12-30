@@ -1,4 +1,12 @@
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 import { createdAt, edition, pk, tsMs, updatedAt, user } from "./schema";
 import { registration } from "./registration-schema";
 
@@ -53,6 +61,10 @@ export const payment = sqliteTable(
   (t) => [
     index("ix_payment_payer").on(t.payerId, t.editionId),
     index("ix_payment_capture").on(t.providerCaptureId),
+    // One payment per capture: refunds and disputes find the payment by it.
+    uniqueIndex("uq_payment_capture")
+      .on(t.providerCaptureId)
+      .where(sql`provider_capture_id is not null`),
   ],
 );
 

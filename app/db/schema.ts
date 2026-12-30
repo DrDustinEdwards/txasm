@@ -1,9 +1,11 @@
+import { sql } from "drizzle-orm";
 import {
   sqliteTable,
   text,
   integer,
   real,
   unique,
+  uniqueIndex,
   index,
   primaryKey,
 } from "drizzle-orm/sqlite-core";
@@ -220,7 +222,10 @@ export const abstractCategory = sqliteTable(
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),
   },
-  (t) => [unique("uq_abstract_category").on(t.editionId, t.name)],
+  (t) => [
+    unique("uq_abstract_category").on(t.editionId, t.name),
+    uniqueIndex("uq_abstract_category_name").on(t.editionId, sql`lower(${t.name})`),
+  ],
 );
 
 export const affiliation = sqliteTable(
@@ -566,6 +571,8 @@ export const programItem = sqliteTable(
     // One placement per abstract (NULLs, i.e. custom and speaker items, are distinct in SQLite). Closes the
     // check-then-insert race in addAbstractItem.
     unique("uq_program_item_abstract").on(t.abstractId),
+    // A speaker is in a session once; items with no speaker are distinct.
+    unique("uq_program_item_speaker").on(t.sessionId, t.speakerId),
   ],
 );
 
@@ -683,13 +690,6 @@ export const mediaRevision = sqliteTable(
 export const mediaChange = sqliteTable("media_change", {
   seq: integer("seq").primaryKey({ autoIncrement: true }),
   mediaKey: text("media_key").notNull(),
-});
-
-// The day each code-written page last changed, for /sitemap.xml's lastmod: one row, Prelum's trackPageDates record, kept by
-// the daily page-dates job (app/lib/page-dates.server.ts) through d1FireStore's get and put.
-export const pageRecords = sqliteTable("page_dates", {
-  key: text("key").primaryKey(),
-  value: text("value").notNull(),
 });
 
 // site-runtime's own tables, so drizzle-kit knows them: the 404 count (./not-found, written by countNotFound in
