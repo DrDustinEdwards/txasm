@@ -309,7 +309,19 @@ test("handing over a registration its maker registered for themself passes contr
     "status",
     "totalCents",
   ]);
-  assert.equal((await da.registrationOwn.receipt(maker, id)).registration.id, id);
+  const theirs = (await da.registrationOwn.receipt(maker, id)).registration;
+  assert.deepEqual(
+    [
+      theirs.id,
+      theirs.firstName,
+      theirs.lastName,
+      theirs.email,
+      theirs.institution,
+      theirs.paymentRef,
+    ],
+    [id, "Handed over", "", "", null, null],
+  );
+  assert.equal((await da.registrationOwn.receipt(person, id)).registration.lastName, "Newcomer");
   assert.equal(
     (await da.checkIn.mine(maker, ED)).some((r) => r.id === id),
     false,

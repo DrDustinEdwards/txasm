@@ -68,15 +68,20 @@ export function createRegistrationOwn(db: DB) {
     });
     // The account that made it keeps its receipt even once the registration is handed to the person it is for; so does
     // that person, and the meeting's organizers.
-    if (
-      !row ||
-      (row.registeredById !== actor.userId &&
-        !runsRegistrations(actor, row.editionId) &&
-        !(await controls(db, actor, row)))
-    ) {
-      throw new NotFoundError();
-    }
-    return row;
+    const holds =
+      !!row && (runsRegistrations(actor, row.editionId) || (await controls(db, actor, row)));
+    if (!row || (!holds && row.registeredById !== actor.userId)) throw new NotFoundError();
+    // Once handed over, the person who made it reads the money, not the new holder's details.
+    return holds
+      ? row
+      : {
+          ...row,
+          firstName: "Handed over",
+          lastName: "",
+          email: "",
+          institution: null,
+          paymentRef: null,
+        };
   };
 
   return {

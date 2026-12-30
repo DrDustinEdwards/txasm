@@ -29,7 +29,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     env,
     actor.userId,
     html,
-    `${edition.name} ${kind} ${registration.lastName}`,
+    `${edition.name} ${kind} ${registration.lastName || registration.id.slice(0, 8).toUpperCase()}`,
     `The ${kind}`,
   );
 }
