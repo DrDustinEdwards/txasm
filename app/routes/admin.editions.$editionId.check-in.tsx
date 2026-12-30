@@ -1,5 +1,5 @@
 import { boughtLine } from "~/lib/registration-lines";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Panel } from "capsomer/react/panel";
 import { StatTile, StatTiles } from "capsomer/react/stat-tile";
@@ -154,8 +154,12 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
   const scanner = useFetcher<typeof action>();
   const typed = useFetcher<typeof action>();
   // A scan that was refused (a canceled registration, a form too long) answers with a message, not a result: shown too.
-  const refused = [typed.data, scanner.data].find((data) => data && !("scan" in data));
-  const status = useActionStatus(refused ?? posted);
+  // Only the latest answer counts, so an old refusal does not outlive a later scan.
+  const answers = [posted, scanner.data, typed.data];
+  const [seen, setSeen] = useState({ answers, latest: posted });
+  const changed = answers.find((answer, i) => answer !== seen.answers[i]);
+  if (changed) setSeen({ answers, latest: changed });
+  const status = useActionStatus(seen.latest && "scan" in seen.latest ? posted : seen.latest);
   const scan = scanner.data && "scan" in scanner.data ? scanner.data.scan : null;
   const typedScan = typed.data && "scan" in typed.data ? typed.data.scan : null;
   const shown = typedScan ?? scan;
