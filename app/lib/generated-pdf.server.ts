@@ -80,11 +80,12 @@ export async function generatePdf(
       ...(input.source ? { customMetadata: { source: await hashOf(input.source) } } : {}),
     });
     try {
-      await da.documents.recordReady(actor, claim.id, {
-        r2Key,
-        fileName,
-        abstractCount: input.abstractCount,
-      });
+      await da.documents.recordReady(
+        actor,
+        claim.id,
+        { r2Key, fileName, abstractCount: input.abstractCount },
+        claim.claimedAt,
+      );
     } catch (error) {
       await bestEffort("delete the unsaved file", () => env.BOOKS.delete(r2Key));
       throw error;
@@ -106,15 +107,22 @@ export async function generatePdf(
     if (prior?.r2Key && prior.generatedAt) {
       const kept = prior;
       const restored = await bestEffort("keep the previous file", () =>
-        da.documents.recordReady(actor, claim.id, {
-          r2Key: kept.r2Key!,
-          fileName: kept.fileName ?? "document.pdf",
-          abstractCount: kept.abstractCount ?? undefined,
-        }),
+        da.documents.recordReady(
+          actor,
+          claim.id,
+          {
+            r2Key: kept.r2Key!,
+            fileName: kept.fileName ?? "document.pdf",
+            abstractCount: kept.abstractCount ?? undefined,
+          },
+          claim.claimedAt,
+        ),
       );
       if (restored) return "kept-previous";
     }
-    await bestEffort("mark the document failed", () => da.documents.recordFailed(actor, claim.id));
+    await bestEffort("mark the document failed", () =>
+      da.documents.recordFailed(actor, claim.id, claim.claimedAt),
+    );
     return "failed";
   }
 }

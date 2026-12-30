@@ -462,6 +462,16 @@ test("a published PDF whose last run failed can still be renamed, and one with n
   await da.documents.publish(admin, id);
   await da.documents.recordFailed(admin, id);
   assert.equal((await da.documents.update(admin, id, { title: "Program" }))?.title, "Program");
+
+  // A run that outlived its claim and was started again does not write over the newer run.
+  const stale = await da.documents.recordGenerating(admin, input);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await da.documents.recordReady(admin, id, { r2Key: "newer.pdf", fileName: "p.pdf" });
+  const late = { r2Key: "stale.pdf", fileName: "p.pdf" };
+  await assert.rejects(da.documents.recordReady(admin, id, late, stale.claimedAt), /newer run/);
+  await da.documents.recordFailed(admin, id, stale.claimedAt);
+  const row = await da.documents.update(admin, id, { title: "Program" });
+  assert.deepEqual([row?.genStatus, row?.r2Key], ["ready", "newer.pdf"]);
 });
 
 test("a meeting's word limit has the same ceiling as the site's", async () => {

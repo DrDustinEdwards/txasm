@@ -51,6 +51,10 @@ async function abstractKind(
   });
   const format = decided?.presentationType ?? abs.format;
   const kind = assertKind(wanted ?? (format === "poster" ? "poster" : "talk"));
+  // An abstract is a presentation: a talk of some kind or a poster, never a meal or a break.
+  if (!["talk", "poster", "keynote", "award", "panel"].includes(kind)) {
+    throw new ValidationError("An abstract is a Talk or a Poster.");
+  }
   if (kind === "talk" && format === "poster") {
     throw new ValidationError("That abstract was accepted as a poster. Make it a Poster.");
   }

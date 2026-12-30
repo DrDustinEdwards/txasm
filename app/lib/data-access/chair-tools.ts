@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { chunked, inList, rowsPerInsert, runBatch } from "@dustinedwards/site-runtime/d1";
+import { chunked, inList, rowsPerInsert } from "@dustinedwards/site-runtime/d1";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import type { PresentationType } from "../vocab";
@@ -190,13 +190,14 @@ export function createChairTools(db: DB) {
         }
       }
 
-      await assignReviews(
+      // Counted from what was written: a pair another chair assigned in the same moment is not this click's.
+      const assigned = await assignReviews(
         db,
         actor,
         input.editionId,
         toAssign.map((abstractId) => ({ abstractId, reviewerId: input.reviewerId })),
       );
-      return { assigned: toAssign.length, skipped };
+      return { assigned, skipped };
     },
 
     // Accept many undecided abstracts as oral or poster. One that already has a decision is left alone. Staged
@@ -267,12 +268,7 @@ export function createChairTools(db: DB) {
           .returning({ abstractId: schema.decision.abstractId }),
       );
       // Counted from what was written: one another chair decided in the same moment is not this click's.
-      let made = 0;
-      for (const part of chunked(inserts, 50)) {
-        const [first, ...rest] = part;
-        for (const rows of await db.batch([first, ...rest])) made += rows.length;
-      }
-      return { decided: made, skipped };
+      return { decided: await rowsWritten(db, inserts), skipped };
     },
   };
 }
@@ -289,7 +285,8 @@ export async function assignReviews(
       .insert(schema.reviewAssignment)
       .values(part.map((pair) => ({ editionId, ...pair, assignedById: actor.userId })))
       // Another chair assigned the same pair meanwhile: theirs stands.
-      .onConflictDoNothing(),
+      .onConflictDoNothing()
+      .returning({ id: schema.reviewAssignment.id }),
   );
   const ids = [...new Set(pairs.map((pair) => pair.abstractId))];
   const moves = chunked(ids, 90).map((part) =>
@@ -298,11 +295,18 @@ export async function assignReviews(
       .set({ status: "under_review" })
       .where(and(inList(schema.abstract.id, part), eq(schema.abstract.status, "submitted"))),
   );
-  await runBatches(db, [...inserts, ...moves]);
+  return rowsWritten(db, [...inserts, ...moves]);
 }
 
 // The statements go to D1 in batches of at most 50: one call each, run as a transaction, so a large set is a few
-// calls and each call stays small.
-async function runBatches(db: DB, statements: BatchItem<"sqlite">[]) {
-  for (const part of chunked(statements, 50)) await runBatch(db, part);
+// calls and each call stays small. Returns how many rows the statements that return their rows wrote.
+async function rowsWritten(db: DB, statements: BatchItem<"sqlite">[]) {
+  let written = 0;
+  for (const part of chunked(statements, 50)) {
+    const [first, ...rest] = part;
+    for (const rows of await db.batch([first, ...rest])) {
+      if (Array.isArray(rows)) written += rows.length;
+    }
+  }
+  return written;
 }

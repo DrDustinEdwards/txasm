@@ -56,6 +56,23 @@ beforeEach(async () => {
 
 after(() => mf.dispose());
 
+test("an abstract withdrawn between the check and the write gets no decision", async () => {
+  // A trigger stands in for the author who withdraws in that moment.
+  await db.exec(
+    "CREATE TRIGGER withdrawn_meanwhile BEFORE INSERT ON decision BEGIN UPDATE abstract SET status = 'withdrawn' WHERE id = NEW.abstract_id; END",
+  );
+  try {
+    await assert.rejects(
+      da.decisions.setDecision(chair, { abstractId: "x1", outcome: "reject" }),
+      /Only a submitted abstract/,
+    );
+  } finally {
+    await db.exec("DROP TRIGGER withdrawn_meanwhile");
+  }
+  const left = await db.prepare("SELECT COUNT(*) AS n FROM decision").first<{ n: number }>();
+  assert.equal(left?.n, 0);
+});
+
 test("a decision changed or cleared during a release is not released, and its author is not mailed", async () => {
   for (const change of ["reject", "clear"]) {
     await accept("x1");
