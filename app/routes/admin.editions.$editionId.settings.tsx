@@ -33,7 +33,7 @@ import {
   WORD_LIMIT_MAX,
 } from "~/lib/vocab";
 import { CharacterCount, Check, DateTimeField, TextField } from "capsomer/react/field";
-import { LIST_NOTE_MAX } from "~/lib/data-access/edition-options";
+import { checkedListNote, LIST_NOTE_MAX } from "~/lib/data-access/edition-options";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT, parseDateTime } from "~/lib/form.server";
 import { NativeSelect } from "capsomer/react/select-native";
@@ -101,15 +101,14 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       city: String(form.get("city") ?? ""),
       paymentInstructions: String(form.get("paymentInstructions") ?? ""),
     };
+    // Read before the first write, so a refusal of either leaves nothing half saved.
+    const editsUntil = parseDateTime(form.get("registrantEditsUntil"));
+    const listNote = checkedListNote(String(form.get("listNote") ?? ""));
     await da.editions.update(actor, params.editionId, patch);
-    await da.registrationOwn.setEditsUntil(
-      actor,
-      params.editionId,
-      parseDateTime(form.get("registrantEditsUntil")),
-    );
+    await da.registrationOwn.setEditsUntil(actor, params.editionId, editsUntil);
     await da.editionOptions.save(actor, params.editionId, {
       hideAuthorsFromReviewers: form.get("hideAuthorsFromReviewers") !== null,
-      listNote: String(form.get("listNote") ?? ""),
+      listNote,
     });
   } catch (error) {
     return formError(error);

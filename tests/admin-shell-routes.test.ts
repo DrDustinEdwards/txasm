@@ -148,6 +148,12 @@ test("one Save on the settings page saves the name with the rest, and moves the 
   )) as { error?: string };
   assert.ok(early.error);
   assert.notEqual((await read())?.venue, "Never Saved");
+  // Nor is anything written when a later field is refused: the abstracts list note is too long.
+  const long = (await run(form({ venueName: "Never Saved", listNote: "x".repeat(501) }))) as {
+    error?: string;
+  };
+  assert.match(long.error ?? "", /abstracts list note/);
+  assert.notEqual((await read())?.venue, "Never Saved");
   // The page loads with the form's values.
   const loaded = (await loader({
     request: request(settings, "admin"),

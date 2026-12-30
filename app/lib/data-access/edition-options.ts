@@ -7,6 +7,17 @@ import { type Actor, type DB, firstOrNotFound, ForbiddenError, can, ValidationEr
 /** The longest abstracts-list note the meeting page takes. */
 export const LIST_NOTE_MAX = 500;
 
+/** The note as it is stored, refused when too long: the settings page asks before it saves anything. */
+export function checkedListNote(note: string): string {
+  const listNote = note.trim();
+  if (listNote.length > LIST_NOTE_MAX) {
+    throw new ValidationError(
+      `Keep the abstracts list note to ${LIST_NOTE_MAX} characters or fewer.`,
+    );
+  }
+  return listNote;
+}
+
 export function createEditionOptions(db: DB) {
   return {
     async save(
@@ -15,12 +26,7 @@ export function createEditionOptions(db: DB) {
       input: { hideAuthorsFromReviewers: boolean; listNote: string },
     ) {
       if (!can(actor, "meetings")) throw new ForbiddenError();
-      const listNote = input.listNote.trim();
-      if (listNote.length > LIST_NOTE_MAX) {
-        throw new ValidationError(
-          `Keep the abstracts list note to ${LIST_NOTE_MAX} characters or fewer.`,
-        );
-      }
+      const listNote = checkedListNote(input.listNote);
       return firstOrNotFound(
         db
           .update(schema.edition)

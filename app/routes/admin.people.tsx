@@ -276,7 +276,12 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                   Link Awards to Abstracts
                 </ConfirmButton>
                 {typed.map((line) => (
-                  <input key={line.email} type="hidden" name="email" value={line.email} />
+                  <input
+                    key={line.email}
+                    type="hidden"
+                    name="email"
+                    value={`${line.personId}:${line.email}`}
+                  />
                 ))}
                 {typed.length > 0 ? (
                   <ConfirmButton

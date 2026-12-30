@@ -152,17 +152,16 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
   const { edition, q, code, opened, results, counts } = loaderData;
   const posted = useActionData<typeof action>();
   const scanner = useFetcher<typeof action>();
-  const typed = useFetcher<typeof action>();
   // A scan that was refused (a canceled registration, a form too long) answers with a message, not a result: shown too.
   // Only the latest answer counts, so an old refusal does not outlive a later scan.
-  const answers = [posted, scanner.data, typed.data];
+  const answers = [posted, scanner.data];
   const [seen, setSeen] = useState({ answers, latest: posted });
   const changed = answers.find((answer, i) => answer !== seen.answers[i]);
   if (changed) setSeen({ answers, latest: changed });
   const status = useActionStatus(seen.latest && "scan" in seen.latest ? posted : seen.latest);
-  const scan = scanner.data && "scan" in scanner.data ? scanner.data.scan : null;
-  const typedScan = typed.data && "scan" in typed.data ? typed.data.scan : null;
-  const shown = typedScan ?? scan;
+  // Typed and camera scans answer through one fetcher, so the latest of the two is what shows.
+  const shown = scanner.data && "scan" in scanner.data ? scanner.data.scan : null;
+
   const announce = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (shown) announce.current?.focus();
@@ -270,7 +269,7 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
               void scanner.submit({ intent: "scan", code: text }, { method: "post" })
             }
           />
-          <typed.Form method="post" className="desk-find">
+          <scanner.Form method="post" className="desk-find">
             <input type="hidden" name="intent" value="scan" />
             <TextField
               id="typed-code"
@@ -283,7 +282,7 @@ export default function EditionCheckIn({ loaderData }: Route.ComponentProps) {
             <button type="submit" className="cap-btn">
               Check In
             </button>
-          </typed.Form>
+          </scanner.Form>
         </Stack>
       </Panel>
     </AdminPage>

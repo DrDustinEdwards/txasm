@@ -69,7 +69,10 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       await meetingRoles.remove(actor, id);
     } else if (intent === "giveAccess" || intent === "removeAccess") {
       // Access is a grant, made by the roles layer and only for an admin.
-      await meetingRoles.setAccess(actor, id, intent === "giveAccess");
+      await meetingRoles.setAccess(actor, id, intent === "giveAccess", {
+        email: text("email"),
+        role: text("role"),
+      });
       return { ok: intent === "giveAccess" ? "Access given." : "Access removed." };
     } else {
       return { error: "Unknown action." };
@@ -102,7 +105,10 @@ function Access({ row }: { row: Row }) {
     );
   }
   return (
-    <RowAction intent={state === "on" ? "removeAccess" : "giveAccess"} fields={{ id: row.id }}>
+    <RowAction
+      intent={state === "on" ? "removeAccess" : "giveAccess"}
+      fields={{ id: row.id, email: row.email ?? "", role: row.role }}
+    >
       {state === "on"
         ? `Remove ${grant} access from ${row.name}`
         : `Give ${row.name} ${grant} access`}

@@ -109,12 +109,12 @@ const wantsPublishing = (fields: Map<string, string>) =>
 // the form's last field, so every text field is known when it is checked on its first bytes and streamed to R2.
 export async function createDocument(request: Request, env: Env, da: DataAccess, actor: Admin) {
   const fields = new Map<string, string>();
-  let createdId: string | null = null;
+  let created: { id: string; publish: boolean } | null = null;
   try {
     for await (const part of readMultipart(request, MAX_UPLOAD_REQUEST)) {
       if (part.filename === null) fields.set(part.name, await partText(part));
-      else if (part.name === "file" && !createdId)
-        createdId = await storeUpload(part, fields, env, da, actor);
+      else if (part.name === "file" && !created)
+        created = await storeUpload(part, fields, env, da, actor);
     }
   } catch (error) {
     // The shared reader refuses a body that does not parse, or a field too long, with a 400; here it shows on the form
@@ -124,8 +124,9 @@ export async function createDocument(request: Request, env: Env, da: DataAccess,
     }
     throw error;
   }
-  if (!createdId) throw new ValidationError("Choose a file to upload.");
-  if (wantsPublishing(fields)) await da.documents.publish(actor, createdId);
+  if (!created) throw new ValidationError("Choose a file to upload.");
+  // As read with the file: a field sent after it changes nothing.
+  if (created.publish) await da.documents.publish(actor, created.id);
   return redirect("/admin/documents");
 }
 
@@ -191,6 +192,7 @@ async function storeUpload(
   // then store the object under a stable key and record it. The stored MIME
   // sets fileKind in the data layer, so the viewer branches on the real type.
   // A PDF too large or cut off on the way leaves no row behind.
+  const publish = wantsPublishing(fields);
   const created = await da.documents.create(actor, {
     category,
     title: fields.get("title") ?? "",
@@ -201,7 +203,7 @@ async function storeUpload(
     slug: optionalText(fields.get("slug") ?? null),
     fileName: part.filename,
     mimeType: mime,
-    publish: wantsPublishing(fields),
+    publish,
   });
   const r2Key = `documents/${created.id}.${extensionForMime(mime)}`;
   try {
@@ -210,10 +212,11 @@ async function storeUpload(
         httpMetadata: { contentType: mime },
       });
     else await storeStream(env.UPLOADS, r2Key, mime, file);
+    await da.documents.update(actor, created.id, { r2Key });
   } catch (error) {
+    await env.UPLOADS.delete(r2Key).catch(() => undefined);
     await da.documents.remove(actor, created.id);
     throw error;
   }
-  await da.documents.update(actor, created.id, { r2Key });
-  return created.id;
+  return { id: created.id, publish };
 }

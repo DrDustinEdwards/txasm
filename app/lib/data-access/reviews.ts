@@ -252,7 +252,20 @@ export function createReviews(db: DB) {
       // The review, its scores (replaced as a set; with no rubric this phase, zero scores) and
       // the assignment's status are one db.batch, which D1 runs as a transaction: a failure
       // leaves no review without its scores. Every authorization check is above.
-      await db.batch([
+      // Sent meanwhile from another window, or released: the batch fails whole instead of writing over it.
+      const moved = db
+        .update(schema.reviewAssignment)
+        .set({ status: sql`NULL` })
+        .where(
+          and(
+            eq(schema.reviewAssignment.id, assignment.id),
+            sql`(EXISTS (SELECT 1 FROM decision_release WHERE abstract_id = ${assignment.abstractId})
+              OR coalesce((SELECT submitted_at FROM review WHERE assignment_id = ${assignment.id}), 0)
+                <> ${existing?.submittedAt?.getTime() ?? 0})`,
+          ),
+        );
+      const writes = db.batch([
+        moved,
         existing
           ? db.update(schema.review).set(reviewFields).where(eq(schema.review.id, existing.id))
           : db.insert(schema.review).values({
@@ -275,6 +288,15 @@ export function createReviews(db: DB) {
           .set({ status: "completed" })
           .where(eq(schema.reviewAssignment.id, assignment.id)),
       ]);
+      try {
+        await writes;
+      } catch (error) {
+        const cause = error instanceof Error ? `${error.message} ${String(error.cause)}` : "";
+        if (!/NOT NULL constraint failed: review_assignment\.status/i.test(cause)) throw error;
+        throw new ValidationError(
+          "This review was changed or its decision released while you were sending. Reload the page to see the latest.",
+        );
+      }
 
       return { id: reviewId };
     },
@@ -289,14 +311,20 @@ export function createReviews(db: DB) {
       if (!isChair(actor, assignment.editionId)) throw new ForbiddenError();
       await refuseOwnAbstract(db, actor, assignment.abstractId, "unassign reviewers from");
       await refuseIfSubmitted(db, input.assignmentId, "Unassign");
-      await db
+      const removed = await db
         .delete(schema.reviewAssignment)
         .where(
           and(
             eq(schema.reviewAssignment.id, input.assignmentId),
             noSubmittedReview(input.assignmentId),
           ),
+        )
+        .returning({ id: schema.reviewAssignment.id });
+      if (removed.length === 0) {
+        throw new ValidationError(
+          "The review was submitted or the reviewer already removed just now. Reload the page.",
         );
+      }
       return { id: input.assignmentId };
     },
 

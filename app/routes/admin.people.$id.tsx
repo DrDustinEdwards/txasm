@@ -312,14 +312,32 @@ export default function AdminPerson({ loaderData }: Route.ComponentProps) {
                       {UNDELIVERABLE_LABELS[e.undeliverable.reason]},{" "}
                       {formatDate(e.undeliverable.createdAt, DATE_MEDIUM)}
                     </Pill>{" "}
-                    <RowAction
-                      intent="clearUndeliverable"
-                      fields={{ addressId: e.undeliverable.id }}
-                      variant="default"
-                      label={`Clear the bounce on ${e.email}`}
-                    >
-                      Clear Bounce
-                    </RowAction>
+                    {e.undeliverable.reason === "complaint" ? (
+                      <ConfirmForm
+                        intent="clearUndeliverable"
+                        fields={{ addressId: e.undeliverable.id }}
+                        variant="default"
+                        label={`Clear the spam complaint on ${e.email}`}
+                        confirm={{
+                          title: `Clear the spam complaint on ${e.email}?`,
+                          body: [
+                            "This person marked our mail as spam. Clearing it lets the site email them again.",
+                          ],
+                          action: "Clear Complaint",
+                        }}
+                      >
+                        Clear Spam Complaint
+                      </ConfirmForm>
+                    ) : (
+                      <RowAction
+                        intent="clearUndeliverable"
+                        fields={{ addressId: e.undeliverable.id }}
+                        variant="default"
+                        label={`Clear the bounce on ${e.email}`}
+                      >
+                        Clear Bounce
+                      </RowAction>
+                    )}
                   </>
                 ) : null}
               </li>

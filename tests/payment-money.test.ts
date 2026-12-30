@@ -5,6 +5,7 @@ import {
   type Actor,
   AlreadyExistsError,
   getPaymentEvents,
+  NotFoundError,
   ValidationError,
 } from "../app/lib/data-access";
 import { openTestData } from "./d1";
@@ -340,4 +341,19 @@ test("a registrant cannot cancel once registration has closed, and a fee list is
   assert.match(String(presses.find((p) => p.status === "rejected")?.reason), /already has fees/);
   await assert.rejects(da.registrationCategories.copyFrom(admin, "ed-new", ED), /already has fees/);
   await assert.rejects(da.registrationCategories.copyFrom(admin, ED, ED), /another meeting/);
+});
+
+test("a payment or refund posted from an old page, or from another meeting's page, is refused", async () => {
+  const { id } = await register(mentor);
+  const seen = (await listed(id))?.revision ?? "";
+  await da.registrations.markPaid(admin, id, { method: "check", ref: "1", revision: seen });
+  await assert.rejects(
+    da.registrations.markPaid(admin, id, { method: "check", ref: "1", revision: seen }),
+    /changed while you were saving/,
+  );
+  await assert.rejects(
+    da.registrations.recordRefund(admin, id, 100, undefined, seen),
+    /changed while you were saving/,
+  );
+  await assert.rejects(da.registrations.requireInEdition(admin, "ed-elsewhere", id), NotFoundError);
 });

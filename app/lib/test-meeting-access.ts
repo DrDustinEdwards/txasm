@@ -22,7 +22,8 @@ export const testCookieValue = (token: string) => sha256Hex(`test-meeting:${toke
 export const TEST_COOKIE_MAX_AGE = 30 * 24 * 60 * 60;
 
 /** What an email from a test meeting says first, and how its subject begins. */
-export const TEST_MAIL_LINE = "This message is from a test meeting. Nothing in it is real.";
+export const TEST_MAIL_LINE =
+  "This message is from a test meeting. Nothing in it is real except a Real Payment Test charge.";
 export const TEST_MAIL_PREFIX = "[Test]";
 
 /** The label the Test Payment button and the receipts carry. */

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { DEFAULT_ACTIVE_MONTHS, DEFAULT_WORD_LIMIT, WORD_LIMIT_MAX } from "../vocab";
-import { type Actor, type DB, FieldErrors, ForbiddenError, isAdmin } from "./core";
+import { type Actor, type DB, FieldErrors, ForbiddenError, isAdmin, ValidationError } from "./core";
 import type { FieldError } from "../field-errors";
 import type { FooterLink } from "../footer-links";
 import { DEFAULT_DELETED_RECORD_YEARS } from "../retention-periods";
@@ -44,6 +44,8 @@ export interface PlatformSettingsPatch {
   refundsEndAtEarlyDeadline?: boolean;
   deletedRecordYears?: number;
   showArchiveCharts?: boolean;
+  /** When the settings the form showed were last saved (ms), 0 for never; a newer save is refused. */
+  basedOn?: number;
 }
 
 function parseFooterLinks(raw: string | null): FooterLink[] {
@@ -128,8 +130,21 @@ export function createSettings(db: DB) {
       );
     },
 
+    async savedAt(): Promise<number> {
+      const row = await db.query.platformSettings.findFirst({
+        columns: { updatedAt: true },
+        where: eq(schema.platformSettings.id, PLATFORM_SETTINGS_ID),
+      });
+      return row?.updatedAt.getTime() ?? 0;
+    },
+
     async update(actor: Actor, patch: PlatformSettingsPatch): Promise<PlatformSettings> {
       if (!isAdmin(actor)) throw new ForbiddenError();
+      if (patch.basedOn !== undefined && (await this.savedAt()) !== patch.basedOn) {
+        throw new ValidationError(
+          "The settings were saved by someone else since this page opened. Reload the page, then save again.",
+        );
+      }
 
       const set: Partial<typeof schema.platformSettings.$inferInsert> = {};
       const errors: FieldError[] = [];

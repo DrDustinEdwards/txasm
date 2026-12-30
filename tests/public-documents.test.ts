@@ -271,3 +271,46 @@ test("an upload that could not be published is refused before anything is stored
   const [saved] = await stored();
   assert.deepEqual([saved?.status, saved?.slug], ["published", "my-issue"]);
 });
+
+test("an upload publishes only as asked before the file, and a failed last write leaves no file", async () => {
+  const { documentAction } = await import("../app/lib/document-actions.server");
+  const upload = async (title: string, after?: string) => {
+    const form = new FormData();
+    const fields = { intent: "create", category: "newsletter", season: "fall", year: "2002" };
+    for (const [name, value] of Object.entries({ ...fields, title })) form.set(name, value);
+    form.set("file", new File(["%PDF-1.7 x"], "x.pdf", { type: "application/pdf" }));
+    if (after) form.set(after, "on");
+    const body = new Response(form);
+    const init = {
+      method: "POST",
+      body: await body.arrayBuffer(),
+      headers: { "Content-Type": body.headers.get("Content-Type")! },
+    };
+    return documentAction(
+      request("/admin/documents/new", "admin", init),
+      workerEnv as unknown as Env,
+    );
+  };
+  const counts = async () => [
+    (await db.prepare("SELECT COUNT(*) AS n FROM document").first<{ n: number }>())?.n,
+    (await (workerEnv.UPLOADS as R2Bucket).list()).objects.length,
+  ];
+  await upload("Sent as a draft", "publish");
+  const row = await db
+    .prepare("SELECT status FROM document WHERE title = 'Sent as a draft'")
+    .first<{ status: string }>();
+  assert.equal(row?.status, "draft");
+
+  const before = await counts();
+  await db
+    .prepare(
+      "CREATE TRIGGER no_key BEFORE UPDATE OF r2_key ON document BEGIN SELECT RAISE(ABORT, 'refused'); END",
+    )
+    .run();
+  try {
+    await assert.rejects(upload("Stray"));
+  } finally {
+    await db.prepare("DROP TRIGGER no_key").run();
+  }
+  assert.deepEqual(await counts(), before);
+});

@@ -251,7 +251,13 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
                 ]}
               />
               {owesMoney ? (
-                <IntentForm intent="paid" fields={fields} submit="Record Payment" size="sm" inline>
+                <IntentForm
+                  intent="paid"
+                  fields={{ ...fields, revision: row.revision }}
+                  submit="Record Payment"
+                  size="sm"
+                  inline
+                >
                   <NativeSelect
                     name="method"
                     aria-label={`How ${name} Paid`}
@@ -323,7 +329,7 @@ export default function RegistrationDetail({ loaderData }: Route.ComponentProps)
                 <IntentForm
                   key={row.refundOwedCents}
                   intent="refundReturned"
-                  fields={fields}
+                  fields={{ ...fields, revision: row.revision }}
                   submit="Record Refund"
                   size="sm"
                   inline
