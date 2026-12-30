@@ -241,3 +241,23 @@ test("a dispute event PayPal's signature does not cover is refused and records n
     null,
   );
 });
+
+test("an older dispute update delivered late does not put the case back", async () => {
+  const taken = await paid();
+  const at = (update_time: string, status: string) => ({ update_time, status });
+  await hook(dispute("CREATED", taken.captureId, at("2027-02-01T10:00:00.000Z", "OPEN")));
+  await hook(dispute("UPDATED", taken.captureId, at("2027-02-03T10:00:00.000Z", "UNDER_REVIEW")));
+  const late = dispute("UPDATED", taken.captureId, {
+    ...at("2027-02-02T10:00:00.000Z", "WAITING_FOR_SELLER_RESPONSE"),
+    seller_response_due_date: "2027-02-09T00:00:00.000Z",
+  });
+  assert.equal((await hook(late)).status, 204);
+  const row = async () => (await disputeRows(taken.paymentId)).results[0];
+  assert.equal((await row()).status, "UNDER_REVIEW");
+  assert.equal((await row()).respond_by, Date.parse("2027-03-01T00:00:00.000Z"));
+  await hook(dispute("UPDATED", taken.captureId, at("2027-02-04T10:00:00.000Z", "OPEN")));
+  assert.equal((await row()).status, "OPEN");
+  // The resolution counts whatever time it names.
+  await hook(dispute("RESOLVED", taken.captureId, { update_time: "2027-02-01T09:00:00.000Z" }));
+  assert.equal((await row()).status, "RESOLVED");
+});

@@ -61,6 +61,7 @@ function disputeOf(step: "created" | "updated" | "resolved", resource: Json): Pa
   const returned =
     outcome.amount_refunded === undefined ? null : orNull(cents(outcome.amount_refunded));
   const due = Date.parse(str(resource.seller_response_due_date));
+  const changed = Date.parse(str(resource.update_time));
   if (!disputeId || !str(resource.status)) return null;
   return {
     kind: "dispute",
@@ -76,6 +77,7 @@ function disputeOf(step: "created" | "updated" | "resolved", resource: Json): Pa
     outcome: str(outcome.outcome_code) || null,
     returnedCents: returned,
     respondBy: Number.isNaN(due) ? null : new Date(due),
+    changedAt: Number.isNaN(changed) ? null : new Date(changed),
   };
 }
 

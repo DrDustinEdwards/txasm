@@ -69,6 +69,7 @@ export async function simulatePayment(
             outcome: null,
             returnedCents: null,
             respondBy: new Date(now.getTime() + 10 * dayMs),
+            changedAt: null,
           });
   await applyDelivery(events, testProvider, made, receipt);
 }

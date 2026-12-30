@@ -97,6 +97,8 @@ export async function reconcilePayment(
   if (!result) {
     // Approved and not taken. Money is taken only for what is still owed, exactly as when the payer returns.
     if (!(await events.owed(row))) return ended("closed");
+    // Pending first, so a stop in between leaves it as money that may have moved.
+    await events.pending(provider.id, row.providerOrderId);
     result = await provider.capture(row.providerOrderId);
   }
   if (result.status === "pending") {

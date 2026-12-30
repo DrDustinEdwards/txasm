@@ -182,6 +182,11 @@ export async function finishCheckout(
     return "canceled";
   }
   if (state === "stale" || provider?.id !== providerOf(payment)) return "stale";
+  if (!(await da.payments.claimCapture(actor, paymentId))) {
+    // Closed or settled since it was read: nothing is taken here, and the row says how it ended.
+    const now = await da.payments.forCapture(actor, paymentId);
+    return now.state === "done" ? "paid" : now.state === "review" ? "review" : "stale";
+  }
   let result: Awaited<ReturnType<PaymentProvider["capture"]>>;
   try {
     result = await provider.capture(payment.providerOrderId);

@@ -22,7 +22,15 @@ import { entryWrites, guardedUpdate, ledgerOf } from "./registration-ledger";
 import { refusedByBatch } from "./registration-pricing";
 import { isTestMeeting } from "./real-only";
 import { channelOf as channelIn, type PaymentChannel } from "./payment-channel";
-import { covered, endAttempt, followMemberships, giveUp } from "./payment-attempts";
+import {
+  claimAttempt,
+  covered,
+  endAttempt,
+  followMemberships,
+  giveUp,
+  linesOf,
+  stillOwed,
+} from "./payment-attempts";
 import { fileRefunds, refundCapture } from "./payment-refunds";
 
 export type Payment = typeof schema.payment.$inferSelect;
@@ -50,18 +58,6 @@ export type SettleOutcome =
 
 // How many of a payer's open attempts a new checkout asks the provider about first.
 const CHECKED_PER_RUN = 10;
-
-// What a payment took for each registration it covers, by registration.
-async function linesOf(db: DB, paymentId: string) {
-  const rows = await db
-    .select({
-      id: schema.paymentRegistration.registrationId,
-      cents: schema.paymentRegistration.amountCents,
-    })
-    .from(schema.paymentRegistration)
-    .where(eq(schema.paymentRegistration.paymentId, paymentId));
-  return new Map(rows.map((line) => [line.id, line.cents]));
-}
 
 // True when a registration this payment covers is active and already settled by something else: another capture, or an
 // organizer's own record. Asked only when none of them still owes anything. A registration this very capture paid does
@@ -248,25 +244,6 @@ async function settleOnce(db: DB, row: Payment, capture: Capture): Promise<Settl
     return "orphan";
   }
   return "completed";
-}
-
-// True while every registration the attempt covers is still active and owes exactly what the attempt asked of it: all of
-// it for an unpaid registration, the difference for a paid one a change made dearer. The attempt may not be captured,
-// reused or kept once any line differs (a registration canceled, paid, or changed since).
-export async function stillOwed(db: DB, row: Payment) {
-  const regs = await db
-    .select()
-    .from(schema.registration)
-    .where(
-      and(
-        inArray(schema.registration.id, covered(db, row.id)),
-        eq(schema.registration.status, "active"),
-        inArray(schema.registration.paymentStatus, ["unpaid", "paid"]),
-      ),
-    );
-  const asked = await linesOf(db, row.id);
-  const owing = regs.filter((reg) => dueCentsOf(reg) > 0);
-  return owing.length === asked.size && owing.every((reg) => dueCentsOf(reg) === asked.get(reg.id));
 }
 
 /** A signed-in person paying for the registrations they made. Every method is the payer's own. */
@@ -473,6 +450,12 @@ export function createPayments(db: DB) {
 
     async complete(actor: Actor, paymentId: string, capture: Capture) {
       return settle(db, await mine(actor, paymentId), capture);
+    },
+
+    /** Marks the attempt pending before its capture (payment-attempts.ts); false when it ended since it was read. */
+    async claimCapture(actor: Actor, paymentId: string) {
+      const row = await mine(actor, paymentId);
+      return (await claimAttempt(db, eq(schema.payment.id, row.id))).length > 0;
     },
 
     /** A capture was tried and its answer is not known: the money may have moved, so no second checkout starts yet. */

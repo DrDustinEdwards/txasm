@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, isNull, lt } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lt, lte } from "drizzle-orm";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import * as schema from "../../db/schema";
 import type { PaymentEvent, PaymentProviderId, WebhookDelivery } from "../payments/provider";
@@ -79,7 +79,8 @@ export function createPaymentRecords(db: DB) {
     /**
      * A dispute event for a payment. "opened" and "resolved" are the first time this site hears of the dispute that way
      * (the caller mails the organizers once); "updated" refreshes it; "already" is an event that arrives after the
-     * dispute was resolved, which never opens it again.
+     * dispute was resolved, which never opens it again, or one older than the case on file. The row's updated_at is the
+     * provider's own time for the case.
      */
     async dispute(row: Payment, d: DisputeEvent) {
       const resolved = d.step === "resolved" || d.status === "RESOLVED";
@@ -91,6 +92,7 @@ export function createPaymentRecords(db: DB) {
         amountCents: d.amountCents,
         currency: d.currency || row.currency,
         respondBy: d.respondBy,
+        updatedAt: d.changedAt ?? new Date(),
         ...(resolved ? { resolvedAt: new Date(), returnedCents: d.returnedCents ?? 0 } : {}),
       };
       const [made] = await db
@@ -108,11 +110,15 @@ export function createPaymentRecords(db: DB) {
       // Only an unresolved dispute is changed, decided in the statement itself so two deliveries cannot both resolve it.
       const [changed] = await db
         .update(schema.paymentDispute)
-        .set({ ...values, updatedAt: new Date() })
+        .set(values)
         .where(
           and(
             eq(schema.paymentDispute.providerDisputeId, d.disputeId),
             isNull(schema.paymentDispute.resolvedAt),
+            // A late delivery of an older state changes nothing; the resolution always counts.
+            resolved || !d.changedAt
+              ? undefined
+              : lte(schema.paymentDispute.updatedAt, d.changedAt),
           ),
         )
         .returning({ id: schema.paymentDispute.id });
