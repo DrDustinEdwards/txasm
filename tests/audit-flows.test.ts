@@ -272,6 +272,22 @@ test("certificate wording is copied from another meeting the chair also chairs, 
   await assert.rejects(da.certificates.copyFrom(chair, "ed-a", "ed-b"), ForbiddenError);
   await assert.rejects(da.certificates.copyFrom(stranger, "ed-a", "ed-b"), ForbiddenError);
   await assert.rejects(da.certificates.copyFrom(chairBoth, "ed-a", "ed-a"), ValidationError);
+  // Wording another chair typed between the copy's check and its write stays (a trigger stands in for that chair).
+  await db.batch([
+    db.prepare(
+      "INSERT OR IGNORE INTO edition_certificate (edition_id, created_at, updated_at) VALUES ('ed-a', 1, 1)",
+    ),
+    db.prepare(
+      "CREATE TRIGGER typed_meanwhile BEFORE INSERT ON edition_certificate BEGIN UPDATE edition_certificate SET award_text = 'Typed meanwhile' WHERE edition_id = NEW.edition_id; END",
+    ),
+  ]);
+  await da.certificates.copyFrom(chairBoth, "ed-a", "ed-b");
+  const raced = await da.certificates.settings(chair, "ed-a");
+  assert.deepEqual([raced.awardText, raced.signer1Name], ["Typed meanwhile", ""]);
+  await db.batch([
+    db.prepare("DROP TRIGGER typed_meanwhile"),
+    db.prepare("UPDATE edition_certificate SET award_text = NULL WHERE edition_id = 'ed-a'"),
+  ]);
   await da.certificates.copyFrom(chairBoth, "ed-a", "ed-b");
   const copied = await da.certificates.settings(chair, "ed-a");
   assert.equal(copied.attendanceText, "{name} attended {meeting}.");
