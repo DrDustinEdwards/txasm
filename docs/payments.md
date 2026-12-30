@@ -220,7 +220,7 @@ no figures for keeps its dash and is asked again a day later. No migration rewro
 (one row per PayPal dispute id, or per reversal id), against the payment found by the dispute's `seller_transaction_id`
 (the capture id), else its `invoice_number` (our payment id, which the order carries as `invoice_id`). The row holds the
 status, life-cycle stage, reason, amount, the seller's response due date, the outcome and the amount returned. A repeated
-delivery changes nothing; an update moves an open dispute only, one older than the case on file (the dispute's `update_time`) changes nothing, and a resolved one is final.
+delivery changes nothing; an update moves an open dispute only, one older than the case on file (the dispute's `update_time`, else the event's `create_time`) changes nothing, and a resolved one is final.
 
 - Flags: the payments list shows "Dispute" while one is open, and the outcome after, until an
   organizer of the meeting (or an admin) marks the payment's resolved cases handled with Mark Handled; it is refused for an

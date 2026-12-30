@@ -53,7 +53,11 @@ function captureIdOf(resource: Json) {
   return (href("up") || href("self")).split("/").pop() ?? "";
 }
 
-function disputeOf(step: "created" | "updated" | "resolved", resource: Json): PaymentEvent | null {
+function disputeOf(
+  step: "created" | "updated" | "resolved",
+  resource: Json,
+  sentAt: string,
+): PaymentEvent | null {
   const disputeId = str(resource.dispute_id);
   const transaction = obj(list(resource.disputed_transactions)[0]);
   const amount = obj(resource.dispute_amount);
@@ -61,7 +65,7 @@ function disputeOf(step: "created" | "updated" | "resolved", resource: Json): Pa
   const returned =
     outcome.amount_refunded === undefined ? null : orNull(cents(outcome.amount_refunded));
   const due = Date.parse(str(resource.seller_response_due_date));
-  const changed = Date.parse(str(resource.update_time));
+  const changed = Date.parse(str(resource.update_time) || sentAt);
   if (!disputeId || !str(resource.status)) return null;
   return {
     kind: "dispute",
@@ -158,7 +162,11 @@ export function readEvent(event: Json): WebhookDelivery {
   }
   const step = /^CUSTOMER\.DISPUTE\.(CREATED|UPDATED|RESOLVED)$/.exec(type)?.[1]?.toLowerCase();
   if (step) {
-    const read = disputeOf(step as "created" | "updated" | "resolved", resource);
+    const read = disputeOf(
+      step as "created" | "updated" | "resolved",
+      resource,
+      str(event.create_time),
+    );
     return done(read ?? { kind: "unreadable", type });
   }
   return done({ kind: "ignored", type });

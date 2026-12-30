@@ -257,6 +257,12 @@ test("an older dispute update delivered late does not put the case back", async 
   assert.equal((await row()).respond_by, Date.parse("2027-03-01T00:00:00.000Z"));
   await hook(dispute("UPDATED", taken.captureId, at("2027-02-04T10:00:00.000Z", "OPEN")));
   assert.equal((await row()).status, "OPEN");
+  // With no update_time, the time PayPal made the event stands in, so its clock is still the one compared.
+  await hook({
+    ...dispute("UPDATED", taken.captureId, { status: "UNDER_REVIEW" }),
+    create_time: "2027-02-03T11:00:00.000Z",
+  });
+  assert.equal((await row()).status, "OPEN");
   // The resolution counts whatever time it names.
   await hook(dispute("RESOLVED", taken.captureId, { update_time: "2027-02-01T09:00:00.000Z" }));
   assert.equal((await row()).status, "RESOLVED");
