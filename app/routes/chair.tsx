@@ -35,8 +35,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         ...edition,
         waits: publicWaits(edition),
         finished: (FINISHED_STAGES as readonly string[]).includes(edition.status),
+        canSetUp: can(actor, "meetings", edition.id),
       })),
-      canSetUp: can(actor, "meetings"),
     };
   } catch (error) {
     refuse(error, request, "chair");
@@ -48,7 +48,7 @@ type Edition = Route.ComponentProps["loaderData"]["editions"][number];
 const overview = (edition: Edition) => `/admin/editions/${edition.id}`;
 
 /** A meeting still being run: its name, dates and stage, then its pages under the menu's own groups. */
-function CurrentMeeting({ edition, canSetUp }: { edition: Edition; canSetUp: boolean }) {
+function CurrentMeeting({ edition }: { edition: Edition }) {
   const who = useRouteLoaderData<NavWho>("routes/admin.layout");
   const pages = (who ? navFor(who, edition.id, "Meeting") : []).filter((page) =>
     page.id.startsWith("meeting:"),
@@ -68,7 +68,7 @@ function CurrentMeeting({ edition, canSetUp }: { edition: Edition; canSetUp: boo
           <EditionStatusPill status={edition.status} />
         </span>
       </div>
-      <PublicWaits text={edition.waits} editionId={edition.id} canSetUp={canSetUp} />
+      <PublicWaits text={edition.waits} editionId={edition.id} canSetUp={edition.canSetUp} />
       <div className="chair-groups">
         {groups.map((title) => (
           <section key={title} aria-label={title}>
@@ -101,7 +101,7 @@ function Dates({ edition }: { edition: Edition }) {
 }
 
 export default function ChairIndex({ loaderData }: Route.ComponentProps) {
-  const { editions, canSetUp } = loaderData;
+  const { editions } = loaderData;
   const past = editions.filter((edition) => edition.finished);
   // The real meeting nearest in time first, a test meeting last.
   const current = editions
@@ -117,7 +117,7 @@ export default function ChairIndex({ loaderData }: Route.ComponentProps) {
         <Empty kind="nothing-yet" title="You do not chair a meeting yet." />
       ) : null}
       {current.map((edition) => (
-        <CurrentMeeting key={edition.id} edition={edition} canSetUp={canSetUp} />
+        <CurrentMeeting key={edition.id} edition={edition} />
       ))}
       {past.length > 0 ? (
         <Stack as="section" gap={3} aria-labelledby="past-heading">

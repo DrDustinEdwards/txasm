@@ -19,8 +19,8 @@ import type { Route } from "./+types/admin.editions.$editionId.roles";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
-import { requireAdmin, requireAdminEdition } from "~/lib/auth.server";
-import { getDataAccess, GRANTABLE_ROLES } from "~/lib/data-access";
+import { requireRoleGiver } from "~/lib/auth.server";
+import { getDataAccess, GRANTABLE_ROLES, orNotFound } from "~/lib/data-access";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 
@@ -65,8 +65,10 @@ const spec: ListSpec<Grant> = {
   perPage: 50,
 };
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const { actor, da, edition } = await requireAdminEdition(request, params.editionId);
+export async function loader({ request, context, params }: Route.LoaderArgs) {
+  const { actor } = await requireRoleGiver(request, params.editionId);
+  const da = getDataAccess(context.get(cloudflareContext).env);
+  const edition = await orNotFound(da.editions.getById(actor, params.editionId));
   const grants = await da.roles.listForEdition(actor, params.editionId);
   const rows = grants.map((grant) => ({ ...grant, id: `${grant.userId}:${grant.role}` }));
   const { matching: _matching, ...list } = queryList(rows, new URL(request.url), spec);
@@ -75,7 +77,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireAdmin(request);
+  const { actor } = await requireRoleGiver(request, params.editionId);
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
   const form = await readForm(request, FORM_LIMIT);

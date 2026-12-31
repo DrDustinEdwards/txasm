@@ -60,10 +60,13 @@ export interface NavWho {
   areas: readonly OfficerArea[];
   /** The meetings they chair by a grant (an admin chairs every meeting and is told apart by isAdmin). */
   chairOf: readonly string[];
+  /** The test meetings among them, where a chair also has the setup pages and roles. */
+  practice: readonly string[];
 }
 
 type Rule =
   | { admin: true }
+  | { roles: true }
   | { area: OfficerArea }
   | { anyArea: readonly OfficerArea[] }
   | { chair: true }
@@ -252,9 +255,14 @@ export const MEETING_ITEMS = MEETING;
 
 /** Whether this person may open a meeting's page by the rule (the same checks the routes make, in auth.server.ts). */
 function allowed(who: NavWho, rule: Rule, editionId?: string): boolean {
-  const can = (area: OfficerArea) => who.isAdmin || who.areas.includes(area);
+  const practice = editionId !== undefined && who.practice.includes(editionId);
+  const can = (area: OfficerArea) =>
+    who.isAdmin ||
+    who.areas.includes(area) ||
+    (practice && (area === "meetings" || area === "registrations"));
   const chairs = who.isAdmin || (editionId !== undefined && who.chairOf.includes(editionId));
   if ("admin" in rule) return who.isAdmin;
+  if ("roles" in rule) return who.isAdmin || practice;
   if ("area" in rule) return can(rule.area);
   if ("anyArea" in rule) return who.isAdmin || rule.anyArea.some(can);
   if ("chair" in rule) return chairs;

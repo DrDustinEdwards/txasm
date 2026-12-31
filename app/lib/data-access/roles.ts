@@ -4,7 +4,7 @@ import {
   type Actor,
   type DB,
   ForbiddenError,
-  isAdmin,
+  givesRoles,
   isChair,
   NotFoundError,
   ValidationError,
@@ -32,14 +32,14 @@ export interface RoleRevokeInput {
   role: string;
 }
 
-// Roles: admins grant and revoke chair, reviewer and judge per meeting. admin itself
+// Roles: admins grant and revoke chair, reviewer and judge per meeting, and a test meeting's chairs do in it. admin itself
 // is not grantable here; it is the ADMIN_EMAIL and CO_OWNER_EMAILS roster (getActor). An account is made on first
 // sign-in, or by an organizer who enters an abstract for someone (abstracts-entered.ts), so a grant can reach an
 // account nobody has signed in to yet: it is used only by whoever signs in with that address.
 export function createRoles(db: DB) {
   return {
     async listForEdition(actor: Actor, editionId: string) {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!givesRoles(actor, editionId)) throw new ForbiddenError();
       return db
         .select({
           userId: schema.roleGrant.userId,
@@ -86,7 +86,7 @@ export function createRoles(db: DB) {
       actor: Actor,
       input: RoleGrantInput,
     ): Promise<{ userId: string; role: GrantableRole }> {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!givesRoles(actor, input.editionId)) throw new ForbiddenError();
       const { role } = input;
       assertGrantable(role);
       const email = input.email.trim().toLowerCase();
@@ -133,7 +133,7 @@ export function createRoles(db: DB) {
       actor: Actor,
       input: RoleRevokeInput,
     ): Promise<{ userId: string; role: GrantableRole }> {
-      if (!isAdmin(actor)) throw new ForbiddenError();
+      if (!givesRoles(actor, input.editionId)) throw new ForbiddenError();
       const { role } = input;
       assertGrantable(role);
       if (!input.userId) throw new ValidationError("Choose whose role to remove.");

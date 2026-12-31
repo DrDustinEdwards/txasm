@@ -64,7 +64,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     edition,
     now,
     can: {
-      settings: can(actor, "meetings"),
+      settings: can(actor, "meetings", edition.id),
       registrations: canRegistrations,
       chair: chairs,
       // Where the way back leads: the meetings list for whoever sees it, else the chair's own page.
@@ -112,7 +112,7 @@ function overviewFigures(rows: Parameters<typeof summarizeRegistrations>[0]) {
 // Changing the stage is the one thing the overview writes: the settings page holds every other field.
 export async function action({ request, context, params }: Route.ActionArgs) {
   // jscpd:ignore-start (the same guard and form read open every meeting action, as on the settings page)
-  const { actor } = await requireArea(request, "meetings");
+  const { actor } = await requireArea(request, "meetings", params.editionId);
   const form = await readForm(request, FORM_LIMIT);
   const status = String(form.get("status") ?? "");
   // jscpd:ignore-end

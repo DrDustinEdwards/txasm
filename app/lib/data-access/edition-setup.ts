@@ -142,7 +142,7 @@ export function createEditionSetup(db: DB) {
     // Admin only: fixes a meeting's name, season or year after it was made. The web address follows season and year,
     // so changing either moves the meeting's pages; the same season and year as another meeting is refused.
     async rename(actor: Actor, editionId: string, input: EditionInput) {
-      if (!can(actor, "meetings")) throw new ForbiddenError();
+      if (!can(actor, "meetings", editionId)) throw new ForbiddenError();
       const row = await db.query.edition.findFirst({ where: eq(schema.edition.id, editionId) });
       if (!row) throw new NotFoundError();
       const name = checkedName(input);

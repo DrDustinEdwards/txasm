@@ -35,7 +35,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireArea(request, "registrations");
+  const { actor } = await requireArea(request, "registrations", params.editionId);
   const form = await readForm(request, FORM_LIMIT);
   try {
     requireFields(form, { label: "the fee's name", fee: "a price" });

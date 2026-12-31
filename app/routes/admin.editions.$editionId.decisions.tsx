@@ -98,7 +98,15 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const unreleased = all.filter((a) => a.decision && !a.decision.released).length;
   const untold = all.filter(isUntold).length;
   const waits = publicWaits(edition);
-  return { edition, waits, canSetUp: can(actor, "meetings"), emailOn, list, unreleased, untold };
+  return {
+    edition,
+    waits,
+    canSetUp: can(actor, "meetings", params.editionId),
+    emailOn,
+    list,
+    unreleased,
+    untold,
+  };
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {

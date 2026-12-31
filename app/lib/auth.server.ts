@@ -17,6 +17,7 @@ import {
   can,
   getActor,
   getDataAccess,
+  givesRoles,
   isAdmin,
   isChair,
   isChairAnywhere,
@@ -254,6 +255,7 @@ export interface UserContext {
   areas: OfficerArea[];
   /** The meetings they chair by a grant (an admin chairs every meeting and is told apart by isAdmin). */
   chairOf: string[];
+  practice: string[];
 }
 
 export interface ChairContext {
@@ -353,9 +355,13 @@ export async function asAdmin(request: Request, signedIn: AdminContext): Promise
 
 // Require one part of the admin area: an admin, or a current officer an admin gave that area to (the Branch Officers
 // admin page). An officer signs in like anyone else; an admin still comes through Access.
-export async function requireArea(request: Request, area: OfficerArea): Promise<AdminContext> {
+export async function requireArea(
+  request: Request,
+  area: OfficerArea,
+  editionId?: string,
+): Promise<AdminContext> {
   const { user, actor } = await requireRoster(request);
-  if (!can(actor, area)) throw forbidden(request, "admin");
+  if (!can(actor, area, editionId)) throw forbidden(request, "admin");
   if (isAdmin(actor)) await requireAdminAccess(request);
   return { user, actor };
 }
@@ -395,16 +401,17 @@ export async function requireChairEdition(request: Request, editionId: string) {
   return { actor, da, edition: { id, name, status, abstractsPublicAt } };
 }
 
-// requireAdmin for an edition page's loader: also the data access and the edition.
-export async function requireAdminEdition(request: Request, editionId: string) {
-  const { actor } = await requireAdmin(request);
-  const da = getDataAccess(env);
-  return { actor, da, edition: await orNotFound(da.editions.getById(actor, editionId)) };
+// Require whoever gives a meeting's roles (givesRoles): an admin, or in a test meeting a chair of it.
+export async function requireRoleGiver(request: Request, editionId: string): Promise<AdminContext> {
+  const { user, actor } = await requireRoster(request);
+  if (!givesRoles(actor, editionId)) throw forbidden(request, "admin");
+  if (isAdmin(actor)) await requireAdminAccess(request);
+  return { user, actor };
 }
 
 // requireArea for an edition page's loader: also the data access and the edition.
 export async function requireAreaEdition(request: Request, area: OfficerArea, editionId: string) {
-  const { actor } = await requireArea(request, area);
+  const { actor } = await requireArea(request, area, editionId);
   const da = getDataAccess(env);
   return { actor, da, edition: await orNotFound(da.editions.getById(actor, editionId)) };
 }
@@ -460,6 +467,7 @@ export async function getUserContext(request: Request): Promise<UserContext> {
       isChair: false,
       areas: [],
       chairOf: [],
+      practice: [],
     };
   const actor = await getActor(env, user);
   return {
@@ -471,5 +479,6 @@ export async function getUserContext(request: Request): Promise<UserContext> {
     isChair: isChairAnywhere(actor),
     areas: actor.areas ?? [],
     chairOf: actor.grants.flatMap((g) => (g.role === "chair" && g.editionId ? [g.editionId] : [])),
+    practice: actor.practice ?? [],
   };
 }

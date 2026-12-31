@@ -114,7 +114,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     suggested: [...new Set([...owners, ...names])],
     copy: { parts: sources.length > 0 ? emptyParts : [], sources },
     // The checklist's due dates need the meeting's start, which an officer with the Meetings area sets.
-    canSetDates: can(actor, "meetings"),
+    canSetDates: can(actor, "meetings", params.editionId),
   };
 }
 

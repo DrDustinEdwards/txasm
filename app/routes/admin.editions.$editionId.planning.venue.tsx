@@ -70,7 +70,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     edition,
     now: Date.now(),
     needs,
-    canSetPlace: can(actor, "meetings"),
+    canSetPlace: can(actor, "meetings", params.editionId),
     roomDays,
     meals: plan.meals.map((meal) => ({
       ...meal,
