@@ -29,7 +29,7 @@ test("the way to Access is a page load that returns to the page, not to its data
 
 // Registration and its payment return, and judging, are private like the other signed-in pages.
 test("registration, its payment return and judging are private paths", async () => {
-  const { isPrivatePath, ROBOTS_DISALLOW } = await import("../app/lib/site-meta");
+  const { isPrivatePath, ROBOTS_DISALLOW, CRAWLER_DISALLOW } = await import("../app/lib/site-meta");
   for (const path of [
     "/judging",
     "/judging/abc",
@@ -50,4 +50,7 @@ test("registration, its payment return and judging are private paths", async () 
   }
   assert.ok(ROBOTS_DISALLOW.includes("/judging"));
   assert.ok(ROBOTS_DISALLOW.includes("/meetings/*/register"));
+  // The old /abstracts/ address can be crawled to its redirect, and an abstract's page stays noindex.
+  assert.ok(!CRAWLER_DISALLOW.includes("/abstracts/"));
+  assert.equal(isPrivatePath("/abstracts/abc"), true);
 });

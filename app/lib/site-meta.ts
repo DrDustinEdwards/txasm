@@ -87,7 +87,7 @@ export const SITE_HOST = new URL(SITE_ORIGIN).host;
 /** Where the link mailed to an added address opens (app/lib/account-addresses.server.ts): under /account, so it is private. */
 export const ADDRESS_CONFIRM_PATH = "/account/address";
 
-/** Signed-in, admin and API paths, kept out of /robots.txt and /ai.txt alike. */
+/** Signed-in, admin and API paths: noindex and never stored. */
 export const ROBOTS_DISALLOW = [
   "/admin",
   "/chair",
@@ -109,6 +109,13 @@ export const ROBOTS_DISALLOW = [
   "/sign-in",
   "/signout",
 ];
+
+/**
+ * What /robots.txt and /ai.txt ask crawlers to leave alone. "/abstracts/" is left out: robots.txt cannot block an
+ * abstract's page without blocking the old address "/abstracts/", which redirects to the public list. An abstract's page
+ * asks for a sign-in and carries noindex.
+ */
+export const CRAWLER_DISALLOW = ROBOTS_DISALLOW.filter((path) => path !== "/abstracts/");
 
 /** True for a path under ROBOTS_DISALLOW: those responses carry X-Robots-Tag: noindex. A `*` is one path segment. */
 export function isPrivatePath(pathname: string): boolean {

@@ -28,6 +28,7 @@ import { getDataAccess } from "../app/lib/data-access";
 import { outcomeStore } from "../app/lib/outcome-store";
 import {
   INDEXNOW_KEY,
+  CRAWLER_DISALLOW,
   ROBOTS_DISALLOW,
   SITE_ORIGIN,
   isPrivatePath,
@@ -74,7 +75,7 @@ const site = defineSite<Env>({
   files: (request, env) =>
     standardFiles({
       origin: SITE_ORIGIN,
-      disallow: ROBOTS_DISALLOW,
+      disallow: CRAWLER_DISALLOW,
       indexNowKey: INDEXNOW_KEY,
       ai: async () => {
         const settings = await getDataAccess(env).settings.get();
