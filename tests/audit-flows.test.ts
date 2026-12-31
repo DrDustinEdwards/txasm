@@ -13,7 +13,7 @@ import { publicEditionSummary } from "../app/lib/data-access/public-abstracts";
 import { renderCertificates } from "../app/lib/certificate-html";
 import { printBaseStyles } from "../app/lib/cover";
 import { printPage } from "../app/lib/print-page";
-import { footerLinks, sectionLinks } from "../app/lib/footer-links";
+import { footerColumns } from "../app/lib/footer-links";
 import { yearRange, formatYears } from "../app/lib/year-range";
 import { openTestData } from "./d1";
 
@@ -517,15 +517,29 @@ test("every printed document is US Letter", () => {
   assert.ok(!/A4|297mm/.test(book));
 });
 
-test("the footer keeps its three standing links; the header's sections are listed apart, for no JavaScript", () => {
-  const own = [{ label: "Officers", url: "/branch-officers" }];
+test("the footer lists every section once, Privacy apart, and the admin's extra links last", () => {
+  const own = [
+    { label: "Awards", url: "/awards" },
+    { label: "Newsletter", url: "https://example.org/news" },
+  ];
+  const { columns, legal } = footerColumns(own, "https://facebook.com/groups/1");
   assert.deepEqual(
-    footerLinks(own).map((l) => l.url),
-    ["/branch-officers", "/contact", "/accessibility", "/privacy"],
+    columns.map((c) => c.heading),
+    ["Attend", "Honors", "Explore", "Connect"],
   );
+  const urls = columns.flatMap((c) => c.links.map((l) => l.url));
+  assert.equal(new Set(urls).size, urls.length);
+  assert.equal(legal.url, "/privacy");
+  assert.ok(!urls.includes("/privacy"));
   assert.deepEqual(
-    sectionLinks(own).map((l) => l.url),
-    ["/meetings", "/trail", "/history", "/archives", "/sponsorship", "/awards"],
+    columns.at(-1)?.links.map((l) => l.url),
+    [
+      "/branch-officers",
+      "/contact",
+      "/accessibility",
+      "https://facebook.com/groups/1",
+      "https://example.org/news",
+    ],
   );
 });
 

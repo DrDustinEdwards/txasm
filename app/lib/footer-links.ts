@@ -1,7 +1,6 @@
-// The footer's links: the admin's own (Settings), then Contact, the accessibility statement and privacy, which every
-// page offers; an admin's link to the same path stands in for the standing one. The header's sections are listed
-// too, but only for a reader without JavaScript (sectionLinks, in a noscript): on a phone the header's menu is a sheet
-// that needs JavaScript to open, so without it the footer is how a reader reaches them.
+// The footer's columns: the public pages by the names they carry (page-names.ts), grouped as the header groups them,
+// then the Facebook group and any link the admin added in Settings, in the last column. Every section is listed, so
+// a reader whose phone menu cannot open (no JavaScript) still reaches each one.
 import { PAGES } from "./page-names";
 
 export interface FooterLink {
@@ -9,27 +8,39 @@ export interface FooterLink {
   url: string;
 }
 
-const STANDING = [PAGES.contact, PAGES.accessibility, PAGES.privacy];
-const SECTIONS = [
-  PAGES.meetings,
-  PAGES.trail,
-  PAGES.history,
-  PAGES.archives,
-  PAGES.sponsorship,
-  PAGES.awards,
-  PAGES.officers,
-];
-
-const without = (pages: readonly { name: string; path: string }[], taken: readonly FooterLink[]) =>
-  pages
-    .map((page) => ({ label: page.name, url: page.path }))
-    .filter((link) => !taken.some((mine) => mine.url === link.url));
-
-export function footerLinks(own: readonly FooterLink[]): FooterLink[] {
-  return [...own, ...without(STANDING, own)];
+export interface FooterColumn {
+  heading: string;
+  links: FooterLink[];
 }
 
-/** The header's sections the footer does not already link, for a reader whose phone menu cannot open. */
-export function sectionLinks(own: readonly FooterLink[]): FooterLink[] {
-  return without(SECTIONS, own);
+const column = (heading: string, ...pages: { name: string; path: string }[]): FooterColumn => ({
+  heading,
+  links: pages.map((page) => ({ label: page.name, url: page.path })),
+});
+
+const COLUMNS = [
+  column("Attend", PAGES.meetings, PAGES.registration, PAGES.programs, PAGES.abstracts),
+  column("Honors", PAGES.awards, PAGES.awardNominations, PAGES.awardees),
+  column("Explore", PAGES.trail, PAGES.history, PAGES.archives, PAGES.sponsorship),
+  column("Connect", PAGES.officers, PAGES.contact, PAGES.accessibility),
+];
+
+/** Privacy sits beside the copyright line, not in a column. */
+const LEGAL = { label: PAGES.privacy.name, url: PAGES.privacy.path };
+
+export function footerColumns(
+  own: readonly FooterLink[],
+  facebookUrl?: string | null,
+): { columns: FooterColumn[]; legal: FooterLink } {
+  const listed = new Set([...COLUMNS.flatMap((c) => c.links), LEGAL].map((l) => l.url));
+  const extra = [
+    ...(facebookUrl ? [{ label: "Facebook Group", url: facebookUrl }] : []),
+    ...own.filter((link) => !listed.has(link.url)),
+  ];
+  return {
+    columns: COLUMNS.map((c, i) =>
+      i === COLUMNS.length - 1 ? { ...c, links: [...c.links, ...extra] } : c,
+    ),
+    legal: LEGAL,
+  };
 }

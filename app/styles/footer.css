@@ -1,0 +1,32 @@
+/* The public footer: the branch's name beside four link columns, then a ruled line with the copyright and Privacy.
+   Narrower than 60rem the name takes its own row; on a phone the columns are two. */
+.tx-footer-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr));
+  gap: var(--space-7-5) var(--space-6);
+  align-items: start;
+  @media (width < 60rem) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    & > :first-child {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (width < 48rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  & p {
+    margin: 0;
+  }
+  & .cap-site-footer-links {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+.tx-footer-bar {
+  padding-block-start: var(--space-5);
+  border-block-start: var(--line-w) solid var(--line);
+}

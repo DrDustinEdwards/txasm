@@ -21,15 +21,6 @@
   min-inline-size: 0;
 }
 
-/* The header's sections, listed in the footer for a reader without JavaScript (public.layout.tsx): they sit in the
-   row with the other footer links. Only without scripting: with it, a browser keeps the links inside noscript as
-   plain text and hides the element, and showing it prints the markup. */
-@media (scripting: none) {
-  .cap-site-footer-links noscript {
-    display: contents;
-  }
-}
-
 /* No link on the site is underlined, at rest, on hover or on focus (Dustin, 2026-12-09): a link is told from the text
    around it by its color and its heavier weight, and keyboard focus shows the focus ring. This rule is outside the
    cascade layers, so it outweighs every layered component rule. */

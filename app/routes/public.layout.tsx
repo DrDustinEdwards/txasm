@@ -1,6 +1,7 @@
 import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
-import { footerLinks, sectionLinks } from "~/lib/footer-links";
-import { Stack } from "capsomer/react/stack";
+import { copyright } from "capsomer/behavior/family-footer";
+import { footerColumns } from "~/lib/footer-links";
+import "~/styles/footer.css";
 import { routerRenderLink } from "capsomer/react/link";
 import {
   Outlet,
@@ -33,6 +34,7 @@ import {
   type MenuMeeting,
 } from "~/components/meetings-menu";
 import { PAGES } from "~/lib/page-names";
+import { PARENT_ORGANIZATION } from "~/lib/brand";
 
 function menuMeeting(m: {
   slug: string;
@@ -208,35 +210,37 @@ function FooterLink({ label, url }: { label: string; url: string }) {
 }
 
 function PublicFooter({ settings }: { settings: PlatformSettings | undefined }) {
-  const orgFullName = settings?.orgFullName ?? "";
-  const copyrightName = settings?.orgName || orgFullName;
-  const own = settings?.footerLinks ?? [];
-  const links = footerLinks(own);
+  const owner = settings?.orgName || settings?.orgFullName;
+  const { columns, legal } = footerColumns(settings?.footerLinks ?? [], settings?.facebookUrl);
 
   return (
     <footer className="cap-site-footer" data-tone="raised">
       <div className="cap-page cap-stack" data-gap="6">
-        <nav className="cap-site-footer-links" aria-label="Footer">
-          <noscript>
-            {sectionLinks(own).map((link) => (
-              <FooterLink key={link.url} label={link.label} url={link.url} />
-            ))}
-          </noscript>
-          {links.map((link) => (
-            <FooterLink key={`${link.label}-${link.url}`} label={link.label} url={link.url} />
+        <nav className="tx-footer-columns" aria-label="Footer">
+          <div className="cap-stack" data-gap="3">
+            {/* Decorative wordmark; the copyright line below names the org. */}
+            <span aria-hidden="true">
+              <BrandFooter />
+            </span>
+            <p className="cap-site-footer-note">{settings?.tagline || PARENT_ORGANIZATION}</p>
+          </div>
+          {columns.map((column) => (
+            <div key={column.heading} className="cap-stack" data-gap="3">
+              <p className="strong">{column.heading}</p>
+              <ul className="cap-site-footer-links" data-links="quiet" aria-label={column.heading}>
+                {column.links.map((link) => (
+                  <li key={`${link.label}-${link.url}`}>
+                    <FooterLink label={link.label} url={link.url} />
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-          {settings?.facebookUrl ? (
-            <FooterLink label="Facebook Group" url={settings.facebookUrl} />
-          ) : null}
         </nav>
-        <Stack gap={2}>
-          {/* Decorative footer wordmark; the copyright line below names the org, so
-              the wrapper is aria-hidden to keep it out of assistive tech. */}
-          <span aria-hidden="true">
-            <BrandFooter tagline={settings?.tagline} />
-          </span>
-          {copyrightName ? <p className="cap-site-footer-note">&copy; {copyrightName}</p> : null}
-        </Stack>
+        <div className="cap-site-footer-links tx-footer-bar" data-links="quiet">
+          {owner ? <span className="cap-site-footer-note">{copyright(owner)}</span> : null}
+          <FooterLink label={legal.label} url={legal.url} />
+        </div>
       </div>
     </footer>
   );
