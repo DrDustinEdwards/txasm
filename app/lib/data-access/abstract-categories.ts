@@ -15,7 +15,7 @@ import {
 export function createAbstractCategories(db: DB) {
   return {
     async listForEdition(actor: Actor, editionId: string) {
-      if (!can(actor, "meetings")) throw new ForbiddenError();
+      if (!can(actor, "meetings", editionId)) throw new ForbiddenError();
       return db
         .select()
         .from(schema.abstractCategory)
@@ -34,7 +34,7 @@ export function createAbstractCategories(db: DB) {
     },
 
     async create(actor: Actor, input: { editionId: string; name: string; sortOrder?: number }) {
-      if (!can(actor, "meetings")) throw new ForbiddenError();
+      if (!can(actor, "meetings", input.editionId)) throw new ForbiddenError();
       const name = input.name.trim();
       if (!name) throw new ValidationError("Name is required.");
 
@@ -70,10 +70,10 @@ export function createAbstractCategories(db: DB) {
     },
 
     async update(actor: Actor, id: string, patch: { name?: string; sortOrder?: number }) {
-      if (!can(actor, "meetings")) throw new ForbiddenError();
       const row = await db.query.abstractCategory.findFirst({
         where: eq(schema.abstractCategory.id, id),
       });
+      if (!can(actor, "meetings", row?.editionId)) throw new ForbiddenError();
       if (!row) throw new NotFoundError();
 
       const set: Partial<typeof schema.abstractCategory.$inferInsert> = {};
@@ -107,10 +107,10 @@ export function createAbstractCategories(db: DB) {
     },
 
     async remove(actor: Actor, id: string) {
-      if (!can(actor, "meetings")) throw new ForbiddenError();
       const row = await db.query.abstractCategory.findFirst({
         where: eq(schema.abstractCategory.id, id),
       });
+      if (!can(actor, "meetings", row?.editionId)) throw new ForbiddenError();
       if (!row) throw new NotFoundError();
       // abstract.category_id has no ON DELETE, so a topic in use is refused rather than failing the foreign key.
       const used = await db.query.abstract.findFirst({

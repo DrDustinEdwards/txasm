@@ -82,6 +82,7 @@ export {
   isReviewerAnywhere,
   isJudgeAnywhere,
   can,
+  givesRoles,
   isOfficer,
   runsRegistrations,
   readsMeeting,

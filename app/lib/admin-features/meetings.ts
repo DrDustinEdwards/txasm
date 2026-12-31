@@ -101,6 +101,12 @@ export const MEETING_SECTIONS: FeatureSection[] = [
         ...HOME,
       },
       {
+        name: "Practice for Chairs",
+        text: "In a test meeting, its chairs also change its stage, dates, settings, abstract topics, fees, and roles, so they can run a whole meeting to try things. They cannot delete it or change its link, and they gain nothing in a real meeting.",
+        tag: "Chairs",
+        page: "settings",
+      },
+      {
         name: "Test Meeting Link",
         text: "On a test meeting's settings page, copy its private link or make a new one, which stops the old link and every browser that used it. A test meeting that took no real payment can be deleted whole; a real meeting never can, and a test meeting never becomes real.",
         tag: "Admins",

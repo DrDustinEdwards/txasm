@@ -25,7 +25,7 @@ export function createEditionOptions(db: DB) {
       editionId: string,
       input: { hideAuthorsFromReviewers: boolean; listNote: string },
     ) {
-      if (!can(actor, "meetings")) throw new ForbiddenError();
+      if (!can(actor, "meetings", editionId)) throw new ForbiddenError();
       const listNote = checkedListNote(input.listNote);
       return firstOrNotFound(
         db

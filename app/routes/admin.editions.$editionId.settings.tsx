@@ -70,7 +70,7 @@ function parseWordLimit(value: FormDataEntryValue | null): number | null {
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireArea(request, "meetings");
+  const { actor } = await requireArea(request, "meetings", params.editionId);
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "");
   if (intent.startsWith("test-"))

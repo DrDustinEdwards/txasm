@@ -13,7 +13,7 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea } from "~/lib/auth.server";
-import { getDataAccess } from "~/lib/data-access";
+import { can, getDataAccess } from "~/lib/data-access";
 import { IntentForm } from "~/components/intent-form";
 import { formatDeadline } from "~/lib/format";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
@@ -57,12 +57,13 @@ const spec: ListSpec<Fee> = {
 };
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
-  const { actor } = await requireArea(request, "registrations");
+  const { actor } = await requireArea(request, "registrations", params.editionId);
   const da = getDataAccess(context.get(cloudflareContext).env);
   const [edition, fees, editions] = await Promise.all([
     da.editions.getById(actor, params.editionId),
     da.registrationCategories.listForEdition(actor, params.editionId),
-    da.editions.list(actor),
+    // A test meeting's chair sets its fees without the list of other meetings to copy from.
+    can(actor, "registrations") ? da.editions.list(actor) : [],
   ]);
   const { matching: _matching, ...list } = queryList(fees, new URL(request.url), spec);
   // Amounts arrive as text: the shared money module stays out of the browser.
@@ -84,7 +85,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireArea(request, "registrations");
+  const { actor } = await requireArea(request, "registrations", params.editionId);
   const form = await readForm(request, FORM_LIMIT);
   const da = getDataAccess(context.get(cloudflareContext).env);
   try {

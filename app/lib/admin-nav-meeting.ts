@@ -59,7 +59,7 @@ export const MEETING: Item[] = [
     label: "Roles",
     href: at("/roles"),
     icon: "roles",
-    rule: { admin: true },
+    rule: { roles: true },
     rank: 22,
   },
   {

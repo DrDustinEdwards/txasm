@@ -21,6 +21,7 @@ const none: NavWho = {
   isJudge: false,
   isChair: false,
   areas: [],
+  practice: [],
   chairOf: [],
 };
 const admin: NavWho = { ...none, isAdmin: true, isChair: true };

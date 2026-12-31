@@ -276,18 +276,21 @@ export function createTestMeetings(db: DB) {
             .from(schema.registrationCategory)
             .where(eq(schema.registrationCategory.editionId, source.id))
         : [];
-      const topics = source
-        ? await db
-            .select()
-            .from(schema.abstractCategory)
-            .where(eq(schema.abstractCategory.editionId, source.id))
-        : [];
-      const rubric = source
-        ? await db
-            .select()
-            .from(schema.rubricCriterion)
-            .where(eq(schema.rubricCriterion.editionId, source.id))
-        : [];
+      // Topics and the rubric come from the latest real meeting that has them: the one with fees may have neither yet.
+      const latestWith = (table: "abstract_category" | "rubric_criterion") =>
+        sql`(select e.id from edition e where e.is_test = 0 and exists
+          (select 1 from ${sql.identifier(table)} t where t.edition_id = e.id)
+          order by e.year desc, e.created_at desc limit 1)`;
+      const [topics, rubric] = await Promise.all([
+        db
+          .select()
+          .from(schema.abstractCategory)
+          .where(eq(schema.abstractCategory.editionId, latestWith("abstract_category"))),
+        db
+          .select()
+          .from(schema.rubricCriterion)
+          .where(eq(schema.rubricCriterion.editionId, latestWith("rubric_criterion"))),
+      ]);
       const token = newTestToken();
       await db.batch([
         db.insert(schema.edition).values({

@@ -9,6 +9,10 @@ A test meeting is a meeting nobody can find, reachable only by a private link an
 - On a meeting's settings page an admin can also **Make This a Test Meeting**, but only while it has no registrations, payments or abstracts. The switch is checked again in the same statement that sets it. It keeps its season and year, so it never takes a real meeting's address. A test meeting never becomes a real one: a database trigger (`ck_edition_stays_test`) refuses it.
 - **Delete Test Meeting** (admins only, confirmed with the counts) deletes the meeting and everything under it. The data layer refuses to delete a meeting that is not a test meeting (`da.testMeetings.remove`, tested).
 
+## Practice for chairs
+
+A chair of a test meeting can also do in it what an officer with Meetings and Registrations does (stage, dates, settings, abstract topics, fees) and give its roles, so they can run a whole meeting to try things. `Actor.practice` holds those meetings, `can(actor, area, editionId)` and `givesRoles` read it, and a meeting's action passes its own id. Deleting it, its private link and a Real Payment fee stay with the admins. A meeting becomes a test meeting only while empty and never turns back, so none of this reaches a real meeting.
+
 ## The private link
 
 - The link is `/test-meeting/<slug>/<token>`. The token is 128 random bits (`crypto.getRandomValues`), stored as is in `edition.test_token` (unique), so an admin can show the link again, as with a check-in code. Only admins read it (`da.testMeetings.tokenFor`).

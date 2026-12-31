@@ -40,7 +40,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
-  const { actor } = await requireArea(request, "meetings");
+  const { actor } = await requireArea(request, "meetings", params.editionId);
   const form = await readForm(request, FORM_LIMIT);
   const intent = String(form.get("intent") ?? "");
   const da = getDataAccess(context.get(cloudflareContext).env);

@@ -81,7 +81,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return {
     edition,
     waits: publicWaits(edition),
-    canSetUp: can(actor, "meetings"),
+    canSetUp: can(actor, "meetings", params.editionId),
     schedule,
     unplaced,
     speakers,

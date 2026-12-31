@@ -113,7 +113,7 @@ export function createEditions(db: DB) {
     // Admin edit of status and the registration and submission windows. A
     // deadline cannot fall before its matching opens-at when both are set.
     async update(actor: Actor, editionId: string, patch: EditionPatch) {
-      if (!can(actor, "meetings")) throw new ForbiddenError();
+      if (!can(actor, "meetings", editionId)) throw new ForbiddenError();
       const row = await db.query.edition.findFirst({
         where: eq(schema.edition.id, editionId),
       });

@@ -107,7 +107,7 @@ export function createRegistrationCategories(db: DB) {
 
   return {
     async listForEdition(actor: Actor, editionId: string) {
-      if (!can(actor, "registrations")) throw new ForbiddenError();
+      if (!can(actor, "registrations", editionId)) throw new ForbiddenError();
       return byEdition(editionId);
     },
 
@@ -126,7 +126,7 @@ export function createRegistrationCategories(db: DB) {
     },
 
     async create(actor: Actor, editionId: string, input: FeeInput) {
-      if (!can(actor, "registrations")) throw new ForbiddenError();
+      if (!can(actor, "registrations", editionId)) throw new ForbiddenError();
       if (input.realPayment) await assertMayBeReal(db, actor, editionId);
       const [created] = await db
         .insert(schema.registrationCategory)
@@ -136,7 +136,6 @@ export function createRegistrationCategories(db: DB) {
     },
 
     async update(actor: Actor, id: string, input: FeeInput) {
-      if (!can(actor, "registrations")) throw new ForbiddenError();
       const [current] = await db
         .select({
           editionId: schema.registrationCategory.editionId,
@@ -144,6 +143,7 @@ export function createRegistrationCategories(db: DB) {
         })
         .from(schema.registrationCategory)
         .where(eq(schema.registrationCategory.id, id));
+      if (!can(actor, "registrations", current?.editionId)) throw new ForbiddenError();
       if (!current) throw new NotFoundError();
       if (input.realPayment || current.real) await assertMayBeReal(db, actor, current.editionId);
       return firstOrNotFound(
@@ -166,7 +166,7 @@ export function createRegistrationCategories(db: DB) {
 
     /** Copies another meeting's fees into this one, so a new meeting starts from the last one's list. */
     async copyFrom(actor: Actor, editionId: string, fromEditionId: string) {
-      if (!can(actor, "registrations")) throw new ForbiddenError();
+      if (!can(actor, "registrations", editionId)) throw new ForbiddenError();
       if (fromEditionId === editionId) {
         throw new ValidationError("Choose another meeting to copy the fees from.");
       }
