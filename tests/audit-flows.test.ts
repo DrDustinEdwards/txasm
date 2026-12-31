@@ -13,7 +13,7 @@ import { publicEditionSummary } from "../app/lib/data-access/public-abstracts";
 import { renderCertificates } from "../app/lib/certificate-html";
 import { printBaseStyles } from "../app/lib/cover";
 import { printPage } from "../app/lib/print-page";
-import { footerColumns } from "../app/lib/footer-links";
+import { footerLinks, legalLink, sectionLinks } from "../app/lib/footer-links";
 import { yearRange, formatYears } from "../app/lib/year-range";
 import { openTestData } from "./d1";
 
@@ -517,24 +517,17 @@ test("every printed document is US Letter", () => {
   assert.ok(!/A4|297mm/.test(book));
 });
 
-test("the footer lists every section once, Privacy apart, and the admin's extra links last", () => {
+test("the footer is short: the header's sections stay out of it, and are listed apart for no JavaScript", () => {
   const own = [
-    { label: "Awards", url: "/awards" },
+    { label: "Officers", url: "/branch-officers" },
     { label: "Newsletter", url: "https://example.org/news" },
   ];
-  const { columns, legal } = footerColumns(own);
   assert.deepEqual(
-    columns.map((c) => c.heading),
-    ["Attend", "Honors", "Explore", "Connect"],
+    footerLinks(own).map((l) => l.url),
+    ["/contact", "/accessibility", "https://example.org/news"],
   );
-  const urls = columns.flatMap((c) => c.links.map((l) => l.url));
-  assert.equal(new Set(urls).size, urls.length);
-  assert.equal(legal.url, "/privacy");
-  assert.ok(!urls.includes("/privacy"));
-  assert.deepEqual(
-    columns.at(-1)?.links.map((l) => l.url),
-    ["/branch-officers", "/contact", "/accessibility", "https://example.org/news"],
-  );
+  assert.equal(legalLink.url, "/privacy");
+  assert.ok(sectionLinks.some((l) => l.url === "/branch-officers"));
 });
 
 test("a span of years reads one way everywhere", () => {

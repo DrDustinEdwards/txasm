@@ -1,6 +1,6 @@
 import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
 import { copyright } from "capsomer/behavior/family-footer";
-import { footerColumns } from "~/lib/footer-links";
+import { footerLinks, legalLink, sectionLinks } from "~/lib/footer-links";
 import "~/styles/footer.css";
 import { routerRenderLink } from "capsomer/react/link";
 import {
@@ -211,12 +211,11 @@ function FooterLink({ label, url }: { label: string; url: string }) {
 
 function PublicFooter({ settings }: { settings: PlatformSettings | undefined }) {
   const owner = settings?.orgName || settings?.orgFullName;
-  const { columns, legal } = footerColumns(settings?.footerLinks ?? []);
 
   return (
     <footer className="cap-site-footer" data-tone="raised">
       <div className="cap-page cap-stack" data-gap="6">
-        <nav className="tx-footer-columns" aria-label="Footer">
+        <div className="tx-footer-top">
           <div className="cap-stack" data-gap="3">
             {/* Decorative wordmark; the copyright line below names the org. */}
             <span aria-hidden="true">
@@ -224,22 +223,20 @@ function PublicFooter({ settings }: { settings: PlatformSettings | undefined }) 
             </span>
             <p className="cap-site-footer-note">{settings?.tagline || PARENT_ORGANIZATION}</p>
           </div>
-          {columns.map((column) => (
-            <div key={column.heading} className="cap-stack" data-gap="3">
-              <p className="strong">{column.heading}</p>
-              <ul className="cap-site-footer-links" data-links="quiet" aria-label={column.heading}>
-                {column.links.map((link) => (
-                  <li key={`${link.label}-${link.url}`}>
-                    <FooterLink label={link.label} url={link.url} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </nav>
+          <nav className="cap-site-footer-links" data-links="quiet" aria-label="Footer">
+            <noscript>
+              {sectionLinks.map((link) => (
+                <FooterLink key={link.url} label={link.label} url={link.url} />
+              ))}
+            </noscript>
+            {footerLinks(settings?.footerLinks ?? []).map((link) => (
+              <FooterLink key={`${link.label}-${link.url}`} label={link.label} url={link.url} />
+            ))}
+          </nav>
+        </div>
         <div className="cap-site-footer-links tx-footer-bar" data-links="quiet">
           {owner ? <span className="cap-site-footer-note">{copyright(owner)}</span> : null}
-          <FooterLink label={legal.label} url={legal.url} />
+          <FooterLink label={legalLink.label} url={legalLink.url} />
         </div>
       </div>
     </footer>
