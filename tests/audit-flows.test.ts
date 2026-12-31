@@ -522,7 +522,7 @@ test("the footer lists every section once, Privacy apart, and the admin's extra 
     { label: "Awards", url: "/awards" },
     { label: "Newsletter", url: "https://example.org/news" },
   ];
-  const { columns, legal } = footerColumns(own, "https://facebook.com/groups/1");
+  const { columns, legal } = footerColumns(own);
   assert.deepEqual(
     columns.map((c) => c.heading),
     ["Attend", "Honors", "Explore", "Connect"],
@@ -533,13 +533,7 @@ test("the footer lists every section once, Privacy apart, and the admin's extra 
   assert.ok(!urls.includes("/privacy"));
   assert.deepEqual(
     columns.at(-1)?.links.map((l) => l.url),
-    [
-      "/branch-officers",
-      "/contact",
-      "/accessibility",
-      "https://facebook.com/groups/1",
-      "https://example.org/news",
-    ],
+    ["/branch-officers", "/contact", "/accessibility", "https://example.org/news"],
   );
 });
 

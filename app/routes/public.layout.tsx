@@ -211,7 +211,7 @@ function FooterLink({ label, url }: { label: string; url: string }) {
 
 function PublicFooter({ settings }: { settings: PlatformSettings | undefined }) {
   const owner = settings?.orgName || settings?.orgFullName;
-  const { columns, legal } = footerColumns(settings?.footerLinks ?? [], settings?.facebookUrl);
+  const { columns, legal } = footerColumns(settings?.footerLinks ?? []);
 
   return (
     <footer className="cap-site-footer" data-tone="raised">
