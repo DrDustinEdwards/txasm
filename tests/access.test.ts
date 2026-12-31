@@ -51,3 +51,10 @@ test("registration, its payment return and judging are private paths", async () 
   assert.ok(ROBOTS_DISALLOW.includes("/judging"));
   assert.ok(ROBOTS_DISALLOW.includes("/meetings/*/register"));
 });
+
+test("the old /abstracts/ address can be crawled to its redirect, and an abstract's page stays noindex", async () => {
+  const { isPrivatePath, CRAWLER_DISALLOW } = await import("../app/lib/site-meta");
+  assert.ok(!CRAWLER_DISALLOW.includes("/abstracts/"));
+  assert.ok(CRAWLER_DISALLOW.includes("/judging"));
+  assert.equal(isPrivatePath("/abstracts/abc"), true);
+});
