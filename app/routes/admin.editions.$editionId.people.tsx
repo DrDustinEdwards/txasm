@@ -226,6 +226,9 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
       }
     >
       <FormStatus status={status} />
+      <Text tone="muted">
+        The organizers, hosts, chairs, reviewers, judges, moderators, and speakers of this meeting.
+      </Text>
 
       <AddPanel open={add.open} title="Add Person" id="add-person">
         <AdminForm

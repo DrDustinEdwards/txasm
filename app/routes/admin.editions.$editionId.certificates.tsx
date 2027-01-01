@@ -4,6 +4,7 @@ import { Panel } from "capsomer/react/panel";
 import { ButtonLink, Link } from "capsomer/react/link";
 import { RichText } from "capsomer/react/trusted-html";
 import { Banner } from "capsomer/react/banner";
+import { Stack } from "capsomer/react/stack";
 import { Empty } from "capsomer/react/empty";
 import { Check, Field, TextField } from "capsomer/react/field";
 import { NativeSelect } from "capsomer/react/select-native";
@@ -237,6 +238,35 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
     },
   ];
 
+  // Everything that keeps a certificate from printing right, in one notice.
+  const below = <a href="#wording">below</a>;
+  const missing = [
+    unset.length > 0 ? (
+      <>
+        {unset.map((kind) => KIND_TITLES[kind]).join(" and ")} cannot be downloaded until their
+        heading and wording are filled in {below}.
+      </>
+    ) : null,
+    !signers ? (
+      <>
+        {president
+          ? `Award certificates are signed by ${president}, the president at the time of this meeting. `
+          : ""}
+        Certificates of presentation and attendance print without a signature line until a signer is
+        entered {below}.
+      </>
+    ) : null,
+    !president && !settings.signer1Name.trim() ? (
+      <>
+        Award certificates print without the president's signature, because no president on the{" "}
+        <Link to={editsOfficers ? "/admin/officers" : "/branch-officers"}>Branch Officers</Link>{" "}
+        page has term years that cover this meeting.{" "}
+        {editsOfficers ? "Add the years there" : "Ask an administrator to add the years"}, or enter
+        a first signer {below}.
+      </>
+    ) : null,
+  ].filter(Boolean);
+
   return (
     <AdminPage
       title="Certificates"
@@ -244,28 +274,13 @@ export default function Certificates({ loaderData }: Route.ComponentProps) {
       actions={downloads.length > 0 ? <PageMenu label="Download" items={downloads} /> : undefined}
     >
       <FormStatus status={status} />
-      {unset.length > 0 ? (
-        <Banner tone="warn" title="The Wording Is Not Set">
-          {unset.map((kind) => KIND_TITLES[kind]).join(" and ")} cannot be downloaded until their
-          heading and wording are filled in <a href="#wording">below</a>.
-        </Banner>
-      ) : null}
-      {!signers ? (
-        <Banner tone="warn" title="No One Is Set to Sign">
-          {president
-            ? `Award certificates are signed by ${president}, the president at the time of this meeting. `
-            : ""}
-          Certificates of presentation and attendance print without a signature line until a signer
-          is entered <a href="#wording">below</a>.
-        </Banner>
-      ) : null}
-      {!president && !settings.signer1Name.trim() ? (
-        <Banner tone="warn" title="The President's Term Years Are Missing">
-          Award certificates print without the president's signature, because no president on the{" "}
-          <Link to={editsOfficers ? "/admin/officers" : "/branch-officers"}>Branch Officers</Link>{" "}
-          page has term years that cover this meeting.{" "}
-          {editsOfficers ? "Add the years there" : "Ask an administrator to add the years"}, or
-          enter a first signer <a href="#wording">below</a>.
+      {missing.length > 0 ? (
+        <Banner tone="warn" title="Not Ready to Print">
+          <Stack as="span" gap={2}>
+            {missing.map((line, i) => (
+              <span key={i}>{line}</span>
+            ))}
+          </Stack>
         </Banner>
       ) : null}
 

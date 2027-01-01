@@ -21,6 +21,9 @@ import { readForm } from "@dustinedwards/site-runtime/body";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea, requireMeetingRead } from "~/lib/auth.server";
 import { can, getDataAccess, isChair, runsRegistrations } from "~/lib/data-access";
+import { FINISHED_STAGES, type MeetingSetup } from "~/lib/data-access/attention";
+import { AdminAction } from "~/components/admin-action";
+import { Pill } from "capsomer/react/status";
 import { dateRange } from "~/lib/meeting-display";
 import { MEETING_ZONE, centralDay, joinMeta } from "~/lib/format";
 import { TASK_VIEWS, countViews } from "~/lib/planning";
@@ -51,12 +54,15 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const edition = await da.editions.getById(actor, params.editionId);
   const canRegistrations = runsRegistrations(actor, edition.id);
   const chairs = isChair(actor, edition.id);
-  const [registrations, figures, signups, submissions, tasks] = await Promise.all([
+  const [registrations, figures, signups, submissions, tasks, setup] = await Promise.all([
     canRegistrations ? da.registrations.listForEdition(actor, edition.id) : null,
     chairs ? da.attention.meetingFigures(actor, edition.id) : null,
     canRegistrations ? da.registrations.signupTimes(actor, edition.id) : null,
     chairs ? da.attention.submissionTimes(actor, edition.id) : null,
     da.planning.tasks(actor, edition.id),
+    (FINISHED_STAGES as readonly string[]).includes(edition.status)
+      ? null
+      : da.attention.setup(actor, edition.id),
   ]);
   const now = Date.now();
   const marks = closingMarks(edition);
@@ -68,6 +74,8 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       registrations: canRegistrations,
       chair: chairs,
     },
+    // What the meeting still needs before it can run, in the order it is set up; null once nothing is missing.
+    setup: setup && setupSteps(edition, setup, tasks.length),
     registrations: registrations ? overviewFigures(registrations) : null,
     figures,
     plan: tasks.length > 0 ? countViews(tasks, centralDay(new Date(now))) : null,
@@ -92,6 +100,28 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
         }
       : null,
   };
+}
+
+// The setup checklist: each thing a meeting needs, whether it exists yet, and the page that makes it.
+function setupSteps(
+  edition: { meetingStartsAt: Date | null; submissionDeadline: Date | null },
+  has: MeetingSetup,
+  tasks: number,
+) {
+  const steps = [
+    {
+      label: "Set the Dates",
+      path: "/settings",
+      done: Boolean(edition.meetingStartsAt && edition.submissionDeadline),
+    },
+    { label: "Add Fees", path: "/categories", done: has.fees > 0 },
+    { label: "Add Abstract Topics", path: "/abstract-categories", done: has.topics > 0 },
+    { label: "Add Reviewers", path: "/roles", done: has.reviewers > 0 },
+    { label: "Add Judges", path: "/roles", done: has.judges > 0 },
+    { label: "Set Up the Judging Rubric", path: "/judging/rubric", done: has.rubric > 0 },
+    { label: "Load the Planning Checklist", path: "/planning", done: tasks > 0 },
+  ];
+  return steps.every((step) => step.done) ? null : steps;
 }
 
 // The money tiles arrive as text: formatting here keeps the shared money module out of this route's browser chunk, so
@@ -162,6 +192,7 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
     registrations,
     figures,
     plan,
+    setup,
     signupChart,
     submissionChart,
   } = loaderData;
@@ -222,6 +253,28 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
           {EDITION_STATUS_HELP[stage]}
         </Text>
       </Stack>
+
+      {setup ? (
+        <Stack as="section" gap={3} aria-labelledby="setup-heading">
+          <Title as="h2" size={4} id="setup-heading">
+            Setup
+          </Title>
+          <ol className="setup-steps">
+            {setup.map((step) => (
+              <li key={step.label} className="cap-cluster">
+                <Pill tone={step.done ? "ok" : "muted"}>{step.done ? "Done" : "To Do"}</Pill>
+                {step.done ? (
+                  <Text as="span" tone="muted">
+                    {step.label}
+                  </Text>
+                ) : (
+                  <AdminAction to={`${base}${step.path}`}>{step.label}</AdminAction>
+                )}
+              </li>
+            ))}
+          </ol>
+        </Stack>
+      ) : null}
 
       {steps.length > 0 ? (
         <Stack as="section" gap={3} aria-labelledby="dates-heading">

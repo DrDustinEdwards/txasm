@@ -258,6 +258,13 @@ test("a meeting's figures are a chair's: abstracts by state and reviews sent of 
   await assert.rejects(da.attention.meetingFigures(chairA, "ed-b"), ForbiddenError);
 });
 
+test("a meeting's setup counts what it has so far, for whoever may read the meeting", async () => {
+  const setup = await da.attention.setup(chairA, "ed-a");
+  assert.equal(setup.fees, 1);
+  assert.deepEqual(Object.keys(setup), ["fees", "topics", "reviewers", "judges", "rubric"]);
+  await assert.rejects(da.attention.setup(chairA, "ed-b"), ForbiddenError);
+});
+
 test("the home's tiles name the page that resolves each count, worst first", async () => {
   const home = await da.attention.home(admin, new Date(NOW));
   const tiles = attentionTiles(home, { namesToReview: 3 });

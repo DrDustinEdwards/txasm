@@ -9,7 +9,13 @@ import { navFor, type NavWho } from "~/lib/admin-nav";
 function useMayOpen(to: string): boolean {
   const who = useRouteLoaderData<NavWho>("routes/admin.layout");
   const { editionId } = useParams();
-  return who !== undefined && navFor(who, editionId).some((link) => link.href === to);
+  // A page under a menu entry (a tab of Judging) opens for whoever has the entry.
+  return (
+    who !== undefined &&
+    navFor(who, editionId).some(
+      (link) => to === link.href || (!link.end && to.startsWith(`${link.href}/`)),
+    )
+  );
 }
 
 /**
