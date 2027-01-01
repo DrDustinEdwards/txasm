@@ -2,7 +2,7 @@ import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Banner } from "capsomer/react/banner";
 import { queryList } from "capsomer/behavior/admin-list";
 import { useOpenRows } from "~/components/row-edit";
-import { JudgesList, PresentationsList } from "~/components/judging-lists";
+import { JudgesList, JudgingTabs, PresentationsList } from "~/components/judging-lists";
 import { JudgeCoverage } from "~/components/judge-coverage";
 import { judgeCoverage } from "~/lib/judge-coverage";
 import { groupKey, specFor } from "~/lib/judging-list";
@@ -15,7 +15,6 @@ import { useActionData } from "react-router";
 import { ConfirmForm, RowAction } from "~/components/confirm-form";
 import { AdminForm } from "~/components/admin-form";
 import { AddPanel, FormSection, PanelButton, useAddPanel } from "~/components/form-layout";
-import { PageMenu } from "~/components/page-menu";
 import { ReminderPanel } from "~/components/reminder-panel";
 import { remindOpenWork } from "~/lib/outreach.server";
 import { env } from "cloudflare:workers";
@@ -155,19 +154,12 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
       title="Judging"
       edition={edition}
       actions={
-        <>
-          <PanelButton panel={{ open: assignOpen, show: assign.show }} primary disabled={closed}>
-            Assign Automatically
-          </PanelButton>
-          <PageMenu
-            items={[
-              { label: "Judging Rubric", href: `${base}/judging/rubric` },
-              { label: "Judging Results", href: `${base}/judging/results` },
-            ]}
-          />
-        </>
+        <PanelButton panel={{ open: assignOpen, show: assign.show }} primary disabled={closed}>
+          Assign Automatically
+        </PanelButton>
       }
     >
+      <JudgingTabs editionId={edition.id} tab="judging" />
       <FormStatus status={status} />
       {hasRubric ? null : (
         <Banner tone="info">
@@ -176,36 +168,39 @@ export default function EditionJudging({ loaderData }: Route.ComponentProps) {
         </Banner>
       )}
 
-      <div className="cap-cluster">
-        {closed ? (
-          <Pill tone="muted">Judging Is Closed</Pill>
-        ) : (
-          <Pill tone="ok">Judging Is Open</Pill>
-        )}
-        <Text as="span" size="small" tone="muted">
-          {closed ? "Scores can no longer change. " : ""}
-          {scored} of {assigned} score sheets in
-          {short > 0 ? `. ${short} with fewer than ${MIN_JUDGES} judges` : ""}
-        </Text>
-        {closed ? (
-          <RowAction intent="open" fields={{}} variant="default">
-            Open Judging Again
-          </RowAction>
-        ) : (
-          <ConfirmForm
-            intent="close"
-            fields={{}}
-            variant="default"
-            confirm={{
-              title: "Close Judging?",
-              lead: "Judges can no longer change their scores until you open it again.",
-              action: "Close Judging",
-            }}
-          >
-            Close Judging
-          </ConfirmForm>
-        )}
-      </div>
+      {/* Open or closed means something once a judge has a sheet to score. */}
+      {closed || assigned > 0 ? (
+        <div className="cap-cluster">
+          {closed ? (
+            <Pill tone="muted">Judging Is Closed</Pill>
+          ) : (
+            <Pill tone="ok">Judging Is Open</Pill>
+          )}
+          <Text as="span" size="small" tone="muted">
+            {closed ? "Scores can no longer change. " : ""}
+            {scored} of {assigned} score sheets in
+            {short > 0 ? `. ${short} with fewer than ${MIN_JUDGES} judges` : ""}
+          </Text>
+          {closed ? (
+            <RowAction intent="open" fields={{}} variant="default">
+              Open Judging Again
+            </RowAction>
+          ) : (
+            <ConfirmForm
+              intent="close"
+              fields={{}}
+              variant="default"
+              confirm={{
+                title: "Close Judging?",
+                lead: "Judges can no longer change their scores until you open it again.",
+                action: "Close Judging",
+              }}
+            >
+              Close Judging
+            </ConfirmForm>
+          )}
+        </div>
+      ) : null}
 
       <AddPanel open={assignOpen} title="Assign Automatically" id="assign-automatically">
         <AdminForm

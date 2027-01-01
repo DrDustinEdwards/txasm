@@ -10,6 +10,7 @@ import { Pill } from "capsomer/react/status";
 import { Text, Title } from "capsomer/react/text";
 import { RichText } from "capsomer/react/trusted-html";
 import { AdminPage } from "~/components/admin-page";
+import { JudgingTabs } from "~/components/judging-lists";
 import type { Route } from "./+types/admin.editions.$editionId.judging.results";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
@@ -137,7 +138,8 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
 
   return (
     <AdminPage
-      title="Judging Results"
+      title="Judging"
+      current="Results"
       edition={edition}
       parent={{ label: "Judging", href: base }}
       actions={
@@ -151,6 +153,7 @@ export default function EditionJudgingResults({ loaderData }: Route.ComponentPro
         />
       }
     >
+      <JudgingTabs editionId={edition.id} tab="results" />
       <FormStatus status={status} />
 
       {results.closedAt ? null : (

@@ -83,7 +83,7 @@ export default function AddRegistration({ loaderData }: Route.ComponentProps) {
           title="This meeting has no registration types yet."
           action={
             <AdminAction to={`/admin/editions/${edition.id}/categories`} button>
-              Set The Fees
+              Set the Fees
             </AdminAction>
           }
         />

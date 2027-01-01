@@ -195,8 +195,8 @@ export function abstractsArePublic(
 }
 
 /**
- * What is still hidden from the public about a meeting, and what would show it, in words for a chair: the stage and the
- * Abstracts Public date are changed by whoever sets meetings up, not by the chair. Null once both are public.
+ * What is still hidden from the public about a meeting, and what would show it, in words for whoever reads it: the
+ * stage and the Abstracts Public date are changed by whoever sets the meeting up. Null once both are public.
  */
 export function publicWaits(
   ed: { status: EditionStatus; abstractsPublicAt: Date | null },
@@ -205,15 +205,15 @@ export function publicWaits(
   if (abstractsArePublic(ed, now)) return null;
   const from = ed.abstractsPublicAt ? formatDeadline(ed.abstractsPublicAt) : null;
   if (!PROGRAM_PUBLIC_STATUSES.includes(ed.status)) {
-    return `The program and abstracts are not public yet. They need an admin to move the meeting from ${EDITION_STATUS_LABELS[ed.status]} to ${EDITION_STATUS_LABELS.scheduled}${
+    return `The program and abstracts are not public yet. The program shows once the stage moves from ${EDITION_STATUS_LABELS[ed.status]} to ${EDITION_STATUS_LABELS.scheduled}${
       from
         ? `; abstracts then show from ${from}.`
-        : ", and to set the Abstracts Public date in the meeting's settings for the abstracts."
+        : ", and the abstracts once the Abstracts Public date is set in the meeting's settings."
     }`;
   }
   return from
     ? `The program is public. The abstracts become public on ${from}.`
-    : "The program is public. The abstracts are not: an admin sets the Abstracts Public date in the meeting's settings.";
+    : "The program is public. The abstracts are not until the Abstracts Public date is set in the meeting's settings.";
 }
 
 // The same rule for a raw query that names the edition table "e".

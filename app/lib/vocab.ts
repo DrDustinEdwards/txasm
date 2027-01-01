@@ -292,7 +292,7 @@ export function reviewSummary(
   reviewCount: number,
   { accept, revise, reject }: { accept: number; revise: number; reject: number },
 ): string {
-  if (reviewCount === 0) return "No reviews in yet";
+  if (reviewCount === 0) return "No reviews";
   const parts = [
     accept ? `${accept} ${accept === 1 ? "accepts" : "accept"}` : "",
     revise ? `${revise} ${revise === 1 ? "asks" : "ask"} for changes` : "",

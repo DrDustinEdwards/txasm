@@ -81,7 +81,7 @@ test("robots.txt lists each disallowed path once", async () => {
 });
 
 test("the chair's review line uses the same words as the buttons and correct plurals", () => {
-  assert.equal(reviewSummary(0, { accept: 0, revise: 0, reject: 0 }), "No reviews in yet");
+  assert.equal(reviewSummary(0, { accept: 0, revise: 0, reject: 0 }), "No reviews");
   assert.equal(
     reviewSummary(1, { accept: 0, revise: 1, reject: 0 }),
     "1 review: 1 asks for changes",

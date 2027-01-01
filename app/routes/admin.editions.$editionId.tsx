@@ -67,8 +67,6 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       settings: can(actor, "meetings", edition.id),
       registrations: canRegistrations,
       chair: chairs,
-      // Where the way back leads: the meetings list for whoever sees it, else the chair's own page.
-      meetings: can(actor, "meetings") || can(actor, "registrations"),
     },
     registrations: registrations ? overviewFigures(registrations) : null,
     figures,
@@ -130,6 +128,22 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   return { ok: `The stage is now ${EDITION_STATUS_LABELS[status as EditionStatus]}.` };
 }
 
+// The one button beside the meeting's name: the work its stage calls for, for whoever may do it. Every other page is
+// in the menu and behind the tiles below.
+const NEXT_STEP: Record<
+  EditionStatus,
+  { label: string; path: string; who: "settings" | "registrations" | "chair" } | null
+> = {
+  draft: { label: "Edit Settings", path: "/settings", who: "settings" },
+  registration_open: { label: "See Registrations", path: "/registrations", who: "registrations" },
+  submission_open: { label: "Assign Reviewers", path: "/review", who: "chair" },
+  review: { label: "Assign Reviewers", path: "/review", who: "chair" },
+  decisions: { label: "Make Decisions", path: "/decisions", who: "chair" },
+  scheduled: { label: "Check In Attendees", path: "/check-in", who: "registrations" },
+  complete: { label: "Make Certificates", path: "/certificates", who: "chair" },
+  archived: null,
+};
+
 // Abstracts by state: each state's tile leads to the page where that state is worked.
 const ABSTRACT_STATES: Array<{ status: AbstractStatus; page: "review" | "decisions" }> = [
   { status: "submitted", page: "review" },
@@ -156,6 +170,7 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
   const changing = useSending("stage");
   const base = `/admin/editions/${edition.id}`;
   const stage = edition.status as EditionStatus;
+  const next = NEXT_STEP[stage];
   const steps = meetingTimeline(edition, new Date(now));
   const where = [edition.venueName, edition.city].filter(Boolean).join(", ");
   const byStatus = new Map(figures?.abstracts.map((row) => [row.status, row.count]));
@@ -164,34 +179,13 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
   return (
     <AdminPage
       title={edition.name}
-      crumbs={[
-        allowed.meetings
-          ? { label: "Meetings", href: "/admin" }
-          : { label: "Chair Portal", href: "/chair" },
-      ]}
+      edition={edition}
       actions={
-        <>
-          {allowed.settings ? (
-            <ButtonLink to={`${base}/settings`} size="sm">
-              Edit Settings
-            </ButtonLink>
-          ) : null}
-          {allowed.registrations ? (
-            <ButtonLink to={`${base}/check-in`} size="sm">
-              Check In Attendees
-            </ButtonLink>
-          ) : null}
-          {allowed.registrations ? (
-            <ButtonLink to={`${base}/registrations/export`} size="sm" reloadDocument>
-              Download Registrations
-            </ButtonLink>
-          ) : null}
-          {allowed.chair ? (
-            <ButtonLink to={`${base}/review`} size="sm">
-              Assign Reviewers
-            </ButtonLink>
-          ) : null}
-        </>
+        next && allowed[next.who] ? (
+          <ButtonLink to={`${base}${next.path}`} variant="primary">
+            {next.label}
+          </ButtonLink>
+        ) : null
       }
     >
       <FormStatus status={status} />

@@ -74,6 +74,13 @@ test("a new test meeting is named from the settings, dated ahead, and made from 
     made.id,
   ))!;
   assert.equal(row.is_test, 1);
+  // Dates land where a person would type them: a deadline at 11:59 PM Central.
+  const stored = Number(row.submission_deadline);
+  const due = new Date(stored > 1e11 ? stored : stored * 1000);
+  assert.equal(
+    due.toLocaleTimeString("en-US", { timeZone: "America/Chicago", timeStyle: "short" }),
+    "11:59 PM",
+  );
   assert.ok(
     Number(row.meeting_starts_at) > now.getTime() / 1000 - 1 ||
       Number(row.meeting_starts_at) > now.getTime() - 1,

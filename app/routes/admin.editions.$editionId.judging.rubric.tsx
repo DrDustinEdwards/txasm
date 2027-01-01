@@ -9,6 +9,7 @@ import { Disclosure } from "capsomer/react/disclosure";
 import { Field, TextField } from "capsomer/react/field";
 import { useActionData } from "react-router";
 import { AdminPage } from "~/components/admin-page";
+import { JudgingTabs } from "~/components/judging-lists";
 import { ConfirmForm } from "~/components/confirm-form";
 import { IntentForm } from "~/components/intent-form";
 import type { Route } from "./+types/admin.editions.$editionId.judging.rubric";
@@ -136,7 +137,8 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
 
   return (
     <AdminPage
-      title="Judging Rubric"
+      title="Judging"
+      current="Rubric"
       edition={edition}
       parent={{ label: "Judging", href: `/admin/editions/${edition.id}/judging` }}
       actions={
@@ -145,6 +147,7 @@ export default function EditionJudgingRubric({ loaderData }: Route.ComponentProp
         </PanelButton>
       }
     >
+      <JudgingTabs editionId={edition.id} tab="rubric" />
       <Text size="small" tone="muted">
         Posters are scored with the poster rubric and talks with the oral rubric.
       </Text>

@@ -1,4 +1,7 @@
 import { Empty } from "capsomer/react/empty";
+import { routerRenderLink } from "capsomer/react/link";
+import { TabLink, TabsNav } from "capsomer/react/tabs";
+import "capsomer/tabs.css";
 import { Stack } from "capsomer/react/stack";
 import { Pill } from "capsomer/react/status";
 import { Text, Title } from "capsomer/react/text";
@@ -15,6 +18,35 @@ import { joinMeta } from "~/lib/format";
 import { competitionGroupTitle } from "~/lib/competition-group";
 import { MIN_JUDGES } from "~/lib/data-access/judging-model";
 import { specFor, type Entry, type Judge } from "~/lib/judging-list";
+
+const TABS = [
+  { id: "judging", label: "Judges and Scores", path: "" },
+  { id: "rubric", label: "Rubric", path: "/rubric" },
+  { id: "results", label: "Results", path: "/results" },
+] as const;
+
+/** The tabs between the three pages of a meeting's judging, under the one heading they share. */
+export function JudgingTabs({
+  editionId,
+  tab,
+}: {
+  editionId: string;
+  tab: (typeof TABS)[number]["id"];
+}) {
+  return (
+    <TabsNav aria-label="Judging pages" variant="line" renderLink={routerRenderLink}>
+      {TABS.map((t) => (
+        <TabLink
+          key={t.id}
+          href={`/admin/editions/${editionId}/judging${t.path}`}
+          current={t.id === tab}
+        >
+          {t.label}
+        </TabLink>
+      ))}
+    </TabsNav>
+  );
+}
 
 interface OpenRows {
   open: ReadonlySet<string>;

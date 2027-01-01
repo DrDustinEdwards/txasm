@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useRouteLoaderData } from "react-router";
 import { Stack } from "capsomer/react/stack";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { routerRenderLink } from "capsomer/react/link";
@@ -33,11 +34,19 @@ export function AdminPage({
   children: ReactNode;
 }) {
   const here = current ?? (typeof title === "string" ? title : undefined);
+  // The list of meetings is the officers' home; a chair's is the Chair Portal.
+  const who = useRouteLoaderData<{ isAdmin: boolean; areas: readonly string[] }>(
+    "routes/admin.layout",
+  );
+  const home =
+    !who || who.isAdmin || who.areas.length > 0
+      ? { label: "Meetings", href: "/admin" }
+      : { label: "Chair Portal", href: "/chair" };
   const parents: Crumb[] =
     crumbs ??
     (edition
       ? [
-          { label: "Meetings", href: "/admin" },
+          home,
           ...(here === edition.name
             ? []
             : [{ label: edition.name, href: `/admin/editions/${edition.id}` }]),

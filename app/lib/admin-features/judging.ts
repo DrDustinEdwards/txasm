@@ -33,7 +33,7 @@ export const JUDGING_SECTIONS: FeatureSection[] = [
         name: "Judging Rubric",
         text: "Posters are scored 1 to 5 with the poster rubric and talks 0 to 6 with the oral rubric. Load the standard items, then edit them for the meeting.",
         tag: "Chairs",
-        page: "rubric",
+        page: "judging",
       },
       {
         name: "Score Presentations",
@@ -52,13 +52,13 @@ export const JUDGING_SECTIONS: FeatureSection[] = [
         name: "Judging Results",
         text: "Each group, such as Undergraduate oral, is ranked by the average of the judges' totals, with award topics such as Medical Microbiology ranked on their own. Download a spreadsheet.",
         tag: "Chairs",
-        page: "results",
+        page: "judging",
       },
       {
         name: "Record an Award",
         text: "Record a winner from the results as an award recipient, with a placement.",
         tag: "Chairs",
-        page: "results",
+        page: "judging",
       },
       {
         name: "Manage Awards",

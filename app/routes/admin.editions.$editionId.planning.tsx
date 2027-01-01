@@ -238,6 +238,7 @@ export default function PlanningTasks({ loaderData }: Route.ComponentProps) {
     return query.size > 0 ? `${base}?${query}` : base;
   };
 
+  const planLinks = <PlanLinks links={loaderData.links} errors={errors} post={actionData} />;
   return (
     <PlanningPage
       edition={edition}
@@ -269,35 +270,38 @@ export default function PlanningTasks({ loaderData }: Route.ComponentProps) {
         </AdminForm>
       </AddPanel>
 
-      <PlanLinks links={loaderData.links} errors={errors} post={actionData} />
-
+      {/* With no tasks the way to start leads, and the links follow it. */}
+      {empty ? null : planLinks}
       {empty ? (
-        <Empty
-          kind="nothing-yet"
-          title="No tasks yet."
-          action={
-            <Stack gap={3}>
-              {edition.meetingStartsAt ? (
-                <div className="cap-cluster plan-start">
-                  <IntentForm intent="load" submit="Load Checklist" busy="Loading..." />
-                  {copyButton}
-                </div>
-              ) : (
-                <>
-                  <Text>The checklist sets its due dates from the day the meeting starts.</Text>
+        <>
+          <Empty
+            kind="nothing-yet"
+            title="No tasks yet."
+            action={
+              <Stack gap={3}>
+                {edition.meetingStartsAt ? (
                   <div className="cap-cluster plan-start">
-                    {loaderData.canSetDates ? (
-                      <ButtonLink to={`/admin/editions/${edition.id}/settings`} variant="primary">
-                        Set the Meeting Dates
-                      </ButtonLink>
-                    ) : null}
+                    <IntentForm intent="load" submit="Load Checklist" busy="Loading..." />
                     {copyButton}
                   </div>
-                </>
-              )}
-            </Stack>
-          }
-        />
+                ) : (
+                  <>
+                    <Text>The checklist sets its due dates from the day the meeting starts.</Text>
+                    <div className="cap-cluster plan-start">
+                      {loaderData.canSetDates ? (
+                        <ButtonLink to={`/admin/editions/${edition.id}/settings`} variant="primary">
+                          Set the Meeting Dates
+                        </ButtonLink>
+                      ) : null}
+                      {copyButton}
+                    </div>
+                  </>
+                )}
+              </Stack>
+            }
+          />
+          {planLinks}
+        </>
       ) : (
         <>
           <div className="plan-filters">

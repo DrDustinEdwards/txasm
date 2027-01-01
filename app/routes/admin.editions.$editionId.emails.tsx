@@ -137,7 +137,18 @@ export default function EditionEmails({ loaderData }: Route.ComponentProps) {
     },
   ];
   return (
-    <AdminPage title="Emails" edition={edition}>
+    <AdminPage
+      title="Emails"
+      edition={edition}
+      actions={
+        <>
+          <ButtonLink to={`/admin/editions/${edition.id}/registrations/email`}>
+            Email Everyone Registered
+          </ButtonLink>
+          <ButtonLink to={`/admin/editions/${edition.id}/presenters`}>Email Presenters</ButtonLink>
+        </>
+      }
+    >
       <AdminList
         base={`/admin/editions/${edition.id}/emails`}
         spec={spec}
@@ -147,17 +158,7 @@ export default function EditionEmails({ loaderData }: Route.ComponentProps) {
         noun="emails"
         searchLabel="Search by Address, Name, or Subject"
         rowName={(row) => row.subject}
-        empty={
-          <Empty
-            kind="nothing-yet"
-            title="No email has been sent for this meeting."
-            action={
-              <ButtonLink to={`/admin/editions/${edition.id}/presenters`}>
-                Email Presenters
-              </ButtonLink>
-            }
-          />
-        }
+        empty={<Empty kind="nothing-yet" title="No email has been sent for this meeting." />}
       />
     </AdminPage>
   );

@@ -18,7 +18,13 @@ import { AdminList, type AdminListColumn } from "~/components/admin-list";
 import { PageMenu } from "~/components/page-menu";
 import { EditToggle, useOpenRows } from "~/components/row-edit";
 import { queryList, type ListSpec } from "capsomer/behavior/admin-list";
-import { isUndecided, isUntold, notifyMessage, releaseMessage } from "~/lib/decision-words";
+import {
+  isSettled,
+  isUndecided,
+  isUntold,
+  notifyMessage,
+  releaseMessage,
+} from "~/lib/decision-words";
 import { AdminAction } from "~/components/admin-action";
 import { AdminPage } from "~/components/admin-page";
 import type { Route } from "./+types/admin.editions.$editionId.decisions";
@@ -30,6 +36,8 @@ import { PublicWaits } from "~/components/public-waits";
 import { publicWaits } from "~/lib/data-access/program-model";
 import { can, getDataAccess } from "~/lib/data-access";
 import {
+  ABSTRACT_STATUS_LABELS,
+  type AbstractStatus,
   DECISION_OUTCOMES,
   PRESENTATION_TYPES,
   PRESENTATION_TYPE_LABELS,
@@ -53,7 +61,7 @@ export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Decisions"));
 }
 
-const PER_PAGE = 20;
+const PER_PAGE = 30;
 
 // Said wherever a release would mail the authors while the site's mail is switched off.
 const EMAIL_OFF = "Email is switched off, so nobody is emailed.";
@@ -286,7 +294,11 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
         if (!decision) {
           return (
             <>
-              <Pill tone="muted">{a.status === "withdrawn" ? "Withdrawn" : "No Decision"}</Pill>
+              <Pill tone="muted">
+                {isSettled(a.status)
+                  ? ABSTRACT_STATUS_LABELS[a.status as AbstractStatus]
+                  : "No Decision"}
+              </Pill>
               {a.own ? (
                 <>
                   {" "}

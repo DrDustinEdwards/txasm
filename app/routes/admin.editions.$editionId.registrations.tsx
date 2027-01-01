@@ -289,7 +289,7 @@ export default function EditionRegistrations({ loaderData }: Route.ComponentProp
               title="Nobody has registered yet."
               action={
                 <AdminAction to={`/admin/editions/${edition.id}/categories`} button>
-                  Set The Fees
+                  Set the Fees
                 </AdminAction>
               }
             />

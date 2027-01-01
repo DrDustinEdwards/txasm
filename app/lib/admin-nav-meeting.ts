@@ -101,7 +101,7 @@ export const MEETING: Item[] = [
   {
     id: "reviewers",
     group: "Abstracts",
-    label: "Reviewers",
+    label: "Review",
     href: at("/review"),
     icon: "reviewers",
     rule: { chair: true },
@@ -133,24 +133,6 @@ export const MEETING: Item[] = [
     icon: "judging",
     rule: { chair: true },
     rank: 7,
-  },
-  {
-    id: "rubric",
-    group: "Abstracts",
-    label: "Judging Rubric",
-    href: at("/judging/rubric"),
-    icon: "rubric",
-    rule: { chair: true },
-    rank: 11,
-  },
-  {
-    id: "results",
-    group: "Abstracts",
-    label: "Judging Results",
-    href: at("/judging/results"),
-    icon: "results",
-    rule: { chair: true },
-    rank: 12,
   },
   {
     id: "program",
