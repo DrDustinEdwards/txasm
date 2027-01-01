@@ -35,6 +35,13 @@ export const MEETING_SECTIONS: FeatureSection[] = [
         page: "overview",
       },
       {
+        name: "Guides",
+        text: "Step by step guides to setting up and running a meeting, in the order it happens, each step linked to its page.",
+        tag: "Chairs",
+        to: "/admin/guides",
+        label: "Guides",
+      },
+      {
         name: "Needs Attention",
         text: "Home counts what waits for you, such as balances due, refunds due, reviews overdue, decisions waiting, messages, and names to review. Each count opens the page that clears it.",
         tag: "Officers",
@@ -60,7 +67,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Venue and Food",
-        text: "Planning keeps rooms by day and time, venue notes, contacts, and meals, with the number registered beside them. An admin also sees dietary needs there.",
+        text: "Planning keeps rooms by day and time, venue notes, contacts, and meals, with the number registered beside them. The meeting's chair also sees dietary needs there.",
         tag: "Officers",
         page: "planning",
       },
@@ -102,7 +109,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Practice for Chairs",
-        text: "A test meeting's chairs run all of it, as a real meeting's chairs do. They cannot delete it or change its link.",
+        text: "A test meeting's chairs run all of it, as a real meeting's chairs do. They copy its private link from Settings to invite testers. They cannot delete it or change its link.",
         tag: "Chairs",
         page: "settings",
       },

@@ -160,3 +160,33 @@ test("one Save on the settings page saves the name with the rest, and moves the 
   } as never)) as { edition: { name: string } };
   assert.equal(loaded.edition.name, "CSV Renamed Meeting");
 });
+
+test("a test meeting's chair is given its private link on Settings, without the admin's controls", async () => {
+  const { loader } = await import("../app/routes/admin.editions.$editionId.settings");
+  const settings = async (who: string, editionId: string) =>
+    (await loader({
+      request: request(`/admin/editions/${editionId}/settings`, who),
+      params: { editionId },
+      context: asRouteContext(),
+    } as never)) as unknown as { testMeeting: { admin: boolean; link: string | null } | null };
+  const reader = (await db
+    .prepare("SELECT id FROM user WHERE email = 'reader@example.com'")
+    .first<{ id: string }>())!;
+  await db.batch([
+    db.prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, is_test, test_token, created_at, updated_at) VALUES ('ed-try', 'test-fall-2200', 'Try', 'fall', 2200, 'draft', 1, 'tok-try', 1, 1)",
+    ),
+    db
+      .prepare(
+        "INSERT INTO role_grant (id, user_id, role, edition_id, status, created_at) VALUES ('g-try', ?, 'chair', 'ed-try', 'active', 1), ('g-real', ?, 'chair', ?, 'active', 1)",
+      )
+      .bind(reader.id, reader.id, EDITION),
+  ]);
+  const chairs = (await settings("reader", "ed-try")).testMeeting;
+  assert.equal(chairs?.admin, false);
+  assert.match(chairs?.link ?? "", /\/test-meeting\/test-fall-2200\/tok-try$/);
+  // A real meeting has no link to give, so its chair gets no Test Meeting section; an admin always has it.
+  assert.equal((await settings("reader", EDITION)).testMeeting, null);
+  assert.equal((await settings("admin", "ed-try")).testMeeting?.admin, true);
+  await db.prepare("DELETE FROM role_grant WHERE id IN ('g-try', 'g-real')").run();
+});

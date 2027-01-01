@@ -71,6 +71,27 @@ test("every section has an intro and cards, every card has a short Title Case na
   }
 });
 
+test("every guide has steps, unique names, and steps that name a page of a meeting in the menu", async () => {
+  const { GUIDES } = await import("../app/lib/admin-guides");
+  const { MEETING_ITEMS } = await import("../app/lib/admin-nav");
+  const ids = GUIDES.map((guide) => guide.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const guide of GUIDES) {
+    assert.ok(guide.when.trim() && guide.steps.length >= 3, `${guide.title} has steps`);
+    const titles = guide.steps.map((step) => step.title);
+    assert.equal(new Set(titles).size, titles.length, `${guide.title} repeats a step`);
+    for (const step of guide.steps) {
+      assert.ok(step.text.trim(), `${step.title} says what to do`);
+      assert.ok(!/[\u2014\u2192]/.test(step.text), `${step.title} has no dash or arrow`);
+      if (step.page === undefined) continue;
+      assert.ok(
+        MEETING_ITEMS.some((entry) => entry.id === step.page),
+        `${step.page} is a page of a meeting in the menu`,
+      );
+    }
+  }
+});
+
 test("the area names the page uses are the data access's", async () => {
   const { AREA_NAMES } = await import("../app/lib/admin-features");
   const { OFFICER_AREA_NAMES } = await import("../app/lib/data-access/core");

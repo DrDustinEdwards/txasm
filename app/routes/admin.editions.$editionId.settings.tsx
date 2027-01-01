@@ -18,7 +18,13 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireArea, requireAreaEdition } from "~/lib/auth.server";
-import { ValidationError, getDataAccess, isAdmin, type EditionPatch } from "~/lib/data-access";
+import {
+  ValidationError,
+  getDataAccess,
+  isAdmin,
+  isChair,
+  type EditionPatch,
+} from "~/lib/data-access";
 import {
   EDITION_STATUSES,
   EDITION_STATUS_HELP,
@@ -45,18 +51,25 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { actor, edition, da } = await requireAreaEdition(request, "meetings", params.editionId);
   const { setting } = await da.registrationOwn.answersWindow(edition.id);
-  // The Test Meeting section is the admins' alone (docs/test-meeting.md).
+  // The Test Meeting section is the admins'; a test meeting's chair sees its link, to invite testers (docs/test-meeting.md).
   const admin = isAdmin(actor);
-  const token = admin ? await da.testMeetings.tokenFor(actor, edition.id) : null;
+  const token =
+    edition.isTest && isChair(actor, edition.id)
+      ? await da.testMeetings.tokenFor(actor, edition.id)
+      : null;
   return {
     edition,
     answersUntil: setting,
-    testMeeting: admin
-      ? {
-          counts: await da.testMeetings.counts(edition.id),
-          link: token ? `${new URL(request.url).origin}${testLinkPath(edition.slug, token)}` : null,
-        }
-      : null,
+    testMeeting:
+      admin || token
+        ? {
+            admin,
+            counts: await da.testMeetings.counts(edition.id),
+            link: token
+              ? `${new URL(request.url).origin}${testLinkPath(edition.slug, token)}`
+              : null,
+          }
+        : null,
   };
 }
 
@@ -168,6 +181,7 @@ export default function EditEdition({ loaderData }: Route.ComponentProps) {
       {testMeeting ? (
         <TestMeetingPanel
           isTest={edition.isTest}
+          admin={testMeeting.admin}
           link={testMeeting.link}
           counts={testMeeting.counts}
         />

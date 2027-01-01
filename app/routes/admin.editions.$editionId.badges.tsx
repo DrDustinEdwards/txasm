@@ -98,8 +98,22 @@ export default function Badges({ loaderData }: Route.ComponentProps) {
     category: row.category,
     qr: stand,
   }));
-  const blanksShown = Math.max(0, Math.min(room - people.length, blankCount));
-  const faces = [...people, ...Array<null>(blanksShown).fill(null)];
+  // Before anyone registers, one sample badge shows what the sheet will look like.
+  const sample: FacePerson[] =
+    rows.length === 0
+      ? [
+          {
+            firstName: "Sample",
+            lastName: "Attendee",
+            badgeName: null,
+            institution: "Sample University",
+            category: "Student",
+            qr: stand,
+          },
+        ]
+      : [];
+  const blanksShown = Math.max(0, Math.min(room - people.length - sample.length, blankCount));
+  const faces = [...sample, ...people, ...Array<null>(blanksShown).fill(null)];
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -206,7 +220,7 @@ export default function Badges({ loaderData }: Route.ComponentProps) {
 
           <Panel title="Who to Print">
             {rows.length === 0 ? (
-              <Text tone="muted">Nobody has registered yet.</Text>
+              <Text tone="muted">Nobody has registered yet. The sheet shows a sample badge.</Text>
             ) : (
               <>
                 <WhoFields
