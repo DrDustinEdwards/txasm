@@ -280,11 +280,6 @@ test("a meeting's setup counts what it has so far, for whoever may read the meet
       rubric: before.rubric + 1,
     },
   );
-  await d1.batch(
-    ["abstract_category", "judging_item", "role_grant"].map((table) =>
-      d1.prepare(`DELETE FROM ${table} WHERE id LIKE 'su-%'`),
-    ),
-  );
   await assert.rejects(da.attention.setup(chairA, "ed-b"), ForbiddenError);
 });
 
