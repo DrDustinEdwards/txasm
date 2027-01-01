@@ -36,10 +36,8 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Guides",
-        text: "Step by step guides to setting up and running a meeting, in the order it happens, each step linked to its page.",
+        text: "Step by step guides to setting up and running a meeting, in the order it happens, each step linked to its page. Help, the question mark at the top of every page, lists them.",
         tag: "Chairs",
-        to: "/admin/guides",
-        label: "Guides",
       },
       {
         name: "Needs Attention",

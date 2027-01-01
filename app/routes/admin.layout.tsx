@@ -1,4 +1,4 @@
-import { HELP_ICON, LazyHelpPanel } from "~/components/admin-help";
+import { useAdminHelp } from "~/components/admin-help";
 import { RouteAnnouncer } from "~/components/route-announcer";
 import { PRIVATE_PAGE_HEADERS } from "@dustinedwards/site-runtime/edge-cache";
 import {
@@ -20,7 +20,6 @@ import {
   iconImageUp,
   iconLibrary,
   iconList,
-  iconListOrdered,
   iconMail,
   iconMegaphone,
   iconMic,
@@ -44,7 +43,7 @@ import {
   iconAccount,
 } from "capsomer/react/icons";
 import { routerRenderLink } from "capsomer/react/link";
-import { type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
   Outlet,
   type ShouldRevalidateFunction,
@@ -100,11 +99,11 @@ export const headers = () => PRIVATE_PAGE_HEADERS;
 // strip). The menu is data (lib/admin-nav.ts); this file draws it. The layout does NOT gate; each wrapped route keeps
 // its own guard. Here we only read what the person holds to decide which pages to list, and the meetings they may
 // open for the switcher.
-export async function loader({ request, params, context }: Route.LoaderArgs) {
+export async function loader({ request, context }: Route.LoaderArgs) {
   const ctx = await getUserContext(request);
   const { user, actor, ...held } = ctx;
   let meetings: { id: string; name: string }[] = [];
-  if (actor && params.editionId) {
+  if (actor) {
     const { editions } = getDataAccess(context.get(cloudflareContext).env);
     const rows =
       can(actor, "meetings") || can(actor, "registrations")
@@ -150,7 +149,6 @@ const ICONS: Record<NavIcon, string> = {
   forwards: iconShare,
   settings: iconSettings,
   features: iconIdea,
-  guides: iconListOrdered,
   "media-kit": iconImageUp,
   chairs: iconLibrary,
   reviews: iconQueue,
@@ -293,8 +291,7 @@ function Shell({
     [loaderData, editionId, navigate],
   );
   const host = useCommandHost(commands);
-  // null until Help is first pressed, so the panel is fetched only then.
-  const [help, setHelp] = useState<boolean | null>(null);
+  const { help, tour } = useAdminHelp(currentId, editionId ?? meetings[0]?.id);
 
   const switchers = editionId
     ? [
@@ -337,9 +334,7 @@ function Shell({
       }}
       switchers={switchers}
       onSearch={() => host.setOpen(true)}
-      extras={[
-        { id: "help", label: "Help", icon: <Icon d={HELP_ICON} />, onClick: () => setHelp(true) },
-      ]}
+      help={help}
       themePrefKey={THEME_PREF_KEY}
       themeCookie={THEME_COOKIE}
       themeInitial={rootData?.theme ?? undefined}
@@ -368,11 +363,7 @@ function Shell({
         <RouteAnnouncer />
         {splash ? <RouteSplash mark={{ src: "/txasm-mark.svg", alt: "" }} /> : children}
       </div>
-      {help === null ? null : (
-        <Suspense fallback={null}>
-          <LazyHelpPanel pageId={currentId} open={help} onOpenChange={setHelp} />
-        </Suspense>
-      )}
+      {tour}
       <LazyCommandMenu
         host={host}
         commands={commands}

@@ -105,7 +105,7 @@ test("every tour step points at something the site still draws", async () => {
     .map((file) => readFileSync(file, "utf8"))
     .join("\n");
   const steps = [
-    ...RUNNING_A_MEETING,
+    ...RUNNING_A_MEETING.flatMap((part) => part.steps),
     ...GUIDES.flatMap((g) => g.steps.flatMap((s) => s.show ?? [])),
   ];
   assert.ok(steps.length >= 15);
@@ -113,8 +113,7 @@ test("every tour step points at something the site still draws", async () => {
     assert.ok(title.length <= 24 && text.length <= 140, `${title}: a step is a glance, not a page`);
     const link = /^nav a\[href\$?="([^"]+)"\]$/.exec(target)?.[1];
     if (link) {
-      const known =
-        link === "/admin/guides" || MEETING_ITEMS.some((item) => item.href("m").endsWith(link));
+      const known = MEETING_ITEMS.some((item) => item.href("m").endsWith(link));
       assert.ok(known, `${title}: no menu link ends in ${link}`);
       continue;
     }
@@ -187,4 +186,23 @@ test("the page opens for an admin, an officer and a chair, and is refused to any
   });
   await da.officerAccess.set(admin, line.id, { email: "reader@example.com", areas: ["awards"] });
   await load("reader");
+});
+
+test("a guide's tour runs its pages in the guide's order, from the page it was started on", async () => {
+  const { GUIDES, guideTour } = await import("../app/lib/admin-guides");
+  const abstracts = GUIDES.find((g) => g.id === "abstracts");
+  assert.ok(abstracts);
+  // From Abstracts it goes on to Decisions; from Decisions it is that page alone; a page the guide never shows has none.
+  assert.deepEqual(
+    guideTour(abstracts.steps, "reviewers").map((part) => part.page),
+    ["reviewers", "decisions"],
+  );
+  assert.deepEqual(
+    guideTour(abstracts.steps, "decisions").map((part) => part.page),
+    ["decisions"],
+  );
+  assert.deepEqual(guideTour(abstracts.steps, "badges"), []);
+  // Steps of one page that follow each other are one stop, every step kept.
+  const shown = abstracts.steps.filter((s) => s.page === "reviewers").flatMap((s) => s.show ?? []);
+  assert.equal(guideTour(abstracts.steps, "reviewers")[0]?.steps.length, shown.length);
 });
