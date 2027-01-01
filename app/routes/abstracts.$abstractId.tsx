@@ -14,17 +14,21 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, context, params }: Route.LoaderArgs) {
   const { actor } = await requireActor(request);
   const da = getDataAccess(context.get(cloudflareContext).env);
-  return orNotFound(da.abstracts.getCoAuthored(actor, params.abstractId));
+  const found = await orNotFound(da.abstracts.getCoAuthored(actor, params.abstractId));
+  const slot = (await da.program.slotsFor([params.abstractId])).get(params.abstractId) ?? null;
+  return { ...found, slot };
 }
 
-export default function CoAuthoredAbstract({ loaderData }: Route.ComponentProps) {
-  const { abstract, edition, category, submitter, authors, affiliations } = loaderData;
+export default function CoAuthoredAbstract({ loaderData, params }: Route.ComponentProps) {
+  const { abstract, edition, category, submitter, authors, affiliations, slot } = loaderData;
   return (
     <AbstractReadOnlyPage
       abstract={{ ...abstract, bodyText: abstract.bodyText ?? "", level: abstract.level ?? "" }}
       edition={edition}
       categoryName={category}
       decision={null}
+      abstractId={params.abstractId}
+      slot={slot}
       authors={authors}
       affiliations={affiliations}
       submittedBy={submitter ?? ""}

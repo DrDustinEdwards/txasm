@@ -3,6 +3,10 @@ import { Text } from "capsomer/react/text";
 import { ButtonLink } from "capsomer/react/link";
 import { slotWhen, type SlotTimes } from "~/lib/meeting-display";
 
+/** The calendar file of one abstract's slot. */
+export const slotCalendarHref = (slot: { editionSlug: string }, abstractId: string) =>
+  `/meetings/${slot.editionSlug}/abstracts/${abstractId}/calendar.ics`;
+
 /** An abstract's slot on the published program: when, the session and room, and an Add to Calendar file. */
 export function AbstractSlotLine({
   slot,

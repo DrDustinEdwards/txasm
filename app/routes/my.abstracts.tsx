@@ -20,9 +20,9 @@ import {
   type DecisionOutcome,
   type PresentationType,
 } from "~/lib/vocab";
-import { MyCertificates, MyPagesNav, RowTitle } from "~/components/member-parts";
+import { abstractLinkLabel, MyCertificates, MyPagesNav, RowTitle } from "~/components/member-parts";
 import { ConfirmForm } from "~/components/confirm-form";
-import { AbstractSlotLine } from "~/components/abstract-slot";
+import { AbstractSlotLine, slotCalendarHref } from "~/components/abstract-slot";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { data, useActionData } from "react-router";
 import { readForm } from "@dustinedwards/site-runtime/body";
@@ -212,7 +212,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
                       <RowTitle
                         to={`/abstracts/${abstract.id}/edit`}
                         html={abstract.title}
-                        fallback="Untitled abstract"
+                        fallback="Untitled draft"
                       />
                       <Text size="small" tone="muted">
                         {decision
@@ -236,7 +236,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
                       {abstract.slot ? (
                         <AbstractSlotLine
                           slot={abstract.slot}
-                          calendarHref={`/meetings/${abstract.slot.editionSlug}/abstracts/${abstract.id}/calendar.ics`}
+                          calendarHref={slotCalendarHref(abstract.slot, abstract.id)}
                         />
                       ) : null}
                     </div>
@@ -252,11 +252,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
                         </Pill>
                       )}
                       <Link to={`/abstracts/${abstract.id}/edit`}>
-                        {abstract.status === "draft"
-                          ? "Continue"
-                          : abstract.editable
-                            ? "View or edit"
-                            : "View"}
+                        {abstractLinkLabel(abstract.status, abstract.editable)}
                         <span className="cap-sr-only">
                           {" "}
                           {plainTitle(abstract.title, "untitled draft")}
@@ -300,7 +296,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
                   <RowTitle
                     to={`/abstracts/${abstract.id}`}
                     html={abstract.title}
-                    fallback="Untitled abstract"
+                    fallback="Untitled draft"
                   />
                   <Text size="small" tone="muted">
                     {abstract.editionName}
@@ -312,7 +308,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
                   {abstract.slot ? (
                     <AbstractSlotLine
                       slot={abstract.slot}
-                      calendarHref={`/meetings/${abstract.slot.editionSlug}/abstracts/${abstract.id}/calendar.ics`}
+                      calendarHref={slotCalendarHref(abstract.slot, abstract.id)}
                     />
                   ) : null}
                 </div>
@@ -324,7 +320,7 @@ export default function MyAbstracts({ loaderData }: Route.ComponentProps) {
                     View
                     <span className="cap-sr-only">
                       {" "}
-                      {plainTitle(abstract.title, "untitled abstract")}
+                      {plainTitle(abstract.title, "untitled draft")}
                     </span>
                   </Link>
                 </div>

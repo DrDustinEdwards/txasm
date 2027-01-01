@@ -242,7 +242,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
             </ul>
             <p>
               <Link to="/my/registrations">
-                Change answers or get a receipt on My Registrations
+                Edit attendee details or get a receipt on My Registrations
               </Link>
             </p>
             {due.length > 0 ? (

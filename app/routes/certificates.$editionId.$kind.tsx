@@ -5,10 +5,11 @@ import { getDataAccess, ValidationError } from "~/lib/data-access";
 import { CERTIFICATE_KINDS } from "~/lib/data-access/certificates";
 import { renderCertificates } from "~/lib/certificate-html";
 import { printResponse } from "~/lib/print-pdf.server";
+import { fileOrRefusal, refusalOrFile } from "~/lib/file-route";
 
 // A certificate PDF: all of a kind with no ?key (the chair), or the one whose key is given (the chair, or the person it is
 // for once the chair has released them). The data layer decides who may have which.
-export async function loader({ request, context, params }: Route.LoaderArgs) {
+async function file({ request, context, params }: Route.LoaderArgs) {
   const kind = CERTIFICATE_KINDS.find((known) => known === params.kind);
   if (!kind) throw new Response("Not found", { status: 404 });
   const { actor } = await requireActor(request);
@@ -30,4 +31,12 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     `${print.meeting} ${kind} certificate${one ? one : "s"}`,
     "The certificates",
   );
+}
+
+export const middleware: Route.MiddlewareFunction[] = [fileOrRefusal(file)];
+export const loader: (args: Route.LoaderArgs) => Promise<Response> = refusalOrFile(file);
+
+// Never drawn: it is here so that a refusal is a page (lib/file-route.ts).
+export default function File() {
+  return null;
 }

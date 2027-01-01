@@ -9,14 +9,14 @@ import { Link } from "capsomer/react/link";
 import { plainTitle } from "~/lib/a11y-names";
 import { Panel } from "capsomer/react/panel";
 import { Pill } from "capsomer/react/status";
-import { RowTitle } from "~/components/member-parts";
+import { abstractLinkLabel, RowTitle } from "~/components/member-parts";
 import "~/styles/member.css";
 import type { Route } from "./+types/submit.$slug";
 import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireActor } from "~/lib/auth.server";
-import { orNotFound, getDataAccess, submissionWindow } from "~/lib/data-access";
+import { authorMayEdit, orNotFound, getDataAccess, submissionWindow } from "~/lib/data-access";
 import { formatDeadline } from "~/lib/format";
 import { formError } from "~/lib/form.server";
 import { ABSTRACT_STATUS_LABELS, ABSTRACT_STATUS_TONE } from "~/lib/vocab";
@@ -56,7 +56,10 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     notYet,
     closed,
     rubric,
-    mine,
+    mine: mine.map((abstract) => ({
+      ...abstract,
+      editable: authorMayEdit(edition, abstract.status),
+    })),
     wordLimit,
   };
 }
@@ -70,6 +73,11 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
   if (await overLimit(env, `draft:${actor.userId}`, RATES.draft)) return { error: TOO_MANY };
   try {
+    // A draft nothing was ever written in is opened again, so leaving the form does not pile up empty ones.
+    const empty = (await da.abstracts.listMine(actor, edition.id)).find(
+      (a) => a.status === "draft" && !a.title && !a.bodyText && !a.categoryId && !a.level,
+    );
+    if (empty) return redirect(`/abstracts/${empty.id}/edit`);
     const created = await da.abstracts.create(actor, {
       editionId: edition.id,
       title: "",
@@ -135,7 +143,7 @@ export default function SubmitStart({ loaderData }: Route.ComponentProps) {
                     {ABSTRACT_STATUS_LABELS[abstract.status]}
                   </Pill>
                   <Link to={`/abstracts/${abstract.id}/edit`}>
-                    {abstract.status === "draft" ? (open ? "Continue" : "View") : "View or Edit"}
+                    {abstractLinkLabel(abstract.status, abstract.editable)}
                     <span className="cap-sr-only">
                       {" "}
                       {plainTitle(abstract.title, "untitled draft")}

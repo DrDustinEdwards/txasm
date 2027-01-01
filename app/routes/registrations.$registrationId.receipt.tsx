@@ -5,9 +5,10 @@ import { getDataAccess } from "~/lib/data-access";
 import { dateRange } from "~/lib/meeting-display";
 import { receiptKind, renderReceipt } from "~/lib/receipt-html";
 import { printResponse } from "~/lib/print-pdf.server";
+import { fileOrRefusal, refusalOrFile } from "~/lib/file-route";
 
 // A registration's receipt, or its invoice while it is active and unpaid: the person who registered, or the meeting's chair.
-export async function loader({ request, context, params }: Route.LoaderArgs) {
+async function file({ request, context, params }: Route.LoaderArgs) {
   const { actor } = await requireActor(request);
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
@@ -32,4 +33,12 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     `${edition.name} ${kind} ${registration.lastName || registration.id.slice(0, 8).toUpperCase()}`,
     `The ${kind}`,
   );
+}
+
+export const middleware: Route.MiddlewareFunction[] = [fileOrRefusal(file)];
+export const loader: (args: Route.LoaderArgs) => Promise<Response> = refusalOrFile(file);
+
+// Never drawn: it is here so that a refusal is a page (lib/file-route.ts).
+export default function File() {
+  return null;
 }

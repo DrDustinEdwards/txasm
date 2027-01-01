@@ -33,7 +33,7 @@ import {
   pageLink,
   type MenuMeeting,
 } from "~/components/meetings-menu";
-import { PAGES } from "~/lib/page-names";
+import { MY_PAGES, PAGES } from "~/lib/page-names";
 import { PARENT_ORGANIZATION } from "~/lib/brand";
 
 function menuMeeting(m: {
@@ -150,8 +150,7 @@ function PublicHeader({
     },
   ];
   const rows = [
-    { label: "My Abstracts", href: "/my/abstracts" },
-    { label: "My Registrations", href: "/my/registrations" },
+    ...MY_PAGES,
     ...(isReviewer ? [{ label: "My Reviews", href: "/review" }] : []),
     ...(isJudge ? [{ label: "My Judging", href: "/judging" }] : []),
     { label: "Account", href: "/account" },

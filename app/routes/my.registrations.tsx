@@ -1,7 +1,7 @@
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { Stack } from "capsomer/react/stack";
 import { Text, Title } from "capsomer/react/text";
-import { data, useActionData } from "react-router";
+import { data, useActionData, useFetcher } from "react-router";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { formatDeadline } from "~/lib/format";
@@ -21,7 +21,11 @@ import { checkInQr } from "~/lib/check-in-qr.server";
 import { PAYMENT_STATUS_LABELS } from "~/lib/vocab";
 import { receiptKind } from "~/lib/receipt-html";
 import { RegistrationTickets } from "~/components/check-in-ticket";
+import { CancelRegistration } from "~/components/registration-row";
+import { dueCentsOf } from "~/lib/registration-money";
+import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { CERTIFICATE_KIND_NAMES } from "~/lib/data-access/certificates";
+import "capsomer/disclosure.css";
 import "~/styles/member.css";
 
 export const handle = { hydrate: true };
@@ -59,7 +63,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   );
   const meetings = new Map<
     string,
-    { name: string; slug: string; until: Date | null; rows: MyRegistration[] }
+    {
+      name: string;
+      slug: string;
+      until: Date | null;
+      dueCents: number;
+      currency: string;
+      rows: MyRegistration[];
+    }
   >();
   for (const row of rows) {
     if (!row.edition) continue;
@@ -68,8 +79,13 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       name: row.edition.name,
       slug: row.edition.slug,
       until: win?.open ? win.until : null,
+      dueCents: 0,
+      currency: row.currency,
       rows: [],
     };
+    // One payment covers everything this account owes for the meeting; whoever registered you pays for yours.
+    if (!forMeIds.has(row.id)) group.dueCents += dueCentsOf(row);
+    const changeable = !forMeIds.has(row.id) && win?.registration === "open";
     group.rows.push({
       id: row.id,
       name: `${row.firstName} ${row.lastName}`,
@@ -77,7 +93,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       document: ["invoice", "balance"].includes(receiptKind(row)) ? "Invoice" : "Receipt",
       forMe: forMeIds.has(row.id),
       registeredBy: row.registrantName,
-      changeable: !forMeIds.has(row.id) && win?.registration === "open",
+      changeable,
+      cancelable: changeable && row.paymentStatus !== "paid",
       certificate: attended.has(row.id),
       ticket: checkInQr(env.BETTER_AUTH_URL, row.editionId, row.checkInCode),
       editable: Boolean(win?.open),
@@ -112,6 +129,8 @@ interface MyRegistration extends AnswersRow {
   registeredBy: string | null;
   /** Registration is open and this account made it: it may change the type, add-ons or the person. */
   changeable: boolean;
+  /** Changeable and not yet paid. */
+  cancelable: boolean;
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -131,7 +150,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       emergencyContact: text("emergencyContact"),
       photoOk: form.get("photoOk") === "on",
     });
-    return { ok: "Your answers are saved." };
+    return { ok: "Your details are saved." };
   } catch (error) {
     return formError(error);
   }
@@ -140,7 +159,9 @@ export async function action({ request, context }: Route.ActionArgs) {
 export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
   const { meetings, handed } = loaderData;
   const actionData = useActionData<typeof action>();
-  const status = useActionStatus(actionData);
+  // Canceling posts to the registration page's action and stays here.
+  const cancel = useFetcher<{ ok?: string; error?: string }>();
+  const status = useActionStatus(cancel.data ?? actionData);
   return (
     <div className="member-page">
       <div className="member-head">
@@ -159,12 +180,28 @@ export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
               <Title as="h2" size={4} id={`m-${meeting.id}`}>
                 {meeting.name}
               </Title>
-              <Link to={`/meetings/${meeting.slug}/register`} data-no-prefetch>
-                Registration and payment
-              </Link>
+              <div className="cap-cluster">
+                {meeting.dueCents > 0 ? (
+                  <ButtonLink
+                    to={`/meetings/${meeting.slug}/register`}
+                    variant="primary"
+                    data-no-prefetch
+                  >
+                    Pay {formatMoney(meeting.dueCents, meeting.currency)}
+                    <span className="cap-sr-only"> for {meeting.name}</span>
+                  </ButtonLink>
+                ) : null}
+                <Link
+                  to={`/meetings/${meeting.slug}/register`}
+                  className="member-tap"
+                  data-no-prefetch
+                >
+                  Registration and payment
+                </Link>
+              </div>
               {meeting.until ? (
                 <Text size="small" tone="muted">
-                  Answers can be changed until {formatDeadline(meeting.until)}.
+                  Attendee details can be changed until {formatDeadline(meeting.until)}.
                 </Text>
               ) : null}
             </header>
@@ -194,17 +231,30 @@ export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
                         it and can change or cancel it.
                       </Text>
                     ) : null}
+                    {/* The name heads the row already. */}
                     <RegistrationTickets
                       rows={[{ id: row.id, name: row.name, ticket: row.ticket }]}
+                      headings={false}
                     />
                     {row.changeable ? (
-                      <ButtonLink to={`/my/registrations/${row.id}/change`} size="sm">
-                        Change Registration
-                        <span className="cap-sr-only"> for {row.name}</span>
-                      </ButtonLink>
+                      <div className="cap-cluster">
+                        <ButtonLink to={`/my/registrations/${row.id}/change`} size="sm">
+                          Change Registration
+                          <span className="cap-sr-only"> for {row.name}</span>
+                        </ButtonLink>
+                        {row.cancelable ? (
+                          <CancelRegistration
+                            id={row.id}
+                            name={row.name}
+                            action={`/meetings/${meeting.slug}/register`}
+                            fetcher={cancel}
+                            variant="default"
+                          />
+                        ) : null}
+                      </div>
                     ) : null}
                     {row.editable ? (
-                      <EditDisclosure label="Change answers" subject={row.name}>
+                      <EditDisclosure label="Edit Attendee Details" subject={row.name}>
                         <RegistrationAnswersForm row={row} />
                       </EditDisclosure>
                     ) : null}

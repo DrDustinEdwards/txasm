@@ -21,3 +21,10 @@ export const PAGES = {
   accessibility: { name: "Accessibility Statement", path: "/accessibility" },
   privacy: { name: "Privacy", path: "/privacy" },
 } as const satisfies Record<string, { name: string; path: string }>;
+
+// The member's own pages, named once for the row of links on each of them and for the account menu.
+export const MY_PAGES = [
+  { href: "/my/abstracts", label: "My Abstracts" },
+  { href: "/my/registrations", label: "My Registrations" },
+  { href: "/my/record", label: "My Record" },
+] as const;

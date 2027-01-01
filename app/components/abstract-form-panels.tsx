@@ -146,12 +146,22 @@ export function PresentationPanel({
         <div className="member-fields">
           <Check
             name="approvalsConfirmed"
+            required
             defaultChecked={approvalsConfirmed}
             aria-invalid={errorFor(errors, "approvalsConfirmed") ? true : undefined}
             aria-describedby={
               errorFor(errors, "approvalsConfirmed") ? "approvals-error" : undefined
             }
-            label="Any approval this work needs was obtained (IRB for human subjects, IACUC for animals, and IBC for biosafety and recombinant DNA), or none is needed"
+            label={
+              // One element, so the marker follows the words instead of taking a column of its own.
+              <span>
+                Any approval this work needs was obtained (IRB for human subjects, IACUC for
+                animals, and IBC for biosafety and recombinant DNA), or none is needed{" "}
+                <span className="cap-field-required" aria-hidden="true">
+                  Required
+                </span>
+              </span>
+            }
           />
           <p
             id="approvals-error"
