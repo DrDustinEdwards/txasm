@@ -8,6 +8,7 @@ import {
   type DB,
   ForbiddenError,
   isAdmin,
+  isChair,
   runsRegistrations,
   NotFoundError,
   ValidationError,
@@ -152,11 +153,12 @@ export function createRegistrationAdmin(
       ]);
       const behind = new Map([...behindUnpaid, ...behindPaid]);
       const forgiven = new Map(forgivenRows.map((r) => [r.id, Number(r.cents)]));
-      // Dietary, access and emergency-contact details are for the people who run the meeting: an admin. A chair
-      // plans the program and the badges, and does not need them.
-      const withheld = isAdmin(actor)
-        ? {}
-        : { dietary: null, accessNeeds: null, emergencyContact: null };
+      // Dietary and access needs are for whoever plans the meeting's food and rooms: its chair (an admin counts).
+      // The emergency contact is the admins' alone.
+      const withheld = {
+        ...(isChair(actor, editionId) ? {} : { dietary: null, accessNeeds: null }),
+        ...(isAdmin(actor) ? {} : { emergencyContact: null }),
+      };
       return withTheirItems.map((row) => {
         const taken = behind.get(row.id);
         const late = pastRefundDeadline(row);

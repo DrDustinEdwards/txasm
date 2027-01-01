@@ -43,7 +43,7 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Add Roles",
-        text: "Add chairs, reviewers, and judges by email on a meeting's Roles page. The person is emailed and must have signed in once.",
+        text: "A meeting's chairs set it up: its stage, dates, settings, abstract topics, fees, and roles. Add chairs, reviewers, and judges by email on its Roles page. The person is emailed and must have signed in once.",
         tag: "Admins",
         page: "roles",
       },
@@ -109,7 +109,7 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Abstract Spreadsheet",
-        text: "Download status, level, topic, format, authors, affiliations, and decision from the Review or Decisions page.",
+        text: "Download status, level, topic, format, authors, affiliations, and decision from the Abstracts or Decisions page.",
         tag: "Chairs",
         page: "decisions",
       },

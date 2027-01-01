@@ -258,6 +258,31 @@ test("a meeting's figures are a chair's: abstracts by state and reviews sent of 
   await assert.rejects(da.attention.meetingFigures(chairA, "ed-b"), ForbiddenError);
 });
 
+test("a meeting's setup counts what it has so far, for whoever may read the meeting", async () => {
+  const before = await da.attention.setup(chairA, "ed-a");
+  // Each row lands in one count only; a revoked role and another meeting's rows land in none.
+  await d1.batch(
+    [
+      "INSERT INTO abstract_category (id, edition_id, name, created_at) VALUES ('su-t1', 'ed-a', 'Setup One', 1), ('su-t2', 'ed-a', 'Setup Two', 1), ('su-t3', 'ed-b', 'Setup Other', 1)",
+      "INSERT INTO judging_item (id, edition_id, rubric, section, label, created_at) VALUES ('su-i', 'ed-a', 'poster', 'content', 'Clarity', 1)",
+      "INSERT INTO role_grant (id, user_id, role, edition_id, status, created_at) VALUES ('su-r', 'u-auth', 'reviewer', 'ed-a', 'active', 1), ('su-rx', 'u-tre', 'reviewer', 'ed-a', 'revoked', 1), ('su-j', 'u-auth', 'judge', 'ed-a', 'active', 1), ('su-jb', 'u-auth', 'judge', 'ed-b', 'active', 1)",
+    ].map((sql) => d1.prepare(sql)),
+  );
+  const setup = await da.attention.setup(chairA, "ed-a");
+  assert.equal(setup.fees, 1);
+  assert.deepEqual(
+    { ...setup, fees: 0 },
+    {
+      fees: 0,
+      topics: before.topics + 2,
+      reviewers: before.reviewers + 1,
+      judges: before.judges + 1,
+      rubric: before.rubric + 1,
+    },
+  );
+  await assert.rejects(da.attention.setup(chairA, "ed-b"), ForbiddenError);
+});
+
 test("the home's tiles name the page that resolves each count, worst first", async () => {
   const home = await da.attention.home(admin, new Date(NOW));
   const tiles = attentionTiles(home, { namesToReview: 3 });

@@ -65,7 +65,11 @@ export default function AddAbstract({ loaderData }: Route.ComponentProps) {
   const typed = actionData && "values" in actionData ? actionData.values : undefined;
   const reviewers = `/admin/editions/${edition.id}/review`;
   return (
-    <AdminPage title="Add Abstract" edition={edition} parent={{ label: "Review", href: reviewers }}>
+    <AdminPage
+      title="Add Abstract"
+      edition={edition}
+      parent={{ label: "Abstracts", href: reviewers }}
+    >
       <FormStatus status={status} />
       <AdminForm
         intent="start"

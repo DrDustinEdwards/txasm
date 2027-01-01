@@ -30,7 +30,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Still Not Public",
-        text: `The chair's page, Program, and Decisions say what the public cannot see yet, and what an admin changes to show it: the ${stage("scheduled")} stage or the Abstracts Public date.`,
+        text: `The chair's page, Program, and Decisions say what the public cannot see yet, and what to change to show it: the ${stage("scheduled")} stage or the Abstracts Public date.`,
         tag: "Officers",
         page: "overview",
       },
@@ -102,7 +102,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Practice for Chairs",
-        text: "In a test meeting, its chairs also change its stage, dates, settings, abstract topics, fees, and roles, so they can run a whole meeting to try things. They cannot delete it or change its link, and they gain nothing in a real meeting.",
+        text: "A test meeting's chairs run all of it, as a real meeting's chairs do. They cannot delete it or change its link.",
         tag: "Chairs",
         page: "settings",
       },

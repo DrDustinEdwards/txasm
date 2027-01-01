@@ -30,7 +30,7 @@ test("the overview opens for an admin with every figure, and is refused to a rea
   assert.equal((await refusal(() => overview("reader")))?.status, 403);
 });
 
-test("a chair of the meeting reads the overview without its settings, and a chair of another meeting does not", async () => {
+test("a chair of the meeting reads the overview and sets its stage, and a chair of another meeting does neither", async () => {
   const reader = (await db
     .prepare("SELECT id FROM user WHERE email = 'reader@example.com'")
     .first<{ id: string }>())!;
@@ -46,12 +46,19 @@ test("a chair of the meeting reads the overview without its settings, and a chai
     figures: unknown;
   };
   assert.deepEqual(data.can, {
-    settings: false,
+    settings: true,
     registrations: true,
     chair: true,
   });
   assert.ok(data.registrations && data.figures);
-  // The stage and every setting stay with the meetings officers and admins.
+  // A grant for another meeting opens nothing here, the stage included.
+  await db
+    .prepare(
+      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-elsewhere', 'fall-2031', 'Elsewhere', 'fall', 2031, 'draft', 1, 1)",
+    )
+    .run();
+  await db.prepare("UPDATE role_grant SET edition_id = 'ed-elsewhere' WHERE id = 'g-chair'").run();
+  await assert.rejects(overview("reader"));
   const { action } = await import("../app/routes/admin.editions.$editionId");
   const refused = await refusal(() =>
     action({
@@ -61,14 +68,6 @@ test("a chair of the meeting reads the overview without its settings, and a chai
     } as never),
   );
   assert.equal(refused?.status, 403);
-  // A grant for another meeting opens nothing here.
-  await db
-    .prepare(
-      "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed-elsewhere', 'fall-2031', 'Elsewhere', 'fall', 2031, 'draft', 1, 1)",
-    )
-    .run();
-  await db.prepare("UPDATE role_grant SET edition_id = 'ed-elsewhere' WHERE id = 'g-chair'").run();
-  await assert.rejects(overview("reader"));
   await db.prepare("DELETE FROM role_grant WHERE id = 'g-chair'").run();
 });
 

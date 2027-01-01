@@ -1,4 +1,5 @@
 import { and, count, eq, inArray, isNull, ne, notInArray, or, sql } from "drizzle-orm";
+import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { dueCentsOf, owedBackCentsOf } from "../registration-money";
@@ -14,6 +15,7 @@ import {
   isChairAnywhere,
   isOfficer,
   isAdmin,
+  readsMeeting,
   runsRegistrations,
 } from "./core";
 
@@ -51,6 +53,15 @@ export interface HomeAttention {
 export interface MeetingFigures {
   abstracts: { status: string; count: number }[];
   reviews: { sent: number; assigned: number };
+}
+
+/** How many of each thing a meeting needs before it can run: the overview's setup checklist. */
+export interface MeetingSetup {
+  fees: number;
+  topics: number;
+  reviewers: number;
+  judges: number;
+  rubric: number;
 }
 
 const num = (value: unknown) => Number(value ?? 0);
@@ -247,6 +258,40 @@ export function createAttention(db: DB) {
         )
         .orderBy(schema.abstract.submittedAt);
       return rows.flatMap((row) => (row.at ? [row.at.getTime()] : []));
+    },
+
+    /** How much of a meeting's setup exists, for whoever may read the meeting: the overview's checklist. One read. */
+    async setup(actor: Actor, editionId: string): Promise<MeetingSetup> {
+      if (!readsMeeting(actor, editionId)) throw new ForbiddenError();
+      const of = (table: { editionId: AnySQLiteColumn }) => eq(table.editionId, editionId);
+      const granted = (role: "reviewer" | "judge") =>
+        db
+          .select({ n: count() })
+          .from(schema.roleGrant)
+          .where(
+            and(
+              of(schema.roleGrant),
+              eq(schema.roleGrant.role, role),
+              eq(schema.roleGrant.status, "active"),
+            ),
+          );
+      const [fees, topics, reviewers, judges, rubric] = await db.batch([
+        db
+          .select({ n: count() })
+          .from(schema.registrationCategory)
+          .where(of(schema.registrationCategory)),
+        db.select({ n: count() }).from(schema.abstractCategory).where(of(schema.abstractCategory)),
+        granted("reviewer"),
+        granted("judge"),
+        db.select({ n: count() }).from(schema.judgingItem).where(of(schema.judgingItem)),
+      ]);
+      return {
+        fees: num(fees[0]?.n),
+        topics: num(topics[0]?.n),
+        reviewers: num(reviewers[0]?.n),
+        judges: num(judges[0]?.n),
+        rubric: num(rubric[0]?.n),
+      };
     },
 
     /** Abstracts by state and reviews sent of assigned, for a meeting's chair (an admin included). */

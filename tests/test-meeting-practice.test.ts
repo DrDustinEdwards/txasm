@@ -69,17 +69,17 @@ test("a chair sets up the test meeting and gives its roles", async () => {
   await assert.rejects(da.testMeetings.mark(chair, practice), ForbiddenError);
 });
 
-test("the same chair gains nothing in a real meeting", async () => {
+test("the same chair gains nothing in a meeting they do not chair", async () => {
   assert.equal(can(chair, "meetings"), false);
-  assert.equal(can(chair, "meetings", "ed-real"), false);
-  assert.equal(givesRoles(chair, "ed-real"), false);
-  await assert.rejects(da.editions.update(chair, "ed-real", { status: "review" }), ForbiddenError);
+  assert.equal(can(chair, "meetings", "ed-fall"), false);
+  assert.equal(givesRoles(chair, "ed-fall"), false);
+  await assert.rejects(da.editions.update(chair, "ed-fall", { status: "review" }), ForbiddenError);
   await assert.rejects(
-    da.abstractCategories.create(chair, { editionId: "ed-real", name: "Mycology" }),
+    da.abstractCategories.create(chair, { editionId: "ed-fall", name: "Mycology" }),
     ForbiddenError,
   );
   await assert.rejects(
-    da.roles.grant(chair, { editionId: "ed-real", email: "org@school.test", role: "judge" }),
+    da.roles.grant(chair, { editionId: "ed-fall", email: "org@school.test", role: "judge" }),
     ForbiddenError,
   );
 });

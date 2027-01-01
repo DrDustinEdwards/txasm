@@ -5,8 +5,7 @@ export function TestBanner() {
   return (
     <div className="cap-page" data-test-banner>
       <Banner tone="warn">
-        <strong>Test Meeting.</strong> Nothing here is real. Only a fee marked Real Payment takes
-        money.
+        <strong>Test Meeting.</strong> Nothing here is real except a Real Payment fee.
       </Banner>
     </div>
   );

@@ -43,7 +43,7 @@ import "capsomer/pagination.css";
 import "~/styles/admin-pages.css";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Review"));
+  return privateMeta(pageTitle(matches, "Abstracts"));
 }
 
 const PER_PAGE = 30;
@@ -296,7 +296,7 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
 
   return (
     <AdminPage
-      title="Review"
+      title="Abstracts"
       edition={edition}
       actions={
         <>

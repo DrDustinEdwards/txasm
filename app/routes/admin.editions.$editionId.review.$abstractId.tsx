@@ -131,7 +131,7 @@ export default function AbstractReviews({ loaderData }: Route.ComponentProps) {
       title={<RichText as="span" html={abstract.title} fallback="an untitled abstract" />}
       edition={edition}
       current="Reviews"
-      parent={{ label: "Review", href: `/admin/editions/${edition.id}/review` }}
+      parent={{ label: "Abstracts", href: `/admin/editions/${edition.id}/review` }}
       badges={withheld ? null : <Pill tone="muted">{plural(reviews.length, "review")}</Pill>}
       actions={
         <>

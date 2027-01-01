@@ -71,7 +71,7 @@ export interface Needs {
   active: number;
   /** Fees and add-ons ordered by active registrations: how many of each, the most first. */
   ordered: { label: string; quantity: number }[];
-  /** Null when the person may not read the answers (only an admin does). */
+  /** Null when the person may not read the answers (only the meeting's chair does). */
   dietary: AnswerCounts | null;
   access: AnswerCounts | null;
 }

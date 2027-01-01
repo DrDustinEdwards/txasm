@@ -311,7 +311,7 @@ export default function PlanningBudget({ loaderData }: Route.ComponentProps) {
             </FormSection>
           </AdminForm>
         </AddPanel>
-        <BudgetTable title="Summary" first="Figure" sums>
+        <BudgetTable title="Summary" first="Line" sums>
           <tbody>
             {loaderData.summary.map(([label, expected, actual]) => (
               <tr key={label}>

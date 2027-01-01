@@ -119,14 +119,14 @@ test("marking a payment not paid clears the method and reference", async () => {
   assert.equal(after?.paymentRef, null);
 });
 
-test("a chair's registration list has no dietary, access or emergency details; an admin's does", async () => {
+test("a chair's registration list has dietary and access needs but no emergency contact; an admin's has all", async () => {
   const forChair = (await da.registrations.listForEdition(chair, "ed")).find(
     (r) => r.email === "two@example.com",
   );
   const forAdmin = (await da.registrations.listForEdition(admin, "ed")).find(
     (r) => r.email === "two@example.com",
   );
-  assert.equal(forChair?.dietary, null);
+  assert.equal(forChair?.dietary, "vegan");
   assert.equal(forChair?.emergencyContact, null);
   assert.equal(forAdmin?.dietary, "vegan");
   assert.equal(forAdmin?.emergencyContact, "Pat 555-0100");
@@ -216,7 +216,11 @@ test("a meeting can be renamed, which moves its address, and not onto another me
     AlreadyExistsError,
   );
   await assert.rejects(
-    da.editions.rename(chair, "ed", { name: "x", season: "fall", year: 2027 }),
+    da.editions.rename({ ...chair, grants: [{ role: "chair", editionId: "ed-other" }] }, "ed", {
+      name: "x",
+      season: "fall",
+      year: 2027,
+    }),
     ForbiddenError,
   );
 });

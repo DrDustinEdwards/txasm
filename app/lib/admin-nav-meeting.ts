@@ -101,7 +101,7 @@ export const MEETING: Item[] = [
   {
     id: "reviewers",
     group: "Abstracts",
-    label: "Review",
+    label: "Abstracts",
     href: at("/review"),
     icon: "reviewers",
     rule: { chair: true },

@@ -255,7 +255,6 @@ export interface UserContext {
   areas: OfficerArea[];
   /** The meetings they chair by a grant (an admin chairs every meeting and is told apart by isAdmin). */
   chairOf: string[];
-  practice: string[];
 }
 
 export interface ChairContext {
@@ -467,7 +466,6 @@ export async function getUserContext(request: Request): Promise<UserContext> {
       isChair: false,
       areas: [],
       chairOf: [],
-      practice: [],
     };
   const actor = await getActor(env, user);
   return {
@@ -479,6 +477,5 @@ export async function getUserContext(request: Request): Promise<UserContext> {
     isChair: isChairAnywhere(actor),
     areas: actor.areas ?? [],
     chairOf: actor.grants.flatMap((g) => (g.role === "chair" && g.editionId ? [g.editionId] : [])),
-    practice: actor.practice ?? [],
   };
 }

@@ -21,7 +21,6 @@ const none: NavWho = {
   isJudge: false,
   isChair: false,
   areas: [],
-  practice: [],
   chairOf: [],
 };
 const admin: NavWho = { ...none, isAdmin: true, isChair: true };
@@ -52,7 +51,7 @@ test("an admin inside a meeting sees every one of the meeting's pages, grouped b
     "2027 Spring Meeting": ["Overview", "Planning"],
     Setup: ["Settings", "Fees", "Abstract Categories", "Roles"],
     Registration: ["Registrations", "Check-In", "Payments", "Badges"],
-    Abstracts: ["Review", "Decisions", "Presenters", "Judging"],
+    Abstracts: ["Abstracts", "Decisions", "Presenters", "Judging"],
     Program: ["Program", "Speakers", "Sponsors", "Abstract Book", "Certificates", "Who Served"],
     Communication: ["Emails"],
     People: ["People", "Members", "Names to Review", "School Names", "Branch Officers"],
@@ -82,7 +81,7 @@ test("a chair of one meeting sees that meeting's chair pages and nothing of anot
   const own = tree(chair, "ed-a");
   assert.deepEqual(own["2027 Spring Meeting"], ["Overview", "Planning"]);
   assert.ok(own.Abstracts && own.Program && own.Communication && own.Registration);
-  assert.equal(own.Setup, undefined, "fees, categories, roles and settings are not a chair's");
+  assert.deepEqual(own.Setup, ["Settings", "Fees", "Abstract Categories", "Roles"]);
   assert.equal(own["(top)"]?.[0], "Chair Portal");
   // Another meeting's address lists no page of it: every one would be a 403.
   assert.deepEqual(tree(chair, "ed-b"), {
@@ -122,10 +121,10 @@ test("the phone's bar holds the four pages used most where the person is", () =>
   const tabs = (who: NavWho, edition?: string) =>
     phoneTabsFor(navFor(who, edition, "M"), edition !== undefined).map((l) => l.label);
   assert.deepEqual(tabs(admin), ["Home", "People", "Messages", "Members"]);
-  assert.deepEqual(tabs(admin, "ed-a"), ["Overview", "Registrations", "Check-In", "Review"]);
+  assert.deepEqual(tabs(admin, "ed-a"), ["Overview", "Registrations", "Check-In", "Abstracts"]);
   // Without those pages the next ones in use take their place, never fewer than the person has.
   assert.deepEqual(tabs(treasurer, "ed-a"), ["Overview", "Registrations", "Check-In", "Fees"]);
-  assert.deepEqual(tabs(chair, "ed-a"), ["Overview", "Registrations", "Check-In", "Review"]);
+  assert.deepEqual(tabs(chair, "ed-a"), ["Overview", "Registrations", "Check-In", "Abstracts"]);
   assert.deepEqual(tabs({ ...none, areas: ["awards"] }), [
     "Home",
     "Awards",
@@ -196,7 +195,7 @@ test("every admin route is either in the menu or a page reached from one that is
     ["admin/editions/:editionId/categories/:categoryId", "a fee, from Fees"],
     ["admin/editions/:editionId/registrations/new", "Add Registration, from Registrations"],
     ["admin/editions/:editionId/registrations/email", "Email Everyone Registered, from its menu"],
-    ["admin/editions/:editionId/review/new", "Add Abstract, from Review"],
+    ["admin/editions/:editionId/review/new", "Add Abstract, from Abstracts"],
     [
       "admin/editions/:editionId/registrations/:registrationId",
       "a registration, from Registrations",
@@ -209,7 +208,7 @@ test("every admin route is either in the menu or a page reached from one that is
     ["admin/editions/:editionId/planning/venue", "a tab of Planning"],
     ["admin/editions/:editionId/judging/rubric", "a tab of Judging"],
     ["admin/editions/:editionId/judging/results", "a tab of Judging"],
-    ["admin/editions/:editionId/review/:abstractId", "an abstract, from Review"],
+    ["admin/editions/:editionId/review/:abstractId", "an abstract, from Abstracts"],
     ["admin/access", "Cloudflare Access sign-in"],
     ["admin/access/drift", "the Access drift check"],
     ["admin/editions/:editionId/book/preview", "the book's preview, from Abstract Book"],
