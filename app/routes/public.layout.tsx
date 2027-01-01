@@ -1,6 +1,6 @@
 import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
 import { copyright } from "capsomer/behavior/family-footer";
-import { footerLinks, legalLink, sectionLinks } from "~/lib/footer-links";
+import { footerLinks, sectionLinks } from "~/lib/footer-links";
 import "~/styles/footer.css";
 import { routerRenderLink } from "capsomer/react/link";
 import {
@@ -234,10 +234,7 @@ function PublicFooter({ settings }: { settings: PlatformSettings | undefined }) 
             ))}
           </nav>
         </div>
-        <div className="cap-site-footer-links tx-footer-bar" data-links="quiet">
-          {owner ? <span className="cap-site-footer-note">{copyright(owner)}</span> : null}
-          <FooterLink label={legalLink.label} url={legalLink.url} />
-        </div>
+        {owner ? <p className="cap-site-footer-note tx-footer-bar">{copyright(owner)}</p> : null}
       </div>
     </footer>
   );

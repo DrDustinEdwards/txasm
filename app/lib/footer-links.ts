@@ -1,5 +1,4 @@
-// The footer is short: Contact and the accessibility statement, any other link the admin added in Settings, and
-// Privacy beside the copyright line. The header's menus carry the sections, so a setting that names one is left out.
+// The footer is short: Contact, the accessibility statement, privacy, and any other link the admin added in Settings. The header's menus carry the sections, so a setting that names one is left out.
 // Those menus need JavaScript on a phone, so the sections are listed too for a reader without it (sectionLinks, in a
 // noscript).
 import { PAGES } from "./page-names";
@@ -14,7 +13,7 @@ const link = (page: { name: string; path: string }): FooterLink => ({
   url: page.path,
 });
 
-const STANDING = [PAGES.contact, PAGES.accessibility].map(link);
+const STANDING = [PAGES.contact, PAGES.accessibility, PAGES.privacy].map(link);
 export const sectionLinks = [
   PAGES.meetings,
   PAGES.trail,
@@ -24,9 +23,8 @@ export const sectionLinks = [
   PAGES.awards,
   PAGES.officers,
 ].map(link);
-export const legalLink = link(PAGES.privacy);
 
 export function footerLinks(own: readonly FooterLink[]): FooterLink[] {
-  const listed = new Set([...STANDING, ...sectionLinks, legalLink].map((l) => l.url));
+  const listed = new Set([...STANDING, ...sectionLinks].map((l) => l.url));
   return [...STANDING, ...own.filter((l) => !listed.has(l.url))];
 }

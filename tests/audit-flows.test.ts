@@ -13,7 +13,7 @@ import { publicEditionSummary } from "../app/lib/data-access/public-abstracts";
 import { renderCertificates } from "../app/lib/certificate-html";
 import { printBaseStyles } from "../app/lib/cover";
 import { printPage } from "../app/lib/print-page";
-import { footerLinks, legalLink, sectionLinks } from "../app/lib/footer-links";
+import { footerLinks, sectionLinks } from "../app/lib/footer-links";
 import { yearRange, formatYears } from "../app/lib/year-range";
 import { openTestData } from "./d1";
 
@@ -524,9 +524,8 @@ test("the footer is short: the header's sections stay out of it, and are listed 
   ];
   assert.deepEqual(
     footerLinks(own).map((l) => l.url),
-    ["/contact", "/accessibility", "https://example.org/news"],
+    ["/contact", "/accessibility", "/privacy", "https://example.org/news"],
   );
-  assert.equal(legalLink.url, "/privacy");
   assert.ok(sectionLinks.some((l) => l.url === "/branch-officers"));
 });
 

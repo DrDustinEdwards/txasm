@@ -1,4 +1,4 @@
-/* The public footer: the branch's name and its links, then a ruled line with the copyright and Privacy. */
+/* The public footer: the branch's name and its links, then a ruled line with the copyright. */
 .tx-footer-top {
   display: flex;
   flex-wrap: wrap;
@@ -10,6 +10,7 @@
   }
 }
 .tx-footer-bar {
+  margin: 0;
   padding-block-start: var(--space-5);
   border-block-start: var(--line-w) solid var(--line);
 }
