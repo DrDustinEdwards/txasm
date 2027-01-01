@@ -12,7 +12,7 @@ import { getDb } from "../app/db/index.server";
 import { readMemberListCsv, repairMojibake, stagingSql, undoSql } from "../scripts/member-list-sql";
 import { openTestData } from "./d1";
 
-// The branch's membership list (migration 0092): staged with the SQL scripts/member-list-sql.ts writes, then loaded. A
+// The branch's membership list (membership rows of kind "list"): staged with the SQL scripts/member-list-sql.ts writes, then loaded. A
 // line joins the person its address is on file for, then the person whose name and school fit; a name on file at another
 // school waits for the review page; a name nobody has is a new person. Every loaded line is a membership for a year from
 // the day the list was received, and its address is filed as an imported contact that signs nobody in. All invented.
@@ -75,7 +75,7 @@ const count = async (sql: string) =>
 const personOf = async (email: string) =>
   (
     await d1
-      .prepare("SELECT person_id FROM member_list_entry WHERE email = ?")
+      .prepare("SELECT person_id FROM membership WHERE email = ?")
       .bind(email)
       .first<{ person_id: string | null }>()
   )?.person_id ?? null;
@@ -129,7 +129,9 @@ test("a preview counts what a load would do and writes nothing", async () => {
   });
   assert.equal(await count("SELECT count(*) AS n FROM person"), people);
   assert.equal(
-    await count("SELECT count(*) AS n FROM member_list_entry WHERE person_id IS NOT NULL"),
+    await count(
+      "SELECT count(*) AS n FROM membership WHERE kind = 'list' AND person_id IS NOT NULL",
+    ),
     0,
   );
   assert.deepEqual(await da.memberList.memberListSummary(admin), {
@@ -166,7 +168,7 @@ test("a load joins by email, then by name and school, sends a name at another sc
   assert.equal(await personOf("flo1@example.org"), await personOf("flo2@example.org"));
   assert.equal(
     await count(
-      "SELECT count(*) AS n FROM member_list_entry WHERE person_created = 1 AND email_added = 1",
+      "SELECT count(*) AS n FROM membership WHERE kind = 'list' AND person_created = 1 AND email_added = 1",
     ),
     4,
   );
@@ -206,7 +208,7 @@ test("a loaded line is a membership from the day the list came for a year, with 
   assert.equal(later?.category, null);
   assert.equal((await da.people.get(admin, "p-bo")).membership?.kind, "dues");
   assert.equal(
-    await count("SELECT count(*) AS n FROM member_list_entry WHERE person_id = 'p-bo'"),
+    await count("SELECT count(*) AS n FROM membership WHERE kind = 'list' AND person_id = 'p-bo'"),
     1,
   );
 });
@@ -226,7 +228,7 @@ test("loading again, or staging the same list again, adds nothing", async () => 
   const before = await Promise.all([
     count("SELECT count(*) AS n FROM person"),
     count("SELECT count(*) AS n FROM person_email"),
-    count("SELECT count(*) AS n FROM member_list_entry"),
+    count("SELECT count(*) AS n FROM membership WHERE kind = 'list'"),
   ]);
   await run(stagingSql(readMemberListCsv(CSV), "2026-12-10"));
   assert.deepEqual(await da.memberList.loadMemberList(admin), {
@@ -243,7 +245,7 @@ test("loading again, or staging the same list again, adds nothing", async () => 
     await Promise.all([
       count("SELECT count(*) AS n FROM person"),
       count("SELECT count(*) AS n FROM person_email"),
-      count("SELECT count(*) AS n FROM member_list_entry"),
+      count("SELECT count(*) AS n FROM membership WHERE kind = 'list'"),
     ]),
     before,
   );
@@ -401,7 +403,9 @@ test("a bounced address is filed on its member and stays marked", async () => {
 test("the undo removes what the load of that list made and nothing else", async () => {
   await run(undoSql("2026-12-10"));
   assert.equal(
-    await count("SELECT count(*) AS n FROM member_list_entry WHERE batch = '2026-12-10'"),
+    await count(
+      "SELECT count(*) AS n FROM membership WHERE kind = 'list' AND batch = '2026-12-10'",
+    ),
     0,
   );
   assert.equal(

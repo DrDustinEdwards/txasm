@@ -31,7 +31,7 @@ before(async () => {
       "INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES ('a-d', 'ed-d', 'u-au', 'Sample abstract', 'submitted', 1, 1)",
     ),
     db.prepare(
-      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('as-d', 'ed-d', 'a-d', 'u-rev', 1, 1)",
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, created_at) VALUES ('as-d', 'ed-d', 'a-d', 'u-rev', 1)",
     ),
   ]);
 });

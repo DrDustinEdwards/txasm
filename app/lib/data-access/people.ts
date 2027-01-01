@@ -352,7 +352,6 @@ export function createPeople(db: DB) {
           .set({ moderatorPersonId: target })
           .where(losers(schema.programSession.moderatorPersonId)),
         db.update(schema.membership).set(moved).where(losers(schema.membership.personId)),
-        db.update(schema.memberListEntry).set(moved).where(losers(schema.memberListEntry.personId)),
         db.update(schema.author).set(moved).where(losers(schema.author.personId)),
         db.update(schema.registration).set(moved).where(losers(schema.registration.personId)),
       ] as const);
@@ -441,8 +440,8 @@ export function createPeople(db: DB) {
         db.select().from(schema.registration).where(eq(schema.registration.personId, winnerId)),
         db
           .select()
-          .from(schema.memberListEntry)
-          .where(eq(schema.memberListEntry.personId, winnerId)),
+          .from(schema.membership)
+          .where(and(eq(schema.membership.kind, "list"), eq(schema.membership.personId, winnerId))),
       ]);
       const back = { personId: loserId };
       const ids = <T extends { id: string }>(rows: T[], name: (row: T) => string) =>
@@ -466,7 +465,7 @@ export function createPeople(db: DB) {
         [schema.invitedSpeaker, speakerIds, back],
         [schema.programSession, moderatedIds, { moderatorPersonId: loserId }],
         [schema.author, authorIds, back],
-        [schema.memberListEntry, listedIds, back],
+        [schema.membership, listedIds, back],
       ] as const;
       for (const [table, list, set] of returning) {
         for (const part of chunks(list)) {

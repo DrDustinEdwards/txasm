@@ -9,7 +9,6 @@ import type { createDecisions } from "~/lib/data-access/decisions";
 import { notTold } from "~/lib/decision-words";
 import { DATE_TIME } from "~/lib/format";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
-import { reviewSummary } from "~/lib/vocab";
 import { BODY_TAGS } from "~/lib/richtext";
 import {
   DECISION_OUTCOME_ACTIONS,
@@ -35,13 +34,6 @@ const OUTCOME_OPTIONS = (["accept", "revise", "reject"] as const).map((value) =>
 /** What the table's search reads: the title as text, then the authors. */
 export function searchText(abstract: AbstractRow): string {
   return [htmlToText(abstract.title), ...abstract.authorNames].join(" ");
-}
-
-export function reviewFigure(abstract: AbstractRow): string {
-  const figure = reviewSummary(abstract.reviewCount, abstract.recommendationSummary);
-  return abstract.averageScore === null
-    ? figure
-    : `${figure}. Average score ${abstract.averageScore.toFixed(1)}`;
 }
 
 /**

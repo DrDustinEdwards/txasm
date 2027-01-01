@@ -153,7 +153,7 @@ before(async () => {
   await abstract("a-reviewing", "under_review");
   await abstract("a-sent", "under_review");
   await run(
-    "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, status, assigned_at, created_at) VALUES ('as-1', 'ed-a', 'a-reviewing', 'u-rev', 'assigned', 1, 1), ('as-2', 'ed-a', 'a-sent', 'u-rev', 'assigned', 1, 1)",
+    "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, status, created_at) VALUES ('as-1', 'ed-a', 'a-reviewing', 'u-rev', 'assigned', 1), ('as-2', 'ed-a', 'a-sent', 'u-rev', 'assigned', 1)",
   );
   await run(
     "INSERT INTO review (id, assignment_id, edition_id, abstract_id, reviewer_id, status, submitted_at, created_at, updated_at) VALUES ('rv-1', 'as-2', 'ed-a', 'a-sent', 'u-rev', 'submitted', 1, 1, 1)",

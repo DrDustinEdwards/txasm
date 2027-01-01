@@ -1,0 +1,2 @@
+-- contract: drops review_assignment.assigned_at, set at the same moment as created_at, which its one reader now orders by; a person applies this one.
+ALTER TABLE `review_assignment` DROP COLUMN `assigned_at`;

@@ -4,7 +4,7 @@ A test meeting is a meeting nobody can find, reachable only by a private link an
 
 ## Making one
 
-- Admins only. On the Meetings page, **New Test Meeting** makes one named from the platform settings (short name, else organization name, then "Test Meeting"), dated ahead, with the fees, abstract topics, and review criteria of the most recent real meeting that has fees, plus one fee, **Real Payment Test** ($1.00, "For testing online payment. Not a real registration.") marked Real Payment.
+- Admins only. On the Meetings page, **New Test Meeting** makes one named from the platform settings (short name, else organization name, then "Test Meeting"), dated ahead, with the fees and abstract topics of the most recent real meeting that has fees, plus one fee, **Real Payment Test** ($1.00, "For testing online payment. Not a real registration.") marked Real Payment.
 - A test meeting takes a seat (season and year) from the far end of the calendar (year 2200 downward), because a season and year are unique and a real meeting must never lose one. Its address is `test-<season>-<year>`.
 - On a meeting's settings page an admin can also **Make This a Test Meeting**, but only while it has no registrations, payments or abstracts. The switch is checked again in the same statement that sets it. It keeps its season and year, so it never takes a real meeting's address. A test meeting never becomes a real one: a database trigger (`ck_edition_stays_test`) refuses it.
 - **Delete Test Meeting** (admins only, confirmed with the counts) deletes the meeting and everything under it. The data layer refuses to delete a meeting that is not a test meeting (`da.testMeetings.remove`, tested).

@@ -49,13 +49,6 @@ export function answersWindow(
 // What a person does with a registration they made, after registering: change their answers while the window is open,
 // and read their receipt. An organizer may read any.
 export function createRegistrationOwn(db: DB) {
-  const settingOf = async (editionId: string) =>
-    (
-      await db.query.registrationSetting.findFirst({
-        where: eq(schema.registrationSetting.editionId, editionId),
-      })
-    )?.editsUntil ?? null;
-
   const editionOf = async (editionId: string) => {
     const ed = await db.query.edition.findFirst({ where: eq(schema.edition.id, editionId) });
     if (!ed) throw new NotFoundError();
@@ -87,7 +80,8 @@ export function createRegistrationOwn(db: DB) {
   return {
     /** The window for a meeting's registrants, and the date the organizers set (null when they set none). */
     async answersWindow(editionId: string, now = Date.now()) {
-      const [edition, editsUntil] = await Promise.all([editionOf(editionId), settingOf(editionId)]);
+      const edition = await editionOf(editionId);
+      const editsUntil = edition.registrationEditsUntil;
       return {
         ...answersWindow(edition, editsUntil, now),
         setting: editsUntil,
@@ -101,12 +95,9 @@ export function createRegistrationOwn(db: DB) {
       if (!runsRegistrations(actor, editionId)) throw new ForbiddenError();
       await editionOf(editionId);
       await db
-        .insert(schema.registrationSetting)
-        .values({ editionId, editsUntil: until })
-        .onConflictDoUpdate({
-          target: schema.registrationSetting.editionId,
-          set: { editsUntil: until },
-        });
+        .update(schema.edition)
+        .set({ registrationEditsUntil: until })
+        .where(eq(schema.edition.id, editionId));
     },
 
     /**
@@ -128,11 +119,8 @@ export function createRegistrationOwn(db: DB) {
       if (row.status !== "active") {
         throw new ValidationError("A canceled registration cannot be changed.");
       }
-      const win = answersWindow(
-        await editionOf(row.editionId),
-        await settingOf(row.editionId),
-        now,
-      );
+      const edition = await editionOf(row.editionId);
+      const win = answersWindow(edition, edition.registrationEditsUntil, now);
       if (!win.open) {
         throw new DeadlinePassedError("Answers can no longer be changed for this meeting.");
       }

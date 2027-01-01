@@ -60,7 +60,7 @@ before(async () => {
       "INSERT INTO role_grant (id, user_id, role, edition_id, status, created_at) VALUES ('g1', 'u-r1', 'reviewer', 'ed-o', 'active', 1), ('g2', 'u-r2', 'reviewer', 'ed-o', 'revoked', 1), ('g3', 'u-j1', 'judge', 'ed-o', 'active', 1)",
     ),
     db.prepare(
-      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('ra1', 'ed-o', 'a1', 'u-r1', 1, 1), ('ra2', 'ed-o', 'a2', 'u-r1', 1, 1), ('ra3', 'ed-o', 'a3', 'u-r1', 1, 1), ('ra4', 'ed-o', 'a4', 'u-r2', 1, 1), ('ra5', 'ed-o', 'a6', 'u-r1', 1, 1)",
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, created_at) VALUES ('ra1', 'ed-o', 'a1', 'u-r1', 1), ('ra2', 'ed-o', 'a2', 'u-r1', 1), ('ra3', 'ed-o', 'a3', 'u-r1', 1), ('ra4', 'ed-o', 'a4', 'u-r2', 1), ('ra5', 'ed-o', 'a6', 'u-r1', 1)",
     ),
     db.prepare(
       "INSERT INTO review (id, assignment_id, edition_id, abstract_id, reviewer_id, status, created_at, updated_at) VALUES ('rv3', 'ra3', 'ed-o', 'a3', 'u-r1', 'submitted', 1, 1), ('rv2', 'ra2', 'ed-o', 'a2', 'u-r1', 'draft', 1, 1)",

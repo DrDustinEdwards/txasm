@@ -13,13 +13,11 @@ import { applyMigrations } from "./d1";
 import { withdrawingBefore } from "./racing-db";
 import { storageOnly } from "./miniflare-options";
 
-// A review and its scores are one write: a rubric with more criteria than D1 binds in one
-// insert still saves, and a failure part way leaves no review behind.
+// Who may review and read reviews, and what a submit refuses. A scenario: the cases run in order on one database.
 let mf: Miniflare;
 let d1: D1Database;
 let dataAccess: ReturnType<typeof getDataAccess>;
 
-const CRITERIA = 40;
 const reviewer: Actor = {
   userId: "u-reviewer",
   grants: [{ role: "reviewer", editionId: "ed-a" }],
@@ -28,7 +26,6 @@ const revoked: Actor = { userId: "u-reviewer", grants: [] } as Actor;
 const chair: Actor = { userId: "u-chair", grants: [{ role: "chair", editionId: "ed-a" }] } as Actor;
 const admin: Actor = { userId: "u-chair", grants: [{ role: "admin", editionId: null }] } as Actor;
 const author: Actor = { userId: "u-author", grants: [] } as Actor;
-const criterionIds = Array.from({ length: CRITERIA }, (_, i) => `c-${i}`);
 
 before(async () => {
   mf = new Miniflare(storageOnly(["DB"]));
@@ -58,17 +55,10 @@ before(async () => {
       "INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES ('a-0', 'ed-a', 'u-author', 'Sample abstract', 'accepted', 1, 1)",
     ),
     db.prepare(
-      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('as-0', 'ed-a', 'a-0', 'u-reviewer', 1, 1)",
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, created_at) VALUES ('as-0', 'ed-a', 'a-0', 'u-reviewer', 1)",
     ),
     db.prepare(
-      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('as-2', 'ed-a', 'a-2', 'u-reviewer', 1, 1)",
-    ),
-    ...criterionIds.map((id) =>
-      db
-        .prepare(
-          "INSERT INTO rubric_criterion (id, edition_id, label, created_at) VALUES (?, 'ed-a', 'Sample criterion', 1)",
-        )
-        .bind(id),
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, created_at) VALUES ('as-2', 'ed-a', 'a-2', 'u-reviewer', 1)",
     ),
   ]);
   dataAccess = getDataAccess({ DB: db } as unknown as Env);
@@ -81,51 +71,12 @@ after(async () => {
 const count = async (table: string) =>
   (await d1.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<{ n: number }>())!.n;
 
-test("a review with more scores than one insert can bind saves whole", async () => {
-  const submission = {
-    assignmentId: "as-0",
-    recommendation: "accept" as const,
-    scores: criterionIds.map((criterionId) => ({ criterionId, score: 3 })),
-  };
-  await dataAccess.reviews.submit(reviewer, submission);
-  assert.equal(await count("review"), 1);
-  assert.equal(await count("review_score"), CRITERIA);
-  await dataAccess.reviews.submit(reviewer, { ...submission, recommendation: "revise" });
-  assert.equal(await count("review"), 1);
-  assert.equal(await count("review_score"), CRITERIA);
-});
-
-test("a submit that fails on its scores leaves no review without them", async () => {
-  await d1.batch([
-    d1.prepare("DELETE FROM review"),
-    d1.prepare("UPDATE review_assignment SET status = 'assigned'"),
-  ]);
-  await assert.rejects(
-    dataAccess.reviews.submit(reviewer, {
-      assignmentId: "as-0",
-      recommendation: "accept",
-      scores: [
-        { criterionId: "c-0", score: 3 },
-        { criterionId: "c-0", score: 4 },
-      ],
-    }),
-    (error) => error instanceof ValidationError && /once/.test(error.message),
-  );
-  assert.equal(await count("review"), 0);
-  assert.equal(await count("review_score"), 0);
-  const assignment = await d1
-    .prepare("SELECT status FROM review_assignment")
-    .first<{ status: string }>();
-  assert.equal(assignment?.status, "assigned");
-});
-
 test("a reviewer whose grant was revoked can neither open nor submit an assignment", async () => {
   await assert.rejects(dataAccess.reviews.getAssignmentForReview(revoked, "as-0"), ForbiddenError);
   await assert.rejects(
     dataAccess.reviews.submit(revoked, {
       assignmentId: "as-0",
       recommendation: "accept",
-      scores: [],
     }),
     ForbiddenError,
   );
@@ -204,7 +155,7 @@ test("a reviewer sees the other reviews only after submitting their own", async 
       "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-reviewer2', 'reviewer2@example.com', 1, 1)",
     ),
     d1.prepare(
-      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('as-0b', 'ed-a', 'a-0', 'u-reviewer2', 1, 1)",
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, created_at) VALUES ('as-0b', 'ed-a', 'a-0', 'u-reviewer2', 1)",
     ),
   ]);
   await dataAccess.reviews.submit(second, {
@@ -212,7 +163,6 @@ test("a reviewer sees the other reviews only after submitting their own", async 
     recommendation: "reject",
     overallComment: "<p>Shared note</p>",
     confidentialComment: "<p>Chairs only</p>",
-    scores: [],
   });
   const others = async (a: Actor, id: string) =>
     (await dataAccess.reviews.getAssignmentForReview(a, id)).otherReviews;
@@ -221,7 +171,6 @@ test("a reviewer sees the other reviews only after submitting their own", async 
   await dataAccess.reviews.submit(reviewer, {
     assignmentId: "as-0",
     recommendation: "accept",
-    scores: [],
   });
   const seen = await others(reviewer, "as-0");
   assert.equal(seen.length, 1);
@@ -397,7 +346,7 @@ test("a revoked reviewer no longer sees the titles they were assigned", async ()
 test("a review is refused when a conflict was declared for that reviewer and abstract", async () => {
   await d1
     .prepare(
-      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('as-late', 'ed-a', 'a-1', 'u-reviewer', 1, 1)",
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, created_at) VALUES ('as-late', 'ed-a', 'a-1', 'u-reviewer', 1)",
     )
     .run();
   await d1
@@ -409,7 +358,6 @@ test("a review is refused when a conflict was declared for that reviewer and abs
     dataAccess.reviews.submit(reviewer, {
       assignmentId: "as-late",
       recommendation: "accept",
-      scores: [],
     }),
     ConflictOfInterestError,
   );
@@ -467,7 +415,7 @@ test("a reviewer reads the abstract's level and topic, and a withdrawn one canno
       "INSERT INTO abstract (id, edition_id, submitter_id, title, status, level, category_id, created_at, updated_at) VALUES ('a-wd', 'ed-a', 'u-author', 'Later withdrawn', 'submitted', 'graduate', 'cat-a', 1, 1)",
     ),
     d1.prepare(
-      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('as-wd', 'ed-a', 'a-wd', 'u-reviewer', 1, 1)",
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, created_at) VALUES ('as-wd', 'ed-a', 'a-wd', 'u-reviewer', 1)",
     ),
   ]);
   const opened = await dataAccess.reviews.getAssignmentForReview(reviewer, "as-wd");

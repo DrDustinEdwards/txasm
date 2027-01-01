@@ -257,7 +257,7 @@ async function seed(n: number, tag: string) {
       .run();
     await db
       .prepare(
-        "INSERT INTO member_list_entry (batch, given_name, family_name, email, starts_at, ends_at) VALUES ('2026-12-10', ?, ?, ?, 1, 4102444800000)",
+        "INSERT INTO membership (kind, batch, given_name, family_name, email, starts_at, ends_at) VALUES ('list', '2026-12-10', ?, ?, ?, 1, 4102444800000)",
       )
       .bind(`Rue${i}`, `Kestrel${tag}`, `${id}-m@example.com`)
       .run();

@@ -1,4 +1,4 @@
-// Writes the SQL that stages the branch's membership list in member_list_entry (migration 0092), and the SQL that undoes a
+// Writes the SQL that stages the branch's membership list as membership rows of kind "list", and the SQL that undoes a
 // load of it. Nothing here touches a database: review the files, run the staging file through D1, then press Preview
 // and Load Membership List on /admin/members (data-access/member-list.ts does the matching, against the live records).
 //
@@ -106,6 +106,7 @@ export function stagingSql(lines: ListLine[], received: string): string {
       .slice(i, i + 50)
       .map((l) =>
         [
+          "list",
           received,
           l.given,
           l.family,
@@ -119,7 +120,7 @@ export function stagingSql(lines: ListLine[], received: string): string {
           .join(", "),
       );
     out.push(
-      `INSERT INTO member_list_entry (batch, given_name, family_name, email, category, affiliation, starts_at, ends_at) VALUES\n(${values.join("),\n(")})\nON CONFLICT (batch, email) DO NOTHING;`,
+      `INSERT INTO membership (kind, batch, given_name, family_name, email, category, affiliation, starts_at, ends_at) VALUES\n(${values.join("),\n(")})\nON CONFLICT (batch, email) DO NOTHING;`,
     );
   }
   return `${out.join("\n")}\n`;
@@ -132,21 +133,20 @@ export function stagingSql(lines: ListLine[], received: string): string {
  */
 export function undoSql(received: string): string {
   const batch = literal(received);
-  const made = `SELECT person_id FROM member_list_entry WHERE batch = ${batch} AND person_created = 1 AND person_id IS NOT NULL`;
+  const made = `SELECT person_id FROM membership WHERE batch = ${batch} AND person_created = 1 AND person_id IS NOT NULL`;
   return `-- Undo the load of the membership list received ${received}.
-DELETE FROM person_email WHERE source = 'imported' AND verified = 0 AND email IN (SELECT email FROM member_list_entry WHERE batch = ${batch} AND email_added = 1);
+DELETE FROM person_email WHERE source = 'imported' AND verified = 0 AND email IN (SELECT email FROM membership WHERE batch = ${batch} AND email_added = 1);
 DELETE FROM person WHERE id IN (${made})
   AND merged_into_id IS NULL
   AND NOT EXISTS (SELECT 1 FROM person AS other WHERE other.merged_into_id = person.id)
   AND NOT EXISTS (SELECT 1 FROM person_email WHERE person_email.person_id = person.id)
   AND NOT EXISTS (SELECT 1 FROM registration WHERE registration.person_id = person.id)
-  AND NOT EXISTS (SELECT 1 FROM membership WHERE membership.person_id = person.id)
   AND NOT EXISTS (SELECT 1 FROM author WHERE author.person_id = person.id)
   AND NOT EXISTS (SELECT 1 FROM branch_officer WHERE branch_officer.person_id = person.id)
   AND NOT EXISTS (SELECT 1 FROM award_recipient WHERE award_recipient.person_id = person.id OR award_recipient.mentor_person_id = person.id)
   AND NOT EXISTS (SELECT 1 FROM meeting_role WHERE meeting_role.person_id = person.id)
-  AND NOT EXISTS (SELECT 1 FROM member_list_entry WHERE member_list_entry.person_id = person.id AND member_list_entry.batch <> ${batch});
-DELETE FROM member_list_entry WHERE batch = ${batch};
+  AND NOT EXISTS (SELECT 1 FROM membership WHERE membership.person_id = person.id AND membership.batch IS NOT ${batch});
+DELETE FROM membership WHERE batch = ${batch};
 `;
 }
 

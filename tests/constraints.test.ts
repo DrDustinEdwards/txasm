@@ -30,9 +30,6 @@ before(async () => {
     db.prepare(
       "INSERT INTO edition (id, slug, name, season, year, status, created_at, updated_at) VALUES ('ed', 'e', 'E', 'spring', 2027, 'registration_open', 1, 1)",
     ),
-    db.prepare(
-      "INSERT INTO rubric_criterion (id, edition_id, label, scale_min, scale_max, created_at) VALUES ('c', 'ed', 'Clarity', 1, 5, 1)",
-    ),
   ]);
 });
 after(() => mf.dispose());
@@ -114,34 +111,6 @@ test("a negative or fractional price, an early price above the price and a lone 
   await refused(
     "UPDATE registration_category SET amount_cents = 3000 WHERE id = 'f6'",
     /early price/,
-  );
-});
-
-test("a score outside its criterion's scale is refused, and one inside it is kept", async () => {
-  await db.batch([
-    db.prepare(
-      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('ra', 'ed', 'a1', 'u', 1, 1)",
-    ),
-    db.prepare(
-      "INSERT INTO review (id, assignment_id, edition_id, abstract_id, reviewer_id, created_at, updated_at) VALUES ('r', 'ra', 'ed', 'a1', 'u', 1, 1)",
-    ),
-  ]);
-  await refused(
-    "INSERT INTO review_score (id, review_id, criterion_id, score) VALUES ('s1', 'r', 'c', 9)",
-    /inside its criterion's scale/,
-  );
-  await db
-    .prepare(
-      "INSERT INTO review_score (id, review_id, criterion_id, score) VALUES ('s2', 'r', 'c', 4)",
-    )
-    .run();
-  await refused(
-    "UPDATE review_score SET score = 0 WHERE id = 's2'",
-    /inside its criterion's scale/,
-  );
-  await refused(
-    "INSERT INTO judge_score (assignment_id, criterion_id, score) VALUES ('x', 'y', 6)",
-    /score is a whole number from 1 to 5/,
   );
 });
 

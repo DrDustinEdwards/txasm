@@ -4,7 +4,6 @@ import {
   text,
   integer,
   unique,
-  uniqueIndex,
   index,
 } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
@@ -57,21 +56,13 @@ export const person = sqliteTable(
     familyName: text("family_name"),
     institution: text("institution"), // the most recent printed institution, for the admin to read
     orcid: text("orcid"),
-    // slug and hidden belonged to the public pages at /people/<slug>. Those pages are gone (Dustin, 2026-12-09: no pages
-    // for individuals; a person sees their own record on My Record), so nothing reads them; they go at the next rebuild
-    // of this table.
-    slug: text("slug"),
-    hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
     mergedIntoId: text("merged_into_id").references((): AnySQLiteColumn => person.id, {
       onDelete: "set null",
     }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [
-    index("ix_person_merged_into").on(t.mergedIntoId),
-    uniqueIndex("uq_person_slug").on(t.slug),
-  ],
+  (t) => [index("ix_person_merged_into").on(t.mergedIntoId)],
 );
 
 export const personName = sqliteTable(
@@ -106,10 +97,7 @@ export const personInstitution = sqliteTable(
     toYear: integer("to_year"),
     createdAt: createdAt(),
   },
-  (t) => [
-    unique("uq_person_institution").on(t.personId, t.institution),
-    index("ix_person_institution_person").on(t.personId),
-  ],
+  (t) => [unique("uq_person_institution").on(t.personId, t.institution)],
 );
 
 // Where an address came from. "record" is an address typed on an officer or role row; "account" is one the person
@@ -166,7 +154,6 @@ export const contactImport = sqliteTable(
     batch: text("batch").notNull(), // names one load, so a re-load can be told from the last
     eventLabel: text("event_label").notNull(), // the meeting as the outside list names it
     editionId: text("edition_id").references(() => edition.id, { onDelete: "set null" }),
-    submissionRef: text("submission_ref"), // the outside list's id for the submission
     role: text("role", { enum: ["submitter", "presenting", "coauthor"] }).notNull(),
     givenName: text("given_name").notNull(),
     familyName: text("family_name").notNull(),
@@ -180,45 +167,6 @@ export const contactImport = sqliteTable(
   (t) => [
     index("ix_contact_import_batch").on(t.batch),
     index("ix_contact_import_edition").on(t.editionId),
-  ],
-);
-
-// The branch's own membership list (Dustin, 2026-12-10: "use that list as the membership list"), one row for each line of
-// it, staged by an operator with the SQL scripts/member-list-sql.ts writes and loaded by the Members page
-// (data-access/member-list.ts). A loaded row is a membership: person_id is the person the line was matched to, starts_at
-// the day the list was received and ends_at a year later, the length a registration gives. The list carries no dates of
-// its own. It is not a membership row: that table's kind trigger (0061) admits only registration and dues, and widening
-// it means dropping a trigger, which is a contract migration. email_added and person_created record what the load made,
-// so the undo removes only that. The id and the time have SQL defaults, so a plain INSERT of the other columns is enough.
-export const memberListEntry = sqliteTable(
-  "member_list_entry",
-  {
-    id: text("id")
-      .primaryKey()
-      .default(sql`(lower(hex(randomblob(16))))`),
-    batch: text("batch").notNull(), // names one list: the day it was received, "2026-12-10"
-    givenName: text("given_name").notNull(),
-    familyName: text("family_name").notNull(),
-    email: text("email").notNull(), // lowercased
-    category: text("category"), // the list's own words for the membership: "Student", "Full Membership"
-    affiliation: text("affiliation"),
-    startsAt: tsMs("starts_at").notNull(),
-    endsAt: tsMs("ends_at").notNull(),
-    personId: text("person_id").references((): AnySQLiteColumn => person.id, {
-      onDelete: "set null",
-    }),
-    emailAdded: integer("email_added", { mode: "boolean" }).notNull().default(false),
-    personCreated: integer("person_created", { mode: "boolean" }).notNull().default(false),
-    // The join on Names to Review added the line's spelling to its person (a middle initial apart): undoing the join
-    // takes the spelling off again.
-    spellingAdded: integer("spelling_added", { mode: "boolean" }).notNull().default(false),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .notNull()
-      .default(sql`(CAST(strftime('%s','now') AS INTEGER) * 1000)`),
-  },
-  (t) => [
-    uniqueIndex("uq_member_list_entry").on(t.batch, t.email),
-    index("ix_member_list_entry_person").on(t.personId),
   ],
 );
 

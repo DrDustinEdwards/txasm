@@ -259,7 +259,6 @@ export function createRegistrations(db: DB) {
         checkInCode: null,
         badgePrintedAt: null,
         canceledAt: null,
-        adminNote: null,
         accountDeletedAt: null,
       };
       // Membership starts the day of registration; a taken-over row keeps its first date.

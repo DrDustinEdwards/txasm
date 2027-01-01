@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, ne } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, can } from "./core";
@@ -7,7 +7,6 @@ import { holderOfEmail, provedRow, provesIdentity, topIn, topPersonId } from "./
 import { lastActive } from "./people-activity";
 import { normalizeName, splitPersonName } from "./people-names";
 import { inRealMeeting, isTestMeeting } from "./real-only";
-import type { MembershipKind } from "../vocab";
 
 // Membership. A member is someone who registers for a meeting or pays dues; each is a dated row. An active
 // registration that is paid or no charge gives membership from the day of registration until one year after the
@@ -218,50 +217,31 @@ export async function personOnFile(db: DB, registeredById: string, email: string
   return match?.personId ?? null;
 }
 
+// The order that picks a person's one membership: the row that ends last, and on a tie a registration's (it names its
+// meeting) before a line of the branch's list.
+const latestFirst = [
+  desc(schema.membership.endsAt),
+  asc(sql`${schema.membership.kind} = 'list'`),
+] as const;
+
 /** A person's membership: the row that ends last, and whether it covers today. Null when they never were one. */
 export async function membershipOf(db: DB, personId: string, now = Date.now()) {
-  // A loaded line of the membership list is a membership too: kind "list", its category, no meeting.
-  const [listed] = await db
-    .select({
-      startsAt: schema.memberListEntry.startsAt,
-      endsAt: schema.memberListEntry.endsAt,
-      category: schema.memberListEntry.category,
-    })
-    .from(schema.memberListEntry)
-    .where(eq(schema.memberListEntry.personId, personId))
-    .orderBy(desc(schema.memberListEntry.endsAt))
-    .limit(1);
-  const [registered] = await db
+  const [row] = await db
     .select({
       kind: schema.membership.kind,
       startsAt: schema.membership.startsAt,
       endsAt: schema.membership.endsAt,
       meeting: schema.edition.name,
+      category: schema.membership.category,
     })
     .from(schema.membership)
     .leftJoin(schema.edition, eq(schema.edition.id, schema.membership.editionId))
     .where(
       and(inRealMeeting(schema.membership.editionId), eq(schema.membership.personId, personId)),
     )
-    .orderBy(desc(schema.membership.endsAt))
+    .orderBy(...latestFirst)
     .limit(1);
-  const fromList = listed ? { kind: "list" as const, ...listed, meeting: null } : null;
-  const row =
-    fromList && (!registered || fromList.endsAt > registered.endsAt)
-      ? fromList
-      : registered
-        ? { ...registered, category: null }
-        : null;
-  return row
-    ? {
-        kind: row.kind,
-        startsAt: row.startsAt,
-        endsAt: row.endsAt,
-        meeting: row.meeting,
-        category: row.category,
-        current: row.endsAt.getTime() > now,
-      }
-    : null;
+  return row ? { ...row, current: row.endsAt.getTime() > now } : null;
 }
 
 export function createMemberships(db: DB) {
@@ -277,16 +257,19 @@ export function createMemberships(db: DB) {
       if (!can(actor, "people")) throw new ForbiddenError();
       const registered = db
         .select({
-          personId: schema.membership.personId,
+          personId: schema.person.id,
           name: schema.person.displayName,
           familyName: schema.person.familyName,
           institution: schema.person.institution,
           kind: schema.membership.kind,
+          category: schema.membership.category,
           meeting: schema.edition.name,
           startsAt: schema.membership.startsAt,
           endsAt: schema.membership.endsAt,
-          registrationEmail: schema.registration.email,
-          email: schema.personEmail.email,
+          // The address the membership was made with (the registration's, or the list line's), else the person's.
+          email: sql<
+            string | null
+          >`coalesce(${schema.registration.email}, ${schema.membership.email}, ${schema.personEmail.email})`,
         })
         .from(schema.membership)
         .innerJoin(schema.person, eq(schema.person.id, schema.membership.personId))
@@ -294,42 +277,14 @@ export function createMemberships(db: DB) {
         .leftJoin(schema.edition, eq(schema.edition.id, schema.membership.editionId))
         .leftJoin(schema.personEmail, eq(schema.personEmail.personId, schema.membership.personId))
         .where(inRealMeeting(schema.membership.editionId))
-        .orderBy(desc(schema.membership.endsAt), desc(schema.personEmail.preferred));
-      const fromList = db
-        .select({
-          personId: schema.person.id,
-          name: schema.person.displayName,
-          familyName: schema.person.familyName,
-          institution: schema.person.institution,
-          startsAt: schema.memberListEntry.startsAt,
-          endsAt: schema.memberListEntry.endsAt,
-          category: schema.memberListEntry.category,
-          email: schema.memberListEntry.email,
-        })
-        .from(schema.memberListEntry)
-        .innerJoin(schema.person, eq(schema.person.id, schema.memberListEntry.personId))
-        .orderBy(desc(schema.memberListEntry.endsAt));
-      const [rows, listed, active] = await Promise.all([registered, fromList, lastActive(db)]);
-      type Row = Omit<(typeof rows)[number], "kind"> & {
-        kind: MembershipKind;
-        category: string | null;
-      };
-      // Each person's membership that ends last; on a tie a registration's, which names its meeting.
-      const all: Row[] = [
-        ...rows.map((row) => ({ ...row, category: null })),
-        ...listed.map((row) => ({
-          ...row,
-          kind: "list" as const,
-          meeting: null,
-          registrationEmail: null,
-        })),
-      ].sort((a, b) => b.endsAt.getTime() - a.endsAt.getTime());
-      const latest = new Map<string, Row>();
-      for (const row of all) if (!latest.has(row.personId)) latest.set(row.personId, row);
+        .orderBy(...latestFirst, desc(schema.personEmail.preferred));
+      const [rows, active] = await Promise.all([registered, lastActive(db)]);
+      // Each person's membership that ends last.
+      const latest = new Map<string, (typeof rows)[number]>();
+      for (const row of rows) if (!latest.has(row.personId)) latest.set(row.personId, row);
       const people = [...latest.values()]
-        .map(({ registrationEmail, familyName, ...row }) => ({
+        .map(({ familyName, ...row }) => ({
           ...row,
-          email: registrationEmail ?? row.email,
           lastActive: active.get(row.personId) ?? null,
           sortName: `${familyName ?? ""} ${row.name}`.trim().toLowerCase(),
         }))

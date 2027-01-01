@@ -384,8 +384,8 @@ test("two writers in the same millisecond cannot both write a registration", asy
     .prepare("UPDATE registration SET revision = 'someone-else', updated_at = ? WHERE id = ?")
     .bind(read.updatedAt.getTime(), id)
     .run();
-  await assert.rejects(runBatch(live, guardedUpdate(live, read, { adminNote: "late" }) as never));
-  assert.equal((await row(id))?.admin_note, null);
+  await assert.rejects(runBatch(live, guardedUpdate(live, read, { dietary: "late" }) as never));
+  assert.notEqual((await row(id))?.dietary, "late");
 });
 
 test("a payment that cannot be recorded in its passes is shown to the payer as being confirmed", async () => {

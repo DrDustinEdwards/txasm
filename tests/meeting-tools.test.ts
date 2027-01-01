@@ -89,7 +89,7 @@ before(async () => {
     ),
     // Someone whose grant was taken away holds an unfinished review of a1.
     db.prepare(
-      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('ra', 'ed', 'a1', 'u-r4', 1, 1)",
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, created_at) VALUES ('ra', 'ed', 'a1', 'u-r4', 1)",
     ),
   ]);
 });

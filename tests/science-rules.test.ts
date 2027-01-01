@@ -195,14 +195,14 @@ test("a reviewer named an author afterwards no longer reads the other reviews", 
   await run(
     `INSERT INTO role_grant (id, user_id, role, edition_id, status, created_at) VALUES ('g2', 'r1', 'reviewer', '${ED}', 'active', 1), ('g3', 'r2', 'reviewer', '${ED}', 'active', 1)`,
     `INSERT INTO abstract (id, edition_id, submitter_id, title, status, created_at, updated_at) VALUES ('s1', '${ED}', 'u-author', 'S1', 'under_review', 1, 1)`,
-    `INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('ra1', '${ED}', 's1', 'r1', 1, 1), ('ra2', '${ED}', 's1', 'r2', 1, 1)`,
+    `INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, created_at) VALUES ('ra1', '${ED}', 's1', 'r1', 1), ('ra2', '${ED}', 's1', 'r2', 1)`,
   );
   const [r1, r2] = [as("r1", "reviewer"), as("r2", "reviewer")];
   for (const [who, assignmentId] of [
     [r1, "ra1"],
     [r2, "ra2"],
   ] as const) {
-    await da.reviews.submit(who, { assignmentId, recommendation: "accept", scores: [] });
+    await da.reviews.submit(who, { assignmentId, recommendation: "accept" });
   }
   const others = async () => (await da.reviews.getAssignmentForReview(r1, "ra1")).otherReviews;
   assert.equal((await others()).length, 1);
@@ -216,9 +216,9 @@ test("a review does not change once the abstract's decision is released", async 
   await run(
     `INSERT INTO role_grant (id, user_id, role, edition_id, status, created_at) VALUES ('g2', 'r1', 'reviewer', '${ED}', 'active', 1)`,
     `INSERT INTO abstract (id, edition_id, submitter_id, title, status, level, created_at, updated_at) VALUES ('s1', '${ED}', 'u-author', 'S1', 'under_review', 'faculty', 1, 1)`,
-    `INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('ra1', '${ED}', 's1', 'r1', 1, 1)`,
+    `INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, created_at) VALUES ('ra1', '${ED}', 's1', 'r1', 1)`,
   );
-  const review = { assignmentId: "ra1", recommendation: "accept" as const, scores: [] };
+  const review = { assignmentId: "ra1", recommendation: "accept" as const };
   await da.reviews.submit(as("r1", "reviewer"), review);
   await da.decisions.setDecision(chair, {
     abstractId: "s1",

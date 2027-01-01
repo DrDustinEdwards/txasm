@@ -52,8 +52,6 @@ export const REQUIRED_TABLES = [
   "payment_dispute",
   "role_grant",
   "membership",
-  "review_score",
-  "judge_score",
   "person",
   "person_email",
   "award_recipient",

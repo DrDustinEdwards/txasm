@@ -328,7 +328,7 @@ test("a deleted account's registration keeps its name and email for the set year
       "INSERT INTO user (id, email, created_at, updated_at) VALUES ('u-departed', 'departed@example.com', 1, 1)",
     ),
     d1.prepare(
-      "INSERT INTO registration (id, edition_id, registered_by_id, category_id, category_label, first_name, last_name, email, institution, badge_name, admin_note, check_in_code, total_cents, payment_status, created_at, updated_at) VALUES ('rg-gone', 'ed-gone', 'u-departed', 'rc-gone', 'Faculty', 'Gone', 'Person', 'departed@example.com', 'A School', 'Gone', 'paid by check', 'code-gone', 13000, 'paid', 1, 1), ('rg-stays', 'ed-gone', 'u-stranger', 'rc-gone', 'Faculty', 'Stays', 'Person', 'stays@example.com', 'A School', NULL, NULL, NULL, 13000, 'paid', 1, 1)",
+      "INSERT INTO registration (id, edition_id, registered_by_id, category_id, category_label, first_name, last_name, email, institution, badge_name, check_in_code, total_cents, payment_status, created_at, updated_at) VALUES ('rg-gone', 'ed-gone', 'u-departed', 'rc-gone', 'Faculty', 'Gone', 'Person', 'departed@example.com', 'A School', 'Gone', 'code-gone', 13000, 'paid', 1, 1), ('rg-stays', 'ed-gone', 'u-stranger', 'rc-gone', 'Faculty', 'Stays', 'Person', 'stays@example.com', 'A School', NULL, NULL, 13000, 'paid', 1, 1)",
     ),
   ]);
   // A registration they handed to someone else names them only in the hand-over's ledger line.
@@ -356,7 +356,7 @@ test("a deleted account's registration keeps its name and email for the set year
   const row = () =>
     d1
       .prepare(
-        "SELECT first_name, last_name, email, institution, badge_name, admin_note, check_in_code, category_label, total_cents, payment_status FROM registration WHERE id = 'rg-gone'",
+        "SELECT first_name, last_name, email, institution, badge_name, check_in_code, category_label, total_cents, payment_status FROM registration WHERE id = 'rg-gone'",
       )
       .first();
 
@@ -402,7 +402,6 @@ test("a deleted account's registration keeps its name and email for the set year
     email: "removed-rg-gone@deleted.invalid",
     institution: null,
     badge_name: null,
-    admin_note: null,
     check_in_code: null,
     category_label: "Faculty",
     total_cents: 13000,

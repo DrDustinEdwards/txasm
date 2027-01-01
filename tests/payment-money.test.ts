@@ -240,20 +240,15 @@ test("a registration paid online is not undone by hand while its payment stands;
   assert.equal((await row(id))?.payment_status, "unpaid");
 });
 
-test("a retaken canceled row starts clean: not checked in, no organizer note", async () => {
+test("a retaken canceled row starts clean: not checked in", async () => {
   const email = "fresh@example.com";
   const { id } = await register(mentor, email);
   await da.registrations.checkIn(admin, ED, id, true);
-  await db
-    .prepare("UPDATE registration SET admin_note = 'vegetarian, call first' WHERE id = ?")
-    .bind(id)
-    .run();
   await da.registrations.cancelMine(mentor, id);
   await register(mentor, email);
   const again = await row(id);
   assert.equal(again?.status, "active");
   assert.equal(again?.checked_in_at, null);
-  assert.equal(again?.admin_note, null);
 });
 
 test("an address on file is not joined by someone who registers with it for another person", async () => {

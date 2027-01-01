@@ -469,12 +469,11 @@ test("the refund date is kept with a registration with no box to tick, and a pai
   const late = await reg.register(mentor, "ed-open", attendee("kept@example.com", student), NOW);
   const db = await mf.getD1Database("DB");
   const saved = await db
-    .prepare("SELECT no_refund_after, refund_policy_agreed_at FROM registration WHERE id = ?")
+    .prepare("SELECT no_refund_after FROM registration WHERE id = ?")
     .bind(early.id)
-    .first<{ no_refund_after: number; refund_policy_agreed_at: number | null }>();
-  // The latest early date of the meeting's fees; no agreement is asked, so none is recorded.
+    .first<{ no_refund_after: number }>();
+  // The latest early date of the meeting's fees.
   assert.equal(saved?.no_refund_after, NOW + DAY);
-  assert.equal(saved?.refund_policy_agreed_at, null);
 
   // One registration's deadline has passed when it is canceled, the other's has not.
   await db

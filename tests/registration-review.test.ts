@@ -359,20 +359,14 @@ test("a refund owed stays owed to the person who paid, after a hand-over", async
 });
 
 // Item 6 and 11i: a checkout open at the hand-over, and the old person's state
-test("a hand-over closes an open checkout, clears the old person's note and a pending prune of them", async () => {
+test("a hand-over closes an open checkout, clears the pending prune of the old person", async () => {
   const { maker, makeFor, handOver } = await people();
   const { id } = await makeFor(`maker${serial}@example.com`);
   const orderId = `O-${++order}`;
   await da.payments.start(maker, ED, open(orderId));
-  await db
-    .prepare(
-      "UPDATE registration SET admin_note = 'owes a favor', account_deleted_at = 1 WHERE id = ?",
-    )
-    .bind(id)
-    .run();
+  await db.prepare("UPDATE registration SET account_deleted_at = 1 WHERE id = ?").bind(id).run();
   await handOver(id);
   const stored = await row(id);
-  assert.equal(stored?.admin_note, null);
   assert.equal(stored?.account_deleted_at, null);
   const attempt = await db
     .prepare("SELECT status FROM payment WHERE provider_order_id = ?")
@@ -417,25 +411,16 @@ test("a hand-over to a taken address and to a canceled one say the same thing", 
 test("the change page's data holds only what its form needs, for a registrant and for a chair", async () => {
   const { id } = await register(postdoc);
   await db
-    .prepare(
-      "UPDATE registration SET admin_note = 'secret-note', person_id = NULL, payment_ref = 'REF-SECRET' WHERE id = ?",
-    )
+    .prepare("UPDATE registration SET person_id = NULL, payment_ref = 'REF-SECRET' WHERE id = ?")
     .bind(id)
     .run();
   for (const actor of [prof, chair, admin]) {
     const options = await da.registrationChanges.options(actor, id);
     const text = JSON.stringify(options);
-    for (const secret of ["secret-note", "REF-SECRET", "Vegetarian", "Dr. Pat"]) {
+    for (const secret of ["REF-SECRET", "Vegetarian", "Dr. Pat"]) {
       assert.ok(secret && !text.includes(secret), `${secret} is not sent`);
     }
-    for (const key of [
-      "adminNote",
-      "personId",
-      "checkInCode",
-      "dietary",
-      "accessNeeds",
-      "emergencyContact",
-    ]) {
+    for (const key of ["personId", "checkInCode", "dietary", "accessNeeds", "emergencyContact"]) {
       assert.equal(key in options.registration, false, key);
     }
   }

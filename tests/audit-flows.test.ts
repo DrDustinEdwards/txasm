@@ -77,7 +77,7 @@ before(async () => {
       "INSERT INTO award (id, slug, name, created_at, updated_at) VALUES ('aw-1', 'best-poster', 'Best Poster', 1, 1)",
     ),
     db.prepare(
-      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('ra-1', 'ed-a', 'a-win', 'u-rev', 1, 1)",
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, created_at) VALUES ('ra-1', 'ed-a', 'a-win', 'u-rev', 1)",
     ),
     db.prepare(
       "INSERT INTO registration_category (id, edition_id, label, amount_cents, created_at) VALUES ('fee-a', 'ed-a', 'Member', 5000, 1)",
@@ -445,9 +445,7 @@ test("the refund rule is a setting, and registration asks for no ticked agreemen
   });
   const saved = (id: string) =>
     db
-      .prepare(
-        "SELECT conduct_agreed_at, no_refund_after, refund_policy_agreed_at FROM registration WHERE id = ?",
-      )
+      .prepare("SELECT no_refund_after FROM registration WHERE id = ?")
       .bind(id)
       .first<Record<string, number | null>>();
 
@@ -455,9 +453,7 @@ test("the refund rule is a setting, and registration asks for no ticked agreemen
   await da.settings.update(admin, { refundsEndAtEarlyDeadline: false });
   const free = await da.registrations.register(stranger, "ed-reg", person("one@example.com"));
   assert.deepEqual(await saved(free.id), {
-    conduct_agreed_at: null,
     no_refund_after: null,
-    refund_policy_agreed_at: null,
   });
 
   // With it on, the registration goes through with nothing ticked and keeps the date it was shown.
@@ -465,8 +461,6 @@ test("the refund rule is a setting, and registration asks for no ticked agreemen
   const dated = await da.registrations.register(stranger, "ed-reg", person("two@example.com"));
   const row = await saved(dated.id);
   assert.ok(row?.no_refund_after);
-  assert.equal(row?.conduct_agreed_at, null);
-  assert.equal(row?.refund_policy_agreed_at, null);
 });
 
 test("the national meetings held in Texas are rows the admin keeps", async () => {

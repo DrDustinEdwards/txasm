@@ -180,9 +180,9 @@ export function createAccount(db: DB) {
           .where(inList(sql`lower(trim(${schema.contactImport.email}))`, listed)),
         // The branch's membership list keeps its line; loading it does not file the address again.
         db
-          .update(schema.memberListEntry)
+          .update(schema.membership)
           .set({ emailAdded: true })
-          .where(inList(schema.memberListEntry.email, listed)),
+          .where(inList(schema.membership.email, listed)),
         // Whether mail reaches an address is forgotten only for the ones proved theirs: an unproved one may be somebody
         // else's, and mail to it would bounce again.
         db.delete(schema.undeliverableAddress).where(

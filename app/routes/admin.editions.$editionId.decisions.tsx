@@ -10,7 +10,6 @@ import { NativeSelect } from "capsomer/react/select-native";
 import {
   DecisionPanel,
   OUTCOME_TONES,
-  reviewFigure,
   searchText,
   type AbstractRow,
 } from "~/components/decision-row";
@@ -44,6 +43,7 @@ import {
   DECISION_OUTCOME_ACTIONS,
   type DecisionOutcome,
   type PresentationType,
+  reviewSummary,
 } from "~/lib/vocab";
 import { loggedDecisionSender } from "~/lib/outreach.server";
 import { selectionMatches, selectionToken } from "~/lib/selection-token.server";
@@ -90,7 +90,6 @@ const spec: ListSpec<Abstract> = {
   sorts: {
     title: (a) => htmlToText(a.title),
     reviews: (a) => a.reviewCount,
-    score: (a) => a.averageScore,
     decision: (a) =>
       a.decision ? DECISION_OUTCOME_ACTIONS[a.decision.outcome as DecisionOutcome] : null,
   },
@@ -282,7 +281,7 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
       header: "Reviews",
       sortable: true,
       drop: 2,
-      cell: (a) => reviewFigure(a),
+      cell: (a) => reviewSummary(a.reviewCount, a.recommendationSummary),
     },
     {
       key: "decision",

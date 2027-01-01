@@ -130,7 +130,7 @@ export function createReviewReads(db: DB) {
             ne(schema.abstract.status, "withdrawn"),
           ),
         )
-        .orderBy(desc(schema.reviewAssignment.assignedAt));
+        .orderBy(desc(schema.reviewAssignment.createdAt));
       // An assignment outlives a revoked grant, so only the meetings the person still reviews are listed.
       return rows
         .filter((r) => isReviewer(actor, r.editionId))

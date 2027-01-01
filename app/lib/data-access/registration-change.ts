@@ -412,7 +412,6 @@ export function createRegistrationChanges(db: DB) {
         // The badge printed for the first person is not theirs.
         badgePrintedAt: null,
         // The organizers' note was about the first person, and so is a pending removal of their account's records.
-        adminNote: null,
         accountDeletedAt: null,
         heldByAttendee: row.heldByAttendee || registeredThemself,
         personId: await personOnFile(db, row.registeredById, person.email),

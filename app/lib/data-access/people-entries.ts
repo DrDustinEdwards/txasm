@@ -177,24 +177,30 @@ export async function authorEntries(db: DB): Promise<Entry[]> {
 }
 
 /**
- * The lines of the branch's membership list (member_list_entry) not yet loaded and whose address no person has: an
+ * The lines of the branch's membership list (membership rows of kind "list") not yet loaded and whose address no person has: an
  * address on file decides the person by itself (member-list.ts), so only the rest are matched by name and school.
  */
 export function waitingLines(db: DB) {
   return db
     .select({
-      id: schema.memberListEntry.id,
-      given: schema.memberListEntry.givenName,
-      family: schema.memberListEntry.familyName,
-      affiliation: schema.memberListEntry.affiliation,
-      email: schema.memberListEntry.email,
+      id: schema.membership.id,
+      given: sql<string>`${schema.membership.givenName}`,
+      family: sql<string>`${schema.membership.familyName}`,
+      affiliation: schema.membership.affiliation,
+      email: sql<string>`${schema.membership.email}`,
     })
-    .from(schema.memberListEntry)
+    .from(schema.membership)
     .leftJoin(
       schema.personEmail,
-      and(eq(schema.personEmail.email, schema.memberListEntry.email), onFile),
+      and(eq(schema.personEmail.email, schema.membership.email), onFile),
     )
-    .where(and(isNull(schema.memberListEntry.personId), isNull(schema.personEmail.id)));
+    .where(
+      and(
+        eq(schema.membership.kind, "list"),
+        isNull(schema.membership.personId),
+        isNull(schema.personEmail.id),
+      ),
+    );
 }
 
 export async function memberEntries(db: DB): Promise<Entry[]> {
