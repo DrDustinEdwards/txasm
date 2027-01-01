@@ -98,7 +98,6 @@ export default function Badges({ loaderData }: Route.ComponentProps) {
     category: row.category,
     qr: stand,
   }));
-  const blanksShown = Math.max(0, Math.min(room - people.length, blankCount));
   // Before anyone registers, one sample badge shows what the sheet will look like.
   const sample: FacePerson[] =
     rows.length === 0
@@ -113,6 +112,7 @@ export default function Badges({ loaderData }: Route.ComponentProps) {
           },
         ]
       : [];
+  const blanksShown = Math.max(0, Math.min(room - people.length - sample.length, blankCount));
   const faces = [...sample, ...people, ...Array<null>(blanksShown).fill(null)];
 
   async function submit(event: FormEvent<HTMLFormElement>) {
