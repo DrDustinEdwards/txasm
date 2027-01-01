@@ -69,6 +69,10 @@ export function siteLabels(matches: Matches): SiteLabels {
   return siteLabelsOf(rootLoaderData<RootData>(matches)?.settings);
 }
 
+/** The Founding Year setting for a page's head; null when none is saved, and the page then states no year. */
+export const foundingYearOf = (matches: Matches): number | null =>
+  rootLoaderData<RootData>(matches)?.settings?.foundingYear ?? null;
+
 /** The site's display name for a page's head. */
 export const siteNameOf = (matches: Matches): string => siteLabels(matches).name;
 

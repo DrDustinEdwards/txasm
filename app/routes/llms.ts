@@ -41,7 +41,7 @@ function nextMeeting(meeting: Upcoming | undefined): string[] | null {
   ];
 }
 
-const HUBS = [
+const hubs = (foundingYear: number | null) => [
   {
     path: "/meetings",
     title: "Meetings",
@@ -80,7 +80,7 @@ const HUBS = [
   {
     path: "/history",
     title: "History",
-    description: "The branch since its founding in 1941, as a timeline.",
+    description: `The branch since its founding${foundingYear ? ` in ${foundingYear}` : ""}, as a timeline.`,
   },
   {
     path: "/archives",
@@ -148,10 +148,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       ...(next ? [{ heading: "Next meeting", body: next }] : []),
       {
         heading: "Site",
-        links: HUBS.filter((hub) => !noindex.has(hub.path)).map((hub) => ({
-          ...hub,
-          url: `${SITE_ORIGIN}${hub.path}`,
-        })),
+        links: hubs(settings.foundingYear)
+          .filter((hub) => !noindex.has(hub.path))
+          .map((hub) => ({
+            ...hub,
+            url: `${SITE_ORIGIN}${hub.path}`,
+          })),
       },
       {
         heading: "Meetings",

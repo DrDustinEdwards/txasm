@@ -56,7 +56,8 @@ export const EDITION_STATUS_HELP: Record<EditionStatus, string> = {
   complete: "Registration is closed. The abstracts are public.",
   archived: "Registration is closed. The abstracts are public.",
 };
-/** The years a meeting may have: from the branch's founding to well past any meeting planned. */
+/** The years a meeting may have: from the branch's founding to well past any meeting planned. The floor is a data rule,
+ * shared by the Trail and officer terms; pages state the Founding Year setting instead. */
 export const EDITION_YEAR_MIN = 1941;
 export const EDITION_YEAR_MAX = 2200;
 /** The year typed on a meeting form, or null when it is not a year a meeting may have. */

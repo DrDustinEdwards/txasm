@@ -1,9 +1,4 @@
-import {
-  DEFAULT_WORD_LIMIT,
-  EDITION_STATUSES,
-  EDITION_STATUS_LABELS,
-  type EditionStatus,
-} from "../vocab";
+import { EDITION_STATUSES, EDITION_STATUS_LABELS, type EditionStatus } from "../vocab";
 import { AREA_NAMES, HOME, SETTINGS, type FeatureSection } from "./types";
 
 const stage = (name: EditionStatus) => EDITION_STATUS_LABELS[name];
@@ -161,7 +156,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Word Limit",
-        text: `A meeting can set its own abstract word limit. Without one, the default is ${DEFAULT_WORD_LIMIT} words.`,
+        text: "A meeting can set its own abstract word limit. Without one, the site's default applies.",
         tag: "Officers",
         page: "settings",
       },

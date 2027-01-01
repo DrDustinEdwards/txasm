@@ -5,18 +5,19 @@ import { DataTable } from "capsomer/react/table";
 import { Text, Title } from "capsomer/react/text";
 import "capsomer/table.css";
 import { MILESTONES } from "~/lib/branch-history";
-import { pageHead, siteLabels } from "~/lib/site-meta";
+import { foundingYearOf, pageHead, siteLabels } from "~/lib/site-meta";
 import { PAGES } from "~/lib/page-names";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 
 export const headers = () => publicPageHeaders();
 
 export function meta({ matches }: Route.MetaArgs) {
+  const founded = foundingYearOf(matches);
   return pageHead(matches, {
     path: PAGES.history.path,
     pageType: "CollectionPage",
     name: PAGES.history.name,
-    description: `The ${siteLabels(matches).full} since 1941, in dated moments.`,
+    description: `The ${siteLabels(matches).full}${founded ? ` since ${founded}` : ""}, in dated moments.`,
   });
 }
 

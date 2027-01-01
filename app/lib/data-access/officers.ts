@@ -12,7 +12,7 @@ import {
   isAdmin,
   ValidationError,
 } from "./core";
-import { OFFICER_SECTIONS, type OfficerSection } from "../vocab";
+import { EDITION_YEAR_MIN, OFFICER_SECTIONS, type OfficerSection } from "../vocab";
 import { yearRange, formatYears } from "../year-range";
 
 export interface Officer {
@@ -135,10 +135,11 @@ function termYears(input: BranchOfficerInput, role: string | null) {
   const termStart = input.termStart ?? null;
   const termEnd = input.termEnd ?? null;
   if (termStart === null && termEnd === null) return { termStart, termEnd };
-  const year = (y: number | null) => y !== null && Number.isInteger(y) && y >= 1941 && y <= 2100;
+  const year = (y: number | null) =>
+    y !== null && Number.isInteger(y) && y >= EDITION_YEAR_MIN && y <= 2100;
   if (termStart === null) throw new ValidationError("A term with an end year needs a start year.");
   if (!year(termStart) || (termEnd !== null && !year(termEnd))) {
-    throw new ValidationError("A term's years are whole years from 1941.");
+    throw new ValidationError(`A term's years are whole years from ${EDITION_YEAR_MIN}.`);
   }
   if (termEnd !== null && termEnd < termStart) {
     throw new ValidationError("A term cannot end before it starts.");
