@@ -41,7 +41,7 @@ test("an admin outside a meeting sees the platform in plain-word groups", () => 
     People: ["People", "Members", "Names to Review", "School Names", "Branch Officers"],
     Content: ["Documents", "Awards", "Trail"],
     Mail: ["Messages", "Email Forwards"],
-    "Site Setup": ["Settings", "Features", "Guides", "Media Kit"],
+    "Site Setup": ["Settings", "Features", "Media Kit"],
   });
 });
 
@@ -57,26 +57,26 @@ test("an admin inside a meeting sees every one of the meeting's pages, grouped b
     People: ["People", "Members", "Names to Review", "School Names", "Branch Officers"],
     Content: ["Documents", "Awards", "Trail"],
     Mail: ["Messages", "Email Forwards"],
-    "Site Setup": ["Settings", "Features", "Guides", "Media Kit"],
+    "Site Setup": ["Settings", "Features", "Media Kit"],
   });
 });
 
 test("an officer with one area sees that area's pages and no others", () => {
   assert.deepEqual(tree(treasurer), {
     "(top)": ["Home"],
-    "Site Setup": ["Features", "Guides", "Media Kit"],
+    "Site Setup": ["Features", "Media Kit"],
   });
   assert.deepEqual(tree(treasurer, "ed-a"), {
     "(top)": ["Home"],
     "2027 Spring Meeting": ["Overview", "Planning"],
     Setup: ["Fees"],
     Registration: ["Registrations", "Check-In", "Payments", "Badges"],
-    "Site Setup": ["Features", "Guides", "Media Kit"],
+    "Site Setup": ["Features", "Media Kit"],
   });
   assert.deepEqual(tree({ ...none, areas: ["messages"] }), {
     "(top)": ["Home"],
     Mail: ["Messages"],
-    "Site Setup": ["Features", "Guides", "Media Kit"],
+    "Site Setup": ["Features", "Media Kit"],
   });
 });
 
@@ -89,7 +89,7 @@ test("a chair of one meeting sees that meeting's chair pages and nothing of anot
   // Another meeting's address lists no page of it: every one would be a 403.
   assert.deepEqual(tree(chair, "ed-b"), {
     "(top)": ["Chair Portal"],
-    "Site Setup": ["Features", "Guides", "Media Kit"],
+    "Site Setup": ["Features", "Media Kit"],
   });
   assert.deepEqual(tree(none), {});
 });
@@ -128,7 +128,12 @@ test("the phone's bar holds the four pages used most where the person is", () =>
   // Without those pages the next ones in use take their place, never fewer than the person has.
   assert.deepEqual(tabs(treasurer, "ed-a"), ["Overview", "Registrations", "Check-In", "Fees"]);
   assert.deepEqual(tabs(chair, "ed-a"), ["Overview", "Registrations", "Check-In", "Abstracts"]);
-  assert.deepEqual(tabs({ ...none, areas: ["awards"] }), ["Home", "Awards", "Features", "Guides"]);
+  assert.deepEqual(tabs({ ...none, areas: ["awards"] }), [
+    "Home",
+    "Awards",
+    "Features",
+    "Media Kit",
+  ]);
 });
 
 // The routes' own guards, read from their source, against the menu's rules.
@@ -220,6 +225,7 @@ test("every admin route is either in the menu or a page reached from one that is
     ["admin/editions/:editionId/abstracts/export", "a download"],
     ["chair", "the chair's door, in the menu for a chair"],
     ["admin", "Home"],
+    ["admin/guides", "Help, in the bar at the top of every page"],
   ]);
   for (const route of routeFiles.keys()) {
     if (!route.startsWith("admin") && route !== "chair") continue;

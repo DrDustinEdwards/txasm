@@ -113,8 +113,7 @@ test("every tour step points at something the site still draws", async () => {
     assert.ok(title.length <= 24 && text.length <= 140, `${title}: a step is a glance, not a page`);
     const link = /^nav a\[href\$?="([^"]+)"\]$/.exec(target)?.[1];
     if (link) {
-      const known =
-        link === "/admin/guides" || MEETING_ITEMS.some((item) => item.href("m").endsWith(link));
+      const known = MEETING_ITEMS.some((item) => item.href("m").endsWith(link));
       assert.ok(known, `${title}: no menu link ends in ${link}`);
       continue;
     }

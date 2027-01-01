@@ -21,7 +21,6 @@ export type NavIcon =
   | "forwards"
   | "settings"
   | "features"
-  | "guides"
   | "media-kit"
   | "chairs"
   | "reviews"
@@ -217,15 +216,6 @@ const PLATFORM: Item[] = [
     icon: "features",
     rule: { entry: true },
     rank: 12,
-  },
-  {
-    id: "guides",
-    group: "Site Setup",
-    label: "Guides",
-    href: fixed("/admin/guides"),
-    icon: "guides",
-    rule: { entry: true },
-    rank: 13,
   },
   {
     id: "media-kit",
