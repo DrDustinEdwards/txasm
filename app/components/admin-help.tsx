@@ -80,13 +80,15 @@ export function useAdminHelp(pageId: string | undefined, meetingId: string | und
   const more = at ? at.at + 1 < tourPages(at).length : false;
 
   const page = pageId?.replace(/^meeting:/, "") ?? "";
+  const shown = GUIDES.filter((guide) => guideTour(guide.steps, page).length > 0);
   const help: HeaderHelp = {
     groups: [
       {
         links: [
           ...(meetingId ? [{ label: "Quick Tour", onClick: () => go(QUICK) }] : []),
-          ...GUIDES.filter((guide) => guideTour(guide.steps, page).length > 0).map((guide) => ({
-            label: "Show Me How",
+          ...shown.map((guide) => ({
+            // One guide covers most pages; a page in two says which guide each row walks through.
+            label: shown.length > 1 ? `Show Me How: ${guide.title}` : "Show Me How",
             onClick: () => go({ id: guide.id, from: page, at: 0 }),
           })),
         ],
