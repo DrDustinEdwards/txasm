@@ -52,7 +52,7 @@ function Answers({
 }
 
 // The counts for the people who plan the meeting: how many of each fee and add-on were ordered (the venue and the
-// caterer ask for these), and the dietary and access answers, which only an admin may read.
+// caterer ask for these), and the dietary and access answers, which only the meeting's chair may read.
 export function RegistrationNeeds({ needs }: { needs: Needs }) {
   if (needs.active === 0) return null;
   return (

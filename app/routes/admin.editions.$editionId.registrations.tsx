@@ -26,7 +26,7 @@ import { owesRefund, summarizeRegistrations } from "~/lib/registration-summary";
 import { registrationAction } from "~/lib/registration-actions.server";
 import { RegistrationNeeds } from "~/components/registration-needs";
 import { registrationNeeds } from "~/lib/registration-needs";
-import { isAdmin } from "~/lib/data-access";
+import { isChair } from "~/lib/data-access";
 import { pageTitle } from "~/lib/site-meta";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -96,8 +96,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     edition,
     list: { ...rest, rows: shown },
     // Counts for planning, over every registration (not the table's page or filter); the dietary and access answers
-    // only for an admin, who alone gets them in the rows.
-    needs: registrationNeeds(all, isAdmin(actor)),
+    // only for the meeting's chair (an admin counts), who alone gets them in the rows.
+    needs: registrationNeeds(all, isChair(actor, edition.id)),
     summary: {
       ...summary,
       receivedText: money(summary.received),

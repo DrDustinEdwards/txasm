@@ -22,7 +22,7 @@ import { ContactFields, MealFields, NoteField, RoomFields } from "~/components/p
 import { PlanEditor, PlanningPage, PlanRow } from "~/components/planning-page";
 import { RegistrationNeeds } from "~/components/registration-needs";
 import { requireMeetingRead } from "~/lib/auth.server";
-import { can, getDataAccess, isAdmin, runsRegistrations } from "~/lib/data-access";
+import { can, getDataAccess, isChair, runsRegistrations } from "~/lib/data-access";
 import { fieldErrorsOf } from "~/lib/field-errors";
 import { meetingDay } from "~/lib/format";
 import {
@@ -50,8 +50,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       ? da.registrations.listForEdition(actor, params.editionId)
       : null,
   ]);
-  // As on the Registrations page: the counts for whoever runs registrations, the dietary answers only for an admin.
-  const needs = registrations && registrationNeeds(registrations, isAdmin(actor));
+  // As on the Registrations page: the counts for whoever runs registrations, the dietary answers only for the chair.
+  const needs = registrations && registrationNeeds(registrations, isChair(actor, params.editionId));
   const dayText = (day: string) =>
     formatDate(`${day}T12:00:00Z`, { style: "weekday", zone: "UTC" });
   const clock = (time: string | null) =>

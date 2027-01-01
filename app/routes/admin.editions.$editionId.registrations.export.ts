@@ -1,7 +1,7 @@
 import type { Route } from "./+types/admin.editions.$editionId.registrations.export";
 import { requireRegistrationsEdition } from "~/lib/auth.server";
 import { csvFile } from "~/lib/csv.server";
-import { isAdmin } from "~/lib/data-access";
+import { isAdmin, isChair } from "~/lib/data-access";
 import { moneyInputValue } from "@dustinedwards/site-runtime/money";
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "~/lib/vocab";
 
@@ -12,8 +12,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   // `ids` limits the file to ticked rows (Export Selected on the list).
   const only = new Set(new URL(request.url).searchParams.getAll("ids"));
   const rows = only.size > 0 ? every.filter((row) => only.has(row.id)) : every;
-  // Dietary, access and emergency-contact details are the admin's; a chair's file has no such columns.
-  const sensitive = isAdmin(actor);
+  // Dietary and access needs are in the chair's file (an admin counts); the emergency contact only in an admin's.
+  const needs = isChair(actor, edition.id);
+  const contact = isAdmin(actor);
   const lines: unknown[][] = [
     [
       "Last name",
@@ -29,7 +30,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       "Payment",
       "Method",
       "Reference",
-      ...(sensitive ? ["Dietary", "Access needs", "Emergency contact"] : []),
+      ...(needs ? ["Dietary", "Access needs"] : []),
+      ...(contact ? ["Emergency contact"] : []),
       "Photos OK",
       "Checked in",
       "Paid",
@@ -50,7 +52,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       PAYMENT_STATUS_LABELS[row.paymentStatus],
       row.paymentMethod ? PAYMENT_METHOD_LABELS[row.paymentMethod] : "",
       row.paymentRef,
-      ...(sensitive ? [row.dietary, row.accessNeeds, row.emergencyContact] : []),
+      ...(needs ? [row.dietary, row.accessNeeds] : []),
+      ...(contact ? [row.emergencyContact] : []),
       row.photoOk ? "yes" : "no",
       row.checkedInAt ? "yes" : "no",
       moneyInputValue(row.paidCents, row.currency),

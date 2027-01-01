@@ -121,7 +121,7 @@ test("the budget reads registration income from the registrations, for the peopl
   assert.equal((await load("planning.venue", "reader")).needs, null);
   await areas("registrations");
   assert.equal((await load("planning.budget", "reader")).registration.actualText, "$50");
-  // Dietary answers are an admin's alone, as on the Registrations page.
+  // Dietary answers are the chair's (an admin counts), as on the Registrations page; an officer is neither.
   assert.equal((await load("planning.venue", "reader")).needs.dietary, null);
   assert.ok((await load("planning.venue", "admin")).needs.dietary);
 });
