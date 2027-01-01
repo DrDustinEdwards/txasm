@@ -64,12 +64,12 @@ async function allObjectText(): Promise<string> {
   let text = "";
   for (const object of listed.objects) {
     const stored = await bucket.get(object.key);
-    if (!stored) continue;
+    assert.ok(stored?.arrayBuffer, `${object.key} must be readable`);
     text += object.key.endsWith(".gz")
       ? await new Response(
-          new Response(await stored.arrayBuffer()).body!.pipeThrough(
-            new DecompressionStream("gzip"),
-          ),
+          new Blob([await stored.arrayBuffer()])
+            .stream()
+            .pipeThrough(new DecompressionStream("gzip")),
         ).text()
       : await stored.text();
   }
