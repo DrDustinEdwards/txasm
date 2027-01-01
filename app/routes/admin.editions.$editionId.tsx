@@ -32,7 +32,6 @@ import { meetingTimeline } from "~/lib/meeting-timeline";
 import { summarizeRegistrations } from "~/lib/registration-summary";
 import { ActivityChart } from "~/components/activity-chart-lazy";
 import { TourOffer, tourSeen } from "~/components/admin-help";
-import { RUNNING_A_MEETING } from "~/lib/admin-guides";
 import { closingMarks } from "~/lib/activity-chart";
 import {
   ABSTRACT_STATUS_LABELS,
@@ -223,9 +222,7 @@ export default function MeetingOverview({ loaderData }: Route.ComponentProps) {
       }
     >
       <FormStatus status={status} />
-      {loaderData.tour ? (
-        <TourOffer steps={RUNNING_A_MEETING}>New here, or back after a year?</TourOffer>
-      ) : null}
+      {loaderData.tour ? <TourOffer /> : null}
 
       <Stack gap={2}>
         <Text tone="muted">

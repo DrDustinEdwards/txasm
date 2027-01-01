@@ -5,45 +5,75 @@ import { EDITION_STATUS_LABELS as STAGE } from "./vocab";
 // of a meeting, in the order it happens. KEEP THIS CURRENT with lib/admin-features: when a page, a button or a rule a
 // step names changes, change the step in the same pull request. A step says what to do and where, in one to three
 // sentences; `page` is the meeting's page it is done on, by its id in the menu (lib/admin-nav-meeting.ts).
-// `show` is the step's Show Me How: a tour of its page (Capsomer's Tour) that points at each control the step names. A
+// `show` is the step's Show Me How: a tour (Capsomer's Tour) that points at each control the step names on its page. A
 // target is something the page always draws: the page's buttons, a list's parts (below), an id, or a class of ours.
 // tests/admin-features.test.ts fails when a target's name is no longer in the code.
 type GuideStep = { title: string; text: string; page?: string; show?: TourStep[] };
+
+/** One page's part of a tour: Next on its last step goes on to the next page's part. `page` is the menu id. */
+export type TourPage = { page: string; steps: TourStep[] };
 
 const ACTIONS = '[data-tour="actions"]';
 const LIST_FIND = ".cap-admin-list-bar";
 const LIST_ROW = ".cap-admin-list-action .cap-btn";
 const LIST_TICK = ".cap-table tbody input[type=checkbox]";
 
-/** The chair's first look at a meeting, offered on its Overview: the five places the rest hangs from. */
-export const RUNNING_A_MEETING: TourStep[] = [
+/** Quick Tour: a chair's walk through a meeting, one or two stops on each of the pages the work happens on. */
+export const RUNNING_A_MEETING: TourPage[] = [
   {
-    target: "#setup-heading",
-    title: "Setup",
-    text: "What the meeting still needs before it opens. Each line opens the page that finishes it.",
+    page: "overview",
+    steps: [
+      {
+        target: "#setup-heading",
+        title: "Setup",
+        text: "What the meeting still needs before it opens. Each line opens the page that finishes it.",
+      },
+      {
+        target: "#status",
+        title: "Stage",
+        text: "The stage decides what the public can do: register, submit, or read the program. Move it forward here.",
+      },
+    ],
   },
   {
-    target: "#status",
-    title: "Stage",
-    text: "The stage decides what the public can do: register, submit, or read the program. Move it forward here.",
+    page: "registrations",
+    steps: [
+      {
+        target: LIST_FIND,
+        title: "Registrations",
+        text: "Who has registered, what they paid, and what they need. Search by name or filter the list.",
+      },
+    ],
   },
   {
-    target: 'nav a[href$="/registrations"]',
-    title: "Registrations",
-    text: "Who has registered, what they paid, and what they need.",
-    side: "right",
+    page: "reviewers",
+    steps: [
+      {
+        target: ACTIONS,
+        title: "Abstracts",
+        text: "Submissions arrive here. Assign reviewers, then decide on Decisions.",
+      },
+    ],
   },
   {
-    target: 'nav a[href$="/review"]',
-    title: "Abstracts",
-    text: "Submissions arrive here. Assign reviewers, then decide on Decisions.",
-    side: "right",
+    page: "program",
+    steps: [
+      {
+        target: '[data-tour="add-day"]',
+        title: "Program",
+        text: "Add days and sessions, then place the accepted abstracts in them.",
+      },
+    ],
   },
   {
-    target: 'nav a[href="/admin/guides"]',
-    title: "Guides",
-    text: "Every part of a meeting, step by step, for when it has been a year. Help, at the top, has the steps for the page you are on.",
-    side: "right",
+    page: "check-in",
+    steps: [
+      {
+        target: ".desk-find",
+        title: "Check-In",
+        text: "On the day, find a person or scan a ticket. Help, at the top, lists every guide.",
+      },
+    ],
   },
 ];
 
@@ -346,3 +376,16 @@ export const GUIDES: Guide[] = [
     ],
   },
 ];
+
+/** A guide's Show Me How, page by page in the guide's order, from the page `from` on. */
+export function guideTour(steps: GuideStep[], from: string): TourPage[] {
+  const pages: TourPage[] = [];
+  for (const step of steps) {
+    if (!step.page || !step.show) continue;
+    const last = pages.at(-1);
+    if (last?.page === step.page) last.steps.push(...step.show);
+    else pages.push({ page: step.page, steps: [...step.show] });
+  }
+  const start = pages.findIndex((part) => part.page === from);
+  return start < 0 ? [] : pages.slice(start);
+}

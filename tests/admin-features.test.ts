@@ -105,7 +105,7 @@ test("every tour step points at something the site still draws", async () => {
     .map((file) => readFileSync(file, "utf8"))
     .join("\n");
   const steps = [
-    ...RUNNING_A_MEETING,
+    ...RUNNING_A_MEETING.flatMap((part) => part.steps),
     ...GUIDES.flatMap((g) => g.steps.flatMap((s) => s.show ?? [])),
   ];
   assert.ok(steps.length >= 15);
