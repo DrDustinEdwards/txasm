@@ -51,6 +51,10 @@
   margin: 0;
   font-weight: var(--weight-semibold);
 }
+.ri-names {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
 .ri-fees {
   inline-size: 100%;
   border-collapse: collapse;

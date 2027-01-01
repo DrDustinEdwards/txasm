@@ -10,7 +10,8 @@ import { SITE_ORIGIN } from "~/lib/site-meta";
 import { testMeetingContext } from "~/lib/test-meeting-guard.server";
 
 export async function loader({ context, params }: Route.LoaderArgs) {
-  const da = getDataAccess(context.get(cloudflareContext).env);
+  const { env } = context.get(cloudflareContext);
+  const da = getDataAccess(env);
   const isTest = context.get(testMeetingContext)?.slug === params.slug;
   if (!isTest) {
     const [upcoming, held] = await Promise.all([
@@ -22,7 +23,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
     }
   }
   const edition = await da.editions.get(params.slug);
-  const { meeting } = await registrationInfo(da, edition, null);
+  const { meeting } = await registrationInfo(da, env, edition, null);
   const file = calendarFile(meetingEvents({ editionId: edition.id, meeting, origin: SITE_ORIGIN }));
   if (!file) throw new Response("Not found", { status: 404 });
   return new Response(file, {

@@ -647,7 +647,7 @@ test("only an active registration of that meeting is checked in", async () => {
 });
 
 test("the public Registration Information lists the add-ons and their prices beside the fees", async () => {
-  const info = await registrationInfo(da, await da.editions.get("spring-2027"), null);
+  const info = await registrationInfo(da, {} as Env, await da.editions.get("spring-2027"), null);
   assert.deepEqual(
     info.meeting.addons.filter((a) => a.id === room).map((a) => [a.label, a.amount]),
     [["Hotel room", "$99.00"]],

@@ -94,9 +94,8 @@ test("llms.txt opens with the next meeting and the registration that is open", a
   const text = await response.text();
   const next = text.split("## Next meeting")[1]?.split("\n## ")[0] ?? "";
   assert.match(next, /The CSV meeting has no date yet\./);
-  assert.match(next, /Registration is open: https:\/\/txasm\.org\/meetings\/csv-2027\/register/);
+  assert.match(next, /Registration is open: https:\/\/txasm\.org\/registration/);
   assert.doesNotMatch(next, /Abstracts are open/, "submission is not open for it");
-  assert.match(next, /Meeting page: https:\/\/txasm\.org\/meetings\/csv-2027/);
   assert.ok(text.indexOf("## Next meeting") < text.indexOf("## Site"), "before the site's pages");
 });
 

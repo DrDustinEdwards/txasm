@@ -146,7 +146,8 @@ test("the route serves a public meeting's file, coming or past, and nothing else
   const { registrationInfo } = await import("../app/lib/registration-info.server");
   const da = getDataAccess(workerEnv as unknown as Env);
   const href = async (slug: string) =>
-    (await registrationInfo(da, await da.editions.get(slug), null)).meeting.calendarHref;
+    (await registrationInfo(da, workerEnv as unknown as Env, await da.editions.get(slug), null))
+      .meeting.calendarHref;
   assert.equal(await href("fall-2099"), "/meetings/fall-2099/calendar.ics");
   assert.equal(await href("fall-2020"), null);
   assert.equal(await href("fall-2097"), null);

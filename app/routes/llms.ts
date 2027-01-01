@@ -8,6 +8,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import type { Route } from "./+types/llms";
 import { dateRange, documentOnlyMeetings, venueLine } from "~/lib/meeting-display";
 import { meetingName } from "~/lib/vocab";
+import { PAGES } from "~/lib/page-names";
 import { formatDeadline } from "~/lib/format";
 
 type Upcoming = Awaited<
@@ -31,15 +32,12 @@ function nextMeeting(meeting: Upcoming | undefined): string[] | null {
       .concat("."),
     ...(meeting.submission === "open"
       ? [
-          `Abstracts are open${deadline ? ` until ${deadline}` : ""}: ${SITE_ORIGIN}/submit/${meeting.slug}`,
+          `Abstracts are open${deadline ? ` until ${deadline}` : ""}: ${SITE_ORIGIN}${PAGES.registration.path}`,
         ]
       : []),
-    ...(meeting.registration === "open"
-      ? [
-          `Registration is open${closes ? ` until ${closes}` : ""}: ${SITE_ORIGIN}/meetings/${meeting.slug}/register`,
-        ]
-      : []),
-    `Meeting page: ${SITE_ORIGIN}/meetings/${meeting.slug}`,
+    meeting.registration === "open"
+      ? `Registration is open${closes ? ` until ${closes}` : ""}: ${SITE_ORIGIN}${PAGES.registration.path}`
+      : `Meeting page: ${SITE_ORIGIN}${PAGES.registration.path}`,
   ];
 }
 
@@ -159,7 +157,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         heading: "Meetings",
         links: meetings
           .flatMap((meeting) =>
-            meetingPages(meeting, withProgram).map(({ kind, path }) => ({
+            meetingPages(meeting, withProgram, upcoming[0]?.slug).map(({ kind, path }) => ({
               title: kind === "meeting" ? meeting.name : `${meeting.name}: ${kind}`,
               url: `${SITE_ORIGIN}${path}`,
             })),

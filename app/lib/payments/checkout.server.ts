@@ -42,6 +42,11 @@ export function paymentProvider(env: Env, fetcher: typeof fetch = fetch): Paymen
   return createPayPal({ clientId, clientSecret, webhookId, live }, fetcher);
 }
 
+/** The provider online payment would go to, before there is a cart (payChoice): a test meeting's is the pretend one. */
+export function onlinePayLabel(env: Env, isTest: boolean): string | null {
+  return (isTest ? createTestPayment() : paymentProvider(env))?.label ?? null;
+}
+
 /**
  * How a payer's cart for a meeting is paid, for the registration page: the provider's name for the Pay button, and
  * whether it is the pretend one. Decided on the server from the meeting and its fees (PaymentChannel), never from

@@ -14,7 +14,7 @@ import { PARENT_ORGANIZATION } from "./brand";
 import type { PageSearch, PlatformSettings } from "./data-access";
 import { CATEGORY_PATHS } from "./document-nav";
 import { MEETING_ZONE, centralDay, meetingDay, splitName } from "./format";
-import { isVirtualPlace } from "./meeting-display";
+import { dateRange, isVirtualPlace, venueLine } from "./meeting-display";
 
 type RootData = { settings?: PlatformSettings; origin?: string };
 type Matches = ReadonlyArray<{ id: string; loaderData?: unknown } | undefined>;
@@ -259,6 +259,22 @@ interface MeetingFacts {
   venueName: string | null;
   venueAddress?: string | null;
   city: string | null;
+  /** What registering costs now, while it is open (publicFacts). */
+  offers?: Array<{ name: string; amountCents: number; currency: string; full: boolean }>;
+}
+
+/** The home page's title and description while a meeting is coming up, from what its row has. */
+export function nextMeetingSummary(full: string, meeting: MeetingFacts) {
+  const dates = dateRange(
+    meeting.meetingStartsAt ? new Date(meeting.meetingStartsAt) : null,
+    meeting.meetingEndsAt ? new Date(meeting.meetingEndsAt) : null,
+  );
+  const facts = [dates, venueLine(meeting.venueName, meeting.city)].filter(Boolean);
+  return {
+    // The place is left to the description: a title this long is cut in results.
+    name: [meeting.name, dates].filter(Boolean).join(", "),
+    description: `The ${meeting.name} of the ${full}${facts.length ? `: ${facts.join(", ")}` : ""}.`,
+  };
 }
 
 /**
@@ -293,6 +309,17 @@ export function meetingLd(labels: SiteLabels, edition: MeetingFacts, path: strin
             : locality,
         }),
     organizer: { "@type": "Organization", name: labels.name, url: `${SITE_ORIGIN}/` },
+    offers: edition.offers?.length
+      ? edition.offers.map((offer) =>
+          thing("Offer", {
+            name: offer.name,
+            price: (offer.amountCents / 100).toFixed(2),
+            priceCurrency: offer.currency.toUpperCase(),
+            url,
+            availability: `https://schema.org/${offer.full ? "SoldOut" : "InStock"}`,
+          }),
+        )
+      : undefined,
   });
 }
 

@@ -6,10 +6,17 @@ import { ButtonLink } from "capsomer/react/link";
 import { Empty } from "capsomer/react/empty";
 import { RichText } from "capsomer/react/trusted-html";
 import { wrapRendered } from "@drdustinedwards/site-helpers/stored-render";
+import { KeyDates } from "~/components/key-dates";
 import { formatDeadline } from "~/lib/format";
 import { dateRange, mapHref, venueLine } from "~/lib/meeting-display";
 import type { RegistrationInfo as Info } from "~/lib/registration-info.server";
 import { PAGES } from "~/lib/page-names";
+import {
+  ABSTRACT_LEVEL_LABELS,
+  ABSTRACT_LEVELS,
+  PRESENTATION_PREFERENCE_LABELS,
+  PRESENTATION_PREFERENCES,
+} from "~/lib/vocab";
 
 /** The fees and add-ons, as the database has them: the early price and the day it ends beside the full one when any
  * has one. */
@@ -75,6 +82,19 @@ const Dates = ({ rows }: { rows: [string, string | null][] }) => (
   </dl>
 );
 
+const Names = ({ title, names }: { title: string; names: { id: string; name: string }[] }) => (
+  <>
+    <Title as="h3" size={5}>
+      {title}
+    </Title>
+    <ul className="ri-names">
+      {names.map((item) => (
+        <li key={item.id}>{item.name}</li>
+      ))}
+    </ul>
+  </>
+);
+
 /**
  * A meeting's Registration Information, laid out as the old site's Registration page: the meeting under the title,
  * registration and abstract submission side by side, then the meeting's own text from Carrel.
@@ -109,6 +129,8 @@ export function RegistrationInfo({ meeting, page }: Info) {
         ) : null}
       </Stack>
 
+      <KeyDates steps={meeting.keyDates} />
+
       <div className="ri-columns">
         <section className="ri-part" aria-labelledby="ri-register">
           <Title as="h2" id="ri-register" size={4}>
@@ -122,6 +144,10 @@ export function RegistrationInfo({ meeting, page }: Info) {
             <p className="ri-note">
               Registration fees are not refunded after {formatDeadline(meeting.refundsEndAt)}.
             </p>
+          ) : null}
+          {meeting.payOnline ? <Dates rows={[["Online payment", meeting.payOnline]]} /> : null}
+          {meeting.paymentInstructions ? (
+            <p className="pay-instructions">{meeting.paymentInstructions}</p>
           ) : null}
           {meeting.registration === "open" ? (
             <>
@@ -150,8 +176,26 @@ export function RegistrationInfo({ meeting, page }: Info) {
             rows={[
               ["Deadline", dated(meeting.submissionDeadline)],
               ["Word limit", `${meeting.wordLimit} words`],
+              ["Levels", ABSTRACT_LEVELS.map((level) => ABSTRACT_LEVEL_LABELS[level]).join(", ")],
+              [
+                "Oral or poster",
+                PRESENTATION_PREFERENCES.map((p) => PRESENTATION_PREFERENCE_LABELS[p]).join(", "),
+              ],
             ]}
           />
+          {meeting.topics.length > 0 ? (
+            <Names title="Topics" names={meeting.topics.map((name) => ({ id: name, name }))} />
+          ) : null}
+          {meeting.studentAwards.length > 0 ? (
+            <>
+              <Names title="Student Awards" names={meeting.studentAwards} />
+              <div>
+                <ButtonLink to={PAGES.awards.path} size="sm">
+                  {PAGES.awards.name}
+                </ButtonLink>
+              </div>
+            </>
+          ) : null}
           {meeting.submission === "open" ? (
             <div>
               <ButtonLink to={`/submit/${meeting.slug}`} size="lg">

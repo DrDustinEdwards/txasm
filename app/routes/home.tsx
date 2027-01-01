@@ -5,7 +5,15 @@ import { RichText } from "capsomer/react/trusted-html";
 import { wrapRendered } from "@drdustinedwards/site-helpers/stored-render";
 import { useRouteLoaderData } from "react-router";
 import { jsonLd } from "@drdustinedwards/site-helpers/schema";
-import { pageHead, siteLabels, siteLabelsOf, siteLd, siteNameOf } from "~/lib/site-meta";
+import {
+  meetingLd,
+  nextMeetingSummary,
+  pageHead,
+  siteLabels,
+  siteLabelsOf,
+  siteLd,
+  siteNameOf,
+} from "~/lib/site-meta";
 import type { Route } from "./+types/home";
 import type { loader as rootLoader } from "~/root";
 import { getDataAccess } from "~/lib/data-access";
@@ -14,6 +22,9 @@ import { pagePreviewContext } from "~/lib/preview-context";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { MeetingBand, UpcomingBand } from "~/components/meeting-band";
 import { abstractsLabel, belongsTo } from "~/lib/meeting-display";
+import { publicFacts } from "~/lib/registration-info.server";
+import { KeyDates } from "~/components/key-dates";
+import { PAGES } from "~/lib/page-names";
 import homeStyles from "~/styles/home-officers.css?url";
 
 export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: homeStyles }];
@@ -32,6 +43,12 @@ export async function loader({ context }: Route.LoaderArgs) {
     da.editions.listUpcoming(),
     da.editions.listPublic(),
   ]);
+  let next = null;
+  if (upcoming[0]) {
+    const edition = await da.editions.get(upcoming[0].slug);
+    const fees = await da.registrationCategories.listOpen(edition.id);
+    next = { ...upcoming[0], ...publicFacts(edition, fees) };
+  }
   const latest = meetings[0] ?? null;
   let latestHasProgram = false;
   if (latest) {
@@ -50,23 +67,31 @@ export async function loader({ context }: Route.LoaderArgs) {
       ? { title: page.title, description: page.description, searchFields: page.searchFields }
       : page,
     about: page ? wrapRendered(page.html, page.renderVersion) : null,
-    next: upcoming[0] ?? null,
+    next,
     latest: latest ? { ...latest, hasProgram: latestHasProgram } : null,
   };
 }
 
+// While a meeting is coming up, search and share cards say which, when, and where; else the stored page's own words.
 export function meta({ matches, loaderData }: Route.MetaArgs) {
+  const labels = siteLabels(matches);
+  const next = loaderData?.next;
+  const summary = next ? nextMeetingSummary(labels.full, next) : null;
+  const search = loaderData?.page?.searchFields;
+  const event = next ? meetingLd(labels, next, PAGES.registration.path) : null;
   return [
     ...pageHead(matches, {
       path: "/",
-      name: loaderData?.page?.title ?? siteNameOf(matches),
+      name: summary?.name ?? loaderData?.page?.title ?? siteNameOf(matches),
       description:
-        loaderData?.page?.description ||
-        `The ${siteLabels(matches).full}: meetings, abstracts, awards, and newsletters.`,
-      fullTitle: true,
-      search: loaderData?.page?.searchFields,
+        summary?.description ??
+        (loaderData?.page?.description ||
+          `The ${labels.full}: meetings, abstracts, awards, and newsletters.`),
+      fullTitle: !summary,
+      search: summary && search ? { ...search, searchTitle: undefined } : search,
     }),
     jsonLd(siteLd(matches)),
+    ...(event ? [jsonLd(event)] : []),
   ];
 }
 
@@ -120,7 +145,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <Stack gap={8}>
       {next ? (
-        <UpcomingBand meeting={next} />
+        <>
+          <UpcomingBand meeting={next} />
+          <KeyDates steps={next.keyDates} />
+        </>
       ) : latest ? (
         <MeetingBand
           meeting={latest}

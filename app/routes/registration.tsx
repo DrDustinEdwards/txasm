@@ -15,10 +15,16 @@ export const headers = () => publicPageHeaders();
 // The next meeting's Registration Information, at /registration as on the old site (lib/registration-info.server.ts).
 // Once it has passed, its old address (/registration-2026-spring) goes to the meeting's page (routes/registration-archive.tsx).
 export async function loader({ context }: Route.LoaderArgs) {
-  const da = getDataAccess(context.get(cloudflareContext).env);
+  const { env } = context.get(cloudflareContext);
+  const da = getDataAccess(env);
   const [next] = await da.editions.listUpcoming();
   if (!next) return null;
-  return registrationInfo(da, await da.editions.get(next.slug), context.get(pagePreviewContext));
+  return registrationInfo(
+    da,
+    env,
+    await da.editions.get(next.slug),
+    context.get(pagePreviewContext),
+  );
 }
 
 export function meta({ matches, loaderData }: Route.MetaArgs) {
