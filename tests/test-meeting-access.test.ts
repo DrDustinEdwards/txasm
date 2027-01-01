@@ -145,6 +145,7 @@ test("people who run the meeting or hold a role in it open it without the link; 
   assert.equal(da.testMeetings.mayEnter(chairOfB, a.id), false);
   assert.equal(da.testMeetings.mayEnter(officer, a.id), true);
   assert.equal(da.testMeetings.mayEnter(reviewer, a.id), true);
+  assert.equal(da.testMeetings.mayEnter(reviewer, b.id), false);
   assert.equal(da.testMeetings.mayEnter({ userId: "x", grants: [] } as never, a.id), false);
 });
 
