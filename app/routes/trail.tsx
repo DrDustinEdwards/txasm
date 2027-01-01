@@ -127,7 +127,7 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
                 <span className="trail-meeting-name">
                   {href ? <Link to={href}>{label}</Link> : label}
                   {footnote ? mark(footnote.n) : null}
-                </span>
+                </span>{" "}
                 <PlaceCell place={placeLine(m)} />
               </li>
             );
@@ -159,7 +159,7 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
         <ul className="trail-meetings trail-national">
           {national.map((n) => (
             <li key={n.id}>
-              <span className="trail-meeting-name">{n.year}</span>
+              <span className="trail-meeting-name">{n.year}</span>{" "}
               <span className="trail-meeting-place">
                 {n.city}: {n.name}
               </span>

@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { Stack } from "capsomer/react/stack";
 import { Text } from "capsomer/react/text";
 import { Pill } from "capsomer/react/status";
@@ -22,7 +23,7 @@ export interface RegistrationRowData {
   items: Array<{ label: string; quantity: number; amountCents: number }>;
 }
 
-/** One registration in "Your registrations": what it pays for, its total, its payment, and Cancel until it is paid. */
+/** One registration in "Your registrations": what it pays for, its total, its payment, and Cancel Registration until it is paid. */
 export function RegistrationRow({
   row,
   changeable = false,
@@ -70,21 +71,36 @@ export function RegistrationRow({
           </ButtonLink>
         ) : null}
         {!changeable || row.paymentStatus === "paid" ? null : (
-          <ConfirmForm
-            intent="cancel"
-            fields={{ registrationId: row.id }}
-            confirm={{
-              title: `Cancel the registration of ${row.firstName} ${row.lastName}?`,
-              action: "Cancel Registration",
-              cancelLabel: "Keep Registration",
-            }}
-            label={`Cancel the registration of ${row.firstName} ${row.lastName}`}
-          >
-            Cancel
-          </ConfirmForm>
+          <CancelRegistration id={row.id} name={`${row.firstName} ${row.lastName}`} />
         )}
       </span>
     </li>
+  );
+}
+
+/** Cancel one registration, after asking. The registration page's action does it, whichever page shows the button. */
+export function CancelRegistration({
+  id,
+  name,
+  ...post
+}: {
+  id: string;
+  name: string;
+} & Pick<ComponentProps<typeof ConfirmForm>, "action" | "fetcher" | "variant">) {
+  return (
+    <ConfirmForm
+      intent="cancel"
+      fields={{ registrationId: id }}
+      confirm={{
+        title: `Cancel the registration of ${name}?`,
+        action: "Cancel Registration",
+        cancelLabel: "Keep Registration",
+      }}
+      label={`Cancel Registration of ${name}`}
+      {...post}
+    >
+      Cancel Registration
+    </ConfirmForm>
   );
 }
 

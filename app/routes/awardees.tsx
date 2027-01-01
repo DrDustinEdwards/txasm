@@ -135,12 +135,13 @@ export default function Awardees({ loaderData }: Route.ComponentProps) {
             <ul className="aw-people aw-hits">
               {results.map((r) => (
                 <li key={r.id}>
-                  <span className="aw-who">{r.personName}</span>
-                  <span className="aw-where">{spaceSlashes(r.institution)}</span>
+                  {/* The spaces keep the parts apart in the Markdown copy, which reads no CSS. */}
+                  <span className="aw-who">{r.personName}</span>{" "}
+                  <span className="aw-where">{spaceSlashes(r.institution)}</span>{" "}
                   <span>
                     <Link to={`/awards/${r.awardSlug}`}>{r.awardName}</Link>, {formatYears(r.year)}
                     {r.placement ? `, ${r.placement}` : ""}
-                  </span>
+                  </span>{" "}
                   <span className="aw-with">
                     {r.mentor ? <>Mentor: {spaceSlashes(r.mentor)}</> : ""}
                   </span>

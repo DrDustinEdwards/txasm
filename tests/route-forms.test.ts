@@ -361,7 +361,8 @@ test("My Record shows released certificates to someone with no linked record", a
       } as never),
     ),
   );
-  assert.match(page, /Your record appears when/);
+  // The empty message is not for someone who has something listed.
+  assert.doesNotMatch(page, /Your record appears when/);
   assert.match(page, /href="\/certificates\/ed-1\/presentation\?key=k1"/);
 });
 

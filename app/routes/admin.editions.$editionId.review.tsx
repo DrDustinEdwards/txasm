@@ -37,7 +37,8 @@ import { formError } from "~/lib/form.server";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireChair, requireChairForm } from "~/lib/auth.server";
-import { ConflictOfInterestError, getDataAccess } from "~/lib/data-access";
+import { ConflictOfInterestError, getDataAccess, submissionWindow } from "~/lib/data-access";
+import type { OpenWork } from "~/lib/data-access/reminders";
 import "capsomer/disclosure.css";
 import "capsomer/pagination.css";
 import "~/styles/admin-pages.css";
@@ -84,19 +85,26 @@ const spec: ListSpec<Abstract> = {
   perPage: PER_PAGE,
 };
 
+// The reminder panel shows how much each person has left, not which abstracts.
+const counted = (work: OpenWork[]) =>
+  work.map((p) => ({ userId: p.userId, name: p.name, email: p.email, open: p.open.length }));
+
 export async function loader({ request, context, params }: Route.LoaderArgs) {
   const { actor } = await requireChair(request, params.editionId);
   const { env } = context.get(cloudflareContext);
   const da = getDataAccess(env);
-  // Six independent reads, side by side: one after another, each was a trip to the database the page waited on.
-  const [edition, abstracts, reviewers, assignments, owing, lastRun] = await Promise.all([
-    da.editions.getById(actor, params.editionId),
-    da.abstracts.listForEdition(actor, params.editionId),
-    da.roles.listReviewersForEdition(actor, params.editionId),
-    da.reviews.listAssignmentsForEdition(actor, params.editionId),
-    da.reminders.openWork(actor, params.editionId, "reviewer"),
-    da.emailLog.lastRun(actor, params.editionId, "reviewer_reminder"),
-  ]);
+  // Eight independent reads, side by side: one after another, each was a trip to the database the page waited on.
+  const [edition, abstracts, reviewers, assignments, owing, lastRun, drafts, draftsLastRun] =
+    await Promise.all([
+      da.editions.getById(actor, params.editionId),
+      da.abstracts.listForEdition(actor, params.editionId),
+      da.roles.listReviewersForEdition(actor, params.editionId),
+      da.reviews.listAssignmentsForEdition(actor, params.editionId),
+      da.reminders.openWork(actor, params.editionId, "reviewer"),
+      da.emailLog.lastRun(actor, params.editionId, "reviewer_reminder"),
+      da.reminders.openDrafts(actor, params.editionId),
+      da.emailLog.lastRun(actor, params.editionId, "draft_reminder"),
+    ]);
 
   const { matching: _matching, ...list } = queryList(abstracts, new URL(request.url), spec);
   const rows = list.rows;
@@ -106,13 +114,13 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     reviewers,
     assignments: assignments.filter((a) => shownIds.has(a.abstractId)),
     list,
-    owing: owing.map((p) => ({
-      userId: p.userId,
-      name: p.name,
-      email: p.email,
-      open: p.open.length,
-    })),
+    owing: counted(owing),
     lastRun,
+    // Null outside the submission window, when drafts cannot be finished and nobody is reminded.
+    drafts:
+      submissionWindow(edition) === "open"
+        ? { people: counted(drafts), lastRun: draftsLastRun }
+        : null,
     // Over every assignment the chair may see, not only the ones in the table's current page or filter.
     progress: reviewProgress(assignments),
   };
@@ -123,14 +131,14 @@ export async function action({ request, params }: Route.ActionArgs) {
   const abstractId = String(form.get("abstractId") ?? "");
 
   try {
-    if (intent === "remind") {
+    if (intent === "remind" || intent === "remind-drafts") {
       const edition = await da.editions.getById(actor, params.editionId);
       const sent = await remindOpenWork(
         env,
         da,
         actor,
         edition,
-        "reviewer",
+        intent === "remind" ? "reviewer" : "author",
         String(form.get("note") ?? ""),
       );
       return { ok: sent.summary };
@@ -213,7 +221,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 }
 
 export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
-  const { edition, list, reviewers, assignments, owing, lastRun } = loaderData;
+  const { edition, list, reviewers, assignments, owing, lastRun, drafts } = loaderData;
   const actionData = useActionData<typeof action>();
   const rowError = actionData && "error" in actionData ? actionData : null;
   const status = useActionStatus(
@@ -457,6 +465,9 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
 
       {assignments.length > 0 || owing.length > 0 ? (
         <ReminderPanel noun="reviewers" people={owing} lastRun={lastRun} />
+      ) : null}
+      {drafts ? (
+        <ReminderPanel noun="authors" people={drafts.people} lastRun={drafts.lastRun} />
       ) : null}
     </AdminPage>
   );

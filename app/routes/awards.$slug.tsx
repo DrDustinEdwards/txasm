@@ -112,9 +112,10 @@ export default function AwardPage({ loaderData }: Route.ComponentProps) {
                       <ul className="aw-people" data-plain={plain || undefined}>
                         {bucket.recipients.map((r) => (
                           <li key={r.id}>
-                            {plain ? null : <span className="aw-place">{r.placement}</span>}
-                            <span className="aw-who">{r.personName}</span>
-                            <span className="aw-where">{spaceSlashes(r.institution)}</span>
+                            {/* The spaces keep the parts apart in the Markdown copy, which reads no CSS. */}
+                            {plain ? null : <span className="aw-place">{r.placement}</span>}{" "}
+                            <span className="aw-who">{r.personName}</span>{" "}
+                            <span className="aw-where">{spaceSlashes(r.institution)}</span>{" "}
                             <span className="aw-with">
                               {r.mentor ? <>Mentor: {spaceSlashes(r.mentor)}</> : ""}
                             </span>

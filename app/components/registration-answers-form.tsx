@@ -11,7 +11,7 @@ export function RegistrationAnswersForm({ row }: { row: AnswersRow }) {
     <IntentForm
       intent="answers"
       fields={{ registrationId: row.id }}
-      submit="Save Answers"
+      submit="Save Details"
       size="sm"
       gap={4}
     >

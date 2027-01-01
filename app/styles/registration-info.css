@@ -13,6 +13,9 @@
   font-weight: var(--weight-regular);
   color: var(--muted);
 }
+.ri-address {
+  margin: 0;
+}
 .ri-columns {
   display: grid;
   gap: var(--space-7);

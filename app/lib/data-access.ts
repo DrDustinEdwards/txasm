@@ -88,7 +88,7 @@ export {
   readsMeeting,
 } from "./data-access/core";
 export type { Actor, OfficerArea } from "./data-access/core";
-export { authorMayEdit, submissionWindow } from "./data-access/abstract-rules";
+export { authorMayEdit, isBlankDraft, submissionWindow } from "./data-access/abstract-rules";
 export { finishesDraft } from "./data-access/own-abstract";
 export { refundsEndAt, registrationWindow } from "./data-access/registrations";
 export type { Payment, SettleOutcome } from "./data-access/payments";

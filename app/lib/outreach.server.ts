@@ -9,6 +9,7 @@ import {
   announcementEmail,
   type EmailContent,
   decisionEmail,
+  draftReminderEmail,
   presenterReminderEmail,
   presenterTimesEmail,
   reviewReminderEmail,
@@ -77,26 +78,63 @@ async function sendLogged(
   return result;
 }
 
+const REMINDER_KINDS = {
+  reviewer: "reviewer_reminder",
+  judge: "judge_reminder",
+  author: "draft_reminder",
+} as const;
+
 /**
- * Emails each reviewer or judge who has not finished the list of what is left, and logs each send. A person emailed in
- * the last 12 hours is skipped, so a second click does not send twice; one click mails at most MAIL_BATCH people.
+ * Emails each reviewer, judge, or author who has not finished the list of what is left, and logs each send. A person
+ * emailed in the last 12 hours is skipped, so a second click does not send twice; one click mails at most MAIL_BATCH
+ * people.
  */
 export async function remindOpenWork(
   env: Env,
   da: DataAccess,
   actor: Actor,
-  edition: { id: string; name: string; reviewDeadline: Date | null },
-  role: ReminderRole,
+  edition: {
+    id: string;
+    name: string;
+    reviewDeadline: Date | null;
+    submissionDeadline?: Date | null;
+  },
+  role: ReminderRole | "author",
   note: string,
 ): Promise<{ summary: string }> {
-  const kind = role === "judge" ? "judge_reminder" : "reviewer_reminder";
+  const kind = REMINDER_KINDS[role];
   const [work, recent] = await Promise.all([
-    da.reminders.openWork(actor, edition.id, role),
+    role === "author"
+      ? da.reminders.openDrafts(actor, edition.id)
+      : da.reminders.openWork(actor, edition.id, role),
     da.emailLog.lastSent(actor, edition.id, kind, new Date(Date.now() - RECENT_MS)),
   ]);
   const fresh = work.filter((person) => recent.get(person.email.toLowerCase())?.outcome !== "sent");
   const batch = fresh.slice(0, MAIL_BATCH);
-  const url = `${env.BETTER_AUTH_URL}${role === "judge" ? "/judging" : "/review"}`;
+  const mailFor = (open: (typeof work)[number]["open"]) => {
+    const titles = open.map((item) => item.title);
+    if (role === "author") {
+      const page = open.length === 1 ? `/abstracts/${open[0].abstractId}/edit` : "/my/abstracts";
+      return draftReminderEmail({
+        meetingName: edition.name,
+        titles,
+        deadline: formatDeadline(edition.submissionDeadline),
+        note,
+        url: `${env.BETTER_AUTH_URL}${page}`,
+      });
+    }
+    return reviewReminderEmail({
+      meetingName: edition.name,
+      who: role,
+      titles,
+      due:
+        role === "reviewer" && edition.reviewDeadline
+          ? formatDeadline(edition.reviewDeadline)
+          : null,
+      note,
+      url: `${env.BETTER_AUTH_URL}${role === "judge" ? "/judging" : "/review"}`,
+    });
+  };
   const result = await sendLogged(
     env,
     da,
@@ -106,17 +144,7 @@ export async function remindOpenWork(
     batch.map((person) => ({
       to: person.email,
       name: person.name,
-      ...reviewReminderEmail({
-        meetingName: edition.name,
-        who: role,
-        titles: person.open.map((item) => item.title),
-        due:
-          role === "reviewer" && edition.reviewDeadline
-            ? formatDeadline(edition.reviewDeadline)
-            : null,
-        note,
-        url,
-      }),
+      ...mailFor(person.open),
     })),
   );
   const later = fresh.length - batch.length;

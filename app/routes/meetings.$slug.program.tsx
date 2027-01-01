@@ -61,10 +61,13 @@ export async function loader({ context, params }: Route.LoaderArgs) {
       : undefined;
   const archive = [printed?.program, printed?.book].filter((d) => d !== undefined);
   // Nothing built to show (no schedule, speakers or sponsors): the printed program is the program, so go to it, or with
-  // none to the meeting's page.
+  // none to a past meeting's page.
   const empty =
     program.days.length === 0 && program.speakers.length === 0 && program.sponsors.length === 0;
-  if (empty) {
+  const past = edition.status === "complete" || edition.status === "archived";
+  // A meeting still ahead stays here and says no program is posted: its page's Program button would otherwise lead back
+  // to itself.
+  if (empty && (archive[0] || past)) {
     throw redirect(archive[0]?.href ?? `/meetings/${edition.slug}`);
   }
   return {
@@ -79,7 +82,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
       venueAddress: edition.venueAddress,
       city: edition.city,
       // A past meeting's program says each day with its year.
-      past: edition.status === "complete" || edition.status === "archived",
+      past,
     },
     program,
   };

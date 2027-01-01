@@ -35,7 +35,9 @@ export const TEST_PAGE_HEADERS = {
   // Outranks Cache-Control at Cloudflare's edge (site-runtime EDGE_CACHE_HEADER), where the public layout asks for a day's
   // storage: a stored copy would be served to anyone, with no link.
   "Cloudflare-CDN-Cache-Control": "no-store",
-  "Referrer-Policy": "no-referrer",
+  // Not "no-referrer": under it a browser sends "Origin: null" with a plain form post, and the pay, change and
+  // sign-out forms on a freshly loaded test page were refused as cross-site. "same-origin" still tells other sites nothing.
+  "Referrer-Policy": "same-origin",
   "X-Robots-Tag": "noindex, nofollow",
 } as const;
 

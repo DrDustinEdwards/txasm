@@ -65,6 +65,8 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
   const auth = await getAuth(env);
+  // A signed-out visitor goes to sign-in and back, as on every private page.
+  await requireUser(request);
   const { headers } = request;
   // site-runtime sessionLookup: with the request, so this session's last use and place move with it, and
   // asResponse: false, or Better Auth answers with a Response and the page reads everyone as signed out.

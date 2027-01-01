@@ -7,7 +7,7 @@ import { Empty } from "capsomer/react/empty";
 import { RichText } from "capsomer/react/trusted-html";
 import { wrapRendered } from "@drdustinedwards/site-helpers/stored-render";
 import { formatDeadline } from "~/lib/format";
-import { dateRange, venueLine } from "~/lib/meeting-display";
+import { dateRange, mapHref, venueLine } from "~/lib/meeting-display";
 import type { RegistrationInfo as Info } from "~/lib/registration-info.server";
 import { PAGES } from "~/lib/page-names";
 
@@ -89,11 +89,24 @@ export function RegistrationInfo({ meeting, page }: Info) {
         <Title as="h1" size={2}>
           {PAGES.registration.name}
         </Title>
+        {/* The spaces keep the parts apart in the page's Markdown copy and llms-full.txt, which read no CSS. */}
         <p className="ri-meeting">
-          {meeting.name}
-          {where ? <span>{where}</span> : null}
-          {when ? <span>{when}</span> : null}
+          {meeting.name} {where ? <span>{where}</span> : null} {when ? <span>{when}</span> : null}
         </p>
+        {meeting.venueAddress ? (
+          <p className="ri-address">
+            <a href={mapHref(meeting.venueName, meeting.venueAddress, meeting.city)} rel="noopener">
+              {meeting.venueAddress}
+            </a>
+          </p>
+        ) : null}
+        {meeting.calendarHref ? (
+          <div>
+            <ButtonLink href={meeting.calendarHref} size="sm" download>
+              Add to Calendar
+            </ButtonLink>
+          </div>
+        ) : null}
       </Stack>
 
       <div className="ri-columns">
@@ -125,11 +138,7 @@ export function RegistrationInfo({ meeting, page }: Info) {
               <p className="ri-note">One account can register several people and pay once.</p>
             </>
           ) : (
-            <p className="ri-note">
-              {meeting.registration === "notYet"
-                ? "Registration is not open yet."
-                : "Registration is closed."}
-            </p>
+            <p className="ri-note">{meeting.registrationNote}</p>
           )}
         </section>
 
@@ -149,7 +158,10 @@ export function RegistrationInfo({ meeting, page }: Info) {
                 Submit Online
               </ButtonLink>
             </div>
-          ) : meeting.programOut ? (
+          ) : (
+            <p className="ri-note">{meeting.submissionNote}</p>
+          )}
+          {meeting.programOut ? (
             <div className="cap-cluster">
               <ButtonLink to={`/meetings/${meeting.slug}/program`} size="lg">
                 Program
@@ -160,13 +172,7 @@ export function RegistrationInfo({ meeting, page }: Info) {
                 </ButtonLink>
               ) : null}
             </div>
-          ) : (
-            <p className="ri-note">
-              {meeting.submission === "notYet"
-                ? "Abstract submission is not open yet."
-                : "Abstract submission is closed."}
-            </p>
-          )}
+          ) : null}
         </section>
       </div>
 

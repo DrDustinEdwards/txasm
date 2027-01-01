@@ -177,7 +177,14 @@ export function AffiliationsFieldset({
   const rows = useRows(affiliations, onChange);
   const oldIndex = (id: string) => rows.items.findIndex((r) => r.id === id);
   return (
-    <Panel title="Affiliations" id="affiliations">
+    <Panel
+      title={
+        <>
+          Affiliations <span className="cap-field-required">Required</span>
+        </>
+      }
+      id="affiliations"
+    >
       <Stack>
         <SortableList
           aria-label="Affiliations"

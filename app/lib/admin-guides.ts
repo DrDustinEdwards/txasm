@@ -185,6 +185,11 @@ export const GUIDES: Guide[] = [
         page: "overview",
       },
       {
+        title: "Remind Authors With Drafts",
+        text: "Before the deadline, open Remind Authors on Abstracts to email those who have not submitted.",
+        page: "reviewers",
+      },
+      {
         title: "Assign Reviewers",
         text: `When submission closes, change the stage to ${STAGE.review}. On Abstracts, use Assign Automatically to spread the work evenly around every conflict of interest, or assign by hand.`,
         page: "reviewers",

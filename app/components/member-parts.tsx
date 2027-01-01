@@ -6,6 +6,8 @@ import { Text, Title } from "capsomer/react/text";
 import { RichText } from "capsomer/react/trusted-html";
 import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import { CERTIFICATE_KIND_NAMES, type CertificateKind } from "~/lib/data-access/certificates";
+import type { AbstractStatus } from "~/lib/vocab";
+import { MY_PAGES } from "~/lib/page-names";
 import "capsomer/breadcrumb.css";
 import "~/styles/member.css";
 
@@ -33,6 +35,12 @@ export function MemberHead({
   );
 }
 
+/** The words on the link that opens one's own abstract: never "Edit" for one that cannot be edited. */
+export function abstractLinkLabel(status: AbstractStatus, editable: boolean) {
+  if (!editable) return "View";
+  return status === "draft" ? "Continue" : "View or Edit";
+}
+
 // An abstract's title as the link a list row opens it with; the title is rich text.
 export function RowTitle({ to, html, fallback }: { to: string; html: string; fallback: string }) {
   return (
@@ -44,24 +52,24 @@ export function RowTitle({ to, html, fallback }: { to: string; html: string; fal
   );
 }
 
-const MY_PAGES = [
-  { to: "/my/abstracts", label: "My Abstracts" },
-  { to: "/my/registrations", label: "My Registrations" },
-  { to: "/my/record", label: "My Record" },
-] as const;
-
 // The member's own pages side by side, on every one of them, so no page leaves the next one to be found in the account
 // menu: abstracts, registrations (with the check-in code) and the record (with certificates).
-export function MyPagesNav({ current }: { current: (typeof MY_PAGES)[number]["to"] }) {
+export function MyPagesNav({ current }: { current: (typeof MY_PAGES)[number]["href"] }) {
   return (
     <nav aria-label="My pages" className="cap-cluster">
       {MY_PAGES.map((page) =>
-        page.to === current ? (
-          <Text key={page.to} as="span" weight="strong" aria-current="page">
+        page.href === current ? (
+          <Text
+            key={page.href}
+            as="span"
+            weight="strong"
+            className="member-tap"
+            aria-current="page"
+          >
             {page.label}
           </Text>
         ) : (
-          <Link key={page.to} to={page.to}>
+          <Link key={page.href} to={page.href} className="member-tap">
             {page.label}
           </Link>
         ),

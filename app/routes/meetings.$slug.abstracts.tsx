@@ -128,10 +128,12 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
         {edition.listNote ? <Text tone="muted">{edition.listNote}</Text> : null}
         {reading.length > 0 ? (
           <div className="cap-cluster">
-            {reading.map((doc) => (
-              <ButtonLink key={doc.href} to={doc.href}>
-                {doc.label}
-              </ButtonLink>
+            {reading.map((doc, i) => (
+              <Fragment key={doc.href}>
+                {/* The spaces here and in each row keep the parts apart in the Markdown copy, which reads no CSS. */}
+                {i > 0 ? " " : null}
+                <ButtonLink to={doc.href}>{doc.label}</ButtonLink>
+              </Fragment>
             ))}
           </div>
         ) : null}
@@ -186,11 +188,11 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
                 <ul className="abstract-rows" aria-labelledby={`topic-${i}`}>
                   {group.abstracts.map((abstract) => (
                     <li key={abstract.id} className="abstract-row">
-                      <span className="abstract-row-code">{abstract.code ?? abstract.number}</span>
+                      <span className="abstract-row-code">{abstract.code ?? abstract.number}</span>{" "}
                       <span className="abstract-row-main">
                         <Link to={`/meetings/${edition.slug}/abstracts/${abstract.id}`}>
                           <RichText as="span" html={abstract.title} />
-                        </Link>
+                        </Link>{" "}
                         {abstract.authors.length > 0 ? (
                           <span className="abstracts-authors">
                             {abstract.authors.map((a, i) => (
@@ -201,7 +203,7 @@ export default function MeetingAbstracts({ loaderData }: Route.ComponentProps) {
                             ))}
                           </span>
                         ) : null}
-                      </span>
+                      </span>{" "}
                       <span className="abstract-row-type">{typeLabel(abstract)}</span>
                     </li>
                   ))}

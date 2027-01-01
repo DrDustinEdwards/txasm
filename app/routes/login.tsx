@@ -241,7 +241,14 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
 
               <Stack as={Form} method="post" noValidate>
                 {next ? <input type="hidden" name="next" value={next} /> : null}
-                <Field id="email" label="Email address" error={error ?? undefined} announce>
+                <Field
+                  id="email"
+                  label="Email address"
+                  // A first visit needs no separate sign-up, and nothing else on the page says so.
+                  help={reauth ? undefined : "New here? The link makes your account."}
+                  error={error ?? undefined}
+                  announce
+                >
                   <input
                     ref={inputRef}
                     name="email"

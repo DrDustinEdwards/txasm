@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import * as schema from "../../db/schema";
+import { isBlankDraft, submissionWindow } from "./abstract-rules";
 import { type Actor, type DB, ForbiddenError, isChair } from "./core";
 import { loadEntries, loadSheetTotals } from "./judging-facts";
 import { abstractsTiedTo, ownAbstractIds } from "./own-abstract";
@@ -10,13 +11,13 @@ export interface OpenWork {
   userId: string;
   name: string | null;
   email: string;
-  /** The abstracts this person has still to review or score. */
-  open: { assignmentId: string; abstractId: string; title: string }[];
+  /** The abstracts this person has still to review, score, or submit. */
+  open: { assignmentId?: string; abstractId: string; title: string }[];
 }
 
-// Who has not finished: each reviewer's reviews that are not sent, each judge's score sheets still to score, so
-// the chair can email them what is left. A chair's own abstracts are left out, as everywhere the chair reads who judges
-// or reviews them.
+// Who has not finished: each reviewer's reviews that are not sent, each judge's score sheets still to score, and each
+// author's drafts that are not submitted, so the chair can email them what is left. A chair's own abstracts are left out
+// of the reviewers' and judges' lists, as everywhere the chair reads who judges or reviews them.
 export function createReminders(db: DB) {
   // A judge's sheet is due until it is scored under the rubric of the presentation's format, the test the judge's own
   // list uses. A presentation not yet set as oral or poster, or no longer in the competition, has no sheet to fill in.
@@ -37,6 +38,41 @@ export function createReminders(db: DB) {
   }
 
   return {
+    // Only while submission is open, and only a draft its author can finish: one an organizer started is the
+    // organizers' to finish (abstracts-entered.ts), and a blank one holds nothing to come back to.
+    async openDrafts(actor: Actor, editionId: string): Promise<OpenWork[]> {
+      if (!isChair(actor, editionId)) throw new ForbiddenError();
+      const edition = await db.query.edition.findFirst({
+        where: eq(schema.edition.id, editionId),
+      });
+      if (!edition || submissionWindow(edition) !== "open") return [];
+      const rows = await db
+        .select({
+          abstractId: schema.abstract.id,
+          title: schema.abstract.title,
+          bodyText: schema.abstract.bodyText,
+          categoryId: schema.abstract.categoryId,
+          level: schema.abstract.level,
+          userId: schema.user.id,
+          name: schema.user.name,
+          email: schema.user.email,
+        })
+        .from(schema.abstract)
+        .innerJoin(schema.user, eq(schema.user.id, schema.abstract.submitterId))
+        .where(
+          and(
+            eq(schema.abstract.editionId, editionId),
+            eq(schema.abstract.status, "draft"),
+            isNull(schema.abstract.enteredById),
+          ),
+        )
+        .orderBy(asc(schema.user.email), asc(schema.abstract.title));
+      return group(
+        rows.filter((row) => !isBlankDraft(row)),
+        new Set(),
+      );
+    },
+
     async openWork(actor: Actor, editionId: string, role: ReminderRole): Promise<OpenWork[]> {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
       const rows =
@@ -128,7 +164,7 @@ export function createReminders(db: DB) {
 
 function group(
   rows: {
-    assignmentId: string;
+    assignmentId?: string;
     abstractId: string;
     title: string;
     userId: string;

@@ -234,3 +234,63 @@ test("the admin home counts a deadline in Central calendar days", async () => {
   assert.equal(await daysTo(1, "00:30"), 1);
   assert.equal(await daysTo(2, "23:59"), 2);
 });
+
+test("a signed-out visitor to a file goes to sign-in, and to the account page comes back after it", async () => {
+  const certificate = await import("../app/routes/certificates.$editionId.$kind");
+  const account = await import("../app/routes/account");
+  const path = `/certificates/${EDITION}/award`;
+  const args = (at: string) =>
+    ({
+      request: request(at),
+      params: { editionId: EDITION, kind: "award" },
+      context: asRouteContext(),
+    }) as never;
+  const toFile = await refusal(() =>
+    certificate.middleware[0](args(path), () => certificate.loader(args(path))),
+  );
+  assert.equal(toFile?.headers.get("Location"), `/login`);
+  const toAccount = await refusal(() => account.loader(args("/account")));
+  assert.equal(toAccount?.headers.get("Location"), "/login?next=%2Faccount");
+});
+
+test("a refused file is handed to the loader, which throws it for the error page", async () => {
+  const { middleware, loader } =
+    await import("../app/routes/registrations.$registrationId.receipt");
+  const args = {
+    request: request("/registrations/no-such/receipt", "reader"),
+    params: { registrationId: "no-such" },
+    context: asRouteContext(),
+  } as never;
+  const response = await refusal(() => middleware[0](args, async () => loader(args)));
+  assert.equal(response?.status, 404);
+});
+
+test("starting an abstract opens the empty draft again, and a written one is left alone", async () => {
+  const { action } = await import("../app/routes/submit.$slug");
+  await db
+    .prepare(
+      "UPDATE edition SET status = 'submission_open', submission_opens_at = NULL, submission_deadline = NULL WHERE id = ?",
+    )
+    .bind(EDITION)
+    .run();
+  const edition = await db
+    .prepare("SELECT slug FROM edition WHERE id = ?")
+    .bind(EDITION)
+    .first<{ slug: string }>();
+  const start = async () =>
+    (
+      (await action({
+        request: post(`/submit/${edition!.slug}`, "reader", {}),
+        params: { slug: edition!.slug },
+        context: asRouteContext(),
+      } as never)) as Response
+    ).headers.get("Location");
+  const first = await start();
+  assert.match(first ?? "", /^\/abstracts\/.+\/edit$/);
+  assert.equal(await start(), first);
+  await db
+    .prepare("UPDATE abstract SET title = 'Written' WHERE id = ?")
+    .bind(first!.split("/")[2])
+    .run();
+  assert.notEqual(await start(), first);
+});

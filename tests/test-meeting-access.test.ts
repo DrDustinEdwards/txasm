@@ -168,7 +168,7 @@ test("an open page of a test meeting is kept out of caches, referrers and search
     (async () => new Response("page")) as never,
   )) as Response;
   assert.equal(response.headers.get("Cache-Control"), "private, no-store");
-  assert.equal(response.headers.get("Referrer-Policy"), "no-referrer");
+  assert.equal(response.headers.get("Referrer-Policy"), "same-origin");
   assert.equal(response.headers.get("X-Robots-Tag"), "noindex, nofollow");
   assert.equal(response.headers.get("Cloudflare-CDN-Cache-Control"), "no-store");
   const denied = await refusal(() =>
@@ -204,7 +204,7 @@ test("the link sets one HttpOnly Secure cookie and moves on with the token gone 
   );
   for (const part of ["HttpOnly", "Secure", "SameSite=Lax", "Path=/"])
     assert.ok(cookie.includes(part), part);
-  assert.equal(response.headers.get("Referrer-Policy"), "no-referrer");
+  assert.equal(response.headers.get("Referrer-Policy"), "same-origin");
   assert.equal(response.headers.get("Cache-Control"), "private, no-store");
   assert.ok(!(response.headers.get("Location") ?? "").includes(a.token));
 });

@@ -60,7 +60,7 @@ export function MeetingBand({
           height={913}
           alt=""
           fetchPriority="high"
-        />
+        />{" "}
         <a
           className="mb-credit"
           href="https://commons.wikimedia.org/wiki/File:Escherichia_coli_O157-H7_CDC_ID-10071.tif"

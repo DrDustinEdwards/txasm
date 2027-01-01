@@ -40,11 +40,17 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
           </Title>
           <MyPagesNav current="/my/record" />
         </div>
-        <Empty
-          kind="nothing-yet"
-          title="Your record appears when your registration is paid or an organizer links your abstracts."
-          action={<Link to="/my/abstracts">See your submitted abstracts</Link>}
-        />
+        {certificates.length === 0 ? (
+          <Empty
+            kind="nothing-yet"
+            title="Your record appears when your registration is paid or an organizer links your abstracts."
+            action={
+              <Link to="/my/abstracts" className="member-tap">
+                See your submitted abstracts
+              </Link>
+            }
+          />
+        ) : null}
         {/* A certificate goes by the account and its addresses, so it needs no person record. */}
         <MyCertificates certificates={certificates} panel />
       </div>
@@ -52,7 +58,14 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
   }
   const { person, schools, officers, awards, mentored, abstracts, roles, membership } = record;
   const none =
-    officers.length + roles.length + awards.length + mentored.length + abstracts.length === 0;
+    officers.length +
+      roles.length +
+      awards.length +
+      mentored.length +
+      abstracts.length +
+      record.meetings.length +
+      certificates.length ===
+    0;
   return (
     <div className="member-page">
       <div className="member-head">
@@ -84,7 +97,7 @@ export default function MyRecord({ loaderData }: Route.ComponentProps) {
         abstracts={abstracts}
       />
 
-      {record?.meetings.length ? (
+      {record.meetings.length ? (
         <Panel title="Meetings" count={record.meetings.length}>
           <MeetingsList meetings={record.meetings} />
         </Panel>

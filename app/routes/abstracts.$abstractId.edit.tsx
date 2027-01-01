@@ -69,12 +69,13 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     (data.asChair || authorMayEdit(data.edition, data.abstract.status));
 
   const canSeeDecision = data.asChair || data.abstract.submitterId === actor.userId;
-  const [regions, categories, decision] = await Promise.all([
+  const [regions, categories, decision, slots] = await Promise.all([
     da.institutions.regionsOf(
       data.affiliations.filter((a) => a.region === null).map((a) => a.institution),
     ),
     da.abstractCategories.listForSubmission(data.abstract.editionId),
     canSeeDecision ? da.decisions.getForAbstract(actor, params.abstractId) : null,
+    da.program.slotsFor([params.abstractId]),
   ]);
 
   return {
@@ -116,6 +117,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     })),
     editable,
     decision,
+    slot: slots.get(params.abstractId) ?? null,
     own: data.abstract.submitterId === actor.userId,
     // An organizer finishing a draft they started for its author.
     finishing: finishesDraft(actor, data.abstract) && data.abstract.submitterId !== actor.userId,
@@ -292,6 +294,8 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
         edition={edition}
         categoryName={categories.find((c) => c.id === abstract.categoryId)?.name ?? null}
         decision={decision}
+        abstractId={abstract.id}
+        slot={loaderData.slot}
         authors={loaderData.authors}
         affiliations={loaderData.affiliations}
       />
@@ -302,6 +306,8 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
   // changes to it.
   const isDraft = (own || finishing) && abstract.status === "draft";
   const isRevise = own && abstract.status === "revise";
+  // Said again beside the disabled button: the count by the text box is far up the page.
+  const tooLong = overLimit ? "over-limit" : undefined;
   const sentAuthors = tickOnlyAffiliation(authors, affiliations.length);
 
   return (
@@ -389,6 +395,7 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
                 name="intent"
                 value="submit"
                 disabled={submitting || overLimit}
+                aria-describedby={tooLong}
                 className="cap-btn"
                 data-variant="primary"
               >
@@ -411,12 +418,18 @@ export default function EditAbstract({ loaderData }: Route.ComponentProps) {
               name="intent"
               value="submit"
               disabled={submitting || overLimit}
+              aria-describedby={tooLong}
               className="cap-btn"
               data-variant="primary"
             >
               {isRevise ? "Resubmit Abstract" : "Save Changes"}
             </button>
           )}
+          {tooLong ? (
+            <p id={tooLong} className="member-over">
+              {bodyWords - edition.wordLimit} over the {edition.wordLimit}-word limit.
+            </p>
+          ) : null}
           <Link to={back.href}>
             {own ? "Back to My Abstracts" : finishing ? "Finish Later" : "Back to Reviews"}
           </Link>

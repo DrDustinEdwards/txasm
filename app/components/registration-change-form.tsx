@@ -1,6 +1,7 @@
 import "capsomer/plan-choice.css";
 import { PlanChoice } from "capsomer/react/price-card";
 import { TextField } from "capsomer/react/field";
+import { ButtonLink } from "capsomer/react/link";
 import { Text } from "capsomer/react/text";
 import { formatMoney, moneyInputValue } from "@dustinedwards/site-runtime/money";
 import { AddonList } from "~/components/addon-list";
@@ -124,7 +125,12 @@ export function RegistrationChangeForm({
         intent="review"
         submit="Review Change"
         quiet={review !== null}
-        cancelTo={backTo}
+        // "Back", not the bar's usual "Cancel", which beside a registration reads as canceling it.
+        barNote={
+          <ButtonLink to={backTo} variant="link">
+            Back
+          </ButtonLink>
+        }
         key={review ? "review" : "edit"}
       >
         <FormSection

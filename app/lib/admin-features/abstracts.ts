@@ -32,6 +32,12 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
         page: "reviewers",
       },
       {
+        name: "Draft Reminders",
+        text: "While submission is open, email authors whose abstracts are still drafts. Nobody is emailed twice within 12 hours.",
+        tag: "Chairs",
+        page: "reviewers",
+      },
+      {
         name: "Student Awards Entry",
         text: "Undergraduate and graduate students can enter the student award competition when they submit.",
         tag: "Signed In",

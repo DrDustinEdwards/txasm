@@ -104,7 +104,7 @@ function PastOfficersTabs({ tabs }: { tabs: PastOfficerTab[] }) {
 function Contact({ officer }: { officer: Officer }) {
   return (
     <span className="ho-contact">
-      {officer.phone ? <a href={`tel:${officer.phone}`}>{officer.phone}</a> : null}
+      {officer.phone ? <a href={`tel:${officer.phone}`}>{officer.phone}</a> : null}{" "}
       {officer.email ? <a href={`mailto:${officer.email}`}>{officer.email}</a> : null}
     </span>
   );
@@ -141,11 +141,11 @@ export default function BranchOfficers({ loaderData }: Route.ComponentProps) {
             {officers.map((o) => (
               <li key={`${o.role}-${o.name}`}>
                 <span>
-                  <strong>{o.name}</strong>
-                  <span className="ho-inst">{o.role}</span>
-                  <span className="ho-inst">{o.affiliation}</span>
+                  {/* The spaces keep the parts apart in the Markdown copy, which reads no CSS. */}
+                  <strong>{o.name}</strong> <span className="ho-inst">{o.role}</span>{" "}
+                  <span className="ho-inst">{o.affiliation}</span>{" "}
                   {o.location ? <span className="ho-inst">{o.location}</span> : null}
-                </span>
+                </span>{" "}
                 <Contact officer={o} />
               </li>
             ))}
@@ -161,8 +161,7 @@ export default function BranchOfficers({ loaderData }: Route.ComponentProps) {
           <ul className="ho-board">
             {board.map((m) => (
               <li key={m.name}>
-                <strong>{m.name}</strong>
-                <span className="ho-inst">{m.institution}</span>
+                <strong>{m.name}</strong> <span className="ho-inst">{m.institution}</span>
               </li>
             ))}
           </ul>

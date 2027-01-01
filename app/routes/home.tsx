@@ -176,8 +176,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                   <a href={part.page}>{part.credit}</a>
                 </figcaption>
               </figure>
-              <strong>{part.name}</strong>
-              <span>{part.line}</span>
+              <strong>{part.name}</strong> <span>{part.line}</span>
             </li>
           ))}
         </ul>

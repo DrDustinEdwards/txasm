@@ -10,6 +10,17 @@ export function venueLine(venueName: string | null, city: string | null): string
     .join(", ");
 }
 
+/** A meeting's full place on one line: venue, street address and city, each that is set. */
+export const placeLine = (meeting: {
+  venueName: string | null;
+  venueAddress: string | null;
+  city: string | null;
+}) => venueLine(meeting.venueName, [meeting.venueAddress, meeting.city].filter(Boolean).join(", "));
+
+/** A map search for a venue's street address (Google's Maps URLs, no key), so a phone opens its directions. */
+export const mapHref = (venueName: string | null, venueAddress: string, city: string | null) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(placeLine({ venueName, venueAddress, city }))}`;
+
 /** Whether a meeting's place says it was held online ("Virtual", "Virtual Meeting"). */
 export const isVirtualPlace = (place: string | null): boolean => /\bvirtual\b/i.test(place ?? "");
 

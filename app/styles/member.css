@@ -251,6 +251,13 @@
   outline-offset: var(--focus-offset);
 }
 
+/* A link that stands on its own rather than in a sentence: a full target (44 px on a touch screen). */
+.member-tap {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
+}
+
 .member-reading p + p {
   margin-block-start: var(--space-4);
 }

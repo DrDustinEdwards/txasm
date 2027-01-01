@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import "capsomer/breadcrumb.css";
 import "~/styles/meetings.css";
 import { redirect } from "react-router";
@@ -105,9 +106,13 @@ export default function Meeting({ loaderData }: Route.ComponentProps) {
         {reading.length > 0 ? (
           <div className="cap-cluster">
             {reading.map((r, i) => (
-              <ButtonLink key={r.href} to={r.href} variant={i === 0 ? "primary" : undefined}>
-                {r.label}
-              </ButtonLink>
+              <Fragment key={r.href}>
+                {/* The space keeps the labels apart in the page's Markdown copy, which reads no CSS. */}
+                {i > 0 ? " " : null}
+                <ButtonLink to={r.href} variant={i === 0 ? "primary" : undefined}>
+                  {r.label}
+                </ButtonLink>
+              </Fragment>
             ))}
           </div>
         ) : null}

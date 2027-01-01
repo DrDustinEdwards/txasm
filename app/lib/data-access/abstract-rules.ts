@@ -54,6 +54,12 @@ export async function assertBeforeDeadline(db: DB, editionId: string) {
   return ed;
 }
 
+// A draft nothing was ever written in: the submit page opens it again instead of starting another, and nobody is
+// reminded about it.
+export const isBlankDraft = (
+  a: Pick<typeof schema.abstract.$inferSelect, "title" | "bodyText" | "categoryId" | "level">,
+) => !a.title && !a.bodyText && !a.categoryId && !a.level;
+
 // An abstract sent back for revision stays open to its author until the program is set (the meeting reaches
 // "scheduled"), whatever the submission deadline: the deadline governs new abstracts, not the answer to a decision.
 export function revisionOpen(ed: Pick<typeof schema.edition.$inferSelect, "status">): boolean {

@@ -8,7 +8,9 @@ import {
 } from "~/lib/vocab";
 import { RichText } from "capsomer/react/trusted-html";
 import { Banner } from "capsomer/react/banner";
-import { ButtonLink, Link } from "capsomer/react/link";
+import { ButtonLink } from "capsomer/react/link";
+import type { ComponentProps } from "react";
+import { AbstractSlotLine, slotCalendarHref } from "~/components/abstract-slot";
 import { Pill } from "capsomer/react/status";
 import {
   ABSTRACT_LEVEL_LABELS,
@@ -132,6 +134,8 @@ export function AbstractReadOnlyPage({
   edition,
   categoryName,
   decision,
+  abstractId,
+  slot,
   authors,
   affiliations,
   submittedBy,
@@ -146,6 +150,9 @@ export function AbstractReadOnlyPage({
   edition: { name: string; status: EditionStatus; submissionDeadline: Date | null };
   categoryName: string | null;
   decision: Parameters<typeof DecisionPanel>[0]["decision"];
+  abstractId: string;
+  /** Its time and room, once the program is published. */
+  slot: (ComponentProps<typeof AbstractSlotLine>["slot"] & { editionSlug: string }) | null;
   authors: Array<{
     firstName: string;
     lastName: string;
@@ -156,11 +163,14 @@ export function AbstractReadOnlyPage({
   /** For a co-author, who did not submit it: the person who did. */
   submittedBy?: string;
 }) {
+  // Oral, poster, or either is what the author asked for; once decided, the decision says which it is.
+  const decided =
+    Boolean(decision) || abstract.status === "accepted" || abstract.status === "rejected";
   return (
     <div className="member-page">
       <MemberHead
         crumbs={[{ label: "My Abstracts", href: "/my/abstracts" }, { label: "Abstract" }]}
-        title={<RichText as="span" html={abstract.title} fallback="Untitled abstract" />}
+        title={<RichText as="span" html={abstract.title} fallback="Untitled draft" />}
         facts={
           <>
             <span>{edition.name}</span>
@@ -173,24 +183,33 @@ export function AbstractReadOnlyPage({
               </span>
             ) : null}
             {categoryName ? <span>{categoryName}</span> : null}
-            <span>{PRESENTATION_PREFERENCE_LABELS[abstract.presentationPreference]}</span>
+            {decided ? null : (
+              <span>{PRESENTATION_PREFERENCE_LABELS[abstract.presentationPreference]}</span>
+            )}
           </>
         }
       />
       <DecisionPanel decision={decision} />
-      <Banner tone="neutral">
-        {submittedBy === undefined ? (
-          <>
-            {abstractLockedLine({
+      {slot ? (
+        <AbstractSlotLine slot={slot} calendarHref={slotCalendarHref(slot, abstractId)} />
+      ) : null}
+      <Banner
+        tone="neutral"
+        actions={
+          submittedBy === undefined ? (
+            <ButtonLink to="/contact" size="sm">
+              Contact the Branch
+            </ButtonLink>
+          ) : undefined
+        }
+      >
+        {submittedBy === undefined
+          ? abstractLockedLine({
               abstractStatus: abstract.status,
               edition: { ...edition, submissionOpensAt: null },
               when: (date) => formatDeadline(date) ?? "",
-            })}{" "}
-            To ask for a change, <Link to="/contact">contact the branch</Link>.
-          </>
-        ) : (
-          `${submittedBy || "Another author"} submitted this abstract and makes any changes to it.`
-        )}
+            })
+          : `${submittedBy || "Another author"} submitted this abstract and makes any changes to it.`}
       </Banner>
       <div className="member-reading">
         <ReadOnlyAbstract
