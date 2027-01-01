@@ -54,3 +54,13 @@ event for an ordinary recipient ever shows up in a queue, a consumer is a small 
    list; the log shows `suppression_sync` with `read` and `marked`.
 
 No queue, subscription or binding is needed. The migration (`0091_undeliverable_address`) adds one table and changes no row.
+
+# Reminders a chair sends
+
+No reminder runs on a schedule; a chair presses a button. Each lists who it reaches before sending, asks to confirm,
+logs one row per person under its own kind, skips anyone sent it in the last 12 hours, and mails at most 40 people a click.
+
+- **Reviewer, Judge, and Draft Reminders** share one panel and one send (`remindOpenWork`, `app/lib/outreach.server.ts`).
+  Reviewer and draft reminders are on a meeting's Abstracts page; judge reminders are on Judging.
+- **Draft Reminders** (`draft_reminder`) are offered only while submission is open, to the account that owns each draft.
+  Left out: a draft with no title, text, topic, or level, and one an organizer started.

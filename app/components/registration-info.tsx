@@ -89,10 +89,9 @@ export function RegistrationInfo({ meeting, page }: Info) {
         <Title as="h1" size={2}>
           {PAGES.registration.name}
         </Title>
+        {/* The spaces keep the parts apart in the page's Markdown copy and llms-full.txt, which read no CSS. */}
         <p className="ri-meeting">
-          {meeting.name}
-          {where ? <span>{where}</span> : null}
-          {when ? <span>{when}</span> : null}
+          {meeting.name} {where ? <span>{where}</span> : null} {when ? <span>{when}</span> : null}
         </p>
         {meeting.venueAddress ? (
           <p className="ri-address">
@@ -100,6 +99,13 @@ export function RegistrationInfo({ meeting, page }: Info) {
               {meeting.venueAddress}
             </a>
           </p>
+        ) : null}
+        {meeting.calendarHref ? (
+          <div>
+            <ButtonLink href={meeting.calendarHref} size="sm" download>
+              Add to Calendar
+            </ButtonLink>
+          </div>
         ) : null}
       </Stack>
 

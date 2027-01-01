@@ -7,7 +7,7 @@ import type { PublishedPage } from "./data-access/pages";
 import { getDataAccess, refundsEndAt, registrationWindow, submissionWindow } from "./data-access";
 import { publicEditionSummary } from "./data-access/public-abstracts";
 import { abstractsArePublic } from "./data-access/program-model";
-import { formatDeadline } from "./format";
+import { centralDay, formatDeadline } from "./format";
 import { registrationClosedLine, submissionClosedLine } from "./window-notices";
 
 type Edition = Awaited<ReturnType<ReturnType<typeof getDataAccess>["editions"]["get"]>>;
@@ -56,10 +56,16 @@ export async function registrationInfo(
   const window = opened === "open" && fees.length === 0 ? "notYet" : opened;
   const submission = submissionWindow(edition);
   const when = (date: Date) => formatDeadline(date) ?? "";
+  // The meeting's calendar file is offered from its first date until its last day is over (Central).
+  const lastDay = edition.meetingStartsAt && (edition.meetingEndsAt ?? edition.meetingStartsAt);
   return {
     page: page ? { ...page, html: questionsAsAccordion(page.html) } : page,
     meeting: {
       ...publicEditionSummary(edition),
+      calendarHref:
+        lastDay && centralDay(lastDay) >= centralDay(new Date())
+          ? `/meetings/${edition.slug}/calendar.ics`
+          : null,
       registration: window,
       // Why a window is not open, with its date when one is set (lib/window-notices.ts); null while it is open.
       registrationNote: window === "open" ? null : registrationClosedLine(edition, window, when),

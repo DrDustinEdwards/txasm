@@ -146,7 +146,7 @@ export default function AbstractPage({ loaderData }: Route.ComponentProps) {
             <ol className="abstract-affiliations" aria-label="Affiliations">
               {abstract.affiliations.map((aff) => (
                 <li key={aff.ordinal}>
-                  <sup>{aff.ordinal}</sup>
+                  <sup>{aff.ordinal}</sup>{" "}
                   <span>
                     {joinParts([
                       aff.institution,

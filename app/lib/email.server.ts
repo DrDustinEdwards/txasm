@@ -330,6 +330,30 @@ export function presenterTimesEmail(input: {
   );
 }
 
+// An author's drafts for a meeting that are not submitted: each by title, the deadline, then the way back to them.
+export function draftReminderEmail(input: {
+  meetingName: string;
+  titles: string[];
+  deadline: string | null;
+  note?: string | null;
+  url: string;
+}): EmailContent {
+  const count = input.titles.length;
+  const one = count === 1;
+  return plainMail(
+    one
+      ? `Your abstract draft for ${input.meetingName} is not submitted`
+      : `Your ${count} abstract drafts for ${input.meetingName} are not submitted`,
+    [
+      input.note ?? "",
+      `${input.meetingName}: ${one ? "your abstract draft is" : `your ${count} abstract drafts are`} saved but not submitted.`,
+      ...input.titles.map((title) => `- ${richTextPlain(title).trim() || "Untitled abstract"}`),
+      ...(input.deadline ? [`Submit by ${input.deadline}.`] : []),
+    ],
+    { label: one ? "Continue My Draft" : "Open My Abstracts", url: input.url },
+  );
+}
+
 // What a reviewer or a judge still has open for a meeting: each abstract by title, then the page that lists them.
 export function reviewReminderEmail(input: {
   meetingName: string;

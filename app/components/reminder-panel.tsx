@@ -10,23 +10,24 @@ import { DATE_TIME } from "~/lib/format";
 import type { SentEmailOutcome } from "~/db/outreach-schema";
 
 // "Remind" for the people who have not finished: who, how much is left, when the chair last sent it, and the one button.
-// The route's action runs outreach.server.ts remindOpenWork on intent "remind".
+// The route's action runs outreach.server.ts remindOpenWork on intent "remind", or "remind-drafts" for authors.
 export function ReminderPanel({
   noun,
   people,
   lastRun,
 }: {
-  /** "reviewers" or "judges". */
-  noun: "reviewers" | "judges";
+  noun: "reviewers" | "judges" | "authors";
   people: { userId: string; name: string | null; email: string; open: number }[];
   lastRun: { at: Date | string; outcome: SentEmailOutcome } | null;
 }) {
   const busy = useNavigation().state === "submitting";
   const open = people.reduce((sum, person) => sum + person.open, 0);
-  const work = noun === "judges" ? "score sheets" : "reviews";
+  const work = { reviewers: "reviews", judges: "score sheets", authors: "drafts" }[noun];
+  const workOpen = noun === "authors" ? "Drafts Open" : "Work Open";
+  const intent = noun === "authors" ? "remind-drafts" : "remind";
   return (
     <Disclosure
-      summary={`Remind ${noun.replace(/^./, (c) => c.toUpperCase())}${people.length > 0 ? ` (${people.length} With Work Open)` : ""}`}
+      summary={`Remind ${noun.replace(/^./, (c) => c.toUpperCase())}${people.length > 0 ? ` (${people.length} With ${workOpen})` : ""}`}
       size="sm"
       marker="triangle"
     >
@@ -34,7 +35,7 @@ export function ReminderPanel({
         <Text as="p" size="small" tone="muted" role="status">
           {people.length === 0
             ? `No ${noun} have ${work} still open.`
-            : `${people.length} ${people.length === 1 ? noun.slice(0, -1) : noun} with ${open} ${work} still open.`}{" "}
+            : `${people.length} ${people.length === 1 ? noun.slice(0, -1) : noun} with ${open} ${open === 1 ? work.slice(0, -1) : work} still open.`}{" "}
           {lastRun
             ? `Last sent ${formatDate(new Date(lastRun.at), DATE_TIME)}${
                 {
@@ -50,7 +51,7 @@ export function ReminderPanel({
           <>
             <ul
               className="plain-lines"
-              aria-label={`${noun.charAt(0).toUpperCase()}${noun.slice(1)} With Work Open`}
+              aria-label={`${noun.charAt(0).toUpperCase()}${noun.slice(1)} With ${workOpen}`}
             >
               {people.map((person) => (
                 <li key={person.userId}>
@@ -62,10 +63,10 @@ export function ReminderPanel({
             </ul>
             <Form method="post">
               <Stack gap={3}>
-                <input type="hidden" name="intent" value="remind" />
+                <input type="hidden" name="intent" value={intent} />
                 <Field label="Note Added Above the List (Optional)">
                   <textarea
-                    id="remind-note"
+                    id={`${intent}-note`}
                     name="note"
                     rows={3}
                     maxLength={1000}

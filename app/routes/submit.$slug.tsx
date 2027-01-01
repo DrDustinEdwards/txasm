@@ -16,7 +16,13 @@ import { pageTitle } from "~/lib/site-meta";
 import { privateMeta } from "@drdustinedwards/site-helpers/head";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { requireActor } from "~/lib/auth.server";
-import { authorMayEdit, orNotFound, getDataAccess, submissionWindow } from "~/lib/data-access";
+import {
+  authorMayEdit,
+  orNotFound,
+  getDataAccess,
+  isBlankDraft,
+  submissionWindow,
+} from "~/lib/data-access";
 import { formatDeadline } from "~/lib/format";
 import { formError } from "~/lib/form.server";
 import { ABSTRACT_STATUS_LABELS, ABSTRACT_STATUS_TONE } from "~/lib/vocab";
@@ -75,7 +81,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   try {
     // A draft nothing was ever written in is opened again, so leaving the form does not pile up empty ones.
     const empty = (await da.abstracts.listMine(actor, edition.id)).find(
-      (a) => a.status === "draft" && !a.title && !a.bodyText && !a.categoryId && !a.level,
+      (a) => a.status === "draft" && isBlankDraft(a),
     );
     if (empty) return redirect(`/abstracts/${empty.id}/edit`);
     const created = await da.abstracts.create(actor, {

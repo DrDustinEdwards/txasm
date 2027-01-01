@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import "capsomer/breadcrumb.css";
 import { Breadcrumb } from "capsomer/react/breadcrumb";
 import { DocumentViewer, type PagerDoc } from "capsomer/react/document-archive";
@@ -54,8 +55,12 @@ export function ArchiveDocument({
     >
       {related.length > 0 ? (
         <p className="docview-related">
-          {related.map((r) => (
-            <span key={r.href}>{routerRenderLink({ href: r.href, children: r.label })}</span>
+          {related.map((r, i) => (
+            <Fragment key={r.href}>
+              {/* The space keeps the labels apart in the page's Markdown copy, which reads no CSS. */}
+              {i > 0 ? " " : null}
+              <span>{routerRenderLink({ href: r.href, children: r.label })}</span>
+            </Fragment>
           ))}
         </p>
       ) : null}
