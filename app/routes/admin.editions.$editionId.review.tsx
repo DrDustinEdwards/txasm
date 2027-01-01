@@ -23,6 +23,7 @@ import {
   MAX_REVIEWERS,
 } from "~/lib/vocab";
 import { AdminAction } from "~/components/admin-action";
+import { isSettled } from "~/lib/decision-words";
 import { ReminderPanel } from "~/components/reminder-panel";
 import { remindOpenWork } from "~/lib/outreach.server";
 import { env } from "cloudflare:workers";
@@ -42,7 +43,7 @@ import "capsomer/pagination.css";
 import "~/styles/admin-pages.css";
 
 export function meta({ matches }: Route.MetaArgs) {
-  return privateMeta(pageTitle(matches, "Reviewers"));
+  return privateMeta(pageTitle(matches, "Review"));
 }
 
 const PER_PAGE = 30;
@@ -63,8 +64,7 @@ const spec: ListSpec<Abstract> = {
           value: "none",
           label: "No Reviewer Yet",
           // A decided abstract no longer waits for a reviewer; the home's count leaves it out the same way.
-          test: (a) =>
-            a.assignmentCount === 0 && !["withdrawn", "accepted", "rejected"].includes(a.status),
+          test: (a) => a.assignmentCount === 0 && !isSettled(a.status),
         },
         {
           value: "waiting",
@@ -268,8 +268,8 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
       drop: 1,
       cell: (a) => {
         const names = (byAbstract.get(a.id) ?? []).map((r) => r.reviewerName || r.reviewerEmail);
-        if (a.status === "withdrawn") return "–";
-        return names.length === 0 ? <Pill tone="warn">No Reviewer</Pill> : names.join(", ");
+        if (names.length > 0) return names.join(", ");
+        return isSettled(a.status) ? "–" : <Pill tone="warn">No Reviewer</Pill>;
       },
     },
     {
@@ -296,7 +296,7 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
 
   return (
     <AdminPage
-      title="Reviewers"
+      title="Review"
       edition={edition}
       actions={
         <>
@@ -317,7 +317,7 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
     >
       <FormStatus status={status} />
 
-      {reviewers.length === 0 ? (
+      {reviewers.length === 0 && (list.counts.show?.none ?? 0) > 0 ? (
         <Banner tone="info">
           No reviewers on this meeting yet.{" "}
           <AdminAction to={`/admin/editions/${edition.id}/roles`}>Add Reviewers First</AdminAction>
@@ -425,7 +425,7 @@ export default function AssignReviewers({ loaderData }: Route.ComponentProps) {
             title="No abstracts have been submitted yet."
             action={
               <AdminAction to={`/admin/editions/${edition.id}`} button>
-                Check The Submission Dates
+                Check the Submission Dates
               </AdminAction>
             }
           />

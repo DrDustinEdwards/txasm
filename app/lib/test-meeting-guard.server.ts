@@ -1,5 +1,5 @@
 // The one guard in front of every page under a meeting (docs/test-meeting.md). A test meeting answers 404 to everyone
-// but a visitor holding its private link's cookie and a person who runs it. It is root.tsx's middleware, so every route
+// but a visitor holding its private link's cookie and a person who runs it or holds a role in it. It is root.tsx's middleware, so every route
 // passes it: a loader, an action, a resource route and a data request alike; tests/test-meeting-routes.test.ts proves
 // that each route that names a meeting is one the guard can resolve.
 import { createContext, type MiddlewareFunction } from "react-router";
@@ -53,7 +53,7 @@ export const testMeetingGuard: MiddlewareFunction<Response> = async (
       const actor = await getActor(env, user);
       // An admin page's own guard sends an admin through Access; this one stands before it, so it does the same.
       if (isAdmin(actor) && isAdminPath(request)) await requireAdminAccess(request);
-      open = da.testMeetings.mayRun(await withAccess(request, actor), meeting.id);
+      open = da.testMeetings.mayEnter(await withAccess(request, actor), meeting.id);
     }
   }
   if (!open) throw hidden();

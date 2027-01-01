@@ -39,8 +39,6 @@ export type NavIcon =
   | "decisions"
   | "presenters"
   | "judging"
-  | "rubric"
-  | "results"
   | "program"
   | "speakers"
   | "sponsors"

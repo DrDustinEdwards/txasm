@@ -149,7 +149,7 @@ const CHECKLIST: Record<PlanArea, Item[]> = {
   ],
   meeting: [
     { title: "Check in attendees", before: 0, page: "check-in" },
-    { title: "Collect the judges' scores", after: 0, page: "results" },
+    { title: "Collect the judges' scores", after: 0, page: "judging" },
     { title: "Present the awards", after: 0, page: "certificates" },
   ],
   after: [

@@ -132,7 +132,7 @@ test("the link's cookie opens that meeting's pages, and only that meeting's", as
   }
 });
 
-test("people who run the meeting open it without the link; a chair of another meeting does not", async () => {
+test("people who run the meeting or hold a role in it open it without the link; a chair of another meeting does not", async () => {
   await seed();
   assert.equal(await ask("/meetings/" + a.slug, { slug: a.slug }, { who: "admin" }), "open");
   const { getDataAccess } = await import("../app/lib/data-access");
@@ -141,11 +141,11 @@ test("people who run the meeting open it without the link; a chair of another me
   const chairOfB = { userId: "c", grants: [{ role: "chair", editionId: b.id }] } as never;
   const officer = { userId: "o", grants: [], areas: ["registrations"] } as never;
   const reviewer = { userId: "r", grants: [{ role: "reviewer", editionId: a.id }] } as never;
-  assert.equal(da.testMeetings.mayRun(chairOfA, a.id), true);
-  assert.equal(da.testMeetings.mayRun(chairOfB, a.id), false);
-  assert.equal(da.testMeetings.mayRun(officer, a.id), true);
-  assert.equal(da.testMeetings.mayRun(reviewer, a.id), false);
-  assert.equal(da.testMeetings.mayRun({ userId: "x", grants: [] } as never, a.id), false);
+  assert.equal(da.testMeetings.mayEnter(chairOfA, a.id), true);
+  assert.equal(da.testMeetings.mayEnter(chairOfB, a.id), false);
+  assert.equal(da.testMeetings.mayEnter(officer, a.id), true);
+  assert.equal(da.testMeetings.mayEnter(reviewer, a.id), true);
+  assert.equal(da.testMeetings.mayEnter({ userId: "x", grants: [] } as never, a.id), false);
 });
 
 test("a real meeting is open to everyone and a page that names none is left alone", async () => {

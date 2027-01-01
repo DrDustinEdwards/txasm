@@ -4,8 +4,9 @@ import { Banner } from "capsomer/react/banner";
 export function TestBanner() {
   return (
     <div className="cap-page" data-test-banner>
-      <Banner tone="warn" title="Test Meeting">
-        Nothing here is real. Only a fee marked Real Payment takes money.
+      <Banner tone="warn">
+        <strong>Test Meeting.</strong> Nothing here is real. Only a fee marked Real Payment takes
+        money.
       </Banner>
     </div>
   );

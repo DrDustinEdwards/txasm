@@ -206,8 +206,8 @@ test("a chair is told what still hides the program or the abstracts, and nothing
   const now = new Date("2026-09-01T00:00:00Z");
   const waits = (status: "decisions" | "scheduled" | "complete", at: string | null = null) =>
     publicWaits({ status, abstractsPublicAt: at ? new Date(at) : null }, now);
-  assert.match(waits("decisions")!, /an admin to move the meeting from Decisions to Scheduled/);
-  assert.match(waits("scheduled")!, /admin sets the Abstracts Public date/);
+  assert.match(waits("decisions")!, /once the stage moves from Decisions to Scheduled/);
+  assert.match(waits("scheduled")!, /until the Abstracts Public date is set/);
   assert.match(waits("scheduled", "2026-10-01T05:00:00Z")!, /become public on October 1, 2026/);
   assert.equal(waits("scheduled", "2026-08-01T05:00:00Z"), null);
   assert.equal(waits("complete"), null);

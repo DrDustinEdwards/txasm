@@ -1,10 +1,16 @@
 // The Decisions page's rules that its loader, its list and its action share: which abstracts still wait for a
 // decision or for its email, and what a release and Notify author again tell the chair. Pure, so the tests read them as the page does.
 
-/** An abstract still waiting for a decision: none recorded, and not withdrawn. The tab's count, its list and the
+/** An abstract with nothing left to decide: withdrawn, or already accepted or declined (an older meeting's abstracts
+ * were loaded with their outcome and no decision row). */
+export function isSettled(status: string): boolean {
+  return status === "withdrawn" || status === "accepted" || status === "rejected";
+}
+
+/** An abstract still waiting for a decision: none recorded, and not settled. The tab's count, its list and the
  * bulk-accept set all use this one rule. */
 export function isUndecided(abstract: { decision: unknown; status: string }): boolean {
-  return !abstract.decision && abstract.status !== "withdrawn";
+  return !abstract.decision && !isSettled(abstract.status);
 }
 
 /** What Notify author again did, from the send's own outcome: emailed, not emailed (mail is off, or the account was deleted), or failed. */

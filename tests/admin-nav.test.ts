@@ -52,14 +52,7 @@ test("an admin inside a meeting sees every one of the meeting's pages, grouped b
     "2027 Spring Meeting": ["Overview", "Planning"],
     Setup: ["Settings", "Fees", "Abstract Categories", "Roles"],
     Registration: ["Registrations", "Check-In", "Payments", "Badges"],
-    Abstracts: [
-      "Reviewers",
-      "Decisions",
-      "Presenters",
-      "Judging",
-      "Judging Rubric",
-      "Judging Results",
-    ],
+    Abstracts: ["Review", "Decisions", "Presenters", "Judging"],
     Program: ["Program", "Speakers", "Sponsors", "Abstract Book", "Certificates", "Who Served"],
     Communication: ["Emails"],
     People: ["People", "Members", "Names to Review", "School Names", "Branch Officers"],
@@ -129,10 +122,10 @@ test("the phone's bar holds the four pages used most where the person is", () =>
   const tabs = (who: NavWho, edition?: string) =>
     phoneTabsFor(navFor(who, edition, "M"), edition !== undefined).map((l) => l.label);
   assert.deepEqual(tabs(admin), ["Home", "People", "Messages", "Members"]);
-  assert.deepEqual(tabs(admin, "ed-a"), ["Overview", "Registrations", "Check-In", "Reviewers"]);
+  assert.deepEqual(tabs(admin, "ed-a"), ["Overview", "Registrations", "Check-In", "Review"]);
   // Without those pages the next ones in use take their place, never fewer than the person has.
   assert.deepEqual(tabs(treasurer, "ed-a"), ["Overview", "Registrations", "Check-In", "Fees"]);
-  assert.deepEqual(tabs(chair, "ed-a"), ["Overview", "Registrations", "Check-In", "Reviewers"]);
+  assert.deepEqual(tabs(chair, "ed-a"), ["Overview", "Registrations", "Check-In", "Review"]);
   assert.deepEqual(tabs({ ...none, areas: ["awards"] }), [
     "Home",
     "Awards",
@@ -203,7 +196,7 @@ test("every admin route is either in the menu or a page reached from one that is
     ["admin/editions/:editionId/categories/:categoryId", "a fee, from Fees"],
     ["admin/editions/:editionId/registrations/new", "Add Registration, from Registrations"],
     ["admin/editions/:editionId/registrations/email", "Email Everyone Registered, from its menu"],
-    ["admin/editions/:editionId/review/new", "Add Abstract, from Reviewers"],
+    ["admin/editions/:editionId/review/new", "Add Abstract, from Review"],
     [
       "admin/editions/:editionId/registrations/:registrationId",
       "a registration, from Registrations",
@@ -214,7 +207,9 @@ test("every admin route is either in the menu or a page reached from one that is
     ],
     ["admin/editions/:editionId/planning/budget", "a tab of Planning"],
     ["admin/editions/:editionId/planning/venue", "a tab of Planning"],
-    ["admin/editions/:editionId/review/:abstractId", "an abstract, from Reviewers"],
+    ["admin/editions/:editionId/judging/rubric", "a tab of Judging"],
+    ["admin/editions/:editionId/judging/results", "a tab of Judging"],
+    ["admin/editions/:editionId/review/:abstractId", "an abstract, from Review"],
     ["admin/access", "Cloudflare Access sign-in"],
     ["admin/access/drift", "the Access drift check"],
     ["admin/editions/:editionId/book/preview", "the book's preview, from Abstract Book"],

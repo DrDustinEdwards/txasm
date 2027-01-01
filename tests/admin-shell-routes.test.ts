@@ -24,7 +24,7 @@ test("the overview opens for an admin with every figure, and is refused to a rea
     figures: { abstracts: { status: string; count: number }[] } | null;
   };
   assert.equal(data.edition.id, EDITION);
-  assert.deepEqual(data.can, { settings: true, registrations: true, chair: true, meetings: true });
+  assert.deepEqual(data.can, { settings: true, registrations: true, chair: true });
   assert.equal(data.registrations?.registered, 1);
   assert.deepEqual(data.figures?.abstracts, [{ status: "accepted", count: 1 }]);
   assert.equal((await refusal(() => overview("reader")))?.status, 403);
@@ -49,7 +49,6 @@ test("a chair of the meeting reads the overview without its settings, and a chai
     settings: false,
     registrations: true,
     chair: true,
-    meetings: false,
   });
   assert.ok(data.registrations && data.figures);
   // The stage and every setting stay with the meetings officers and admins.

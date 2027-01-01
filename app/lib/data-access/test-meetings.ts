@@ -14,6 +14,8 @@ import {
   ValidationError,
 } from "./core";
 import { realMeeting } from "./real-only";
+import { centralMoment } from "./session-times";
+import { centralDay } from "../format";
 import { testCookieValue } from "../test-meeting-access";
 
 // Test meetings (docs/test-meeting.md): a meeting an admin marks as a rehearsal, reachable only by a private link and by
@@ -149,11 +151,14 @@ export function createTestMeetings(db: DB) {
       return row?.token ? safeEqual(presented, await testCookieValue(row.token)) : false;
     },
 
-    /** Whether the actor runs this meeting: an admin, its chair, or an officer given Meetings or Registrations. */
-    mayRun(actor: Actor, editionId: string): boolean {
+    /**
+     * Whether the actor enters this meeting without its link: an admin, anyone given a role in it (a reviewer or judge
+     * is sent to their work by email, with no link), or an officer given Meetings or Registrations.
+     */
+    mayEnter(actor: Actor, editionId: string): boolean {
       return (
         isAdmin(actor) ||
-        actor.grants.some((g) => g.role === "chair" && g.editionId === editionId) ||
+        actor.grants.some((g) => g.editionId === editionId) ||
         (actor.areas ?? []).some((area) => area === "meetings" || area === "registrations")
       );
     },
@@ -268,7 +273,9 @@ export function createTestMeetings(db: DB) {
         )
         .limit(1);
       const id = crypto.randomUUID();
-      const at = (days: number) => new Date(now.getTime() + days * dayMs);
+      // Dates as a person would type them: a day that many days off, at a Central clock time (a deadline at 11:59 PM).
+      const at = (days: number, clock: string) =>
+        centralMoment(`${centralDay(new Date(now.getTime() + days * dayMs))}T${clock}`);
       const brand = settings?.shortName?.trim() || settings?.orgName?.trim() || "";
       const fees = source
         ? await db
@@ -300,13 +307,13 @@ export function createTestMeetings(db: DB) {
           season: seat.season,
           year: seat.year,
           status: "submission_open",
-          registrationOpensAt: at(-1),
-          registrationClosesAt: at(60),
-          submissionOpensAt: at(-1),
-          submissionDeadline: at(30),
-          reviewDeadline: at(45),
-          meetingStartsAt: at(90),
-          meetingEndsAt: at(91),
+          registrationOpensAt: at(-1, "00:00"),
+          registrationClosesAt: at(60, "23:59"),
+          submissionOpensAt: at(-1, "00:00"),
+          submissionDeadline: at(30, "23:59"),
+          reviewDeadline: at(45, "23:59"),
+          meetingStartsAt: at(90, "08:00"),
+          meetingEndsAt: at(91, "17:00"),
           venueName: source?.venueName ?? null,
           venueAddress: source?.venueAddress ?? null,
           city: source?.city ?? null,
@@ -333,7 +340,7 @@ export function createTestMeetings(db: DB) {
             description: fee.description,
             amountCents: fee.amountCents,
             earlyAmountCents: fee.earlyAmountCents,
-            earlyUntil: fee.earlyUntil && at(30),
+            earlyUntil: fee.earlyUntil && at(30, "23:59"),
             capacity: fee.capacity,
             currency: fee.currency,
             sortOrder: fee.sortOrder,
