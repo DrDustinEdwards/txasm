@@ -1,10 +1,51 @@
+import type { TourStep } from "capsomer/react/tour";
 import { EDITION_STATUS_LABELS as STAGE } from "./vocab";
 
 // How to set up and run a meeting, for the Guides page in the admin area (routes/admin.guides.tsx): one guide per part
 // of a meeting, in the order it happens. KEEP THIS CURRENT with lib/admin-features: when a page, a button or a rule a
 // step names changes, change the step in the same pull request. A step says what to do and where, in one to three
 // sentences; `page` is the meeting's page it is done on, by its id in the menu (lib/admin-nav-meeting.ts).
-type GuideStep = { title: string; text: string; page?: string };
+// `show` is the step's Show Me How: a tour of its page (Capsomer's Tour) that points at each control the step names. A
+// target is something the page always draws: the page's buttons, a list's parts (below), an id, or a class of ours.
+// tests/admin-features.test.ts fails when a target's name is no longer in the code.
+type GuideStep = { title: string; text: string; page?: string; show?: TourStep[] };
+
+const ACTIONS = '[data-tour="actions"]';
+const LIST_FIND = ".cap-admin-list-bar";
+const LIST_ROW = ".cap-admin-list-action .cap-btn";
+const LIST_TICK = ".cap-table tbody input[type=checkbox]";
+
+/** The chair's first look at a meeting, offered on its Overview: the five places the rest hangs from. */
+export const RUNNING_A_MEETING: TourStep[] = [
+  {
+    target: "#setup-heading",
+    title: "Setup",
+    text: "What the meeting still needs before it opens. Each line opens the page that finishes it.",
+  },
+  {
+    target: "#status",
+    title: "Stage",
+    text: "The stage decides what the public can do: register, submit, or read the program. Move it forward here.",
+  },
+  {
+    target: 'nav a[href$="/registrations"]',
+    title: "Registrations",
+    text: "Who has registered, what they paid, and what they need.",
+    side: "right",
+  },
+  {
+    target: 'nav a[href$="/review"]',
+    title: "Abstracts",
+    text: "Submissions arrive here. Assign reviewers, then decide on Decisions.",
+    side: "right",
+  },
+  {
+    target: 'nav a[href="/admin/guides"]',
+    title: "Guides",
+    text: "Every part of a meeting, step by step, for when it has been a year. Help, at the top, has the steps for the page you are on.",
+    side: "right",
+  },
+];
 
 export type Guide = {
   id: string;
@@ -117,6 +158,28 @@ export const GUIDES: Guide[] = [
         title: "Assign Reviewers",
         text: `When submission closes, change the stage to ${STAGE.review}. On Abstracts, use Assign Automatically to spread the work evenly around every conflict of interest, or assign by hand.`,
         page: "reviewers",
+        show: [
+          {
+            target: ACTIONS,
+            title: "Assign Automatically",
+            text: "Spreads the abstracts evenly over the reviewers, around every conflict of interest.",
+          },
+          {
+            target: LIST_FIND,
+            title: "Find the Ones Left",
+            text: "Filter to No Reviewer to see what is still unassigned.",
+          },
+          {
+            target: LIST_ROW,
+            title: "One at a Time",
+            text: "Assign opens one abstract and its reviewers.",
+          },
+          {
+            target: LIST_TICK,
+            title: "Several at Once",
+            text: "Tick abstracts and a bar appears. Choose a reviewer there and press Assign.",
+          },
+        ],
       },
       {
         title: "Watch the Reviews Come In",
@@ -127,6 +190,28 @@ export const GUIDES: Guide[] = [
         title: "Decide",
         text: `Change the stage to ${STAGE.decisions}. On Decisions, read the reviews and accept each abstract as oral or poster, reject it, or ask for a revision. Tick several to accept them at once.`,
         page: "decisions",
+        show: [
+          {
+            target: LIST_FIND,
+            title: "Find the Ones Left",
+            text: "Filter to No Decision.",
+          },
+          {
+            target: LIST_ROW,
+            title: "One at a Time",
+            text: "Decide opens the abstract's reviews, then accept it as oral or poster, reject it, or ask for a revision.",
+          },
+          {
+            target: LIST_TICK,
+            title: "Several at Once",
+            text: "Tick abstracts and a bar appears. Choose oral or poster there and press Accept.",
+          },
+          {
+            target: '[data-tour="release"]',
+            title: "Release",
+            text: "Authors are told nothing until you press this. It shows once a decision is waiting.",
+          },
+        ],
       },
       {
         title: "Release the Decisions",
@@ -144,6 +229,23 @@ export const GUIDES: Guide[] = [
         title: "Add Days and Sessions",
         text: "On Program, add each day, then its sessions with a time and a room. Sessions can run at the same time.",
         page: "program",
+        show: [
+          {
+            target: '[data-tour="add-day"]',
+            title: "Add a Day",
+            text: "Choose a date. The day opens, ready for its sessions.",
+          },
+          {
+            target: ACTIONS,
+            title: "Add Session",
+            text: "Give the session a name, a time, and a room. Then place accepted abstracts in it.",
+          },
+          {
+            target: '[data-tour="unplaced"]',
+            title: "Not Placed Yet",
+            text: "How many accepted abstracts still need a session.",
+          },
+        ],
       },
       {
         title: "Place the Abstracts",
@@ -181,6 +283,23 @@ export const GUIDES: Guide[] = [
         title: "Run the Check-In Desk",
         text: "Scan a ticket with a phone's camera, type its code, or find the person by name. The desk says if they already checked in or still owe.",
         page: "check-in",
+        show: [
+          {
+            target: ".desk-find",
+            title: "Find a Person",
+            text: "Type a name, an email, or a badge name.",
+          },
+          {
+            target: '[data-tour="scan"]',
+            title: "Scan a Ticket",
+            text: "Use the phone's camera on the ticket's code, or type the code.",
+          },
+          {
+            target: ACTIONS,
+            title: "Add a Walk-In",
+            text: "Registers someone at the desk, with their check or cash.",
+          },
+        ],
       },
       {
         title: "Add a Walk-In",

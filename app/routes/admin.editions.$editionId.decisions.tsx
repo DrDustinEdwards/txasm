@@ -389,29 +389,31 @@ export default function Decisions({ loaderData }: Route.ComponentProps) {
       ) : null}
 
       {(unreleased > 0 || (untold > 0 && emailOn)) && !confirming ? (
-        <Banner
-          tone="info"
-          actions={
-            <ConfirmForm
-              intent="release"
-              fields={{ shown: String(unreleased) }}
-              confirm={{
-                title: `${release.label}?`,
-                body: [
-                  emailOn
-                    ? "Each author sees the decision on My Abstracts and is emailed it."
-                    : `Each author sees the decision on My Abstracts. ${EMAIL_OFF}`,
-                ],
-                action: release.action,
-              }}
-              variant="primary"
-            >
-              {release.label}
-            </ConfirmForm>
-          }
-        >
-          {release.note}
-        </Banner>
+        <div data-tour="release">
+          <Banner
+            tone="info"
+            actions={
+              <ConfirmForm
+                intent="release"
+                fields={{ shown: String(unreleased) }}
+                confirm={{
+                  title: `${release.label}?`,
+                  body: [
+                    emailOn
+                      ? "Each author sees the decision on My Abstracts and is emailed it."
+                      : `Each author sees the decision on My Abstracts. ${EMAIL_OFF}`,
+                  ],
+                  action: release.action,
+                }}
+                variant="primary"
+              >
+                {release.label}
+              </ConfirmForm>
+            }
+          >
+            {release.note}
+          </Banner>
+        </div>
       ) : null}
 
       <AdminList

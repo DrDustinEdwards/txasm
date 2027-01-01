@@ -316,7 +316,7 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
       <PublicWaits text={waits} editionId={edition.id} canSetUp={canSetUp} />
 
       {unplaced.length > 0 ? (
-        <Text size="small" tone="muted">
+        <Text size="small" tone="muted" data-tour="unplaced">
           {unplaced.length} accepted {unplaced.length === 1 ? "abstract is" : "abstracts are"} not
           placed.
         </Text>
@@ -334,7 +334,7 @@ export default function ProgramBuilder({ loaderData }: Route.ComponentProps) {
           </Link>
         )}
       >
-        <Text as="label" size="small" tone="muted" className="cap-cluster">
+        <Text as="label" size="small" tone="muted" className="cap-cluster" data-tour="add-day">
           <span>Add Day</span>
           <input
             type="date"
