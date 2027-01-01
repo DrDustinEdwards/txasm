@@ -125,7 +125,10 @@ function PersonFields({ row }: { row?: Row }) {
         <NativeSelect
           name="role"
           defaultValue={row?.role ?? "organizer"}
-          options={MEETING_ROLES.map((role) => ({
+          // Speakers and moderators are entered on the program's pages; a row already here keeps its role.
+          options={MEETING_ROLES.filter(
+            (role) => (role !== "speaker" && role !== "moderator") || role === row?.role,
+          ).map((role) => ({
             value: role,
             label: MEETING_ROLE_LABELS[role],
           }))}
@@ -227,7 +230,8 @@ export default function EditionPeople({ loaderData }: Route.ComponentProps) {
     >
       <FormStatus status={status} />
       <Text tone="muted">
-        The organizers, hosts, chairs, reviewers, judges, moderators, and speakers of this meeting.
+        The organizers, hosts, chairs, reviewers, and judges of this meeting. Speakers and
+        moderators come from Speakers and Program.
       </Text>
 
       <AddPanel open={add.open} title="Add Person" id="add-person">

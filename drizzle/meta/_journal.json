@@ -729,6 +729,20 @@
       "when": 1798630322762,
       "tag": "0103_unique_rows",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "6",
+      "when": 1798838779219,
+      "tag": "0104_program_people",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "6",
+      "when": 1798840830988,
+      "tag": "0105_site_settings",
+      "breakpoints": true
     }
   ]
 }

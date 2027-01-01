@@ -1,3 +1,4 @@
+import { STATE_NAME } from "~/lib/brand";
 import { AdminForm } from "~/components/admin-form";
 import { AddPanel, PanelButton, useAddPanel } from "~/components/form-layout";
 import { ListSection } from "~/components/list-section";
@@ -159,7 +160,7 @@ function CityFields({ row }: { row?: City }) {
         name="region"
         label="State or Country"
         defaultValue={row?.region ?? ""}
-        help="Leave blank for Texas. Otherwise LA, Mexico, and so on."
+        help={`Leave blank for ${STATE_NAME}. Otherwise LA, Mexico, and so on.`}
       />
       <TextField
         id={`${p}-latitude`}
@@ -364,7 +365,7 @@ export default function AdminTrail({ loaderData }: Route.ComponentProps) {
 
       <ListSection
         id="national-heading"
-        title="National Meetings in Texas"
+        title={`National Meetings in ${STATE_NAME}`}
         aside={<PanelButton panel={addNational}>Add National Meeting</PanelButton>}
       >
         <AddPanel open={addNational.open} title="Add National Meeting" id="national-create">

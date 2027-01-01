@@ -1,3 +1,4 @@
+import { STATE_CODE } from "./brand";
 import { SEASON_LABELS, type Season } from "./vocab";
 import {
   documentOnlyMeetings,
@@ -141,13 +142,13 @@ export interface TrailRow {
   cityRegion: string | null;
 }
 
-/** An edition's "Houston, TX" as the trail's city: Texas is the default region (stored as none), others name theirs. */
+/** An edition's "Houston, TX" as the trail's city: the home state (a setting) is stored as none, others name theirs. */
 function matchCity<C extends { id: string; name: string; region: string | null }>(
   text: string,
   cities: readonly C[],
 ): C | null {
   const [name = "", state = ""] = text.split(",").map((part) => part.trim());
-  const region = !state || state.toUpperCase() === "TX" ? null : state.toLowerCase();
+  const region = !state || state.toUpperCase() === STATE_CODE ? null : state.toLowerCase();
   return (
     cities.find(
       (c) =>

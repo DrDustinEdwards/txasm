@@ -11,7 +11,6 @@ import {
 import { d1SiteApiStore } from "@dustinedwards/site-api/store";
 import { siteNames } from "../site-names.server";
 import { INDEXNOW_KEY, SITE_ORIGIN } from "~/lib/site-meta";
-import { publicOrigin } from "@dustinedwards/site-runtime/http";
 import { createCarrelAdapter, type RenderPage } from "./adapter.server";
 
 /**
@@ -45,7 +44,7 @@ function carrelApi(
       liveChanges(
         indexNowHook({
           submit: submitIndexNow,
-          origin: publicOrigin(env, SITE_ORIGIN),
+          origin: SITE_ORIGIN,
           key: INDEXNOW_KEY,
         }),
       ),

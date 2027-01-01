@@ -1,6 +1,13 @@
 import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 import { createdAt, updatedAt } from "./schema";
 import { DEFAULT_DELETED_RECORD_YEARS } from "../lib/retention-periods";
+import {
+  DEFAULT_PARENT_ORG_NAME,
+  DEFAULT_PARENT_ORG_URL,
+  DEFAULT_STATE_CODE,
+  DEFAULT_STATE_NAME,
+  DEFAULT_TIME_ZONE,
+} from "../lib/vocab";
 
 // Platform settings: one row, id 'default', with the org identity and defaults the shell reads. footerLinks is
 // a JSON array of {label,url}; the currency and word-limit defaults mirror app/lib/vocab.ts.
@@ -40,6 +47,12 @@ export const platformSettings = sqliteTable("platform_settings", {
   // Whether the public Meetings page draws its chart of accepted abstracts per meeting. The chart counts only what is
   // already public, so switching it off hides a picture, never a record.
   showArchiveCharts: integer("show_archive_charts", { mode: "boolean" }).notNull().default(true),
+  // The branch's own facts: the one time zone of every meeting, the society it belongs to, and its state.
+  timeZone: text("time_zone").notNull().default(DEFAULT_TIME_ZONE),
+  parentOrgName: text("parent_org_name").notNull().default(DEFAULT_PARENT_ORG_NAME),
+  parentOrgUrl: text("parent_org_url").notNull().default(DEFAULT_PARENT_ORG_URL),
+  stateName: text("state_name").notNull().default(DEFAULT_STATE_NAME),
+  stateCode: text("state_code").notNull().default(DEFAULT_STATE_CODE),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

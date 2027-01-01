@@ -4,7 +4,7 @@
     "jscpd": "jscpd@4.3.0"
   },
   "baseline": {
-    "measured_at": "afe7e64",
+    "measured_at": "1a168ca",
     "knip": {},
     "jscpd": {
       "clones": 4,
@@ -22,13 +22,13 @@
       "public/pagedjs/paged.polyfill-0.4.3.js": 33251
     },
     "tests": {
-      "files": 137,
-      "cases": 1141
+      "files": 138,
+      "cases": 1146
     },
     "comments": {
-      "lines": 9437,
-      "code": 129583,
-      "percentage": 6.79
+      "lines": 9480,
+      "code": 129999,
+      "percentage": 6.8
     }
   }
 }

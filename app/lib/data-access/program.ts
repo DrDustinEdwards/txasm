@@ -30,6 +30,7 @@ import {
   loadResolvedProgram,
   type PublicProgram,
 } from "./program-model";
+import { entryPerson } from "./service";
 import { PLATFORM_SETTINGS_ID, resolveSettings } from "./settings";
 import { realMeeting } from "./real-only";
 
@@ -89,6 +90,7 @@ export function createProgramSessions(db: DB) {
           location: input.location?.trim() || null,
           moderator,
           moderatorInvitation: moderator ? input.moderatorInvitation : null,
+          moderatorPersonId: await entryPerson(db, input.moderatorEmail, moderator),
           sortOrder: nextOrder,
         })
         .returning();
@@ -113,6 +115,14 @@ export function createProgramSessions(db: DB) {
       if (patch.endsAt !== undefined) set.endsAt = patch.endsAt;
       if (patch.location !== undefined) {
         set.location = patch.location?.trim() || null;
+      }
+      if (patch.moderator !== undefined || patch.moderatorEmail) {
+        const name =
+          patch.moderator === undefined ? session.moderator : patch.moderator?.trim() || null;
+        set.moderatorPersonId = await entryPerson(db, patch.moderatorEmail, name, {
+          name: session.moderator,
+          personId: session.moderatorPersonId,
+        });
       }
       if (patch.moderator !== undefined || patch.moderatorInvitation !== undefined) {
         const { moderator: name, moderatorInvitation: invitation } = session;

@@ -1,6 +1,7 @@
 // iCalendar files (RFC 5545) for a presenter's slot and for a meeting and its deadlines, so a phone or a mail app can
 // add them with one tap. Times are written as UTC instants (the trailing Z), which every calendar shows in its own zone;
 // a day with no time is an all-day event.
+import { SITE_HOST } from "./site-meta";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
 import type { AbstractSlot } from "./data-access/program-model";
 import { centralDay, deadlinePassed } from "./format";
@@ -105,7 +106,7 @@ export function calendarFile(
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//txasm.org//Meeting Program//EN",
+    `PRODID:-//${SITE_HOST}//Meeting Program//EN`,
     "CALSCALE:GREGORIAN",
     ...lines,
     "END:VCALENDAR",

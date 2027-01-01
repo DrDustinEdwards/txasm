@@ -1,3 +1,4 @@
+import { MEETING_ZONE_NAME } from "../format";
 import { EDITION_STATUSES, EDITION_STATUS_LABELS, type EditionStatus } from "../vocab";
 import { AREA_NAMES, HOME, SETTINGS, type FeatureSection } from "./types";
 
@@ -144,7 +145,9 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Venue and Dates",
-        text: "Set the venue, address, city, start, and end. Every date and time is Central time.",
+        get text() {
+          return `Set the venue, address, city, start, and end. Every date and time is ${MEETING_ZONE_NAME}.`;
+        },
         tag: "Officers",
         page: "settings",
       },
@@ -229,7 +232,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Who Served",
-        text: "Record the organizers, local hosts, program chairs, reviewers, judges, moderators, and speakers.",
+        text: "Record the organizers, local hosts, program chairs, reviewers, and judges. Speakers and moderators come from Speakers and Program.",
         tag: "Chairs",
         page: "served",
       },

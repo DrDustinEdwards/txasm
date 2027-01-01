@@ -5,6 +5,7 @@
 // and fills the site's paper (paper.ts) edge to edge: the box is scaled to the paper's width and its top and bottom
 // trimmed evenly. SVG fills and strokes use inline style because var() does not resolve in SVG presentation attributes.
 
+import { PARENT_ORGANIZATION } from "./brand";
 import { TEXAS_STATE_PATH, txasmMarkPaths } from "./brand-svg";
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { escapeCssString } from "./format";
@@ -31,7 +32,7 @@ export function coverArt({ meetingName, dates, title }: CoverInput): string {
   <text x="181.4" y="136" text-anchor="start" font-family="Inter" font-size="44" font-weight="600" letter-spacing="-0.44" style="fill:var(--brand-blue)">Texas</text>
   <svg x="318.8" y="94.7" width="53.3" height="50.6" viewBox="0 0 200 190"><path style="fill:var(--text-muted)" d="${TEXAS_STATE_PATH}" /></svg>
   <text x="388.8" y="136" text-anchor="start" font-family="Inter" font-size="44" font-weight="600" letter-spacing="-0.44" style="fill:var(--brand-red)">Branch</text>
-  <text x="357.5" y="166" text-anchor="middle" font-family="Inter" font-size="13" font-weight="500" letter-spacing="2.86" style="fill:var(--text-muted)">AMERICAN SOCIETY FOR MICROBIOLOGY</text>
+  <text x="357.5" y="166" text-anchor="middle" font-family="Inter" font-size="13" font-weight="500" letter-spacing="2.86" style="fill:var(--text-muted)">${escapeHtml(PARENT_ORGANIZATION.toUpperCase())}</text>
   <line x1="240" y1="202" x2="475" y2="202" style="stroke:var(--text-muted);stroke-width:1" />
   <text x="357.5" y="264" text-anchor="middle" font-family="Source Serif 4" font-size="46" font-weight="600" style="fill:var(--brand-red)">${escapeHtml(
     title,

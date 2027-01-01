@@ -13,11 +13,11 @@ import {
   ValidationError,
 } from "./core";
 import { createPersonSchools, withOtherSchools } from "./people-schools";
-import { normalizeName, splitPersonName } from "./people-names";
+import { normalizeName } from "./people-names";
 import { MERGE_HOPS, mergedGroup, topPersonId } from "./people-find";
 import { createPeopleMatching, type LinkReport } from "./people-match";
 import { createPeopleAccount } from "./people-account";
-import { createPersonAddresses } from "./people-addresses";
+import { addSpelling, createPersonAddresses, nameFields } from "./people-addresses";
 import { createUndeliverable } from "./undeliverable";
 import { createPeopleImport } from "./people-import";
 import { lastActive, meetingsAttended } from "./people-activity";
@@ -280,7 +280,7 @@ export function createPeople(db: DB) {
       if (patch.displayName !== undefined) {
         const name = patch.displayName.trim();
         if (!name) throw new ValidationError("A person needs a name.");
-        Object.assign(set, { displayName: name, ...splitPersonName(name) });
+        Object.assign(set, nameFields(name));
       }
       if (patch.institution !== undefined) set.institution = patch.institution?.trim() || null;
       if (patch.orcid !== undefined) {
@@ -294,12 +294,8 @@ export function createPeople(db: DB) {
         db.update(schema.person).set(set).where(eq(schema.person.id, id)).returning(),
       );
       // The corrected spelling is one the person goes by now, so rows printed with it find this person, not a new one.
-      const normalized = set.displayName ? normalizeName(set.displayName) : "";
-      if (set.displayName && normalized) {
-        await db
-          .insert(schema.personName)
-          .values({ personId: id, name: set.displayName, normalized })
-          .onConflictDoNothing();
+      if (set.displayName && normalizeName(set.displayName)) {
+        await addSpelling(db, id, set.displayName);
       }
       return updated;
     },
@@ -308,12 +304,8 @@ export function createPeople(db: DB) {
     async addName(actor: Actor, id: string, name: string) {
       if (!can(actor, "people")) throw new ForbiddenError();
       await refuseIfMerged(id);
-      const normalized = normalizeName(name);
-      if (!normalized) throw new ValidationError("Enter a name.");
-      await db
-        .insert(schema.personName)
-        .values({ personId: id, name: name.trim(), normalized })
-        .onConflictDoNothing();
+      if (!normalizeName(name)) throw new ValidationError("Enter a name.");
+      await addSpelling(db, id, name.trim());
     },
 
     /**
@@ -354,6 +346,11 @@ export function createPeople(db: DB) {
           .set({ mentorPersonId: target })
           .where(losers(schema.awardRecipient.mentorPersonId)),
         db.update(schema.meetingRole).set(moved).where(losers(schema.meetingRole.personId)),
+        db.update(schema.invitedSpeaker).set(moved).where(losers(schema.invitedSpeaker.personId)),
+        db
+          .update(schema.programSession)
+          .set({ moderatorPersonId: target })
+          .where(losers(schema.programSession.moderatorPersonId)),
         db.update(schema.membership).set(moved).where(losers(schema.membership.personId)),
         db.update(schema.memberListEntry).set(moved).where(losers(schema.memberListEntry.personId)),
         db.update(schema.author).set(moved).where(losers(schema.author.personId)),
@@ -433,8 +430,13 @@ export function createPeople(db: DB) {
       }
       // Service, authorship, registrations and lines of the membership list come back the same way, by the name printed
       // on each row; a membership follows the registration that made it.
-      const [roles, authors, registrations, listed] = await Promise.all([
+      const [roles, speakers, moderated, authors, registrations, listed] = await Promise.all([
         db.select().from(schema.meetingRole).where(eq(schema.meetingRole.personId, winnerId)),
+        db.select().from(schema.invitedSpeaker).where(eq(schema.invitedSpeaker.personId, winnerId)),
+        db
+          .select()
+          .from(schema.programSession)
+          .where(eq(schema.programSession.moderatorPersonId, winnerId)),
         db.select().from(schema.author).where(eq(schema.author.personId, winnerId)),
         db.select().from(schema.registration).where(eq(schema.registration.personId, winnerId)),
         db
@@ -448,6 +450,8 @@ export function createPeople(db: DB) {
       const full = (row: { firstName: string; lastName: string }) =>
         `${row.firstName} ${row.lastName}`;
       const roleIds = ids(roles, (r) => r.name);
+      const speakerIds = ids(speakers, (r) => r.name);
+      const moderatedIds = ids(moderated, (r) => r.moderator ?? "");
       const authorIds = ids(authors, full);
       const registrationIds = ids(registrations, full);
       const listedIds = ids(listed, (row) => `${row.givenName} ${row.familyName}`);
@@ -456,13 +460,23 @@ export function createPeople(db: DB) {
         Array.from({ length: Math.ceil(list.length / 80) }, (_, i) =>
           list.slice(i * 80, i * 80 + 80),
         );
-      for (const part of chunks(roleIds)) {
-        statements.push(
-          db.update(schema.meetingRole).set(back).where(inArray(schema.meetingRole.id, part)),
-        );
-      }
-      for (const part of chunks(authorIds)) {
-        statements.push(db.update(schema.author).set(back).where(inArray(schema.author.id, part)));
+      // Each row takes its person back; a session names its moderator's.
+      const returning = [
+        [schema.meetingRole, roleIds, back],
+        [schema.invitedSpeaker, speakerIds, back],
+        [schema.programSession, moderatedIds, { moderatorPersonId: loserId }],
+        [schema.author, authorIds, back],
+        [schema.memberListEntry, listedIds, back],
+      ] as const;
+      for (const [table, list, set] of returning) {
+        for (const part of chunks(list)) {
+          statements.push(
+            db
+              .update(table)
+              .set(set as never)
+              .where(inArray(table.id, part)),
+          );
+        }
       }
       for (const part of chunks(registrationIds)) {
         statements.push(
@@ -471,14 +485,6 @@ export function createPeople(db: DB) {
             .update(schema.membership)
             .set(back)
             .where(inArray(schema.membership.registrationId, part)),
-        );
-      }
-      for (const part of chunks(listedIds)) {
-        statements.push(
-          db
-            .update(schema.memberListEntry)
-            .set(back)
-            .where(inArray(schema.memberListEntry.id, part)),
         );
       }
       await runBatch(db, statements);

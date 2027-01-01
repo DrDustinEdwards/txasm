@@ -9,7 +9,7 @@ import { AdminForm } from "~/components/admin-form";
 import { FieldPair, FormSection } from "~/components/form-layout";
 import { errorFor, type FieldError as FieldErrorData } from "~/lib/field-errors";
 import { formatDate } from "capsomer/behavior/time";
-import { DATE_MEDIUM, formatDeadline } from "~/lib/format";
+import { DATE_MEDIUM, refundSentence } from "~/lib/format";
 import type { ChangeQuote } from "~/lib/data-access/registration-change-types";
 import { changeLine } from "~/lib/registration-lines";
 import { ADJUST_NOTE_MAX, ATTENDEE_LIMITS } from "~/lib/vocab";
@@ -67,7 +67,7 @@ function quoteLines(quote: ChangeQuote): string[] {
   }
   if (quote.keptCents > 0) {
     lines.push(
-      `Registration fees are not refunded after ${formatDeadline(quote.noRefundAfter as Date)}, so nothing is refunded. The ${money(quote.keptCents)} already paid is kept.`,
+      `${refundSentence(quote.noRefundAfter as Date).slice(0, -1)}, so nothing is refunded. The ${money(quote.keptCents)} already paid is kept.`,
     );
   }
   if (quote.balanceCents === 0 && quote.refundDueCents === 0 && quote.keptCents === 0) {

@@ -57,7 +57,7 @@ test("moving a session moves its times and its talks' own times to the new day",
   assert.equal(now.startsAt?.toISOString(), "2027-03-14T14:00:00.000Z");
   assert.equal(now.endsAt?.toISOString(), "2027-03-14T16:00:00.000Z");
   assert.equal(now.items[0]?.startsAt?.toISOString(), "2027-03-14T14:15:00.000Z");
-  assert.match((await post({ ...item, time: "02:30" })).error!, /does not exist in Texas/);
+  assert.match((await post({ ...item, time: "02:30" })).error!, /does not exist in Central Time/);
   await post({ ...item, time: "" });
   assert.equal((await talkOf("Talks")).startsAt, null);
 });

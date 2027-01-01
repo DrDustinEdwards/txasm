@@ -25,7 +25,7 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 /** The day this page's text last changed. */
-const UPDATED = "2026-12-24";
+const UPDATED = "2027-01-01";
 
 export async function loader({ context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
@@ -117,11 +117,6 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
         name: "PayPal",
         does: "takes the payment when you pay online",
         policy: "https://www.paypal.com/us/legalhub/paypal/privacy-full",
-      },
-      {
-        name: "FormSmarts",
-        does: "runs the sponsor registration form that the sponsorship page links to, and receives what you enter there; this site does not",
-        policy: "https://www.formsmarts.com/privacy",
       },
     ],
     retention: [

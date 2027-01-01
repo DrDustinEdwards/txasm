@@ -1,3 +1,4 @@
+import { MEETING_ZONE_NAME } from "~/lib/format";
 import { useState } from "react";
 import { Check, TextField } from "capsomer/react/field";
 import { Stack } from "capsomer/react/stack";
@@ -78,7 +79,7 @@ export function WhoFields({
           name="since"
           type="date"
           label="Registered On or After"
-          help="The start of that day, Central Time."
+          help={`The start of that day, ${MEETING_ZONE_NAME}.`}
           value={since}
           onChange={(event) => onSince(event.target.value)}
         />

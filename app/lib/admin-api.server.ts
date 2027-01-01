@@ -7,6 +7,7 @@
 // data layer's own checks run as they do for the admin pages: nothing here decides who may do what. A tool that
 // changes something takes dry_run and says what it would do; the MCP server asks for a confirmation in between.
 
+import { SITE_HOST } from "~/lib/site-meta";
 import { rateLimiterOf } from "./bindings.server";
 import { purgeViaRenderer } from "@dustinedwards/site-runtime/edge-cache";
 import { OperatorError, operatorResponse } from "@dustinedwards/site-runtime/operator";
@@ -24,7 +25,7 @@ async function adminActor(env: Env): Promise<Actor> {
     throw new OperatorError("ADMIN_EMAIL is not set, so there is no admin to act as.");
   }
   const actor = await getMainAdminActor(env);
-  if (!actor) throw new OperatorError("The admin has not signed in to txasm.org yet.");
+  if (!actor) throw new OperatorError(`The admin has not signed in to ${SITE_HOST} yet.`);
   return actor;
 }
 

@@ -9,6 +9,13 @@ export const DEFAULT_CURRENCY = "usd";
 /** The country an institution is filed under when none is given. */
 export const DEFAULT_COUNTRY = "USA";
 
+// The platform settings' defaults for the branch's own facts (the schema's column defaults).
+export const DEFAULT_TIME_ZONE = "America/Chicago";
+export const DEFAULT_PARENT_ORG_NAME = "American Society for Microbiology";
+export const DEFAULT_PARENT_ORG_URL = "https://asm.org";
+export const DEFAULT_STATE_NAME = "Texas";
+export const DEFAULT_STATE_CODE = "TX";
+
 export const SEASONS = ["spring", "fall"] as const;
 export type Season = (typeof SEASONS)[number];
 /** A meeting's address name, "spring-2027": what a new meeting's slug is made of, and the name of a meeting known only

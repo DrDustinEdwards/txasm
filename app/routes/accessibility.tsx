@@ -14,13 +14,12 @@ export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: home
 export const headers = () => publicPageHeaders();
 
 // The statement names the domain, from the one origin the canonical addresses use.
-const STATEMENT = statementHtml(SITE_HOST);
 
 export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
     path: ACCESSIBILITY_PATH,
-    name: STATEMENT.title,
-    description: STATEMENT.description,
+    name: statementHtml(SITE_HOST).title,
+    description: statementHtml(SITE_HOST).description,
   });
 }
 
@@ -29,10 +28,10 @@ export default function Accessibility() {
     <Stack gap={7}>
       <Stack as="header" gap={4}>
         <Title as="h1" size={2}>
-          {STATEMENT.title}
+          {statementHtml(SITE_HOST).title}
         </Title>
       </Stack>
-      <RichText html={STATEMENT.html} className="cap-stack ho-statement" measure />
+      <RichText html={statementHtml(SITE_HOST).html} className="cap-stack ho-statement" measure />
     </Stack>
   );
 }

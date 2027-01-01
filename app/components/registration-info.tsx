@@ -7,7 +7,7 @@ import { Empty } from "capsomer/react/empty";
 import { RichText } from "capsomer/react/trusted-html";
 import { wrapRendered } from "@drdustinedwards/site-helpers/stored-render";
 import { KeyDates } from "~/components/key-dates";
-import { formatDeadline } from "~/lib/format";
+import { formatDeadline, refundSentence } from "~/lib/format";
 import { dateRange, mapHref, venueLine } from "~/lib/meeting-display";
 import type { RegistrationInfo as Info } from "~/lib/registration-info.server";
 import { PAGES } from "~/lib/page-names";
@@ -141,9 +141,7 @@ export function RegistrationInfo({ meeting, page }: Info) {
             <FeeTable fees={meeting.fees} addons={meeting.addons} />
           ) : null}
           {meeting.refundsEndAt ? (
-            <p className="ri-note">
-              Registration fees are not refunded after {formatDeadline(meeting.refundsEndAt)}.
-            </p>
+            <p className="ri-note">{refundSentence(meeting.refundsEndAt)}</p>
           ) : null}
           {meeting.payOnline ? <Dates rows={[["Online payment", meeting.payOnline]]} /> : null}
           {meeting.paymentInstructions ? (

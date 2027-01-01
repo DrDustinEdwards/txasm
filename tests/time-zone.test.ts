@@ -3,7 +3,17 @@ import assert from "node:assert/strict";
 import { formatDate } from "capsomer/behavior/time";
 import { toDateTimeLocal } from "capsomer/behavior/field";
 import { parseDateTime, parseTimeOnDay } from "../app/lib/form.server";
-import { centralDay, DATE_TIME, MEETING_ZONE } from "../app/lib/format";
+import {
+  centralDay,
+  DATE_TIME,
+  formatDeadline,
+  MEETING_ZONE,
+  MEETING_ZONE_NAME,
+} from "../app/lib/format";
+import { dateRange } from "../app/lib/meeting-display";
+import { PARENT_ORGANIZATION } from "../app/lib/brand";
+import type { Actor } from "../app/lib/data-access/core";
+import { openTestData } from "./d1";
 import { programDays, type ProgramSessionResolved } from "../app/lib/data-access/program-model";
 
 // Meetings are in Texas: a typed time is Central wall-clock time, stored as the UTC instant, shown as Central.
@@ -69,14 +79,43 @@ test("a time in the hour daylight saving skips is refused in plain words, not mo
   for (const typed of ["2027-03-14T02:30", "2027-03-14T02:00", "2026-03-08T02:59"]) {
     assert.throws(
       () => parseDateTime(typed),
-      (error: Error) => /does not exist in Texas/.test(error.message),
+      (error: Error) => /does not exist in Central Time/.test(error.message),
       typed,
     );
   }
-  assert.throws(() => parseTimeOnDay("2027-03-14", "02:30"), /does not exist in Texas/);
+  assert.throws(() => parseTimeOnDay("2027-03-14", "02:30"), /does not exist in Central Time/);
   // The minutes either side of the skipped hour, and the repeated hour in November, are real times.
   assert.equal(iso("2027-03-14T01:59"), "2027-03-14T07:59:00.000Z");
   assert.equal(iso("2027-03-14T03:00"), "2027-03-14T08:00:00.000Z");
   assert.ok(parseDateTime("2026-11-01T01:30"));
   assert.throws(() => parseDateTime("not a time"), /valid date and time/);
+});
+
+// Last, as it moves the zone for the whole process.
+test("the saved settings' zone is the one times are typed and shown in", async () => {
+  const { mf, da } = await openTestData();
+  const admin = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
+  try {
+    await assert.rejects(da.settings.update(admin, { timeZone: "CST" }));
+    await da.settings.update(admin, { timeZone: "America/Denver", parentOrgName: "A Society" });
+    assert.equal(MEETING_ZONE, "America/Denver");
+    assert.equal(MEETING_ZONE_NAME, "Mountain Time");
+    assert.equal(PARENT_ORGANIZATION, "A Society");
+    assert.equal(iso("2027-03-01T23:59"), "2027-03-02T06:59:00.000Z");
+    const late = new Date("2027-03-02T06:59:00.000Z");
+    assert.equal(formatDeadline(late), "March 1, 2027, 11:59 PM MST");
+    assert.equal(formatDate(late, DATE_TIME), "Mar 1, 2027, 11:59 PM MST");
+    assert.equal(dateRange(late, null), "March 1, 2027");
+    // Empty goes back to the default.
+    assert.equal((await da.settings.update(admin, { timeZone: "" })).timeZone, "America/Chicago");
+  } finally {
+    await mf.dispose();
+  }
+});
+
+test("a zone Intl does not know keeps the one in force", async () => {
+  const format = await import("../app/lib/format");
+  const before = format.MEETING_ZONE;
+  format.setMeetingZone("time_zone");
+  assert.equal(format.MEETING_ZONE, before);
 });

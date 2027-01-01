@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
+import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import * as schema from "../../db/schema";
 import { onFile, topIn } from "./people-find";
 import { schoolReader } from "./people-institutions";
@@ -12,6 +13,7 @@ import {
   authorEntries,
   memberEntries,
   officerEntries,
+  unlinkedServedNames,
 } from "./people-entries";
 import { compatible, initialOnly, normalizeName, splitPersonName } from "./people-names";
 import { mostCommon, type NameSuggestion, suggestionsFor } from "./people-suggestions";
@@ -40,6 +42,22 @@ export interface AwardLinkReport {
   /** Recipients with no abstract by that name that year (a career award, say). */
   unmatched: number;
 }
+
+/** Where each kind of entry keeps its person: linked only while it has none. */
+const link = <T extends SQLiteTable & { id: SQLiteColumn }>(
+  table: T,
+  key: keyof T & string = "personId" as keyof T & string,
+) => [table, { key, is: table[key] as SQLiteColumn }] as const;
+const LINKS: Record<Source, ReturnType<typeof link>> = {
+  officer: link(schema.branchOfficer),
+  award: link(schema.awardRecipient),
+  mentor: link(schema.awardRecipient, "mentorPersonId"),
+  author: link(schema.author),
+  served: link(schema.meetingRole),
+  speaker: link(schema.invitedSpeaker),
+  moderator: link(schema.programSession, "moderatorPersonId"),
+  member: link(schema.memberListEntry),
+};
 
 type MatchContext = Awaited<ReturnType<typeof loadMatchContext>>;
 
@@ -209,63 +227,16 @@ async function matchEntries(
   for (const { source, personId, ids } of toLink.values()) {
     for (let i = 0; i < ids.length; i += 80) {
       const chunk = ids.slice(i, i + 80);
-      if (source === "officer") {
-        statements.push(
-          db
-            .update(schema.branchOfficer)
-            .set({ personId })
-            .where(
-              and(inArray(schema.branchOfficer.id, chunk), isNull(schema.branchOfficer.personId)),
-            ),
-        );
-      } else if (source === "award") {
-        statements.push(
-          db
-            .update(schema.awardRecipient)
-            .set({ personId })
-            .where(
-              and(inArray(schema.awardRecipient.id, chunk), isNull(schema.awardRecipient.personId)),
-            ),
-        );
-      } else if (source === "mentor") {
-        statements.push(
-          db
-            .update(schema.awardRecipient)
-            .set({ mentorPersonId: personId })
-            .where(
-              and(
-                inArray(schema.awardRecipient.id, chunk),
-                isNull(schema.awardRecipient.mentorPersonId),
-              ),
-            ),
-        );
-      } else if (source === "member") {
-        statements.push(
-          db
-            .update(schema.memberListEntry)
-            .set({ personId, personCreated: made.has(personId) })
-            .where(
-              and(
-                inArray(schema.memberListEntry.id, chunk),
-                isNull(schema.memberListEntry.personId),
-              ),
-            ),
-        );
-      } else if (source === "served") {
-        statements.push(
-          db
-            .update(schema.meetingRole)
-            .set({ personId })
-            .where(and(inArray(schema.meetingRole.id, chunk), isNull(schema.meetingRole.personId))),
-        );
-      } else {
-        statements.push(
-          db
-            .update(schema.author)
-            .set({ personId })
-            .where(and(inArray(schema.author.id, chunk), isNull(schema.author.personId))),
-        );
-      }
+      const [table, column] = LINKS[source];
+      statements.push(
+        db
+          .update(table)
+          .set({
+            [column.key]: personId,
+            ...(source === "member" ? { personCreated: made.has(personId) } : {}),
+          } as never)
+          .where(and(inArray(table.id, chunk), isNull(column.is))),
+      );
     }
   }
 
@@ -293,7 +264,7 @@ async function matchEntries(
 export function createPeopleMatching(db: DB) {
   return {
     /**
-     * Matches unlinked officer rows, award recipients, mentors and rows of who served at a meeting to people,
+     * Matches unlinked officer rows, award recipients, mentors, speakers, moderators and rows of who served to people,
      * creating a person where none exists.
      */
     async linkOfficersAndAwardees(actor: Actor): Promise<LinkReport> {
@@ -347,17 +318,12 @@ export function createPeopleMatching(db: DB) {
         if (key && !initialOnly(key)) names.add(key);
       };
       // One wave: the five lists are read together.
-      const [officers, roles, recipients, mentors, authors] = await Promise.all([
+      const [officers, served, recipients, mentors, authors] = await Promise.all([
         db
           .selectDistinct({ name: schema.branchOfficer.name })
           .from(schema.branchOfficer)
           .where(isNull(schema.branchOfficer.personId)),
-        db
-          .selectDistinct({ name: schema.meetingRole.name })
-          .from(schema.meetingRole)
-          .where(
-            and(inRealMeeting(schema.meetingRole.editionId), isNull(schema.meetingRole.personId)),
-          ),
+        unlinkedServedNames(db),
         db
           .selectDistinct({ name: schema.awardRecipient.personName })
           .from(schema.awardRecipient)
@@ -388,7 +354,7 @@ export function createPeopleMatching(db: DB) {
             ),
           ),
       ]);
-      for (const r of [...officers, ...roles, ...recipients, ...mentors]) add(r.name);
+      for (const r of [...officers, ...served, ...recipients, ...mentors]) add(r.name);
       for (const r of authors) add(`${r.first} ${r.last}`);
       return names.size;
     },

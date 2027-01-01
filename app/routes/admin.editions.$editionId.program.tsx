@@ -110,6 +110,7 @@ const readSession = (form: FormData) => ({
   location: String(form.get("location") ?? ""),
   moderator: String(form.get("moderator") ?? ""),
   moderatorInvitation: parseInvitation(form.get("moderatorInvitation")),
+  moderatorEmail: String(form.get("moderatorEmail") ?? ""),
 });
 
 export async function action({ request, params }: Route.ActionArgs) {

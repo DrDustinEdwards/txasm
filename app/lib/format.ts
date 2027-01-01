@@ -2,18 +2,34 @@
 // imports, so this is safe on both sides of the server/client boundary.
 
 import { formatDate } from "capsomer/behavior/time";
+import { DEFAULT_TIME_ZONE } from "./vocab";
 
-// The one time zone of every meeting: Texas. Organizers type Central wall-clock time, D1 holds the UTC instant, and
-// every page, book, export and email shows Central. An IANA name, so daylight saving is handled by Intl. Nothing else
-// in the site names a zone: pass this to Capsomer's DateTimeField (timeZone), fromDateTimeLocal, formatDate (zone),
-// dateRange (zone) and the schedule helpers.
-export const MEETING_ZONE = "America/Chicago";
+// The one time zone of every meeting, from the platform settings (an IANA name, so Intl handles daylight saving).
+// Organizers type wall-clock time in it, D1 holds the UTC instant, and every page, book, export and email shows it.
+// Nothing else in the site names a zone: pass this to Capsomer's DateTimeField (timeZone), fromDateTimeLocal, formatDate
+// (zone), dateRange (zone) and the schedule helpers. One site-wide setting, the same for every request, so it is a live
+// binding (setMeetingZone): read it where it is used, never copy it into a module-level constant.
+export let MEETING_ZONE = DEFAULT_TIME_ZONE;
 
 // The zone as a label names it ("Central Time"), read from the zone itself so a label never names another one.
-export const MEETING_ZONE_NAME =
-  new Intl.DateTimeFormat("en-US", { timeZone: MEETING_ZONE, timeZoneName: "longGeneric" })
+const zoneLabel = (zone: string) =>
+  new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longGeneric" })
     .formatToParts(0)
-    .find((part) => part.type === "timeZoneName")?.value ?? MEETING_ZONE;
+    .find((part) => part.type === "timeZoneName")?.value ?? zone;
+export let MEETING_ZONE_NAME = zoneLabel(MEETING_ZONE);
+
+export function setMeetingZone(zone: string): void {
+  if (zone === MEETING_ZONE) return;
+  // A zone Intl does not know keeps the one in force: a bad stored value must never take every page down.
+  let name: string;
+  try {
+    name = zoneLabel(zone);
+  } catch {
+    return;
+  }
+  MEETING_ZONE = zone;
+  MEETING_ZONE_NAME = name;
+}
 
 // How txasm shows a moment: "Nov 3, 2026, 11:59 PM CST" (Capsomer's formatDate, capsomer/behavior/time). The zone
 // is named, as a deadline or a start is where it matters.
@@ -21,7 +37,9 @@ export const DATE_TIME = {
   style: "medium",
   time: true,
   zoneName: true,
-  zone: MEETING_ZONE,
+  get zone() {
+    return MEETING_ZONE;
+  },
 } as const;
 
 // How txasm shows a deadline, a close or a cutoff: "March 1, 2027, 11:59 PM CST", the month spelled out and the zone
@@ -32,6 +50,10 @@ export function formatDeadline(at: Date | number | string | null | undefined): s
   return day && time ? `${day}, ${time}` : null;
 }
 
+/** The refund rule as every page, receipt and email says it; `lead` is lower case where it follows a colon. */
+export const refundSentence = (after: Date | number, lead = "Registration") =>
+  `${lead} fees are not refunded after ${formatDeadline(after) ?? ""}.`;
+
 // Whether a deadline has passed. A deadline is typed to the minute ("11:59 PM") and stored at the start of it, so it
 // holds through that whole minute. The one rule for every deadline, close and cutoff, in the data layer and on pages.
 export function deadlinePassed(deadline: Date | number, now: Date | number = Date.now()): boolean {
@@ -41,12 +63,19 @@ export function deadlinePassed(deadline: Date | number, now: Date | number = Dat
 }
 
 // A calendar day in Central, no time ("Nov 3, 2026"): a membership end, an early-price cutoff, a count of days.
-export const DATE_MEDIUM = { style: "medium", zone: MEETING_ZONE } as const;
+export const DATE_MEDIUM = {
+  style: "medium",
+  get zone() {
+    return MEETING_ZONE;
+  },
+} as const;
 
 // The time a list shows under a date, on its own line ("11:59 PM CST").
 export const TIME_OF_DAY = {
   style: "time",
-  zone: MEETING_ZONE,
+  get zone() {
+    return MEETING_ZONE;
+  },
   zoneName: true,
 } as const;
 

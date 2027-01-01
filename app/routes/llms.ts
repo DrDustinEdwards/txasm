@@ -142,7 +142,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     origin: SITE_ORIGIN,
     request,
     title: labels.name,
-    summary: `The ${labels.full}: annual meetings, abstracts, awards, and newsletters for microbiologists across Texas.`,
+    summary: `The ${labels.full}: annual meetings, abstracts, awards, and newsletters for microbiologists across ${settings.stateName}.`,
     intro: [`Citation is welcome. Please cite the ${labels.name} and link the page's URL.`],
     sections: [
       ...(next ? [{ heading: "Next meeting", body: next }] : []),

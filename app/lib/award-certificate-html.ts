@@ -9,7 +9,7 @@ import {
   awardSentence,
   PRESIDENT_TITLE,
 } from "./certificate-wording";
-import { PARENT_ORGANIZATION } from "./brand";
+import { PARENT_ORGANIZATION, STATE_NAME } from "./brand";
 import type { CertificateSettings, Recipient } from "./data-access/certificates";
 import { fillText } from "./print-page";
 
@@ -170,7 +170,7 @@ export function awardCertificate(
     leading: 1.35,
   });
   return `<section class="certificate award${award.categoryLine ? " two-lines" : ""}">
-  <p class="branch">The Texas Branch<br />${PARENT_ORGANIZATION.replace(" for ", "<br />for ")}</p>
+  <p class="branch">The ${escapeHtml(STATE_NAME)} Branch<br />${escapeHtml(PARENT_ORGANIZATION).replace(" for ", "<br />for ")}</p>
   ${award.place ? `<p class="place calligraphy" style="font-size:${fitSize(award.place, 48, 320)}pt">${escapeHtml(award.place)}</p>` : ""}
   <div class="heading"><span class="title${head.wrap}" style="font-size:${head.size}pt">${escapeHtml(title)}</span>${isAward ? '<span class="gold calligraphy"><b>A</b>ward</span>' : ""}</div>
   ${award.categoryLine ? `<p class="topic" style="font-size:${fitSize(award.categoryLine, 48, 690)}pt">${escapeHtml(award.categoryLine)}</p>` : ""}

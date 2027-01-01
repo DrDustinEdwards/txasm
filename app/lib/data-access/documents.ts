@@ -1,6 +1,6 @@
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { slugify } from "@drdustinedwards/site-helpers/slug";
-import { type SQL, and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { type SQL, and, desc, eq, getTableColumns, inArray, isNull, or, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import { inRealMeeting, realMeeting } from "./real-only";
 import { type Season } from "../vocab";
@@ -66,6 +66,14 @@ const publicDocument = and(
   inRealMeeting(schema.document.editionId),
 );
 
+// A linked document's season and year are its meeting's, read through the link; the stored pair is an unlinked one's.
+// The names are written out: Drizzle drops the table from a column in a one-table select.
+const year = sql<
+  number | null
+>`coalesce((select e.year from edition e where e.id = document.edition_id), document.year)`;
+const season = sql<Season | null>`coalesce((select e.season from edition e where e.id = document.edition_id), document.season)`;
+const COLUMNS = { ...getTableColumns(schema.document), year, season };
+
 // A generated document is published once it has a file (a failed run keeps the one before it), a newsletter once its season and year say where the Archives list
 // it, and a brand image never.
 function assertPublishable(
@@ -96,14 +104,15 @@ function assertPublishable(
 }
 
 export function createDocuments(db: DB) {
+  const select = () => db.select(COLUMNS).from(schema.document);
+  const find = async (where: SQL) => (await select().where(where).limit(1))[0];
+
   return {
     ...createDocumentGeneration(db),
     async listByCategory(category: DocumentCategory) {
-      return db
-        .select()
-        .from(schema.document)
+      return select()
         .where(and(eq(schema.document.category, category), publicDocument))
-        .orderBy(schema.document.sortOrder, desc(schema.document.year), schema.document.title);
+        .orderBy(schema.document.sortOrder, desc(year), schema.document.title);
     },
 
     // Every published program and abstract book, with the slug of its meeting (the one the admin linked it to, else the
@@ -115,8 +124,8 @@ export function createDocuments(db: DB) {
           slug: schema.document.slug,
           category: schema.document.category,
           editionSlug: schema.edition.slug,
-          year: schema.document.year,
-          season: schema.document.season,
+          year,
+          season,
           updatedAt: schema.document.updatedAt,
         })
         .from(schema.document)
@@ -135,7 +144,7 @@ export function createDocuments(db: DB) {
           ),
         )
         .where(and(inArray(schema.document.category, ["program", "abstract_book"]), publicDocument))
-        .orderBy(schema.document.sortOrder, desc(schema.document.year), schema.document.slug);
+        .orderBy(schema.document.sortOrder, desc(year), schema.document.slug);
     },
 
     // The newest published documents of these categories, each with the date it belongs to: the end of its meeting when
@@ -144,20 +153,18 @@ export function createDocuments(db: DB) {
     async listRecent(categories: readonly DocumentCategory[], limit: number) {
       const meetingEnd = (match: SQL) =>
         sql`(select coalesce(e.meeting_ends_at, e.meeting_starts_at) from edition e where ${match} and e.is_test = 0 and coalesce(e.meeting_ends_at, e.meeting_starts_at) <= ${Date.now()} limit 1)`;
-      const publishedAt = sql<number>`coalesce(${meetingEnd(sql`e.id = ${schema.document.editionId}`)}, ${meetingEnd(sql`e.year = ${schema.document.year} and e.season = ${schema.document.season}`)}, ${schema.document.createdAt})`;
+      const publishedAt = sql<number>`coalesce(${meetingEnd(sql`e.id = ${schema.document.editionId}`)}, ${meetingEnd(sql`e.year = ${year} and e.season = ${season}`)}, ${schema.document.createdAt})`;
       const rows = await db
-        .select({ document: schema.document, publishedAt })
+        .select({ document: COLUMNS, publishedAt })
         .from(schema.document)
         .where(and(inArray(schema.document.category, [...categories]), publicDocument))
-        .orderBy(desc(publishedAt), desc(schema.document.year), schema.document.slug)
+        .orderBy(desc(publishedAt), desc(year), schema.document.slug)
         .limit(limit);
       return rows.map((row) => ({ ...row.document, publishedAt: new Date(row.publishedAt) }));
     },
 
     async getBySlug(slug: string) {
-      const row = await db.query.document.findFirst({
-        where: and(eq(schema.document.slug, slug), publicDocument),
-      });
+      const row = await find(and(eq(schema.document.slug, slug), publicDocument)!);
       if (!row || row.category === "brand_image") return null;
       return row;
     },
@@ -169,9 +176,7 @@ export function createDocuments(db: DB) {
     // caller's to see. A test meeting's document is kept to those who may open
     // that meeting by the guard in front of the route (test-meeting-guard.server.ts).
     async getForServe(actor: Actor | null, slug: string) {
-      const row = await db.query.document.findFirst({
-        where: eq(schema.document.slug, slug),
-      });
+      const row = await find(eq(schema.document.slug, slug));
       if (!row) throw new NotFoundError();
       // Brand images are internal: never public, even if a row was published.
       if (row.status === "published" && row.category !== "brand_image") return row;
@@ -185,11 +190,9 @@ export function createDocuments(db: DB) {
       const where = category
         ? eq(schema.document.category, assertDocumentCategory(category))
         : undefined;
-      return db
-        .select()
-        .from(schema.document)
+      return select()
         .where(where)
-        .orderBy(schema.document.category, desc(schema.document.year), schema.document.title);
+        .orderBy(schema.document.category, desc(year), schema.document.title);
     },
 
     async create(actor: Actor, input: DocumentUploadInput) {
@@ -233,9 +236,7 @@ export function createDocuments(db: DB) {
     },
 
     async update(actor: Actor, id: string, patch: DocumentPatch) {
-      const row = await db.query.document.findFirst({
-        where: eq(schema.document.id, id),
-      });
+      const row = await find(eq(schema.document.id, id));
       if (!row) throw new NotFoundError();
       assertDocumentWrite(actor, row.editionId);
       // Moving it to another meeting needs the right to write there too, as awards do.
@@ -290,7 +291,7 @@ export function createDocuments(db: DB) {
       if (Object.keys(set).length > 0) {
         await db.update(schema.document).set(set).where(eq(schema.document.id, id));
       }
-      return db.query.document.findFirst({ where: eq(schema.document.id, id) });
+      return find(eq(schema.document.id, id));
     },
 
     // The stored file goes first (deleteFile is the caller's bucket call), then the row. A file that cannot be
@@ -335,9 +336,7 @@ export function createDocuments(db: DB) {
 
     /** Publishes a document. From a meeting's page the meeting is named, and another meeting's document is not found. */
     async publish(actor: Actor, id: string, editionId?: string) {
-      const row = await db.query.document.findFirst({
-        where: eq(schema.document.id, id),
-      });
+      const row = await find(eq(schema.document.id, id));
       if (!row || (editionId !== undefined && row.editionId !== editionId))
         throw new NotFoundError();
       assertDocumentWrite(actor, row.editionId);

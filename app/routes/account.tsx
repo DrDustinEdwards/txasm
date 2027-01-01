@@ -122,7 +122,11 @@ export async function action({ request, context }: Route.ActionArgs) {
   const auth = await getAuth(env);
   const form = await readForm(request, 4 * 1024);
   if (form.get("intent") === "delete") return deleteThroughAuth(auth, request);
-  if (form.get("intent") === "name") return saveName(auth, request, String(form.get("name") ?? ""));
+  if (form.get("intent") === "name") {
+    return saveName(auth, request, String(form.get("name") ?? ""), (name) =>
+      getDataAccess(env).people.rename(user, name),
+    );
+  }
   if (String(form.get("intent")).startsWith("address-")) return addressAction(env, user, form);
   if (form.get("intent") === "not-now") {
     await dismissPasskeyOffer(env.DB, user.id, { request });

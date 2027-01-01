@@ -33,7 +33,8 @@ export const headers = () => publicPageHeaders();
 
 // What a visitor came for: the next meeting (or the latest, when none is open) with its dates, place and actions, then
 // what the branch is. Officers, awards and contact have their own pages in the header. The stored "home" page is Carrel's: its
-// body is the About text, and its title and description are for search.
+// body is the About text, and its title and description are for search. A list in that body shows as cards across the
+// section, each a picture with its credit, a bold name, and a line (app/styles/home-officers.css).
 
 export async function loader({ context }: Route.LoaderArgs) {
   const preview = context.get(pagePreviewContext);
@@ -95,47 +96,6 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
   ];
 }
 
-// The three parts of a meeting, in the old txasm.org home page's own words (live snapshot 2026-12-07), each beside a CDC
-// scanning electron micrograph.
-// Each picture is shown about 22rem wide in the grid (app/styles/home-officers.css), the phone's width less its
-// margins below that; a 480 px and a 960 px file cover one and three device pixels per CSS pixel.
-const PART_SIZES = "(min-width: 48rem) 22.5rem, calc(100vw - 2rem)";
-const MEETING_PARTS = [
-  {
-    name: "Research",
-    line: "recent findings presented by students and faculty",
-    image: "/images/mrsa-sem",
-    credit: (
-      <>
-        <i>S. aureus</i> (MRSA), CDC / Janice Haney Carr, public domain
-      </>
-    ),
-    page: "https://commons.wikimedia.org/wiki/File:Methicillin-resistant_Staphylococcus_aureus_10047.jpg",
-  },
-  {
-    name: "Young Leaders Panel",
-    line: "outreach among ASM student chapters",
-    image: "/images/pseudomonas-sem",
-    credit: (
-      <>
-        <i>P. aeruginosa</i>, CDC / Janice Haney Carr, public domain
-      </>
-    ),
-    page: "https://commons.wikimedia.org/wiki/File:Pseudomonas_aeruginosa_SEM.jpg",
-  },
-  {
-    name: "Education Workshop",
-    line: "discussions on engaging students in microbiology",
-    image: "/images/tb-sem",
-    credit: (
-      <>
-        <i>M. tuberculosis</i>, CDC / Ray Butler, Janice Carr, public domain
-      </>
-    ),
-    page: "https://commons.wikimedia.org/wiki/File:Mycobacterium_tuberculosis.jpg",
-  },
-] as const;
-
 export default function Home({ loaderData }: Route.ComponentProps) {
   const rootData = useRouteLoaderData<typeof rootLoader>("root");
   const settings = rootData?.settings;
@@ -177,38 +137,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </Title>
       )}
 
-      <Stack as="section" gap={5} aria-labelledby="about-heading">
-        <div className="ho-about">
-          <Title as="h2" size={4} id="about-heading">
-            About {labels.name}
-          </Title>
-          {loaderData.about ? (
-            <RichText className="ho-about-text page-prose" html={loaderData.about} />
-          ) : null}
-        </div>
-        <ul className="ho-parts">
-          {MEETING_PARTS.map((part) => (
-            <li key={part.name}>
-              <figure className="ho-part-picture">
-                <img
-                  src={`${part.image}.webp`}
-                  srcSet={`${part.image}-480.webp 480w, ${part.image}.webp 960w`}
-                  sizes={PART_SIZES}
-                  alt=""
-                  width={960}
-                  height={720}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <figcaption>
-                  <a href={part.page}>{part.credit}</a>
-                </figcaption>
-              </figure>
-              <strong>{part.name}</strong> <span>{part.line}</span>
-            </li>
-          ))}
-        </ul>
-      </Stack>
+      <section className="ho-about" aria-labelledby="about-heading">
+        <Title as="h2" size={4} id="about-heading">
+          About {labels.name}
+        </Title>
+        {loaderData.about ? (
+          <RichText className="ho-about-text page-prose" html={loaderData.about} />
+        ) : null}
+      </section>
     </Stack>
   );
 }

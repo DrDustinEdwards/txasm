@@ -23,13 +23,12 @@ import { dateRange } from "./meeting-display";
 import { programKindLabel, speakerRoleLabel } from "./vocab";
 
 // The meeting's times, in Central like the rest of the site; the schedule says so once.
-const ZONE = MEETING_ZONE;
 
 function sessionTimes(session: PublicProgramSession): string {
   return slotLabel(
     session.startsAt?.getTime() ?? null,
     session.endsAt?.getTime() ?? null,
-    ZONE,
+    MEETING_ZONE,
     "",
   );
 }
@@ -57,7 +56,7 @@ function itemBlock(item: PublicProgramSession["items"][number]): string {
     body = `<span class="item-title">${escapeHtml(item.customTitle ?? "")}</span>`;
   }
   const time = item.startsAt
-    ? `<span class="item-time">${escapeHtml(formatDate(item.startsAt, { style: "time", zone: ZONE }) ?? "")}</span>`
+    ? `<span class="item-time">${escapeHtml(formatDate(item.startsAt, { style: "time", zone: MEETING_ZONE }) ?? "")}</span>`
     : "";
   const note = item.note ? `<p class="item-note">${escapeHtml(item.note)}</p>` : "";
   return `<li class="item">${time}${kind}${body}${note}</li>`;
@@ -86,7 +85,7 @@ const PAGE_ITEMS_IN_TRACKS = 8;
 
 function slotBlock(slot: ProgramDay["slots"][number], first: boolean): string {
   const trackCount = slot.items.length;
-  const time = slotLabel(slot.start, slot.end, ZONE, "");
+  const time = slotLabel(slot.start, slot.end, MEETING_ZONE, "");
   const heading =
     time || trackCount > 1
       ? `<p class="slot-heading">${escapeHtml(time)}${
@@ -232,7 +231,7 @@ export function renderProgramBook(data: ProgramBookData): string {
   const hasSchedule = data.days.some((day) => day.slots.length > 0);
   const firstStart = data.days.flatMap((day) => day.slots).find((slot) => slot.start !== null);
   const zone = firstStart
-    ? `<p class="doc-note">${escapeHtml(zoneLine(firstStart.start, ZONE))}</p>`
+    ? `<p class="doc-note">${escapeHtml(zoneLine(firstStart.start, MEETING_ZONE))}</p>`
     : "";
   const schedule = hasSchedule ? zone + data.days.map(daySection).join("") : "";
   const body = hasSchedule

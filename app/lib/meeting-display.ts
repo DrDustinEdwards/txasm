@@ -25,18 +25,18 @@ export const mapHref = (venueName: string | null, venueAddress: string, city: st
 export const isVirtualPlace = (place: string | null): boolean => /\bvirtual\b/i.test(place ?? "");
 
 // The calendar day of an instant in the meeting's zone (Central), so a range reads as the organizers typed it.
-const DAY = new Intl.DateTimeFormat("en-US", {
-  timeZone: MEETING_ZONE,
-  year: "numeric",
-  month: "long",
-  day: "numeric",
-});
-const SHORT = new Intl.DateTimeFormat("en-US", { timeZone: MEETING_ZONE, month: "short" });
+// Built when used: the zone is a setting.
+const inZone = (options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("en-US", { timeZone: MEETING_ZONE, ...options });
 
 function dayOf(date: Date, long: boolean) {
-  const parts = Object.fromEntries(DAY.formatToParts(date).map((p) => [p.type, p.value]));
+  const parts = Object.fromEntries(
+    inZone({ year: "numeric", month: "long", day: "numeric" })
+      .formatToParts(date)
+      .map((p) => [p.type, p.value]),
+  );
   return {
-    month: long ? parts.month! : SHORT.format(date),
+    month: long ? parts.month! : inZone({ month: "short" }).format(date),
     day: Number(parts.day),
     year: Number(parts.year),
   };
@@ -213,17 +213,8 @@ const WEEKDAY = new Intl.DateTimeFormat("en-US", {
   month: "long",
   day: "numeric",
 });
-const CLOCK = new Intl.DateTimeFormat("en-US", {
-  timeZone: MEETING_ZONE,
-  hour: "numeric",
-  minute: "2-digit",
-});
-const CLOCK_ZONE = new Intl.DateTimeFormat("en-US", {
-  timeZone: MEETING_ZONE,
-  hour: "numeric",
-  minute: "2-digit",
-  timeZoneName: "short",
-});
+const CLOCK = { hour: "numeric", minute: "2-digit" } as const;
+const CLOCK_ZONE = { ...CLOCK, timeZoneName: "short" } as const;
 
 /**
  * When a slot is, in Central: "Friday, October 16, 2:00–3:30 PM CDT" for a session, "Friday, October 16, 2:15 PM CDT"
@@ -234,10 +225,12 @@ export function slotWhen(slot: SlotTimes): string {
   const day = slot.day === null ? null : new Date(`${slot.day}T00:00:00Z`);
   const start = at(slot.startsAt);
   const end = slot.ownTime ? null : at(slot.endsAt);
+  const clock = inZone(CLOCK);
+  const zoned = inZone(CLOCK_ZONE);
   const time = start
     ? end && end > start
-      ? `${CLOCK.format(start)}–${CLOCK_ZONE.format(end)}`
-      : CLOCK_ZONE.format(start)
+      ? `${clock.format(start)}–${zoned.format(end)}`
+      : zoned.format(start)
     : "";
   return [day ? WEEKDAY.format(day) : "", time].filter((p) => p.length > 0).join(", ");
 }

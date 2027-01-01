@@ -5,7 +5,8 @@ import { operatorJobTools } from "@dustinedwards/site-runtime/cron";
 import { tickerFor } from "@dustinedwards/site-runtime/cron-lock/durable-object";
 import { renderHtml } from "@dustinedwards/site-runtime/render-html";
 import { isSiteApiRequest } from "@dustinedwards/site-api";
-import { WorkerEntrypoint } from "cloudflare:workers";
+import { env as vars, WorkerEntrypoint } from "cloudflare:workers";
+import { publicOrigin } from "@dustinedwards/site-runtime/http";
 import type { ServerBuild } from "react-router";
 import {
   defineSite,
@@ -32,8 +33,11 @@ import {
   ROBOTS_DISALLOW,
   SITE_ORIGIN,
   isPrivatePath,
+  setSiteOrigin,
   siteLabelsOf,
 } from "../app/lib/site-meta";
+
+setSiteOrigin(publicOrigin(vars, SITE_ORIGIN));
 
 /**
  * Carrel's site API under /api/carrel/v1 and its preview links (/preview/<token>, no key): the page's current source in
@@ -63,7 +67,8 @@ const carrel: GatewayStep<Env> = async (request, env, ctx, kit) => {
  * cron lists (app/lib/cron.server.ts).
  */
 const site = defineSite<Env>({
-  name: "Texas Branch ASM",
+  // The maintenance page's name, read before any database: the sender name the mail uses.
+  name: vars.EMAIL_FROM_NAME,
   serverBuild: () => import("virtual:react-router/server-build") as Promise<ServerBuild>,
   mode: import.meta.env.MODE,
   withSecurityHeaders,

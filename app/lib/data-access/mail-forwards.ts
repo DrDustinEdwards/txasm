@@ -12,17 +12,17 @@ import {
   ValidationError,
 } from "./core";
 
-const OWN_DOMAIN = `@${SITE_HOST}`;
+const ownDomain = () => `@${SITE_HOST}`;
 
 /** The part of an address before the @, as the table keeps it, typed alone or with the site's domain; null when it is not
  * a usable one. */
 function localPart(address: string): string | null {
   const typed = address.trim().toLowerCase();
-  const local = typed.endsWith(OWN_DOMAIN) ? typed.slice(0, -OWN_DOMAIN.length) : typed;
+  const local = typed.endsWith(ownDomain()) ? typed.slice(0, -ownDomain().length) : typed;
   return /^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$/.test(local) ? local : null;
 }
 
-const atOwnDomain = (inbox: string) => inbox.toLowerCase().endsWith(OWN_DOMAIN);
+const atOwnDomain = (inbox: string) => inbox.toLowerCase().endsWith(ownDomain());
 
 /** Every inbox once, whatever case it was typed in. One at the site's own domain is left out: its mail would come back here. */
 function distinct(inboxes: (string | null)[]): string[] {
