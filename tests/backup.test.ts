@@ -63,7 +63,15 @@ async function allObjectText(): Promise<string> {
   const listed = await bucket.list({ prefix: "backups/" });
   let text = "";
   for (const object of listed.objects) {
-    text += (await (await bucket.get(object.key))?.text()) ?? "";
+    const stored = await bucket.get(object.key);
+    assert.ok(stored?.arrayBuffer, `${object.key} must be readable`);
+    text += object.key.endsWith(".gz")
+      ? await new Response(
+          new Blob([await stored.arrayBuffer()])
+            .stream()
+            .pipeThrough(new DecompressionStream("gzip")),
+        ).text()
+      : await stored.text();
   }
   return text;
 }
@@ -76,14 +84,14 @@ test("the nightly dump keeps user rows and drops every credential table", async 
   const listed = await bucket.list({ prefix: "backups/" });
   for (const table of EXCLUDED_TABLES) {
     assert.ok(
-      !listed.objects.some((o) => o.key.endsWith(`/${table}.json`)),
+      !listed.objects.some((o) => o.key.endsWith(`/${table}.json.gz`)),
       `${table} must not be dumped`,
     );
   }
   // The tables whose row counts the run checks against the live database, the money and people records among them.
   for (const table of [...REQUIRED_TABLES, "payment", "registration_entry", "person"]) {
     assert.ok(
-      listed.objects.some((o) => o.key.endsWith(`/${table}.json`)),
+      listed.objects.some((o) => o.key.endsWith(`/${table}.json.gz`)),
       `${table} must be dumped`,
     );
   }
