@@ -125,7 +125,7 @@ test("every tour step points at something the site still draws", async () => {
           : kind === "."
             ? name.startsWith("cap-")
               ? capsomer.includes(`.${name}`)
-              : ours.includes(name)
+              : new RegExp(`className="[^"]*\\b${name}\\b`).test(ours)
             : ours.includes(`data-tour="${name}"`);
       assert.ok(found, `${title}: nothing is named ${name} any more (${target})`);
     }

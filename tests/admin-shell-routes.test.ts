@@ -44,6 +44,7 @@ test("a chair of the meeting reads the overview and sets its stage, and a chair 
     can: Record<string, boolean>;
     registrations: unknown;
     figures: unknown;
+    tour: boolean;
   };
   assert.deepEqual(data.can, {
     settings: true,
@@ -51,6 +52,12 @@ test("a chair of the meeting reads the overview and sets its stage, and a chair 
     chair: true,
   });
   assert.ok(data.registrations && data.figures);
+  // The tour is offered to a chair until this browser has taken or hidden it, which a cookie of its own records.
+  assert.equal(data.tour, true);
+  const { tourSeen } = await import("../app/components/admin-help");
+  assert.equal(tourSeen("theme=dark; txasm-tour=seen"), true);
+  assert.equal(tourSeen("not-txasm-tour=seen; txasm-tour=seenish"), false);
+  assert.equal(tourSeen(null), false);
   // A grant for another meeting opens nothing here, the stage included.
   await db
     .prepare(
