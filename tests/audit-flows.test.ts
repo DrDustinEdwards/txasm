@@ -362,10 +362,10 @@ test("a reviewer sees the topic, level, preference and competition; a meeting ca
   assert.equal(shown.people.mentor, "Pat Mentor");
 
   await assert.rejects(
-    da.editionOptions.save(chair, "ed-a", { hideAuthorsFromReviewers: true, listNote: "" }),
+    da.editionOptions.save(chairB, "ed-a", { hideAuthorsFromReviewers: true, listNote: "" }),
     ForbiddenError,
   );
-  await da.editionOptions.save(admin, "ed-a", { hideAuthorsFromReviewers: true, listNote: "" });
+  await da.editionOptions.save(chair, "ed-a", { hideAuthorsFromReviewers: true, listNote: "" });
   const hidden = await da.reviewFacts.forAssignment(reviewer, "ra-1");
   assert.equal(hidden.people.hidden, true);
   assert.deepEqual(hidden.people.authors, []);

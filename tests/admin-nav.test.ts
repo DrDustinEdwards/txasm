@@ -21,7 +21,6 @@ const none: NavWho = {
   isJudge: false,
   isChair: false,
   areas: [],
-  practice: [],
   chairOf: [],
 };
 const admin: NavWho = { ...none, isAdmin: true, isChair: true };
@@ -82,7 +81,7 @@ test("a chair of one meeting sees that meeting's chair pages and nothing of anot
   const own = tree(chair, "ed-a");
   assert.deepEqual(own["2027 Spring Meeting"], ["Overview", "Planning"]);
   assert.ok(own.Abstracts && own.Program && own.Communication && own.Registration);
-  assert.equal(own.Setup, undefined, "fees, categories, roles and settings are not a chair's");
+  assert.deepEqual(own.Setup, ["Settings", "Fees", "Abstract Categories", "Roles"]);
   assert.equal(own["(top)"]?.[0], "Chair Portal");
   // Another meeting's address lists no page of it: every one would be a 403.
   assert.deepEqual(tree(chair, "ed-b"), {

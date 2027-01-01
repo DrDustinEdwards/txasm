@@ -99,8 +99,6 @@ export interface Actor {
   grants: Grant[];
   /** What a current officer may open; absent or empty for everyone else. An admin needs none. */
   areas?: OfficerArea[];
-  /** The test meetings they chair. In those, and nowhere else, a chair also sets up the meeting, its fees and roles. */
-  practice?: string[];
 }
 
 // `admin` comes from the env's admin list (getActor in ../data-access.ts), never
@@ -111,13 +109,8 @@ export async function loadActor(
   { admin }: { admin: boolean },
 ): Promise<Actor> {
   const rows = await db
-    .select({
-      role: schema.roleGrant.role,
-      editionId: schema.roleGrant.editionId,
-      isTest: schema.edition.isTest,
-    })
+    .select({ role: schema.roleGrant.role, editionId: schema.roleGrant.editionId })
     .from(schema.roleGrant)
-    .leftJoin(schema.edition, eq(schema.roleGrant.editionId, schema.edition.id))
     .where(
       and(
         eq(schema.roleGrant.userId, userId),
@@ -125,11 +118,8 @@ export async function loadActor(
         inArray(schema.roleGrant.role, ["chair", "reviewer", "judge"]),
       ),
     );
-  const grants = rows.map(({ role, editionId }) => ({ role, editionId })) as Grant[];
-  const practice = rows.flatMap((row) =>
-    row.role === "chair" && row.isTest && row.editionId ? [row.editionId] : [],
-  );
-  if (admin) return { userId, grants: [{ role: "admin", editionId: null }, ...grants], practice };
+  const grants = rows as Grant[];
+  if (admin) return { userId, grants: [{ role: "admin", editionId: null }, ...grants] };
   // An officer's areas count only while their line is a current officer's; moving or deleting the line ends them.
   const access = await db
     .select({ areas: schema.officerAccess.areas })
@@ -139,7 +129,7 @@ export async function loadActor(
       and(eq(schema.officerAccess.userId, userId), eq(schema.branchOfficer.section, "officer")),
     );
   const areas = officerAreas(access.flatMap((row) => row.areas.split(",")));
-  return { userId, grants, areas, practice };
+  return { userId, grants, areas };
 }
 
 export function isAdmin(actor: Actor): boolean {
@@ -147,19 +137,17 @@ export function isAdmin(actor: Actor): boolean {
 }
 
 /**
- * An admin, or a current officer an admin gave this area to. Named a meeting, also a chair of it when it is a test
- * meeting, for the two areas that set a meeting up.
+ * An admin, or a current officer an admin gave this area to. Named a meeting, also a chair of it, for the two areas
+ * that set a meeting up.
  */
 export function can(actor: Actor, area: OfficerArea, editionId?: string): boolean {
   if (isAdmin(actor) || (actor.areas ?? []).includes(area)) return true;
   if (area !== "meetings" && area !== "registrations") return false;
-  return editionId !== undefined && (actor.practice ?? []).includes(editionId);
+  return editionId !== undefined && isChair(actor, editionId);
 }
 
-/** Who gives a meeting's roles: an admin, and in a test meeting its chairs. */
-export function givesRoles(actor: Actor, editionId: string): boolean {
-  return isAdmin(actor) || (actor.practice ?? []).includes(editionId);
-}
+/** Who gives a meeting's roles: its chairs (an admin counts). */
+export const givesRoles = isChair;
 
 /** A current officer with at least one area (an admin is not counted: they are an admin). */
 export function isOfficer(actor: Actor): boolean {

@@ -354,7 +354,7 @@ test("the printed book leaves out an abstract that is no longer accepted", async
   assert.equal(await printed(), false);
 });
 
-test("a chair reads the meeting's reviewers and nothing else of the roster; an author cannot", async () => {
+test("a chair reads the meeting's reviewers; an author reads nothing of the roster", async () => {
   await d1
     .prepare(
       "INSERT INTO role_grant (id, user_id, role, edition_id, status, created_at) VALUES ('g-rev', 'u-reviewer', 'reviewer', 'ed-a', 'active', 1), ('g-chair', 'u-chair', 'chair', 'ed-a', 'active', 1)",
@@ -366,7 +366,7 @@ test("a chair reads the meeting's reviewers and nothing else of the roster; an a
     ["u-reviewer"],
   );
   await assert.rejects(dataAccess.roles.listReviewersForEdition(author, "ed-a"), ForbiddenError);
-  await assert.rejects(dataAccess.roles.listForEdition(chair, "ed-a"), ForbiddenError);
+  await assert.rejects(dataAccess.roles.listForEdition(author, "ed-a"), ForbiddenError);
 });
 
 test("only someone holding a reviewer grant for the meeting is assigned, and the abstract must belong to its page", async () => {

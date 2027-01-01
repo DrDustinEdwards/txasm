@@ -216,7 +216,11 @@ test("a meeting can be renamed, which moves its address, and not onto another me
     AlreadyExistsError,
   );
   await assert.rejects(
-    da.editions.rename(chair, "ed", { name: "x", season: "fall", year: 2027 }),
+    da.editions.rename({ ...chair, grants: [{ role: "chair", editionId: "ed-other" }] }, "ed", {
+      name: "x",
+      season: "fall",
+      year: 2027,
+    }),
     ForbiddenError,
   );
 });

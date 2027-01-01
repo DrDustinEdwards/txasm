@@ -11,6 +11,11 @@ let db: Awaited<ReturnType<Miniflare["getD1Database"]>>;
 let da: Awaited<ReturnType<typeof openTestData>>["da"];
 const admin: Actor = { userId: "u-admin", grants: [{ role: "admin", editionId: null }] } as Actor;
 const chair: Actor = { userId: "u-chair", grants: [{ role: "chair", editionId: "ed-a" }] } as Actor;
+// A chair of another meeting: this meeting's roles are not theirs.
+const chairB: Actor = {
+  userId: "u-chair",
+  grants: [{ role: "chair", editionId: "ed-b" }],
+} as Actor;
 const reader: Actor = { userId: "u-reader", grants: [] } as Actor;
 
 before(async () => {
@@ -80,8 +85,8 @@ test("the admin role cannot be granted or revoked through it", async () => {
   assert.deepEqual(await grants("u-reader"), []);
 });
 
-test("only an admin grants or revokes, not a chair and not a reader", async () => {
-  for (const who of [chair, reader]) {
+test("a meeting's chair or an admin grants and revokes, not another meeting's chair and not a reader", async () => {
+  for (const who of [chairB, reader]) {
     await assert.rejects(
       da.roles.grant(who, { email: "reader@example.com", role: "reviewer", editionId: "ed-a" }),
       ForbiddenError,
@@ -95,11 +100,12 @@ test("only an admin grants or revokes, not a chair and not a reader", async () =
   assert.equal((await grants()).length, 3);
 });
 
-test("only an admin reads who holds a meeting's roles", async () => {
-  for (const who of [chair, reader]) {
+test("a meeting's chair or an admin reads who holds its roles", async () => {
+  for (const who of [chairB, reader]) {
     await assert.rejects(da.roles.listForEdition(who, "ed-a"), ForbiddenError);
   }
   assert.ok((await da.roles.listForEdition(admin, "ed-a")).length > 0);
+  assert.ok((await da.roles.listForEdition(chair, "ed-a")).length > 0);
 });
 
 test("a grant needs an address with an account and a meeting that exists", async () => {
