@@ -60,7 +60,7 @@ export function useAdminHelp(pageId: string | undefined, meetingId: string | und
   const location = useLocation();
   const idle = useNavigation().state === "idle";
 
-  const partsOf = ({ id, from }: TourAt) =>
+  const tourPages = ({ id, from }: TourAt) =>
     (id === QUICK.id
       ? RUNNING_A_MEETING
       : guideTour(GUIDES.find((guide) => guide.id === id)?.steps ?? [], from)
@@ -69,15 +69,15 @@ export function useAdminHelp(pageId: string | undefined, meetingId: string | und
       return href ? [{ href, steps: part.steps }] : [];
     });
   const go = (tour: TourAt) => {
-    const href = partsOf(tour)[tour.at]?.href;
+    const href = tourPages(tour)[tour.at]?.href;
     if (href) void navigate(href, { replace: href === location.pathname, state: { tour } });
     else void navigate(location.pathname, { replace: true, state: null });
   };
 
   const at = (location.state as { tour?: TourAt } | null)?.tour;
-  const part = at && partsOf(at)[at.at];
+  const part = at && tourPages(at)[at.at];
   const steps = part && part.href === location.pathname ? part.steps : [];
-  const more = at ? at.at + 1 < partsOf(at).length : false;
+  const more = at ? at.at + 1 < tourPages(at).length : false;
 
   const page = pageId?.replace(/^meeting:/, "") ?? "";
   const help: HeaderHelp = {
