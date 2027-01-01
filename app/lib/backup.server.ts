@@ -14,6 +14,10 @@ type BackupEnv = Pick<Env, "DB" | "BACKUPS" | "UPLOADS">;
 
 const backup = createSiteBackup<BackupEnv>({
   dump: {
+    // Gzipped, and 14 days here: the Amazon copy (capsid-backups) holds the weekly and monthly history.
+    compress: true,
+    retention: { policy: { daily: 14, weekly: 0, monthly: 0 } },
+
     exclude: [...EXCLUDED_TABLES],
     credentials: { allow: CREDENTIAL_ALLOW },
     counted: [...REQUIRED_TABLES],
