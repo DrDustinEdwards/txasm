@@ -75,7 +75,11 @@ export async function entryPerson(
   name: string | null,
   was?: { name: string | null; personId: string | null },
 ): Promise<string | null> {
-  if (!name) return null;
+  if (!name) {
+    if (email?.trim())
+      throw new ValidationError("Enter the name that goes with that email address.");
+    return null;
+  }
   if (email?.trim()) {
     const personId = await personIdForEmail(db, email);
     if (!personId) throw new ValidationError("No person on file has that email address.");

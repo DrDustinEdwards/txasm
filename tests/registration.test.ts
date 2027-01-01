@@ -656,6 +656,19 @@ test("the public Registration Information lists the add-ons and their prices bes
   // With no payment provider set up and no instructions saved, the page says nothing about paying.
   assert.equal(info.meeting.payOnline, null);
   assert.equal(info.meeting.paymentInstructions, null);
+  // With the provider's keys in place, the page names it.
+  const paying = {
+    PAYPAL_CLIENT_ID: "id",
+    PAYPAL_CLIENT_SECRET: "secret",
+    PAYPAL_WEBHOOK_ID: "hook",
+  };
+  const withProvider = await registrationInfo(
+    da,
+    paying as unknown as Env,
+    await da.editions.get("spring-2027"),
+    null,
+  );
+  assert.equal(typeof withProvider.meeting.payOnline, "string");
   const db = await mf.getD1Database("DB");
   await db
     .prepare("UPDATE edition SET payment_instructions = 'Mail a check.' WHERE slug = 'spring-2027'")
