@@ -64,7 +64,7 @@ export const REGISTRATION_SECTIONS: FeatureSection[] = [
       },
       {
         name: "What to Plan For",
-        text: "Registrations counts what was ordered, fees and add-ons, for the venue and the caterer. An admin also sees the dietary and access answers counted as typed.",
+        text: "Registrations counts what was ordered, fees and add-ons, for the venue and the caterer. The meeting's chair also sees the dietary and access answers counted as typed.",
         tag: "Officers",
         page: "registrations",
       },

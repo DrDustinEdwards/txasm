@@ -18,6 +18,14 @@ function useMayOpen(to: string): boolean {
   );
 }
 
+/** A meeting's pages this person may open, by menu id ("meeting:fees"), for a page that links into a meeting by name. */
+export function useMeetingPages(meetingId: string | null) {
+  const who = useRouteLoaderData<NavWho>("routes/admin.layout");
+  return new Map(
+    who && meetingId ? navFor(who, meetingId).map((page) => [page.id, page] as const) : [],
+  );
+}
+
 /**
  * A link to a setup page not everyone may open (settings, fees, roles). Whoever has the page in their menu gets the
  * link; anyone else, who would get a 403 there, sees the same control where they look for it, unavailable and labeled

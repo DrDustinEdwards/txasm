@@ -77,6 +77,7 @@ export default [
     route("admin", "routes/admin.tsx"),
     route("chair", "routes/chair.tsx"),
     route("admin/features", "routes/admin.features.tsx"),
+    route("admin/guides", "routes/admin.guides.tsx"),
     route("admin/media-kit", "routes/admin.media-kit.tsx"),
     route("admin/settings", "routes/admin.settings.tsx"),
     route("admin/awards", "routes/admin.awards.tsx"),
