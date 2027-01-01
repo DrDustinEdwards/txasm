@@ -124,7 +124,7 @@ export function CodeScanner({ onCode }: { onCode: (text: string) => void }) {
         // A camera preview has no text to describe; the result of each scan is announced by the page.
         <video ref={video} muted playsInline className="scan-view" aria-label="Camera view" />
       ) : null}
-      <div>
+      <div data-tour="scan">
         <button
           type="button"
           className="cap-btn"

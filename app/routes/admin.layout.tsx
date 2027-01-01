@@ -1,3 +1,4 @@
+import { useAdminHelp } from "~/components/admin-help";
 import { RouteAnnouncer } from "~/components/route-announcer";
 import { PRIVATE_PAGE_HEADERS } from "@dustinedwards/site-runtime/edge-cache";
 import {
@@ -292,6 +293,7 @@ function Shell({
     [loaderData, editionId, navigate],
   );
   const host = useCommandHost(commands);
+  const help = useAdminHelp(currentId);
 
   const switchers = editionId
     ? [
@@ -334,6 +336,7 @@ function Shell({
       }}
       switchers={switchers}
       onSearch={() => host.setOpen(true)}
+      extras={[help.extra]}
       themePrefKey={THEME_PREF_KEY}
       themeCookie={THEME_COOKIE}
       themeInitial={rootData?.theme ?? undefined}
@@ -362,6 +365,7 @@ function Shell({
         <RouteAnnouncer />
         {splash ? <RouteSplash mark={{ src: "/txasm-mark.svg", alt: "" }} /> : children}
       </div>
+      {help.panel}
       <LazyCommandMenu
         host={host}
         commands={commands}

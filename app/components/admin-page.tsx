@@ -69,7 +69,11 @@ export function AdminPage({
           ) : (
             <h1 className="page-title">{title}</h1>
           )}
-          {actions ? <div className="cap-cluster">{actions}</div> : null}
+          {actions ? (
+            <div className="cap-cluster" data-tour="actions">
+              {actions}
+            </div>
+          ) : null}
         </div>
       </Stack>
       {narrow ? (

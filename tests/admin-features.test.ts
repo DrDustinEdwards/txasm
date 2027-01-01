@@ -92,6 +92,46 @@ test("every guide has steps, unique names, and steps that name a page of a meeti
   }
 });
 
+// A tour step points at a part of a page by name. Each name must still be in the code: ours in app/, a list's parts in
+// Capsomer's styles, a menu link among the meeting's pages.
+test("every tour step points at something the site still draws", async () => {
+  const { readFileSync, globSync } = await import("node:fs");
+  const { GUIDES, RUNNING_A_MEETING } = await import("../app/lib/admin-guides");
+  const { MEETING_ITEMS } = await import("../app/lib/admin-nav");
+  const ours = globSync("app/**/*.tsx")
+    .map((file) => readFileSync(file, "utf8"))
+    .join("\n");
+  const capsomer = globSync("node_modules/capsomer/components/*/*.css")
+    .map((file) => readFileSync(file, "utf8"))
+    .join("\n");
+  const steps = [
+    ...RUNNING_A_MEETING,
+    ...GUIDES.flatMap((g) => g.steps.flatMap((s) => s.show ?? [])),
+  ];
+  assert.ok(steps.length >= 15);
+  for (const { target, title, text } of steps) {
+    assert.ok(title.length <= 24 && text.length <= 140, `${title}: a step is a glance, not a page`);
+    const link = /^nav a\[href\$?="([^"]+)"\]$/.exec(target)?.[1];
+    if (link) {
+      const known =
+        link === "/admin/guides" || MEETING_ITEMS.some((item) => item.href("m").endsWith(link));
+      assert.ok(known, `${title}: no menu link ends in ${link}`);
+      continue;
+    }
+    for (const [, kind, name] of target.matchAll(/([#.]|\[data-tour=")([\w-]+)/g)) {
+      const found =
+        kind === "#"
+          ? ours.includes(`id="${name}"`)
+          : kind === "."
+            ? name.startsWith("cap-")
+              ? capsomer.includes(`.${name}`)
+              : ours.includes(name)
+            : ours.includes(`data-tour="${name}"`);
+      assert.ok(found, `${title}: nothing is named ${name} any more (${target})`);
+    }
+  }
+});
+
 test("the area names the page uses are the data access's", async () => {
   const { AREA_NAMES } = await import("../app/lib/admin-features");
   const { OFFICER_AREA_NAMES } = await import("../app/lib/data-access/core");
