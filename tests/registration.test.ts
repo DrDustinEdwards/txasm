@@ -653,6 +653,25 @@ test("the public Registration Information lists the add-ons and their prices bes
     [["Hotel room", "$99.00"]],
   );
   assert.ok(info.meeting.fees.every((fee) => fee.id !== room));
+  // With no payment provider set up and no instructions saved, the page says nothing about paying.
+  assert.equal(info.meeting.payOnline, null);
+  assert.equal(info.meeting.paymentInstructions, null);
+  const db = await mf.getD1Database("DB");
+  await db
+    .prepare("UPDATE edition SET payment_instructions = 'Mail a check.' WHERE slug = 'spring-2027'")
+    .run();
+  const edition = await da.editions.get("spring-2027");
+  assert.equal(
+    (await registrationInfo(da, {} as Env, edition, null)).meeting.paymentInstructions,
+    "Mail a check.",
+  );
+  // The Event offers the fees only while registration is open.
+  const { publicFacts } = await import("../app/lib/registration-info.server");
+  const fees = await da.registrationCategories.listOpen(edition.id);
+  assert.equal(publicFacts({ ...edition, status: "draft" }, fees).offers.length, 0);
+  await db
+    .prepare("UPDATE edition SET payment_instructions = NULL WHERE slug = 'spring-2027'")
+    .run();
 });
 
 test("an organizer adds a walk-in after registration has closed, and it is the walk-in's own", async () => {
