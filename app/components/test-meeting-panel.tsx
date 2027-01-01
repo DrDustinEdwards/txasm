@@ -14,15 +14,17 @@ export interface TestMeetingCounts {
 }
 
 /**
- * The Test Meeting section of a meeting's settings page, for admins (docs/test-meeting.md). A meeting with no data may be
- * marked a test meeting; a test meeting shows its private link, can have a new one made, and can be deleted whole.
+ * The Test Meeting section of a meeting's settings page (docs/test-meeting.md). A test meeting shows its private link.
+ * An admin may also mark a meeting with no data a test meeting, make a new link, and delete the test meeting whole.
  */
 export function TestMeetingPanel({
   isTest,
+  admin,
   link,
   counts,
 }: {
   isTest: boolean;
+  admin: boolean;
   link: string | null;
   counts: TestMeetingCounts;
 }) {
@@ -91,7 +93,7 @@ export function TestMeetingPanel({
             </div>
           </Stack>
         ) : null}
-        <div className="cap-cluster">
+        <div className="cap-cluster" hidden={!admin}>
           <ConfirmForm
             intent="test-renew"
             fields={{}}

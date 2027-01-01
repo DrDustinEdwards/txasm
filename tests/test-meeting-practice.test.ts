@@ -64,7 +64,11 @@ test("a chair sets up the test meeting and gives its roles", async () => {
   await da.abstractCategories.create(chair, { editionId: practice, name: "Mycology" });
   await da.roles.grant(chair, { editionId: practice, email: "org@school.test", role: "reviewer" });
   await assert.rejects(da.testMeetings.remove(chair, practice), ForbiddenError);
-  await assert.rejects(da.testMeetings.tokenFor(chair, practice), ForbiddenError);
+  assert.ok(
+    await da.testMeetings.tokenFor(chair, practice),
+    "the chair reads the link to invite testers",
+  );
+  await assert.rejects(da.testMeetings.tokenFor(chair, "ed-fall"), ForbiddenError);
   await assert.rejects(da.testMeetings.renewToken(chair, practice), ForbiddenError);
   await assert.rejects(da.testMeetings.mark(chair, practice), ForbiddenError);
 });

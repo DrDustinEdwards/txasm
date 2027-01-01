@@ -9,6 +9,7 @@ import {
   type DB,
   ForbiddenError,
   isAdmin,
+  isChair,
   NotFoundError,
   runsRegistrations,
   ValidationError,
@@ -172,9 +173,9 @@ export function createTestMeetings(db: DB) {
       return { id: row.id, slug: row.slug };
     },
 
-    /** Admin only: the private link's token, to show with its Copy button. */
+    /** The private link's token, to show with its Copy button: for the meeting's chairs, who invite its testers. */
     async tokenFor(actor: Actor, editionId: string) {
-      adminOnly(actor);
+      if (!isChair(actor, editionId)) throw new ForbiddenError();
       const row = await edition(editionId);
       return row.isTest ? row.testToken : null;
     },

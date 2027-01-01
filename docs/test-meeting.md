@@ -11,7 +11,7 @@ A test meeting is a meeting nobody can find, reachable only by a private link an
 
 ## Practice for chairs
 
-A chair of a test meeting sets it up as a chair of any meeting does (stage, dates, settings, abstract topics, fees, and roles; `can(actor, area, editionId)` and `givesRoles`), so they can run a whole meeting to try things. Deleting it, its private link and a Real Payment fee stay with the admins.
+A chair of a test meeting sets it up as a chair of any meeting does (stage, dates, settings, abstract topics, fees, and roles; `can(actor, area, editionId)` and `givesRoles`), so they can run a whole meeting to try things. Its chair also reads its private link on Settings, to invite testers. Deleting it, making a new link and a Real Payment fee stay with the admins.
 
 ## The private link
 

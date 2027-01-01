@@ -102,7 +102,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Practice for Chairs",
-        text: "A test meeting's chairs run all of it, as a real meeting's chairs do. They cannot delete it or change its link.",
+        text: "A test meeting's chairs run all of it, as a real meeting's chairs do. They copy its private link from Settings to invite testers. They cannot delete it or change its link.",
         tag: "Chairs",
         page: "settings",
       },
